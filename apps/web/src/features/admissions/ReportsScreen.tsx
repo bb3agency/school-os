@@ -6,8 +6,8 @@ import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Card } from "@/components/ui/Card";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Link } from "@/i18n/navigation";
 import { listAll, toLoadable, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffMe } from "@/lib/bff/staff-me";
@@ -38,6 +38,7 @@ function Count({ value }: { value: number }) {
  * overdue enquiries only for those who work the register. Nothing to download (invariant 14).
  */
 export function ReportsScreen() {
+  const tc = useTranslations("common");
   const t = useTranslations("admissions.reportsPage");
   const ta = useTranslations("admissions");
   const api = useBffClient("staff");
@@ -145,16 +146,16 @@ export function ReportsScreen() {
       {header}
       <AdmissionsTabs active="reports" />
       <YearPicker year={year} onChange={setYear} />
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label={t("total")} value={String(data.total)} unavailableLabel="" />
-        <StatCard label={t("admitted")} value={String(data.admitted)} unavailableLabel="" />
-        <StatCard
-          label={ta("counts.dueToday")}
-          value={String(data.due_today)}
-          unavailableLabel=""
-        />
-        <StatCard label={ta("counts.overdue")} value={String(data.overdue)} unavailableLabel="" />
-      </dl>
+      <MetricRow
+        label={tc("numbers")}
+        unavailableLabel={tc("notAvailable")}
+        items={[
+          { id: "total", label: t("total"), value: String(data.total) },
+          { id: "admitted", label: t("admitted"), value: String(data.admitted) },
+          { id: "dueToday", label: ta("counts.dueToday"), value: String(data.due_today) },
+          { id: "overdue", label: ta("counts.overdue"), value: String(data.overdue) },
+        ]}
+      />
       <p className="text-sm text-ink-muted">{t("purposeNote")}</p>
       <DataTableV2
         id="admissions-by-source"

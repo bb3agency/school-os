@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import { ChoiceCards } from "@/components/form/ChoiceCards";
+import { DateField } from "@/components/form/DateField";
 import { FileField } from "@/components/form/FileField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -193,10 +194,9 @@ export function NewDocumentScreen() {
               autoComplete="off"
               error={errors.issuer}
             />
-            <TextField
+            <DateField
               id={FIELD_IDS.issued_on}
               name="issued_on"
-              type="date"
               label={t("issuedOn")}
               hint={t("issuedOnHint")}
               error={errors.issued_on}

@@ -4,20 +4,22 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { useDocumentOptions } from "@/features/documents/data";
 import { Link, useRouter } from "@/i18n/navigation";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
+import { GuidanceNote } from "./GuidanceNote";
 import {
   COMMITTEES_MANAGE,
   COMMITTEES_READ,
@@ -146,15 +148,14 @@ function SetUpDialog({
             required={kind === "other"}
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
+            <DateField
               label={t("termStart")}
               name="term_start"
-              type="date"
               defaultValue={overview.today}
               error={errors.term_start}
               required
             />
-            <TextField
+            <DateField
               label={t("termEnd")}
               hint={
                 info?.term_months
@@ -162,7 +163,6 @@ function SetUpDialog({
                   : t("termEndNone")
               }
               name="term_end"
-              type="date"
               error={errors.term_end}
             />
           </div>
@@ -296,33 +296,32 @@ export function CommitteesScreen() {
     <div className="space-y-5">
       {header}
       {data ? (
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-          <StatCard
-            label={t("counts.committees")}
-            value={String(data.counts.committees)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.incomplete")}
-            value={String(data.counts.composition_incomplete)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.meetingsDue")}
-            value={String(data.counts.meetings_due)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.termsEnding")}
-            value={String(data.counts.terms_ending)}
-            unavailableLabel=""
-          />
-        </dl>
-      ) : null}
-      {data && !data.verified ? (
-        <Alert tone="info" title={t("unverifiedTitle")}>
-          {t("unverifiedBody")}
-        </Alert>
+        <MetricRow
+          label={tc("numbers")}
+          unavailableLabel={tc("notAvailable")}
+          items={[
+            {
+              id: "committees",
+              label: t("counts.committees"),
+              value: String(data.counts.committees),
+            },
+            {
+              id: "incomplete",
+              label: t("counts.incomplete"),
+              value: String(data.counts.composition_incomplete),
+            },
+            {
+              id: "meetingsDue",
+              label: t("counts.meetingsDue"),
+              value: String(data.counts.meetings_due),
+            },
+            {
+              id: "termsEnding",
+              label: t("counts.termsEnding"),
+              value: String(data.counts.terms_ending),
+            },
+          ]}
+        />
       ) : null}
       {data && data.missing_kinds.length > 0 ? (
         <section aria-labelledby="committees-missing" className="space-y-2">
@@ -364,10 +363,13 @@ export function CommitteesScreen() {
         emptyBody={t("emptyBody")}
         onRetry={() => void overview.refetch()}
       />
+      {data && !data.verified ? (
+        <GuidanceNote title={t("unverifiedTitle")}>{t("unverifiedBody")}</GuidanceNote>
+      ) : null}
       {data && data.dissolved.length > 0 ? (
         <>
-          <h2 className="text-lg font-semibold text-ink">{t("dissolvedTitle")}</h2>
           <DataTableV2
+            toolbar={<h2 className="text-lg font-semibold text-ink">{t("dissolvedTitle")}</h2>}
             id="compliance-committees-dissolved"
             stacked
             caption={t("dissolvedTitle")}

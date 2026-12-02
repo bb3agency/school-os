@@ -4,13 +4,13 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
-import { TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
@@ -137,10 +137,12 @@ function GroupTable({ group, showState }: { group: UdiseGroup; showState: boolea
   ];
   return (
     <section aria-labelledby={`udise-group-${group.key}`} className="space-y-2">
-      <h2 id={`udise-group-${group.key}`} className="text-base font-semibold text-ink">
-        {group.label} <span className="font-normal text-ink-muted">({group.lines.length})</span>
-      </h2>
       <DataTableV2
+        toolbar={
+          <h2 id={`udise-group-${group.key}`} className="text-base font-semibold text-ink">
+            {group.label} <span className="font-normal text-ink-muted">({group.lines.length})</span>
+          </h2>
+        }
         id={`udise-${group.key}`}
         stacked
         caption={group.label}
@@ -307,10 +309,12 @@ export function UdiseCorrectionsScreen() {
         )
       ) : null}
       <section aria-labelledby="udise-requests" className="space-y-2">
-        <h2 id="udise-requests" className="text-base font-semibold text-ink">
-          {t("requestsTitle")}
-        </h2>
         <DataTableV2
+          toolbar={
+            <h2 id="udise-requests" className="text-base font-semibold text-ink">
+              {t("requestsTitle")}
+            </h2>
+          }
           id="udise-requests-table"
           stacked
           caption={t("requestsTitle")}
@@ -466,10 +470,9 @@ export function UdiseRequestScreen({ requestId }: { requestId: string }) {
           >
             {(errors) => (
               <div className="space-y-4">
-                <TextField
+                <DateField
                   label={t("sent.date")}
                   name="sent_on"
-                  type="date"
                   max={today}
                   defaultValue={today}
                   error={errors.sent_on}

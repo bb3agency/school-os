@@ -234,10 +234,12 @@ export function NoticesScreen() {
         </Alert>
       ) : null}
       <section aria-labelledby="privacy-templates" className="space-y-3">
-        <h2 id="privacy-templates" className="text-lg font-semibold text-ink">
-          {t("templatesTitle")}
-        </h2>
         <DataTableV2
+          toolbar={
+            <h2 id="privacy-templates" className="text-lg font-semibold text-ink">
+              {t("templatesTitle")}
+            </h2>
+          }
           id="privacy-templates-table"
           stacked
           caption={t("templatesTitle")}
@@ -251,10 +253,12 @@ export function NoticesScreen() {
         />
       </section>
       <section aria-labelledby="privacy-notice-history" className="space-y-3">
-        <h2 id="privacy-notice-history" className="text-lg font-semibold text-ink">
-          {t("historyTitle")}
-        </h2>
         <DataTableV2
+          toolbar={
+            <h2 id="privacy-notice-history" className="text-lg font-semibold text-ink">
+              {t("historyTitle")}
+            </h2>
+          }
           id="privacy-notice-history-table"
           stacked
           caption={t("historyTitle")}

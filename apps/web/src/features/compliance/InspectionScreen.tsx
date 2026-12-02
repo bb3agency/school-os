@@ -4,17 +4,17 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { Icon } from "@/components/ui/Icon";
-import { TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Link } from "@/i18n/navigation";
 import {
   newIdempotencyKey,
@@ -110,18 +110,19 @@ export function ItemDetails({ item }: { item: PackItem }) {
 }
 
 function Counts({ pack }: { pack: Pick<ReadinessPack, "counts"> }) {
+  const tc = useTranslations("common");
   const t = useTranslations("compliance.packs.counts");
   return (
-    <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-      <StatCard label={t("ready")} value={String(pack.counts.ready)} unavailableLabel="" />
-      <StatCard label={t("attention")} value={String(pack.counts.attention)} unavailableLabel="" />
-      <StatCard label={t("missing")} value={String(pack.counts.missing)} unavailableLabel="" />
-      <StatCard
-        label={t("notTracked")}
-        value={String(pack.counts.not_tracked)}
-        unavailableLabel=""
-      />
-    </dl>
+    <MetricRow
+      label={tc("numbers")}
+      unavailableLabel={tc("notAvailable")}
+      items={[
+        { id: "ready", label: t("ready"), value: String(pack.counts.ready) },
+        { id: "attention", label: t("attention"), value: String(pack.counts.attention) },
+        { id: "missing", label: t("missing"), value: String(pack.counts.missing) },
+        { id: "notTracked", label: t("notTracked"), value: String(pack.counts.not_tracked) },
+      ]}
+    />
   );
 }
 
@@ -247,11 +248,10 @@ function MakePackCard({ pack }: { pack: ReadinessPack }) {
             onChange={(event) => setYearId(event.target.value)}
             options={yearOptions}
           />
-          <TextField
+          <DateField
             label={t("visitOn")}
-            type="date"
             value={visitOn}
-            onChange={(event) => setVisitOn(event.target.value)}
+            onValueChange={setVisitOn}
             hint={t("visitOnHint")}
           />
         </div>
@@ -379,10 +379,12 @@ function PackLog() {
   ];
   return (
     <section className="space-y-3" aria-labelledby="inspection-pack-log">
-      <h2 id="inspection-pack-log" className="text-lg font-semibold text-ink">
-        {t("title")}
-      </h2>
       <DataTableV2
+        toolbar={
+          <h2 id="inspection-pack-log" className="text-lg font-semibold text-ink">
+            {t("title")}
+          </h2>
+        }
         id="inspection-pack-log-table"
         stacked
         caption={t("title")}

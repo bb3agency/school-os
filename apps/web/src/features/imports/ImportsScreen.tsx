@@ -446,10 +446,12 @@ export function ImportsView({
       ) : null}
       {permissions.has(PERM.importRun) ? <TemplateLibrary /> : null}
       <section aria-labelledby={historyId} className="space-y-3">
-        <h2 id={historyId} className="text-lg font-semibold text-ink">
-          {t("historyTitle")}
-        </h2>
         <DataTableV2
+          toolbar={
+            <h2 id={historyId} className="text-lg font-semibold text-ink">
+              {t("historyTitle")}
+            </h2>
+          }
           id="imports"
           stacked
           caption={t("historyTitle")}

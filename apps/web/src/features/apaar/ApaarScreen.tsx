@@ -9,12 +9,13 @@ import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { Icon } from "@/components/ui/Icon";
 import { type FilterChip } from "@/components/ui/FilterChips";
+import { LoadMore } from "@/components/ui/LoadMore";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Value } from "@/components/ui/Value";
 import { PdfJobButton } from "@/features/exports/PdfJobButton";
 import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
@@ -227,16 +228,23 @@ export function ApaarScreen() {
 
       {can(APAAR_READ) ? (
         <section aria-labelledby="apaar-students" className="space-y-3">
-          <h2 id="apaar-students" className="text-lg font-semibold text-ink">
-            {status === "pending" ? t("followUpTitle") : t("studentsTitle")}
-          </h2>
           <DataTableV2
+            toolbar={
+              <h2 id="apaar-students" className="text-lg font-semibold text-ink">
+                {status === "pending" ? t("followUpTitle") : t("studentsTitle")}
+              </h2>
+            }
             id="apaar-students"
             stacked
             caption={t("studentsTitle")}
             captionHidden
             columns={columns}
-            state={toLoadable({ ...list, data: rows })}
+            // A failed next page keeps the rows shown; its error sits by Show more (XO-05).
+            state={toLoadable({
+              ...list,
+              isError: list.isError && !list.isFetchNextPageError,
+              data: rows,
+            })}
             rowKey={(row) => row.student_id}
             chips={chips}
             onRemoveChip={removeChip}
@@ -249,16 +257,14 @@ export function ApaarScreen() {
             onRetry={() => void list.refetch()}
             footer={
               list.hasNextPage ? (
-                <div className="flex justify-center p-3">
-                  <Button
-                    variant="secondary"
-                    onClick={() => void list.fetchNextPage()}
-                    disabled={list.isFetchingNextPage}
-                  >
-                    {list.isFetchingNextPage ? tc("loading") : t("showMore")}
-                  </Button>
-                </div>
-              ) : null
+                <LoadMore
+                  shown={rows.length}
+                  hasMore
+                  loading={list.isFetchingNextPage}
+                  error={list.isFetchNextPageError ? list.error : null}
+                  onMore={() => void list.fetchNextPage()}
+                />
+              ) : undefined
             }
           />
         </section>
@@ -289,16 +295,11 @@ function Totals({ counts }: { counts: StatusCounts }) {
     { key: "withdrawn", label: t("status.withdrawn"), value: counts.withdrawn },
   ];
   return (
-    <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
-      {items.map((item) => (
-        <StatCard
-          key={item.key}
-          label={item.label}
-          value={String(item.value)}
-          unavailableLabel={tc("notAvailableYetTitle")}
-        />
-      ))}
-    </dl>
+    <MetricRow
+      label={tc("numbers")}
+      unavailableLabel={tc("notAvailableYetTitle")}
+      items={items.map((item) => ({ id: item.key, label: item.label, value: String(item.value) }))}
+    />
   );
 }
 

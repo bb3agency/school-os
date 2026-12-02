@@ -325,10 +325,12 @@ export function RegisterPhotosView({
         </div>
       ) : null}
       <section aria-labelledby={historyId} className="space-y-3">
-        <h2 id={historyId} className="text-lg font-semibold text-ink">
-          {t("historyTitle")}
-        </h2>
         <DataTableV2
+          toolbar={
+            <h2 id={historyId} className="text-lg font-semibold text-ink">
+              {t("historyTitle")}
+            </h2>
+          }
           id="register-photo-batches"
           stacked
           caption={t("historyTitle")}

@@ -3,13 +3,13 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
+import { DateField } from "@/components/form/DateField";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
 import { Button, ButtonLink, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
-import { TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
@@ -170,13 +170,12 @@ export function EnrolmentStatsScreen() {
                 ...list.map((y) => ({ value: y.id, label: y.label })),
               ]}
             />
-            <TextField
+            <DateField
               className="w-56"
-              type="date"
               label={t("asOf")}
               hint={t("asOfHint")}
               value={asOf}
-              onChange={(event) => setAsOf(event.target.value)}
+              onValueChange={setAsOf}
             />
             <Button type="submit" variant="secondary">
               {t("show")}
@@ -386,21 +385,19 @@ function SchemeForm({
             onChange={(event) => setSectionId(event.target.value)}
             options={[{ value: "", label: t("chooseSection") }, ...sections]}
           />
-          <TextField
-            type="date"
+          <DateField
             label={t("from")}
             value={fromDate}
             max={today}
             required
-            onChange={(event) => setFromDate(event.target.value)}
+            onValueChange={setFromDate}
           />
-          <TextField
-            type="date"
+          <DateField
             label={t("to")}
             value={toDate}
             max={today}
             required
-            onChange={(event) => setToDate(event.target.value)}
+            onValueChange={setToDate}
           />
           <div className="sm:col-span-2 lg:col-span-4">
             <Button type="submit" variant="secondary" disabled={!sectionId}>

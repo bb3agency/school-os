@@ -304,9 +304,11 @@ test.describe("demo school live mutations (wave Q4-6)", () => {
     const failures = watchFailures(page);
     await signIn(page, `synthetic|${CODE}|office_admin|1`);
     await page.goto("/change-requests/new");
-    await page.getByRole("searchbox", { name: "Find the student" }).fill(`Qlive ${STAMP}`);
-    await page.getByRole("button", { name: "Find" }).click();
-    await page.getByText(NEW_CHILD).first().click();
+    await page.getByRole("combobox", { name: "Find the student" }).fill(`Qlive ${STAMP}`);
+    await page
+      .getByRole("option", { name: new RegExp(NEW_CHILD) })
+      .first()
+      .click();
     await page.getByLabel("Field", { exact: true }).selectOption({ label: "Full name" });
     await page.getByLabel("Correct value").fill(FIXED_CHILD);
     await page.getByLabel("Reason").fill("Spelling differs from the birth certificate (synthetic)");

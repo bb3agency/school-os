@@ -4,21 +4,23 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { TextAreaField, TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { useDocumentOptions } from "@/features/documents/data";
 import { Link } from "@/i18n/navigation";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import * as z from "@/lib/zod";
+import { GuidanceNote } from "./GuidanceNote";
 import {
   COMPLIANCE_KEYS,
   COMPLIANCE_MANAGE,
@@ -160,18 +162,16 @@ function CertificateDialog({
               defaultValue={cert?.issued_by ?? ""}
               error={errors.issued_by}
             />
-            <TextField
+            <DateField
               label={t("validFrom")}
               name="valid_from"
-              type="date"
               defaultValue={cert?.valid_from ?? ""}
               error={errors.valid_from}
             />
-            <TextField
+            <DateField
               label={t("validUntil")}
               hint={t("validUntilHint")}
               name="valid_until"
-              type="date"
               defaultValue={cert?.valid_until ?? ""}
               error={errors.valid_until}
             />
@@ -406,33 +406,24 @@ export function ComplianceScreen() {
     <div className="space-y-5">
       {header}
       {data ? (
-        <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <StatCard
-            label={t("counts.expired")}
-            value={String(data.counts.expired)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.expiring", { days: data.expiring_days })}
-            value={String(data.counts.expiring)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.missing")}
-            value={String(data.counts.missing)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.valid")}
-            value={String(data.counts.valid + data.counts.no_expiry)}
-            unavailableLabel=""
-          />
-        </dl>
-      ) : null}
-      {data && !data.verified ? (
-        <Alert tone="info" title={t("unverifiedTitle")}>
-          {t("unverifiedBody")}
-        </Alert>
+        <MetricRow
+          label={tc("numbers")}
+          unavailableLabel={tc("notAvailable")}
+          items={[
+            { id: "expired", label: t("counts.expired"), value: String(data.counts.expired) },
+            {
+              id: "expiring",
+              label: t("counts.expiring", { days: data.expiring_days }),
+              value: String(data.counts.expiring),
+            },
+            { id: "missing", label: t("counts.missing"), value: String(data.counts.missing) },
+            {
+              id: "valid",
+              label: t("counts.valid"),
+              value: String(data.counts.valid + data.counts.no_expiry),
+            },
+          ]}
+        />
       ) : null}
       <DataTableV2
         id="compliance-register"
@@ -446,6 +437,9 @@ export function ComplianceScreen() {
         emptyBody={t("emptyBody")}
         onRetry={() => void register.refetch()}
       />
+      {data && !data.verified ? (
+        <GuidanceNote title={t("unverifiedTitle")}>{t("unverifiedBody")}</GuidanceNote>
+      ) : null}
       {editing && data ? (
         <CertificateDialog register={data} editing={editing} onClose={() => setEditing(null)} />
       ) : null}

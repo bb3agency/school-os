@@ -4,9 +4,9 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { Alert } from "@/components/ui/Alert";
-import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/Button";
+import { LoadMore } from "@/components/ui/LoadMore";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Icon } from "@/components/ui/Icon";
 import { TabNav } from "@/components/ui/TabNav";
@@ -77,7 +77,16 @@ export function ChangeRequestsScreen({ filters }: { filters: ChangeRequestFilter
       stack: "title",
       hideable: false,
       header: t("colField"),
-      cell: (row) => <span className="font-semibold">{fieldLabel(row, locale)}</span>,
+      // The row's one link, stretched over the row (docs/17 §4.3).
+      cell: (row) => (
+        <Link
+          href={`/change-requests/${row.id}`}
+          className="inline-block min-h-6 font-semibold text-primary underline-offset-4 after:absolute after:inset-0 hover:underline"
+        >
+          {fieldLabel(row, locale)}
+          <span className="sr-only">, {formatDateTime(row.requested_at)}</span>
+        </Link>
+      ),
     },
     { key: "change", header: t("colChange"), cell: (row) => <ValueChange request={row} /> },
     {
@@ -99,23 +108,6 @@ export function ChangeRequestsScreen({ filters }: { filters: ChangeRequestFilter
       key: "by",
       header: t("colBy"),
       cell: (row) => (mine(row) ? t("you") : t("someoneElse")),
-    },
-    {
-      key: "open",
-      stack: "actions",
-      hideable: false,
-      header: tc("actions"),
-      cell: (row) => (
-        <Link
-          href={`/change-requests/${row.id}`}
-          className="font-semibold whitespace-nowrap text-primary underline-offset-4 hover:underline"
-        >
-          {t("open")}
-          <span className="sr-only">
-            : {fieldLabel(row, locale)}, {formatDateTime(row.requested_at)}
-          </span>
-        </Link>
-      ),
     },
   ];
 
@@ -213,18 +205,14 @@ export function ChangeRequestsScreen({ filters }: { filters: ChangeRequestFilter
         noResultsTitle={emptyTitle}
         footer={
           list.hasNextPage ? (
-            <div className="flex flex-col items-center gap-2">
-              {list.isFetchNextPageError ? (
-                <ApiErrorAlert error={list.error} namespace="changeRequests" />
-              ) : null}
-              <Button
-                variant="secondary"
-                onClick={() => void list.fetchNextPage()}
-                disabled={list.isFetchingNextPage}
-              >
-                {list.isFetchingNextPage ? tc("loading") : t("showMore")}
-              </Button>
-            </div>
+            <LoadMore
+              shown={rows.length}
+              hasMore
+              loading={list.isFetchingNextPage}
+              error={list.isFetchNextPageError ? list.error : null}
+              errorNamespace="changeRequests"
+              onMore={() => void list.fetchNextPage()}
+            />
           ) : undefined
         }
       />

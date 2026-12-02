@@ -479,19 +479,13 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
                 required
                 error={errors.admission_no}
               />
-              <TextField
+              <DateField
                 label={t("admissionDate")}
                 name="admission_date"
-                type="date"
                 required
                 error={errors.admission_date}
               />
-              <TextField
-                label={t("dob")}
-                name="date_of_birth"
-                type="date"
-                error={errors.date_of_birth}
-              />
+              <DateField label={t("dob")} name="date_of_birth" error={errors.date_of_birth} />
               <SelectField
                 label={t("gender")}
                 name="gender"
@@ -609,10 +603,9 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
                           maxLength={80}
                           error={errors.bank_name}
                         />
-                        <TextField
+                        <DateField
                           label={tc("chequeDate")}
                           name="cheque_date"
-                          type="date"
                           error={errors.cheque_date}
                         />
                       </>

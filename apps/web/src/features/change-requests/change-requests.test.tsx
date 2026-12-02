@@ -567,19 +567,18 @@ describe("new change request (US-601 AC1, FR-CR-001, BR-04)", () => {
     renderWithIntl(
       <NewChangeRequestScreen params={{ studentId: null, attributeKey: null, findingId: null }} />,
     );
-    const box = await screen.findByRole("searchbox", { name: "Find the student" });
-    // Pressing Find twice with nothing typed never lists the school's first students.
-    await userEvent.click(screen.getByRole("button", { name: "Find" }));
-    await userEvent.click(screen.getByRole("button", { name: "Find" }));
+    const box = await screen.findByRole("combobox", { name: "Find the student" });
+    // Opening the box with nothing typed never lists the school's first students.
+    await userEvent.click(box);
     expect(stub.callsTo("POST /bff/api/v1/students/search")).toHaveLength(0);
-    await userEvent.type(box, "Asha{Enter}");
+    await userEvent.type(box, "Asha");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       messages.en.errors.api.bad_gateway.title,
     );
     failing = false;
-    // The same name again: "Find" asks again.
-    await userEvent.click(screen.getByRole("button", { name: "Find" }));
-    expect(await screen.findByRole("radio")).toBeInTheDocument();
+    // The same name again asks again; Enter on the match chooses the student.
+    await userEvent.type(box, "{Backspace}a");
+    expect(await screen.findByRole("option", { name: /Asha Test/ })).toBeInTheDocument();
     expect(
       JSON.parse(stub.callsTo("POST /bff/api/v1/students/search").at(-1)?.body ?? "{}"),
     ).toEqual({ query: "Asha", limit: 20 });

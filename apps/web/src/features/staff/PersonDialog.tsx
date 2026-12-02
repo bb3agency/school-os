@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { ActionDialog } from "@/components/ui/ActionDialog";
+import { DateField } from "@/components/form/DateField";
 import { TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
 import { useBffClient } from "@/lib/bff/query";
@@ -110,18 +111,16 @@ export function PersonDialog({
               options={catalogue.appointment_types}
               error={errors.appointment_type}
             />
-            <TextField
+            <DateField
               label={t("joinedOn")}
               name="joined_on"
-              type="date"
               defaultValue={person?.joined_on ?? ""}
               error={errors.joined_on}
             />
-            <TextField
+            <DateField
               label={t("leftOn")}
               hint={t("leftOnHint")}
               name="left_on"
-              type="date"
               defaultValue={person?.left_on ?? ""}
               error={errors.left_on}
             />
@@ -183,10 +182,9 @@ export function PersonDialog({
                 options={catalogue.genders}
                 error={errors.gender}
               />
-              <TextField
+              <DateField
                 label={t("dateOfBirth")}
                 name="date_of_birth"
-                type="date"
                 defaultValue={person?.date_of_birth ?? ""}
                 error={errors.date_of_birth}
               />

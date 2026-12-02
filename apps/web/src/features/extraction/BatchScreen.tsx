@@ -9,11 +9,11 @@ import { ButtonLink, buttonClasses } from "@/components/ui/Button";
 import { Card, cardClasses } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Eyebrow } from "@/components/ui/Eyebrow";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Value } from "@/components/ui/Value";
 import { POLL_MS, usePolledQuery } from "@/features/imports/poll";
 import { PERM, useStaffPermissions, type Permissions } from "@/features/students/me";
@@ -392,23 +392,18 @@ export function BatchView({ batch, permissions }: BatchViewProps) {
             </div>
           </div>
         ) : null}
-        <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          {(
+        <MetricRow
+          label={tc("numbers")}
+          unavailableLabel={tc("notAvailable")}
+          items={(
             [
               ["rows", data.items_total],
               ["pending", data.items_pending],
               ["confirmed", data.items_confirmed],
               ["low", data.items_low_confidence],
             ] as const
-          ).map(([key, value]) => (
-            <StatCard
-              key={key}
-              label={t(`stat.${key}`)}
-              value={count(value)}
-              unavailableLabel={tc("notAvailable")}
-            />
-          ))}
-        </dl>
+          ).map(([key, value]) => ({ id: key, label: t(`stat.${key}`), value: count(value) }))}
+        />
       </div>
       <QueueCard batch={data} />
       <PagesCard batch={data} />

@@ -4,11 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
@@ -136,21 +136,19 @@ function RecordStepDialog({
               required
             />
           ) : null}
-          <TextField
+          <DateField
             label={t("occurredOn")}
             name="occurred_on"
-            type="date"
             defaultValue={today}
             max={today}
             error={errors.occurred_on}
             required
           />
           {event === "promised_by" ? (
-            <TextField
+            <DateField
               label={t("promisedOn")}
               hint={t("promisedOnHint")}
               name="promised_on"
-              type="date"
               min={today}
               error={errors.promised_on}
               required

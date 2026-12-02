@@ -12,8 +12,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorSummary } from "@/components/ui/ErrorSummary";
 import { TextAreaField, TextField } from "@/components/ui/Input";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Toggle } from "@/components/ui/Toggle";
 import { useSchoolDays } from "@/features/school-calendar/days";
 import { Link } from "@/i18n/navigation";
@@ -366,6 +366,7 @@ function Filters({
  * whose follow-up date is today or earlier, earliest first (the reminder notice opens it).
  */
 export function RegisterScreen({ view = "register" }: { view?: "register" | "today" }) {
+  const tc = useTranslations("common");
   const t = useTranslations("admissions");
   const tl = useTranslations("admissions.list");
   const api = useBffClient("staff");
@@ -505,16 +506,20 @@ export function RegisterScreen({ view = "register" }: { view?: "register" | "tod
     <div className="space-y-5">
       {header}
       <AdmissionsTabs active={today ? "today" : "register"} />
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label={t("counts.dueToday")} value={String(data.due_today)} unavailableLabel="" />
-        <StatCard label={t("counts.overdue")} value={String(data.overdue)} unavailableLabel="" />
-        <StatCard label={t("counts.open")} value={String(open)} unavailableLabel="" />
-        <StatCard
-          label={t("counts.admitted")}
-          value={String(data.stage_counts["admitted"] ?? 0)}
-          unavailableLabel=""
-        />
-      </dl>
+      <MetricRow
+        label={tc("numbers")}
+        unavailableLabel={tc("notAvailable")}
+        items={[
+          { id: "dueToday", label: t("counts.dueToday"), value: String(data.due_today) },
+          { id: "overdue", label: t("counts.overdue"), value: String(data.overdue) },
+          { id: "open", label: t("counts.open"), value: String(open) },
+          {
+            id: "admitted",
+            label: t("counts.admitted"),
+            value: String(data.stage_counts["admitted"] ?? 0),
+          },
+        ]}
+      />
       {seats.length ? (
         <p className="text-sm text-ink-muted">
           {t("seatsLine", {
