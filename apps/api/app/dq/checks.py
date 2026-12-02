@@ -157,6 +157,9 @@ class StudentFacts:
     # FR-APC-006 (ADR-0039): the parents refused (or withdrew) APAAR consent, so the APAAR
     # readiness rules (DQ-009, DQ-022) never push this student to an APAAR action.
     apaar_refused: bool = False
+    # FR-LIVE-008: the student is studying (or provisional). A record of a child who left is no
+    # duplicate to fix: setting the extra record to "left" is how an office ends a double entry.
+    live: bool = True
 
     def value(self, attribute_key: str, source: str) -> SourceFact | None:
         fact = self.values.get(attribute_key, {}).get(source)
@@ -668,6 +671,8 @@ class DuplicateCheck(_Check):
         population = {**context.population, **context.students}
         keys_of: dict[uuid.UUID, frozenset[str]] = {}
         for facts in population.values():
+            if not facts.live:
+                continue
             born = _parse_date(facts.canonical_value("dob"))
             name = facts.canonical_value("full_name")
             if born is None or name is None:
@@ -677,6 +682,8 @@ class DuplicateCheck(_Check):
                 index[born][key].append(facts)
         seen: set[tuple[uuid.UUID, uuid.UUID]] = set()
         for facts in context.students.values():
+            if not facts.live:
+                continue
             born = _parse_date(facts.canonical_value("dob"))
             name = facts.canonical_value("full_name")
             if born is None or name is None:
