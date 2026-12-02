@@ -1,7 +1,7 @@
 # Motion, mobile and accessibility
 
 ## Motion (docs/17 §5.5 is the source; the animate and animation-performance skills explain why)
-- Motion explains a change of state or place; if it doesn't, remove it. Nothing moves on density change, sort, paging, tab switch or route change.
+- Motion explains a change of state or place; if it doesn't, remove it. Nothing moves on density change, sort or paging, and nothing at all after a key press; after a pointer press tabs, segments, pages and leaving menus use the shared hooks (`lib/use-feel.ts`), never a motion of their own.
 - Durations: menus 120 ms, palette 150 ms in / 100 ms out, bulk bar and SaveBar 150 ms with an 8px rise. Ease-out for entering, faster ease-in for leaving. No bounce or overshoot on work screens.
 - Animate `transform` and `opacity` only. Never `transition: all`. No animated shadows (use opacity on a shadowed layer). `will-change` only after seeing a problem.
 - Everything respects `prefers-reduced-motion: reduce` (no movement; instant state change). Lenis smooth scroll is homepage-only, off under reduced motion and on coarse pointers, and never hijacks keyboard or anchor scrolling.
