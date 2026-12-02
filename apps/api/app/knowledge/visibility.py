@@ -6,10 +6,10 @@ the earlier answer cited, under the caller's CURRENT permissions and scopes, thr
 modules' services (the same rules as the UI and the record tools):
 
 - ``doc``: the documents service's visibility (ACL and scope) and, for a restricted (C3)
-  document, ``student.read_sensitive`` (the retrieval rule, docs/06 §6); the cited version must
-  still exist and be ``ready`` (a version discarded since, PRV-016, is withheld: docs/08 §7).
-  :meth:`current` additionally needs the cited version to be the document's current, active
-  version.
+  document, ``student.read_sensitive`` reaching it (``documents.sensitive_scope_reaches``,
+  FR-IAM-038); the cited version must still exist and be ``ready`` (a version discarded since,
+  PRV-016, is withheld: docs/08 §7). :meth:`current` additionally needs the cited version to be
+  the document's current, active version.
 - ``student``: ``students.get_profile`` under the caller's scope, and the field not masked for
   the caller now (a restricted value they may no longer read is withheld).
 - ``finding`` / ``change``: the dq / changes services' scoped reads.
@@ -62,8 +62,8 @@ if TYPE_CHECKING:
     from sqlalchemy.orm import Session
 
     from app.authz.context import UserContext
+    from app.documents.schemas import DocumentDetail
 
-READ_SENSITIVE: Final = "student.read_sensitive"
 COUNT_TOOL: Final = "count_students"
 FEE_TOOL: Final = "get_fee_dues"
 TASK_TOOL: Final = "list_due_tasks"
@@ -91,7 +91,7 @@ class SourceVisibility:
         self._tools_available = tools_available
         self._tools: frozenset[str] | None = None
         self._cache: dict[str, bool] = {}
-        self._docs: dict[uuid.UUID, object | None] = {}
+        self._docs: dict[uuid.UUID, DocumentDetail | None] = {}
 
     def visible(self, source: str) -> bool:
         if source not in self._cache:
@@ -115,12 +115,11 @@ class SourceVisibility:
         if ref.kind != "doc" or not self.visible(source):
             return False
         doc = self._document(ref.object_id)
-        current = getattr(doc, "current_version", None)
         return (
             doc is not None
-            and getattr(doc, "status", None) == "active"
-            and current is not None
-            and current.version_no == ref.version_no
+            and doc.status == "active"
+            and doc.current_version is not None
+            and doc.current_version.version_no == ref.version_no
         )
 
     # --- checks ---------------------------------------------------------------------------------
@@ -179,7 +178,7 @@ class SourceVisibility:
             return grant.school_wide
         return ref.scope == sources.scope_fingerprint(grant)
 
-    def _document(self, document_id: uuid.UUID) -> object | None:
+    def _document(self, document_id: uuid.UUID) -> DocumentDetail | None:
         if document_id not in self._docs:
             try:
                 self._docs[document_id] = documents.get_document(
@@ -191,18 +190,14 @@ class SourceVisibility:
 
     def _doc_visible(self, document_id: uuid.UUID) -> bool:
         doc = self._document(document_id)
-        if doc is None:
-            return False
-        return getattr(doc, "sensitivity", "C3") != "C3" or self._ctx.has(READ_SENSITIVE)
+        return doc is not None and documents.content_visible(self._session, self._ctx, doc)
 
     def _version_kept(self, document_id: uuid.UUID, version_no: int | None) -> bool:
         """The cited version still exists and is usable: a version discarded since (PRV-016,
         ``quarantined``) or gone is withheld like a deleted document (docs/08 §7 erasure)."""
         doc = self._document(document_id)
-        versions = getattr(doc, "versions", None) or []
-        return any(
-            getattr(v, "version_no", None) == version_no and getattr(v, "status", None) == "ready"
-            for v in versions
+        return doc is not None and any(
+            v.version_no == version_no and v.status == "ready" for v in doc.versions
         )
 
     def _field_visible(self, student_id: uuid.UUID, attribute: str | None) -> bool:

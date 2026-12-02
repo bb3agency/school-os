@@ -114,7 +114,6 @@ REVIEW: Final = "circular.review"
 TASK_READ: Final = "task.read"
 TASK_ALL: Final = "task.read_all"
 TASK_MANAGE: Final = "task.manage"
-READ_SENSITIVE: Final = "student.read_sensitive"
 NOTICE_DRAFT: Final = "notice.draft"
 NOTICE_APPROVE: Final = "notice.approve"
 
@@ -1003,14 +1002,13 @@ def get_task(session: Session, ctx: UserContext, task_id: uuid.UUID) -> TaskOut:
 
 def _circular_title(session: Session, ctx: UserContext, document_id: uuid.UUID) -> str | None:
     """The circular's title when the caller may open it now (ACL and scope; a restricted, C3,
-    document also needs ``student.read_sensitive``, as Ask retrieval does); else None."""
+    document also needs ``student.read_sensitive`` reaching it, as Ask does,
+    ``documents.sensitive_scope_reaches``); else None."""
     try:
         doc = documents.get_document(session, ctx, document_id)
     except NotFound:
         return None
-    if doc.sensitivity == "C3" and not ctx.has(READ_SENSITIVE):
-        return None
-    return doc.title
+    return doc.title if documents.content_visible(session, ctx, doc) else None
 
 
 def due_tasks_for_ask(

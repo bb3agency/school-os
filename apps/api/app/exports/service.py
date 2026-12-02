@@ -909,7 +909,7 @@ def _frozen_out_of_scope(session: Session, ctx: UserContext, row: Export) -> For
 
 
 def _others_problem(ctx: UserContext, row: Export) -> Forbidden | None:
-    if not ctx.has(DOWNLOAD_ANY):
+    if not ctx.has_school_wide(DOWNLOAD_ANY):  # an export is of any class (FR-IAM-038)
         return Forbidden(
             "You can download only your own exports. Ask the person who made it, or make a "
             "new one.",
@@ -973,13 +973,14 @@ def _outs(session: Session, ctx: UserContext, rows: Sequence[Export]) -> list[Ex
 def _visible(
     session: Session, ctx: UserContext, export_id: uuid.UUID, *, others: Collection[str]
 ) -> Export:
-    """The caller's own export, or someone else's when the caller holds one of ``others``
-    (404 otherwise, and for other schools' or unknown ids: existence is never revealed).
+    """The caller's own export, or someone else's when the caller holds one of ``others`` for
+    the whole school (404 otherwise, and for other schools' or unknown ids: existence is never
+    revealed).
     Module documents (access reports, notices) are reached only through their module."""
     row = repo.get_export(session, export_id)
     if row is None or row.kind in MODULE_KINDS:
         raise _not_found()
-    if not (_own(ctx, row) or any(ctx.has(p) for p in others)):
+    if not (_own(ctx, row) or any(ctx.has_school_wide(p) for p in others)):
         raise _not_found()
     return row
 
@@ -1008,8 +1009,8 @@ def list_exports(
 ) -> Page[ExportOut]:
     """Exports newest first: the caller's own (``requested_by="me"``, default) or every export
     of the school (``"all"``: needs ``export.read_all``, else 403)."""
-    if requested_by == "all":
-        _need(ctx, READ_ALL, detail="You can see only your own exports.")
+    if requested_by == "all" and not ctx.has_school_wide(READ_ALL):
+        raise Forbidden("You can see only your own exports.")
     rows = repo.list_exports(
         session,
         None if requested_by == "all" else ctx.membership_id,

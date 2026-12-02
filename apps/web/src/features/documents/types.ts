@@ -110,7 +110,6 @@ export const DOCUMENT_PERM = {
   read: "document.read",
   upload: "document.upload",
   manage: "document.manage_acl",
-  readSensitive: "student.read_sensitive",
   userManage: "user.manage",
   readBasic: "student.read_basic",
 } as const;

@@ -2149,6 +2149,35 @@ def ensure_in_scope(
             raise NotFound("Student not found")
 
 
+def reached_students(
+    session: Session, ctx: UserContext, student_ids: Collection[uuid.UUID], *permissions: str
+) -> set[uuid.UUID]:
+    """Those of ``student_ids`` the caller reaches with ``student.read_basic`` AND every one of
+    ``permissions`` (the set form of :func:`ensure_in_scope`; nothing is revealed about others)."""
+    structure = _structure(session)
+    reached = set(student_ids)
+    for permission in dict.fromkeys((READ, *permissions)):
+        allowed = _allowed_sections(ctx, permission, structure)
+        if allowed is None:
+            continue
+        if not reached or not allowed or structure.year_id is None:
+            return set()
+        reached &= repo.students_in_sections(
+            session, reached, academic_year_id=structure.year_id, section_ids=allowed
+        )
+    return reached
+
+
+def _sensitive_reach(
+    session: Session, ctx: UserContext, student_ids: Collection[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Which students' restricted files the caller may open (documents, FR-IAM-038)."""
+    return reached_students(session, ctx, student_ids, SENSITIVE)
+
+
+documents.set_student_reach(_sensitive_reach)
+
+
 def current_placements(
     session: Session, student_ids: Collection[uuid.UUID] | None = None
 ) -> dict[uuid.UUID, uuid.UUID]:

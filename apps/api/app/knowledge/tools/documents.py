@@ -40,7 +40,7 @@ from app.knowledge.domain import (
 )
 from app.knowledge.interfaces import Retriever, TenantEmbedder
 from app.knowledge.retrieval.verified import VerifiedHit, search_verified_answers
-from app.knowledge.tools.access import SENSITIVE, acl_keys
+from app.knowledge.tools.access import acl_keys
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -250,8 +250,8 @@ class ListDocumentsTool:
     """:class:`~app.knowledge.interfaces.RecordTool` ``list_documents`` (docs/06 §7): metadata
     of active documents the caller may see (``documents.service.list_documents``: the same ACL
     and scope as the documents list), newest first, at most ``max_results``. Never content
-    (``search_documents`` reads content); never restricted (C3) documents unless the caller
-    holds ``student.read_sensitive``; never a student-record file
+    (``search_documents`` reads content); never restricted (C3) documents unless the caller's
+    ``student.read_sensitive`` reaches them; never a student-record file
     (:data:`NOT_LISTED_PURPOSES`). Each block's source is the current version's
     first page, so a chip opens the document."""
 
@@ -294,7 +294,6 @@ class ListDocumentsTool:
     ) -> list[SearchResultBlock]:
         """Pages are read on until the list is full: a school issues receipts and certificates
         every day, so its newest documents may all be ones that are not listed."""
-        sensitive = ctx.has(SENSITIVE)
         blocks: list[SearchResultBlock] = []
         before: uuid.UUID | None = None
         for _ in range(LIST_MAX_PAGES):
@@ -306,12 +305,12 @@ class ListDocumentsTool:
                 doc_type=args.doc_type,
                 status="active",
             )
+            listed = [d for d in docs if d.purpose not in NOT_LISTED_PURPOSES]
+            reached = documents.sensitive_scope_reaches(session, ctx, listed)
             blocks += [
                 _metadata_block(d, d.current_version)
-                for d in docs
-                if d.current_version is not None
-                and d.purpose not in NOT_LISTED_PURPOSES
-                and (d.sensitivity != "C3" or sensitive)
+                for d in listed
+                if d.current_version is not None and d.id in reached
             ]
             if before is None or len(blocks) >= self._max:
                 break

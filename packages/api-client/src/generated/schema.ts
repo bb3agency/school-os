@@ -28236,6 +28236,12 @@ export interface components {
              */
             allowed_doc_types?: ("circular" | "policy" | "minutes" | "register_scan" | "certificate" | "letter" | "form" | "report" | "verified_answer" | "other" | "evidence" | "import_file")[];
             /**
+             * Can Open File
+             * @description Whether you may download or open the stored file once it is checked. False for a restricted file outside the classes you may see sensitive data for (``download-url`` then answers 403 ``sensitive_document``).
+             * @default false
+             */
+            can_open_file: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -28303,6 +28309,12 @@ export interface components {
             academic_year_id: string | null;
             /** Acl */
             acl: components["schemas"]["AclEntryOut"][];
+            /**
+             * Can Open File
+             * @description Whether you may download or open the stored file once it is checked. False for a restricted file outside the classes you may see sensitive data for (``download-url`` then answers 403 ``sensitive_document``).
+             * @default false
+             */
+            can_open_file: boolean;
             /**
              * Created At
              * Format: date-time
