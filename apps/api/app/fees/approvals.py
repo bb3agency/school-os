@@ -992,17 +992,25 @@ def _load_refund(session: Session, row_id: uuid.UUID) -> Refund:
 def _refund_parts(
     session: Session, receipt: Receipt, amount: Decimal
 ) -> list[tuple[int, uuid.UUID | None, Decimal]]:
-    """Spread a refund over the receipt's lines, newest instalment first, within what each line
-    took less what was refunded from it before."""
+    """Spread a refund over the receipt's lines, within what each line took less what was
+    refunded from it before: first the lines paid more than is charged now (a fee lowered after it
+    was paid), up to what is too much, then the newest instalment first. The other way round the
+    money paid back would fall due again on a later term while the first one stays in credit
+    (FR-FYR-003)."""
     allocations = repo.allocations_of(session, [receipt.id])
     refunded: dict[tuple[int, uuid.UUID | None], Decimal] = defaultdict(lambda: ZERO)
+    due: dict[tuple[int, uuid.UUID | None], Decimal] = defaultdict(lambda: ZERO)
     for e in repo.entries_of(session, receipt.account_id):
+        due[(e.instalment_no, e.head_id)] += e.amount
         if e.entry_kind == "refund" and e.receipt_id == receipt.id:
             refunded[(e.instalment_no, e.head_id)] += e.amount
     ordered = sorted(allocations, key=lambda a: (a.instalment_no, a.head_id is None), reverse=True)
-    room = [a.amount - refunded[(a.instalment_no, a.head_id)] for a in ordered]
-    parts = spread(amount, room)
-    return [(a.instalment_no, a.head_id, p) for a, p in zip(ordered, parts, strict=True) if p > 0]
+    keys = [(a.instalment_no, a.head_id) for a in ordered]
+    room = [a.amount - refunded[k] for a, k in zip(ordered, keys, strict=True)]
+    credit = [min(r, max(-due[k], ZERO)) for r, k in zip(room, keys, strict=True)]
+    back = spread(min(amount, total(credit)), credit)
+    rest = spread(amount - total(back), [r - b for r, b in zip(room, back, strict=True)])
+    return [(*k, b + r) for k, b, r in zip(keys, back, rest, strict=True) if b + r > 0]
 
 
 def approve_refund(

@@ -992,7 +992,7 @@ def _fee_note(session: Session, ctx: UserContext, student_id: uuid.UUID) -> TcFe
         return None
     if not fees.enabled(session, ctx.tenant_id):
         return None
-    found = fees.account_summary(session, [student_id]).get(student_id)
+    found = fees.student_position(session, student_id)  # every year (FR-FYR-006)
     if found is None or found.balance <= 0:
         return None
     return TcFeeNote(

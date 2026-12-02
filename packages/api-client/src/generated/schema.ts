@@ -6911,7 +6911,7 @@ export interface paths {
         put?: never;
         /**
          * Close Fee Day
-         * @description Close a day (``fee.manage``): nothing more can be dated that day; today or up to 31 days
+         * @description Close a day (``fee.manage``): nothing more can be dated that day; today or up to a year
          *     back. 409 ``day_closed`` when it is closed already.
          */
         post: operations["close_fee_day_api_v1_fees_day_closes_post"];
@@ -19300,7 +19300,8 @@ export interface components {
          * AccountSearch
          * @description Find a student's fee account by part of a name or the admission number (in the body,
          *     never the URL), optionally in one section or class, for the current academic year unless
-         *     ``academic_year_id`` is given.
+         *     ``academic_year_id`` is given. A student found by ``query`` without an account of the current
+         *     year who still owes fees of an earlier one comes with that account (``earlier_year``).
          */
         AccountSearch: {
             /** Academic Year Id */
@@ -19324,6 +19325,8 @@ export interface components {
              * Format: uuid
              */
             academic_year_id: string;
+            /** Academic Year Label */
+            academic_year_label?: string | null;
             /**
              * Account Id
              * Format: uuid
@@ -19337,6 +19340,11 @@ export interface components {
             class_section: string | null;
             /** Display Name */
             display_name: string | null;
+            /**
+             * Earlier Year
+             * @default false
+             */
+            earlier_year: boolean;
             /**
              * Earlier Years Due
              * @default 0.00
@@ -27548,6 +27556,11 @@ export interface components {
             date: string;
             /** Net Total */
             net_total: string;
+            /**
+             * Open Days
+             * @description Earlier days with receipts, cancellations or refunds that nobody closed, newest first (only for a school that closes its days; at most ``open_days_shown``).
+             */
+            open_days?: string[];
             /** Receipts */
             receipts: components["schemas"]["DayReceipt"][];
             /** Receipts Total */
@@ -27833,6 +27846,16 @@ export interface components {
              * Format: date
              */
             as_of: string;
+            /**
+             * Credit Accounts
+             * @default 0
+             */
+            credit_accounts: number;
+            /**
+             * Credit Total
+             * @default 0.00
+             */
+            credit_total: string;
             /** Earlier Years */
             earlier_years: components["schemas"]["EarlierYearBalance"][];
             /** Earlier Years Balance */
@@ -31316,6 +31339,16 @@ export interface components {
              * @description Net collected over the week (rupees).
              */
             collected: string;
+            /**
+             * Earlier Years Due
+             * @description Still due from earlier academic years, apart from ``balance``; null in older briefs.
+             */
+            earlier_years_due?: string | null;
+            /**
+             * Earlier Years Students
+             * @description Null when fewer than ``small_cell_min`` and in older briefs.
+             */
+            earlier_years_students?: number | null;
             /** @description Fee follow-up log counts (FM-09); null in older briefs. */
             followups?: components["schemas"]["FeeFollowupsOut"] | null;
             /** Overdue */

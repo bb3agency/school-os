@@ -153,8 +153,10 @@ def _names(session: Session, ids: Iterable[uuid.UUID | None]) -> dict[uuid.UUID,
     return identity.member_display_names(session, c.unique_ids(ids))
 
 
-def _money(value: Decimal) -> str:
-    return f"{value:.2f}"
+def _money(value: Decimal) -> Decimal:
+    """An amount cell of a download: a number the sheet can add up, also below zero
+    (FR-FYR-001)."""
+    return value.quantize(Decimal("0.01"))
 
 
 def _file(stem: str, header: list[str], rows: list[list[object]], fmt: ReportFormat) -> Download:
@@ -536,7 +538,7 @@ def _collection_table(
             "",
             "",
             x.mode,
-            f"-{x.amount:.2f}",
+            _money(-x.amount),
             "cancellation",
             x.reason_code,
             x.approved_by_name or "",
@@ -550,7 +552,7 @@ def _collection_table(
             "",
             "",
             y.mode,
-            f"-{y.amount:.2f}",
+            _money(-y.amount),
             "refund",
             y.receipt_number,
             y.approved_by_name or "",
@@ -711,6 +713,11 @@ def _dcb(session: Session, academic_year_id: uuid.UUID | None) -> DcbOut:
         per_year[s.academic_year_id][1] += -s.write_off
         per_count[s.academic_year_id] += 1
     starts = {y.id: y.starts_on for y in earlier}
+    credits = [
+        (account_id, -due)
+        for account_id, _, _, due in repo.line_dues(session, [s.account_id for s in mine])
+        if due < 0
+    ]
     earlier_rows = [
         EarlierYearBalance(
             academic_year_id=yid,
@@ -729,6 +736,8 @@ def _dcb(session: Session, academic_year_id: uuid.UUID | None) -> DcbOut:
         totals=grand.row(None, "All classes", None, None),
         earlier_years=earlier_rows,
         earlier_years_balance=total(r.balance for r in earlier_rows),
+        credit_accounts=len({account_id for account_id, _ in credits}),
+        credit_total=total(amount for _, amount in credits),
     )
 
 

@@ -354,7 +354,7 @@
       },
       "AccountSearch": {
         "additionalProperties": false,
-        "description": "Find a student's fee account by part of a name or the admission number (in the body,\nnever the URL), optionally in one section or class, for the current academic year unless\n``academic_year_id`` is given.",
+        "description": "Find a student's fee account by part of a name or the admission number (in the body,\nnever the URL), optionally in one section or class, for the current academic year unless\n``academic_year_id`` is given. A student found by ``query`` without an account of the current\nyear who still owes fees of an earlier one comes with that account (``earlier_year``).",
         "properties": {
           "academic_year_id": {
             "anyOf": [
@@ -420,6 +420,17 @@
             "title": "Academic Year Id",
             "type": "string"
           },
+          "academic_year_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Academic Year Label"
+          },
           "account_id": {
             "format": "uuid",
             "title": "Account Id",
@@ -462,6 +473,11 @@
               }
             ],
             "title": "Display Name"
+          },
+          "earlier_year": {
+            "default": false,
+            "title": "Earlier Year",
+            "type": "boolean"
           },
           "earlier_years_due": {
             "default": "0.00",
@@ -20999,6 +21015,15 @@
             "title": "Net Total",
             "type": "string"
           },
+          "open_days": {
+            "description": "Earlier days with receipts, cancellations or refunds that nobody closed, newest first (only for a school that closes its days; at most ``open_days_shown``).",
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Open Days",
+            "type": "array"
+          },
           "receipts": {
             "items": {
               "$ref": "#/components/schemas/DayReceipt"
@@ -21721,6 +21746,17 @@
           "as_of": {
             "format": "date",
             "title": "As Of",
+            "type": "string"
+          },
+          "credit_accounts": {
+            "default": 0,
+            "title": "Credit Accounts",
+            "type": "integer"
+          },
+          "credit_total": {
+            "default": "0.00",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Credit Total",
             "type": "string"
           },
           "earlier_years": {
@@ -30841,6 +30877,31 @@
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
             "title": "Collected",
             "type": "string"
+          },
+          "earlier_years_due": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Still due from earlier academic years, apart from ``balance``; null in older briefs.",
+            "title": "Earlier Years Due"
+          },
+          "earlier_years_students": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null when fewer than ``small_cell_min`` and in older briefs.",
+            "title": "Earlier Years Students"
           },
           "followups": {
             "anyOf": [
@@ -113011,7 +113072,7 @@
     },
     "/api/v1/fees/day-closes": {
       "post": {
-        "description": "Close a day (``fee.manage``): nothing more can be dated that day; today or up to 31 days\nback. 409 ``day_closed`` when it is closed already.",
+        "description": "Close a day (``fee.manage``): nothing more can be dated that day; today or up to a year\nback. 409 ``day_closed`` when it is closed already.",
         "operationId": "close_fee_day_api_v1_fees_day_closes_post",
         "requestBody": {
           "content": {

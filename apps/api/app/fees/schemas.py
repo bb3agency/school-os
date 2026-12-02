@@ -336,7 +336,8 @@ class ProposeAdjustmentsOut(_Out):
 class AccountSearch(_In):
     """Find a student's fee account by part of a name or the admission number (in the body,
     never the URL), optionally in one section or class, for the current academic year unless
-    ``academic_year_id`` is given."""
+    ``academic_year_id`` is given. A student found by ``query`` without an account of the current
+    year who still owes fees of an earlier one comes with that account (``earlier_year``)."""
 
     query: Annotated[
         str,
@@ -362,6 +363,10 @@ class AccountSummary(_Out):
     # FM-01 (FR-FEE-036): what the student's open accounts of earlier years still owe (counter
     # search only; zero elsewhere).
     earlier_years_due: Money = Decimal("0.00")
+    # FR-FYR-005 (counter search only): the account is of an earlier year, because the student
+    # has none of the current one; its academic year's label.
+    earlier_year: bool = False
+    academic_year_label: str | None = None
 
 
 class DueLine(_Out):
@@ -805,6 +810,11 @@ class DailyReportOut(_Out):
     # FM-11 (FR-FEE-218): receipts paid by sponsors (included in the totals above).
     sponsor_count: int = 0
     sponsor_total: Money = Decimal("0.00")
+    open_days: list[dt.date] = Field(
+        default_factory=list,
+        description="Earlier days with receipts, cancellations or refunds that nobody closed, "
+        "newest first (only for a school that closes its days; at most ``open_days_shown``).",
+    )
 
 
 class DuesRow(_Out):
