@@ -1651,15 +1651,17 @@ def create_manual_draft(
                 f"The subscription ends on {end.isoformat()}; later days are not billed.",
                 code="invalid_state",
             )
+        row = create_draft(s, actor, sub, period_start)
+        if row is None:
+            raise Conflict("An invoice already covers this period or part of it.", code="duplicate")
+        # After the overlap check, whose answer is the useful one for a period already invoiced;
+        # the refusal rolls the draft back.
         if period_start < end < draft_end:
             raise Conflict(
                 "These days run into the next billing period, which would then never be billed. "
                 f"Start on {sub['current_period_start'].isoformat()} and change the price line.",
                 code="runs_into_next_period",
             )
-        row = create_draft(s, actor, sub, period_start)
-        if row is None:
-            raise Conflict("An invoice already covers this period or part of it.", code="duplicate")
         return _invoice_out(s, row)
 
 

@@ -395,7 +395,7 @@ def test_NFR_PRD_003_one_school_lives_its_whole_life_on_production_settings(  # 
         assert list(versions) == [1, 2]
     with tenant_session(tid) as db:
         assert set(rotation.census(db)) == {2}  # every stored value is under the new key
-    assert len(office.ok("GET", guardians)) == 1
+    assert len(office.ok("GET", guardians)) == 2  # the father in the file and the one added by hand
 
     # 8. The audit archive: Object Lock, signed by the asymmetric KMS key, checked against it.
     from app.audit import archive as audit_archive
