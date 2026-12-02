@@ -1,7 +1,14 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Locator, type Page } from "@playwright/test";
-import { fillSignIn } from "./support/sign-in";
+import {
+  confirmItsYou,
+  confirmQuestion,
+  firstSignIn,
+  readSlip,
+  signIn as signInAs,
+  type Slip,
+} from "./support/live";
 
 /**
  * Live walk of the demo school (wave F14; FR-DEMO-034; docs/guides/demo-school.md v0.3).
@@ -21,8 +28,6 @@ import { fillSignIn } from "./support/sign-in";
  */
 
 const LIVE = process.env.DEMO_LIVE === "1";
-/** The documented password of every made-up person (FR-DEMO-046). */
-const PASSWORD = process.env.DEMO_PASSWORD || "green-mango-tree";
 /** Who is who in the demo school (`sign_in_name_for` in app/devtools/plan.py). */
 const PEOPLE = {
   owner: "owner.demo",
@@ -140,10 +145,8 @@ const WALKS: Walk[] = [
   },
 ];
 
-async function signIn(page: Page, name: string, password = PASSWORD): Promise<void> {
-  await page.goto("/sign-in");
-  await fillSignIn(page, name, password);
-  await page.waitForURL((url) => !/\/sign-in(\/|$)/.test(url.pathname), { timeout: 60_000 });
+async function signIn(page: Page, name: string): Promise<void> {
+  await signInAs(page, name);
   await expect(page).not.toHaveURL(/no-access|signed-out|choose-school/);
   const session = await page.request.get("/bff/auth/session?kind=staff");
   expect(session.ok(), "signed in").toBe(true);
@@ -232,14 +235,11 @@ async function eventually(check: () => Promise<boolean>, what: string, timeout =
   await expect.poll(check, { message: what, timeout, intervals: [1_000, 2_000, 3_000] }).toBe(true);
 }
 
-/** "Confirm it's you" (SEC-005): the password again, on the page. A recent sign-in counts. */
-async function confirmItsYou(page: Page, password = PASSWORD): Promise<void> {
-  const question = page.getByRole("dialog", { name: "Confirm it's you" });
+/** "Confirm it's you" when it is asked; a sign-in of the last five minutes counts. */
+async function confirmIfAsked(page: Page): Promise<void> {
+  const question = confirmQuestion(page);
   await question.waitFor({ state: "visible", timeout: 6_000 }).catch(() => undefined);
-  if (!(await question.isVisible())) return;
-  await question.getByLabel("Password", { exact: true }).fill(password);
-  await question.getByRole("button", { name: "Confirm", exact: true }).click();
-  await expect(question).toBeHidden({ timeout: 30_000 });
+  if (await question.isVisible()) await confirmItsYou(page);
 }
 
 /** A second person, signed in in a browser context of their own. */
@@ -328,7 +328,7 @@ test.describe("demo school live mutations (wave Q4-6)", () => {
     await page.getByRole("button", { name: "Approve", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("button", { name: "Approve", exact: true }).click();
-    await confirmItsYou(page);
+    await confirmIfAsked(page);
     await expect(page.getByRole("main")).toContainText(/approved/i, { timeout: 30_000 });
     await page.goto(`/students/${shared.studentId}`);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(FIXED_CHILD);
@@ -389,7 +389,7 @@ test.describe("demo school live mutations (wave Q4-6)", () => {
     await page.goto(`/certificates/${shared.tcId}`);
     await page.getByRole("button", { name: "Approve and issue" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Approve and issue" }).click();
-    await confirmItsYou(page);
+    await confirmIfAsked(page);
     await expect(page.getByRole("main")).toContainText(/TC\/\d{4}-\d{2}\/\d+/, {
       timeout: 30_000,
     });
@@ -520,7 +520,7 @@ test.describe("demo school live mutations (wave Q4-6)", () => {
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("textbox").first().fill("Entered against the wrong student (synthetic)");
     await dialog.getByRole("button", { name: "Request cancellation" }).click();
-    await confirmItsYou(page);
+    await confirmIfAsked(page);
     const cancellation = page.getByRole("region", { name: "Cancellation" });
     await expect(cancellation.getByText(/Waiting for approval/)).toBeVisible({
       timeout: 15_000,
@@ -542,7 +542,7 @@ test.describe("demo school live mutations (wave Q4-6)", () => {
       .evaluateAll((options) => options.map((o) => (o as HTMLOptionElement).value));
     await decision.selectOption(values.find((v) => v && v !== current && v !== "detained") ?? "");
     await page.getByRole("button", { name: /^Confirm \d+ results?$/ }).click();
-    await confirmItsYou(page);
+    await confirmIfAsked(page);
     await expect(page.getByText(/^Confirmed by /).first()).toBeVisible({ timeout: 15_000 });
     expect(failures, failures.join("\n")).toEqual([]);
   });
@@ -562,7 +562,7 @@ test.describe("demo school live mutations (wave Q4-6)", () => {
     const dialog = page.getByRole("dialog");
     if (await dialog.isVisible().catch(() => false))
       await dialog.getByRole("button", { name: /^Approve/ }).click();
-    await confirmItsYou(page);
+    await confirmIfAsked(page);
     await expect(page.getByText(/Approved by the principal on/).first()).toBeVisible({
       timeout: 15_000,
     });
@@ -599,10 +599,21 @@ test.describe("demo school live mutations (wave Q4-6)", () => {
  * each other: run them together. Synthetic data only.
  * ---------------------------------------------------------------------------------------- */
 
-const OPERATOR = process.env.DEMO_OPERATOR ?? "synthetic|operator|platform_owner|1";
+const OPERATOR = process.env.DEMO_OPERATOR ?? "operator.owner@example.invalid";
 const PILOT = `pilot-${STAMP.toLowerCase()}`;
-const pilotPerson = (role: string) => `synthetic|${PILOT}|${role}|1`;
 const pilotState: { school?: string } = {};
+/** The slips handed out so far; `used` once the person chose a password of their own. */
+const slips: Record<string, Slip & { used?: boolean }> = {};
+
+/** The first time with their slip, as everybody in a new school; then with their own password. */
+async function signInPilot(page: Page, role: string): Promise<void> {
+  const slip = slips[role];
+  if (!slip) throw new Error(`no slip was handed out for ${role}`);
+  if (slip.used) return await signIn(page, slip.name);
+  await firstSignIn(page, slip);
+  await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 60_000 });
+  slip.used = true;
+}
 
 /** The register as an office types it: mixed dates, capitals, a missing section, duplicates. */
 const MESSY = [
@@ -615,11 +626,9 @@ const MESSY = [
   `6,P/6,Synthetica ${STAMP} Nosection,Synthetica Mohan,9.99E+09,07/07/2015,M,VI,,14/06/2021`,
 ].join("\n");
 
-/** Operators sign in with their own client and land in the platform admin panel. */
+/** Operators have a sign-in page of their own and land in the platform admin panel. */
 async function signInOperator(page: Page): Promise<void> {
-  await page.goto("/bff/auth/platform/login?next=%2Fplatform");
-  await page.getByPlaceholder(/user\/subject/i).fill(OPERATOR);
-  await page.getByRole("button", { name: /^sign[- ]in$/i }).click();
+  await signInAs(page, OPERATOR, undefined, "/platform/sign-in");
   await page.waitForURL((url) => url.pathname === "/platform", { timeout: 60_000 });
 }
 
@@ -627,14 +636,14 @@ async function signInOperator(page: Page): Promise<void> {
  * After a submit: confirm it's you when asked, then wait for `done`, or (a submit from a dialog)
  * until no dialog is open.
  */
-async function submitted(page: Page, subject: string, done?: Locator): Promise<void> {
-  const prompt = page.getByRole("button", { name: "Sign in again" });
+async function submitted(page: Page, done?: Locator): Promise<void> {
+  const prompt = confirmQuestion(page);
   const open = page.locator("dialog[open]");
   const finished = async () => (done ? await done.isVisible() : (await open.count()) === 0);
   await expect
     .poll(async () => (await prompt.isVisible()) || (await finished()), { timeout: 60_000 })
     .toBe(true);
-  if (await prompt.isVisible()) await confirmItsYou(page, subject);
+  if (await prompt.isVisible()) await confirmItsYou(page);
   await expect.poll(finished, { timeout: 60_000 }).toBe(true);
 }
 
@@ -674,7 +683,6 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await next.click();
     await next.click();
     await field("owner.display_name").fill("Pilot Owner Synthetic");
-    await field("owner.idp_subject").fill(pilotPerson("owner"));
     await next.click();
     await field("plan_id").selectOption({ index: 1 });
     await next.click();
@@ -688,13 +696,14 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await page.getByRole("button", { name: "Provision school", exact: true }).click();
     // FR-LIVE-002: confirming who you are keeps the six steps that were typed.
     const created = page.getByRole("link", { name: "Open the school's page" });
-    await submitted(page, OPERATOR, created);
+    await submitted(page, created);
+    slips.owner = await readSlip(page);
     await created.click();
     await page.waitForURL(/\/platform\/schools\/[0-9a-f-]{36}/);
     pilotState.school = new URL(page.url()).pathname;
     await page.getByRole("button", { name: "Go live" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Go live" }).click();
-    await submitted(page, OPERATOR);
+    await submitted(page);
     // FR-LIVE-004: the modules that wait for SchoolOS are listed for a new school.
     await ready(page, `${pilotState.school}?tab=flags`);
     for (const key of ["fees.enabled", "kb.ask.enabled"]) {
@@ -702,13 +711,12 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
       const dialog = page.getByRole("dialog").filter({ hasText: key });
       await dialog.getByRole("radio", { name: "On", exact: true }).check();
       await dialog.getByRole("button", { name: "Save" }).click();
-      await submitted(page, OPERATOR);
+      await submitted(page);
     }
   });
 
   test("day 1, owner: structure, module switches and invitations", async ({ page }) => {
-    const owner = pilotPerson("owner");
-    await signIn(page, owner);
+    await signInPilot(page, "owner");
     await ready(page, "/settings/structure");
     await page.getByRole("button", { name: "Add academic year" }).click();
     const year = page.getByRole("dialog");
@@ -719,22 +727,22 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await year.getByLabel("Ends on").fill(`${start + 1}-05-31`);
     await year.getByLabel("Make this the current year").check();
     await year.getByRole("button", { name: "Add year" }).click();
-    await submitted(page, owner);
+    await submitted(page);
     await page.getByRole("button", { name: "Add standard classes" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Add missing classes" }).click();
-    await submitted(page, owner);
+    await submitted(page);
     await page.getByRole("button", { name: "Add section" }).first().click();
     const section = page.getByRole("dialog");
     await section.getByLabel("Class", { exact: true }).selectOption({ label: "Class VI" });
     await section.getByLabel("Section name").fill("A");
     await section.getByRole("button", { name: "Add section" }).click();
-    await submitted(page, owner);
+    await submitted(page);
 
     // FR-LIVE-001, FR-LIVE-003: the operator's board is ticked, and fees have a switch.
     await ready(page, "/settings/school");
     await expect(page.getByRole("checkbox", { name: "AP State Board (SSC)" })).toBeChecked();
     await page.getByRole("button", { name: "Turn fees on" }).click();
-    await submitted(page, owner, page.getByRole("button", { name: "Turn fees off" }));
+    await submitted(page, page.getByRole("button", { name: "Turn fees off" }));
     await expect(page.getByText("Waiting for SchoolOS")).toHaveCount(0);
     await ready(page, "/settings/structure/subjects");
     await page.getByRole("button", { name: "Add the board's subjects" }).click();
@@ -748,15 +756,15 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
       ["class_teacher", "Class teacher"],
     ] as const) {
       await ready(page, "/settings/users/new");
-      await page.getByLabel("Name", { exact: true }).fill(`Pilot ${label} Synthetic`);
-      await page.getByLabel("Sign-in ID").fill(pilotPerson(role));
+      await page.getByLabel("Full name").fill(`Pilot ${label} Synthetic`);
       await page.getByRole("checkbox", { name: new RegExp(`^${label}`) }).check();
       if (role === "class_teacher") {
         await page.getByRole("radio", { name: "Only some classes or sections" }).check();
         await page.getByRole("checkbox", { name: /VI.*A$/ }).check();
       }
-      await page.getByRole("button", { name: "Send invitation" }).click();
-      await submitted(page, owner, page.getByText("Waiting for them to sign in"));
+      await page.getByRole("button", { name: "Add this person" }).click();
+      await submitted(page, page.getByText(`Pilot ${label} Synthetic has been added`));
+      slips[role] = await readSlip(page);
     }
     // FR-LIVE-005: a principal reaches the whole school, not "None chosen".
     await ready(page, "/settings/users");
@@ -768,8 +776,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
   test("week 1, office: import a messy sheet, undo it, import it again, read the findings", async ({
     page,
   }) => {
-    const office = pilotPerson("office_admin");
-    await signIn(page, office);
+    await signInPilot(page, "office_admin");
     const add = async (name: string) => {
       await ready(page, "/imports");
       await page.locator('input[type="file"]').setInputFiles({
@@ -785,7 +792,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
       await expect(dialog).toContainText("4 of 6 rows are ready to add");
       await dialog.getByRole("checkbox").first().check();
       await dialog.getByRole("button", { name: "Add rows" }).click();
-      await submitted(page, office);
+      await submitted(page);
       await expect(page.getByRole("heading", { name: "Added to student records" })).toBeVisible({
         timeout: 60_000,
       });
@@ -793,7 +800,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await add("first.csv");
     await page.getByRole("button", { name: "Undo this import" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Undo import" }).click();
-    await submitted(page, office);
+    await submitted(page);
     await expect(page.getByText("This import was undone.")).toBeVisible({ timeout: 60_000 });
     await add("again.csv");
 
@@ -820,8 +827,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
   test("week 1, office: the imported parents are on the student, the meeting and the slips", async ({
     page,
   }) => {
-    const office = pilotPerson("office_admin");
-    await signIn(page, office);
+    await signInPilot(page, "office_admin");
     const found = await bff<{ data: { id: string; display_name: string }[] }>(
       page,
       `/students?limit=100`,
@@ -869,15 +875,14 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     page,
     browser,
   }) => {
-    const accountant = pilotPerson("accountant");
-    await signIn(page, accountant);
+    await signInPilot(page, "accountant");
     await ready(page, "/fees/setup");
     await page.getByRole("button", { name: "Add fee head" }).first().click();
     const head = page.getByRole("dialog");
     await head.getByLabel("Code").fill("TUI");
     await head.getByLabel("Name").fill("Tuition fee");
     await head.getByRole("button", { name: "Add fee head" }).click();
-    await submitted(page, accountant);
+    await submitted(page);
     await page.getByRole("button", { name: "New fee plan" }).click();
     await page.getByLabel("Class", { exact: true }).selectOption({ label: "Class VI" });
     await page.getByLabel("Plan name").fill("Class VI plan");
@@ -891,7 +896,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await expect(page.getByText(/₹12,000\.00 a year/)).toBeVisible({ timeout: 30_000 });
     await page.getByRole("button", { name: "Activate" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Activate" }).click();
-    await submitted(page, accountant);
+    await submitted(page);
     await page.getByRole("button", { name: "Apply to class" }).click();
     await page.getByRole("button", { name: "Apply now" }).click({ timeout: 30_000 });
     await expect(page.getByText("Plan applied")).toBeVisible({ timeout: 30_000 });
@@ -916,15 +921,14 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await ask.getByLabel("Amount or percentage").fill("10");
     await ask.getByLabel("Reason").fill("School topper last year (synthetic)");
     await ask.getByRole("button", { name: "Request concession" }).click();
-    await submitted(page, accountant);
+    await submitted(page);
 
     // FR-LIVE-012: the principal sees what is being decided, then decides.
-    const principal = pilotPerson("principal");
     const context = await browser.newContext({
       baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     });
     const second = await context.newPage();
-    await signIn(second, principal);
+    await signInPilot(second, "principal");
     await ready(second, "/fees/approvals");
     const main = second.getByRole("main");
     await expect(main).toContainText("Merit");
@@ -932,7 +936,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await expect(main).toContainText("10% of the charge");
     await second.getByRole("button", { name: "Approve" }).first().click();
     await second.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
-    await submitted(second, principal);
+    await submitted(second);
     await expect(second.getByText("Nothing is waiting")).toBeVisible();
     await context.close();
     await ready(page, page.url());
@@ -943,20 +947,18 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     page,
     browser,
   }) => {
-    const owner = pilotPerson("owner");
     const context = await browser.newContext({
       baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     });
     const settings = await context.newPage();
-    await signIn(settings, owner);
+    await signInPilot(settings, "owner");
     await ready(settings, "/admissions/settings");
     await settings.getByRole("switch").first().click();
     await settings.getByRole("button", { name: /^Save/ }).click();
-    await submitted(settings, owner, settings.getByText("Saved", { exact: true }));
+    await submitted(settings, settings.getByText("Saved", { exact: true }));
     await context.close();
 
-    const office = pilotPerson("office_admin");
-    await signIn(page, office);
+    await signInPilot(page, "office_admin");
     await ready(page, "/admissions");
     const form = page.getByRole("form", { name: "Record an enquiry" });
     const child = `Pilot${STAMP.toLowerCase()}`;
@@ -997,7 +999,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
       timezoneId: "Asia/Kolkata",
     });
     const page = await context.newPage();
-    await signIn(page, pilotPerson("class_teacher"));
+    await signInPilot(page, "class_teacher");
     await ready(page, "/attendance");
     const child = page.getByRole("group", {
       name: new RegExp(`Attendance of Synthetica ${STAMP} Kiran`),
@@ -1021,8 +1023,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     page,
     browser,
   }) => {
-    const office = pilotPerson("office_admin");
-    await signIn(page, office);
+    await signInPilot(page, "office_admin");
     await ready(page, "/students");
     await page
       .getByRole("link", { name: `synthetica ${STAMP} meena` })
@@ -1040,16 +1041,15 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await page.getByLabel("Conduct and character", { exact: true }).selectOption({ label: "Good" });
     await page.getByRole("button", { name: "Send for approval" }).click();
     await page.waitForURL(/\/certificates\/[0-9a-f-]{36}$/, { timeout: 60_000 });
-    const principal = pilotPerson("principal");
     const context = await browser.newContext({
       baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
     });
     const second = await context.newPage();
-    await signIn(second, principal);
+    await signInPilot(second, "principal");
     await ready(second, new URL(page.url()).pathname);
     await second.getByRole("button", { name: "Approve and issue" }).click();
     await second.getByRole("dialog").getByRole("button", { name: "Approve and issue" }).click();
-    await submitted(second, principal);
+    await submitted(second);
     const main = second.getByRole("main");
     await expect(main).toContainText(/TC\/\d{4}-\d{2}\/0001/, { timeout: 30_000 });
     // FR-LIVE-014: admitted in 2021, first known class this year: the class admitted to is blank.
@@ -1058,8 +1058,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
   });
 
   test("week 3, support: a ticket, an answer, a pause and back", async ({ page, browser }) => {
-    const principal = pilotPerson("principal");
-    await signIn(page, principal);
+    await signInPilot(page, "principal");
     await ready(page, "/support");
     await page.getByLabel("Subject").fill("Two rows of my sheet were skipped");
     await page.getByLabel("Topic").selectOption({ label: "Importing records" });
@@ -1088,7 +1087,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
       await desk.getByRole("button", { name: button }).click();
       await desk.getByRole("dialog").getByRole("textbox").first().fill(reason);
       await desk.getByRole("dialog").getByRole("button", { name: button }).click();
-      await submitted(desk, OPERATOR);
+      await submitted(desk);
       await ready(page, "/students");
       const paused = page.getByText("This school's SchoolOS access is paused");
       if (button === "Suspend school") await expect(paused).toBeVisible();

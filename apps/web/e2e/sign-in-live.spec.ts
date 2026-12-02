@@ -1,11 +1,22 @@
+import { createHmac } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import {
+  confirmItsYou,
+  confirmQuestion,
+  firstSignIn,
+  ownPassword,
+  PASSWORD,
+  readSlip,
+  signIn,
+  type Slip,
+} from "./support/live";
 import { measure, problems, settle } from "./support/responsive";
 import { fillSignIn } from "./support/sign-in";
 
 /**
- * Signing in against the REAL local stack (wave I1-6; FR-DEMO-046..049): our own pages, API,
+ * Signing in against the REAL local stack (wave I1-6; FR-DEMO-051): our own pages, API,
  * database, Valkey and the worker that "sends" the e-mails; nothing is a stand-in.
  *
  * OPT-IN, like demo-live.spec.ts, after `make demo-reset` and with `make dev-host` running:
@@ -19,7 +30,6 @@ import { fillSignIn } from "./support/sign-in";
  */
 
 const LIVE = process.env.DEMO_LIVE === "1";
-const PASSWORD = process.env.DEMO_PASSWORD || "green-mango-tree";
 const OTHER = "seven-paper-lanterns";
 const OUTBOX =
   process.env.DEMO_OUTBOX ?? path.resolve(process.cwd(), "..", "..", ".data", "e-mails");
@@ -40,12 +50,6 @@ const OPERATORS = ["owner", "engineer", "support", "billing", "viewer"].map(
   (role) => `operator.${role}@example.invalid`,
 );
 const PHONE = { width: 375, height: 812 };
-
-async function signIn(page: Page, name: string, password = PASSWORD, at = "/sign-in") {
-  await page.goto(at);
-  await fillSignIn(page, name, password);
-  await page.waitForURL((url) => !/\/sign-in(\/|$)/.test(url.pathname), { timeout: 60_000 });
-}
 
 /** Another computer: a browser of its own. */
 async function elsewhere(browser: Browser, name: string, password = PASSWORD): Promise<Page> {
@@ -86,7 +90,7 @@ async function newLink(known: ReadonlySet<string>): Promise<string> {
 }
 const emails = (): ReadonlySet<string> => new Set(existsSync(OUTBOX) ? readdirSync(OUTBOX) : []);
 
-test.describe("signing in on the real stack (FR-DEMO-046)", () => {
+test.describe("signing in on the real stack (FR-DEMO-051)", () => {
   test.skip(!LIVE, "opt-in: DEMO_LIVE=1 against the real local stack after make demo-reset");
   test.setTimeout(4 * 60_000);
 
@@ -274,5 +278,189 @@ test.describe("signing in on the real stack (FR-DEMO-046)", () => {
     const users = await office.request.get("/bff/api/v1/users?limit=100&q=clerk");
     expect(users.ok()).toBe(true);
     await office.context().close();
+  });
+});
+
+/* ------------------------------------------------------------------------------------------
+ * A person the school adds (FR-ACC-060..069), from the slip to the lost phone. Every run adds its
+ * own people to the demo school, named with the run's letters; `make demo-reset` removes them.
+ * ---------------------------------------------------------------------------------------- */
+
+const RUN = String(Date.now() % 1_000_000).replace(/\d/g, (d) =>
+  String.fromCharCode(65 + Number(d)),
+);
+
+/** "Confirm it's you" when it is asked (the sign-in is older than five minutes). */
+async function confirmIfAsked(page: Page, done: ReturnType<Page["locator"]>) {
+  const ask = confirmQuestion(page);
+  await expect(done.or(ask).first()).toBeVisible({ timeout: 60_000 });
+  if (await ask.isVisible()) await confirmItsYou(page);
+}
+
+async function addPerson(page: Page, fullName: string, role: string): Promise<Slip> {
+  await page.goto("/settings/users/new");
+  await page.getByLabel("Full name").fill(fullName);
+  await page.getByRole("checkbox", { name: new RegExp(`^${role}`) }).check();
+  await expect(page.getByText("Type the name first")).toBeHidden({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Add this person" }).click();
+  await confirmIfAsked(page, page.getByText(`${fullName} has been added`));
+  return await readSlip(page);
+}
+
+/** What an authenticator app shows (RFC 6238): HMAC-SHA-1, 30 seconds, six digits. */
+function totp(secret: string, step: number): string {
+  const bits = [...secret.replace(/\s/g, "")]
+    .map((c) => "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(c).toString(2).padStart(5, "0"))
+    .join("");
+  const key = Buffer.from((bits.match(/.{8}/g) ?? []).map((b) => parseInt(b, 2)));
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(step));
+  const mac = createHmac("sha1", key).update(counter).digest();
+  const at = (mac.at(-1) ?? 0) & 15;
+  return String((mac.readUInt32BE(at) & 0x7fffffff) % 1_000_000).padStart(6, "0");
+}
+
+/** The phone: each code works once, so the next one waits for the app to show it. */
+class Phone {
+  private last = 0;
+  constructor(private readonly secret: string) {}
+  async code(page: Page): Promise<string> {
+    const now = () => Math.floor(Date.now() / 30_000);
+    while (now() <= this.last) await page.waitForTimeout(1_000);
+    this.last = now();
+    return totp(this.secret, this.last);
+  }
+}
+
+async function readKey(page: Page): Promise<string> {
+  await page.getByText("Can't scan it? Type a key instead").click();
+  const key = page.getByText(/^([A-Z2-7]{4}\s?)+$/);
+  await expect(key).toBeVisible();
+  return await key.innerText();
+}
+
+test.describe("people the school adds (FR-DEMO-051)", () => {
+  test.skip(!LIVE, "opt-in: DEMO_LIVE=1 against the real local stack after make demo-reset");
+  test.setTimeout(6 * 60_000);
+
+  test("a slip, a password of their own, and the office helps when it is forgotten", async ({
+    page,
+    browser,
+  }) => {
+    const fullName = `Qsign ${RUN} Synthetic`;
+    const office = await elsewhere(browser, "office.demo");
+    const slip = await addPerson(office, fullName, "Office staff");
+    await firstSignIn(page, slip, "short");
+    await expect(page.getByText(/This is too short/)).toBeVisible();
+    await ownPassword(page, OTHER);
+    await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 60_000 });
+    expect(await status(page, "/me")).toBe(200);
+
+    // The slip is used up.
+    const stranger = await (
+      await browser.newContext({ baseURL: test.info().project.use.baseURL ?? "" })
+    ).newPage();
+    await stranger.goto("/sign-in");
+    await fillSignIn(stranger, slip.name, slip.password);
+    await expect(refusal(stranger)).toContainText("don't match", { timeout: 30_000 });
+
+    // Forgotten: the office gives a new slip, and what was open is closed at once.
+    await office.goto("/settings/users");
+    await office.getByRole("link", { name: fullName }).first().click();
+    await office.getByRole("button", { name: "New password" }).click();
+    const dialog = office.getByRole("dialog", { name: /new password\?$/ });
+    await dialog.getByRole("button", { name: "New password" }).click();
+    await confirmIfAsked(office, office.getByText(`New one-time password for ${fullName}`));
+    const second = await readSlip(office);
+    expect(second.name).toBe(slip.name);
+    expect(second.password).not.toBe(slip.password);
+    expect(await status(page, "/me")).toBe(401);
+    await page.context().clearCookies();
+    await firstSignIn(page, second, "another-velvet-tractor");
+    await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 60_000 });
+    await stranger.context().close();
+    await office.context().close();
+  });
+
+  test("two-step sign-in: set up, a code, a wrong code, a recovery code, a lost phone", async ({
+    page,
+    browser,
+  }) => {
+    test.skip(
+      process.env.DEMO_MFA !== "required",
+      "start the stack with SOS_AUTH_LOCAL_MFA=required and set DEMO_MFA=required",
+    );
+    test.setTimeout(12 * 60_000);
+    // The owner of a synthetic school sets up their own phone here: the demo school stays as it is.
+    const fullName = `Qphone ${RUN} Synthetic`;
+    const owner = await (
+      await browser.newContext({ baseURL: test.info().project.use.baseURL ?? "" })
+    ).newPage();
+    await owner.goto("/sign-in");
+    await fillSignIn(owner, process.env.DEMO_MFA_OWNER ?? "owner.synth-c", PASSWORD);
+    await heading(owner, "Set up two-step sign-in");
+    const ownerPhone = new Phone(await readKey(owner));
+    await owner
+      .getByLabel("Type the six-digit code the app shows")
+      .fill(await ownerPhone.code(owner));
+    await heading(owner, "Save your recovery codes");
+    await owner.getByLabel("I have saved or printed these codes").check();
+    await owner.getByRole("button", { name: "Continue to SchoolOS" }).click();
+    await owner.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 60_000 });
+
+    const slip = await addPerson(owner, fullName, "Office admin");
+    await firstSignIn(page, slip, OTHER);
+    await heading(page, "Set up two-step sign-in");
+    const phone = new Phone(await readKey(page));
+    await page.getByLabel("Type the six-digit code the app shows").fill(await phone.code(page));
+    await heading(page, "Save your recovery codes");
+    const recovery = (await page.getByRole("main").getByRole("listitem").allInnerTexts()).map((t) =>
+      t.trim(),
+    );
+    expect(recovery).toHaveLength(10);
+    await page.getByLabel("I have saved or printed these codes").check();
+    await page.getByRole("button", { name: "Continue to SchoolOS" }).click();
+    await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 60_000 });
+
+    const again = async () => {
+      await page.context().clearCookies();
+      await page.goto("/sign-in?next=%2Faccount");
+      await fillSignIn(page, slip.name, OTHER);
+      await heading(page, "Enter your code");
+    };
+    await again();
+    await page.getByLabel("Six-digit code from your app").fill("000000");
+    await expect(page.getByText(/That code is not right/)).toBeVisible({ timeout: 30_000 });
+    await page.getByLabel("Six-digit code from your app").fill(await phone.code(page));
+    await heading(page, "Your account");
+    await expect(page.getByText("10 codes left")).toBeVisible();
+    await again();
+    await page.getByRole("button", { name: "Use a recovery code instead" }).click();
+    await page.getByLabel("Recovery code").fill(recovery[0] ?? "");
+    await page.keyboard.press("Enter");
+    await heading(page, "Your account");
+    await expect(page.getByText("9 codes left")).toBeVisible();
+
+    // The phone is lost: the owner takes it off, and the next sign-in sets up another one.
+    await owner.goto("/settings/users");
+    await owner.getByRole("link", { name: fullName }).first().click();
+    await owner.getByRole("button", { name: "Take the phone off" }).click();
+    const dialog = owner.getByRole("dialog", { name: /Take the phone off/ });
+    await dialog.getByRole("button", { name: "Take the phone off" }).click();
+    const ask = owner.getByRole("dialog", { name: "Confirm it's you" });
+    const done = owner.getByText(`The old phone no longer works for ${fullName}`);
+    await expect(done.or(ask).first()).toBeVisible({ timeout: 60_000 });
+    if (await ask.isVisible()) {
+      await ask.getByLabel("Password", { exact: true }).fill(PASSWORD);
+      await ask.getByRole("button", { name: "Confirm", exact: true }).click();
+      await ask.getByLabel("Six-digit code from your app").fill(await ownerPhone.code(owner));
+    }
+    await expect(done).toBeVisible({ timeout: 60_000 });
+    expect(await status(page, "/me")).toBe(401);
+    await page.context().clearCookies();
+    await page.goto("/sign-in");
+    await fillSignIn(page, slip.name, OTHER);
+    await heading(page, "Set up two-step sign-in");
+    await owner.context().close();
   });
 });

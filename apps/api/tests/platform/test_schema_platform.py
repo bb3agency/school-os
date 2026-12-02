@@ -510,8 +510,8 @@ def _issuer_of(admin_engine: Engine, user_id: uuid.UUID) -> str:
 def test_FR_DEMO_036_owner_invite_stamps_the_given_issuer_not_the_column_default(
     admin_engine: Engine, engines: None
 ) -> None:
-    # The column default is whatever SOS_OIDC_ISSUER was when 0027 ran; a stub on another
-    # port (SOS_OIDC_PORT) must still get owners it can sign in.
+    # The column default is whatever the staff issuer was when 0027 ran; a database from
+    # before ADR-0080 must still get owners it can sign in.
     with admin_engine.connect() as c:
         default: object = c.execute(
             text(

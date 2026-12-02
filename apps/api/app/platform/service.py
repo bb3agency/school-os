@@ -272,7 +272,7 @@ def invite_school_owner(
     Returns (user_id, membership_id, owner_role_assigned). Allowed only while the school is
     ``provisioning`` and has no members; the invitee activates it on first sign-in (ADR-0019).
     Permission assumed: ``platform.tenants.provision``. Audit is the caller's responsibility.
-    The identity is issued by this deployment's staff pool (``SOS_OIDC_ISSUER``; FR-DEMO-036).
+    The identity is of this deployment (``SOS_AUTH_STAFF_ISSUER``; FR-DEMO-036).
     """
     row = repository.call_create_owner_invite(
         platform_db,
