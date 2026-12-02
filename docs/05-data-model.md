@@ -1290,9 +1290,14 @@ CREATE TABLE ops.outbox (
   payload        jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
   created_at     timestamptz NOT NULL DEFAULT now(),
   dispatched_at  timestamptz,
+  consumed_at    timestamptz,             -- 0082; since 0144 every consumer stamps it when it is done
+  redeliveries   smallint DEFAULT 0,      -- 0144 (FR-OPS-030); NULL on rows older than 0144
+  seen_at        timestamptz,             -- 0144: a worker had it in hand / plans its next attempt
   CONSTRAINT outbox_tenant_id_id_key UNIQUE (tenant_id, id)
 );
 CREATE INDEX outbox_pending ON ops.outbox (created_at) WHERE dispatched_at IS NULL;
+CREATE INDEX outbox_unfinished ON ops.outbox (tenant_id, dispatched_at)
+  WHERE consumed_at IS NULL AND redeliveries IS NOT NULL;
 
 CREATE TABLE ops.idempotency_keys (
   tenant_id        uuid NOT NULL REFERENCES core.tenants (id),
@@ -1373,10 +1378,12 @@ CREATE INDEX outbox_dispatched ON ops.outbox (tenant_id, dispatched_at) WHERE di
 CREATE POLICY outbox_delete_dispatched ON ops.outbox AS RESTRICTIVE FOR DELETE TO sos_app
   USING (dispatched_at IS NOT NULL);
 GRANT DELETE ON ops.outbox TO sos_app;
+-- 0082 and 0144: sos_app records the end of an event, never its type, payload or dispatched_at
+GRANT UPDATE (consumed_at, redeliveries, seen_at) ON ops.outbox TO sos_app;
 -- updated_at triggers on ops.job_runs and ops.break_glass_grants
 ```
 
-- **Outbox:** domain events are written in the same transaction as the change; payloads carry IDs only. The dispatcher (beat `ops.dispatch_outbox`, every 5 s) is the only cross-tenant consumer: it calls `ops.claim_outbox(batch)` (§3.4), then workers open a normal `tenant_session(tenant_id)` per event. **Retention (lead decision D51):** delivered (dispatched) events are deleted 30 days after delivery (`outbox.delivered_retention_days` in `app/ops/config.yaml`) by the nightly ops purge (beat `ops.purge_idempotency_keys`, 02:40 IST), one `tenant_session` per active, suspended or offboarding school; a failing school is logged and retried next run. Undelivered events are kept until relayed.
+- **Outbox:** domain events are written in the same transaction as the change; payloads carry IDs only. The dispatcher (beat `ops.dispatch_outbox`, every 5 s) is the only cross-tenant consumer: it calls `ops.claim_outbox(batch)` (§3.4), then workers open a normal `tenant_session(tenant_id)` per event. **Retention (lead decision D51):** delivered (dispatched) events are deleted 30 days after delivery (`outbox.delivered_retention_days` in `app/ops/config.yaml`) by the nightly ops purge (beat `ops.purge_idempotency_keys`, 02:40 IST), one `tenant_session` per active, suspended or offboarding school; a failing school is logged and retried next run. Undelivered events are kept until relayed. **Lost messages (FR-OPS-030):** an event that was relayed and that no consumer finished is relayed again after 30 minutes, 2, 8 and 32 hours (beat `ops.redeliver_unfinished`, every 5 minutes, one `tenant_session` per school; docs/04 §6.1).
 - **Idempotency keys** (09 §2): same key + same request hash → replay status and `Location` (the resource is re-read under the caller's current permissions; no response body is stored); same key + different hash → `422 idempotency_key_reused`; key still `in_progress` → `409`. Purged daily after expiry (beat `ops.purge_idempotency_keys`, 02:40 IST). Control-plane routes cannot use this table (`sos_platform` has no `ops` privileges); they keep idempotency records in Valkey (16 §8).
 - **Break-glass grants:** at most 8 hours (`break_glass_grants_max_8h`), a window is required once `approved`/`active`, `revoked_at` iff `revoked`. The workflow ships in M1 (07 §6.4).
 

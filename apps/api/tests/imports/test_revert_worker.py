@@ -19,6 +19,7 @@ from app.core.errors import Conflict
 from app.imports import repository, service
 from app.imports import tasks as import_tasks
 from app.imports.config import import_config
+from app.ops import service as ops
 from app.students import service as students
 
 pytestmark = pytest.mark.db
@@ -200,3 +201,37 @@ def test_FR_IMP_055_the_route_answers_200_with_the_batch_as_before(
     assert api.call(admin, "GET", f"/api/v1/imports/{batch_id}").json()["status"] == "reverting"
     _run(world.a, batch_id)
     assert api.call(admin, "GET", f"/api/v1/imports/{batch_id}").json()["status"] == "reverted"
+
+
+def test_FR_OPS_030_an_import_whose_message_was_lost_is_added_without_anyone_asking(
+    world: Any, admin_engine: Engine
+) -> None:
+    """The queue lost the message of "Add students": the import said "adding" for ever, with no
+    button. The sweep relays the same event again and the import finishes once."""
+    from sos_worker.celery_app import celery_app
+
+    school = world.a
+    rows, numbers = S.class_list(2)
+    batch_id = S.start(admin_engine, school, S.xlsx_bytes(rows))
+    S.request_commit(school, batch_id)
+    lost: list[str] = []
+    while ops.dispatch_outbox(lambda _, kwargs: lost.append(kwargs["event_id"]), batch=500).claimed:
+        pass
+    assert S.batch(admin_engine, batch_id)["status"] == "committing"
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE ops.outbox SET dispatched_at = dispatched_at - interval '31 minutes' "
+                "WHERE event_type = 'import.commit_requested' AND payload->>'batch_id' = :b"
+            ),
+            {"b": str(batch_id)},
+        )
+    sent: list[tuple[str, dict[str, Any]]] = []
+    ops.redeliver_unfinished(lambda task, kwargs: sent.append((task, kwargs)))
+    ((task, kwargs),) = [m for m in sent if m[1]["payload"].get("batch_id") == str(batch_id)]
+    assert kwargs["event_id"] in lost
+    assert celery_app.tasks[task](**kwargs) == "committed"
+    assert celery_app.tasks[task](**kwargs) is None  # the lost copy turns up after all
+    assert S.batch(admin_engine, batch_id)["status"] == "committed"
+    ids = [S.student_by_adm(admin_engine, school.tenant_id, a) for a in numbers]
+    assert _left(admin_engine, ids) == 2

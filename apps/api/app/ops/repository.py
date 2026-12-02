@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from typing import Any, Literal
 
 from sqlalchemy import RowMapping, delete, func, select, text, update
@@ -71,6 +71,80 @@ def claim_consumer(
 def release_consumer(session: Session, event_id: uuid.UUID) -> None:
     o = m.outbox
     session.execute(update(o).where(o.c.id == event_id).values(consumed_at=None))
+
+
+def _touch(session: Session, event_id: uuid.UUID, seconds: float) -> None:
+    """Move the event's last sign of life; a row someone else holds is not waited for."""
+    o = m.outbox
+    mine = select(o.c.id).where(o.c.id == event_id).with_for_update(skip_locked=True)
+    session.execute(
+        update(o)
+        .where(o.c.id.in_(mine))
+        .values(seen_at=func.now() + func.make_interval(0, 0, 0, 0, 0, 0, seconds))
+    )
+
+
+def begin_event(session: Session, event_id: uuid.UUID) -> bool:
+    """A worker has this event in hand: False when a run already finished it (FR-OPS-030)."""
+    o = m.outbox
+    finished = session.execute(select(o.c.consumed_at).where(o.c.id == event_id)).scalar()
+    if finished is not None:
+        return False
+    _touch(session, event_id, 0)
+    return True
+
+
+def expect_event(session: Session, event_id: uuid.UUID, seconds: float) -> None:
+    """The next attempt is planned in ``seconds``: nobody needs to look at it before."""
+    _touch(session, event_id, seconds)
+
+
+def finish_event(session: Session, event_id: uuid.UUID) -> None:
+    o = m.outbox
+    session.execute(
+        update(o)
+        .where(o.c.id == event_id, o.c.consumed_at.is_(None))
+        .values(consumed_at=func.now())
+    )
+
+
+def take_unfinished(
+    session: Session,
+    *,
+    event_types: Sequence[str] | None,
+    first_wait_minutes: int,
+    wait_factor: int,
+    max_redeliveries: int,
+    limit: int,
+) -> list[RowMapping]:
+    """Count and return the current school's events that were relayed, that nobody finished and
+    that no worker had in hand for ``first_wait_minutes * wait_factor ^ redeliveries``. A row that
+    comes back with more than ``max_redeliveries`` is the give-up: reported once, not sent."""
+    o = m.outbox
+    first_wait = func.make_interval(0, 0, 0, 0, 0, first_wait_minutes)
+    due = (
+        select(o.c.id)
+        .where(
+            o.c.tenant_id == func.core.current_tenant(),
+            o.c.consumed_at.is_(None),
+            o.c.redeliveries <= max_redeliveries,
+            o.c.dispatched_at < func.now() - first_wait,
+            func.greatest(o.c.dispatched_at, o.c.seen_at)
+            < func.now() - first_wait * func.power(wait_factor, o.c.redeliveries),
+        )
+        .order_by(o.c.dispatched_at, o.c.id)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+    )
+    if event_types is not None:
+        due = due.where(o.c.event_type.in_(event_types))
+    rows = session.execute(
+        update(o)
+        .where(o.c.id.in_(due))
+        .values(redeliveries=o.c.redeliveries + 1, seen_at=func.now())
+        .returning(o.c.id, o.c.event_type, o.c.payload, o.c.redeliveries, o.c.created_at)
+    )
+    return sorted(rows.mappings(), key=lambda r: (r["created_at"], r["id"]))
 
 
 def claim_outbox(session: Session, batch: int) -> list[RowMapping]:

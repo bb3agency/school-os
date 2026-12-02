@@ -227,11 +227,17 @@ def test_YM_06_FR_NOT_001_an_email_is_sent_at_most_once_per_outbox_event(
     event_id = _event_id(admin_engine, tenant, invited["id"])
     assert _run_event(tenant, event_id, payload) == "sent"
     capsys.readouterr()
-    assert _run_event(tenant, event_id, payload) == "already_sent"
+    assert _run_event(tenant, event_id, payload) is None  # finished events do not run again
     assert len(email_on.sent) == 1
     logs = capsys.readouterr()
     assert str(event_id) in logs.out + logs.err
     assert address not in logs.out + logs.err
+    # Two deliveries at the same moment: the claim, not the task's own check, stops the second.
+    invited_id = uuid.UUID(invited["id"])
+    assert (
+        service.send_requested_email(tenant, invited_id, "invitation.staff", event_id=event_id)
+        == "already_sent"
+    )
 
     # A definite refusal (SES answered "try later") releases the claim: the retry sends.
     second = _invite(api, world.person("owner"))
@@ -256,7 +262,7 @@ def test_YM_06_FR_NOT_001_an_email_is_sent_at_most_once_per_outbox_event(
         service.send_requested_email(
             tenant, user2, "invitation.staff", sender=Lost(), event_id=event2
         )
-    assert _run_event(tenant, event2, payload2) == "already_sent"
+    assert _run_event(tenant, event2, payload2) is None
     assert len(email_on.sent) == 1
 
 

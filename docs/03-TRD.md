@@ -3518,6 +3518,17 @@ The product questions the walk of §3.100 listed. Each was checked against the c
 
 *As built (2026-12-02):* `app/students/{service,schemas,api}.py` (`_end_open_enrolments`), `app/dq/checks.py` and `config/{rules,explanations}.yaml`, `app/fees/{late_fees,repository,service,_common}.py`, `app/platform/support.py` (`replies_since`), `app/notifications/support_sync.py` (beat `notifications.support_reply_sweep`, every 300 s, queue `maintenance`), `app/brief/`, `app/golive/`, `app/audit/{api,viewer}.py`, `app/tenancy/service.py` (`date_pattern`), `app/academics/report_card*.py`, `app/hpc/`. Contract (additive): `StudentPatch.left_on`, `AuditEventOut.actor_name`, `GoLiveStepOut.opened`, `cancelled` in the brief's fees. Late fees posted before this release stay; the accountant waives them (FR-FEE-007). Briefs stored before it keep their counts.
 
+### 3.109 Work that only a worker can finish (FR-OPS-030..031) (wave B1-2; lead decision D110, PO to confirm)
+
+Every "preparing", "adding" or "checking" a person sees ends when a worker finishes an outbox event. The message of that event is a copy in Valkey: a restart without its data, a worker killed at the wrong moment or an error the task does not handle ended the wait for ever, with no button. The list of every such state, with what ends it, is in `docs/04-system-architecture.md` §6.1.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-OPS-030 | An event that was relayed to the queue and that no consumer finished MUST be relayed again, with the same event id, when nobody had it in hand for 30 minutes, then 2, 8 and 32 hours (`outbox.redelivery` in `app/ops/config.yaml`; the first wait is longer than a task may run). A finished event MUST never run again, a planned retry is not a lost one, held work of a suspended school is left alone until the school is active, and events older than the release are left alone. After the last try the sweep logs `ops.outbox.undelivered` (error, ids only) once. *(Lead decision D110, PO to confirm.)* | T |
+| FR-OPS-031 | A consumer that gives up on a service outside SchoolOS MUST either leave a state the person sees and can act on (failed, with "Try again" or a new upload) or end with the error, so that FR-OPS-030 asks again while the service is down for up to a day: indexing, access changes and removal of passages, deleted files, AI cost bookkeeping and e-mails. *(Lead decision D110, PO to confirm.)* | T |
+
+*As built (2026-12-02):* `app/ops/{service,repository,config,tasks}.py` (`TenantTask` records the end of every consumer in `ops.outbox.consumed_at`; beat `ops.redeliver_unfinished`, every 5 minutes), migration `0144_b1_jobs`. Tests: `tests/ops/test_redelivery.py`, `tests/imports/test_revert_worker.py`, `tests/documents/test_tasks.py`, `tests/knowledge/test_ingestion_wiring.py`.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

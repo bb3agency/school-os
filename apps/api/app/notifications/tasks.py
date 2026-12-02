@@ -89,7 +89,7 @@ def send_email(self: Task[Any, Any], tenant_id: str, event_id: str, payload: dic
     except email.EmailUnavailable as exc:
         if self.request.retries >= EMAIL_MAX_RETRIES:
             log.error("notifications.email.failed", action=template_key, error_code=exc.code)
-            return "failed"
+            raise  # certainly not sent: the sweep asks again later (FR-OPS-030)
         raise self.retry(exc=exc, countdown=min(30 * 2**self.request.retries, 1800)) from None
 
 

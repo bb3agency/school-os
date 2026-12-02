@@ -235,7 +235,8 @@ def test_FR_DOC_007_purge_task_retries_while_the_store_fails(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A store outage retries with backoff; the purge is idempotent, so a retry finishes what is
-    left. After the last attempt the failure is logged (IDs only) and the task gives up."""
+    left. After the last attempt the failure is logged (IDs only) and the task ends with the
+    error, so the event stays unfinished and the sweep asks again later (FR-OPS-030)."""
     attempts: list[bool] = []
 
     def flaky(*_: Any, **kwargs: Any) -> int:
@@ -255,4 +256,5 @@ def test_FR_DOC_007_purge_task_retries_while_the_store_fails(
 
     monkeypatch.setattr(service, "purge_document_objects", down)
     monkeypatch.setattr(tasks, "PURGE_MAX_RETRIES", 0)
-    assert tasks.purge_objects.apply(kwargs=kwargs).get() == 0
+    with pytest.raises(ObjectStoreError):
+        tasks.purge_objects.apply(kwargs=kwargs).get()
