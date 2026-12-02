@@ -318,6 +318,55 @@ def test_approvals_inbox_marks_mine(school: Any, api: Any) -> None:
     assert item["can_decide"] is True
 
 
+def test_FR_LIVE_012_the_approver_sees_what_is_decided(school: Any, api: Any) -> None:
+    """The principal was asked to approve "Concession, Synthetica Divya Sri" with no amount, no
+    percentage and no fee line."""
+    setup = F.ensure_setup(school)
+    account_id = F.account(school)
+    for path, body in (
+        (
+            "concessions",
+            {
+                "concession_type": "merit",
+                "basis": "percent",
+                "value": "10.00",
+                "targets": [{"instalment_no": 2, "head_id": str(setup.tui)}],
+                "reason": "School topper last year",
+            },
+        ),
+        (
+            "adjustments",
+            {
+                "instalment_no": 1,
+                "head_id": str(setup.tui),
+                "amount": "-50.00",
+                "reason_code": "correction",
+                "reason": "Charged twice by mistake",
+            },
+        ),
+    ):
+        made = api.call(
+            school.people["accountant"],
+            "POST",
+            f"/api/v1/fees/accounts/{account_id}/{path}",
+            json=body,
+            headers={"Idempotency-Key": uuid.uuid4().hex},
+        )
+        assert made.status_code == 201, made.text
+    inbox = api.call(school.people["principal"], "GET", "/api/v1/fees/approvals").json()
+    mine = {i["kind"]: i for i in inbox if i["account_id"] == str(account_id)}
+    labels = {
+        line["instalment_no"]: line["label"]
+        for line in api.call(
+            school.people["principal"], "GET", f"/api/v1/fees/accounts/{account_id}"
+        ).json()["lines"]
+    }
+    assert (mine["concession"]["amount"], mine["concession"]["percent"]) == (None, "10.00")
+    assert mine["concession"]["lines"] == [f"{labels[2]} · Tuition fee"]
+    assert (mine["adjustment"]["amount"], mine["adjustment"]["percent"]) == ("-50.00", None)
+    assert mine["adjustment"]["lines"] == [f"{labels[1]} · Tuition fee"]
+
+
 MONEY_POSTS = (
     "/api/v1/fees/receipts",
     "/api/v1/fees/receipts/{receipt_id}/refunds",

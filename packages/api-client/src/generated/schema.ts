@@ -20958,8 +20958,18 @@ export interface components {
              * @enum {string}
              */
             kind: "concession" | "adjustment" | "cancellation" | "refund" | "sponsorship";
+            /**
+             * Lines
+             * @description The fee lines a concession or adjustment changes, for example ``Term 2 · Tuition fee`` (the school's own names; FR-LIVE-012).
+             */
+            lines?: string[];
             /** Mine */
             mine: boolean;
+            /**
+             * Percent
+             * @description A percentage concession or sponsorship (``amount`` is null).
+             */
+            percent?: string | null;
             /** Reason */
             reason: string;
             /** Receipt Id */
@@ -41300,7 +41310,7 @@ export interface components {
         ProvisionIn: {
             billing_account: components["schemas"]["BillingAccountIn"];
             /** Boards */
-            boards?: string[];
+            boards?: ("BSEAP" | "CBSE" | "CISCE")[];
             /** Code */
             code: string;
             /** Custom Domain */

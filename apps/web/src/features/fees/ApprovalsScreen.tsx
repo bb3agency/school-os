@@ -40,6 +40,9 @@ const PLURAL = {
   sponsorship: "sponsorships",
 } as const;
 
+/** A sibling concession can touch every instalment: the first few name it. */
+const LINES_SHOWN = 4;
+
 function Item({ item }: { item: ApprovalItem }) {
   const t = useTranslations("fees.approvals");
   const tf = useTranslations("fees");
@@ -82,6 +85,21 @@ function Item({ item }: { item: ApprovalItem }) {
             {tf(`adjustmentReasons.${item.summary_code}` as "adjustmentReasons.write_off")}
           </p>
         ) : null}
+        {/* FR-LIVE-012: what is decided: the kind of concession and the fee lines it changes. */}
+        {item.kind === "concession" &&
+        tf.has(`concessionTypes.${item.summary_code.split(":")[0]}` as "concessionTypes.merit") ? (
+          <p className="text-sm font-semibold">
+            {tf(`concessionTypes.${item.summary_code.split(":")[0]}` as "concessionTypes.merit")}
+          </p>
+        ) : null}
+        {item.lines?.length ? (
+          <p className="text-sm">
+            {item.lines.slice(0, LINES_SHOWN).join(", ")}
+            {item.lines.length > LINES_SHOWN
+              ? ` ${t("moreLines", { count: item.lines.length - LINES_SHOWN })}`
+              : null}
+          </p>
+        ) : null}
         {/* FR-FEE-233: a sibling concession (by the school's rule or by hand). */}
         {item.kind === "concession" && item.summary_code.startsWith("sibling:") ? (
           <p className="text-sm">
@@ -103,10 +121,15 @@ function Item({ item }: { item: ApprovalItem }) {
         {item.mine ? <p className="text-sm">{t("mine")}</p> : null}
       </div>
       <div className="flex flex-col gap-3 sm:items-end">
-        {item.amount || (item.receipt_number && item.receipt_id) ? (
+        {item.amount || item.percent || (item.receipt_number && item.receipt_id) ? (
           <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 sm:justify-end">
             {item.amount ? (
               <Amount value={item.amount} className="num font-semibold whitespace-nowrap" />
+            ) : null}
+            {item.percent ? (
+              <span className="num font-semibold whitespace-nowrap">
+                {t("percentOf", { percent: String(Number(item.percent)) })}
+              </span>
             ) : null}
             {item.receipt_number && item.receipt_id ? (
               <Link

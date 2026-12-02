@@ -320,7 +320,7 @@ function ReceiptPreview({ r, pdfNote }: { r: Receipt; pdfNote: string | null }) 
             {Object.entries(r.mode_details).map(([k, v]) => (
               <span key={k} className="block text-sm">
                 {tf(`modeDetails.${k}` as "modeDetails.reference")}:{" "}
-                <span className="num">{v}</span>
+                <span className="num">{k.endsWith("_date") ? (formatDate(v) ?? v) : v}</span>
               </span>
             ))}
           </dd>

@@ -79,7 +79,7 @@ test.describe.serial("fee counter: keyboard only at 1366×768 (US-2102, FR-FEE-0
     await expect(dues).toContainText("Tuition fee");
     await expect(dues).toContainText("Late fee");
     await expect(dues).toContainText("Overdue");
-    await expect(page.getByText("Total due now")).toBeVisible();
+    await expect(page.getByText("Left to pay, all instalments")).toBeVisible();
     await expect(page.getByText("₹19,600.00").filter({ visible: true }).first()).toBeVisible();
 
     // The amount is pre-filled with what is due now, focused and selected for typing.

@@ -11042,12 +11042,12 @@
       "nothingDue": "Nothing is due on this account now.",
       "nothingDueTitle": "Nothing to collect",
       "totalDue": "Total due now:",
-      "totalDueNow": "Total due now",
+      "totalDueNow": "Left to pay, all instalments",
       "paymentTitle": "Take the payment",
       "shortcutsLabel": "Keyboard shortcuts",
       "openAccount": "Open the fee account",
       "amount": "Amount (₹)",
-      "amountHint": "Filled with the total due; type a smaller amount for a part payment. Advances are not taken.",
+      "amountHint": "Filled with everything left to pay, also instalments that are not due yet; type a smaller amount for a part payment. Advances are not taken.",
       "mode": "Paid by",
       "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI.",
       "chequeNumber": "Cheque number",
@@ -11157,7 +11157,8 @@
           "not_in_family": "One of the accounts is not of this family any more. Reload the counter and try again.",
           "duplicate": "The same account is listed twice. Reload the counter and try again."
         }
-      }
+      },
+      "overdueNow": "Overdue now:"
     },
     "receipts": {
       "title": "Receipts",
@@ -11310,7 +11311,9 @@
       "withdraw": "Withdraw",
       "withdrawTitle": "Withdraw your request",
       "withdrawConsequence": "The request is closed and nothing changes.",
-      "siblingRule": "Sibling concession: see who qualifies"
+      "siblingRule": "Sibling concession: see who qualifies",
+      "percentOf": "{percent}% of the charge",
+      "moreLines": "and {count} more"
     },
     "daily": {
       "title": "Daily collection",
