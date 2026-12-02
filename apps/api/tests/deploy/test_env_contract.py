@@ -746,7 +746,8 @@ def test_FR_ACC_050_a_dedicated_api_and_worker_pass_their_sign_in_checks(
 OUTSIDE_PROVIDER = re.compile(r"cognito|oidc", re.IGNORECASE)
 GITHUB_TO_AWS = re.compile(
     r"ci_oidc|github_oidc_provider|create_oidc_provider|existing_oidc_provider_arn"
-    r"|GitHub OIDC|credentials \(OIDC\)",
+    r"|GitHub OIDC|credentials \(OIDC\)"
+    r"|# SOS_SUPPORT_OIDC_\w+=$",  # .env.example, commented out: known to Settings until wave I1-5
     re.IGNORECASE,
 )
 
@@ -760,6 +761,8 @@ def test_FR_ACC_050_no_deploy_file_names_an_outside_sign_in_provider() -> None:
         if {"ci_oidc", ".terraform"} & set(path.parts) or path.suffix == ".pem":
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if "strcontains(" in line:
+                continue  # a Terraform test that checks the same thing
             if OUTSIDE_PROVIDER.search(GITHUB_TO_AWS.sub("", line)):
                 found.append(f"{path.relative_to(REPO).as_posix()}:{number}")
     assert found == []

@@ -67,9 +67,9 @@ The index of every ADR, with its title and status, is in [docs/adr/README.md](do
 
 ```bash
 make install                  # uv sync --locked --all-packages (Python 3.12) + npm ci (web)
-make dev-host                 # backing services in Docker (db, valkey, s3, dev OIDC stub); api, worker, beat, web
+make dev-host                 # backing services in Docker (db, valkey, s3); api, worker, beat, web
                               # on this machine with reload; migrates, seeds synthetic schools and staff, prints
-                              # the "Sign in as" list (creates .env from .env.example if missing)
+                              # the sign-in address (creates .env from .env.example if missing)
 make dev                      # everything in containers instead (postgres+pgvector, valkey, seaweedfs, migrate,
                               # api, worker, beat, web); also creates .env
 make seed-synthetic           # synthetic data only (refuses unless SOS_ENV is local/ci): schools, staff, students,
@@ -81,8 +81,8 @@ make check                    # lint + typecheck + tests + security scans (what 
 ```
 
 - API: <http://localhost:8000/healthz>, <http://localhost:8000/readyz>, OpenAPI at `/api/v1/docs` (off in staging/prod); the committed contract is `apps/api/openapi.json` (`make openapi`)
-- Web: <http://localhost:3000> (school app at `/`, platform admin panel at `/platform`; no URL carries a locale: the language comes from the `NEXT_LOCALE` cookie, old `/en/...` and `/te/...` links redirect to the same path without the prefix; Telugu is hidden while `SOS_TELUGU_ENABLED=false`, the default, ADR-0036). Signing in locally needs the dev OIDC stub: `make dev-host` starts it and serves the dev sign-in page <http://localhost:3000/dev/sign-in> with every synthetic account; with `make dev`, start it with `docker compose --profile dev up -d oidc`. See `apps/web/README.md`, "Manual verification with the dev OIDC stub"
-- Ports: the API, web app and dev OIDC stub use 8000, 3000 and 8080 unless `.env` sets `SOS_API_PORT`, `SOS_WEB_PORT` or `SOS_OIDC_PORT` (Postgres and Valkey: `SOS_DB_PORT`, `SOS_VALKEY_PORT`). `make dev` and `make dev-host` derive every local URL from them (issuers, `API_INTERNAL_URL`, `APP_BASE_URL`, the sign-in page). When one is busy, `make dev-host` picks the next free port, saves it in `.env` and says so (if the sign-in port moved, run `make demo-reset`; `SOS_AUTO_PORTS=0` stops with a hint instead; `make dev` cannot pick). Then use the URLs above with your ports (docs/10 §11 "Local ports", docs/guides/demo-school.md)
+- Web: <http://localhost:3000> (school app at `/`, platform admin panel at `/platform`; no URL carries a locale: the language comes from the `NEXT_LOCALE` cookie, old `/en/...` and `/te/...` links redirect to the same path without the prefix; Telugu is hidden while `SOS_TELUGU_ENABLED=false`, the default, ADR-0036). Sign in at <http://localhost:3000/sign-in> (operators: `/platform/sign-in`) with the accounts the seeders make: the same pages as in production, and a right password counts as two-step sign-in (`SOS_AUTH_LOCAL_MFA=assumed`, ADR-0080)
+- Ports: the API and the web app use 8000 and 3000 unless `.env` sets `SOS_API_PORT` or `SOS_WEB_PORT` (Postgres and Valkey: `SOS_DB_PORT`, `SOS_VALKEY_PORT`). `make dev` and `make dev-host` derive every local URL from them (`API_INTERNAL_URL`, `APP_BASE_URL`, the sign-in page). When one is busy, `make dev-host` picks the next free port, saves it in `.env` and says so (`SOS_AUTO_PORTS=0` stops with a hint instead; `make dev` cannot pick). Then use the URLs above with your ports (docs/10 §11 "Local ports", docs/guides/demo-school.md)
 - Tests need Docker: they start PostgreSQL 16 + pgvector with testcontainers and run `infra/db/bootstrap.sql` + migrations, then connect as the real `sos_app` role (RLS enforced). `make test-security` runs only the security suites; `make migration-check` the migration round trips.
 - Run `uv run pre-commit install` once to get ruff, mypy, eslint, prettier and gitleaks on every commit.
 
