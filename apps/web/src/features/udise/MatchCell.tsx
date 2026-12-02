@@ -103,16 +103,17 @@ export function MatchCell({
             description={t("pick.description", { name })}
             confirmLabel={t("pick.confirm")}
             confirmDisabled={student === null}
+            // Cancelled: the next time starts with the search, not with the student picked then.
+            onOpenChange={(open) => {
+              if (!open) setStudent(null);
+            }}
             consequence={t("pick.consequence")}
             schema={z.object({ student_id: z.string().min(1, { error: "required" }) })}
             errorNamespace="udise"
             submit={(data) =>
               udiseApi.matchRow(api, importId, row.row_no, version, "student", data.student_id)
             }
-            onSuccess={() => {
-              setStudent(null);
-              onChanged();
-            }}
+            onSuccess={onChanged}
           >
             {(errors) =>
               student ? (

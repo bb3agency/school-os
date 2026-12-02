@@ -659,6 +659,22 @@ describe("US-701 AC5: document sheets", () => {
       problem(409, "import_file_sheet");
     renderWithIntl(<DocumentSheetScreen documentId={ID.doc} />);
     expect(await screen.findByText(sh.document.cannotOpenTitle)).toBeInTheDocument();
+    expect(screen.getByText(sh.errors.import_file_sheet.title)).toBeInTheDocument();
+  });
+
+  it("offline says the page did not load, never that the file is no sheet (FR-UX-ERR-004)", async () => {
+    stub.routes[`GET /bff/api/v1/documents/${ID.doc}/sheet`] = () => {
+      throw new TypeError("Failed to fetch");
+    };
+    renderWithIntl(<DocumentSheetScreen documentId={ID.doc} />);
+    expect(
+      await screen.findByText(messages.en.common.loadErrorTitle, undefined, { timeout: 4000 }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(sh.document.cannotOpenTitle)).toBeNull();
+    // Back online: the same page, tried again.
+    stub.routes[`GET /bff/api/v1/documents/${ID.doc}/sheet`] = () => Response.json(documentSheet());
+    await userEvent.click(screen.getByRole("button", { name: /try again|retry/i }));
+    expect(await screen.findByText("1200")).toBeInTheDocument();
   });
 
   it("sends edits in row and column order", () => {
