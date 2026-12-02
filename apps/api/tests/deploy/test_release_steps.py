@@ -324,3 +324,56 @@ def test_FR_REL_004_dedicated_script_takes_only_check_or_apply(argv: list[str]) 
     )
     assert res.returncode == 1
     assert "usage: release.sh check|apply" in res.stderr
+
+
+PRODUCTION = {
+    "PRODUCTION_ECS_CLUSTER": "sos-prod",
+    "PRODUCTION_ECS_SERVICES": "sos-prod-api sos-prod-web sos-prod-worker sos-prod-worker-pdf",
+    "PRODUCTION_MIGRATE_TASK_FAMILY": "sos-prod-migrate",
+    "PRODUCTION_BASE_URL": "https://app.example.test",
+}
+
+
+@pytest.mark.parametrize(
+    ("variables", "reviewers", "code", "shared"),
+    [
+        ({}, "return 1", 0, "enabled=false"),  # off until the owner sets every variable
+        ({**PRODUCTION, "PRODUCTION_BASE_URL": ""}, "echo 1", 0, "enabled=false"),
+        (PRODUCTION, "echo 1", 0, "enabled=true"),
+        (PRODUCTION, "echo 0", 1, ""),  # the environment has no reviewer rule
+        (PRODUCTION, "echo Not Found; return 1", 1, ""),  # there is no such environment
+    ],
+)
+def test_FR_REL_006_production_is_off_by_default_and_never_without_an_approval(
+    tmp_path: Path, variables: dict[str, str], reviewers: str, code: int, shared: str
+) -> None:
+    """GitHub creates an environment without rules when a job names a missing one: a tag pushed by
+    anybody with write access would have rolled production with no person in between."""
+    bash = _bash()
+    if bash is None:
+        pytest.skip("bash is not installed")
+    wf = yaml.safe_load((WORKFLOWS / "release.yml").read_text(encoding="utf-8"))
+    preflight = wf["jobs"]["preflight"]
+    assert preflight["permissions"] == {"actions": "read"}
+    step = next(s for s in preflight["steps"] if s.get("id") == "shared")
+    output = tmp_path / "output"
+    output.touch()
+    res = subprocess.run(
+        # GitHub runs a `shell: bash` step with -eo pipefail.
+        [bash, "-eo", "pipefail", "-c", f"gh() {{ {reviewers}; }}\n{step['run']}"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+        env={
+            **os.environ,
+            **dict.fromkeys(PRODUCTION, ""),
+            **variables,
+            "GITHUB_OUTPUT": output.as_posix(),
+            "GITHUB_REPOSITORY": "example/schoolos",
+        },
+    )
+    assert res.returncode == code, res.stdout + res.stderr
+    assert output.read_text(encoding="utf-8").strip() == shared
+    if code:
+        assert "no required reviewers" in res.stdout

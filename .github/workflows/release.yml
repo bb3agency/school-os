@@ -12,7 +12,9 @@
 # Also: the Tally edge agent's MSI (job edge-agent-msi, Windows runner, D69), a workflow artifact.
 #
 # Only this file on a tag may assume the prod deploy role (job_workflow_ref; modules/ci_oidc), and
-# its jobs run in the `production` environment (required reviewers).
+# its jobs run in the `production` environment (required reviewers). GitHub creates an environment
+# without any rule when a job names one that does not exist, so preflight stops a release that would
+# reach the shared tier while nobody has to approve it.
 #
 # Repository variables:
 #   PRODUCTION_AWS_ROLE_ARN        terraform output github_actions.deploy_role_arn (envs/prod)
@@ -51,7 +53,8 @@ jobs:
     name: preflight
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      actions: read # read the protection rules of the `production` environment
     outputs:
       enabled: ${{ steps.check.outputs.enabled }}
       shared_tier: ${{ steps.shared.outputs.enabled }}
@@ -83,6 +86,7 @@ jobs:
           PRODUCTION_ECS_SERVICES: ${{ vars.PRODUCTION_ECS_SERVICES }}
           PRODUCTION_MIGRATE_TASK_FAMILY: ${{ vars.PRODUCTION_MIGRATE_TASK_FAMILY }}
           PRODUCTION_BASE_URL: ${{ vars.PRODUCTION_BASE_URL }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           missing=()
           for v in PRODUCTION_ECS_CLUSTER PRODUCTION_ECS_SERVICES PRODUCTION_MIGRATE_TASK_FAMILY PRODUCTION_BASE_URL; do
@@ -98,6 +102,12 @@ jobs:
           read -r -a svcs <<< "$PRODUCTION_ECS_SERVICES"
           if [[ "${svcs[0]}" == *-worker-pdf || " ${svcs[*]} " != *"-worker-pdf "* ]]; then
             echo "::error::PRODUCTION_ECS_SERVICES must list the API first and the worker-pdf service after it."
+            exit 1
+          fi
+          reviewers=$(gh api "repos/${GITHUB_REPOSITORY}/environments/production" \
+            --jq '[.protection_rules[]? | select(.type == "required_reviewers") | .reviewers[]?] | length') || reviewers=0
+          if ! [[ "$reviewers" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::The GitHub environment 'production' has no required reviewers, so nobody would approve this release of the shared tier. Settings -> Environments -> production -> Required reviewers (docs/10 section 8.2)."
             exit 1
           fi
           echo "enabled=true" >> "$GITHUB_OUTPUT"
