@@ -10,8 +10,9 @@ from typing import Any
 import pytest
 from sqlalchemy import Engine, text
 
+from app.core.config import DeploymentMode, get_settings
 from app.core.db import platform_session
-from app.identity import accounts, bootstrap_operator
+from app.identity import accounts, bootstrap_operator, recover_operator
 from app.identity.accounts import SYSTEM
 from app.platform import operators
 from app.platform import repository as repo
@@ -208,6 +209,16 @@ def test_FR_ACC_083_a_colleague_gets_a_link_to_their_own_address(
 
 def _bootstrap(email: str) -> int:
     return bootstrap_operator.main(["--email", email, "--name", "Synthetic Founder"])
+
+
+def test_FR_ACC_080_a_schools_own_server_has_no_operators(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    here = get_settings().model_copy(update={"deployment_mode": DeploymentMode.DEDICATED})
+    monkeypatch.setattr(operators, "get_settings", lambda: here)
+    assert _bootstrap("founder@example.test") == 1
+    assert recover_operator.main(["--email", "founder@example.test"]) == 1
+    assert capsys.readouterr().err.count("dedicated_host") == 2
 
 
 def test_FR_ACC_080_the_first_owner_gets_one_link_and_then_never_again(

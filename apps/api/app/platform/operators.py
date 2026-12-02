@@ -23,7 +23,7 @@ from typing import Any, Final, Literal
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from app.core.config import get_settings
+from app.core.config import DeploymentMode, get_settings
 from app.core.db import platform_session
 from app.core.errors import Conflict, NotFound
 from app.core.ids import new_id
@@ -241,6 +241,11 @@ def _owners_with_a_password(s: Session) -> int:
     return sum(1 for a in found if a is not None and a.status == "active" and a.has_password)
 
 
+def _control_plane_only() -> None:
+    if get_settings().deployment_mode is not DeploymentMode.SHARED:
+        raise Conflict("A school's own server has no operators.", code="dedicated_host")
+
+
 def first_owner_link(*, email: str, display_name: str) -> tuple[str, dt.datetime]:
     """``python -m app.identity.bootstrap_operator`` (FR-ACC-080): the first platform owner and one
     set-up link to open by hand, because there is nobody yet who could be asked and perhaps no
@@ -248,6 +253,7 @@ def first_owner_link(*, email: str, display_name: str) -> tuple[str, dt.datetime
     Refused (409 ``owner_exists``) once a platform owner can sign in; there is no way around that.
 
     409 ``operator_exists``: the address belongs to an operator who is not the first owner."""
+    _control_plane_only()
     data = OperatorInvite(email=email, display_name=display_name, roles=[OWNER])
     email, display_name = data.email, data.display_name
     with platform_session() as s, db_errors():
@@ -286,6 +292,7 @@ def recover_operator(email: str) -> None:
     """``python -m app.identity.recover_operator`` (FR-ACC-085, ADR-0030 D7.7): remove the lost
     authenticator of an operator when there are no two others who could do it in the console. 409
     ``use_console`` when there are."""
+    _control_plane_only()
     with platform_session() as s, db_errors():
         row = repo.get_by(
             s, m.operators, m.operators.c.email == email, m.operators.c.status == "active"

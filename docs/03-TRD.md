@@ -3699,7 +3699,7 @@ SchoolOS's own people have accounts of their own, and reach a school only with i
 
 | ID | Requirement | V |
 |---|---|---|
-| FR-ACC-080 | `python -m app.identity.bootstrap_operator --email … --name …` MUST add the first platform owner and print one set-up link, once. Run again before the link was used, it MUST give a new link and end the old one. It MUST refuse once any platform owner chose a password, for every address, with no way to force it. | T |
+| FR-ACC-080 | `python -m app.identity.bootstrap_operator --email … --name …` MUST add the first platform owner and print one set-up link, once. Run again before the link was used, it MUST give a new link and end the old one. It MUST refuse once any platform owner chose a password, for every address, with no way to force it, and on a school's own server, which has no operators. | T |
 | FR-ACC-081 | A platform owner MUST add an operator with a name, an e-mail address and roles; no id is ever typed. The account is made by SchoolOS and the set-up link goes to the address only (never in an answer). Without e-mail it MUST refuse, and a refused invitation MUST leave no account behind. | T |
 | FR-ACC-082 | Changing an operator's roles MUST end their sessions. Deactivating MUST delete their account with password, authenticator, links and sessions, an open support session included; whoever returns gets a new account. The rules of FR-PLT-028 stay (never yourself, one active owner remains). | T |
 | FR-ACC-083 | A platform owner MAY e-mail a colleague a link to the colleague's own address: the set-up link again, or one to choose a new password. It MUST NOT skip the second step, and nobody sends one to themselves. | T |

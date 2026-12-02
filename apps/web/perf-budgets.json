@@ -544,6 +544,10 @@
       "measured": 265774,
       "budget": 292352
     },
+    "/[locale]/platform/break-glass/open": {
+      "measured": 226909,
+      "budget": 249600
+    },
     "/[locale]/platform/drills": {
       "measured": 259548,
       "budget": 285503
@@ -939,6 +943,10 @@
     "/[locale]/support": {
       "measured": 296191,
       "budget": 325811
+    },
+    "/[locale]/support-sign-in": {
+      "measured": 191137,
+      "budget": 210251
     },
     "/[locale]/support/[ticketId]": {
       "measured": 296191,

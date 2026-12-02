@@ -74,7 +74,7 @@ Budgets are versioned in `apps/api/app/core/rate_limits.yaml` (invariant 13); th
 | `imports` | 60 / 600 s | person | open | import create, mapping, validate, commit, revert, import templates, sheet versions, attendance and marks sheet uploads |
 | `uploads` | 120 / 600 s | person | open | `POST /documents/uploads` (presign) |
 | `search` | 60 / 60 s | person | open | `POST /students/search`, `/knowledge/search`, `/tally/parties/search`, `/messages/search`, `/privacy/requests/search` |
-| `invitations` | 30 / 3600 s | person | closed | `POST /users`, `/users/{id}/invitation-email`, `POST /platform/operators`, owner-invite resend |
+| `invitations` | 30 / 3600 s | person | closed | `POST /users`, `/users/{id}/invitation-email`, `POST /platform/operators`, `/platform/operators/{id}/send-link`, owner-invite resend |
 | `render` | 60 / 600 s | person | open | certificate render, duplicates, print, preview; notice render; slip and consent-form print views and their PDFs; privacy letters and notice previews |
 | `heavy_jobs` | 10 / 600 s | school | open | `POST /dq/runs`, promotions preview (one budget for both), charged after authorization |
 | `school_invitations` | 200 / 86400 s | school | closed | `POST /users`, `/users/{id}/invitation-email` (one budget for both, so one insider cannot mail many addresses), charged after authorization |
