@@ -784,7 +784,7 @@ export interface paths {
          * @description Admit the enquiry: create the student (admission register values, recorded unverified;
          *     BR-01) and guardian (or link the confirmed sibling's), the father, mother and other guardian
          *     named on the form (optional; FR-ENQ-041), and with ``fee`` the admission fee
-         *     receipt (permission ``admissions.admit``; also ``student.create``,
+         *     receipt (permission ``admissions.admit``; also ``student.create`` for the whole school,
          *     ``student.update_nonidentity`` and, for the fee, ``fee.collect``; ``If-Match``; accepts
          *     ``Idempotency-Key``). Errors: 403 ``student_create_required`` / ``fee_collect_required``;
          *     409 ``enquiry_admitted``, ``enquiry_closed``, ``duplicate_admission_no``; 412; 422.
@@ -5805,10 +5805,10 @@ export interface paths {
          *
          *     Creates a student (or adds to ``student_id``) with source ``admission_register`` and the
          *     page as evidence; creating a student also needs ``student.create`` (403
-         *     ``student_create_required``). A row already checked answers 409 ``item_already_reviewed``;
-         *     changing an
-         *     existing register identity value answers 403 ``identity_change_required`` (use a change
-         *     request). Accepts ``Idempotency-Key``.
+         *     ``student_create_required``). A row already checked answers 409 ``item_already_reviewed``, a
+         *     row of a withheld or deleted photo 409 ``evidence_unavailable``; changing an existing
+         *     register identity value answers 403 ``identity_change_required`` (use a change request).
+         *     Accepts ``Idempotency-Key``.
          */
         post: operations["confirm_item_api_v1_extraction_items__item_id__confirm_post"];
         delete?: never;
@@ -9653,8 +9653,10 @@ export interface paths {
         /**
          * Revert Import
          * @description Undo an added import within 24 hours (permission ``import.commit``). Refused with 409
-         *     ``import_has_dependents`` when records from it were changed or are used since, and 409
-         *     ``revert_window_closed`` after 24 hours.
+         *     ``import_has_dependents`` when records from it were changed or are used since, 409
+         *     ``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /
+         *     ``import_restore_value_refused`` when a value it replaced cannot come back, and 409
+         *     ``revert_window_closed`` after 24 hours. A refused undo changes nothing.
          */
         post: operations["revert_import_api_v1_imports__import_id__revert_post"];
         delete?: never;
@@ -17787,7 +17789,9 @@ export interface paths {
         /**
          * Verify Value
          * @description Mark the current value of a non-identity attribute verified or rejected (permission
-         *     ``student.update_nonidentity``). Identity values are verified by change requests.
+         *     ``student.update_nonidentity``). Identity values are verified by change requests. 409
+         *     ``value_superseded`` when a newer value was recorded, ``value_withdrawn`` when the import it
+         *     came from was undone.
          */
         post: operations["verify_value_api_v1_students__student_id__values__value_id__verify_post"];
         delete?: never;

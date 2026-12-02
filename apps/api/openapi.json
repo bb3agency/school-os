@@ -89923,7 +89923,7 @@
     },
     "/api/v1/admissions/enquiries/{enquiry_id}:admit": {
       "post": {
-        "description": "Admit the enquiry: create the student (admission register values, recorded unverified;\nBR-01) and guardian (or link the confirmed sibling's), the father, mother and other guardian\nnamed on the form (optional; FR-ENQ-041), and with ``fee`` the admission fee\nreceipt (permission ``admissions.admit``; also ``student.create``,\n``student.update_nonidentity`` and, for the fee, ``fee.collect``; ``If-Match``; accepts\n``Idempotency-Key``). Errors: 403 ``student_create_required`` / ``fee_collect_required``;\n409 ``enquiry_admitted``, ``enquiry_closed``, ``duplicate_admission_no``; 412; 422.",
+        "description": "Admit the enquiry: create the student (admission register values, recorded unverified;\nBR-01) and guardian (or link the confirmed sibling's), the father, mother and other guardian\nnamed on the form (optional; FR-ENQ-041), and with ``fee`` the admission fee\nreceipt (permission ``admissions.admit``; also ``student.create`` for the whole school,\n``student.update_nonidentity`` and, for the fee, ``fee.collect``; ``If-Match``; accepts\n``Idempotency-Key``). Errors: 403 ``student_create_required`` / ``fee_collect_required``;\n409 ``enquiry_admitted``, ``enquiry_closed``, ``duplicate_admission_no``; 412; 422.",
         "operationId": "admit_api_v1_admissions_enquiries__enquiry_id__admit_post",
         "parameters": [
           {
@@ -108368,7 +108368,7 @@
     },
     "/api/v1/extraction-items/{item_id}/confirm": {
       "post": {
-        "description": "Save the row as you read it on the page (permission ``import.commit``; 404 unless you\ncan see the page's document).\n\nCreates a student (or adds to ``student_id``) with source ``admission_register`` and the\npage as evidence; creating a student also needs ``student.create`` (403\n``student_create_required``). A row already checked answers 409 ``item_already_reviewed``;\nchanging an\nexisting register identity value answers 403 ``identity_change_required`` (use a change\nrequest). Accepts ``Idempotency-Key``.",
+        "description": "Save the row as you read it on the page (permission ``import.commit``; 404 unless you\ncan see the page's document).\n\nCreates a student (or adds to ``student_id``) with source ``admission_register`` and the\npage as evidence; creating a student also needs ``student.create`` (403\n``student_create_required``). A row already checked answers 409 ``item_already_reviewed``, a\nrow of a withheld or deleted photo 409 ``evidence_unavailable``; changing an existing\nregister identity value answers 403 ``identity_change_required`` (use a change request).\nAccepts ``Idempotency-Key``.",
         "operationId": "confirm_item_api_v1_extraction_items__item_id__confirm_post",
         "parameters": [
           {
@@ -123311,7 +123311,7 @@
     },
     "/api/v1/imports/{import_id}/revert": {
       "post": {
-        "description": "Undo an added import within 24 hours (permission ``import.commit``). Refused with 409\n``import_has_dependents`` when records from it were changed or are used since, and 409\n``revert_window_closed`` after 24 hours.",
+        "description": "Undo an added import within 24 hours (permission ``import.commit``). Refused with 409\n``import_has_dependents`` when records from it were changed or are used since, 409\n``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /\n``import_restore_value_refused`` when a value it replaced cannot come back, and 409\n``revert_window_closed`` after 24 hours. A refused undo changes nothing.",
         "operationId": "revert_import_api_v1_imports__import_id__revert_post",
         "parameters": [
           {
@@ -155544,7 +155544,7 @@
     },
     "/api/v1/students/{student_id}/values/{value_id}/verify": {
       "post": {
-        "description": "Mark the current value of a non-identity attribute verified or rejected (permission\n``student.update_nonidentity``). Identity values are verified by change requests.",
+        "description": "Mark the current value of a non-identity attribute verified or rejected (permission\n``student.update_nonidentity``). Identity values are verified by change requests. 409\n``value_superseded`` when a newer value was recorded, ``value_withdrawn`` when the import it\ncame from was undone.",
         "operationId": "verify_value_api_v1_students__student_id__values__value_id__verify_post",
         "parameters": [
           {

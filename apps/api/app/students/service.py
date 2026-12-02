@@ -43,7 +43,7 @@ import itertools
 import json
 import re
 import uuid
-from collections.abc import Collection, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal
@@ -1275,7 +1275,8 @@ def verify_value(
     """Mark the current value of a NON-identity attribute verified or rejected.
 
     Identity values are verified only through change requests (403 identity_change_required);
-    a superseded value answers 409 ``value_superseded``. Audit: ``student.value.verified``.
+    a superseded value answers 409 ``value_superseded``, one withdrawn when its import was
+    undone 409 ``value_withdrawn``. Audit: ``student.value.verified``.
     """
     structure = _structure(session)
     student = _visible_student(
@@ -1291,6 +1292,11 @@ def verify_value(
     if row.superseded_by is not None:
         raise Conflict(
             "A newer value was recorded. Verify the current one.", code="value_superseded"
+        )
+    if _withdrawn_by_revert(session, row):
+        raise Conflict(
+            "This value was withdrawn when its import was undone. Record the value again instead.",
+            code="value_withdrawn",
         )
     with _db_errors():
         row = repo.set_verification(
@@ -2195,6 +2201,48 @@ def _import_has_dependents() -> Conflict:
     )
 
 
+def _restore_refused(exc: ValidationFailed) -> Conflict:
+    """A replaced value cannot come back, so the whole revert is refused with the reason (the
+    caller's transaction rolls back: nothing is half undone). Names no value and no record."""
+    if any(e.get("code") == NATIONAL_ID_IN_USE for e in exc.errors):
+        return Conflict(
+            "A PEN or APAAR ID that this import replaced is now on another student's record, so "
+            "the import cannot be reverted. Correct the records instead.",
+            code="import_restore_id_in_use",
+        )
+    if any(e.get("field") == "evidence_document_id" for e in exc.errors):
+        return Conflict(
+            "A value that this import replaced has an evidence document you cannot open any "
+            "more, so the import cannot be reverted. Correct the records instead.",
+            code="import_restore_evidence_unavailable",
+        )
+    return Conflict(
+        "A value that this import replaced no longer meets the rules for its field, so the "
+        "import cannot be reverted. Correct the records instead.",
+        code="import_restore_value_refused",
+    )
+
+
+# Whether an import batch was undone. ``app.imports.service`` is built on this module, so it
+# cannot be imported here; it registers the answer when it is loaded.
+_reverted_batch_checks: list[Callable[[Session, uuid.UUID], bool]] = []
+
+
+def register_reverted_batch_check(check: Callable[[Session, uuid.UUID], bool]) -> None:
+    """How :func:`verify_value` learns that a value's import was undone (``app.imports``)."""
+    if check not in _reverted_batch_checks:
+        _reverted_batch_checks.append(check)
+
+
+def _withdrawn_by_revert(session: Session, row: AttributeValue) -> bool:
+    batch_id = row.import_batch_id
+    return (
+        batch_id is not None
+        and row.verification_status == "rejected"
+        and any(check(session, batch_id) for check in _reverted_batch_checks)
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class ImportRevertPlan:
     """What reverting one import batch changes (built by :func:`plan_import_revert`)."""
@@ -2257,11 +2305,14 @@ def plan_import_revert(
     )
 
 
-def import_batch_current_keys(session: Session, batch_id: uuid.UUID) -> set[tuple[uuid.UUID, str]]:
-    """(student, attribute key) of the values import batch ``batch_id`` recorded that are still
-    current and not rejected: what its revert would withdraw (YS-02; ``app.imports`` only)."""
+def import_batch_current_values(
+    session: Session, batch_id: uuid.UUID
+) -> dict[tuple[uuid.UUID, str], uuid.UUID]:
+    """(student, attribute key) -> value id of what import batch ``batch_id`` recorded that is
+    still current and not rejected: what its revert would withdraw (YS-02; ``app.imports``
+    only)."""
     return {
-        (v.student_id, v.attribute_key)
+        (v.student_id, v.attribute_key): v.id
         for v in repo.batch_values(session, batch_id)
         if v.superseded_by is None and v.verification_status != "rejected"
     }
@@ -2277,7 +2328,9 @@ def revert_import(session: Session, ctx: UserContext, plan: ImportRevertPlan) ->
     and verification), the profile and version of every other student that lost a value are
     refreshed, and the students the batch created are removed with their values, enrolment,
     profile and derived data (``ON DELETE CASCADE``). Other records pointing at those students
-    (e.g. change requests) refuse the delete: 409 ``import_has_dependents``.
+    (e.g. change requests) refuse the delete: 409 ``import_has_dependents``. A replaced value
+    that cannot come back refuses the revert too: 409 ``import_restore_evidence_unavailable``,
+    ``import_restore_id_in_use`` or ``import_restore_value_refused``.
 
     Audit (same transaction): ``student.values.withdrawn`` per existing student,
     ``student.value.recorded`` per restored value, ``student.removed`` per removed student.
@@ -2305,16 +2358,23 @@ def revert_import(session: Session, ctx: UserContext, plan: ImportRevertPlan) ->
         )
     priors = repo.superseded_by_any(session, plan.replaced)
     for prior in priors:
-        record_value(
-            session,
-            ctx,
-            prior.student_id,
-            prior.attribute_key,
-            prior.source,
-            _plain(session, prior) or "",
-            evidence_document_id=prior.evidence_document_id,
-            verification=prior.verification_status,  # type: ignore[arg-type]
-        )
+        try:
+            record_value(
+                session,
+                ctx,
+                prior.student_id,
+                prior.attribute_key,
+                prior.source,
+                _plain(session, prior) or "",
+                evidence_document_id=prior.evidence_document_id,
+                verification=prior.verification_status,  # type: ignore[arg-type]
+                # A value an earlier revert withdrew stays known as withdrawn (verify_value).
+                import_batch_id=(
+                    prior.import_batch_id if prior.verification_status == "rejected" else None
+                ),
+            )
+        except ValidationFailed as exc:
+            raise _restore_refused(exc) from exc
     restored = {p.student_id for p in priors}
     if lost.keys() - restored:
         defs = _definitions(session)

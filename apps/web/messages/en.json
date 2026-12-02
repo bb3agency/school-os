@@ -3561,6 +3561,10 @@
         "title": "This needs a correction request",
         "body": "The admission register value of an identity field can't be changed directly. Raise a correction request with the evidence, and the principal will approve it."
       },
+      "value_withdrawn": {
+        "title": "This value was withdrawn",
+        "body": "The import it came from was undone. Record the value again if it is right, then mark it verified."
+      },
       "value_superseded": {
         "title": "A newer value was recorded",
         "body": "Someone recorded a newer value for this field. Reload the page and check the current value."
@@ -4038,6 +4042,18 @@
       "import_has_dependents": {
         "title": "This import can't be undone",
         "body": "Records from it were changed or used since. Correct those records one by one instead."
+      },
+      "import_restore_evidence_unavailable": {
+        "title": "This import can't be undone",
+        "body": "It replaced a value whose evidence document you can't open any more, so the earlier value can't come back. Nothing was changed. Correct the records one by one instead."
+      },
+      "import_restore_id_in_use": {
+        "title": "This import can't be undone",
+        "body": "It replaced a PEN or APAAR ID that is now on another student's record. Nothing was changed. Find which student the number belongs to and correct that record first."
+      },
+      "import_restore_value_refused": {
+        "title": "This import can't be undone",
+        "body": "It replaced a value that no longer meets the rules for its field, so the earlier value can't come back. Nothing was changed. Correct the records one by one instead."
       },
       "revert_window_closed": {
         "title": "The 24 hours to undo have passed",
@@ -10130,6 +10146,8 @@
         "media_error": "WhatsApp could not deliver the attachment",
         "unsupported_message": "The parent's WhatsApp cannot show this message",
         "notice_withdrawn": "The notice was withdrawn",
+        "enquiry_closed": "The admission enquiry was closed before the message went out",
+        "appointment_changed": "The appointment was changed before the message went out",
         "report_card_withdrawn": "The report card was withdrawn",
         "reminders_paused": "Fee reminders paused by the follow-up log",
         "template_origin_changed": "The message's link points to an old parent page address. Ask SchoolOS support to set the message up again."

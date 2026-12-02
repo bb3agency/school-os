@@ -269,8 +269,10 @@ def commit_import(
 @router.post("/imports/{import_id}/revert", response_model=ImportOut)
 def revert_import(ctx: Committer, db: TenantDB, import_id: uuid.UUID) -> ImportOut:
     """Undo an added import within 24 hours (permission ``import.commit``). Refused with 409
-    ``import_has_dependents`` when records from it were changed or are used since, and 409
-    ``revert_window_closed`` after 24 hours."""
+    ``import_has_dependents`` when records from it were changed or are used since, 409
+    ``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /
+    ``import_restore_value_refused`` when a value it replaced cannot come back, and 409
+    ``revert_window_closed`` after 24 hours. A refused undo changes nothing."""
     return service.revert(db, ctx, import_id)
 
 

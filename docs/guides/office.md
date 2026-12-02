@@ -53,8 +53,9 @@ Use this at the start, and whenever you get a fresh list from your old software.
 
 **The 24-hour undo.** After rows are added, the import page shows "If something is wrong, you can
 undo this import until …". Select **Undo import** to remove what it added. Undo is refused once the
-24 hours have passed or when someone has already changed those records; then correct individual
-records instead.
+24 hours have passed, when someone has already changed or checked those records, or when an earlier
+value cannot come back (the message says why). Nothing changes then; correct individual records
+instead.
 
 **Register photos.** Reading photographed register pages is not switched on for schools yet (no
 reading service is chosen). Until it is, type the register into a spreadsheet and import it. Once
