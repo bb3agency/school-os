@@ -21241,6 +21241,18 @@
             ],
             "title": "Schools By Tier"
           },
+          "schools_without_subscription": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Schools that are still served (not offboarding or deleted) but have no live subscription, so nobody bills them (FR-PYR-007).",
+            "title": "Schools Without Subscription"
+          },
           "tickets_sla_breached": {
             "anyOf": [
               {
@@ -21251,6 +21263,18 @@
               }
             ],
             "title": "Tickets Sla Breached"
+          },
+          "trials_ended": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Trials whose end has passed: each waits for an operator to start the paid plan, extend the trial or cancel it (docs/16 \u00a79.2).",
+            "title": "Trials Ended"
           },
           "trials_ending_14d": {
             "anyOf": [
@@ -78189,6 +78213,31 @@
         "title": "SubscriptionOut",
         "type": "object"
       },
+      "SubscriptionStartIn": {
+        "additionalProperties": false,
+        "description": "A new subscription for a school whose last one ended (FR-PYR-006).",
+        "properties": {
+          "plan_id": {
+            "format": "uuid",
+            "title": "Plan Id",
+            "type": "string"
+          },
+          "start_as": {
+            "default": "active",
+            "enum": [
+              "trial",
+              "active"
+            ],
+            "title": "Start As",
+            "type": "string"
+          }
+        },
+        "required": [
+          "plan_id"
+        ],
+        "title": "SubscriptionStartIn",
+        "type": "object"
+      },
       "SuggestionConfirmIn": {
         "additionalProperties": false,
         "description": "Turn a suggestion into a task. An unset due date keeps the suggestion's; an unset title\nis a neutral one (\"Follow up circular\") and unset details stay empty: the AI summary is never\ncopied into the task (audit DL-08).",
@@ -81777,6 +81826,18 @@
               }
             ],
             "title": "Assigned To"
+          },
+          "assigned_to_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The assigned operator's name; operators only.",
+            "title": "Assigned To Name"
           },
           "category": {
             "title": "Category",
@@ -134983,7 +135044,7 @@
     },
     "/api/v1/platform/invoices": {
       "get": {
-        "description": "Invoices, newest first. ``group_id``: a school group's consolidated invoices only.",
+        "description": "Invoices, newest first. ``group_id``: a school group's consolidated invoices only;\n``overdue``: issued and past the due date, whatever became of the school.",
         "operationId": "list_invoices_api_v1_platform_invoices_get",
         "parameters": [
           {
@@ -135052,6 +135113,16 @@
                 }
               ],
               "title": "Group Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "overdue",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Overdue",
+              "type": "boolean"
             }
           },
           {
@@ -138318,6 +138389,74 @@
         ]
       }
     },
+    "/api/v1/platform/subscriptions/{sub_id}/keep": {
+      "post": {
+        "description": "Take back a cancellation at period end before it happens (409 ``invalid_state`` when none\nis pending).",
+        "operationId": "keep_subscription_api_v1_platform_subscriptions__sub_id__keep_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sub_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sub Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Keep Subscription",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
     "/api/v1/platform/subscriptions/{sub_id}/price-override": {
       "delete": {
         "operationId": "clear_price_override_api_v1_platform_subscriptions__sub_id__price_override_delete",
@@ -139128,6 +139267,7 @@
     },
     "/api/v1/platform/tenants": {
       "get": {
+        "description": "Schools, newest first. ``trial_ending``: the trial ends in the next 14 days;\n``trial_ended``: it has ended and nobody decided yet; ``no_subscription``: still served but\nwithout a live subscription.",
         "operationId": "list_tenants_api_v1_platform_tenants_get",
         "parameters": [
           {
@@ -139210,11 +139350,31 @@
           },
           {
             "in": "query",
+            "name": "trial_ended",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Trial Ended",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "past_due",
             "required": false,
             "schema": {
               "default": false,
               "title": "Past Due",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "no_subscription",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "No Subscription",
               "type": "boolean"
             }
           },
@@ -140741,6 +140901,100 @@
           }
         },
         "summary": "Reactivate Tenant",
+        "tags": [
+          "platform"
+        ]
+      }
+    },
+    "/api/v1/platform/tenants/{tenant_id}/subscription": {
+      "post": {
+        "description": "Start a new subscription for a school that has none any more (its trial was ended or its\nplan cancelled). 409 ``subscription_exists``, ``overdue_invoices``, ``tier_change`` or\n``invalid_state`` (the school is closing). A billing suspension is lifted.",
+        "operationId": "start_subscription_api_v1_platform_tenants__tenant_id__subscription_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tenant_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Tenant Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubscriptionStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SubscriptionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Start Subscription",
         "tags": [
           "platform"
         ]

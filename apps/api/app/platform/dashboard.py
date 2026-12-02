@@ -14,7 +14,7 @@ from sqlalchemy import case, func, select
 from app.core.db import platform_session
 from app.platform import incident_alerts, usage
 from app.platform import models as m
-from app.platform.billing import round_paise
+from app.platform.billing import CLOSED_SCHOOL_STATUSES, round_paise
 from app.platform.common import now, today_ist
 from app.platform.schemas import DashboardOut
 
@@ -44,11 +44,15 @@ def build(permissions: frozenset[str]) -> DashboardOut:
                 select(
                     func.count(),
                     func.count().filter(
-                        m.subscriptions.c.trial_ends_at < now() + dt.timedelta(days=14)
+                        m.subscriptions.c.trial_ends_at >= now(),
+                        m.subscriptions.c.trial_ends_at < now() + dt.timedelta(days=14),
                     ),
+                    func.count().filter(m.subscriptions.c.trial_ends_at < now()),
                 ).where(m.subscriptions.c.status == "trial")
             ).one()
             out["trials_running"], out["trials_ending_14d"] = int(trials[0]), int(trials[1])
+            # Nothing happens by itself when a trial ends (docs/16 §9.2): somebody decides.
+            out["trials_ended"] = int(trials[2])
         if "platform.tenants.read" in permissions:
             out["schools_by_status"] = {
                 k: int(v)
@@ -58,10 +62,26 @@ def build(permissions: frozenset[str]) -> DashboardOut:
                     )
                 ).all()
             }
+            live = select(m.subscriptions.c.id).where(
+                m.subscriptions.c.tenant_id == m.deployments.c.tenant_id,
+                m.subscriptions.c.status != "cancelled",
+            )
+            out["schools_without_subscription"] = int(
+                s.execute(
+                    select(func.count())
+                    .select_from(m.deployments)
+                    .where(
+                        m.deployments.c.tenant_status.not_in(CLOSED_SCHOOL_STATUSES),
+                        ~live.exists(),
+                    )
+                ).scalar_one()
+            )
             out["schools_by_tier"] = {
                 k: int(v)
                 for k, v in s.execute(
-                    select(m.deployments.c.mode, func.count()).group_by(m.deployments.c.mode)
+                    select(m.deployments.c.mode, func.count())
+                    .where(m.deployments.c.tenant_status != "deleted")
+                    .group_by(m.deployments.c.mode)
                 ).all()
             }
         if "platform.invoices.read" in permissions:
@@ -83,17 +103,25 @@ def build(permissions: frozenset[str]) -> DashboardOut:
             out["past_due_amount_inr"] = round_paise(Decimal(overdue[1]))
             out["oldest_overdue_due_date"] = overdue[2]
         if "platform.fleet.read" in permissions:
+            # A host that was taken down, or a deleted school's place on the shared tier, is no
+            # longer part of the fleet: counted, "healthy" could never reach the total again.
+            in_service = (
+                m.deployments.c.status != "decommissioned",
+                m.deployments.c.tenant_status != "deleted",
+            )
             out["fleet_by_status"] = {
                 k: int(v)
                 for k, v in s.execute(
-                    select(m.deployments.c.status, func.count()).group_by(m.deployments.c.status)
+                    select(m.deployments.c.status, func.count())
+                    .where(*in_service)
+                    .group_by(m.deployments.c.status)
                 ).all()
             }
             out["fleet_versions"] = {
                 (k or "unknown"): int(v)
                 for k, v in s.execute(
                     select(m.deployments.c.app_version, func.count())
-                    .where(m.deployments.c.mode == "dedicated")
+                    .where(m.deployments.c.mode == "dedicated", *in_service)
                     .group_by(m.deployments.c.app_version)
                 ).all()
             }

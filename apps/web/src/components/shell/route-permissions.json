@@ -5529,6 +5529,12 @@
       ],
       "school_wide": false
     },
+    "POST /api/v1/platform/subscriptions/{sub_id}/keep": {
+      "any_of": [
+        "platform.subscriptions.manage"
+      ],
+      "school_wide": false
+    },
     "POST /api/v1/platform/subscriptions/{sub_id}/reactivate": {
       "any_of": [
         "platform.subscriptions.manage"
@@ -5628,6 +5634,12 @@
     "POST /api/v1/platform/tenants/{tenant_id}/reactivate": {
       "any_of": [
         "platform.tenants.suspend"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/platform/tenants/{tenant_id}/subscription": {
+      "any_of": [
+        "platform.subscriptions.manage"
       ],
       "school_wide": false
     },

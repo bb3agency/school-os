@@ -71,6 +71,7 @@ from app.platform.schemas import (
     PlanPatch,
     SchoolAiBundle,
     SubscriptionOut,
+    SubscriptionStartIn,
     TenantAiAnswersOut,
 )
 from app.tenancy import service as tenancy
@@ -488,7 +489,7 @@ def extend_trial(actor: Actor, sub_id: uuid.UUID, trial_ends_at: dt.datetime) ->
         sub = _sub_or_404(s, sub_id)
         if sub["status"] != "trial":
             raise Conflict("Only a trial can be extended.", code="invalid_state")
-        if trial_ends_at <= sub["trial_ends_at"]:
+        if trial_ends_at <= max(sub["trial_ends_at"], now()):
             raise ValidationFailed(
                 [{"field": "trial_ends_at", "code": "not_later", "message_key": "errors.not_later"}]
             )
@@ -516,9 +517,84 @@ def extend_trial(actor: Actor, sub_id: uuid.UUID, trial_ends_at: dt.datetime) ->
         return SubscriptionOut.model_validate(dict(sub))
 
 
+def _coming_invoices(s: Session, sub: Mapping[Any, Any]) -> list[RowMapping]:
+    """The subscription's own live (not void) invoices for periods after the current one: the
+    monthly run and the operators bill a period before it starts."""
+    i = m.invoices
+    return list(
+        s.execute(
+            select(i)
+            .where(
+                i.c.subscription_id == sub["id"],
+                i.c.status != "void",
+                i.c.period_start >= sub["current_period_end"],
+            )
+            .order_by(i.c.period_start, i.c.id)
+        ).mappings()
+    )
+
+
+def _refuse_when_invoiced(s: Session, sub: Mapping[Any, Any]) -> None:
+    """409 ``next_period_invoiced`` when a coming period already has a numbered invoice: that
+    invoice is frozen at the old plan and covers its days, so a plan change or a cancellation
+    "at the next period" could not be billed as it says (FR-PYR-002)."""
+    for row in _coming_invoices(s, sub):
+        if row["status"] != "draft":
+            raise Conflict(
+                f"The period from {row['period_start'].isoformat()} is already invoiced "
+                f"({row['invoice_number']}). Void that invoice first, or do this after "
+                "that period has started.",
+                code="next_period_invoiced",
+            )
+
+
+def _redraft_coming_periods(s: Session, actor: Actor, sub: Mapping[Any, Any]) -> None:
+    """Price the drafts of coming periods again after the subscription changed (FR-PYR-001).
+
+    ``sub`` is the row after the change. The monthly run drafts a period weeks before it starts;
+    kept as it was, that draft billed the old plan and, after a move to yearly billing, one month
+    of the year only, because the year's own draft overlapped it and was never made. A draft an
+    operator edited, or one a group's consolidated invoice bills, is never thrown away: 409
+    ``next_period_draft_edited`` and the change is undone with it.
+
+    Everyone else locks an invoice before its subscription; here the subscription is locked
+    already, so the drafts are taken with SKIP LOCKED and never waited for."""
+    i = m.invoices
+    for row in _coming_invoices(s, sub):
+        if row["status"] != "draft":
+            continue
+        if row["consolidated_into_id"] is not None or row["version"] != 1:
+            raise Conflict(
+                f"The draft invoice for the period from {row['period_start'].isoformat()} was "
+                "changed by hand or is on a group's invoice. Discard that draft first; a new one "
+                "is made by itself.",
+                code="next_period_draft_edited",
+            )
+        locked = s.execute(
+            select(i.c.id)
+            .where(i.c.id == row["id"], i.c.status == "draft", i.c.version == 1)
+            .with_for_update(skip_locked=True)
+        ).first()
+        if locked is None:
+            raise Conflict("The invoice changed. Reload and try again.", code="invoice_changed")
+        repo.delete_row(s, i, row["id"])
+        audit_platform(
+            s,
+            actor,
+            "invoice.draft_discarded",
+            "invoice",
+            row["id"],
+            {"cause": "subscription_changed", "subscription_id": str(sub["id"])},
+            tenant_id=sub["tenant_id"],
+        )
+        create_draft(s, SYSTEM, sub, row["period_start"])
+
+
 def change_plan(
     actor: Actor, sub_id: uuid.UUID, plan_id: uuid.UUID, *, expected_version: int | None = None
 ) -> SubscriptionOut:
+    """Takes effect at the next period (a trial's at once). Drafts of coming periods are made
+    again with the new plan; 409 ``next_period_invoiced`` or ``next_period_draft_edited``."""
     with platform_session() as s, db_errors():
         sub = _sub_or_404(s, sub_id)
         _check_sub_version(sub, expected_version)
@@ -534,8 +610,10 @@ def change_plan(
         if sub["status"] == "trial":
             values: dict[str, Any] = {"plan_id": plan_id, "pending_plan_id": None}
         else:
+            _refuse_when_invoiced(s, sub)
             values = {"pending_plan_id": None if plan_id == sub["plan_id"] else plan_id}
         sub = repo.update_row(s, m.subscriptions, sub_id, values)
+        _redraft_coming_periods(s, actor, sub)
         audit_platform(
             s,
             actor,
@@ -569,6 +647,7 @@ def set_price_override(
         sub = repo.update_row(
             s, m.subscriptions, sub_id, {"price_override_inr": amount, "override_reason": reason}
         )
+        _redraft_coming_periods(s, actor, sub)
         was = before["price_override_inr"]
         audit_platform(
             s,
@@ -667,6 +746,7 @@ def set_ai_bundle(
             action = "subscription.ai_bundle_set"
             summary = {"ai_bundle_code": bundle["code"], "ai_bundle_version": bundle["version"]}
         sub = repo.update_row(s, m.subscriptions, sub_id, values)
+        _redraft_coming_periods(s, actor, sub)
         audit_platform(
             s, actor, action, "subscription", sub_id, summary, tenant_id=sub["tenant_id"]
         )
@@ -726,6 +806,9 @@ def _sync_ai_allowance_now(tenant_id: uuid.UUID) -> None:
 
 
 def cancel_subscription(actor: Actor, sub_id: uuid.UUID, reason: str) -> SubscriptionOut:
+    """A trial ends at once, a paid subscription at its period end. 409 ``next_period_invoiced``
+    while a period after that end has a numbered invoice: the school would be reminded and
+    marked overdue for days it does not have."""
     with platform_session() as s, db_errors():
         sub = _sub_or_404(s, sub_id)
         if sub["status"] == "cancelled":
@@ -737,6 +820,7 @@ def cancel_subscription(actor: Actor, sub_id: uuid.UUID, reason: str) -> Subscri
                 "cancel_reason": reason,
             }
         else:
+            _refuse_when_invoiced(s, sub)
             values = {"cancel_at_period_end": True, "cancel_reason": reason}
         sub = repo.update_row(s, m.subscriptions, sub_id, values)
         audit_platform(
@@ -749,6 +833,108 @@ def cancel_subscription(actor: Actor, sub_id: uuid.UUID, reason: str) -> Subscri
             tenant_id=sub["tenant_id"],
         )
         return SubscriptionOut.model_validate(dict(sub))
+
+
+def keep_subscription(actor: Actor, sub_id: uuid.UUID) -> SubscriptionOut:
+    """Take back a cancellation at period end before it happens (FR-PYR-005): the subscription
+    goes on and its next period is billed as usual. 409 ``invalid_state`` when nothing is
+    pending; after the end a new subscription is started instead."""
+    with platform_session() as s, db_errors():
+        sub = _sub_or_404(s, sub_id)
+        if sub["status"] == "cancelled" or not sub["cancel_at_period_end"]:
+            raise Conflict("No cancellation is pending.", code="invalid_state")
+        sub = repo.update_row(
+            s, m.subscriptions, sub_id, {"cancel_at_period_end": False, "cancel_reason": None}
+        )
+        audit_platform(
+            s,
+            actor,
+            "subscription.cancel_withdrawn",
+            "subscription",
+            sub_id,
+            {},
+            tenant_id=sub["tenant_id"],
+        )
+        return SubscriptionOut.model_validate(dict(sub))
+
+
+def start_subscription(
+    actor: Actor, tenant_id: uuid.UUID, data: SubscriptionStartIn, *, today: dt.date | None = None
+) -> SubscriptionOut:
+    """A new subscription for a school that has none any more (FR-PYR-006): a trial that was
+    ended or a paid plan that was cancelled, and the school stays or comes back. Uses the
+    school's billing account. A school suspended for billing is lifted, like a reactivation,
+    unless it is on a security hold.
+
+    409 ``subscription_exists``, ``invalid_state`` (the school is closing), ``tier_change`` (a
+    plan of the other tier) and ``overdue_invoices`` (what the earlier subscription still owes is
+    paid or voided first)."""
+    today = today or today_ist()
+    with platform_session() as s, db_errors():
+        dep = repo.get_by(s, m.deployments, m.deployments.c.tenant_id == tenant_id, for_update=True)
+        if dep is None:
+            raise NotFound("School not found")
+        if dep["tenant_status"] in CLOSED_SCHOOL_STATUSES:
+            raise Conflict("The school is closing.", code="invalid_state")
+        if repo.live_subscription(s, tenant_id) is not None:
+            raise Conflict("The school already has a subscription.", code="subscription_exists")
+        plan = published_plan(s, data.plan_id)
+        if plan["tier"] != dep["mode"]:
+            raise Conflict("Moving between tiers needs a migration project.", code="tier_change")
+        earlier: list[uuid.UUID] = list(
+            s.execute(
+                select(m.subscriptions.c.id).where(m.subscriptions.c.tenant_id == tenant_id)
+            ).scalars()
+        )
+        if any(repo.overdue_invoices(s, sub_id, today) for sub_id in earlier):
+            raise Conflict("Overdue invoices must be paid first.", code="overdue_invoices")
+        account = must(
+            repo.get_by(s, m.billing_accounts, m.billing_accounts.c.tenant_id == tenant_id)
+        )
+        sub = insert_subscription(
+            s,
+            tenant_id=tenant_id,
+            account_id=account["id"],
+            plan=plan,
+            start_as=data.start_as,
+            price_override=None,
+            override_reason=None,
+            today=today,
+        )
+        audit_platform(
+            s,
+            actor,
+            "subscription.started",
+            "subscription",
+            sub["id"],
+            {"plan_id": str(plan["id"]), "start_as": data.start_as},
+            tenant_id=tenant_id,
+        )
+        if sub["status"] == "active":  # billing in advance, as at provisioning
+            create_draft(s, SYSTEM, sub, today)
+        resumed = _lift_billing_suspension(s, actor, dep)
+        out = SubscriptionOut.model_validate(dict(sub))
+    if resumed:
+        tenant_audit.deliver_now(tenant_id)
+    return out
+
+
+def _lift_billing_suspension(s: Session, actor: Actor, dep: Mapping[Any, Any]) -> bool:
+    """A shared school suspended for billing, and not on a security hold, is active again (the
+    caller holds the deployment lock and delivers the school's audit copy after the commit)."""
+    if not (
+        dep["mode"] == "shared"
+        and dep["tenant_status"] == "suspended"
+        and dep["tenant_status_reason"] == "billing"
+        and not dep["security_hold"]
+    ):
+        return False
+    tenancy.reactivate_tenant(s, dep["tenant_id"])
+    repo.update_row(
+        s, m.deployments, dep["id"], {"tenant_status": "active", "tenant_status_reason": None}
+    )
+    tenant_audit.enqueue(s, dep["tenant_id"], actor, "tenant.reactivated", {"cause": "billing"})
+    return True
 
 
 def end_subscription_for_closure(
@@ -872,6 +1058,8 @@ def suspend_subscription(
             raise Conflict("Only a past-due subscription can be suspended.", code="invalid_state")
         if sub["grace_ends_on"] is None or today < sub["grace_ends_on"]:
             raise Conflict("The 15-day grace period has not ended.", code="grace_not_over")
+        if not repo.overdue_invoices(s, sub_id, today):
+            raise Conflict("Nothing is overdue any more.", code="nothing_overdue")
         window = protected_window(dep["boards"], today)
         override_by = None
         if window is not None:
@@ -945,12 +1133,6 @@ def reactivate_subscription(
         # Under the deployment lock: a security hold placed meanwhile keeps the school
         # suspended; paying never lifts a hold (audit 2026-10-06 R-18).
         dep = must(repo.get(s, m.deployments, dep["id"], for_update=True))
-        resume_tenant = (
-            dep["mode"] == "shared"
-            and dep["tenant_status"] == "suspended"
-            and dep["tenant_status_reason"] == "billing"
-            and not dep["security_hold"]
-        )
         if sub["status"] != "suspended":
             raise Conflict(
                 "Only a suspended subscription can be reactivated.", code="invalid_state"
@@ -971,17 +1153,7 @@ def reactivate_subscription(
                 "grace_ends_on": None,
             },
         )
-        if resume_tenant:
-            tenancy.reactivate_tenant(s, sub["tenant_id"])
-            repo.update_row(
-                s,
-                m.deployments,
-                dep["id"],
-                {"tenant_status": "active", "tenant_status_reason": None},
-            )
-            tenant_audit.enqueue(
-                s, sub["tenant_id"], actor, "tenant.reactivated", {"cause": "billing"}
-            )
+        resume_tenant = _lift_billing_suspension(s, actor, dep)
         audit_platform(
             s,
             actor,
@@ -1364,6 +1536,8 @@ def tenant_ai_answers(tenant_id: uuid.UUID, *, today: dt.date | None = None) -> 
 def next_invoice(s: Session, sub: Mapping[Any, Any]) -> tuple[dt.date | None, Decimal | None]:
     """(day, estimated total incl. GST) of the subscription's next invoice, the one drafted for
     the period starting at ``current_period_end`` (billing in advance; :func:`roll_periods`).
+    A period whose invoice was already issued is not "next" any more: the school sees that invoice
+    in its list, and the one after it is the next (FR-PYR-011).
 
     ``(None, None)`` when no such invoice follows: in trial, suspended, cancelled or ending at
     the period end. The estimate is the plan price (or the override) and the AI answer bundle
@@ -1372,6 +1546,9 @@ def next_invoice(s: Session, sub: Mapping[Any, Any]) -> tuple[dt.date | None, De
     if sub["status"] not in ("active", "past_due") or sub["cancel_at_period_end"]:
         return None, None
     start = sub["current_period_end"]
+    for row in _coming_invoices(s, sub):
+        if row["status"] != "draft" and row["period_start"] == start:
+            start = row["period_end"]
     plan = _plan_for_period(s, sub, start)
     price = (
         sub["price_override_inr"]
@@ -1591,11 +1768,17 @@ def list_invoices(
     fy: str | None = None,
     tenant_id: uuid.UUID | None = None,
     group_id: uuid.UUID | None = None,
+    overdue: bool = False,
     limit: int = 50,
     cursor: str | None = None,
+    today: dt.date | None = None,
 ) -> tuple[list[InvoiceOut], str | None]:
+    """``overdue``: issued and past the due date, the invoices the dashboard's past-due tile
+    counts (also those of suspended, cancelled and closed schools and of groups)."""
     limit = clamp_limit(limit)
     conds = []
+    if overdue:
+        conds += [m.invoices.c.status == "issued", m.invoices.c.due_date < (today or today_ist())]
     if status:
         conds.append(m.invoices.c.status == status)
     if fy:
@@ -1843,13 +2026,19 @@ def issue_invoice(
         return _invoice_out(s, row)
 
 
-def void_invoice(actor: Actor, invoice_id: uuid.UUID, reason: str) -> InvoiceOut:
+def void_invoice(
+    actor: Actor, invoice_id: uuid.UUID, reason: str, *, today: dt.date | None = None
+) -> InvoiceOut:
+    """Void an issued, unpaid invoice; it keeps its number. A subscription that was past due
+    only because of it is active again, as after a payment (FR-PYR-003)."""
+    today = today or today_ist()
     with platform_session() as s, db_errors():
         row = repo.get(s, m.invoices, invoice_id, for_update=True)
         if row is None:
             raise NotFound("Invoice not found")
         if row["status"] != "issued" or row["amount_paid_inr"] > 0 or row["tds_inr"] > 0:
             raise Conflict("Only an issued, unpaid invoice can be voided.", code="invalid_state")
+        billed = _billed_subscriptions(s, row)  # before a group's school drafts are released
         row = repo.update_row(
             s,
             m.invoices,
@@ -1874,21 +2063,15 @@ def void_invoice(actor: Actor, invoice_id: uuid.UUID, reason: str) -> InvoiceOut
             summary,
             tenant_id=row["tenant_id"],
         )
+        _clear_past_due(s, billed, today, cause="voided")
         return _invoice_out(s, row)
 
 
-def _settle(s: Session, invoice: Mapping[Any, Any], today: dt.date) -> RowMapping:
-    paid, tds = repo.payments_total(s, invoice["id"])
-    covered = paid + tds >= Decimal(invoice["total_inr"])
-    status = "paid" if covered else "issued"
-    row = repo.update_row(
-        s, m.invoices, invoice["id"], {"amount_paid_inr": paid, "tds_inr": tds, "status": status}
-    )
-    if status == "paid" and invoice["status"] != "paid":
-        audit_platform(
-            s, SYSTEM, "invoice.paid", "invoice", invoice["id"], {}, tenant_id=invoice["tenant_id"]
-        )
-    for sub in _billed_subscriptions(s, invoice):
+def _clear_past_due(
+    s: Session, subs: Iterable[Mapping[Any, Any]], today: dt.date, *, cause: str
+) -> None:
+    """Past-due subscriptions (locked) with nothing overdue any more are active again."""
+    for sub in subs:
         if sub["status"] != "past_due" or repo.overdue_invoices(s, sub["id"], today):
             continue
         repo.update_row(
@@ -1903,9 +2086,23 @@ def _settle(s: Session, invoice: Mapping[Any, Any], today: dt.date) -> RowMappin
             "subscription.reactivated",
             "subscription",
             sub["id"],
-            {"cause": "paid"},
+            {"cause": cause},
             tenant_id=sub["tenant_id"],
         )
+
+
+def _settle(s: Session, invoice: Mapping[Any, Any], today: dt.date) -> RowMapping:
+    paid, tds = repo.payments_total(s, invoice["id"])
+    covered = paid + tds >= Decimal(invoice["total_inr"])
+    status = "paid" if covered else "issued"
+    row = repo.update_row(
+        s, m.invoices, invoice["id"], {"amount_paid_inr": paid, "tds_inr": tds, "status": status}
+    )
+    if status == "paid" and invoice["status"] != "paid":
+        audit_platform(
+            s, SYSTEM, "invoice.paid", "invoice", invoice["id"], {}, tenant_id=invoice["tenant_id"]
+        )
+    _clear_past_due(s, _billed_subscriptions(s, invoice), today, cause="paid")
     return row
 
 

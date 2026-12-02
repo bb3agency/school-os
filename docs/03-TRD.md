@@ -3464,6 +3464,24 @@ Found by using the product as a pilot school would, with nothing seeded: real AP
 
 *As built (wave R1-3, 2026-12-02):* `app/platform/billing.py` (`create_manual_draft`); corrections of FR-REL-003, 004 and 006 in place (§3.97). Test: `tests/platform/test_billing.py`. *(Lead decision D109, PO to confirm.)*
 
+### 3.113 A subscription year as the operators live it (FR-PYR-001..011) (wave Y1-4; lead decision D111, PO to confirm)
+
+Eight synthetic schools were run for a year through the operator API with the beat jobs of every morning (`tests/platform/test_journey_operator_year.py`); at each month end every served day had to be billed once and the invoice list, the overdue list, the dashboard and the school's own page had to agree. What stopped or misled an operator is corrected here. Behaviour: docs/16 §5.1, §5.2, §5.7, §5.16, §9, §10.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-PYR-001 | A plan change, a negotiated price and an AI answer bundle change MUST make the drafts of coming periods again in the same transaction, so the next period is billed at what the subscription says (after a move to yearly billing, the whole year). A draft an operator edited, or one on a group's consolidated invoice, MUST NOT be thrown away: 409 `next_period_draft_edited`, nothing changed. *(Lead decision D111, PO to confirm.)* | T |
+| FR-PYR-002 | When a coming period already has a numbered invoice, a plan change and a cancellation at period end MUST be refused (409 `next_period_invoiced`, naming the invoice) until it is voided or the period has started. *(Lead decision D111, PO to confirm.)* | T |
+| FR-PYR-003 | Voiding the last overdue invoice MUST make a past-due subscription active again in the same transaction, as a payment does (also for the schools on a group's invoice). | T |
+| FR-PYR-004 | A subscription with no overdue invoice MUST NOT be suspended for non-payment (409 `nothing_overdue`). | T |
+| FR-PYR-005 | An operator MUST be able to take back a cancellation before the period ends (`POST /platform/subscriptions/{id}/keep`, step-up; audited `subscription.cancel_withdrawn`). *(Lead decision D111, PO to confirm.)* | T |
+| FR-PYR-006 | An operator MUST be able to start a new subscription for a school that has none any more (`POST /platform/tenants/{id}/subscription`, `platform.subscriptions.manage`, step-up, `Idempotency-Key`; audited `subscription.started`): same tier, the school's billing account, paid from today or a trial. It lifts a billing suspension, never a security hold. Refused while an earlier invoice is overdue, while a subscription is live and when the school is closing. *(Lead decision D111, PO to confirm.)* | T |
+| FR-PYR-007 | Each number under "Needs attention" MUST open the list it counts: overdue invoices (`GET /platform/invoices?overdue=true`, whatever became of the school), trials ending in the next 14 days, trials that have ended (`trial_ended`) and schools still served without a subscription (`no_subscription`). | T |
+| FR-PYR-008 | The fleet and tier tiles MUST NOT count decommissioned hosts or deleted schools. | T |
+| FR-PYR-009 | Over a year of trials, plan changes, growth, a voided invoice, part payments, suspension, return, cancellation and renewal, every day a school is served on a paid plan MUST be on exactly one live invoice, and the invoice, overdue, dashboard and school-side amounts MUST agree at every month end. | T |
+| FR-PYR-010 | Deactivating an operator MUST release their open tickets, and a ticket MUST show its assignee's name to operators. Somebody who was deactivated MUST be invitable again with the same email, with their roles granted anew (the two-person waiting period starts again). *(Lead decision D111, PO to confirm.)* | T |
+| FR-PYR-011 | The next invoice a school is shown MUST be one that does not exist yet: a coming period whose invoice was already issued is in the school's invoice list, and the period after it is the next. A trial MUST be extended to a day still to come. | T |
+
 ### 3.105 Work per family and per school at scale (NFR-PERF-036..037) (wave R1-5; lead decision D109, PO to confirm)
 
 | ID | Requirement | V |

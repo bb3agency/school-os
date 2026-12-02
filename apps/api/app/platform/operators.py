@@ -11,6 +11,7 @@ import uuid
 from collections.abc import Mapping, Sequence
 from typing import Any
 
+from sqlalchemy import update
 from sqlalchemy.orm import Session
 
 from app.core.db import platform_session
@@ -51,23 +52,36 @@ def get_operator(operator_id: uuid.UUID) -> OperatorOut:
 
 
 def invite_operator(actor: Actor, data: OperatorInvite) -> OperatorOut:
+    """Invite an operator. Somebody who was deactivated is invited again with the same email
+    (FR-PYR-010): their account, and what it did before, is kept; the roles they had are dropped
+    and granted anew, so the two-person waiting period (docs/16 §5.19) starts again."""
     with platform_session() as s, db_errors():
-        row = repo.insert_row(
+        values = {
+            "idp_subject": data.idp_subject,
+            "email": data.email,
+            "display_name": data.display_name,
+            "status": "invited",
+            "mfa_enrolled": False,
+            "invited_by": actor.operator_id,
+        }
+        left = repo.get_by(
             s,
             m.operators,
-            {
-                "id": new_id(),
-                "idp_subject": data.idp_subject,
-                "email": data.email,
-                "display_name": data.display_name,
-                "status": "invited",
-                "mfa_enrolled": False,
-                "invited_by": actor.operator_id,
-            },
+            m.operators.c.email == data.email,
+            m.operators.c.status == "deactivated",
+            for_update=True,
         )
+        if left is None:
+            row = repo.insert_row(s, m.operators, {"id": new_id(), **values})
+        else:
+            repo.set_operator_roles(s, left["id"], [], actor.operator_id)
+            row = repo.update_row(s, m.operators, left["id"], {**values, "deactivated_at": None})
         roles = sorted(set(data.roles))
         repo.set_operator_roles(s, row["id"], roles, actor.operator_id)
-        audit_platform(s, actor, "operator.invited", "operator", row["id"], {"roles": list(roles)})
+        summary: dict[str, Any] = {"roles": list(roles)}
+        if left is not None:
+            summary["returning"] = True
+        audit_platform(s, actor, "operator.invited", "operator", row["id"], summary)
         return _out(s, row)
 
 
@@ -96,6 +110,8 @@ def set_roles(actor: Actor, operator_id: uuid.UUID, roles: Sequence[str]) -> Ope
 
 
 def deactivate(actor: Actor, operator_id: uuid.UUID) -> OperatorOut:
+    """Deactivate an operator who leaves. Their open tickets go back to unassigned in the same
+    transaction (FR-PYR-010): nobody looks at "assigned to me" of somebody who is gone."""
     if operator_id == actor.operator_id:
         raise Conflict("You cannot deactivate yourself.", code="own_account")
     with platform_session() as s, db_errors():
@@ -110,7 +126,21 @@ def deactivate(actor: Actor, operator_id: uuid.UUID) -> OperatorOut:
         row = repo.update_row(
             s, m.operators, operator_id, {"status": "deactivated", "deactivated_at": now()}
         )
-        audit_platform(s, actor, "operator.deactivated", "operator", operator_id, {})
+        t = m.support_tickets
+        released = s.execute(
+            update(t)
+            .where(t.c.assigned_to == operator_id, t.c.status.not_in(("resolved", "closed")))
+            .values(assigned_to=None, version=t.c.version + 1)
+            .returning(t.c.id)
+        ).all()
+        audit_platform(
+            s,
+            actor,
+            "operator.deactivated",
+            "operator",
+            operator_id,
+            {"tickets_released": len(released)} if released else {},
+        )
         return _out(s, row)
 
 

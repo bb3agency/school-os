@@ -112,7 +112,9 @@ def list_tenants(
     plan: str | None = None,
     q: str | None = None,
     trial_ending: bool = False,
+    trial_ended: bool = False,
     past_due: bool = False,
+    no_subscription: bool = False,
     limit: int = 50,
     cursor: str | None = None,
 ) -> tuple[list[TenantSummaryOut], str | None]:
@@ -137,7 +139,17 @@ def list_tenants(
         conds.append(
             and_(
                 live.c.subscription_status == "trial",
+                live.c.trial_ends_at >= now(),
                 live.c.trial_ends_at < now() + dt.timedelta(days=14),
+            )
+        )
+    if trial_ended:
+        conds.append(and_(live.c.subscription_status == "trial", live.c.trial_ends_at < now()))
+    if no_subscription:  # FR-PYR-007: still served, billed by nobody
+        conds.append(
+            and_(
+                live.c.subscription_status.is_(None),
+                m.deployments.c.tenant_status.not_in(billing.CLOSED_SCHOOL_STATUSES),
             )
         )
     if past_due:
