@@ -1112,6 +1112,14 @@ def get_guardian(session: Session, guardian_id: uuid.UUID) -> Guardian | None:
     ).one_or_none()
 
 
+def guardians_by_ids(session: Session, guardian_ids: Collection[uuid.UUID]) -> list[Guardian]:
+    """As :func:`get_guardian` for many, in one query."""
+    if not guardian_ids:
+        return []
+    stmt = select(Guardian).where(Guardian.id.in_(list(guardian_ids)))
+    return list(session.scalars(stmt, execution_options={"populate_existing": True}))
+
+
 def update_guardian(
     session: Session, guardian_id: uuid.UUID, *, expected_version: int, values: dict[str, Any]
 ) -> Guardian | None:

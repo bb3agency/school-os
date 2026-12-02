@@ -38,18 +38,21 @@ LIFTING_OUTCOMES: Final = ("joined", "contact_change_requested", REOPENED)
 log = get_logger(__name__)
 
 
-def stopped_at(session: Session, mobile: str | None) -> dt.datetime | None:
+def stopped_at(
+    session: Session, mobile: str | None, *, tenant_id: uuid.UUID | None = None
+) -> dt.datetime | None:
     """When the STOP that still blocks ``mobile`` (10 digits) came in, or ``None``. The number is
     compared under every key version a STOP was stored with (SEC-012: keys rotate, the number of
-    an unknown sender is not stored and cannot be indexed again)."""
+    an unknown sender is not stored and cannot be indexed again). ``tenant_id``: the transaction's
+    tenant when the caller has it (asked for every message sent)."""
     if mobile is None:
         return None
-    digests = _stop_digests(session, mobile)
+    digests = _stop_digests(session, mobile, tenant_id)
     stop = repo.last_inbound_at(session, digests, kind="stop") if digests else None
     if stop is None:
         return None
     # The JOIN may have been stored under a newer key version than the STOP.
-    digests.append(students.phone_index(session, mobile).digest)
+    digests.append(students.phone_index(session, mobile, tenant_id=tenant_id).digest)
     joined = repo.last_inbound_at(session, digests, kind="join", outcomes=LIFTING_OUTCOMES)
     return None if joined is not None and joined > stop else stop
 
@@ -70,12 +73,13 @@ def sent_time(sent_at: dt.datetime | None, now: dt.datetime) -> dt.datetime:
     return min(now, sent_at.replace(microsecond=999_999))
 
 
-def _stop_digests(session: Session, mobile: str) -> list[bytes]:
+def _stop_digests(session: Session, mobile: str, tenant_id: uuid.UUID | None = None) -> list[bytes]:
     """The number's index under every key version a STOP of the school was stored with."""
     digests: list[bytes] = []
     for version in repo.stop_key_versions(session):
         try:
-            digests.append(students.phone_index(session, mobile, key_version=version).digest)
+            index = students.phone_index(session, mobile, key_version=version, tenant_id=tenant_id)
+            digests.append(index.digest)
         except crypto.KeyMaterialMissing:
             log.warning("messaging.number_stop.key_missing", outcome="not_compared")
     return digests
@@ -101,7 +105,18 @@ def guardian_stopped_at(
     stored under an older key version stays (the purge cannot match the two): the recorded opt-in
     is what lasts."""
     mobile = students.guardian_phone_for_sending(session, guardian_id)
-    stop = stopped_at(session, mobile)
+    return mobile_stopped_at(session, mobile, history)
+
+
+def mobile_stopped_at(
+    session: Session,
+    mobile: str | None,
+    history: Sequence[Optin],
+    *,
+    tenant_id: uuid.UUID | None = None,
+) -> dt.datetime | None:
+    """:func:`guardian_stopped_at` for a caller that already read the guardian's number."""
+    stop = stopped_at(session, mobile, tenant_id=tenant_id)
     if stop is None or mobile is None:
         return None
     later = [r for r in history if r.status == "opted_in" and r.recorded_at > stop]
@@ -116,6 +131,7 @@ __all__ = [
     "REOPENED",
     "guardian_stopped_at",
     "last_stop_at",
+    "mobile_stopped_at",
     "sent_time",
     "stopped_at",
 ]

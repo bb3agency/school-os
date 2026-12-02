@@ -6,7 +6,7 @@ Each release has the same five parts. Write them when the change is merged, unde
 
 ## Next release (first tag, draft of 2026-12-02)
 
-No release has been tagged yet and nothing is deployed yet (no AWS account, owner decision D2), so this is everything built so far and staging and production both start new. Database: migrations up to `0143_p1_findings`.
+No release has been tagged yet and nothing is deployed yet (no AWS account, owner decision D2), so this is everything built so far and staging and production both start new. Database: migrations up to `0144_b1_sends`.
 
 ### What schools get
 

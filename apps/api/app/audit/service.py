@@ -74,6 +74,10 @@ def platform_event_hooks(action: str) -> tuple[PlatformEventHook, ...]:
     return tuple(PLATFORM_EVENT_HOOKS.get(action, ()))
 
 
+# Events per statement of a bulk action (:func:`record_many`).
+APPEND_BATCH = 500
+
+
 def _now() -> datetime:
     # Microsecond precision matches timestamptz, so the hashed value is exactly what is stored.
     return datetime.now(UTC)
@@ -140,9 +144,13 @@ def record(
 def record_many(session: Session, items: Sequence[AuditEventInput]) -> None:
     """Append several events of one bulk action in order, as :func:`record` would one by one, with
     the context read and the chain head locked once (a spreadsheet import adds thousands of
-    parents, each with the same events as a parent added by hand; NFR-PERF-004). The same summary
-    rules and the same chain: the head moves with every event, as the database demands
-    (``audit.guard_event_append``), in the caller's transaction."""
+    parents, a message to a whole school thousands of messages, each with the same events as one
+    by hand; NFR-PERF-004, NFR-PERF-038). The same summary rules and the same chain: the head
+    moves with every event, as the database demands (``audit.guard_event_append``), in the
+    caller's transaction, ``APPEND_BATCH`` events per statement.
+
+    Nobody else at the school can write an audit event until the caller's transaction ends, so a
+    bulk action calls this last."""
     if not items:
         return
     tenant_id = repository.current_tenant(session)
@@ -150,6 +158,7 @@ def record_many(session: Session, items: Sequence[AuditEventInput]) -> None:
         raise AuditContextError("audit.record must run inside tenant_session (no tenant context)")
     user_id = repository.current_user_id(session)
     seq, prev_hash = repository.lock_head(session, tenant_id)
+    batch: list[dict[str, Any]] = []
     for data in items:
         seq += 1
         actor = data.actor_id
@@ -171,8 +180,12 @@ def record_many(session: Session, items: Sequence[AuditEventInput]) -> None:
             "prev_hash": prev_hash,
         }
         row["hash"] = prev_hash = chain_hash(prev_hash, tenant_event_dict(row))
-        repository.insert_event(session, row)
-        repository.advance_head(session, tenant_id, seq, prev_hash)
+        batch.append(row)
+        if len(batch) == APPEND_BATCH:
+            repository.append_events(session, batch)
+            batch = []
+    if batch:
+        repository.append_events(session, batch)
 
 
 def has_event(session: Session, action: str, summary: Mapping[str, Any]) -> bool:

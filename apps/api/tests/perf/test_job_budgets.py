@@ -1,4 +1,4 @@
-"""Work that runs once per family or once per school, on the large school (NFR-PERF-036..037).
+"""Work that runs once per family or once per school, on the large school (NFR-PERF-036..038).
 
 A notice to 2,500 families is 2,500 sends, and each is checked again just before it goes out
 (FR-MSG-120..125); ``python -m app.release check`` asks every school of the platform. Both are
@@ -9,6 +9,7 @@ whole history per message would turn a minute into an hour. Synthetic data only.
 
 from __future__ import annotations
 
+import datetime as dt
 import io
 import json
 import sys
@@ -22,6 +23,10 @@ from pydantic import SecretStr
 from sqlalchemy import Engine, text
 
 from app import release
+from app.academics import service as academics
+from app.academics.schemas import ExamCreate
+from app.circulars import service as circulars
+from app.circulars.schemas import NoticeWithdrawIn
 from app.core.config import DeploymentMode, Environment, KeyWrapperKind, Settings
 from app.core.db import tenant_session
 from app.messaging.providers.fake import STATE
@@ -34,12 +39,15 @@ L = sys.modules["sos_test_perf_large_school"]
 S, W = L.S, L.W
 
 # Statements of one message (claim, re-check, deliver), a few above the measurement of 2026-12-02.
-NOTICE_STATEMENTS = 54
-REMINDER_STATEMENTS = 80
-# Asking who gets a notice, and queueing it, per family. Queueing 2,500 takes longer than a
-# browser waits: these two must go down, never up (listed in the wave R1 report).
-PREVIEW_STATEMENTS = 4
-CONFIRM_STATEMENTS = 21
+NOTICE_STATEMENTS = 38
+REMINDER_STATEMENTS = 66
+# A send to 2,500 families, as a whole (NFR-PERF-038): asking who gets it, and queueing it. One
+# statement more per 500 messages and per 500 audit events, never one per family.
+PREVIEW_STATEMENTS = 55
+CONFIRM_STATEMENTS = 80
+# Statements while the school's audit chain is locked: nobody else there can save meanwhile.
+LOCKED_STATEMENTS = 20
+WITHDRAW_STATEMENTS = 32
 CHECKED_SCHOOL_STATEMENTS = 12
 # Rows one message's statement may read from a table of the school's history: the daily cap
 # counts the messages of the last days (one notice to every family here), never all of them.
@@ -49,7 +57,8 @@ HISTORY = frozenset({"messages", "inbound_events", "optins", "guardians", "stude
 
 @pytest.fixture
 def origin(large: Any, admin_engine: Engine) -> Iterator[None]:
-    """The parent origin on; what a test leaves queued is not sent by the next one."""
+    """The parent origin on; what a test leaves queued is not sent by the next one, and what it
+    queued is last month's for the next one, so that each starts with an empty day."""
     STATE.sent.clear()
     with S.public_origin():
         yield
@@ -57,8 +66,12 @@ def origin(large: Any, admin_engine: Engine) -> Iterator[None]:
     with admin_engine.begin() as c:
         c.execute(
             text(
-                "UPDATE msg.messages SET status = 'skipped', skip_reason = 'too_late' "
-                "WHERE tenant_id = :t AND status = 'queued'"
+                "UPDATE msg.messages SET "
+                "status = CASE status WHEN 'queued' THEN 'skipped' ELSE status END, "
+                "skip_reason = CASE status WHEN 'queued' THEN 'too_late' ELSE skip_reason END, "
+                "queued_at = queued_at - interval '30 days', "
+                "sent_at = sent_at - interval '30 days' "
+                "WHERE tenant_id = :t AND queued_at > now() - interval '2 days'"
             ),
             {"t": large.tenant_id},
         )
@@ -104,6 +117,89 @@ def _whole_history_reads(large: Any, captured: Any) -> list[str]:
     return problems
 
 
+def _few(asked: Any, queued: Any) -> None:
+    """NFR-PERF-038: the statements of a send to every family, and the audit chain locked last."""
+    assert asked.total <= PREVIEW_STATEMENTS, asked.total
+    assert queued.total <= CONFIRM_STATEMENTS, queued.total
+    texts = [" ".join(sql.split()) for sql, _ in queued.statements]
+    locked = next(i for i, t in enumerate(texts) if "audit.chain_heads" in t and "FOR UPDATE" in t)
+    assert not [t for t in texts[locked:] if t.startswith("INSERT INTO msg.messages")]
+    assert len(texts) - locked <= LOCKED_STATEMENTS, texts[locked:]
+
+
+def _send_to_all(large: Any, api: Any, engine: Engine, path: str, body: dict[str, Any]) -> None:
+    principal = large.people["principal"]
+    with QB.counting(engine) as asked:
+        preview = api.call(principal, "POST", f"{path}/preview", json=body)
+    assert preview.status_code == 200, preview.text
+    with QB.counting(engine) as queued:
+        confirmed = api.call(
+            principal,
+            "POST",
+            path,
+            json={**body, "preview_token": preview.json()["preview_token"]},
+            headers={"Idempotency-Key": str(uuid.uuid4())},
+        )
+    assert confirmed.status_code == 202, confirmed.text
+    assert confirmed.json()["queued"] == preview.json()["recipients"] == len(large.guardians)
+    _few(asked, queued)
+
+
+def test_NFR_PERF_038_a_closure_for_the_whole_school_is_queued_at_once(
+    large: Any, api: Any, app_engine: Engine, origin: None
+) -> None:
+    tomorrow = (S.today() + dt.timedelta(days=1)).isoformat()
+    body = {"whole_school": True, "closed_from": tomorrow, "reason": "weather"}
+    _send_to_all(large, api, app_engine, "/api/v1/messaging/closures", body)
+
+
+def test_NFR_PERF_038_a_fee_wave_before_an_exam_is_queued_at_once(
+    large: Any, api: Any, app_engine: Engine, origin: None
+) -> None:
+    ctx = S.ctx(large, "principal")
+    with tenant_session(large.tenant_id, ctx.user_id) as db:
+        held_on = S.today() + dt.timedelta(days=20)
+        exam = academics.create_exam(
+            db, ctx, ExamCreate(name=f"Synthetic exam {uuid.uuid4().hex[:6]}", held_on=held_on)
+        )
+    path = "/api/v1/fees/before-exams/reminders"
+    _send_to_all(large, api, app_engine, path, {"exam": f"exam:{exam.id}"})
+
+
+def test_NFR_PERF_038_withdrawing_a_notice_stops_every_familys_link_at_once(
+    large: Any, app_engine: Engine, admin_engine: Engine, origin: None
+) -> None:
+    ctx, notice = S.ctx(large, "principal"), S.notice(large)
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO core.public_handles (id, tenant_id, kind, key_hash, target_type, "
+                "target_id, guardian_id, expires_at) SELECT gen_random_uuid(), :t, "
+                "'parent_notice', sha256(convert_to(gen_random_uuid()::text, 'UTF8')), "
+                "'parent_notice', :n, g, now() + interval '20 days' "
+                "FROM unnest(CAST(:g AS uuid[])) g"
+            ),
+            {"t": large.tenant_id, "n": notice, "g": large.guardians},
+        )
+    with tenant_session(large.tenant_id, ctx.user_id) as db:
+        version = circulars.get_notice(db, ctx, notice).version
+    with QB.counting(app_engine) as captured, tenant_session(large.tenant_id, ctx.user_id) as db:
+        reason = NoticeWithdrawIn(reason="Synthetic: the date in it is wrong")
+        circulars.withdraw_notice(db, ctx, notice, reason, version)
+    assert captured.total <= WITHDRAW_STATEMENTS, captured.total
+    with admin_engine.connect() as c:
+        left, audited = c.execute(
+            text(
+                "SELECT (SELECT count(*) FROM core.public_handles WHERE target_id = :n "
+                "AND revoked_at IS NULL), (SELECT count(*) FROM audit.events e "
+                "JOIN core.public_handles h ON h.id = e.resource_id "
+                "WHERE h.target_id = :n AND e.action = 'public.link.revoked')"
+            ),
+            {"n": notice},
+        ).one()
+    assert (left, audited) == (0, len(large.guardians))
+
+
 def test_NFR_PERF_036_a_notice_to_every_family_costs_the_same_per_message(
     large: Any, api: Any, app_engine: Engine, origin: None
 ) -> None:
@@ -125,9 +221,7 @@ def test_NFR_PERF_036_a_notice_to_every_family_costs_the_same_per_message(
         )
     assert confirmed.status_code == 202, confirmed.text
 
-    families = len(large.guardians)
-    assert asked.total / families <= PREVIEW_STATEMENTS, asked.total
-    assert queued.total / families <= CONFIRM_STATEMENTS, queued.total
+    _few(asked, queued)
     # The same cost with nobody reached yet and with hundreds already sent today.
     first, sent = _send(large, app_engine)
     again, sent_again = _send(large, app_engine)

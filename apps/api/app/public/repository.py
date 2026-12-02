@@ -115,6 +115,17 @@ def open_for_target(
     return list(session.scalars(stmt))
 
 
+def open_by_ids(session: Session, handle_ids: Collection[uuid.UUID]) -> list[PublicHandle]:
+    """The handles among ``handle_ids`` that are not revoked yet, locked in id order."""
+    stmt = (
+        select(PublicHandle)
+        .where(PublicHandle.id.in_(list(handle_ids)), PublicHandle.revoked_at.is_(None))
+        .order_by(PublicHandle.id)
+        .with_for_update()
+    )
+    return list(session.scalars(stmt))
+
+
 def mark_revoked(session: Session, handle_ids: Collection[uuid.UUID], reason: str) -> int:
     if not handle_ids:
         return 0
@@ -273,6 +284,7 @@ __all__ = [
     "insert",
     "mark_revoked",
     "now",
+    "open_by_ids",
     "open_for_guardian",
     "open_for_target",
     "purge_expired",
