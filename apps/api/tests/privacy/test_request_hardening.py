@@ -84,7 +84,7 @@ def test_FR_DPDP_010_expired_report_cannot_be_released(
     assert again.status_code == 202, again.text
 
 
-def test_FR_DPDP_010_the_download_window_starts_at_the_release(
+def test_FR_DPDP_082_the_download_window_starts_at_the_release(
     school: Any, api: Any, admin_engine: Engine
 ) -> None:
     """A report built 23 hours ago and released now can be downloaded for 24 hours, also in a

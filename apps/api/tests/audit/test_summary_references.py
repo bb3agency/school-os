@@ -44,7 +44,7 @@ def test_FR_AUD_001_a_raw_hash_is_still_refused() -> None:
         sanitize_summary({"ref": "ab12345678901234"})
 
 
-def test_FR_AUD_001_hex_as_letters_never_reads_as_a_number() -> None:
+def test_FR_AUD_006_hex_as_letters_never_reads_as_a_number() -> None:
     rng = random.Random(1)
     assert hex_as_letters("0123456789abcdef") == "abcdefghijklmnop"
     values = {hex_as_letters(rng.randbytes(8).hex()) for _ in range(2000)}

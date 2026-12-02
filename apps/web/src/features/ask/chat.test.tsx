@@ -352,7 +352,7 @@ describe("Ask chat: a new conversation (FR-KB-008, FR-KB-012)", () => {
     expect(screen.getByRole("button", { name: "Ask again for a new answer" })).toBeInTheDocument();
   });
 
-  it("an answer stopped after it was checked stays an answer (only the suggestions are skipped)", async () => {
+  it("an answer stopped after it was checked stays an answer (FR-KB-133: only the suggestions are skipped)", async () => {
     stub.routes[ASK_ROUTE] = () =>
       sseResponse([meta(), ...finalAnswer.slice(0, -1)], { close: false });
     renderChat();

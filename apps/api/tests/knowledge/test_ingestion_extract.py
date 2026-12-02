@@ -260,7 +260,7 @@ SPLIT_OVER_BLOCKS = {
 
 
 @pytest.mark.parametrize("shape", sorted(SPLIT_OVER_BLOCKS))
-def test_PRV_013_a_number_split_over_blocks_is_masked_in_each(shape: str) -> None:
+def test_FR_KB_128_a_number_split_over_blocks_is_masked_in_each(shape: str) -> None:
     """A2-2: blocks were masked one by one and only text packed into the SAME chunk was checked
     again, so a number cut by a page or chunk boundary was stored in two readable halves."""
     result = _clean(SPLIT_OVER_BLOCKS[shape])

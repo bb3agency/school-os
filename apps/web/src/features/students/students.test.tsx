@@ -554,7 +554,7 @@ describe("US-301: a student's values with their sources", () => {
     expect(call?.headers.get("if-match")).toBe('"4"');
   });
 
-  it("offers no link to correction requests to someone who can't open them", async () => {
+  it("offers no link to correction requests to someone who can't open them (FR-STU-036)", async () => {
     stub.routes[`POST /bff/api/v1/students/${ID.student}/values`] = () =>
       problem(403, "identity_change_required");
     const user = userEvent.setup();

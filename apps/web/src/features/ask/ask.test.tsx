@@ -369,7 +369,7 @@ describe("Ask the school (US-801, FR-KB-005, FR-KB-008)", () => {
     ).toBeInTheDocument();
   });
 
-  it("shows why a note was not saved (status refused: the API's fixed memory replies)", async () => {
+  it("shows why a note was not saved (FR-KB-134; status refused: the API's fixed memory replies)", async () => {
     const reply = "Your memory is full. Delete an item in Ask settings first.";
     stub.routes[ASK] = () =>
       sseResponse([

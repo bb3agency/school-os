@@ -3323,7 +3323,7 @@ Wave A1 looked mainly at the backend. This audit read the school and operator sc
 
 Not built, for the owner: withdrawing the last subject of a Class X second exam or of a Class XI and XII student (the API has no "none"), and a date-sheet save that is refused by the API itself when a stored paper was never seen (the page checks just before saving, which leaves a moment in which two people can still collide; it needs an optional field in the request).
 
-*As built (wave A2-10, 2026-12-02):* tests beside each screen in `apps/web/src/features/**` ("web audit A2"), `apps/api/tests/privacy/test_api.py`, `test_breach_api.py` and `apps/api/tests/compliance/test_policies_api.py`.
+*As built (wave A2-10, 2026-12-02):* tests beside each screen in `apps/web/src/features/**` ("web audit A2"), `apps/api/tests/privacy/test_api.py`, `test_breach_api.py` and `apps/api/tests/compliance/test_policies_api.py`. Built without a test of their own, so checked by reading only: the WhatsApp template table texts and the previous/next paging in messages, the sidebar refresh after a boards change, the board-marks and condonation pickers past their first page, the retired-stream label, the "flag already exists" message, the group invoice preview refresh, the "Send on WhatsApp" lock while a preview loads, and the calendar and document pickers for certificates and policies.
 
 ### 3.93 A permission held for some classes is never widened by another role (FR-IAM-038..040) (wave A2-11; lead decision D107, PO to confirm)
 

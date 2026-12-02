@@ -314,7 +314,7 @@ MIXED_ANSWERS = ANSWERS | {
 
 
 @pytest.mark.parametrize("key", MIXED_KEYS, ids=lambda k: f"{k[0]} {k[1]}")
-def test_FR_IAM_038_another_roles_reach_does_not_widen_a_scoped_permission(
+def test_FR_IAM_040_another_roles_reach_does_not_widen_a_scoped_permission(
     world: Any, api: Any, admin_engine: Engine, key: tuple[str, str]
 ) -> None:
     """The route's own permission is held for no class; the student and document reads for the

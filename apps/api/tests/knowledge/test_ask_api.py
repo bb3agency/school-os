@@ -631,7 +631,7 @@ def test_FR_KB_030_list_hides_answers_citing_documents_the_caller_cannot_read(
     assert seen_by_b.json()["data"] == [] or vid not in {v["id"] for v in seen_by_b.json()["data"]}
 
 
-def test_FR_KB_030_list_pages_are_full_when_hidden_answers_lie_between(
+def test_FR_KB_127_list_pages_are_full_when_hidden_answers_lie_between(
     world: Any,
     api: Any,
     docs: dict[str, uuid.UUID],

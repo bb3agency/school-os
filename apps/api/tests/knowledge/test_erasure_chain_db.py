@@ -199,7 +199,7 @@ class Before:
         )
         assert stored is not None
         # A later answer that was given this one again from the owner's earlier chats
-        # (search_my_conversations): it repeats the document without naming it.
+        # (search_my_conversations; FR-KB-131): it repeats the document without naming it.
         repeat = K.conversation_row(school, owner, "What did I ask about the trek?")
         with admin.begin() as c:
             self.repeat_id: uuid.UUID = c.execute(

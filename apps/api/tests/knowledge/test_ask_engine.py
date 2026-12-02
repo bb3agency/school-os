@@ -693,7 +693,7 @@ def _marked(text: str, *blocks: SearchResultBlock) -> Any:
     return run(engine(gw, [search_tool(*blocks)]))
 
 
-def test_FR_KB_005_a_statement_may_rest_on_two_passages_of_one_page() -> None:
+def test_FR_KB_130_a_statement_may_rest_on_two_passages_of_one_page() -> None:
     """A2-2: a page can be several passages (and a student field several recorded values) with
     ONE source. A statement citing two of them kept only the first citation, so its other
     numbers looked unsupported and a correct answer became "not found"."""
@@ -707,7 +707,7 @@ def test_FR_KB_005_a_statement_may_rest_on_two_passages_of_one_page() -> None:
     assert [(c.index, c.source) for c in answer.cited] == [(1, SOURCE)]
 
 
-def test_FR_KB_005_a_source_chip_shows_the_title_of_the_passage_it_quotes() -> None:
+def test_FR_KB_130_a_source_chip_shows_the_title_of_the_passage_it_quotes() -> None:
     answer = _marked(
         "It was 12/08/2010 [2].",
         SearchResultBlock(SOURCE, "Date of birth (recorded 01/07/2026)", "It is 21/08/2010."),

@@ -521,7 +521,7 @@ def test_evidence_document_cannot_be_deleted_while_rows_point_at_it(
     assert res.json()["code"] == "document_in_use"
 
 
-def test_PRV_016_a_row_of_a_withheld_page_is_refused_even_with_another_version(
+def test_FR_IMP_039_a_row_of_a_withheld_page_is_refused_even_with_another_version(
     world: Any, api: Any, admin_engine: Engine
 ) -> None:
     """The check asked only whether the DOCUMENT had a usable version; a later file on the same

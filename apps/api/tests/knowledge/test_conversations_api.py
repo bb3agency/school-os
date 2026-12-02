@@ -695,7 +695,7 @@ def test_answer_cache_reuses_an_exact_repeat_for_the_same_access_only(
     assert _ask(api, teacher, question)[0][1]["cached"] is False
 
 
-def test_answer_cache_never_reuses_yesterdays_answer(
+def test_FR_KB_129_answer_cache_never_reuses_yesterdays_answer(
     world: Any, api: Any, admin_engine: Engine, fake: Any
 ) -> None:
     """The model is told today's date, so an answer to "when is the next ...?" is right only on
@@ -826,7 +826,7 @@ def test_invariant_8_an_earlier_chat_is_a_source_only_while_what_it_cited_is_vis
         assert not SourceVisibility(s, ctx).visible(source)
 
 
-def test_search_my_conversations_repeats_a_counted_answer_only_while_the_tool_is_offered(
+def test_FR_KB_126_search_my_conversations_repeats_a_counted_answer_only_while_the_tool_is_offered(
     world: Any, admin_engine: Engine, fake: Any
 ) -> None:
     """An earlier answer that cites a ``count_students`` total is found again by the person who

@@ -53,7 +53,7 @@ def test_list_documents_block_upload_date_in_ist() -> None:
     assert "22/11/2026" not in block.text
 
 
-def test_SEC_018_list_documents_passes_over_student_record_files(
+def test_FR_KB_132_list_documents_passes_over_student_record_files(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A2-2: certificate PDFs (one student's record, YK-02) are never listed, and a run of newer

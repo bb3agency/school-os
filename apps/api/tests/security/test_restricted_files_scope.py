@@ -282,7 +282,7 @@ def _import(admin: Engine, world: Any) -> uuid.UUID:
     return out
 
 
-def test_FR_IAM_038_import_sheets_hide_restricted_columns_from_a_scoped_holder(
+def test_FR_IAM_039_import_sheets_hide_restricted_columns_from_a_scoped_holder(
     case: Case, world: Any, api: Any, admin_engine: Engine
 ) -> None:
     batch = _import(admin_engine, world)
@@ -298,7 +298,7 @@ def test_FR_IAM_038_import_sheets_hide_restricted_columns_from_a_scoped_holder(
     assert "Synthetic faith" not in export("both")
 
 
-def test_FR_IAM_038_a_scoped_holder_cannot_unhide_a_restricted_import_column(
+def test_FR_IAM_039_a_scoped_holder_cannot_unhide_a_restricted_import_column(
     case: Case, world: Any, api: Any, admin_engine: Engine
 ) -> None:
     path = f"/api/v1/imports/{_import(admin_engine, world)}"
@@ -323,7 +323,7 @@ def test_FR_IAM_038_a_scoped_holder_cannot_unhide_a_restricted_import_column(
     assert put("office_admin", "mother_tongue").status_code == 200
 
 
-def test_FR_IAM_038_a_scoped_holder_imports_only_their_own_upload(
+def test_FR_IAM_039_a_scoped_holder_imports_only_their_own_upload(
     case: Case, world: Any, api: Any, admin_engine: Engine
 ) -> None:
     data = IMP.xlsx_bytes(IMP.class_list(1)[0])
@@ -341,7 +341,7 @@ def test_FR_IAM_038_a_scoped_holder_imports_only_their_own_upload(
     assert post(case.people["office_admin"], others) == 202
 
 
-def test_FR_IAM_038_imports_update_restricted_values_only_within_the_sensitive_scope(
+def test_FR_IAM_039_imports_update_restricted_values_only_within_the_sensitive_scope(
     case: Case, world: Any, api: Any, admin_engine: Engine
 ) -> None:
     """A-10: a restricted value may be written to an existing student only by someone whose
