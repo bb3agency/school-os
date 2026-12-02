@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
@@ -95,9 +95,16 @@ export function PersonScreen({ staffId }: { staffId: string }) {
         sticky
         actions={
           can(STAFF_PERM.manage) && catalogue ? (
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              {t("edit")}
-            </Button>
+            <>
+              {p.working && !p.login && can("user.manage") ? (
+                <ButtonLink href={`/settings/users/new?staff=${p.id}`}>
+                  {t("giveSignIn")}
+                </ButtonLink>
+              ) : null}
+              <Button variant="secondary" onClick={() => setEditing(true)}>
+                {t("edit")}
+              </Button>
+            </>
           ) : undefined
         }
       />
@@ -115,7 +122,13 @@ export function PersonScreen({ staffId }: { staffId: string }) {
           />
           <Fact
             label={t("login")}
-            value={p.login ? (p.login.display_name ?? t("loginLinked")) : t("noLogin")}
+            value={
+              p.login
+                ? p.login.invited
+                  ? t("loginWaiting")
+                  : (p.login.display_name ?? t("loginLinked"))
+                : t("noLogin")
+            }
           />
           <Fact label={t("withChildren")} value={p.works_with_children ? t("yes") : t("no")} />
           <Fact

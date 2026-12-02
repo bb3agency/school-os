@@ -1,10 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import type { FeatureFlag, TenantDetail } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
+import { SignInSlips, type Credential } from "@/components/session/SignInSlips";
 import { Alert } from "@/components/ui/Alert";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
@@ -83,6 +86,14 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
   const me = useOperatorMe();
   const meId = me?.operator_id;
   const path = { tenant_id: schoolId };
+  /** The owner's one-time password, answered once (FR-ACC-072): in this page's memory only. */
+  const [ownerSlip, setOwnerSlip] = useState<Credential | null>(null);
+  const [slipKept, setSlipKept] = useState(false);
+  const onOwnerPassword = (credential: Credential) => {
+    setSlipKept(false);
+    setOwnerSlip(credential);
+  };
+  useUnsavedChangesWarning(ownerSlip !== null && !slipKept, t("ownerLeave"));
   const detail = useApiQuery(PK.tenant(schoolId), () =>
     unwrap(api.GET("/api/v1/platform/tenants/{tenant_id}", { params: { path } })),
   );
@@ -162,6 +173,27 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
                 }),
               )
             }
+          />
+        ) : null}
+        {(status === "provisioning" || status === "active" || status === "suspended") &&
+        data.tier === "shared" &&
+        can("platform.tenants.provision") ? (
+          <ActionDialog
+            triggerLabel={t("ownerPassword")}
+            title={t("ownerPasswordTitle")}
+            description={t("ownerPasswordBody")}
+            consequence={t("ownerPasswordConsequence")}
+            confirmLabel={t("ownerPassword")}
+            stepUp
+            schema={z.object({})}
+            submit={() =>
+              unwrap(
+                api.POST("/api/v1/platform/tenants/{tenant_id}/owner-password", {
+                  params: { path },
+                }),
+              )
+            }
+            onSuccess={onOwnerPassword}
           />
         ) : null}
         {(status === "active" || (status === "suspended" && !held)) &&
@@ -384,6 +416,25 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
         }
         actions={school ? actions(school) : undefined}
       />
+      {ownerSlip && school ? (
+        <div className="space-y-4">
+          <Alert tone="success" live focusOnMount title={t("ownerPasswordDone")}>
+            {t("ownerPasswordGiven")}
+          </Alert>
+          <SignInSlips
+            people={[
+              {
+                id: school.tenant_id,
+                name: t("ownerSlipName"),
+                credential: ownerSlip,
+                twoStep: true,
+              },
+            ]}
+            schoolName={school.school_name}
+            onPrinted={() => setSlipKept(true)}
+          />
+        </div>
+      ) : null}
       {school?.offboard_requested_at &&
       !school.offboard_approved_at &&
       offboardRequestExpired(school) ? (
@@ -442,7 +493,7 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
             school.tenant_status === "provisioning" &&
             can("platform.tenants.provision") &&
             school.provisioning?.resumable ? (
-              <ResumeProvisioningAction schoolId={schoolId} />
+              <ResumeProvisioningAction onOwner={onOwnerPassword} schoolId={schoolId} />
             ) : undefined
           }
         />

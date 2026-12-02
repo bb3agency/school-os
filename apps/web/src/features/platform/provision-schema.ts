@@ -31,7 +31,7 @@ const BA = "billing_account.";
 export const STEP_FIELDS: Record<ProvisionStep, readonly string[]> = {
   school: ["school_name", "code", "boards"],
   deployment: ["tier", "custom_domain"],
-  owner: ["owner.display_name", "owner.email", "owner.idp_subject", "owner.language"],
+  owner: ["owner.display_name", "owner.email", "owner.existing_sign_in_name", "owner.language"],
   plan: ["plan_id", "start_as", "price_override_inr", "override_reason"],
   billing: BILLING_FIELDS.map((field) => `${BA}${field}`),
   review: [],
@@ -62,10 +62,12 @@ const base = z.object({
   custom_domain: optionalDomain,
   "owner.display_name": z.string().trim().max(200, { error: "tooLong" }),
   "owner.email": optionalEmail,
-  "owner.idp_subject": z
+  /** Only for an owner who already signs in to SchoolOS for another school (FR-ACC-072). */
+  "owner.existing_sign_in_name": z
     .string()
     .trim()
-    .max(255, { error: "tooLong" })
+    .toLowerCase()
+    .max(64, { error: "tooLong" })
     .refine((value) => !/\s/.test(value), { error: "noSpaces" }),
   "owner.language": z.enum(["en", "te"], { error: "chooseOption" }),
   plan_id: z.string().trim().min(1, { error: "choosePlan" }).pipe(uuid),
@@ -84,15 +86,10 @@ export const provisionSchema = base
     checkBilling(BA, value, ctx);
     const ownerGiven =
       value["owner.display_name"] !== "" ||
-      value["owner.idp_subject"] !== "" ||
+      value["owner.existing_sign_in_name"] !== "" ||
       value["owner.email"] !== null;
-    if (value.tier === "shared" || ownerGiven) {
-      if (value["owner.display_name"] === "") {
-        ctx.addIssue({ code: "custom", path: ["owner.display_name"], message: "required" });
-      }
-      if (value["owner.idp_subject"] === "") {
-        ctx.addIssue({ code: "custom", path: ["owner.idp_subject"], message: "required" });
-      }
+    if ((value.tier === "shared" || ownerGiven) && value["owner.display_name"] === "") {
+      ctx.addIssue({ code: "custom", path: ["owner.display_name"], message: "required" });
     }
     if (value.custom_domain !== null && value.tier !== "dedicated") {
       ctx.addIssue({ code: "custom", path: ["custom_domain"], message: "domainNeedsDedicated" });
@@ -118,12 +115,14 @@ export const provisionSchema = base
     price_override_inr: value.price_override_inr,
     override_reason: value.override_reason,
     owner:
-      value["owner.display_name"] !== "" && value["owner.idp_subject"] !== ""
+      value["owner.display_name"] !== ""
         ? {
             display_name: value["owner.display_name"],
             email: value["owner.email"],
-            idp_subject: value["owner.idp_subject"],
             language: value["owner.language"],
+            ...(value["owner.existing_sign_in_name"]
+              ? { existing_sign_in_name: value["owner.existing_sign_in_name"] }
+              : {}),
           }
         : null,
     billing_account: toBillingAccount(BA, value),

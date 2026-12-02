@@ -123,7 +123,7 @@ test.describe("English only, signed in (stand-in API, ADR-0036)", () => {
       ["/settings/structure", "Class 6"],
       ["/settings/school", "sshs"],
       ["/settings/users", "Synthetic Teacher"],
-      ["/settings/users/new", "Invite"],
+      ["/settings/users/new", "Add a person"],
       ["/documents", "Dasara holidays circular 2026"],
       ["/documents/new", "Upload"],
       ["/ask", "Your question"],

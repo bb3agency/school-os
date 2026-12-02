@@ -176,8 +176,10 @@ facts SchoolOS gives you.
 
 ## 11. School admin
 
-- **Users and roles**: **Invite user**, choose the role and, for teachers, the classes and sections
-  they may see. Changes are recorded in the audit log.
+- **Users and roles**: **Add a person** (name, role and, for teachers, the classes they may see), or
+  **Add a list of people** for many at once. You get a slip with a sign-in name and a one-time password to
+  hand over. From a person's page you give a new password, take off a lost phone, sign them out or suspend
+  them ([how](office.md)). Changes are recorded in the audit log.
 - **Support access**: approve or deny a SchoolOS support request; you can revoke it at any time.
 - **Audit log**: every important action, with who did it and when.
 - **Plan and billing**: your plan, AI answers used this month and invoices.
@@ -207,7 +209,7 @@ WhatsApp; class teachers tick who came. See [parent-teacher meetings](ptm.md).
 
 ## 14. Staff register
 
-The staff register lists everyone who works at the school, with or without a login, with police
+The staff register lists everyone who works at the school, with or without a sign-in, with police
 and psychometric verification status and trainings. It is off until the owner or you switch it on.
 See [staff register](staff-register.md).
 
@@ -255,7 +257,8 @@ All under **School admin**: **Compliance certificates**, **Safety checks**, **Po
 | Record a breach | **Breach register** | **Record a breach** → **Count from the school's records** → **Mark done** → **Close the breach** |
 | Approve report cards | **Report cards** → section → **Report cards** tab | **Print all cards** → **Approve** |
 | See what is left before go-live | **Go-live checklist** | the button on each **To do** step |
-| Invite staff | **Users and roles** | **Invite user** |
+| Add staff | **Users and roles** | **Add a person** / **Add a list of people** |
+| Someone can't sign in | **Users and roles** → the person | **New password** / **Take the phone off** |
 | Let support look | **Support access** | approve, and revoke when done |
 | Ask a question | **Ask the school** | **Ask**, check **Sources** |
 

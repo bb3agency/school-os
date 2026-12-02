@@ -98,10 +98,10 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   "settings/ai-data": 0.08, // D89
   "settings/retention": 0.11, // 0.077
   "settings/school": 0.1, // 0.067
-  "settings/structure": 0.12, // 0.090
+  "settings/structure": 0.14, // 0.126 (I1-4: school.users grew with the sign-in help)
   "settings/tally": 0.2, // 0.169
   "settings/upi": 0.17, // 0.136
-  "settings/users": 0.11, // 0.078
+  "settings/users": 0.14, // I1-4: adding people, lists, signing in (FR-ACC-060..071)
   "settings/whatsapp": 0.14, // 0.108
   students: 0.31, // 0.270
   support: 0.1, // 0.062

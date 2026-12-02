@@ -10,6 +10,8 @@
 import type { components } from "@schoolos/api-client";
 import { IDS } from "./journey-api";
 
+import { credentialFor, signInNameOf } from "./people-sign-in-api";
+
 type Schemas = components["schemas"];
 type Body = Record<string, unknown>;
 
@@ -157,6 +159,7 @@ function operatorAnswer(method: string, path: string, body: Body): [number, unkn
       tier: "shared",
       tenant_status: "provisioning",
       owner_invite: "created",
+      owner_credential: credentialFor("Synthetica Owner"),
       heartbeat_key: null,
       heartbeat_key_id: null,
     };
@@ -364,6 +367,7 @@ function schoolAnswer(
       id: ONB_IDS.invitedUser,
       membership_id: ONB_IDS.invitedMembership,
       display_name: String(body.display_name ?? ""),
+      sign_in_name: signInNameOf(String(body.display_name ?? "")),
       email: typeof body.email === "string" && body.email ? body.email : null,
       preferred_language: "en",
       status: "invited",
@@ -377,7 +381,8 @@ function schoolAnswer(
       version: 1,
     };
     state.users = [user];
-    return [201, user];
+    const out: Schemas["PersonOut"] = { ...user, credential: credentialFor(user.display_name) };
+    return [201, out];
   }
   if (path === `/api/v1/users/${ONB_IDS.invitedUser}` && get) {
     const user = state.users[0];

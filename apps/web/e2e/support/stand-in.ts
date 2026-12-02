@@ -23,6 +23,7 @@ import { isMoneySubject, moneyAnswer, resetMoney } from "./money-api";
 import { onboardingAnswer, resetOnboarding } from "./onboarding-api";
 import { opsAnswer } from "./ops-api";
 import { peopleAnswer, resetPeople } from "./people-api";
+import { peopleSignInAnswer, resetPeopleSignIn } from "./people-sign-in-api";
 import { OFFICE, r1Answer, resetR1 } from "./r1-api";
 import { CASHIER, lastReceiptRequest, r2Answer, resetR2 } from "./r2-api";
 import {
@@ -839,6 +840,7 @@ async function startApi(): Promise<Server> {
       resetF4();
       resetF12();
       resetMoney();
+      resetPeopleSignIn();
       resetAcademics();
       resetPhone();
       resetExams();
@@ -1039,6 +1041,7 @@ async function startApi(): Promise<Server> {
           isR3SchoolSubject(subject) || f3 || f4 || f12 || money ? OFFICE : subject,
           body,
         ) ??
+        peopleSignInAnswer(method, url.pathname, body) ??
         journeyAnswer(method, url, subject, body) ??
         a11yAnswer(method, url.pathname) ??
         apiAnswer(method, url.pathname, subject)
