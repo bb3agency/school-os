@@ -224,6 +224,8 @@ export function HistoryScreen() {
               placeholder={t("filterPlaceholder")}
               value={filter}
               onChange={(event) => setFilter(event.currentTarget.value)}
+              onClear={() => setFilter("")}
+              clearLabel={t("filterClear")}
               autoComplete="off"
             />
             {filter.trim() ? (

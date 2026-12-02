@@ -21,6 +21,7 @@ import { Steps } from "@/components/ui/Steps";
 import { ToastProvider, useToast } from "@/components/ui/Toaster";
 import { cn } from "@/lib/cn";
 import type { Loadable } from "@/lib/loadable";
+import { FormReference } from "./FormReference";
 import { WorstCaseReference } from "./WorstCaseReference";
 
 /*
@@ -223,6 +224,8 @@ export function ConsoleReference() {
             <p className="text-sm text-ink-muted">Record details (sample).</p>
           </Drawer>
         </Block>
+
+        <FormReference />
 
         <Block label="Worst case: the same components under hostile data">
           <WorstCaseReference />

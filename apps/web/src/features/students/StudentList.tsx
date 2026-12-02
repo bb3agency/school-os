@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import * as z from "@/lib/zod";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
+import { FilterToolbar } from "@/components/form/FilterToolbar";
 import { Avatar } from "@/components/ui/Avatar";
 import { Pill } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -22,6 +23,7 @@ import { Link } from "@/i18n/navigation";
 import { formValues } from "@/lib/forms";
 import { listAll, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { type Loadable } from "@/lib/loadable";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import { UUID_PATTERN } from "@/lib/validation";
 import { containsFullAadhaar } from "./aadhaar";
 import { GuardedTextField } from "./fields";
@@ -180,6 +182,42 @@ export function useSectionOptions(
     })
     .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label))
     .map(({ section, label }) => ({ value: section.id, label }));
+}
+
+/**
+ * The filters that may be in the page's address and in a saved view: ids and the status. The
+ * search text, an APAAR ID and a PEN are about one child and stay in memory (SEC-008).
+ */
+const URL_KEYS = ["academic_year_id", "class_id", "section_id", "status"] as const;
+
+function urlValues(filters: StudentFilters): Record<string, string> {
+  const { academic_year_id, class_id, section_id, status } = cleanFilters({
+    yearId: filters.yearId,
+    classId: filters.classId,
+    sectionId: filters.sectionId,
+    status: filters.status,
+  });
+  return Object.fromEntries(
+    Object.entries({ academic_year_id, class_id, section_id, status }).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
+}
+
+/** Anything in the address that is not an id or a status is left out. */
+function fromUrl(values: Readonly<Record<string, string | undefined>>): StudentFilters {
+  const clean = cleanFilters({
+    yearId: values.academic_year_id,
+    classId: values.class_id,
+    sectionId: values.section_id,
+    status: values.status,
+  });
+  return {
+    yearId: clean.academic_year_id,
+    classId: clean.class_id,
+    sectionId: clean.section_id,
+    status: clean.status,
+  };
 }
 
 export interface StudentPage {
@@ -383,22 +421,11 @@ export function StudentListView({
   const toolbar = (
     // The search stays in this page's memory: a student's or parent's name is personal data
     // and must never end up in the address bar, browser history or access logs.
-    <form
-      key={formVersion}
-      role="search"
-      aria-label={t("searchTitle")}
-      className="w-full space-y-3"
-      noValidate
+    <FilterToolbar
+      formKey={formVersion}
+      label={t("searchTitle")}
       onSubmit={submit}
-      data-print="hide"
-    >
-      <div
-        className={
-          yearOptions.length > 0
-            ? "grid items-end gap-3 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_1fr_auto]"
-            : "grid items-end gap-3 md:grid-cols-2 xl:grid-cols-[2fr_1fr_1fr_auto]"
-        }
-      >
+      search={
         <GuardedTextField
           id={SEARCH_FIELD_ID}
           name="q"
@@ -411,53 +438,41 @@ export function StudentListView({
           spellCheck={false}
           error={aadhaarBlocked ? ts("aadhaarNotAllowed") : undefined}
         />
-        {yearOptions.length > 0 ? (
-          <SelectField
-            name="academic_year_id"
-            label={t("filterYear")}
-            placeholder={t("currentYear")}
-            options={yearOptions}
-            value={yearId}
-            onChange={(event) => setYearId(event.currentTarget.value)}
-          />
-        ) : null}
-        <SelectField
-          name="class_id"
-          label={t("filterClass")}
-          placeholder={tc("all")}
-          options={classOptions}
-          value={classId}
-          onChange={(event) => setClassId(event.currentTarget.value)}
-        />
-        <SelectField
-          name="section_id"
-          label={t("filterSection")}
-          placeholder={tc("all")}
-          options={sectionOptions}
-          defaultValue={filters.sectionId ?? ""}
-          key={`section-${yearId}-${classId}`}
-        />
-        <div className="flex flex-wrap items-center gap-2 xl:pb-6">
-          <Button type="submit">
-            <Icon name="search" className="size-4" />
-            {tc("search")}
-          </Button>
-          {hasFilters ? (
-            <Button variant="ghost" onClick={onClear}>
-              {t("clear")}
-            </Button>
+      }
+      filters={
+        <>
+          {yearOptions.length > 0 ? (
+            <SelectField
+              name="academic_year_id"
+              label={t("filterYear")}
+              placeholder={t("currentYear")}
+              options={yearOptions}
+              value={yearId}
+              onChange={(event) => setYearId(event.currentTarget.value)}
+            />
           ) : null}
-        </div>
-      </div>
-      <details className="group rounded-lg" open={moreFiltersOpen || undefined}>
-        <summary className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md text-sm font-semibold text-accent pointer-coarse:min-h-11">
-          <Icon
-            name="chevronRight"
-            className="size-4 group-open:rotate-90 motion-reduce:transition-none"
+          <SelectField
+            name="class_id"
+            label={t("filterClass")}
+            placeholder={tc("all")}
+            options={classOptions}
+            value={classId}
+            onChange={(event) => setClassId(event.currentTarget.value)}
           />
-          {t("moreFilters")}
-        </summary>
-        <div className="mt-3 flex flex-wrap items-end gap-4">
+          <SelectField
+            name="section_id"
+            label={t("filterSection")}
+            placeholder={tc("all")}
+            options={sectionOptions}
+            defaultValue={filters.sectionId ?? ""}
+            key={`section-${yearId}-${classId}`}
+          />
+        </>
+      }
+      moreLabel={t("moreFilters")}
+      moreOpen={moreFiltersOpen}
+      more={
+        <>
           <SegmentedControl
             name="status"
             legend={t("filterStatus")}
@@ -503,9 +518,34 @@ export function StudentListView({
               spellCheck={false}
             />
           </div>
-        </div>
-      </details>
-    </form>
+        </>
+      }
+      actions={
+        <>
+          <Button type="submit">
+            <Icon name="search" className="size-4" />
+            {tc("search")}
+          </Button>
+          {hasFilters ? (
+            <Button variant="ghost" onClick={onClear}>
+              {t("clear")}
+            </Button>
+          ) : null}
+        </>
+      }
+      activeCount={chips.filter((chip) => chip.id !== "q").length}
+      views={{
+        listId: "students",
+        values: urlValues(filters),
+        onApply: (values) => {
+          const next = fromUrl(values);
+          setClassId(next.classId ?? "");
+          setYearId(next.yearId ?? "");
+          setFormVersion((value) => value + 1);
+          onSearch({ q: filters.q, ...next });
+        },
+      }}
+    />
   );
 
   const pageRows = rows?.status === "ready" ? rows.data.length : 0;
@@ -591,10 +631,25 @@ function matchedField(row: StudentSummary, label: (key: string) => string): stri
  * load-balancer access logs (SEC-008).
  */
 export function StudentsScreen() {
+  const url = useUrlFilters(URL_KEYS);
+  // The address changed from outside (Back, the menu's link to the plain list): start again.
+  return <StudentsList key={url.version} urlFilters={url.values} onUrlFilters={url.set} />;
+}
+
+function StudentsList({
+  urlFilters,
+  onUrlFilters,
+}: {
+  urlFilters: Readonly<Record<string, string | undefined>>;
+  onUrlFilters: (values: Record<string, string>) => void;
+}) {
   const api = useBffClient("staff");
   const permissions = useStaffPermissions();
   const structure = useSchoolStructure();
-  const [filters, setFilters] = useState<StudentFilters>({});
+  // Class, section, status and year are in the address (Back from a student keeps them); what is
+  // typed about a person stays here.
+  const [typed, setTyped] = useState<Pick<StudentFilters, "q" | "apaar" | "pen">>({});
+  const filters: StudentFilters = { ...fromUrl(urlFilters), ...typed };
   // Clearing remounts the search form so every field starts empty again.
   const [formKey, setFormKey] = useState(0);
   const clean = cleanFilters(filters);
@@ -617,7 +672,8 @@ export function StudentsScreen() {
   const next = results.status === "ready" ? results.data.next_cursor : null;
   const search = (value: StudentFilters) => {
     pages.reset();
-    setFilters(value);
+    setTyped({ q: value.q, apaar: value.apaar, pen: value.pen });
+    onUrlFilters(urlValues(value));
   };
   return (
     <StudentListView
