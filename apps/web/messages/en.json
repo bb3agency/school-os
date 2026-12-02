@@ -11968,7 +11968,7 @@
       "shortcutsLabel": "Keyboard shortcuts",
       "openAccount": "Open the fee account",
       "amount": "Amount (₹)",
-      "amountHint": "Type less for a part payment. Up and Down: one instalment more or less.",
+      "amountHint": "Type less for a part payment.",
       "mode": "Paid by",
       "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI, here or while typing the amount.",
       "chequeNumber": "Cheque number",
@@ -12103,7 +12103,8 @@
         "return": "Give back",
         "short": "Still missing",
         "exact": "Exact amount"
-      }
+      },
+      "amountKeys": "Up and Down: one instalment more or less."
     },
     "receipts": {
       "title": "Receipts",

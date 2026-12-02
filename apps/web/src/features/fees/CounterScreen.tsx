@@ -75,6 +75,9 @@ const MNEMONIC: Record<CounterMode, string> = {
   upi_qr: "U",
 };
 
+/** Keys are named only where there is a keyboard: never on a phone or a tablet. */
+const KEYBOARD_ONLY = "max-sm:hidden pointer-coarse:hidden";
+
 /** Fixed ids of the payment fields, so the error summary can link to each one. */
 const FIELD_ID = {
   amount: "fee-amount",
@@ -95,11 +98,7 @@ function ShortcutHints() {
   const t = useTranslations("fees.counter");
   const item = "inline-flex items-center gap-1";
   return (
-    <section
-      aria-label={t("shortcutsLabel")}
-      data-print="hide"
-      className="max-sm:hidden pointer-coarse:hidden"
-    >
+    <section aria-label={t("shortcutsLabel")} data-print="hide" className={KEYBOARD_ONLY}>
       <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
         <li className={item}>
           <Kbd>/</Kbd>
@@ -691,7 +690,11 @@ function PaymentForm({
           id={FIELD_ID.amount}
           name="amount"
           label={t("amount")}
-          hint={t("amountHint")}
+          hint={
+            <>
+              {t("amountHint")} <span className={KEYBOARD_ONLY}>{t("amountKeys")}</span>
+            </>
+          }
           error={errors.amount}
           large
           value={form.amount}
@@ -731,7 +734,7 @@ function PaymentForm({
                 aria-keyshortcuts={MNEMONIC[mode]}
                 className="sr-only"
               />
-              <ModeName mode={mode} /> <Kbd className="pointer-coarse:hidden">{MNEMONIC[mode]}</Kbd>
+              <ModeName mode={mode} /> <Kbd className={KEYBOARD_ONLY}>{MNEMONIC[mode]}</Kbd>
             </label>
           ))}
         </div>
@@ -821,7 +824,7 @@ function PaymentForm({
           loading={saving}
           aria-keyshortcuts="Control+Enter"
         >
-          {t("save")} <Kbd>Ctrl+Enter</Kbd>
+          {t("save")} <Kbd className={KEYBOARD_ONLY}>Ctrl+Enter</Kbd>
         </Button>
         <p className="text-sm text-ink-muted">
           {t("receiptNote", {
@@ -936,7 +939,7 @@ function SavedPanel({
           aria-keyshortcuts="P"
         >
           <Icon name="file" className="size-4" />
-          {t("print")} <Kbd>P</Kbd>
+          {t("print")} <Kbd className={KEYBOARD_ONLY}>P</Kbd>
           <span className="sr-only"> ({tf("newTab")})</span>
         </a>
         {nextPart && onNextPart ? (
@@ -945,7 +948,7 @@ function SavedPanel({
           </Button>
         ) : null}
         <Button variant="secondary" size="lg" onClick={onNext} aria-keyshortcuts="N">
-          {t("next")} <Kbd>N</Kbd>
+          {t("next")} <Kbd className={KEYBOARD_ONLY}>N</Kbd>
         </Button>
         <Link
           href={`/fees/receipts/${saved.id}`}
