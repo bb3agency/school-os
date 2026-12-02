@@ -3364,6 +3364,34 @@ Settings choose local stand-ins (a local key wrapper, an in-memory store, fake p
 
 *As built (wave P1-1, 2026-12-02):* `app/core/crypto.py` (`KeyServiceUnavailable`), `app/core/s3.py`, `app/core/startup.py` (called by `create_app` and `create_celery`; the migrate command loads the settings without it), `app/documents/{storage,tasks,service}.py`, `app/platform/invoice_storage.py`, `app/audit/archive.py`, `app/extraction/service.py`, `app/imports/service.py`, `app/messaging/service.py` (Meta's `rejected_reason: NONE` is no reason); web `src/server/{config.ts,auth/oidc.ts}`. Tests and the table of what runs where: docs/12 §4.14. The virus scanner is not part of the start-up check: `SOS_AV_SCANNER` stays `dev-noop` until ClamAV is deployed (pilot gate), and until then every upload in staging/production ends as `scan_unavailable`.
 
+### 3.96 The infrastructure gives the code what it needs (FR-INF-001..008) (wave P1-2; lead decision D108, PO to confirm)
+
+Nothing here has run in AWS yet. These are the mismatches between the code and `infra/`, `deploy/dedicated` and the workflows that reading both sides found; each stays fixed by a test that needs neither Terraform nor an account. What only a real account can show is in [docs/pilot/06](pilot/06-pilot-gate-tracker.md).
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-INF-001 | `infra/db/bootstrap.sql` and every migration run on a brand-new database whose admin is not a superuser (the Amazon RDS master user). The script never names `SUPERUSER`, `BYPASSRLS` or `REPLICATION` unless a `sos_*` role has one; then it removes it, or stops when the admin may not | T |
+| FR-INF-002 | Every AWS call of the app has its IAM action in the calling role on both tiers; the audit archive's writes have `s3:PutObjectRetention`, and `SOS_AUDIT_ARCHIVE_RETENTION_DAYS` follows the bucket's Object Lock (30 days in staging) | T |
+| FR-INF-003 | The internet-facing api role only reads invoice PDFs and certificates of deletion; worker-pdf writes them | T |
+| FR-INF-004 | Every setting of `app/core/config.py`, and every variable the web server reads, can be set on the shared tier and on a dedicated host, or is listed with the reason why not. Feature switches reach the api and worker through the Terraform map `app_settings`, which takes no secret. *(Lead decision D108, PO to confirm.)* | T |
+| FR-INF-005 | Parent pages and certificate checks get their own host names on the shared tier (`public_domain`, `verify_domain`): certificate, DNS record, web and app origins in one place; unset = off | T |
+| FR-INF-006 | Dedicated hosts are upgraded by a role of their own that trusts only `deploy-dedicated.yml` on a release tag and may command only instances tagged as dedicated hosts. *(Lead decision D108, PO to confirm.)* | T |
+| FR-INF-007 | Containers start and count as healthy in both tiers: `/tmp` is writable for the non-root user on Fargate, beat has no worker health check, a service without a health check counts as healthy when it runs, and a deployment never runs two beats | T |
+| FR-INF-008 | A school's audit archive that could not be written raises an alarm on both tiers, and every runbook an alarm names exists | T |
+
+### 3.97 Releases: one command and a proven upgrade (FR-REL-001..006) (wave P1-3; lead decision D108, PO to confirm)
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-REL-001 | `python -m app.release check` MUST say, without writing anything, what a release still needs after its migrations (schema at this code's head where the process has the migrator's address, system roles in line with `roles.yaml`, documents indexed under the current `index_rules`) and exit 1 while anything is left. `apply` MUST run those steps in order, go on with the other schools when one fails, and exit 1 if a step is not done. Both MUST refuse a database role that row-level security does not bind and a database without this release's permissions, and print and log ids, permission keys and counts only | T |
+| FR-REL-002 | `apply` MUST be safe to repeat (a second run writes nothing, audit events included) and to start on several hosts at once: one run at a time per database; another waits and then finds nothing to do, or is refused without a change when it waited too long | T |
+| FR-REL-003 | When the Aadhaar mask or the cleaning before it changes, `index_rules` MUST go up (a test pins the code), and `apply` MUST queue each active school's indexed documents, archived ones too, once per value, audited `kb.index_rules.applied` in the school's chain, and only after the restart (`--before-restart` leaves it out). It MUST NOT depend on the AI settings of the process that runs it | T |
+| FR-REL-004 | On a dedicated host the command MUST handle only that host's school, and `upgrade.sh` MUST run `apply` and `check` last, when every service runs the new release: a step that is left fails the upgrade loudly without taking the healthy release back | T |
+| FR-REL-005 | A populated database several waves old MUST reach head without losing a row, dropping, renaming or tightening anything the previous release uses, rewriting an existing table or building an index on one that can be large; after `apply` the roles, the RLS catalog, the audit chain and signed-in reads MUST be right. Code that does not know a newer grant MUST ignore it | T |
+| FR-REL-006 | Staging and production MUST be rolled by one script: migrations, the dry run of the release steps, every service from its family's newest revision with this release's images and version, then the check. A step that fails before the restart MUST leave the services alone; a service that the circuit breaker put back and a step that is left MUST fail the job. The script changes schools only with `RELEASE_STEPS=apply` (ADR-0026 decision 5) | T |
+
+*As built (wave P1-3, 2026-12-02):* `app/release.py`; `app/knowledge/backfill.py` (`reindex_school`) and `config/chunking.yaml` (`index_rules`); `audit.service.has_event`; `deploy/shared/release.sh`, `deploy/dedicated/scripts/release.sh` and `upgrade.sh`; `.github/workflows/deploy-staging.yml` and `release.yml` (`shared-tier`); docs/10 §8.1 and §8.2, `docs/CHANGELOG.md`. Tests: `tests/ops/test_release.py`, `tests/knowledge/test_index_rules.py`, `tests/deploy/test_release_steps.py`, `tests/migrations/test_release_upgrade.py`. *(Lead decision D108, PO to confirm.)*
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

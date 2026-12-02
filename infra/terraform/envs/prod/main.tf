@@ -21,6 +21,11 @@ module "platform" {
   # Claude safety lock (docs/10 §11): true only once the Anthropic ZDR agreement and DPA are signed.
   anthropic_zdr_confirmed = var.anthropic_zdr_confirmed
 
+  # Feature switches and their secrets (docs/10 §11.2): all off until set in terraform.tfvars.
+  app_settings        = var.app_settings
+  operator_secrets    = var.operator_secrets
+  operator_secret_env = var.operator_secret_env
+
   # Public marketing site (docs/17 §5.6): empty = hidden.
   public_contact_email   = var.public_contact_email
   public_company_name    = var.public_company_name
@@ -29,6 +34,8 @@ module "platform" {
 
   app_domain             = var.app_domain
   admin_domain           = var.admin_domain
+  public_domain          = var.public_domain
+  verify_domain          = var.verify_domain
   route53_zone_id        = var.route53_zone_id
   cognito_domain_prefix  = var.cognito_domain_prefix
   ses_email_identity_arn = var.ses_email_identity_arn

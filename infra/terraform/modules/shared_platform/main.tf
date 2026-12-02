@@ -71,7 +71,32 @@ locals {
     # Claude safety lock (docs/10 §11): the api and every Celery process refuse to start in
     # staging/prod while a models.yaml role uses anthropic, unless this is true (default false).
     SOS_ANTHROPIC_ZDR_CONFIRMED = tostring(var.anthropic_zdr_confirmed)
-  }, local.invoice_env)
+    # The app writes each archive with its own COMPLIANCE retain-until date, which replaces the
+    # bucket's default: without this, staging archives (30-day bucket) would be locked for 3 years.
+    SOS_AUDIT_ARCHIVE_RETENTION_DAYS = tostring(var.audit_object_lock_days == null ? var.audit_object_lock_years * 365 + 1 : var.audit_object_lock_days)
+  }, local.invoice_env, local.public_env)
+
+  # Parent pages and certificate checks (ADR-0046, D29): their own host names on this ALB, served by
+  # the web task. Every app container gets the origins (worker-pdf prints the check address on
+  # certificates). Null = that surface is off.
+  public_env = merge(
+    var.public_domain == null ? {} : { SOS_PUBLIC_BASE_URL = "https://${var.public_domain}" },
+    var.verify_domain == null ? {} : { SOS_VERIFY_BASE_URL = "https://${var.verify_domain}" },
+  )
+  web_public_env = merge(
+    var.public_domain == null ? {} : { PUBLIC_BASE_URL = "https://${var.public_domain}" },
+    var.verify_domain == null ? {} : { VERIFY_BASE_URL = "https://${var.verify_domain}" },
+  )
+
+  # Feature settings of the api and worker (docs/10 §11.2): the operator's app_settings and the
+  # origin providers post webhooks to (the ALB sends /api/v1/webhooks/* to the api).
+  feature_env = merge(
+    var.expose_webhooks ? { SOS_WEBHOOK_BASE_URL = "https://${var.app_domain}" } : {},
+    var.app_settings,
+  )
+
+  # The virus scanner the worker talks to, when one is configured (SOS_AV_SCANNER = clamav).
+  clamav_ports = contains(keys(var.app_settings), "SOS_CLAMAV_HOST") ? [tonumber(lookup(var.app_settings, "SOS_CLAMAV_PORT", "3310"))] : []
 
   # Staff invitation email (notifications.send_email runs in the worker; the api queues it). Only the
   # api and worker get these; off by default. Links in emails point at the school app.
@@ -311,7 +336,7 @@ module "alb" {
   vpc_id                  = module.network.vpc_id
   vpc_cidr                = module.network.vpc_cidr_block
   public_subnet_ids       = module.network.public_subnet_ids
-  domain_names            = [var.app_domain, var.admin_domain]
+  domain_names            = compact([var.app_domain, var.admin_domain, var.public_domain, var.verify_domain])
   route53_zone_id         = var.route53_zone_id
   deletion_protection     = var.alb_deletion_protection
   access_logs_bucket      = module.s3.logs_bucket
@@ -386,11 +411,22 @@ data "aws_iam_policy_document" "api" {
   }
 
   # Control-plane invoice PDFs (docs/16 §5.8, ADR-0017 Amendment 2026-09-28) and certificates
-  # of deletion (docs/16 §5.5, ADR-0029): rendered by worker-pdf, downloaded through presigned
-  # GETs signed by the api. Never under a school prefix.
+  # of deletion (docs/16 §5.5, ADR-0029): written by worker-pdf only, downloaded through
+  # presigned GETs signed by the api, which therefore only reads them. Never under a school prefix.
+  statement {
+    sid       = "InvoicePdfList"
+    actions   = ["s3:ListBucket"]
+    resources = ["arn:aws:s3:::${coalesce(var.platform_invoice_bucket, module.s3.files_bucket)}"]
+    condition {
+      test     = "StringLike"
+      variable = "s3:prefix"
+      values   = ["platform/invoices/*", "platform/deletion-certificates/*"]
+    }
+  }
+
   statement {
     sid     = "InvoicePdfObjects"
-    actions = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    actions = ["s3:GetObject"]
     resources = [
       "${local.files_arn}/platform/invoices/*",
       "${local.files_arn}/platform/deletion-certificates/*",
@@ -419,7 +455,7 @@ data "aws_iam_policy_document" "api" {
     for_each = var.platform_invoice_bucket == null ? [] : [var.platform_invoice_bucket]
     content {
       sid     = "InvoicePdfBucketObjects"
-      actions = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+      actions = ["s3:GetObject"]
       resources = [
         "arn:aws:s3:::${statement.value}/platform/invoices/*",
         "arn:aws:s3:::${statement.value}/platform/deletion-certificates/*",
@@ -429,7 +465,9 @@ data "aws_iam_policy_document" "api" {
 }
 
 # worker-pdf: the api's file access plus the one tag its exports carry (export-7d, set in the same
-# PUT by documents.store_export_file), only under t/<tenant>/exports/. No delete, no other tag.
+# PUT by documents.store_export_file), only under t/<tenant>/exports/. No delete, no other tag on
+# school files. It alone writes the invoice PDFs and certificates of deletion (and removes one whose
+# record was not saved).
 data "aws_iam_policy_document" "worker_pdf" {
   source_policy_documents = [data.aws_iam_policy_document.api.json]
 
@@ -442,6 +480,15 @@ data "aws_iam_policy_document" "worker_pdf" {
       variable = "s3:RequestObjectTag/sos-lifecycle"
       values   = ["export-7d"]
     }
+  }
+
+  statement {
+    sid     = "InvoicePdfWrite"
+    actions = ["s3:PutObject", "s3:DeleteObject"]
+    resources = flatten([
+      for b in compact([module.s3.files_bucket, var.platform_invoice_bucket]) :
+      ["arn:aws:s3:::${b}/platform/invoices/*", "arn:aws:s3:::${b}/platform/deletion-certificates/*"]
+    ])
   }
 }
 
@@ -468,10 +515,12 @@ data "aws_iam_policy_document" "worker" {
     resources = ["${local.files_arn}/t/*"]
   }
 
-  # Daily signed audit export (07 §4 T4): write-only into the Object Lock bucket.
+  # Daily signed audit export (07 §4 T4) into the Object Lock bucket. PutObjectRetention: S3 refuses
+  # a PutObject that carries a retain-until date without it (app/audit/archive.py sends one); in
+  # COMPLIANCE mode it can only lengthen a retention, never shorten it.
   statement {
     sid       = "AuditArchiveWrite"
-    actions   = ["s3:PutObject", "s3:GetObject"]
+    actions   = ["s3:PutObject", "s3:PutObjectRetention", "s3:GetObject"]
     resources = ["${module.s3.audit_bucket_arn}/t/*"]
   }
 
@@ -548,11 +597,10 @@ module "web" {
   load_balancer_target_group_arn = module.alb.web_target_group_arn
   service_connect                = { namespace_arn = module.cluster.service_connect_namespace_arn }
 
-  environment = {
+  environment = merge(local.web_public_env, {
     NODE_ENV                = "production"
     SOS_ENV                 = var.env
     APP_BASE_URL            = "https://${var.app_domain}"
-    PLATFORM_BASE_URL       = "https://${var.admin_domain}"
     API_INTERNAL_URL        = "http://api:8000"
     TRUSTED_PROXY_HOPS      = "1" # the ALB appends the client address (P2-07)
     OIDC_ISSUER             = module.cognito.tenant_issuer
@@ -569,7 +617,7 @@ module "web" {
     SOS_PUBLIC_COMPANY_NAME    = var.public_company_name
     SOS_PUBLIC_COMPANY_ADDRESS = var.public_company_address
     SOS_PUBLIC_WHATSAPP_NUMBER = var.public_whatsapp_number
-  }
+  })
   secrets = {
     SESSION_SECRET              = local.rnd_secret["session_secret"]
     SOS_SERVICE_TOKEN_KEY       = local.rnd_secret["service_token_key"]
@@ -626,7 +674,7 @@ module "api" {
   }
 
   # X-Forwarded-For is trusted only from the VPC (the ALB and the web/BFF tasks; P2-07).
-  environment             = merge(local.app_env, local.email_env, { SOS_SERVICE_NAME = "api", SOS_TRUSTED_PROXIES = module.network.vpc_cidr_block })
+  environment             = merge(local.app_env, local.email_env, local.feature_env, { SOS_SERVICE_NAME = "api", SOS_TRUSTED_PROXIES = module.network.vpc_cidr_block })
   secrets                 = merge(local.app_base_secrets, local.provider_secrets, { SOS_REDIS_URL = local.redis_secret["api"].url })
   secret_arns             = concat(local.app_base_secret_arns, local.provider_secret_arns, [local.redis_secret["api"].arn])
   secrets_kms_key_arns    = [local.kms_data]
@@ -656,11 +704,11 @@ module "worker" {
   vpc_cidr               = module.network.vpc_cidr_block
   subnet_ids             = local.task_subnets
   assign_public_ip       = local.assign_public_ip
-  egress_vpc_ports       = [5432, 6379]
+  egress_vpc_ports       = concat([5432, 6379], local.clamav_ports)
   enable_execute_command = var.enable_execute_command
   service_connect        = { namespace_arn = module.cluster.service_connect_namespace_arn }
 
-  environment             = merge(local.app_env, local.email_env, { SOS_SERVICE_NAME = "worker" })
+  environment             = merge(local.app_env, local.email_env, local.feature_env, { SOS_SERVICE_NAME = "worker" })
   secrets                 = merge(local.app_base_secrets, local.provider_secrets, { SOS_REDIS_URL = local.redis_secret["worker"].url })
   secret_arns             = concat(local.app_base_secret_arns, local.provider_secret_arns, [local.redis_secret["worker"].arn])
   secrets_kms_key_arns    = [local.kms_data]
@@ -717,6 +765,7 @@ module "beat" {
   cpu              = var.services["beat"].cpu
   memory           = var.services["beat"].memory
   desired_count    = 1
+  single_instance  = true
   command          = ["celery", "-A", var.celery_app, "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
   user             = var.container_user
   vpc_id           = module.network.vpc_id
@@ -866,6 +915,8 @@ module "ci" {
   deploy_workflows = var.github_deploy_environment == "production" ? [
     "release.yml@refs/tags/20*",
   ] : ["deploy-staging.yml@refs/heads/main"]
+  # Dedicated hosts live in the production account only.
+  fleet_workflows     = var.github_deploy_environment == "production" ? ["deploy-dedicated.yml@refs/tags/20*"] : []
   allow_main_branch   = var.github_allow_main_branch
   ecr_repository_arns = values(module.ecr.repository_arns)
   ecs_cluster_arn     = module.cluster.arn

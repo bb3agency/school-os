@@ -57,6 +57,13 @@ data "aws_iam_policy_document" "auth_events" {
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
     resources = ["${aws_cloudwatch_log_group.auth_events[0].arn}:*"]
   }
+
+  # tracing_config Active: without these the function's traces are dropped (no resource-level control).
+  statement {
+    sid       = "Tracing"
+    actions   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords"]
+    resources = ["*"]
+  }
 }
 
 resource "aws_iam_role_policy" "auth_events" {

@@ -659,9 +659,10 @@ run "api_role_cannot_tag_or_delete_school_files" {
   assert {
     condition = alltrue([
       for s in data.aws_iam_policy_document.worker_pdf.statement :
-      !contains(s.actions, "s3:DeleteObject") && !contains(s.actions, "s3:PutObjectVersionTagging")
+      !contains(s.actions, "s3:PutObjectVersionTagging")
+      && (!contains(s.actions, "s3:DeleteObject") || alltrue([for r in s.resources : strcontains(r, "/platform/")]))
     ])
-    error_message = "worker-pdf never deletes school files nor tags older versions."
+    error_message = "worker-pdf never deletes school files nor tags older versions (only its own invoice PDFs)."
   }
 
   assert {
@@ -673,4 +674,65 @@ run "api_role_cannot_tag_or_delete_school_files" {
     ])
     error_message = "worker-pdf may set only sos-lifecycle=export-7d, only on t/*/exports/*."
   }
+}
+
+# FR-INF-002: the archive's PutObject carries a retain-until date, which S3 refuses without
+# PutObjectRetention; the date follows the bucket's own retention.
+run "audit_archive_writes_are_allowed" {
+  command = plan
+
+  assert {
+    condition = anytrue([
+      for s in data.aws_iam_policy_document.worker.statement :
+      s.sid == "AuditArchiveWrite" && toset(s.actions) == toset(["s3:PutObject", "s3:PutObjectRetention", "s3:GetObject"])
+    ])
+    error_message = "The worker may write locked audit archives."
+  }
+
+  assert {
+    condition     = [for e in module.worker.container_definition.environment : e.value if e.name == "SOS_AUDIT_ARCHIVE_RETENTION_DAYS"] == [var.audit_object_lock_days == null ? "1096" : tostring(var.audit_object_lock_days)]
+    error_message = "The app locks an archive for as long as the bucket does."
+  }
+}
+
+# FR-INF-005: parent pages and certificate checks get their host names, certificate and settings.
+run "parent_and_verify_hosts" {
+  command = plan
+
+  variables {
+    public_domain = "my.staging.example.com"
+    verify_domain = "verify.staging.example.com"
+    app_settings  = { SOS_AV_SCANNER = "clamav", SOS_CLAMAV_HOST = "clamav.internal" }
+  }
+
+  assert {
+    condition = (
+      [for e in module.web.container_definition.environment : e.value if e.name == "PUBLIC_BASE_URL"] == ["https://my.staging.example.com"]
+      && [for e in module.web.container_definition.environment : e.value if e.name == "VERIFY_BASE_URL"] == ["https://verify.staging.example.com"]
+      && [for e in module.worker_pdf.container_definition.environment : e.value if e.name == "SOS_VERIFY_BASE_URL"] == ["https://verify.staging.example.com"]
+      && [for e in module.worker.container_definition.environment : e.value if e.name == "SOS_AV_SCANNER"] == ["clamav"]
+    )
+    error_message = "The web, the api and the workers know the parent and verification origins."
+  }
+}
+
+run "unknown_app_setting_refused" {
+  command = plan
+
+  variables {
+    app_settings = { SOS_DATABASE_URL = "postgresql://synthetic" }
+  }
+
+  expect_failures = [var.app_settings]
+}
+
+run "public_domain_must_not_be_the_staff_host" {
+  command = plan
+
+  variables {
+    public_domain = "app.staging.example.com"
+    app_domain    = "app.staging.example.com"
+  }
+
+  expect_failures = [var.public_domain]
 }

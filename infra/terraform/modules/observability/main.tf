@@ -27,6 +27,12 @@ locals {
       pattern   = "{ ($.event = \"audit.chain.verified\") || ($.event = \"audit.chain.broken\") }"
       metric    = "AuditChainsChecked"
     }
+    # One school's signed daily archive was not written (app/audit/archive.py): S3, KMS or a broken chain.
+    audit_archive_failed = {
+      log_group = var.worker_log_group_name
+      pattern   = "{ $.event = \"audit.archive.failed\" }"
+      metric    = "AuditArchiveFailures"
+    }
     # The API refused a token or service token (expired tokens are refreshed by the BFF first).
     api_auth_failures = {
       log_group = var.api_log_group_name
@@ -142,6 +148,12 @@ locals {
 
   # key => alarm name suffix, description, period, threshold.
   security_alarms = {
+    audit_archive_failed = {
+      name        = "audit-archive-failed"
+      description = "SECURITY: a school's signed daily audit archive was not written (FR-AUD-004); the job tries again for 31 days. Read audit.archive.failed in the worker log; a refused S3 or KMS call is a role or key problem. Runbook R5."
+      period      = 3600
+      threshold   = 1
+    }
     api_auth_failures = {
       name        = "api-auth-failures"
       description = "SECURITY: many 401 answers from the API (token replay or a stolen service token). docs/07 §15."

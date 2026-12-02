@@ -65,7 +65,8 @@ CREATE ROLE sos_migrator LOGIN;     -- Alembic; env.py runs SET ROLE sos_owner
 CREATE ROLE sos_app      LOGIN;     -- tenant API + workers (RLS applies)
 CREATE ROLE sos_platform LOGIN;     -- control plane (schema platform only)
 CREATE ROLE sos_readonly LOGIN;     -- reporting (RLS applies)
-ALTER ROLE <each> NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION;
+ALTER ROLE <each> NOCREATEDB NOCREATEROLE;  -- and NOSUPERUSER NOBYPASSRLS NOREPLICATION only where a role has one:
+                                           -- the RDS master is no superuser and may not name them (FR-INF-001)
 
 GRANT sos_owner, sos_definer TO CURRENT_USER;                     -- the admin running the script (RDS)
 GRANT sos_owner   TO sos_migrator WITH INHERIT FALSE, SET TRUE;   -- SET ROLE only, no implicit privileges

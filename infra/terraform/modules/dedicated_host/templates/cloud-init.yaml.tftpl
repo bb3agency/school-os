@@ -44,6 +44,7 @@ write_files:
       SOS_BACKUP_KMS_KEY_ARN=${backup_kms_key_arn}
       SOS_KMS_DATA_KEY_ARN=${kms_key_arn}
       SOS_AUDIT_SIGNING_KEY_ARN=${audit_signing_key_arn}
+      SOS_AUDIT_ARCHIVE_RETENTION_DAYS=${audit_retention_days}
       SOS_KEY_WRAPPER=kms
       SOS_DATA_VOLUME_ID=${data_volume_id}
       SOS_SECRET_JSON_IDS="${secret_json_ids}"

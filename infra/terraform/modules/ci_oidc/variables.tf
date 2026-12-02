@@ -49,6 +49,17 @@ variable "deploy_workflows" {
   }
 }
 
+variable "fleet_workflows" {
+  description = "Workflow files and refs whose jobs may upgrade the dedicated hosts (role <prefix>-gha-fleet, SSM Run Command on instances tagged schoolos:tier=dedicated). Empty = no fleet role."
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for w in var.fleet_workflows : can(regex("^[A-Za-z0-9._-]+\\.ya?ml@refs/tags/[A-Za-z0-9._*-]+$", w))])
+    error_message = "<file>.yml@refs/tags/<pattern>: hosts are upgraded from a release tag only."
+  }
+}
+
 variable "allow_main_branch" {
   description = "Also allow jobs on refs/heads/main without an environment (staging auto-deploy). Keep false for prod."
   type        = bool

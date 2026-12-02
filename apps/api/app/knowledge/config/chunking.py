@@ -76,6 +76,11 @@ class ExtractionConfig(ConfigModel):
 
 class ChunkingConfig(ConfigModel):
     version: int = Field(ge=1)
+    index_rules: int = Field(ge=1)
+    """Raised when passages indexed before must be indexed again (a wider Aadhaar mask, other
+    cleaning): ``python -m app.release apply`` then queues every indexed document of each school
+    once (FR-REL-003). ``tests/knowledge/test_index_rules.py`` fails when the code changes
+    without a decision."""
     target_tokens: TokenRange
     overlap_tokens: TokenRange
     table_max_tokens: int = Field(ge=1, le=8000)
