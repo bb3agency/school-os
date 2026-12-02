@@ -247,6 +247,17 @@ Code execution in the internet-facing BFF therefore cannot queue Celery tasks or
    - **Dedicated tier:** automatic (ADR-0026). `upgrade.sh` runs `scripts/sync-system-roles.sh --apply` after the release's migrations on every upgrade (§15.5), never `--prune`; any exit other than `0` fails the upgrade and rolls the host back. By hand (`sudo /opt/schoolos/deploy/dedicated/scripts/sync-system-roles.sh`, dry run by default) only for a dry run, a reviewed `--prune`, or a re-run after fixing a conflict. It runs the command in a one-off `api` container of the active release and handles only `SOS_DEDICATED_TENANT_ID`.
    - **Local:** `make sync-system-roles` (dry run) or `make sync-system-roles ARGS="--apply"`.
 
+### 8.1 After a release that widens the Aadhaar mask: index the documents again (PRV-013, FR-KB-128)
+
+Passages are masked when a document is indexed, so ones indexed before a wider rule keep their old text until they are indexed again (search results and model requests mask again on the way out, but only what that passage shows). Wave A2 (2026-12-02) and wave A1 (2026-11-24, numbers wrapped over table lines) both widened it: after deploying them run once per environment, on every tier, as a one-off worker or API task:
+
+```bash
+python -m app.knowledge.backfill            # dry run: documents per school
+python -m app.knowledge.backfill --apply    # queues every indexable document (audited per school)
+```
+
+It is safe to repeat and needs no migration: ingestion replaces a version's passages, unchanged passages reuse their cached vectors (no embedding cost), a circular is not read by AI again, and vectors of replaced passages go with the daily `knowledge` sweep. `SOS_KB_ENABLED` must be on. There is nothing to do before the first school has documents.
+
 ## 9. Database operations
 
 - Bootstrap: `infra/db/bootstrap.sql` runs once per database as the admin user (RDS master user via an ECS one-off task; compose init locally; testcontainers in CI; the dedicated-host bootstrap). It creates roles (`sos_owner`, `sos_migrator`, `sos_app`, `sos_platform`, `sos_readonly`, `sos_definer`, `sos_purger`; none with BYPASSRLS), schemas (`core`, `sis`, `kb`, `audit`, `ops`, `platform`) and extensions (05 §3). It is idempotent. **Deploy order for `0032_offboarding` (ADR-0029):** re-run `bootstrap.sql` in every environment **before** the migration (it creates `sos_purger` and grants it to `sos_app` `WITH INHERIT FALSE, SET TRUE`); the migration fails with `role sos_purger is missing` otherwise. Staging/prod: the db-bootstrap one-off task runs before the migrate task (below). Dedicated hosts: `deploy/dedicated/scripts/upgrade.sh` already runs `db-bootstrap` before `migrate`. Local: `make migrate` runs `make db-bootstrap` first (an existing volume otherwise keeps the old roles).
