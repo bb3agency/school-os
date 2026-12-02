@@ -216,6 +216,10 @@ not repeated here.
 | D110 | Background work that nobody finished starts again after 30 minutes, then 2, 8 and 32 hours, then only an error is logged | docs/03 §3.109 |
 | D110 | Each database change is saved on its own during an upgrade; indexes on tables above 1 million rows are built without locking them | docs/03 §3.109, docs/05 §14 |
 | D111 | On a phone: marks boxes before the table, an Absent button, one tap per family at a meeting, and a question before typed remarks are dropped | docs/03 §3.112 |
+| D111 | Undoing a promotion takes back everybody except the students dealt with since; the highest class with a section completes school | docs/03 §3.110 |
+| D111 | Whole-school roles keep last year's class lists after the promotion; teachers still reach current students only | docs/03 §3.110 |
+| D111 | A refund first returns what was overpaid on that receipt; a forgotten day can be closed for 366 days; the counter opens the oldest year that owes | docs/03 §3.111 |
+| D111 | Changing a plan, price or AI bundle makes the waiting draft again; it is refused once the next invoice has a number; voiding the last overdue invoice ends past due | docs/03 §3.113 |
 
 ## Open product questions (no default built)
 
@@ -243,6 +247,11 @@ For each, say which way to go; until then SchoolOS stays as described.
 | May a restricted file shared only with the role "class teacher" open for class teachers again? | No: it must be shared with their class | docs/03 §3.93 |
 | Should a phone that was locked for 15 minutes keep a teacher's unsent marks and attendance? | No: the idle time-out and signing out delete them, on every device | ADR-0078 rule 3, docs/03 §3.112 |
 | May typed remarks and progress card texts be kept on the device until they are saved? | No: they are lost when Android closes the tab | ADR-0078, docs/03 §3.112 |
+| Should a credit from a lowered fee be set off against the next term by itself? | No: the family gets a refund or the accountant adjusts two lines | docs/03 §3.111 |
+| Should the terms after a child's leaving date be taken off in one step, and no late fee be added to them? | Each line is lowered by request and approval | docs/03 §3.111 |
+| How are roll numbers given after a promotion (by name, by admission number, girls first)? | They are empty and typed one by one | docs/03 §3.110 |
+| Does a school that comes back pay the one-time fee again? | It is on the draft; the operator can take the line off (ADR-0038 says once per subscription) | docs/03 §3.113 |
+| How is a part-paid invoice written off? | It cannot be voided and stays overdue | docs/03 §3.113 |
 
 ## Older proposals without a D-number
 
