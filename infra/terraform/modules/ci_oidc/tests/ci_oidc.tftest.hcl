@@ -225,3 +225,29 @@ run "gated_plan_role_may_refresh_secrets" {
     error_message = "Only the environment-gated plan role refreshes secret versions."
   }
 }
+
+# FR-INF-006: deploy-dedicated.yml used the release role, which trusts only release.yml and has no SSM access.
+run "fleet_role_reaches_dedicated_hosts_only" {
+  command = plan
+
+  variables {
+    fleet_workflows = ["deploy-dedicated.yml@refs/tags/20*"]
+  }
+
+  assert {
+    condition = anytrue([
+      for s in data.aws_iam_policy_document.fleet[0].statement :
+      s.sid == "DedicatedHostsOnly" && anytrue([for c in s.condition : c.variable == "ssm:resourceTag/schoolos:tier" && toset(c.values) == toset(["dedicated"])])
+    ])
+    error_message = "The fleet role may command only instances tagged schoolos:tier=dedicated."
+  }
+}
+
+run "no_fleet_role_by_default" {
+  command = plan
+
+  assert {
+    condition     = length(aws_iam_role.fleet) == 0
+    error_message = "No fleet role unless a workflow is named."
+  }
+}

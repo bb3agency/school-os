@@ -141,6 +141,10 @@ locals {
       pattern = "{ ($.event = \"audit.chain.verified\") || ($.event = \"audit.chain.broken\") }"
       metric  = "AuditChainsChecked"
     }
+    audit_archive_failed = {
+      pattern = "{ $.event = \"audit.archive.failed\" }"
+      metric  = "AuditArchiveFailures"
+    }
     api_auth_failures = {
       pattern = "{ ($.event = \"http.request\") && ($.status = 401) }"
       metric  = "ApiAuthFailures"
@@ -177,6 +181,7 @@ locals {
 
   # One school per host: lower volumes than the shared tier, same thresholds as its defaults.
   security_alarms = {
+    audit_archive_failed     = { description = "SECURITY: the signed daily audit archive was not written (FR-AUD-004); the job tries again for 31 days. Runbook R5.", threshold = 1 }
     api_auth_failures        = { description = "SECURITY: many 401 answers from the API (token replay or a stolen service token). docs/07 §15.", threshold = 50 }
     breakglass_session       = { description = "SECURITY (notice): a SchoolOS support break-glass session started (ADR-0023). Check it matches an approved request.", threshold = 1 }
     refresh_token_reuse      = { description = "SECURITY: a spent refresh token was presented again; the session family was revoked (FR-IAM-004).", threshold = 1 }
@@ -345,6 +350,13 @@ data "aws_iam_policy_document" "host" {
   }
 
   statement {
+    # SSM Run Command writes the upgrade output to the fleet log group and looks the group up first.
+    sid       = "FindLogGroups"
+    actions   = ["logs:DescribeLogGroups"]
+    resources = ["*"]
+  }
+
+  statement {
     sid       = "HostLogs"
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents", "logs:DescribeLogStreams"]
     resources = ["${aws_cloudwatch_log_group.host.arn}:*", "arn:${local.partition}:logs:${data.aws_region.current.region}:${local.account}:log-group:${var.fleet_deploy_log_group}:*"]
@@ -459,16 +471,17 @@ data "aws_iam_policy_document" "worker" {
   statement {
     sid = "FilesBucketObjects"
     actions = [
-      "s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:GetObjectVersion",
+      "s3:GetObject", "s3:PutObject", "s3:DeleteObject",
       "s3:GetObjectTagging", "s3:PutObjectTagging", "s3:PutObjectVersionTagging",
       "s3:AbortMultipartUpload",
     ]
     resources = ["${module.files.arn}/*"]
   }
 
+  # PutObjectRetention: the archive's PutObject carries a retain-until date (app/audit/archive.py).
   statement {
     sid       = "AuditArchiveWrite"
-    actions   = ["s3:PutObject", "s3:GetObject", "s3:ListBucket"]
+    actions   = ["s3:PutObject", "s3:PutObjectRetention", "s3:GetObject", "s3:ListBucket"]
     resources = [module.audit_archive.arn, "${module.audit_archive.arn}/*"]
   }
 
@@ -619,6 +632,7 @@ resource "aws_instance" "host" {
     backup_kms_key_arn     = var.backup_kms_key_arn
     kms_key_arn            = var.kms_key_arn
     audit_signing_key_arn  = module.audit_signing_key.key_arns["audit-signing"]
+    audit_retention_days   = var.audit_object_lock_years * 365 + 1
     data_volume_id         = aws_ebs_volume.data.id
     secret_json_ids        = "${aws_secretsmanager_secret.generated.arn} ${aws_secretsmanager_secret.operator.arn}"
     oidc_client_secret_arn = var.oidc_client_secret_arn

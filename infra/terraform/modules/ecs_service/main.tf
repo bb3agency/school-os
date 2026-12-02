@@ -245,8 +245,8 @@ resource "aws_ecs_service" "this" {
   propagate_tags         = "SERVICE"
   enable_execute_command = var.enable_execute_command
 
-  deployment_minimum_healthy_percent = 100
-  deployment_maximum_percent         = 200
+  deployment_minimum_healthy_percent = var.single_instance ? 0 : 100
+  deployment_maximum_percent         = var.single_instance ? 100 : 200
   health_check_grace_period_seconds  = var.attach_load_balancer ? 60 : null
 
   dynamic "capacity_provider_strategy" {

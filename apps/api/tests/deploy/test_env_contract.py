@@ -281,6 +281,11 @@ def synthetic_value(name: str) -> str:
         "SOS_ANTHROPIC_ZDR_CONFIRMED": "false",
         # module.network.vpc_cidr_block (P2-07: the ALB and BFF are the trusted proxies).
         "SOS_TRUSTED_PROXIES": "10.20.0.0/16",
+        "SOS_AUDIT_ARCHIVE_RETENTION_DAYS": "1096",
+        # Parent pages and certificate checks on their own hosts (D29), webhooks on the staff host.
+        "SOS_PUBLIC_BASE_URL": "https://my.example.test",
+        "SOS_VERIFY_BASE_URL": "https://verify.example.test",
+        "SOS_WEBHOOK_BASE_URL": "https://app.example.test",
     }
     if name in values:
         return values[name]
@@ -389,6 +394,212 @@ def test_NFR_AVL_002_shared_tier_tasks_start(
     assert settings.version != "0.0.0-dev"
     if module == "migrate":
         assert "dev-only" not in settings.migrator_database_url.get_secret_value()
+
+
+# --- every setting has a way in (FR-INF-004) -----------------------------------------------------
+
+# Settings no deployment sets: the default is the production value, or they are local/ci only.
+# A new field of Settings must be wired in both tiers or get a line here with its reason.
+DEFAULT_IS_RIGHT: dict[str, str] = {
+    "SOS_CLAMAV_TIMEOUT_S": "tuning; code default",
+    "SOS_DB_POOL_SIZE": "tuning; code default",
+    "SOS_DB_STATEMENT_TIMEOUT_MS": "tuning; code default",
+    "SOS_WORKER_STATEMENT_TIMEOUT_MS": "tuning; code default",
+    "SOS_DOCUMENTS_ALLOWED_KINDS": "product limits; code default",
+    "SOS_DOCUMENTS_DOWNLOAD_URL_TTL_S": "product limits; code default",
+    "SOS_DOCUMENTS_IMPORT_ALLOWED_KINDS": "product limits; code default",
+    "SOS_DOCUMENTS_IMPORT_MAX_UPLOAD_BYTES": "product limits; code default",
+    "SOS_DOCUMENTS_MAX_UPLOAD_BYTES": "product limits; code default",
+    "SOS_DOCUMENTS_UPLOAD_URL_TTL_S": "product limits; code default",
+    "SOS_EXTRACTION_LOW_CONFIDENCE_THRESHOLD": "tuning; code default",
+    "SOS_EXTRACTION_PROVIDER": "unset = not-configured outside local/ci (OCR waits on the owner)",
+    "SOS_KB_PROVIDER_MODE": "unset = live; fake is refused in staging/prod",
+    "SOS_MESSAGING_PROVIDER_MODE": "unset = live; fake is refused in staging/prod",
+    "SOS_PAYMENTS_PROVIDER_MODE": "unset = live; fake is refused in staging/prod",
+    "SOS_PLATFORM_PAYMENTS_PROVIDER_MODE": "unset = live; fake is refused in staging/prod",
+    "SOS_LLM_VERIFY_CACHE_CONFIG": "must stay on in staging/prod",
+    "SOS_RATE_LIMIT_ENABLED": "must stay on in staging/prod",
+    "SOS_LOCAL_DEV_MASTER_KEY": "local/ci key wrapper only",
+    "SOS_S3_ENDPOINT_URL": "SeaweedFS locally and in CI only",
+    "SOS_S3_PRESIGN_ENDPOINT_URL": "SeaweedFS locally and in CI only",
+    "SOS_OIDC_JWKS_URI": "unset = the issuer's discovery document",
+    "SOS_PLATFORM_OIDC_JWKS_URI": "unset = the issuer's discovery document",
+    "SOS_SUPPORT_OIDC_JWKS_URI": "unset = the issuer's discovery document",
+    "SOS_HEARTBEAT_ANSWER_UNSIGNED_OK": "one-release transition switch (ADR-0058)",
+    "SOS_OTEL_EXPORTER_OTLP_ENDPOINT": "no collector is deployed yet (docs/11)",
+    "SOS_TELUGU_ENABLED": "hidden until the owner decides (ADR-0036)",
+}
+# Secrets an operator adds to the shared tier through operator_secrets and operator_secret_env.
+SHARED_OPERATOR_SECRETS = {
+    "SOS_LLM_GCP_CREDENTIALS_JSON",
+    "SOS_META_APP_SECRET",
+    "SOS_META_WEBHOOK_VERIFY_TOKEN",
+    "SOS_RAZORPAY_PARTNER_CLIENT_SECRET",
+    "SOS_PLATFORM_RAZORPAY_KEY_SECRET",
+    "SOS_PLATFORM_RAZORPAY_WEBHOOK_SECRET",
+    "SOS_COGNITO_AUTH_EVENTS_SECRET",
+}
+DEDICATED_ONLY = {
+    "SOS_CONTROL_PLANE_URL",
+    "SOS_DEPLOYMENT_ID",
+    "SOS_DEDICATED_TENANT_ID",
+    "SOS_HEARTBEAT_KEY",
+    "SOS_HEARTBEAT_KEY_ID",
+    "SOS_WHATSAPP_RELAY_ENABLED",
+    "SOS_WHATSAPP_RELAY_CALLBACK_URL",
+    "SOS_WHATSAPP_RELAY_PRIVATE_KEY",
+    "SOS_SUPPORT_OIDC_ISSUER",  # shared: the operator pool, the default
+}
+SHARED_ONLY: dict[str, str] = {
+    "SOS_BILLING_SUPPLIER_ADDRESS": "invoices (control plane)",
+    "SOS_BILLING_SUPPLIER_GSTIN": "invoices (control plane)",
+    "SOS_BILLING_SUPPLIER_LEGAL_NAME": "invoices (control plane)",
+    "SOS_BILLING_SUPPLIER_STATE_CODE": "invoices (control plane)",
+    "SOS_PLATFORM_INVOICE_BUCKET": "invoices (control plane)",
+    "SOS_PLATFORM_OIDC_AUDIENCE": "operator sign-in (control plane)",
+    "SOS_PLATFORM_OIDC_ISSUER": "operator sign-in (control plane)",
+    "SOS_PLATFORM_PAYMENTS_ENABLED": "SchoolOS's own invoices",
+    "SOS_PLATFORM_RAZORPAY_KEY_ID": "SchoolOS's own invoices",
+    "SOS_PLATFORM_RAZORPAY_KEY_SECRET": "SchoolOS's own invoices",
+    "SOS_PLATFORM_RAZORPAY_WEBHOOK_SECRET": "SchoolOS's own invoices",
+    "SOS_WHATSAPP_RELAY_SERVER_ENABLED": "relay server (control plane)",
+    "SOS_META_APP_ID": "ADR-0070: no Meta app on a host",
+    "SOS_META_APP_SECRET": "ADR-0070: no Meta app on a host",
+    "SOS_META_EMBEDDED_SIGNUP_CONFIG_ID": "ADR-0070: no Meta app on a host",
+    "SOS_META_GRAPH_API_VERSION": "pinned in app/messaging/config.yaml",
+    "SOS_COGNITO_AUTH_EVENTS_SECRET": "ADR-0077: the shared staff pool's trigger",
+    # Online fee payments on a dedicated host wait for the webhook route (ADR-0072 follow-up 3).
+    "SOS_WEBHOOK_BASE_URL": "ADR-0072 follow-up 3",
+    "SOS_RAZORPAY_MANUAL_KEYS_ALLOWED": "ADR-0072 follow-up 3",
+    "SOS_RAZORPAY_OAUTH_MODE": "ADR-0072 follow-up 3",
+    "SOS_RAZORPAY_OAUTH_REDIRECT_URI": "ADR-0072 follow-up 3",
+    "SOS_RAZORPAY_PARTNER_CLIENT_ID": "ADR-0072 follow-up 3",
+    "SOS_RAZORPAY_PARTNER_CLIENT_SECRET": "ADR-0072 follow-up 3",
+    # Staff invitation email needs an SES identity per host account: not built (docs/10 §15.1).
+    "SOS_EMAIL_PROVIDER": "no SES on a host",
+    "SOS_EMAIL_FROM": "no SES on a host",
+    "SOS_EMAIL_APP_URL": "no SES on a host",
+    "SOS_EMAIL_SES_CONFIGURATION_SET": "no SES on a host",
+    "SOS_KB_CONTEXTUAL_CHUNKS": "the value in retrieval.yaml",
+    "SOS_KB_RERANK": "the value in retrieval.yaml",
+    "SOS_CLAMAV_PORT": "the clamav service's port, the default",
+    "SOS_HEARTBEAT_ACCEPT_V1_SIGNATURE": "set false on the control plane first (ADR-0058)",
+}
+
+
+def app_settings_allowlist() -> set[str]:
+    """The names ``var.app_settings`` accepts (its validation, modules/shared_platform)."""
+    text = shared_hcl().text
+    start = text.index('variable "app_settings"')
+    body = _brace_body(text, start)
+    return set(re.findall(r'"(SOS_[A-Z0-9_]+)"', body.split("setsubtract", 1)[1].split("])", 1)[0]))
+
+
+def test_FR_INF_004_app_settings_are_known_and_never_secret() -> None:
+    allowed = app_settings_allowlist()
+    assert allowed, "no names parsed from var.app_settings"
+    assert allowed <= settings_env_names()
+    for field_name, field in Settings.model_fields.items():
+        if f"SOS_{field_name.upper()}" in allowed:
+            assert "SecretStr" not in str(field.annotation), f"{field_name} is a secret"
+    hcl = shared_hcl()
+    for module in ("api", "worker"):
+        assert "local.feature_env" in hcl.block("module", module)["environment"], module
+    assert "var.app_settings" in hcl.locals["feature_env"]
+
+
+def test_FR_INF_004_every_setting_can_be_set_on_the_shared_tier() -> None:
+    passed: set[str] = set()
+    for module in SHARED_TASKS:
+        passed |= set(shared_hcl().container_env(module))
+    reachable = passed | app_settings_allowlist() | SHARED_OPERATOR_SECRETS
+    missing = settings_env_names() - reachable - set(DEFAULT_IS_RIGHT) - DEDICATED_ONLY
+    assert missing == set(), f"no way to set these in staging/prod: {sorted(missing)}"
+    assert not reachable & set(DEFAULT_IS_RIGHT), "stale DEFAULT_IS_RIGHT entries"
+
+
+def test_FR_INF_004_every_setting_can_be_set_on_a_dedicated_host() -> None:
+    passed: set[str] = set()
+    for service in APP_CONTAINERS:
+        passed |= set(compose_env(service))
+    missing = settings_env_names() - passed - set(DEFAULT_IS_RIGHT) - set(SHARED_ONLY)
+    assert missing == set(), f"no way to set these on a dedicated host: {sorted(missing)}"
+    stale = passed & (set(SHARED_ONLY) | set(DEFAULT_IS_RIGHT))
+    assert not stale, f"passed, so not shared-only: {sorted(stale)}"
+
+
+@pytest.mark.parametrize("env_dir", ["staging", "prod"])
+def test_FR_INF_004_envs_pass_hosts_settings_and_secrets_through(env_dir: str) -> None:
+    root = REPO / "infra" / "terraform" / "envs" / env_dir
+    platform = Hcl(root / "main.tf", root / "variables.tf").block("module", "platform")
+    for name in (
+        "public_domain",
+        "verify_domain",
+        "app_settings",
+        "operator_secrets",
+        "operator_secret_env",
+    ):
+        assert platform.get(name) == f"var.{name}", name
+
+
+# --- the web container (FR-INF-004) --------------------------------------------------------------
+
+WEB_SRC = REPO / "apps" / "web" / "src"
+# Read by the web but set by neither tier: Node/Next.js themselves, tests, or the dormant Telugu UI.
+WEB_NOT_DEPLOYED = {
+    "CI",
+    "NEXT_RUNTIME",
+    "TZ",
+    "SOS_TELUGU_ENABLED",
+    "SOS_WEB_TEST_LOGS",
+}
+# What apps/web/src/server/config.ts requires at start-up, in both tiers.
+WEB_REQUIRED = {
+    "APP_BASE_URL",
+    "SESSION_SECRET",
+    "SOS_SERVICE_TOKEN_KEY",
+    "REDIS_URL",
+    "API_INTERNAL_URL",
+    "OIDC_ISSUER",
+    "OIDC_CLIENT_ID",
+    "OIDC_CLIENT_SECRET",
+}
+
+
+def web_env_names() -> set[str]:
+    """Environment names the web server code reads (``env.X``, ``env["X"]``, config.ts helpers)."""
+    names: set[str] = set()
+    for path in sorted(WEB_SRC.rglob("*.ts*")):
+        if ".test." in path.name:
+            continue
+        text = path.read_text(encoding="utf-8")
+        names |= set(re.findall(r"\benv\.([A-Z][A-Z0-9_]+)\b", text))
+        names |= set(re.findall(r"\benv\[[\"']([A-Z][A-Z0-9_]+)[\"']\]", text))
+    config = (WEB_SRC / "server" / "config.ts").read_text(encoding="utf-8")
+    names |= set(
+        re.findall(r'"((?:OIDC|PLATFORM_OIDC|SUPPORT_OIDC)_[A-Z_]+|[A-Z_]+_SECRET)"', config)
+    )
+    return names
+
+
+def test_FR_INF_004_web_gets_what_its_code_reads_in_both_tiers() -> None:
+    shared = set(shared_hcl().container_env("web"))
+    dedicated = set(compose_env("web"))
+    read = web_env_names()
+    assert read | {"REDIS_URL", "SOS_SERVICE_TOKEN_KEY"} >= WEB_REQUIRED
+    assert shared >= WEB_REQUIRED
+    assert dedicated >= WEB_REQUIRED
+    # Not set there: a dedicated host's own domain and mode, and the support issuer, which defaults
+    # to the operator pool.
+    dedicated_only = {"SOS_DEPLOYMENT_MODE", "SOS_CUSTOM_DOMAIN", "SUPPORT_OIDC_ISSUER"}
+    missing = read - shared - WEB_NOT_DEPLOYED - dedicated_only
+    assert missing == set(), f"the web task never gets {sorted(missing)}"
+    platform = {n for n in read if n.startswith("PLATFORM_")}
+    missing = read - dedicated - WEB_NOT_DEPLOYED - platform - set(PUBLIC_SITE)
+    assert missing == set(), f"the dedicated web container never gets {sorted(missing)}"
+    for tier, passed in (("shared", shared), ("dedicated", dedicated)):
+        unread = passed - read - WEB_REQUIRED - {"SOS_ENV"}
+        assert unread == set(), f"{tier}: the web never reads {sorted(unread)}"
 
 
 # --- break-glass support sign-in (ADR-0023 option C) ---------------------------------------------

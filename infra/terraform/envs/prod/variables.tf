@@ -66,6 +66,42 @@ variable "admin_domain" {
   type        = string
 }
 
+variable "public_domain" {
+  description = "Hostname of the parent pages (/p, /d), e.g. my.schoolos.in (SOS_PUBLIC_BASE_URL, web PUBLIC_BASE_URL; ADR-0046). Null = parent pages off."
+  type        = string
+  default     = null
+}
+
+variable "verify_domain" {
+  description = "Hostname of the certificate checks (/v), e.g. verify.schoolos.in (SOS_VERIFY_BASE_URL, web VERIFY_BASE_URL; D29). Null = verification off."
+  type        = string
+  default     = null
+}
+
+variable "app_settings" {
+  description = "Non-secret feature settings for the api and worker: SOS_* name => value (docs/10 §11.2; the module lists the names)."
+  type        = map(string)
+  default     = {}
+}
+
+variable "operator_secrets" {
+  description = "Secrets whose value an operator sets with put-secret-value: short name => description."
+  type        = map(string)
+  default = {
+    anthropic_api_key  = "Anthropic API key (organisation key, ZDR org) for the knowledge gateway"
+    embeddings_api_key = "Embeddings provider API key"
+  }
+}
+
+variable "operator_secret_env" {
+  description = "SOS_* name => operator secret short name, injected into the api and worker. Add a name only after its value is set: the app refuses the placeholder."
+  type        = map(string)
+  default = {
+    SOS_ANTHROPIC_API_KEY  = "anthropic_api_key"
+    SOS_EMBEDDINGS_API_KEY = "embeddings_api_key"
+  }
+}
+
 variable "route53_zone_id" {
   description = "Hosted zone for the domains (null = external DNS)."
   type        = string

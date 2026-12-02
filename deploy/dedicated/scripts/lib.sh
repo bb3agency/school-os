@@ -160,6 +160,10 @@ compose_in() {
   if [[ ${SOS_WALG_ENABLED:-false} == "true" ]]; then
     files+=(-f "$release_dir/compose.walg.yaml")
   fi
+  # The virus scanner runs while host.env selects it (compose.yaml, profile av).
+  if [[ ${SOS_AV_SCANNER:-} == "clamav" ]]; then
+    files+=(--profile av)
+  fi
   docker compose --project-name schoolos --project-directory "$release_dir" \
     --env-file "$SOS_COMPOSE_ENV" "${files[@]}" "$@"
 }
@@ -173,8 +177,10 @@ wait_healthy() {
   local timeout="${1:-300}" deadline unhealthy
   deadline=$((SECONDS + timeout))
   while ((SECONDS < deadline)); do
-    unhealthy="$(sos_compose ps --format '{{.Service}} {{.Health}} {{.State}}' |
-      awk '$3 != "running" || ($2 != "" && $2 != "healthy") {print $1}')"
+    # `|` between the fields: a service without a health check has an empty Health, which a
+    # blank-separated line would turn into the State of another column.
+    unhealthy="$(sos_compose ps --format '{{.Service}}|{{.Health}}|{{.State}}' |
+      awk -F'|' '$3 != "running" || ($2 != "" && $2 != "healthy") {print $1}')"
     if [[ -z $unhealthy ]]; then
       return 0
     fi
