@@ -201,6 +201,48 @@ describe("the office edits and admits an enquiry (wave A2-9)", () => {
     ).toBeInTheDocument();
   });
 
+  it("a role with admissions.admit but not admissions.manage can admit (FR-UX-ERR-007)", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["admissions.read", "admissions.admit"]));
+    renderWithIntl(<EnquiryScreen enquiryId={ENQUIRY} />);
+    const da = messages.en.admissions.detail;
+    expect(await screen.findByRole("button", { name: da.admit })).toBeEnabled();
+    for (const name of [da.logCall, da.moveStage, da.edit]) {
+      expect(screen.queryByRole("button", { name })).toBeNull();
+    }
+  });
+
+  it("a person who left stays named, and another can be chosen (FR-UX-ERR-008)", async () => {
+    const LEFT = "01920000-0000-7000-8000-0000000000b1";
+    const HERE = "01920000-0000-7000-8000-0000000000b2";
+    stub.routes[`GET /bff/api/v1/admissions/enquiries/${ENQUIRY}`] = () =>
+      Response.json({ ...open, assigned: { membership_id: LEFT, display_name: "Synthetic Ravi" } });
+    stub.routes["GET /bff/api/v1/admissions/overview"] = () =>
+      Response.json({
+        ...OVERVIEW,
+        staff: [{ membership_id: HERE, display_name: "Synthetic Latha" }],
+      });
+    stub.routes[`PUT /bff/api/v1/admissions/enquiries/${ENQUIRY}`] = () => Response.json(open);
+    const en = messages.en.admissions;
+    const user = userEvent.setup();
+    renderWithIntl(<EnquiryScreen enquiryId={ENQUIRY} />);
+    await user.click(await screen.findByRole("button", { name: en.detail.edit }));
+    const dialog = within(await screen.findByRole("dialog"));
+    const picker = dialog.getByRole("combobox", { name: en.entry.assigned });
+    expect(picker).toHaveValue(LEFT);
+    expect(
+      within(picker).getByRole("option", { name: "Synthetic Ravi (no longer here)" }),
+    ).toBeInTheDocument();
+    expect(picker).toHaveAccessibleDescription(en.entry.assignedLeftHint);
+    await user.selectOptions(picker, HERE);
+    await user.click(dialog.getByRole("button", { name: en.detail.saveChanges }));
+    await waitFor(() =>
+      expect(stub.callsTo(`PUT /bff/api/v1/admissions/enquiries/${ENQUIRY}`)).toHaveLength(1),
+    );
+    const [sent] = stub.callsTo(`PUT /bff/api/v1/admissions/enquiries/${ENQUIRY}`);
+    expect(JSON.parse(sent?.body ?? "{}")).toMatchObject({ assigned_membership_id: HERE });
+  });
+
   it("the pipeline lists the year its counts are for (FR-UX-OFF-025)", async () => {
     stub.routes["POST /bff/api/v1/admissions/enquiries/search"] = () =>
       Response.json({ data: [], next_cursor: null, total: 0, limit: 200 });

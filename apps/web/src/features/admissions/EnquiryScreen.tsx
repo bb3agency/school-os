@@ -107,6 +107,9 @@ function EditDialog({
   const td = useTranslations("admissions.detail");
   const ts = useTranslations("admissions.source");
   const api = useBffClient("staff");
+  const assignedLeft =
+    enquiry.assigned != null &&
+    !overview.staff.some((m) => m.membership_id === enquiry.assigned?.membership_id);
   return (
     <ActionDialog
       open
@@ -200,8 +203,11 @@ function EditDialog({
                 label: m.display_name ?? m.membership_id,
               })),
               enquiry.assigned?.membership_id,
-              enquiry.assigned?.display_name,
+              // Not among the people who can be chosen: they left, or no longer work here on
+              // admissions. Kept as it is until someone else is chosen (FR-UX-ERR-008).
+              t("assignedLeft", { name: enquiry.assigned?.display_name ?? t("assignedSomeone") }),
             )}
+            hint={assignedLeft ? t("assignedLeftHint") : undefined}
             error={errors.assigned_membership_id}
           />
           <TextAreaField
@@ -656,7 +662,7 @@ export function EnquiryScreen({ enquiryId }: { enquiryId: string }) {
   const tl = useTranslations("admissions.lost");
   const api = useBffClient("staff");
   const access = useAdmissionsCan();
-  const can = useStaffCan();
+  const canAdmit = useStaffCan()(ADMISSIONS_ADMIT);
   const meLoaded = useStaffMe() !== undefined;
   const [dialog, setDialog] = useState<Dialog>(null);
   const detail = useQuery({
@@ -678,19 +684,27 @@ export function EnquiryScreen({ enquiryId }: { enquiryId: string }) {
       crumbs={[{ label: e?.child_first_name ?? t("title") }]}
       sticky={Boolean(e)}
       actions={
-        e && access.manage && e.stage !== "admitted" ? (
+        // A role may hold admissions.admit without admissions.manage (FR-UX-ERR-007).
+        e && (access.manage || canAdmit) && e.stage !== "admitted" ? (
           <span className="flex flex-wrap gap-2">
-            <Button variant="primary" onClick={() => setDialog("call")}>
-              {t("logCall")}
-            </Button>
-            <Button variant="secondary" onClick={() => setDialog("stage")}>
-              {t("moveStage")}
-            </Button>
-            <Button variant="secondary" onClick={() => setDialog("edit")}>
-              {t("edit")}
-            </Button>
-            {can(ADMISSIONS_ADMIT) && e.stage !== "closed_lost" ? (
-              <Button variant="secondary" onClick={() => setDialog("admit")}>
+            {access.manage ? (
+              <>
+                <Button variant="primary" onClick={() => setDialog("call")}>
+                  {t("logCall")}
+                </Button>
+                <Button variant="secondary" onClick={() => setDialog("stage")}>
+                  {t("moveStage")}
+                </Button>
+                <Button variant="secondary" onClick={() => setDialog("edit")}>
+                  {t("edit")}
+                </Button>
+              </>
+            ) : null}
+            {canAdmit && e.stage !== "closed_lost" ? (
+              <Button
+                variant={access.manage ? "secondary" : "primary"}
+                onClick={() => setDialog("admit")}
+              >
                 {t("admit")}
               </Button>
             ) : null}
