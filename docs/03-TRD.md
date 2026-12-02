@@ -3544,6 +3544,27 @@ Every "preparing", "adding" or "checking" a person sees ends when a worker finis
 
 *As built (2026-12-02):* `app/ops/{service,repository,config,tasks}.py` (`TenantTask` records the end of every consumer in `ops.outbox.consumed_at`; beat `ops.redeliver_unfinished`, every 5 minutes), migration `0145_b1_jobs`. Tests: `tests/ops/test_redelivery.py`, `tests/imports/test_revert_worker.py`, `tests/documents/test_tasks.py`, `tests/knowledge/test_ingestion_wiring.py`.
 
+### 3.112 The teacher's phone on a bad connection (FR-PHN-001..FR-PHN-012) (wave Y1-3; lead decision D111, PO to confirm)
+
+Class teachers, subject teachers and the principal on an Android phone (360×800, touch) whose connection is slow and drops, with Playwright cutting requests off before or after the school answered.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-PHN-001 | Marks MUST be enterable on a phone or tablet with the number keypad alone: a box opens the keypad, Previous and Next keep it open, and Absent is a button beside the box (the keypad has no letters, so `AB` could not be typed). *(Lead decision D111, PO to confirm.)* | T |
+| FR-PHN-002 | Report card remarks not saved MUST NOT be dropped unseen: Back, a link, a reload, a closed tab, another section and another term ask first. They are never kept on the device (text about a child, ADR-0078). *(Lead decision D111, PO to confirm.)* | T |
+| FR-PHN-003 | On a phone the remarks MUST be a list with the child's name above the box. When someone else saved a remark meanwhile (412 `remarks_changed`), the typed remarks stay, what is saved now stands under each box that differs, and the next save is the teacher's decision; the only way out was a reload that lost everything typed. *(Lead decision D111, PO to confirm.)* | T |
+| FR-PHN-004 | A save whose answer was lost MUST NOT end as an error or be stored twice: the page reads the school's copy again, and when the save had arrived it says so (remarks, meeting ticks and slots, and every form that names the lists it changes, such as approving a correction request). *(Lead decision D111, PO to confirm.)* | T |
+| FR-PHN-005 | Who came to a parent-teacher meeting MUST be one tap per family on a phone, with the save always in reach, a "Saved" message, the leave question, and the ticks kept on the device (student ids and yes, no or unset only; offered back, never sent on their own; the rules of ADR-0078). *(Lead decision D111, PO to confirm.)* | T |
+| FR-PHN-006 | A request dropped while a screen opens MUST leave a Try again button, never an empty section or exam list or a page that loads for ever; `GET /me` is asked again by itself at most twice after a connection or server failure, never after an answer. *(Lead decision D111, PO to confirm.)* | T |
+| FR-PHN-007 | The marks page MUST name the marks this person typed on this device and did not save, with a button that opens them; they were offered only after the same section and exam were picked again. *(Lead decision D111, PO to confirm.)* | T |
+| FR-PHN-008 | The Messages page MUST NOT offer the urgent closures page to a class teacher, whose `message.read` covers their sections (the page needs the whole school). *(Lead decision D111, PO to confirm.)* | T |
+| FR-PHN-009 | The supporting document of a condonation request MUST be added in the dialog as a photo, PDF, JPG or PNG (stored as `evidence`, titled without the illness). The dialog said to upload it in Documents, which takes no evidence. Documents already added as evidence can still be chosen. *(Lead decision D111, PO to confirm.)* | T |
+| FR-PHN-010 | On a phone the boxes to type marks MUST come before the table of all marks (about four screens of scrolling for 50 children); turning the phone keeps what was typed. *(Lead decision D111, PO to confirm.)* | T |
+| FR-PHN-011 | After a settings card is saved and starts again with the saved values, focus MUST be on the result message unless the person went on to another field; it fell back to the top of the page. *(Lead decision D111, PO to confirm.)* | T |
+| FR-PHN-012 | One tap on a docked Save button right after typing MUST press it: the phone's bottom bar returns only 400 ms after the field lost focus. It returned in the middle of the tap and moved Save from under the finger, so the tap pressed nothing (or a link of the bar) on every form with a save bar. *(Lead decision D111, PO to confirm.)* | T |
+
+*As built (2026-12-02):* web only, no contract, schema or permission change. `features/insights/{MarksScreen,parts}.tsx`, `features/report-cards/ReportCardsScreen.tsx`, `features/ptm/PtmMeetingScreen.tsx`, `features/attendance-eligibility/`, `features/messaging/MessagesScreen.tsx`, `lib/{forms,entry-drafts}.ts`, `lib/bff/{query,staff-me}.ts`, `components/ui/Alert.tsx` (`focusOnMount`), `components/shell/keyboard.ts`; tests `e2e/journey-phone.spec.ts` with `e2e/support/phone-api.ts` and the features' vitest files. Open for the owner: the idle time-out (15 minutes by default) and sign-out remove unsent work from the device (ADR-0078 rule 3), also from a teacher's own phone that was only locked; remarks and progress-card texts are lost when Android closes the tab.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

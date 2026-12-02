@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useMemo, useState, type FormEvent, type KeyboardEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import {
   DraftOffer,
   OfflineNotice,
@@ -10,6 +10,7 @@ import {
   isUnreachedSave,
 } from "@/features/sheets/EntryRecovery";
 import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
+import { listEntryDrafts, type DraftOwner } from "@/lib/entry-drafts";
 import { useEntryDraft } from "@/lib/use-entry-draft";
 import * as z from "@/lib/zod";
 import { Alert } from "@/components/ui/Alert";
@@ -51,7 +52,8 @@ import {
   type MarksSheet,
 } from "./data";
 import { ExamLockPanel, MarksHistoryCard } from "./ExamLock";
-import { LoadGate, ProblemList, SectionPicker } from "./parts";
+import { LoadFailed, LoadGate, ProblemList, SectionPicker } from "./parts";
+import { useSectionOptions } from "@/features/findings/data";
 import { SheetImport } from "./SheetImport";
 
 /** Add an exam to the current year (exam.manage; FR-MRK-001). */
@@ -250,6 +252,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
   const [bad, setBad] = useState<ReadonlySet<string>>(new Set());
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState(0);
+  const phoneBox = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<unknown>(undefined);
   const [saved, setSaved] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
@@ -451,31 +454,52 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
   // FR-MRK-062: closing the tab, reloading or leaving inside SchoolOS asks first.
   useUnsavedChangesWarning(dirty, tr("leaveWarning"));
 
+  /** Previous and Next keep the number keypad open: the teacher types the next mark at once. */
+  const step = (to: number) => {
+    setIndex(to);
+    phoneBox.current?.focus();
+  };
+
   const markInput = (position: number, extraClass?: string) => {
     const row = students[position];
     if (!row) return null;
     const id = row.student.student_id;
     const name = row.student.full_name ?? t("unnamed");
     const invalid = bad.has(id);
+    const absent = /^ab$/i.test((values[id] ?? "").trim());
     return (
       <div className="space-y-1">
-        <input
-          id={cellId(id)}
-          aria-label={t("marksFor", { name })}
-          aria-invalid={invalid || undefined}
-          aria-describedby={invalid ? `${cellId(id)}-error` : undefined}
-          className={cn(
-            "num min-h-10 rounded-md border border-border-control bg-surface px-2 text-end text-base text-ink pointer-coarse:min-h-11",
-            "aria-invalid:border-2 aria-invalid:border-danger",
-            extraClass ?? "w-24",
-          )}
-          inputMode="decimal"
-          enterKeyHint={position < students.length - 1 ? "next" : "done"}
-          autoComplete="off"
-          value={values[id] ?? ""}
-          onChange={(event) => change(id, event.target.value)}
-          onKeyDown={(event) => moveFrom(position, event)}
-        />
+        <div className={cn("flex gap-2", narrow ? undefined : "justify-end")}>
+          <input
+            ref={narrow ? phoneBox : undefined}
+            id={cellId(id)}
+            aria-label={t("marksFor", { name })}
+            aria-invalid={invalid || undefined}
+            aria-describedby={invalid ? `${cellId(id)}-error` : undefined}
+            className={cn(
+              "num min-h-10 rounded-md border border-border-control bg-surface px-2 text-end text-base text-ink pointer-coarse:min-h-11",
+              "aria-invalid:border-2 aria-invalid:border-danger",
+              extraClass ?? "w-24",
+            )}
+            inputMode="decimal"
+            enterKeyHint={position < students.length - 1 ? "next" : "done"}
+            autoComplete="off"
+            value={values[id] ?? ""}
+            onChange={(event) => change(id, event.target.value)}
+            onKeyDown={(event) => moveFrom(position, event)}
+          />
+          {/* FR-PHN-001: the number keypad has no letters, so "AB" cannot be typed on a phone
+              or tablet. Hidden with a mouse and keyboard, where AB is typed. */}
+          <Button
+            variant={absent ? "primary" : "secondary"}
+            aria-pressed={absent}
+            aria-label={t("absentFor", { name })}
+            className={narrow ? "shrink-0" : "hidden shrink-0 pointer-coarse:inline-flex"}
+            onClick={() => change(id, absent ? "" : "AB")}
+          >
+            {t("absent")}
+          </Button>
+        </div>
         {invalid ? (
           <p id={`${cellId(id)}-error`} className="text-sm font-semibold text-danger">
             {t("cellInvalid", { max })}
@@ -566,12 +590,12 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
                   {one.student.full_name ?? t("unnamed")}
                 </span>
               </div>
-              {markInput(current, "w-full")}
+              {markInput(current, "w-full min-w-0")}
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   variant="secondary"
                   disabled={current === 0}
-                  onClick={() => setIndex(current - 1)}
+                  onClick={() => step(current - 1)}
                 >
                   <Icon name="chevronLeft" className="size-4" />
                   {t("previous")}
@@ -579,7 +603,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
                 <Button
                   variant="secondary"
                   disabled={current >= students.length - 1}
-                  onClick={() => setIndex(current + 1)}
+                  onClick={() => step(current + 1)}
                 >
                   {t("next")}
                   <Icon name="chevronRight" className="size-4" />
@@ -693,6 +717,56 @@ function AllocatedSectionPicker({
 }
 
 /**
+ * FR-PHN-007: marks typed and not saved wait on this device, but were offered only after the same
+ * section and exam were picked again; after a lost tab or a new sign-in nothing said so. Lists
+ * them with a button that opens the grid, where Restore or Discard is asked as before.
+ */
+function PendingMarks({
+  owner,
+  current,
+  exams,
+  onOpen,
+}: {
+  owner: DraftOwner;
+  /** `section.exam` of the grid open now (left out of the list). */
+  current: string;
+  exams: readonly { id: string; name: string }[];
+  onOpen: (section: string, exam: string) => void;
+}) {
+  const t = useTranslations("marks.pending");
+  const { sections } = useSectionOptions();
+  const { tenant, member } = owner;
+  const drafts = useMemo(
+    () => listEntryDrafts(MARKS_DRAFT_SCREEN, { tenant, member }),
+    // Read from the device when another grid opens (`current` is the trigger, not an input).
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [tenant, member, current],
+  );
+  const others = drafts.flatMap(({ scope }) => {
+    const [section, exam] = scope;
+    const label = sections.find((s) => s.id === section)?.label;
+    const name = exams.find((e) => e.id === exam)?.name;
+    if (!section || !exam || !label || !name || `${section}.${exam}` === current) return [];
+    return [{ section, exam, label, name }];
+  });
+  if (others.length === 0) return null;
+  return (
+    <Alert tone="warning" title={t("title")}>
+      <p>{t("body")}</p>
+      <ul className="mt-2 flex flex-wrap gap-2">
+        {others.map((draft) => (
+          <li key={`${draft.section}.${draft.exam}`}>
+            <Button variant="secondary" size="sm" onClick={() => onOpen(draft.section, draft.exam)}>
+              {t("open", { section: draft.label, exam: draft.name })}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </Alert>
+  );
+}
+
+/**
  * Marks (US-1703): choose a section and an exam, see the grid with each student's overall
  * percentage, enter a subject's marks or import the exam's sheet. Exams are added by the exam
  * coordinator or principal.
@@ -701,7 +775,9 @@ export function MarksScreen() {
   const t = useTranslations("marks");
   const tn = useTranslations("school.nav");
   const can = useStaffCan();
-  const meLoaded = useStaffMe() !== undefined;
+  const me = useStaffMe();
+  const meLoaded = me !== undefined;
+  const narrow = useMediaQuery(NARROW_QUERY);
   const allowed = can([
     PERM.marksRead,
     PERM.marksRecord,
@@ -768,6 +844,18 @@ export function MarksScreen() {
               />
             </div>
           </Card>
+          {exams.status === "error" ? <LoadFailed /> : null}
+          {me && canRecord && exams.status === "ready" ? (
+            <PendingMarks
+              owner={{ tenant: me.tenant_id, member: me.membership_id }}
+              current={`${section}.${exam}`}
+              exams={exams.data}
+              onOpen={(nextSection, nextExam) => {
+                setSection(nextSection);
+                setExam(nextExam);
+              }}
+            />
+          ) : null}
           {subjectOnly && mine.status === "ready" && mine.data.allocations.length === 0 ? (
             <Alert tone="info" title={t("subjectTeacher.noneTitle")}>
               {t("subjectTeacher.noneBody")}
@@ -789,19 +877,33 @@ export function MarksScreen() {
                   {value.subject_scope === "allocated" ? (
                     <Alert tone="info">{t("subjectTeacher.scopeNote")}</Alert>
                   ) : null}
-                  <Card title={t("gridTitle", { exam: value.exam.name })}>
-                    <MarksTable grid={value} />
-                  </Card>
-                  <MarksHistoryCard section={value.section.id} exam={value.exam.id} />
-                  {canRecord && !examLock(value.exam).locked ? (
-                    // XA-01: keyed by section and exam, so marks typed for one exam are never
-                    // kept (and saved) when the teacher picks another whose grid is cached.
-                    <SubjectEntry
-                      key={`${value.section.id}:${value.exam.id}`}
-                      grid={value}
-                      onSaved={refresh}
-                    />
-                  ) : null}
+                  {/* FR-PHN-010: on a phone the boxes come first; the table of 50 rows stood above
+                      them, four screens of scrolling. Keyed, so turning the phone keeps the typing. */}
+                  {(() => {
+                    const entry =
+                      canRecord && !examLock(value.exam).locked ? (
+                        // XA-01: keyed by section and exam, so marks typed for one exam are never
+                        // kept (and saved) when the teacher picks another whose grid is cached.
+                        <SubjectEntry
+                          key={`entry:${value.section.id}:${value.exam.id}`}
+                          grid={value}
+                          onSaved={refresh}
+                        />
+                      ) : null;
+                    const table = (
+                      <Card key="table" title={t("gridTitle", { exam: value.exam.name })}>
+                        <MarksTable grid={value} />
+                      </Card>
+                    );
+                    const history = (
+                      <MarksHistoryCard
+                        key="history"
+                        section={value.section.id}
+                        exam={value.exam.id}
+                      />
+                    );
+                    return narrow ? [entry, table, history] : [table, history, entry];
+                  })()}
                 </>
               )}
             </LoadGate>

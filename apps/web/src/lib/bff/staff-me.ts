@@ -4,7 +4,7 @@ import type { Me } from "@schoolos/api-client";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useCallback } from "react";
 import { setSchoolDateFormat } from "@/lib/date-format";
-import { unwrap, useBffClient } from "./query";
+import { isTransientError, unwrap, useBffClient } from "./query";
 
 /** Query key of GET /me for school staff (shared by every screen that checks permissions). */
 export const STAFF_ME_KEY = ["staff", "me"] as const;
@@ -25,7 +25,9 @@ export function useStaffMeQuery(): UseQueryResult<Me> {
       return me;
     },
     staleTime: 60_000,
-    retry: false,
+    // FR-PHN-006: every screen waits for this answer. One request lost on a phone's connection is
+    // asked again (twice at most); an answer (403, 404, signed out) never is.
+    retry: (count, error) => count < 2 && isTransientError(error),
     // WA-04: a failed /me (403 tenant_suspended, offline) is not fetched again when another
     // component mounts. A refetch with no data puts the query back to pending; screens that
     // show a loading state then unmount and remount their children, which fetched again, in a

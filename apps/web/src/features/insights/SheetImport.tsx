@@ -130,7 +130,7 @@ export function SheetImport<E, P extends SheetPreview<E>>({
               ref={fileRef}
               type="file"
               accept=".xlsx,.csv"
-              className="block w-full text-sm text-ink file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-surface-muted file:px-3 file:text-ink"
+              className="block w-full text-sm text-ink file:mr-3 file:min-h-10 file:rounded-md file:border-0 pointer-coarse:min-h-11 pointer-coarse:file:min-h-11 file:bg-surface-muted file:px-3 file:text-ink"
             />
           </div>
           <Button

@@ -354,6 +354,9 @@ export function MessageHistory({
   );
 }
 
+/** System roles whose `message.read` reaches their sections only (authz/roles.yaml). */
+const SECTION_ROLES: ReadonlySet<string> = new Set(["class_teacher", "teacher"]);
+
 /** The delivery log page (/messages): sending cards, then the message history. */
 export function MessagesScreen({
   studentId,
@@ -366,6 +369,10 @@ export function MessagesScreen({
   const can = useStaffCan();
   const me = useStaffMe();
   const allowed = can(READ);
+  // FR-PHN-008: the urgent closures list is for the whole school; a class teacher's grant covers
+  // their sections, so the link only led to "no access".
+  const sectionsOnly =
+    me !== undefined && me.roles.length > 0 && me.roles.every((role) => SECTION_ROLES.has(role));
   return (
     <div className="space-y-5">
       <PageHeader
@@ -378,7 +385,7 @@ export function MessagesScreen({
                 {t("reach.open")}
               </ButtonLink>
             ) : null}
-            {allowed || can(CLOSURE_SEND) ? (
+            {(allowed && !sectionsOnly) || can(CLOSURE_SEND) ? (
               <ButtonLink href="/messages/closures" variant="secondary">
                 {t("closures.open")}
               </ButtonLink>

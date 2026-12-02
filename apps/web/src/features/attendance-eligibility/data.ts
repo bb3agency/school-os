@@ -2,6 +2,7 @@ import type { ApiClient, components } from "@schoolos/api-client";
 import { unwrap } from "@/lib/bff/query";
 import { untilAnswered } from "@/lib/bff/until-answered";
 import * as z from "@/lib/zod";
+import { checkEvidence } from "@/features/change-requests/upload";
 
 /**
  * Board attendance eligibility (CBSE 75%) and the condonation register (FT-07;
@@ -116,13 +117,26 @@ export const condonationFormSchema = z.object({
   student_id: z.string().min(1, { error: "chooseOption" }),
   reason: z.string().min(1, { error: "chooseOption" }),
   document_id: z.string().optional(),
+  /** A photo or scan added in the dialog: uploaded as evidence before the request is recorded. */
+  evidence: z
+    .custom<File>((value) => value instanceof File)
+    .superRefine((file, ctx) => {
+      const problem = checkEvidence(file);
+      if (problem) {
+        ctx.addIssue({
+          code: "custom",
+          message: problem === "fileType" ? "scanType" : problem,
+        });
+      }
+    })
+    .optional(),
   note: z.string().max(300, { error: "tooLong" }).optional(),
   days_requested: z
     .string()
     .regex(/^\d{0,3}$/, { error: "invalidNumber" })
     .optional(),
 });
-export type CondonationInput = z.output<typeof condonationFormSchema>;
+export type CondonationInput = Omit<z.output<typeof condonationFormSchema>, "evidence">;
 
 export function condonationBody(
   input: CondonationInput,

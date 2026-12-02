@@ -175,6 +175,23 @@ describe("school settings (FR-TEN-012)", () => {
     expect(await screen.findByText(en.form.saved)).toBeInTheDocument();
   });
 
+  it("after saving, focus is on the result, not lost with the form that started again (FR-PHN-011)", async () => {
+    school([MANAGE]);
+    let tenant = { ...TENANT, settings: SETTINGS };
+    stub.routes["GET /bff/api/v1/tenant"] = () => Response.json(tenant);
+    stub.routes["PATCH /bff/api/v1/tenant"] = () => {
+      tenant = { ...TENANT, settings: { ...SETTINGS, idle_timeout_minutes: 20 }, version: 8 };
+      return Response.json(tenant);
+    };
+    renderWithIntl(<SchoolSettingsScreen />);
+    const idle = await screen.findByLabelText(en.form.idleField);
+    await userEvent.clear(idle);
+    await userEvent.type(idle, "20{Enter}");
+    const saved = await screen.findByText(en.form.saved);
+    expect(idle).not.toBeInTheDocument();
+    await waitFor(() => expect(document.activeElement).toContainElement(saved));
+  });
+
   it("after saving, re-reads /me and the session info so a new idle timeout applies at once", async () => {
     school([MANAGE]);
     stub.routes["PATCH /bff/api/v1/tenant"] = () =>

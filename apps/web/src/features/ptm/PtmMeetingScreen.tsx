@@ -2,7 +2,7 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
@@ -12,14 +12,26 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SaveBar } from "@/components/ui/SaveBar";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select, SelectField } from "@/components/ui/Select";
+import { LoadGate } from "@/features/subjects/LoadGate";
 import { exportRefetchInterval, startDownload } from "@/features/exports/data";
+import {
+  DraftOffer,
+  isUnreachedSave,
+  OfflineNotice,
+  SaveFailedAlert,
+} from "@/features/sheets/EntryRecovery";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { pollHeaders } from "@/lib/bff/poll";
 import { pollFailed, unwrap, useBffClient, ApiError } from "@/lib/bff/query";
-import { useStaffCan } from "@/lib/bff/staff-me";
+import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { useIntentKey } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
-import type { Loadable } from "@/lib/loadable";
+import { useEntryDraft } from "@/lib/use-entry-draft";
+import { NARROW_QUERY, useMediaQuery } from "@/lib/use-media-query";
+import { UUID_PATTERN } from "@/lib/validation";
 import * as z from "@/lib/zod";
 import {
   PTM_KEYS,
@@ -51,27 +63,6 @@ import {
   type PtmStudent,
   firstProblem,
 } from "./data";
-
-/** Loading, error and "not available" states of one read, then its content. */
-function LoadGate<T>({ data, children }: { data: Loadable<T>; children: (value: T) => ReactNode }) {
-  const tc = useTranslations("common");
-  if (data.status === "loading") return <LoadingState label={tc("loading")} />;
-  if (data.status === "unavailable") {
-    return (
-      <Alert tone="info" title={tc("notAvailableYetTitle")}>
-        {tc("notAvailableYetBody")}
-      </Alert>
-    );
-  }
-  if (data.status === "error") {
-    return (
-      <Alert tone="danger" title={tc("loadErrorTitle")}>
-        {tc("loadErrorBody")}
-      </Alert>
-    );
-  }
-  return <>{children(data.data)}</>;
-}
 
 // --- the section pack (FR-PTM-013..FR-PTM-017) -------------------------------------------------
 
@@ -452,7 +443,25 @@ function CancellationPanel({ event }: { event: PtmEvent }) {
 
 // --- one section: slots and attendance (FR-PTM-008..FR-PTM-012) --------------------------------
 
-function SectionPanel({ event, section }: { event: PtmEvent; section: PtmSection }) {
+/**
+ * What the tick list keeps on this device (ADR-0078; FR-PHN-005): student ids and "yes", "no" or
+ * "unset", never a name.
+ */
+const ticksDraftSchema = z.record(z.string().regex(UUID_PATTERN), z.enum(["unset", "yes", "no"]));
+
+const CAME_OPTIONS: readonly Came[] = ["unset", "yes", "no"];
+type SaveKind = "slots" | "times" | "ticks";
+
+function SectionPanel({
+  event,
+  section,
+  onUnsaved,
+}: {
+  event: PtmEvent;
+  section: PtmSection;
+  /** Whether times or ticks are not saved yet (false once saved or unmounted). */
+  onUnsaved: (unsaved: boolean) => void;
+}) {
   const t = useTranslations("ptm.section");
   const tc = useTranslations("common");
   const api = useBffClient("staff");
@@ -460,28 +469,72 @@ function SectionPanel({ event, section }: { event: PtmEvent; section: PtmSection
   const intent = useIntentKey();
   const [times, setTimes] = useState<Record<string, string>>({});
   const [ticks, setTicks] = useState<Record<string, Came>>({});
-  const [pending, setPending] = useState<"slots" | "times" | "ticks" | null>(null);
-  const [error, setError] = useState<unknown>(undefined);
+  const [pending, setPending] = useState<SaveKind | null>(null);
+  const [error, setError] = useState<{ kind: SaveKind; failure: unknown } | null>(null);
+  const [saved, setSaved] = useState(false);
+  const tr = useTranslations("entryRecovery");
+  const narrow = useMediaQuery(NARROW_QUERY);
   const open = meetingOpen(event);
   const timeChanges = changedSlots(section.students, times);
   const tickChanges = changedAttendance(section.students, ticks);
   const slotOptions = section.slot_times.map((s) => ({ value: hhmm(s), label: formatSlot(s) }));
+  const unsaved = timeChanges.length + tickChanges.length;
+  useEffect(() => {
+    onUnsaved(unsaved > 0);
+  }, [onUnsaved, unsaved]);
+  useEffect(() => () => onUnsaved(false), [onUnsaved]);
+  useUnsavedChangesWarning(unsaved > 0, tr("leaveWarning"));
+  // FR-PHN-005: a meeting lasts a morning and the phone closes the tab in between.
+  const me = useStaffMe();
+  const mine = useMemo(
+    () =>
+      Object.fromEntries(
+        changedAttendance(section.students, ticks).map((entry) => [
+          entry.student_id,
+          ticks[entry.student_id] ?? "unset",
+        ]),
+      ),
+    [section.students, ticks],
+  );
+  const draft = useEntryDraft({
+    screen: "ptm",
+    owner: me ? { tenant: me.tenant_id, member: me.membership_id } : null,
+    scope: [event.id, section.section_id],
+    schema: ticksDraftSchema,
+    data: mine,
+    dirty: tickChanges.length > 0,
+  });
+  // FR-PHN-004: the save did reach the school although its answer was lost: read again, what
+  // was chosen is what is stored, so nothing is left to save.
+  const arrived =
+    (error?.kind === "ticks" && tickChanges.length === 0 && Object.keys(ticks).length > 0) ||
+    (error?.kind === "times" && timeChanges.length === 0 && Object.keys(times).length > 0);
+  const edited = () => {
+    setSaved(false);
+    setError(null);
+  };
 
-  async function run(kind: "slots" | "times" | "ticks", call: () => Promise<PtmSection>) {
+  async function run(kind: SaveKind, call: () => Promise<PtmSection>) {
     setPending(kind);
-    setError(undefined);
+    edited();
     try {
       const out = await call();
       queryClient.setQueryData(PTM_KEYS.section(event.id, section.section_id), out);
-      await queryClient.invalidateQueries({ queryKey: PTM_KEYS.event(event.id) });
       if (kind === "times") setTimes({});
       if (kind === "ticks") setTicks({});
       if (kind === "slots") intent.succeeded();
+      setSaved(true);
+      // The counts above the list; the save itself is done (a slow phone does not wait for them).
+      void queryClient.invalidateQueries({ queryKey: PTM_KEYS.event(event.id) });
     } catch (failure) {
       if (kind === "slots") intent.failed(failure);
-      setError(firstProblem(failure));
-      // What was chosen stays (kept by student); the versions and slots are read again.
-      if (failure instanceof ApiError && (failure.status === 409 || failure.status === 412)) {
+      setError({ kind, failure: firstProblem(failure) });
+      // What was chosen stays (kept by student); the versions and slots are read again, also when
+      // the answer was lost (the school may have saved).
+      if (
+        isUnreachedSave(failure) ||
+        (failure instanceof ApiError && (failure.status === 409 || failure.status === 412))
+      ) {
         void queryClient.invalidateQueries({
           queryKey: PTM_KEYS.section(event.id, section.section_id),
         });
@@ -490,6 +543,15 @@ function SectionPanel({ event, section }: { event: PtmEvent; section: PtmSection
       setPending(null);
     }
   }
+
+  const choose = (id: string, value: Came) => {
+    edited();
+    setTicks((prev) => ({ ...prev, [id]: value }));
+  };
+  const sendTimes = () =>
+    run("times", () => saveSlots(api, event.id, section.section_id, timeChanges));
+  const sendTicks = () =>
+    run("ticks", () => saveAttendance(api, event.id, section.section_id, tickChanges));
 
   const columns: ColumnV2<PtmStudent>[] = [
     {
@@ -527,7 +589,10 @@ function SectionPanel({ event, section }: { event: PtmEvent; section: PtmSection
             value={times[s.student_id] ?? (s.starts_at ? hhmm(s.starts_at) : "")}
             placeholder={t("noSlot")}
             options={slotOptions}
-            onChange={(e) => setTimes((prev) => ({ ...prev, [s.student_id]: e.target.value }))}
+            onChange={(e) => {
+              edited();
+              setTimes((prev) => ({ ...prev, [s.student_id]: e.target.value }));
+            }}
           />
         ) : (
           <span className="num text-sm whitespace-nowrap">
@@ -540,18 +605,25 @@ function SectionPanel({ event, section }: { event: PtmEvent; section: PtmSection
       header: t("colCame"),
       cell: (s) =>
         section.can_mark && open && s.slot_id ? (
-          <Select
-            aria-label={t("cameFor", { name: s.full_name ?? "-" })}
-            value={ticks[s.student_id] ?? cameOf(s.attended)}
-            options={[
-              { value: "unset", label: t("came.unset") },
-              { value: "yes", label: t("came.yes") },
-              { value: "no", label: t("came.no") },
-            ]}
-            onChange={(e) =>
-              setTicks((prev) => ({ ...prev, [s.student_id]: e.target.value as Came }))
-            }
-          />
+          narrow ? (
+            // One tap per family on a phone; the list needed two and a scroll.
+            <SegmentedControl
+              legend={t("cameFor", { name: s.full_name ?? "-" })}
+              name={`came-${s.student_id}`}
+              block
+              className="w-full"
+              value={ticks[s.student_id] ?? cameOf(s.attended)}
+              onValueChange={(value) => choose(s.student_id, value as Came)}
+              options={CAME_OPTIONS.map((value) => ({ value, label: t(`came.${value}`) }))}
+            />
+          ) : (
+            <Select
+              aria-label={t("cameFor", { name: s.full_name ?? "-" })}
+              value={ticks[s.student_id] ?? cameOf(s.attended)}
+              options={CAME_OPTIONS.map((value) => ({ value, label: t(`came.${value}`) }))}
+              onChange={(e) => choose(s.student_id, e.target.value as Came)}
+            />
+          )
         ) : (
           <span className="text-sm">{t(`came.${cameOf(s.attended)}`)}</span>
         ),
@@ -590,6 +662,18 @@ function SectionPanel({ event, section }: { event: PtmEvent; section: PtmSection
           {t("tickFromDay", { day: formatDate(event.held_on) ?? "" })}
         </p>
       ) : null}
+      {section.can_mark && open ? <OfflineNotice /> : null}
+      {draft.offer ? (
+        <DraftOffer
+          savedAt={draft.offer.savedAt}
+          count={Object.keys(draft.offer.data).length}
+          onRestore={() => {
+            const kept = draft.restore();
+            if (kept) setTicks(kept);
+          }}
+          onDiscard={draft.discard}
+        />
+      ) : null}
       <DataTableV2
         id="ptm-section"
         stacked
@@ -601,62 +685,79 @@ function SectionPanel({ event, section }: { event: PtmEvent; section: PtmSection
         emptyTitle={t("emptyTitle")}
         emptyBody={t("emptyBody")}
       />
-      <ApiErrorAlert error={error} namespace="ptm" />
-      {timeChanges.length > 0 || tickChanges.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-3" role="group" aria-label={t("unsaved")}>
-          <span className="text-sm text-ink-muted" role="status">
-            {t("unsavedCount", { count: timeChanges.length + tickChanges.length })}
-          </span>
+      {saved || arrived ? (
+        <Alert tone="success" live>
+          {t("saved")}
+        </Alert>
+      ) : error && isUnreachedSave(error.failure) && error.kind !== "slots" ? (
+        <SaveFailedAlert
+          pending={pending !== null}
+          kept={error.kind === "ticks" && draft.kept}
+          onRetry={() => void (error.kind === "times" ? sendTimes() : sendTicks())}
+        />
+      ) : (
+        <ApiErrorAlert error={error?.failure} namespace="ptm" />
+      )}
+      {unsaved > 0 ? (
+        // Docked like every other save, so it is in reach from any family of the list.
+        <SaveBar dirty placement="page">
+          <Button
+            variant="secondary"
+            disabled={pending !== null}
+            onClick={() => {
+              setTimes({});
+              setTicks({});
+              edited();
+            }}
+          >
+            {t("discard")}
+          </Button>
           {timeChanges.length > 0 ? (
             <Button
-              variant="primary"
-              size="sm"
               loading={pending === "times"}
               disabled={pending !== null}
-              onClick={() =>
-                void run("times", () => saveSlots(api, event.id, section.section_id, timeChanges))
-              }
+              onClick={() => void sendTimes()}
             >
               {t("saveTimes")}
             </Button>
           ) : null}
           {tickChanges.length > 0 ? (
             <Button
-              variant="primary"
-              size="sm"
               loading={pending === "ticks"}
               disabled={pending !== null}
-              onClick={() =>
-                void run("ticks", () =>
-                  saveAttendance(api, event.id, section.section_id, tickChanges),
-                )
-              }
+              onClick={() => void sendTicks()}
             >
               {t("saveAttendance")}
             </Button>
           ) : null}
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={pending !== null}
-            onClick={() => {
-              setTimes({});
-              setTicks({});
-            }}
-          >
-            {t("discard")}
-          </Button>
-        </div>
+        </SaveBar>
       ) : null}
     </div>
   );
 }
 
-function SectionView({ event, sectionId }: { event: PtmEvent; sectionId: string }) {
+function SectionView({
+  event,
+  sectionId,
+  onUnsaved,
+}: {
+  event: PtmEvent;
+  sectionId: string;
+  onUnsaved: (unsaved: boolean) => void;
+}) {
   const section = usePtmSection(event.id, sectionId);
+  // The kept ticks are read once when the list opens, for this person (GET /me first).
+  const meLoaded = useStaffMe() !== undefined;
   return (
     <LoadGate data={section}>
-      {(data) => <SectionPanel key={sectionId} event={event} section={data} />}
+      {(data) => (
+        <SectionPanel
+          key={`${sectionId}:${meLoaded}`}
+          event={event}
+          section={data}
+          onUnsaved={onUnsaved}
+        />
+      )}
     </LoadGate>
   );
 }
@@ -697,6 +798,9 @@ export function PtmMeetingScreen({ ptmId }: { ptmId: string }) {
   const event = usePtmEvent(ptmId);
   const [chosen, setChosen] = useState("");
   const [cancelling, setCancelling] = useState(false);
+  const tr = useTranslations("entryRecovery");
+  const [unsaved, setUnsaved] = useState(false);
+  const onUnsaved = useCallback((value: boolean) => setUnsaved(value), []);
   const data = event.status === "ready" ? event.data : null;
   // FR-UX-SEL-001: one section opens by itself; with several the person picks (never the first).
   const sectionId =
@@ -764,11 +868,16 @@ export function PtmMeetingScreen({ ptmId }: { ptmId: string }) {
                 value={sectionId}
                 placeholder={t("sectionPlaceholder")}
                 options={e.sections.map((s) => ({ value: s.section_id, label: s.label }))}
-                onChange={(ev) => setChosen(ev.target.value)}
+                onChange={(ev) => {
+                  // The picker is no link: ask before ticks or times not saved are dropped.
+                  if (!unsaved || window.confirm(tr("switchWarning"))) setChosen(ev.target.value);
+                }}
                 className="max-w-xs"
               />
             ) : null}
-            {sectionId ? <SectionView event={e} sectionId={sectionId} /> : null}
+            {sectionId ? (
+              <SectionView event={e} sectionId={sectionId} onUnsaved={onUnsaved} />
+            ) : null}
             {cancelling ? <CancelDialog event={e} onClose={() => setCancelling(false)} /> : null}
           </div>
         )}

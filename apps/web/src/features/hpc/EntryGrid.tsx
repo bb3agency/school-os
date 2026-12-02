@@ -269,7 +269,7 @@ export function EntryGrid({
                               else refs.current.delete(key);
                             }}
                             type="text"
-                            className="h-9 w-56 rounded-md border border-line-strong bg-surface px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:bg-canvas"
+                            className="h-9 w-56 rounded-md pointer-coarse:h-11 border border-line-strong bg-surface px-2 text-sm text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent disabled:bg-canvas"
                             aria-label={t("cellLabel", { name, item: item.label })}
                             value={typeof value === "string" ? value : ""}
                             maxLength={item.max_length ?? 300}
@@ -292,7 +292,7 @@ export function EntryGrid({
                           }}
                           type="button"
                           aria-disabled={!editable || undefined}
-                          className={`flex h-9 min-w-28 items-center gap-2 rounded-md border px-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
+                          className={`flex h-9 min-w-28 pointer-coarse:h-11 items-center gap-2 rounded-md border px-2 text-left text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent ${
                             dirty ? "border-accent" : "border-line"
                           } ${level === null ? "text-ink-muted" : "text-ink"}`}
                           onClick={() => {

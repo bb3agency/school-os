@@ -10,6 +10,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { components } from "@schoolos/api-client";
 import { a11yAnswer, a11yFallback } from "./a11y-api";
 import { academicsAnswer, lastAcademicsAdmit, resetAcademics } from "./academics-api";
+import { phoneAnswer, phoneSaves, resetPhone, someoneElsesRemark } from "./phone-api";
 import { q4Answer } from "./admissions-journey-api";
 import { createFakeIdp, type FakeIdp } from "../../src/test/fake-idp";
 import { askAnswer, askEvents, resetAsk } from "./ask-api";
@@ -911,6 +912,7 @@ async function startApi(): Promise<Server> {
       resetF12();
       resetMoney();
       resetAcademics();
+      resetPhone();
       resetExams();
       resetOnboarding();
       resetPeople();
@@ -926,6 +928,14 @@ async function startApi(): Promise<Server> {
     }
     if (url.pathname === "/__e2e/f4/last-write" && method === "GET") {
       return send(response, 200, JSON.stringify(lastF4Write()));
+    }
+    if (url.pathname === "/__e2e/phone/saves" && method === "GET") {
+      return send(response, 200, JSON.stringify(phoneSaves()));
+    }
+    if (url.pathname === "/__e2e/phone/remark" && method === "POST") {
+      const other = JSON.parse(raw) as { student: string; text: string };
+      someoneElsesRemark(other.student, other.text);
+      return send(response, 204, "");
     }
     if (url.pathname === "/__e2e/academics/last-admit" && method === "GET") {
       return send(response, 200, JSON.stringify(lastAcademicsAdmit()));
@@ -1037,6 +1047,14 @@ async function startApi(): Promise<Server> {
       const money = isMoneySubject(subject);
       return (
         moneyAnswer(method, url, subject, body) ??
+        // Wave Y1-3: a class teacher and the principal on a phone (journey-phone.spec.ts).
+        phoneAnswer(
+          method,
+          url,
+          subject,
+          body,
+          typeof idempotencyKey === "string" ? idempotencyKey : null,
+        ) ??
         // Wave Q4 exams journey (its principal and subject teacher; on the Q3 academics school).
         examsAnswer(method, url, subject, body) ??
         // Wave Q3 academics journey (its own principal; synthetic section, exam and enquiry).
