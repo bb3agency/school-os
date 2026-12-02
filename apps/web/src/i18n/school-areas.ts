@@ -78,7 +78,7 @@ export const SCHOOL_AREAS = {
   ],
   audit: ["common", "errors", "school.audit", "students.list", "ui"],
   "break-glass": ["breakGlass", "common", "errors", "school.nav", "ui", "validation"],
-  brief: ["ask.title", "brief", "common", "errors.api", "school.nav"],
+  brief: ["ask.title", "brief", "common", "errors.api", "errors.field", "school.nav"],
   certificates: [
     "certificates",
     "common",
@@ -222,6 +222,7 @@ export const SCHOOL_AREAS = {
     "common",
     "completeness.remind",
     "errors.api",
+    "errors.field",
     "followUpCounts",
     "insights.close.reason",
     "school.nav",
@@ -278,7 +279,7 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
-  notifications: ["common", "errors.api", "notifications"],
+  notifications: ["common", "errors.api", "errors.field", "notifications"],
   privacy: [
     "breaches",
     "common",
@@ -321,7 +322,7 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
-  registers: ["certificates", "common", "errors.api"],
+  registers: ["certificates", "common", "errors.api", "errors.field"],
   "settings/billing": [
     "common",
     "errors",

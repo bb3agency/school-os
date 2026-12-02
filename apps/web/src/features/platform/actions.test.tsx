@@ -257,6 +257,50 @@ describe("school detail actions (FR-PLT-004..005, SEC-027)", () => {
     expect(next?.url.searchParams.get("tenant_id")).toBe(T);
   });
 
+  it("invoices tab: every invoice, a page at a time (FR-UX-ERR-006)", async () => {
+    const INVOICES = "GET /bff/api/v1/platform/invoices";
+    const invoice = (no: number) => ({
+      id: `0192f3a4-0000-7000-8000-00000000e${String(no).padStart(3, "0")}`,
+      tenant_id: T,
+      subscription_id: SUB.id,
+      invoice_number: `SOS/26-27/${String(no).padStart(4, "0")}`,
+      status: "paid",
+      period_start: "2026-09-01",
+      period_end: "2026-10-01",
+      total_inr: "5898.82",
+      amount_paid_inr: "5898.82",
+      tds_inr: "0.00",
+      balance_inr: "0.00",
+      lines: [],
+      version: 1,
+    });
+    stub.routes["GET /bff/api/v1/platform/me"] = () =>
+      Response.json({
+        ...ME,
+        permissions: ["platform.tenants.read", "platform.invoices.read"],
+      });
+    stub.routes[INVOICES] = (_request, url) =>
+      url.searchParams.get("cursor") === "c1"
+        ? page([invoice(1)])
+        : Response.json({ data: [invoice(13)], next_cursor: "c1" });
+    const user = userEvent.setup();
+    renderWithIntl(<SchoolDetailScreen schoolId={T} tab="invoices" />);
+    expect(await screen.findByText("SOS/26-27/0013")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /next/i }));
+    expect(await screen.findByText("SOS/26-27/0001")).toBeVisible();
+    for (const call of stub.callsTo(INVOICES)) {
+      expect(call.url.searchParams.get("tenant_id")).toBe(T);
+    }
+  });
+
+  it("invoices tab: without platform.invoices.read, the latest of the school's own page", async () => {
+    stub.routes["GET /bff/api/v1/platform/me"] = () =>
+      Response.json({ ...ME, permissions: ["platform.tenants.read"] });
+    renderWithIntl(<SchoolDetailScreen schoolId={T} tab="invoices" />);
+    expect((await screen.findAllByText(pm.schoolDetail.invoicesLatest)).length).toBeGreaterThan(0);
+    expect(stub.callsTo("GET /bff/api/v1/platform/invoices")).toHaveLength(0);
+  });
+
   it("school tabs: only those the role may open (FR-UX-AUD-027)", async () => {
     // billing_admin: neither fleet, flags nor support.
     stub.routes["GET /bff/api/v1/platform/me"] = () =>

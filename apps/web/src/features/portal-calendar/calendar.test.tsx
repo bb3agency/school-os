@@ -406,3 +406,26 @@ describe("dates confirmed once can be corrected at once (web audit A2, FR-UX-AUD
     expect(stub.callsTo(PUT)[1]?.headers.get("If-Match")).toBe('W/"1"');
   });
 });
+
+describe("the circular a window was taken from (web audit A2, FR-UX-AUD-013)", () => {
+  it("offers every circular, not the first page", async () => {
+    signedIn([...MANAGER, "document.read"]);
+    stub.routes["GET /bff/api/v1/dq/calendar"] = () => Response.json(calendar([event()]));
+    const circular = (id: string, title: string) => ({
+      document_id: id,
+      title,
+      reading_status: "done",
+      created_at: "2026-10-01T05:00:00Z",
+    });
+    stub.routes["GET /bff/api/v1/circulars"] = (_request, url) =>
+      url.searchParams.get("cursor") === "p2"
+        ? page([circular("c2", "Older press note")])
+        : Response.json({ data: [circular("c1", "Newest circular")], next_cursor: "p2" });
+    const user = userEvent.setup();
+    renderWithIntl(<CalendarScreen />);
+    await user.click(await screen.findByRole("button", { name: t.confirm.open }));
+    const dialog = within(await screen.findByRole("dialog", { name: t.confirm.title }));
+    expect(await dialog.findByRole("option", { name: /Older press note/ })).toBeInTheDocument();
+    expect(dialog.getByRole("option", { name: /Newest circular/ })).toBeInTheDocument();
+  });
+});

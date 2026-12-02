@@ -181,6 +181,39 @@ describe("Send on WhatsApp (US-2204)", () => {
     ).toBeInTheDocument();
   });
 
+  it("the sections are locked while the preview is made (web audit A2, FR-UX-AUD-022)", async () => {
+    signedIn([SEND, READ]);
+    const routes = structureRoutes();
+    const sections = (await (routes["GET /bff/api/v1/sections"] as () => Response)().json()) as {
+      data: Array<Record<string, unknown>>;
+    };
+    const [one] = sections.data;
+    stub.routes["GET /bff/api/v1/sections"] = () =>
+      Response.json({
+        data: [one, { ...one, id: "0192f3a4-0000-7000-8000-00000000a0b2", name: "Z" }],
+        next_cursor: null,
+      });
+    let answer: (response: Response) => void = () => undefined;
+    stub.routes[`POST /bff/api/v1/notices/${NOTICE}/broadcasts/preview`] = () =>
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      });
+    const user = userEvent.setup();
+    renderWithIntl(<SendNoticePanel noticeId={NOTICE} />);
+    const [first, second] = await screen.findAllByRole("checkbox");
+    await user.click(first!);
+    await user.click(screen.getByRole("button", { name: en.send.check }));
+    expect(first).toBeDisabled();
+    expect(second).toBeDisabled();
+    // "Choose all" changed the sections too, so the preview was not what would be sent.
+    expect(screen.getByRole("button", { name: en.send.chooseAll })).toBeDisabled();
+    answer(Response.json(preview()));
+    expect(await screen.findByRole("region", { name: en.send.previewLabel })).toBeInTheDocument();
+    expect(first).toBeChecked();
+    expect(second).not.toBeChecked();
+    expect(screen.getByRole("button", { name: en.send.chooseAll })).toBeEnabled();
+  });
+
   it("says why nothing can be sent and offers no confirm button", async () => {
     signedIn([SEND, READ]);
     stub.routes[`POST /bff/api/v1/notices/${NOTICE}/broadcasts/preview`] = () =>

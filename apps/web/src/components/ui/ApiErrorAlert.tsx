@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
-import { describeApiError, existingDocumentId } from "@/lib/api-errors";
+import { describeApiError, existingDocumentId, problemsToSay, textCode } from "@/lib/api-errors";
 import { ApiError } from "@/lib/bff/query";
 import { Alert } from "./Alert";
 
@@ -71,7 +71,9 @@ export type ErrorNamespace =
   | "ptm"
   | "staffRegister";
 
-type LooseTranslator = ((key: string) => string) & { has: (key: string) => boolean };
+type LooseTranslator = ((key: string, values?: Record<string, string | number>) => string) & {
+  has: (key: string) => boolean;
+};
 
 /**
  * Plain-language explanation of a failed BFF call (en/te), with the request id so support
@@ -82,6 +84,7 @@ export function ApiErrorAlert({
   error,
   className,
   namespace,
+  fieldTexts = true,
 }: {
   error: unknown;
   className?: string;
@@ -90,6 +93,8 @@ export function ApiErrorAlert({
    * admission that takes a fee: the desk's codes, then the fee counter's).
    */
   namespace?: ErrorNamespace | readonly ErrorNamespace[] | undefined;
+  /** False where the screen lists the problems of a 422 itself. */
+  fieldTexts?: boolean;
 }) {
   const t = useTranslations("errors.api");
   const root = useTranslations() as unknown as LooseTranslator;
@@ -107,10 +112,19 @@ export function ApiErrorAlert({
   const code = error instanceof ApiError ? error.code : undefined;
   const namespaces: readonly ErrorNamespace[] =
     namespace === undefined ? [] : typeof namespace === "string" ? [namespace] : namespace;
+  const inTables = (wanted: string) =>
+    namespaces
+      .map((item) => `${item}.errors.${wanted}`)
+      .find((key) => root.has(`${key}.title`) && root.has(`${key}.body`));
+  // The feature's text, then the shared one (`rate_limited` has its own line below).
+  const shared = code ? `errors.api.${textCode(code)}` : "";
   const own = code
-    ? namespaces
-        .map((item) => `${item}.errors.${code}`)
-        .find((key) => root.has(`${key}.title`) && root.has(`${key}.body`))
+    ? (inTables(code) ??
+      (shared !== "errors.api.rate_limited" &&
+      root.has(`${shared}.title`) &&
+      code !== "validation_error"
+        ? shared
+        : undefined))
     : undefined;
   if (own && error instanceof ApiError) {
     const requestId = error.problem.request_id;
@@ -139,13 +153,31 @@ export function ApiErrorAlert({
       </Alert>
     );
   }
+  const said = (fieldTexts ? problemsToSay(error) : []).flatMap((problem) => {
+    const table = inTables(problem.code);
+    const text = table
+      ? root(`${table}.body`)
+      : root.has(`errors.field.${problem.key}`)
+        ? root(`errors.field.${problem.key}`)
+        : undefined;
+    if (text === undefined) return [];
+    return [problem.row ? t("row", { row: problem.row, text }) : text];
+  });
   return (
     <Alert tone="danger" live title={t(`${described.key}.title`)} className={className}>
-      <p>
-        {described.key === "rate_limited" && described.retryAfter !== undefined
-          ? t("rate_limited.bodyWait", { seconds: described.retryAfter })
-          : t(`${described.key}.body`)}
-      </p>
+      {said.length > 0 ? (
+        <ul className="space-y-1">
+          {[...new Set(said)].map((text) => (
+            <li key={text}>{text}</li>
+          ))}
+        </ul>
+      ) : (
+        <p>
+          {described.key === "rate_limited" && described.retryAfter !== undefined
+            ? t("rate_limited.bodyWait", { seconds: described.retryAfter })
+            : t(`${described.key}.body`)}
+        </p>
+      )}
       {openExisting}
       {described.requestId ? (
         <p className="mt-1 text-xs">{t("reference", { id: described.requestId })}</p>

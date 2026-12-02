@@ -108,6 +108,8 @@ The shared ALB's WAF adds coarse per-IP rules in front (docs/10 §5); dedicated 
 }
 ```
 
+Every `code` and `message_key` a person can meet has its text in the web (FR-UX-ERR-001): add it to `messages/en.json` (or an alias in `apps/web/src/lib/api-errors.ts`) with the code. `python scripts/check_error_texts.py` lists what is missing, and a test runs it.
+
 | Status | When |
 |---|---|
 | 400 | Malformed request |

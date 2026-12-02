@@ -31,6 +31,9 @@ const PAGE_SIZE = 100;
 export const documentSheetKey = (documentId: string, cursor: string | undefined) =>
   [...DOCUMENT_KEYS.one(documentId), "sheet", cursor ?? null] as const;
 
+/** Answers about the file: not a sheet, unreadable, too large, not checked yet. */
+const FILE_REFUSED: ReadonlySet<number> = new Set([409, 413, 415, 422]);
+
 const cellKey = (rowNo: number, column: number) => `${rowNo}:${column}`;
 
 /** The save lost a race: the document got a newer version or changed meanwhile. */
@@ -73,7 +76,12 @@ export function DocumentSheetScreen({ documentId }: { documentId: string }) {
       api.GET("/api/v1/documents/{document_id}/sheet", {
         params: { path: { document_id: documentId }, query },
       }),
-    ),
+    ).catch((error: unknown) => {
+      // Only an answer about the file itself says that the file can't be shown. Offline or
+      // server trouble says nothing about it, and can be tried again (FR-UX-ERR-004).
+      if (error instanceof ApiError && FILE_REFUSED.has(error.status)) return { refused: error };
+      throw error;
+    }),
   );
   const [edits, setEdits] = useState<Map<string, string | null>>(() => new Map());
   const [status, setStatus] = useState("");
@@ -91,14 +99,20 @@ export function DocumentSheetScreen({ documentId }: { documentId: string }) {
     { label: t("backCrumb"), href: `/documents/${documentId}` },
   ];
 
-  if (sheet.status !== "ready") {
+  if (sheet.status !== "ready" || "refused" in sheet.data) {
     return (
       <div className="space-y-5">
         <PageHeader title={t("title")} breadcrumb={[...crumbs, { label: t("title") }]} />
-        {sheet.status === "error" && sheet.reason === undefined ? (
-          <Alert tone="warning" title={t("cannotOpenTitle")}>
-            {t("cannotOpenBody")}
-          </Alert>
+        {sheet.status === "ready" ? (
+          <>
+            <Alert tone="warning" title={t("cannotOpenTitle")}>
+              {t("cannotOpenBody")}
+            </Alert>
+            <ProblemAlert
+              error={"refused" in sheet.data ? sheet.data.refused : undefined}
+              namespace="sheets.errors"
+            />
+          </>
         ) : (
           <LoadGate state={sheet} />
         )}

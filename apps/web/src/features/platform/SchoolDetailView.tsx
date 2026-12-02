@@ -36,6 +36,7 @@ import {
 } from "./data";
 import { DeploymentActions } from "./DeploymentActions";
 import { InvoiceTable } from "./InvoiceTable";
+import { CursorPagination, usePagedList as useCursorPages } from "@/features/students/paging";
 import {
   ProvisioningLabel,
   ProvisioningStatus,
@@ -78,7 +79,8 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
   const api = useBffClient("operator");
   const can = useCan();
   // SEC-029 (WP-01): the operator who asked for offboarding cannot approve it (409 same_operator).
-  const meId = useOperatorMe()?.operator_id;
+  const me = useOperatorMe();
+  const meId = me?.operator_id;
   const path = { tenant_id: schoolId };
   const detail = useApiQuery(PK.tenant(schoolId), () =>
     unwrap(api.GET("/api/v1/platform/tenants/{tenant_id}", { params: { path } })),
@@ -308,7 +310,15 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
       case "subscription":
         return <SubscriptionTab school={school} />;
       case "invoices":
-        return <InvoiceTable invoices={ready(school.invoices)} caption={t("tabs.invoices")} />;
+        // The detail holds the latest 12; an operator who may read invoices pages through all.
+        return me?.permissions.includes("platform.invoices.read") ? (
+          <SchoolInvoices schoolId={schoolId} />
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-ink-muted">{t("invoicesLatest")}</p>
+            <InvoiceTable invoices={ready(school.invoices)} caption={t("tabs.invoices")} />
+          </div>
+        );
       case "usage":
         return <UsageTab schoolId={schoolId} planId={school.subscription?.plan_id ?? null} />;
       case "deployment":
@@ -965,6 +975,27 @@ function TicketsTab({ schoolId }: { schoolId: string }) {
     <div className="space-y-4">
       <TicketTable tickets={ticketList.state} caption={t("title")} />
       <ShowMore list={ticketList} />
+    </div>
+  );
+}
+
+/** Every invoice of the school, newest first, a page at a time (FR-UX-ERR-006). */
+function SchoolInvoices({ schoolId }: { schoolId: string }) {
+  const t = useTranslations("platform.schoolDetail");
+  const ti = useTranslations("platform.invoices");
+  const api = useBffClient("operator");
+  const query = { tenant_id: schoolId, limit: 25 };
+  const { rows, pager } = useCursorPages([...PK.invoices, "school", schoolId], (cursor) =>
+    unwrap(
+      api.GET("/api/v1/platform/invoices", {
+        params: { query: { ...query, ...(cursor ? { cursor } : {}) } },
+      }),
+    ),
+  );
+  return (
+    <div className="space-y-4">
+      <InvoiceTable invoices={rows} caption={t("tabs.invoices")} />
+      <CursorPagination label={ti("pagesLabel")} pageSize={query.limit} {...pager} />
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { useSectionOptions } from "@/features/findings/data";
+import { problemsToSay } from "@/lib/api-errors";
 import { ApiError } from "@/lib/bff/query";
 import { useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
@@ -73,53 +74,22 @@ export function FlagReason({ flag }: { flag: Pick<Flag, "rule" | "evidence"> }) 
   return <>{t(flag.rule, values)}</>;
 }
 
-const PROBLEM_CODES = new Set([
-  "not_in_section",
-  "future_date",
-  "date_out_of_range",
-  "before_enrolment",
-  "duplicate_entry",
-  "too_many_entries",
-  "aadhaar_full_number_rejected",
-  "marks_over_max",
-  "absent_has_no_marks",
-  "exam_other_year",
-  "recorded_in_another_section",
-  "subject_not_allocated",
-  "unknown_subject",
-  "exam_name_taken",
-  "too_old",
-  "not_enrolled",
-  "before_flag",
-  "owner_not_eligible",
-  "threshold_out_of_bounds",
-  "rule_required",
-  "not_an_import_file",
-  "student_column_missing",
-  "header_missing",
-  "too_many_dates",
-  "too_many_subjects",
-  "too_many_rows",
-  "too_many_columns",
-  "max_row_missing",
-  "file_unreadable",
-  "file_too_complex",
-  "not_utf8",
-  "no_worksheet",
-]);
+type LooseText = ((key: string) => string) & { has: (key: string) => boolean };
 
 /** What to fix, per problem the API listed (422), in plain words. */
 export function ProblemList({ error }: { error: unknown }) {
-  const t = useTranslations("insights.problems");
+  const t = useTranslations("insights.problems") as unknown as LooseText;
+  const tf = useTranslations("errors.field") as unknown as LooseText;
   if (!(error instanceof ApiError) || error.status !== 422) return null;
-  const codes = [
-    ...new Set((error.problem.errors ?? []).map((e) => e.code).filter((c) => PROBLEM_CODES.has(c))),
-  ];
-  if (codes.length === 0) return null;
+  // The screen's own words for a code; the shared ones for the rest (FR-UX-ERR-002).
+  const own = (error.problem.errors ?? []).map((e) => e.code).filter((code) => t.has(code));
+  const shared = problemsToSay(error).filter((p) => !t.has(p.code) && tf.has(p.key));
+  const texts = [...new Set([...own.map((code) => t(code)), ...shared.map((p) => tf(p.key))])];
+  if (texts.length === 0) return null;
   return (
     <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
-      {codes.map((code) => (
-        <li key={code}>{translateOr(t, code, "other")}</li>
+      {texts.map((text) => (
+        <li key={text}>{text}</li>
       ))}
     </ul>
   );

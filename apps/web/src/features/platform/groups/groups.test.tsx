@@ -308,3 +308,44 @@ describe("group detail (FR-PLT-037..046)", () => {
     }
   });
 });
+
+describe("the next group invoice after one is discarded (web audit A2, FR-UX-AUD-032)", () => {
+  it("discarding the group's draft reads the preview again", async () => {
+    setPermissions(ALL);
+    const path = `/bff/api/v1/platform/groups/${GROUP}`;
+    const DRAFT = "0192f3a4-0000-7000-8000-00000000d001";
+    stub.routes[`GET ${path}`] = () => Response.json(detail());
+    stub.routes[`GET ${path}/billing-account`] = () => problem(404, "not_found");
+    stub.routes[`GET ${path}/invoice-preview`] = () => Response.json(preview());
+    stub.routes["GET /bff/api/v1/platform/invoices"] = () =>
+      page([
+        {
+          id: DRAFT,
+          tenant_id: null,
+          group_id: GROUP,
+          subscription_id: null,
+          invoice_number: null,
+          status: "draft",
+          period_start: "2026-11-15",
+          period_end: "2026-12-15",
+          total_inr: "11505.00",
+          amount_paid_inr: "0.00",
+          tds_inr: "0.00",
+          balance_inr: "11505.00",
+          lines: [],
+          version: 2,
+        },
+      ]);
+    stub.routes[`DELETE /bff/api/v1/platform/invoices/${DRAFT}`] = () =>
+      new Response(null, { status: 204 });
+    const user = userEvent.setup();
+    renderWithIntl(<GroupDetailScreen groupId={GROUP} />);
+    const im = messages.en.platform.invoices;
+    await user.click(await screen.findByRole("button", { name: im.discard }));
+    const before = stub.callsTo(`GET ${path}/invoice-preview`).length;
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: im.discard }));
+    await waitFor(() =>
+      expect(stub.callsTo(`GET ${path}/invoice-preview`).length).toBeGreaterThan(before),
+    );
+  });
+});

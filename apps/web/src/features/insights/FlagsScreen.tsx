@@ -199,7 +199,7 @@ function RulesCard({ settings, canManage }: { settings: Settings; canManage: boo
             {t("saved")}
           </Alert>
         ) : null}
-        <ApiErrorAlert error={error} />
+        <ApiErrorAlert error={error} fieldTexts={false} />
         <ProblemList error={error} />
       </form>
     </Card>
