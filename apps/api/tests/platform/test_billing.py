@@ -22,7 +22,7 @@ from app.core.errors import Conflict
 from app.platform import billing
 from app.platform import models as platform_models
 from app.platform import repository as repo
-from app.platform.common import add_months, config, today_ist
+from app.platform.common import add_months, config, must, today_ist
 from app.platform.schemas import InvoiceLineIn, PaymentIn
 
 from .conftest import (
@@ -550,6 +550,47 @@ def test_FR_PLT_019_void_keeps_number(
     assert billing.create_manual_draft(
         owner.actor, uuid.UUID(sub), dt.date.fromisoformat(void.json()["period_start"])
     )
+
+
+def test_FR_PLT_149_a_hand_made_draft_never_swallows_the_next_period(
+    api: Api, owner: Operator, make_plan: Callable[..., uuid.UUID]
+) -> None:
+    """Found in R1: for a school that came back in the middle of a month, a draft from that day
+    covered a whole month, so the next period overlapped it and was never billed."""
+    sub = uuid.UUID(_school(api, owner, make_plan())["subscription_id"])
+    billing.discard_draft(owner.actor, _drafts(str(sub))[0]["id"])
+    with platform_session() as s:
+        s.execute(
+            text(
+                "UPDATE platform.subscriptions SET current_period_start = '2074-03-01', "
+                "current_period_end = '2074-04-01', billing_anchor_day = 1 WHERE id = :s"
+            ),
+            {"s": sub},
+        )
+    with pytest.raises(Conflict) as refused:
+        billing.create_manual_draft(owner.actor, sub, dt.date(2074, 3, 10))
+    assert refused.value.code == "runs_into_next_period"
+    # The period before may be billed from any day that ends inside what is over, and the current
+    # one as a whole: the next run then bills the next period.
+    billing.create_manual_draft(owner.actor, sub, dt.date(2074, 2, 1))
+    billing.create_manual_draft(owner.actor, sub, dt.date(2074, 3, 1))
+    with platform_session() as s:
+        row = must(repo.get(s, platform_models.subscriptions, sub, for_update=True))
+        assert billing.create_draft(s, owner.actor, row, dt.date(2074, 4, 1)) is not None
+    assert [d["period_start"].month for d in _drafts(str(sub))] == [2, 3, 4]
+
+
+def test_FR_PLT_149_a_hand_made_draft_bills_no_day_after_the_subscription_ended(
+    api: Api, owner: Operator, make_plan: Callable[..., uuid.UUID]
+) -> None:
+    sub = uuid.UUID(_school(api, owner, make_plan())["subscription_id"])
+    current = billing.get_subscription(sub)
+    billing.discard_draft(owner.actor, _drafts(str(sub))[0]["id"])
+    billing.cancel_subscription(owner.actor, sub, "School leaves")
+    with pytest.raises(Conflict) as refused:
+        billing.create_manual_draft(owner.actor, sub, current.current_period_end)
+    assert refused.value.code == "invalid_state"
+    assert billing.create_manual_draft(owner.actor, sub, current.current_period_start)
 
 
 def test_FR_PLT_015_monthly_generation_is_idempotent(

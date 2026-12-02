@@ -225,7 +225,7 @@ List with filters by status; each row shows the plan (and its one-time fee, "on 
 *Permission:* read `platform.invoices.read`; actions `platform.invoices.manage`.
 - **Invoice list:** number, school, period, issue date, due date, total, paid, status; filters by status, financial year, school.
 - **Invoice detail:** supplier and recipient blocks (legal names, GSTINs, addresses, place of supply), lines (description, SAC, quantity, unit price, amount), taxable value, CGST/SGST or IGST, total, payments, balance due.
-- **Actions:** edit draft lines; discard draft; **create a draft for one period by hand** on the subscription's page (§5.7; FR-UX-ERR-005: days, plan and price shown first, a covered period refused, `If-Match`), e.g. for days in which a suspended school came back; **issue** (assigns the next number, freezes the invoice); **void** (issued, unpaid; reason required; number is kept); record payment and reverse a payment (§5.9); **download PDF** of any numbered invoice (§5.8.1).
+- **Actions:** edit draft lines; discard draft; **create a draft for one period by hand** on the subscription's page (§5.7; FR-UX-ERR-005: days, plan and price shown first, a covered period refused, and one that starts inside the current period and runs into the next (409 `runs_into_next_period`, FR-PLT-149), `If-Match`), e.g. for the period in which a suspended school came back: bill the whole period and change its price line; **issue** (assigns the next number, freezes the invoice); **void** (issued, unpaid; reason required; number is kept); record payment and reverse a payment (§5.9); **download PDF** of any numbered invoice (§5.8.1).
 - **Billing account** (edit with `platform.subscriptions.manage`, ᴿ): legal name, GSTIN (validated format; its first two digits must match the state code), PAN (optional), billing email, billing contact name and phone, address, district, PIN code, state code, PO reference. Changes apply to future invoices only; issued invoices keep their snapshot.
 
 ### 5.8.1 Invoice PDFs (M1)
@@ -991,7 +991,7 @@ Conventions from 09 §2 apply (problem+json, `Idempotency-Key` on creating POSTs
 | POST | `/platform/subscriptions/{sub_id}/reactivate` | `platform.subscriptions.manage` ᴿ | 200 | |
 | GET | `/platform/invoices` · `/platform/invoices/{invoice_id}` | `platform.invoices.read` | 200 | Filters: `status`, `financial_year`, `tenant_id` |
 | GET | `/platform/invoices/{invoice_id}/download-url` | `platform.invoices.read` | 200 | Presigned PDF download ≤ 5 min (§5.8.1); `409 invoice_draft`, `409 invoice_pdf_pending` |
-| POST | `/platform/invoices` | `platform.invoices.manage` | 201 | Manual draft for a subscription and period; `If-Match` with the **subscription's** ETag, because the draft is priced from it (FR-PLT-140) |
+| POST | `/platform/invoices` | `platform.invoices.manage` | 201 | Manual draft for a subscription and period; `If-Match` with the **subscription's** ETag, because the draft is priced from it (FR-PLT-140); 409 `duplicate` (days already billed), `runs_into_next_period` (FR-PLT-149), `invalid_state` (trial, cancelled, or days after the end) |
 | PATCH | `/platform/invoices/{invoice_id}` | `platform.invoices.manage` | 200 | Draft lines and notes only |
 | DELETE | `/platform/invoices/{invoice_id}` | `platform.invoices.manage` | 204 | Drafts only (`If-Match`, FR-PLT-140) |
 | POST | `/platform/invoices/{invoice_id}/issue` | `platform.invoices.manage` | 200 | Assigns the number (§10.3); `If-Match`: a draft changed since it was read answers 412 and uses no number (FR-PLT-140) |
