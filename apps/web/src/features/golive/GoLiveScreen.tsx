@@ -7,10 +7,12 @@ import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { Milestone } from "@/components/ui/Milestone";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
+import { useJustDone } from "@/lib/use-feel";
 import {
   GOLIVE_FRESH,
   GOLIVE_KEYS,
@@ -50,6 +52,9 @@ export function GoLiveScreen() {
     ...GOLIVE_FRESH,
   });
 
+  const data = checklist.data;
+  const justComplete = useJustDone("go-live", data?.complete);
+
   const header = (
     <PageHeader
       title={t("title")}
@@ -68,7 +73,6 @@ export function GoLiveScreen() {
     );
   }
 
-  const data = checklist.data;
   const progress = data ? progressOf(data) : null;
   return (
     <div className="space-y-5">
@@ -83,17 +87,28 @@ export function GoLiveScreen() {
       ) : null}
       {data && progress ? (
         <section aria-labelledby="golive-steps" className="space-y-3">
-          <div className="flex flex-wrap items-center gap-4">
-            <ProgressRing value={progress.percent} label={t("progressLabel")} />
-            <div className="min-w-0 space-y-1">
-              <h2 id="golive-steps" className="text-lg font-semibold text-ink">
-                {t("progress", { done: progress.done, total: progress.total })}
-              </h2>
-              <p className="text-sm text-ink-muted">
-                {data.complete ? t("completeBody") : t("progressBody")}
-              </p>
+          {data.complete ? (
+            <Milestone
+              celebrate={justComplete}
+              title={
+                <span id="golive-steps" role="heading" aria-level={2}>
+                  {t("progress", { done: progress.done, total: progress.total })}
+                </span>
+              }
+            >
+              {t("completeBody")}
+            </Milestone>
+          ) : (
+            <div className="flex flex-wrap items-center gap-4">
+              <ProgressRing value={progress.percent} label={t("progressLabel")} />
+              <div className="min-w-0 space-y-1">
+                <h2 id="golive-steps" className="text-lg font-semibold text-ink">
+                  {t("progress", { done: progress.done, total: progress.total })}
+                </h2>
+                <p className="text-sm text-ink-muted">{t("progressBody")}</p>
+              </div>
             </div>
-          </div>
+          )}
           <ol className="grid gap-3">
             {data.steps.map((step) =>
               isStepKey(step.key) ? (

@@ -4,9 +4,9 @@ import type { AnnouncementBrief } from "@schoolos/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
-import { Alert, type AlertTone } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import { unwrap, useBffClient } from "@/lib/bff/query";
+import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
 
 /**
@@ -35,17 +35,29 @@ export function resetDismissedAnnouncements(): void {
   snapshot = [];
 }
 
-const TONE: Record<string, AlertTone> = {
-  info: "info",
-  maintenance: "info",
-  warning: "warning",
-  critical: "danger",
+interface Tone {
+  box: string;
+  icon: IconName;
+}
+
+const NOTICE: Tone = { box: "border-info-border bg-info-soft text-info-ink", icon: "megaphone" };
+
+const TONE: Record<string, Tone> = {
+  info: NOTICE,
+  maintenance: { ...NOTICE, icon: "clock" },
+  warning: {
+    box: "border-warning-border/40 bg-warning-soft text-warning-ink",
+    icon: "alert",
+  },
+  critical: { box: "border-danger/30 bg-danger-soft text-danger", icon: "alert" },
 };
 
 /**
  * FR-PLT-026 (docs/16 §14): platform announcements for this school, in the UI language
  * (English or Telugu). Each can be dismissed for the rest of the browser session. Loading
- * or failing quietly shows nothing: banners never block school work.
+ * or failing quietly shows nothing: banners never block school work. It stands above every page of
+ * the school, so it is one quiet line on an office PC, never the loudest thing on the screen
+ * (FR-UI-051).
  */
 export function AnnouncementBanner() {
   const t = useTranslations("school.announcements");
@@ -73,23 +85,38 @@ export function AnnouncementBanner() {
   }
 
   return (
-    <section aria-label={t("label")} className="mb-6 space-y-3" data-print="hide">
+    <section aria-label={t("label")} className="mb-4 space-y-2" data-print="hide">
       {visible.map((item) => {
         const title = locale === "te" ? item.title_te : item.title_en;
         const body = locale === "te" ? item.body_te : item.body_en;
+        const tone = TONE[item.severity] ?? NOTICE;
         return (
-          <Alert key={item.id} tone={TONE[item.severity] ?? "info"} title={title}>
-            <p lang={locale}>{body}</p>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs">
+          <div
+            key={item.id}
+            className={cn(
+              "flex items-start gap-2.5 rounded-lg border py-1.5 ps-3 pe-1.5 text-sm",
+              tone.box,
+            )}
+          >
+            <Icon name={tone.icon} className="mt-1 size-4.5 shrink-0" />
+            <p className="min-w-0 flex-1 py-0.5 break-anywhere">
+              <span className="font-semibold">{title}</span>{" "}
+              <span lang={locale} className="text-ink">
+                {body}
+              </span>{" "}
+              <span className="num text-xs whitespace-nowrap">
                 {t("until", { date: formatDateTime(item.ends_at) ?? "" })}
               </span>
-              <Button size="sm" variant="ghost" onClick={() => dismiss(item)}>
-                {t("dismiss")}
-                <span className="sr-only">: {title}</span>
-              </Button>
-            </div>
-          </Alert>
+            </p>
+            <button
+              type="button"
+              onClick={() => dismiss(item)}
+              className="pressable inline-flex min-h-7 shrink-0 items-center rounded-md px-2 font-semibold hover:bg-surface/60 pointer-coarse:min-h-11"
+            >
+              {t("dismiss")}
+              <span className="sr-only">: {title}</span>
+            </button>
+          </div>
         );
       })}
     </section>

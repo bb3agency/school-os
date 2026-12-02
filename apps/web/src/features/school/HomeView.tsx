@@ -4,10 +4,14 @@ import type { components } from "@schoolos/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { SCHOOL_ACTIONS } from "@/components/shell/school-actions";
 import { ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { Card, cardClasses } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { IconTile, type IconTileTone } from "@/components/ui/IconTile";
+import { Illustration } from "@/components/ui/Illustration";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { LoadFade } from "@/components/ui/LoadFade";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -40,7 +44,7 @@ import { YearTurnNote } from "@/features/academic-structure/YearTurnNote";
 import { ApiError, toLoadable, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffMeQuery } from "@/lib/bff/staff-me";
 import { cn } from "@/lib/cn";
-import { formatCount, formatDateTime, formatInr } from "@/lib/format";
+import { formatCount, formatDateTime, formatInr, todayInWords } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 
 type Schemas = components["schemas"];
@@ -69,6 +73,9 @@ const PENDING_PAGE = 200;
 const RECENT_IMPORTS = 3;
 
 type StepId = "import" | "checks";
+
+/** KPI counts that a "Work waiting" row also gives in words. */
+const REPEATED_BELOW = new Set(["blockers", "pending", "feeApprovals"]);
 
 /**
  * Which "Today" the person gets (research report §2, §7.4). One page; the role only orders
@@ -143,6 +150,26 @@ export interface DpdpToday {
   applicable: number;
 }
 
+/** Pages the header's one primary action already opens, so the shortcuts never repeat them. */
+const PRIMARY_HREFS: Record<HomeRole, readonly string[]> = {
+  office: ["/students/new"],
+  accountant: ["/fees/collect"],
+  principal: ["/change-requests"],
+  teacher: [],
+};
+
+/** Morning, afternoon or evening in India, whatever the PC's own time zone says. */
+function partOfDay(now = new Date()): "morning" | "afternoon" | "evening" {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      hour: "2-digit",
+      hourCycle: "h23",
+      timeZone: "Asia/Kolkata",
+    }).format(now),
+  );
+  return hour < 12 ? "morning" : hour < 17 ? "afternoon" : "evening";
+}
+
 /** A number the API returned, or null ("—") while loading or when it failed. */
 function numberOf(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
@@ -151,12 +178,15 @@ function numberOf(value: unknown): number | null {
 function WorkCard({
   title,
   icon,
+  tone = "neutral",
   loading,
   children,
   action,
 }: {
   title: string;
   icon: IconName;
+  /** How it stands: waiting (`warning`, `danger`, `accent`) or all clear (`success`). */
+  tone?: IconTileTone;
   /** The row's numbers are still loading (the text fades in when they arrive). */
   loading: boolean;
   children: ReactNode;
@@ -165,19 +195,14 @@ function WorkCard({
   // One row of "Waiting for you" (report §7.4): icon, what it is, the numbers, one action.
   return (
     <li className="flex flex-wrap items-start gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
-      <span
-        aria-hidden="true"
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-ink-muted"
-      >
-        <Icon name={icon} className="size-4.5" />
-      </span>
+      <IconTile icon={icon} tone={tone} />
       <div className="min-w-0 flex-[1_1_16rem] space-y-1.5 text-sm text-ink-muted">
         <h3 className="text-base font-semibold text-ink">{title}</h3>
         <LoadFade loading={loading} className="space-y-1.5">
           {children}
         </LoadFade>
       </div>
-      <div className="shrink-0" data-print="hide">
+      <div className="shrink-0 max-sm:w-full max-sm:ps-14" data-print="hide">
         {action}
       </div>
     </li>
@@ -203,21 +228,14 @@ function TaskLink({
       <Link
         href={href}
         className={cn(
-          "pressable flex min-h-20 items-center gap-4 rounded-xl border px-4 py-4 sm:px-5",
+          "pressable relative flex h-full min-h-20 items-center gap-4 overflow-hidden rounded-xl border px-4 py-4 shadow-card sm:px-5",
           primary
             ? "border-action bg-action text-on-action hover:bg-action-hover"
             : "border-border bg-surface text-ink hover:bg-surface-hover",
         )}
       >
-        <span
-          aria-hidden="true"
-          className={cn(
-            "flex size-10 shrink-0 items-center justify-center rounded-lg",
-            primary ? "bg-white/15" : "bg-surface-muted text-ink-muted",
-          )}
-        >
-          <Icon name={icon} className="size-5" />
-        </span>
+        <LinkPending className="absolute inset-x-0 bottom-0 h-0.5 bg-current" />
+        <IconTile icon={icon} tone={primary ? "inverse" : "accent"} />
         <span className="min-w-0 flex-1">
           <span className="block text-base font-semibold">{title}</span>
           <span className={cn("block text-sm", primary ? "opacity-85" : "text-ink-muted")}>
@@ -231,8 +249,9 @@ function TaskLink({
 }
 
 /**
- * School home, "Today" (report §2, §7.4): a greeting with the role's one primary action, at
- * most four KPI cards (each linking to the list behind it), then "Waiting for you", built only
+ * School home, "Today" (report §2, §7.4; FR-UI-050): a greeting that says how much is waiting, with
+ * the role's one primary action, at most four KPI cards (each opens the list behind it), then "Work
+ * waiting" beside the go-live progress and the person's own shortcuts, built only
  * from numbers existing endpoints return (dq summary, pending change requests, recent imports,
  * today's fee totals, fee approvals, portal readiness), each shown only to people who can open
  * that screen. The role (office clerk, accountant, teacher, principal) orders the sections and
@@ -242,6 +261,7 @@ function TaskLink({
 export function HomeView({ data }: { data: HomeData }) {
   const t = useTranslations("school.home");
   const tc = useTranslations("common");
+  const tp = useTranslations("ui.palette");
   const locale = useLocale() as Locale;
   const role = homeRoleOf(data.roles);
   const count = (value: number | null) => (value === null ? null : formatCount(value, locale));
@@ -272,11 +292,20 @@ export function HomeView({ data }: { data: HomeData }) {
       : null;
 
   // ---- KPI cards (at most four, in the role's order) ----
+  // The whole card opens the list behind its number; its corner says how it stands. The colour
+  // never says more than the number: zero is all clear, a number is work, unknown is neutral.
+  const corner = (icon: IconName, tone: IconTileTone, className?: string) => ({
+    className: cn("card-link", className),
+    aside: <IconTile icon={icon} tone={tone} size="sm" className="-mt-1 -me-1 max-sm:hidden" />,
+  });
+  const tally = (value: number | null, waiting: IconTileTone): IconTileTone =>
+    value === null ? "neutral" : value === 0 ? "success" : waiting;
   const kpi: Record<string, ReactNode> = {};
   if (data.checks) {
     kpi.blockers = (
       <KpiCard
         key="blockers"
+        {...corner("shieldCheck", tally(blockers, "danger"))}
         href="/findings"
         label={t("kpi.blockers")}
         value={count(blockers)}
@@ -287,6 +316,7 @@ export function HomeView({ data }: { data: HomeData }) {
     kpi.warnings = (
       <KpiCard
         key="warnings"
+        {...corner("alert", tally(warnings, "warning"))}
         href="/findings"
         label={t("kpi.warnings")}
         value={count(warnings)}
@@ -297,6 +327,8 @@ export function HomeView({ data }: { data: HomeData }) {
     kpi.affected = (
       <KpiCard
         key="affected"
+        {...corner("users", tally(affected, "danger"))}
+        href="/findings"
         label={t("kpi.studentsAffected")}
         value={count(affected)}
         unavailableLabel={tc("notAvailable")}
@@ -308,6 +340,7 @@ export function HomeView({ data }: { data: HomeData }) {
     kpi.pending = (
       <KpiCard
         key="pending"
+        {...corner("clipboard", tally(pending?.count ?? null, "accent"))}
         href="/change-requests"
         label={t("changesWaiting")}
         value={pendingText}
@@ -320,6 +353,7 @@ export function HomeView({ data }: { data: HomeData }) {
     kpi.feesNet = (
       <KpiCard
         key="feesNet"
+        {...corner("receipt", "neutral", "max-sm:col-span-2")}
         href="/fees/daily"
         label={t("kpi.feesToday")}
         value={fees ? formatInr(fees.netTotal, locale) : null}
@@ -332,6 +366,7 @@ export function HomeView({ data }: { data: HomeData }) {
     kpi.feesCash = (
       <KpiCard
         key="feesCash"
+        {...corner("creditCard", "neutral", "max-sm:col-span-2")}
         href="/fees/daily"
         label={t("kpi.cashToHandOver")}
         value={fees ? formatInr(fees.cashToHandOver, locale) : null}
@@ -344,6 +379,7 @@ export function HomeView({ data }: { data: HomeData }) {
     kpi.feeApprovals = (
       <KpiCard
         key="feeApprovals"
+        {...corner("clipboard", tally(feeApprovals, "accent"))}
         href="/fees/approvals"
         label={t("kpi.feeApprovals")}
         value={count(feeApprovals)}
@@ -356,6 +392,7 @@ export function HomeView({ data }: { data: HomeData }) {
     kpi.readiness = (
       <KpiCard
         key="readiness"
+        className="card-link"
         href="/findings/readiness"
         label={t("kpi.readiness")}
         value={null}
@@ -366,7 +403,20 @@ export function HomeView({ data }: { data: HomeData }) {
     kpi.readiness = (
       <KpiCard
         key="readiness"
+        className="card-link"
         href={`/findings/readiness?profile=${readiness.profileKey}`}
+        {...(readinessPercent === null
+          ? {}
+          : {
+              aside: (
+                <ProgressRing
+                  value={readinessPercent}
+                  label={t("kpi.readiness")}
+                  size="sm"
+                  showValue={false}
+                />
+              ),
+            })}
         label={t("kpi.readiness")}
         value={readinessPercent === null ? null : `${count(readinessPercent)}%`}
         unavailableLabel={tc("notAvailable")}
@@ -383,6 +433,7 @@ export function HomeView({ data }: { data: HomeData }) {
     kpi.dpdp = (
       <KpiCard
         key="dpdp"
+        {...corner("lock", "neutral")}
         href="/privacy/readiness"
         label={t("kpi.dpdp")}
         value={dpdp ? t("kpi.dpdpValue", { done: dpdp.done, applicable: dpdp.applicable }) : null}
@@ -401,6 +452,9 @@ export function HomeView({ data }: { data: HomeData }) {
     .map((key) => kpi[key])
     .filter((card): card is NonNullable<ReactNode> => card !== undefined)
     .slice(0, 4);
+  // One lonely count would only repeat the row under "Work waiting" that says the same.
+  const onlyRepeats =
+    kpis.length === 1 && KPI_ORDER[role].some((key) => kpi[key] && REPEATED_BELOW.has(key));
 
   // ---- Waiting for you ----
   const work: Record<string, ReactNode> = {};
@@ -410,6 +464,7 @@ export function HomeView({ data }: { data: HomeData }) {
         key="checks"
         title={t("checksToReview")}
         icon="shieldCheck"
+        tone={summary === null ? "neutral" : blockers ? "danger" : warnings ? "warning" : "success"}
         loading={data.checks.status === "loading"}
         action={
           <ButtonLink href="/findings" size="sm" variant="secondary">
@@ -418,7 +473,9 @@ export function HomeView({ data }: { data: HomeData }) {
           </ButtonLink>
         }
       >
-        {data.checks.status === "loading" ? <LoadingState label={tc("loading")} rows={2} /> : null}
+        {data.checks.status === "loading" ? (
+          <LoadingState label={tc("loading")} variant="text" rows={2} />
+        ) : null}
         {data.checks.status === "error" || data.checks.status === "unavailable" ? (
           <p>{t("work.loadError")}</p>
         ) : null}
@@ -455,6 +512,7 @@ export function HomeView({ data }: { data: HomeData }) {
         key="changes"
         title={t("changesWaiting")}
         icon="clipboard"
+        tone={tally(pending?.count ?? null, "accent")}
         loading={data.pending.status === "loading"}
         action={
           <ButtonLink href="/change-requests" size="sm" variant="secondary">
@@ -463,7 +521,9 @@ export function HomeView({ data }: { data: HomeData }) {
           </ButtonLink>
         }
       >
-        {data.pending.status === "loading" ? <LoadingState label={tc("loading")} rows={2} /> : null}
+        {data.pending.status === "loading" ? (
+          <LoadingState label={tc("loading")} variant="text" rows={2} />
+        ) : null}
         {data.pending.status === "error" || data.pending.status === "unavailable" ? (
           <p>{t("work.loadError")}</p>
         ) : null}
@@ -484,6 +544,7 @@ export function HomeView({ data }: { data: HomeData }) {
         key="feeApprovals"
         title={t("work.feeApprovalsTitle")}
         icon="receipt"
+        tone={tally(feeApprovals, "accent")}
         loading={data.feeApprovals.status === "loading"}
         action={
           <ButtonLink href="/fees/approvals" size="sm" variant="secondary">
@@ -511,6 +572,7 @@ export function HomeView({ data }: { data: HomeData }) {
         key="dayClose"
         title={t("work.dayCloseTitle")}
         icon="calendar"
+        tone={fees === null ? "neutral" : fees.closed ? "success" : "accent"}
         loading={data.fees.status === "loading"}
         action={
           <ButtonLink href="/fees/daily" size="sm" variant="secondary">
@@ -546,7 +608,9 @@ export function HomeView({ data }: { data: HomeData }) {
           </ButtonLink>
         }
       >
-        {data.imports.status === "loading" ? <LoadingState label={tc("loading")} rows={2} /> : null}
+        {data.imports.status === "loading" ? (
+          <LoadingState label={tc("loading")} variant="text" rows={2} />
+        ) : null}
         {data.imports.status === "error" || data.imports.status === "unavailable" ? (
           <p>{t("work.loadError")}</p>
         ) : null}
@@ -581,6 +645,15 @@ export function HomeView({ data }: { data: HomeData }) {
         key="compliance"
         title={t("work.complianceTitle")}
         icon="shieldCheck"
+        tone={
+          certificates === null
+            ? "neutral"
+            : certificates.expired > 0
+              ? "danger"
+              : certificates.expiring + certificates.missing > 0
+                ? "warning"
+                : "success"
+        }
         loading={data.compliance.status === "loading"}
         action={
           <ButtonLink href="/compliance" size="sm" variant="secondary">
@@ -740,47 +813,145 @@ export function HomeView({ data }: { data: HomeData }) {
     !showGoLive &&
     data.goLive?.status !== "loading";
 
+  // How many rows have something to do, once every number is in (never a guess on the way).
+  const settled = [data.checks, data.pending, data.feeApprovals, data.fees, data.compliance].every(
+    (part) => !part || part.status !== "loading",
+  );
+  const waiting = [
+    (blockers ?? 0) + (warnings ?? 0) > 0,
+    (pending?.count ?? 0) > 0,
+    (feeApprovals ?? 0) > 0,
+    fees !== null && !fees.closed,
+    certificates !== null &&
+      certificates.expired + certificates.expiring + certificates.missing > 0,
+  ].filter(Boolean).length;
+  const failed = [data.checks, data.pending, data.feeApprovals, data.fees, data.compliance].some(
+    (part) => part && part.status !== "ready" && part.status !== "loading",
+  );
+  const summaryLine =
+    data.name === null
+      ? t("description")
+      : workItems.length === 0 || !settled || failed
+        ? t("summary.plain")
+        : t("summary.count", { count: waiting });
+
+  // Things people start from here all day, each with the permission of its own page.
+  const shortcuts =
+    role === "teacher"
+      ? []
+      : SCHOOL_ACTIONS.filter(
+          (action) =>
+            can(action.permission) &&
+            !action.feature &&
+            !PRIMARY_HREFS[role].includes(action.href) &&
+            // Ask is already a button at the top.
+            action.href !== "/ask",
+        ).slice(0, 5);
+  const rail = showGoLive || shortcuts.length > 1;
+
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader
-        title={t("title")}
-        eyebrow={t("eyebrow")}
-        description={data.name ? t("greeting", { name: data.name }) : t("description")}
+        title={data.name ? t(`hello.${partOfDay()}`, { name: data.name }) : t("title")}
+        eyebrow={data.name ? <span className="num">{todayInWords(locale)}</span> : t("eyebrow")}
+        description={summaryLine}
         actions={headerActions}
       />
       {tasks.length > 0 ? (
         <section aria-labelledby="home-tasks" className="space-y-3">
-          <h2 id="home-tasks" className="text-base font-semibold text-ink">
-            {t("teacher.title")}
-          </h2>
-          <p className="text-sm text-ink-muted">{t("teacher.scopeNote")}</p>
+          <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+            <h2 id="home-tasks" className="text-base font-semibold text-ink">
+              {t("teacher.title")}
+            </h2>
+            <p className="text-sm text-ink-muted">{t("teacher.scopeNote")}</p>
+          </div>
           <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{tasks}</ul>
         </section>
       ) : null}
-      {kpis.length > 0 ? (
+      {kpis.length > 0 && !onlyRepeats ? (
         <section aria-label={t("kpi.label")}>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">{kpis}</div>
-        </section>
-      ) : null}
-      {workItems.length > 0 ? (
-        <section aria-labelledby="home-work" className="rounded-xl border border-border bg-surface">
-          <h2
-            id="home-work"
-            className="border-b border-border px-4 py-3 text-base font-semibold text-ink sm:px-5"
+          <div
+            className={cn(
+              "grid grid-cols-2 gap-3 lg:gap-4",
+              kpis.length === 3 ? "lg:grid-cols-3" : kpis.length > 3 ? "xl:grid-cols-4" : "",
+            )}
           >
-            {t("work.title")}
-          </h2>
-          <ul className="divide-y divide-border">{workItems}</ul>
+            {kpis}
+          </div>
         </section>
       ) : null}
-      {showGoLive ? <GoLiveCard goLive={goLive} /> : null}
+      <div
+        className={cn(
+          "grid items-start gap-6",
+          rail && workItems.length > 0 && "xl:grid-cols-[minmax(0,1fr)_20rem]",
+        )}
+      >
+        {workItems.length > 0 ? (
+          <section aria-labelledby="home-work" className={cardClasses({ padding: "none" })}>
+            <h2
+              id="home-work"
+              className="border-b border-border px-4 py-3 text-base font-semibold text-ink sm:px-5"
+            >
+              {t("work.title")}
+            </h2>
+            <ul className="divide-y divide-border">{workItems}</ul>
+          </section>
+        ) : null}
+        {rail ? (
+          <div
+            className={cn(
+              "grid min-w-0 items-start gap-6",
+              // On its own it spreads out instead of standing in a narrow column.
+              workItems.length === 0 && "lg:grid-cols-2",
+            )}
+          >
+            {showGoLive ? <GoLiveCard goLive={goLive} /> : null}
+            {shortcuts.length > 1 ? (
+              <section
+                aria-labelledby="home-shortcuts"
+                className={cardClasses({ padding: "none" })}
+                data-print="hide"
+              >
+                <h2
+                  id="home-shortcuts"
+                  className="px-4 pt-4 pb-1 text-base font-semibold text-ink sm:px-5"
+                >
+                  {t("shortcuts")}
+                </h2>
+                <ul className="px-2 pb-2">
+                  {shortcuts.map((action) => (
+                    <li key={action.id}>
+                      <Link
+                        href={action.href}
+                        className="relative flex min-h-10 items-center gap-3 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-surface-hover sm:px-3 pointer-coarse:min-h-11"
+                      >
+                        <LinkPending className="absolute inset-y-2 start-0 w-0.5 rounded-full bg-accent" />
+                        <Icon name={action.icon} className="size-4.5 text-ink-muted" />
+                        <span className="min-w-0 flex-1">{tp(action.labelKey)}</span>
+                        <Icon name="chevronRight" className="size-4 text-ink-subtle" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
       {showSetup ? (
         <Card title={t("gettingStartedTitle")} description={t("gettingStartedBody")}>
-          <Timeline items={steps} label={t("steps.label")} />
+          <div className="flex flex-wrap items-center gap-x-10 gap-y-4">
+            <Timeline items={steps} label={t("steps.label")} className="min-w-0 flex-[1_1_20rem]" />
+            <Illustration name="records-almirah" className="w-64 max-lg:hidden" />
+          </div>
         </Card>
       ) : null}
       {nothing ? (
-        <EmptyState title={t("nothingTitle")} body={t("nothingBody")} icon="checkCircle" />
+        <EmptyState
+          title={t("nothingTitle")}
+          body={t("nothingBody")}
+          illustration="office-register"
+        />
       ) : null}
     </div>
   );
@@ -795,20 +966,20 @@ function GoLiveCard({ goLive }: { goLive: GoLive }) {
     <Card
       title={t("home.title")}
       description={t("home.body", { done: progress.done, total: progress.total })}
-      actions={
+    >
+      <div className="flex items-center gap-4">
+        <ProgressRing value={progress.percent} label={t("home.title")} />
+        {next && isStepKey(next.key) ? (
+          <p className="min-w-0 text-sm text-ink">
+            {t("home.next", { step: t(`steps.${next.key}.title`) })}
+          </p>
+        ) : null}
+      </div>
+      <div className="mt-4" data-print="hide">
         <ButtonLink href="/go-live" variant="secondary" size="sm">
           <Icon name="checkCircle" className="size-4" />
           {t("home.action")}
         </ButtonLink>
-      }
-    >
-      <div className="flex flex-wrap items-center gap-4">
-        <ProgressRing value={progress.percent} label={t("home.title")} size="sm" />
-        {next && isStepKey(next.key) ? (
-          <p className="text-sm text-ink">
-            {t("home.next", { step: t(`steps.${next.key}.title`) })}
-          </p>
-        ) : null}
       </div>
     </Card>
   );

@@ -2,13 +2,16 @@ import type { PlatformDashboard } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
-import { Card } from "@/components/ui/Card";
+import { Card, cardClasses } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { IconTile } from "@/components/ui/IconTile";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ProgressRing } from "@/components/ui/ProgressRing";
 import { KpiCard } from "@/components/ui/StatCard";
+import { TickValue } from "@/components/ui/TickValue";
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/cn";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
 import { IncidentClockAlerts } from "./incidents/IncidentClockAlerts";
 
@@ -28,7 +31,12 @@ interface Tile {
   value: string | null;
   comparison?: ReactNode;
   aside?: ReactNode;
+  /** The list behind the number. */
+  href?: string;
 }
+
+/** The four numbers an operator looks at first; the others stand in one strip under them. */
+const LEAD = ["mrr", "active", "pastDue", "fleet"];
 
 interface AttentionItem {
   key: string;
@@ -77,6 +85,7 @@ export function DashboardView({
 
   add(kpis?.mrr_inr != null, {
     key: "mrr",
+    aside: <IconTile icon="chart" size="sm" className="-mt-1 -me-1" />,
     label: t("mrr"),
     value: formatInr(kpis?.mrr_inr, locale),
   });
@@ -87,6 +96,8 @@ export function DashboardView({
   });
   add(schools != null, {
     key: "active",
+    href: "/platform/schools?status=active",
+    aside: <IconTile icon="building" size="sm" className="-mt-1 -me-1" />,
     label: t("activeSchools"),
     value: count(schools ? (schools.active ?? 0) : null),
     ...(schools
@@ -116,6 +127,17 @@ export function DashboardView({
   });
   add(kpis?.past_due_count != null, {
     key: "pastDue",
+    href: "/platform/invoices?overdue=true",
+    aside: (
+      <IconTile
+        icon="receipt"
+        size="sm"
+        tone={
+          kpis?.past_due_count == null ? "neutral" : kpis.past_due_count > 0 ? "warning" : "success"
+        }
+        className="-mt-1 -me-1"
+      />
+    ),
     label: t("pastDue"),
     value: count(kpis?.past_due_count),
     ...(kpis?.past_due_amount_inr != null
@@ -129,6 +151,7 @@ export function DashboardView({
   });
   add(fleet != null, {
     key: "fleet",
+    href: "/platform/fleet",
     label: t("fleetHealth"),
     value: fleet
       ? t("fleetHealthShort", {
@@ -178,6 +201,7 @@ export function DashboardView({
   });
   add(tickets != null, {
     key: "tickets",
+    href: "/platform/support",
     label: t("openTickets"),
     value: count(sum(tickets)),
     ...(kpis?.tickets_sla_breached != null
@@ -188,12 +212,16 @@ export function DashboardView({
   // D57 (docs/16 §5.10): schools by their highest plan-limit crossing this billing period.
   add(planLimits != null, {
     key: "planLimits",
+    href: "/platform/usage",
     label: t("planLimits"),
     value: count(planLimits ? (planLimits["100"] ?? 0) : null),
     ...(planLimits
       ? { comparison: t("planLimitsHint", { near: count(planLimits["80"] ?? 0) ?? "0" }) }
       : {}),
   });
+
+  const lead = cards.filter((card) => LEAD.includes(card.key));
+  const others = cards.filter((card) => !LEAD.includes(card.key));
 
   // Needs attention: only non-zero numbers the API returned.
   const attention: AttentionItem[] = [];
@@ -292,22 +320,74 @@ export function DashboardView({
       <PageHeader title={t("title")} description={t("description")} />
       {notice}
       {incidentClocks ? <IncidentClockAlerts clocks={incidentClocks} /> : null}
-      <section aria-label={t("kpisLabel")}>
+      <section aria-label={t("kpisLabel")} className="space-y-4">
         {cards.length === 0 ? (
           <Alert tone="info">{t("noTiles")}</Alert>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {cards.map((card) => (
-              <KpiCard
-                key={card.key}
-                label={card.label}
-                value={card.value}
-                unavailableLabel={tc("notAvailable")}
-                comparison={card.comparison}
-                aside={card.aside}
-              />
-            ))}
-          </div>
+          <>
+            {lead.length > 0 ? (
+              <div
+                className={cn(
+                  "grid gap-4 sm:grid-cols-2",
+                  lead.length === 3 ? "xl:grid-cols-3" : lead.length > 3 ? "xl:grid-cols-4" : "",
+                )}
+              >
+                {lead.map((card) => (
+                  <KpiCard
+                    key={card.key}
+                    label={card.label}
+                    value={card.value}
+                    unavailableLabel={tc("notAvailable")}
+                    comparison={card.comparison}
+                    aside={card.aside}
+                    {...(card.href ? { href: card.href, className: "card-link" } : {})}
+                  />
+                ))}
+              </div>
+            ) : null}
+            {others.length > 0 ? (
+              // One surface, hairlines between: they inform, they do not compete with the first row.
+              <dl
+                className={cn(
+                  cardClasses({ padding: "none" }),
+                  "grid grid-cols-2 overflow-hidden sm:grid-cols-3 xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none",
+                )}
+              >
+                {others.map((card) => (
+                  <div
+                    key={card.key}
+                    className="min-w-0 space-y-0.5 border-border p-4 shadow-[-1px_-1px_0_var(--color-border)]"
+                  >
+                    <dt className="text-sm text-ink-muted">
+                      {card.href ? (
+                        <Link
+                          href={card.href}
+                          className="underline-offset-4 hover:text-ink hover:underline"
+                        >
+                          {card.label}
+                        </Link>
+                      ) : (
+                        card.label
+                      )}
+                    </dt>
+                    <dd className="num text-lg font-semibold break-anywhere text-ink">
+                      <TickValue value={card.value}>
+                        {card.value ?? (
+                          <>
+                            <span aria-hidden="true">—</span>
+                            <span className="sr-only">{tc("notAvailable")}</span>
+                          </>
+                        )}
+                      </TickValue>
+                    </dd>
+                    {card.comparison ? (
+                      <dd className="text-xs text-ink-subtle">{card.comparison}</dd>
+                    ) : null}
+                  </div>
+                ))}
+              </dl>
+            ) : null}
+          </>
         )}
       </section>
       {kpis ? (
@@ -323,13 +403,11 @@ export function DashboardView({
               {attention.map((item) => (
                 <li
                   key={item.key}
-                  className="flex flex-wrap items-center justify-between gap-3 py-3.5 first:pt-0 last:pb-0"
+                  className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0"
                 >
                   <span className="flex min-w-0 items-center gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-violet-soft text-violet-ink">
-                      <Icon name={item.icon} className="size-4.5" />
-                    </span>
-                    <span className="text-ink">{item.text}</span>
+                    <IconTile icon={item.icon} tone="warning" size="sm" />
+                    <span className="min-w-0 text-ink">{item.text}</span>
                   </span>
                   <Link
                     href={item.href}
