@@ -636,7 +636,7 @@ export function EligibilityScreen({
       ) : null}
 
       <p className="text-sm text-ink-muted">
-        <strong className="font-semibold text-ink">{t("infoTitle")}</strong> {t("infoBody")}
+        <strong className="font-semibold text-ink">{t("infoTitle")}</strong>. {t("infoBody")}
       </p>
 
       {editing && settings.data ? (

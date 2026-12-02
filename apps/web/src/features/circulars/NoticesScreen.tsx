@@ -99,8 +99,8 @@ function NewNoticeCard() {
           </Button>
         </div>
         <p className="text-sm text-ink-muted">
-          <strong className="font-semibold text-ink">{t("privacyTitle")}</strong> {t("privacyBody")}{" "}
-          {t("fromCircularHint")}
+          <strong className="font-semibold text-ink">{t("privacyTitle")}</strong>.{" "}
+          {t("privacyBody")} {t("fromCircularHint")}
         </p>
         <ApiErrorAlert error={error} namespace="notices" />
       </form>

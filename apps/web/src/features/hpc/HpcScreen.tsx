@@ -166,7 +166,7 @@ export function HpcScreen() {
             }}
           </LoadGate>
           <p className="text-sm text-ink-muted">
-            <strong className="font-semibold text-ink">{t("unverifiedTitle")}</strong>{" "}
+            <strong className="font-semibold text-ink">{t("unverifiedTitle")}</strong>.
             {t("unverifiedBody")}
           </p>
         </>

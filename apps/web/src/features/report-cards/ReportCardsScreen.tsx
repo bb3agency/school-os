@@ -321,19 +321,19 @@ function ResultsTable({ data }: { data: SectionResults }) {
       </Card>
       {grades.length > 1 ? (
         <Card title={t("gradesTitle")}>
-        <BarList
-          caption={t("gradesTitle")}
-          nameHeader={t("grade")}
-          valueHeader={t("students")}
-          share
-          rows={grades.map(([grade, count]) => ({
-            id: grade,
-            name: grade,
-            value: count,
-            text: String(count),
-          }))}
-        />
-</Card>
+          <BarList
+            caption={t("gradesTitle")}
+            nameHeader={t("grade")}
+            valueHeader={t("students")}
+            share
+            rows={grades.map(([grade, count]) => ({
+              id: grade,
+              name: grade,
+              value: count,
+              text: String(count),
+            }))}
+          />
+        </Card>
       ) : null}
     </div>
   );

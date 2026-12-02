@@ -278,6 +278,8 @@ marked (client).
 - **Toolbar** (white card header): `FilterToolbar` (§4.6), or the page's search (`SearchInput` in a `<form role="search">`)
   and 1-3 filter controls in `toolbar`; the **Columns** button (popover: show/hide columns, the
   first stays; this table's row density) on the right.
+- **No empty band**: without `toolbar` the caption stands on the Columns button's line; without rows there
+  is neither; a pager with nothing to page takes no room.
 - **Chips** under the toolbar for active filters, with "Clear all".
 - **Header** sticky inside the table's own scroll box (`max-h` 70dvh, focusable, named by the
   caption), header tint `surface-muted`.
@@ -311,6 +313,7 @@ save** for official records, fees, settings and structure: a `SaveBar` as the fo
 child; never autosave official records or maker-checker changes (drafts such as notices may
 autosave with a "Saved 10:42" line). Multi-step jobs show `Steps`. One primary button per
 view.
+  `summary` says what is about to be saved, beside the button ("47 present, 3 absent", "31 of 50 typed").
 
 Form dialogs follow the same rules (D75, 2026-11-08): `ActionDialog errorSummary` puts an
 `ErrorSummary` at the top of the dialog body after a failed submit (focus moves to it; each
@@ -347,6 +350,7 @@ choosers".
 | Component | Use it for | Not for | First screen |
 | --- | --- | --- | --- |
 | `Combobox` | One choice from a list too long to scan: staff, sections, heads. Typing finds words anywhere; Enter picks; at most 100 rows are drawn. `search` asks the server after 200 ms and drops late answers; `onPick` empties the box for the next one | Up to about 12 options: `SelectField` (native, better on phones). Text of the person's own: it keeps only choices | Fee counter (find the student), admissions (follow-up by), privacy requests and holds (find the student) |
+| `PickField` | One choice from the school's own list when its length differs from school to school: an owner, a teacher, a document. Up to 12 options it is a `SelectField`, from there a `Combobox`; same `name`, same value | A list that is always short (`SelectField`) or always long (`Combobox`) | Task owner, subject teachers, the document that answers an unanswered question |
 | `MultiSelect` | Several from a long list: who attended, which sections. Native checkboxes in a panel, "Choose all found", `limit` | Up to about eight: show the checkboxes | Wellbeing session: who attended |
 | `DateField` | A day on an office screen: `03/12/2026`, `3-12-2026`, `3 12 2026` or `03122026`, or Down for the calendar. `min`/`max`, holidays (`{...useSchoolDays()}`) | `datetime-local`, `month`, `time`: keep the native input | Admissions: next follow-up (entry, edit, stage, call) |
 | `PeriodField` | From and to with the usual periods (today, this and last month, this financial year) | One day | Fee reports: collections and registers |
@@ -505,6 +509,7 @@ FR-UI-024..034. Import from the file, not the index.
 | `SheetHandle` | Inside `Dialog` and `ActionDialog`: on a phone, pull the sheet down to close it. It springs back when something was typed or is being sent | Screens (the dialogs already have it) |
 | `CopyButton` | Copy a link, a number or a draft; `label` names it, `icon` for dense rows. The text must also be on the screen | A secret shown once (`SecretOnce`) |
 | `ExpandableText` | Long words someone wrote, cut to 2, 3, 4 or 6 lines with "Show all" only when they overflow; prints in full | A record's fields, errors, text with links |
+| `FoldCard` | Work of once a month or once a term on a page people open every day for something else: read a register sheet, add an exam, the thresholds of the rules. A native `<details>` with a heading; `defaultOpen` is read once | The page's main job; anything that must be seen before a decision; more than about four in a row of unlike things (`SettingsLayout`) |
 | `EmptyState` | + `plain` (inside a card), drawings `quiet-bell` and `all-done` for first-use and all-done states | No results in a table: keep the icon |
 | `Alert` | + `aside` (a small control beside the title, "Hide" on an announcement) | |
 

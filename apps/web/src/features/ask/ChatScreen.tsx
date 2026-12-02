@@ -457,7 +457,8 @@ export function ChatScreen({ conversationId }: { conversationId: string | null }
             <div className="chat-enter space-y-2 pb-6 text-center">
               <span
                 aria-hidden="true"
-                className="mx-auto mb-4 flex size-12 items-center justify-center rounded-full border border-info-border bg-accent-soft text-accent"
+                // On a phone the question box belongs on the first screen.
+                className="mx-auto mb-4 flex size-12 items-center max-sm:hidden justify-center rounded-full border border-info-border bg-accent-soft text-accent"
               >
                 <Icon name="sparkles" className="size-6" />
               </span>

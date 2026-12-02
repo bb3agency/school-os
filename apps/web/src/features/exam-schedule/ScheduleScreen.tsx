@@ -579,7 +579,7 @@ export function ScheduleScreen({ examId }: { examId: string }) {
       <div id="hall-tickets">
         <Card title={t("tickets.title")} description={t("tickets.description")}>
           <p className="mb-4 text-sm text-ink-muted">
-            <strong className="font-semibold text-ink">{t("feesTitle")}</strong> {t("feesBody")}
+            <strong className="font-semibold text-ink">{t("feesTitle")}</strong>. {t("feesBody")}
           </p>
           <ul className="grid gap-x-8 gap-y-2 xl:grid-cols-2">
             {data.classes.flatMap((c) => c.sections).length === 0 ? (

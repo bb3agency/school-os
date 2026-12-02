@@ -305,7 +305,7 @@ export function CondonationsScreen() {
         </>
       )}
       <p className="text-sm text-ink-muted">
-        <strong className="font-semibold text-ink">{t("registerInfoTitle")}</strong>{" "}
+        <strong className="font-semibold text-ink">{t("registerInfoTitle")}</strong>.
         {t("registerInfoBody")}
       </p>
       {recommending ? (
