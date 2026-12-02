@@ -51,15 +51,11 @@ locals {
     SOS_S3_BUCKET_FILES = module.s3.files_bucket
     SOS_S3_BUCKET_AUDIT = module.s3.audit_bucket
     # SSE-KMS with the files bucket's CMK on every write and presigned POST (FR-DOC-003, SEC-011).
-    SOS_S3_KMS_KEY_ID          = local.kms_data
-    SOS_OIDC_ISSUER            = module.cognito.tenant_issuer
-    SOS_OIDC_AUDIENCE          = module.cognito.tenant_client_id
-    SOS_PLATFORM_OIDC_ISSUER   = module.cognito.platform_issuer
-    SOS_PLATFORM_OIDC_AUDIENCE = module.cognito.platform_client_id
-    # Break-glass support sign-in (ADR-0023): the support app client of the operator pool. Issuer
-    # and JWKS are left to their defaults (SOS_PLATFORM_OIDC_*, the same pool), which the shared-tier
-    # config guard requires anyway.
-    SOS_SUPPORT_OIDC_AUDIENCE       = module.cognito.support_client_id
+    SOS_S3_KMS_KEY_ID = local.kms_data
+    # Our own sign-in (ADR-0080): the names the api signs access tokens with, one per realm. They are
+    # part of every person's identity, so they never change once people have accounts.
+    SOS_AUTH_STAFF_ISSUER           = "https://${var.app_domain}/auth/staff"
+    SOS_AUTH_OPERATOR_ISSUER        = "https://${var.app_domain}/auth/operator"
     SOS_KEY_WRAPPER                 = "kms"
     SOS_KMS_DATA_KEY_ARN            = local.kms_data
     SOS_AUDIT_SIGNING_KEY_ARN       = local.kms_signing
@@ -125,6 +121,28 @@ locals {
   app_base_secret_arns = [
     local.db_secret["app"], local.db_secret["platform"], local.rnd_secret["service_token_key"],
   ]
+
+  # Our own accounts and sign-in (ADR-0080). Only the api signs tokens and break-glass assertions, so
+  # only its task gets those keys. The worker gets the sos_auth address and the sign-in secret: it
+  # carries auth.events to the schools' audit chains and sends the set-up and reset links, whose tokens
+  # are derived from the secret so that they are never stored or queued. web, beat, worker-pdf and
+  # migrate get none of it.
+  # Values: python -m app.identity.make_keys (docs/10 §11.3), set with put-secret-value.
+  auth_operator_secrets = {
+    auth_secret            = "Sign-in secret ring (SOS_AUTH_SECRET): password pepper, code, link and authenticator keys. Without it nobody can sign in"
+    auth_signing_keys      = "ES256 keys that sign access tokens (SOS_AUTH_SIGNING_KEYS, JWK Set, the first one signs)"
+    support_assertion_keys = "ES256 keys that sign break-glass assertions for schools' hosts (SOS_SUPPORT_ASSERTION_KEYS, JWK Set)"
+  }
+  auth_worker_secrets = {
+    SOS_AUTH_DATABASE_URL = "${local.db_secret["auth"]}:url::"
+    SOS_AUTH_SECRET       = local.op_secret["auth_secret"]
+  }
+  auth_worker_secret_arns = [local.db_secret["auth"], local.op_secret["auth_secret"]]
+  auth_api_secrets = merge(local.auth_worker_secrets, {
+    SOS_AUTH_SIGNING_KEYS      = local.op_secret["auth_signing_keys"]
+    SOS_SUPPORT_ASSERTION_KEYS = local.op_secret["support_assertion_keys"]
+  })
+  auth_api_secret_arns = concat(local.auth_worker_secret_arns, [local.op_secret["auth_signing_keys"], local.op_secret["support_assertion_keys"]])
 
   # Audit 2026-10-05 P2-06: each task connects to Valkey as its own ElastiCache RBAC user (web only
   # on its own keys; modules/redis access_strings). worker-pdf is the worker user; migrate runs the
@@ -280,35 +298,11 @@ module "secrets" {
     service_token_key = { description = "HS256 key for BFF->API service tokens (SOS_SERVICE_TOKEN_KEY)" }
     session_secret    = { description = "BFF session encryption secret (SESSION_SECRET)" }
   }
-  operator_secrets = var.operator_secrets
-  tags             = var.tags
-}
-
-# --- Identity ---------------------------------------------------------------------------
-
-# Redirect and sign-out URLs match what the BFF sends: it builds every one of them from APP_BASE_URL
-# (https://app_domain), operators included (apps/web/src/server/config.ts).
-module "cognito" {
-  source = "../cognito"
-
-  name_prefix            = local.name
-  tenant_domain_prefix   = "${var.cognito_domain_prefix}-schools"
-  tenant_callback_urls   = ["https://${var.app_domain}${var.bff_callback_path}"]
-  tenant_logout_urls     = ["https://${var.app_domain}/signed-out"]
-  create_platform_pool   = true
-  platform_domain_prefix = "${var.cognito_domain_prefix}-ops"
-  platform_callback_urls = ["https://${var.app_domain}${var.platform_callback_path}"]
-  platform_logout_urls   = ["https://${var.app_domain}/signed-out?kind=operator"]
-  create_support_client  = true
-  support_callback_urls  = ["https://${var.app_domain}/bff/auth/support/callback"]
-  support_logout_urls    = ["https://${var.app_domain}/signed-out?kind=support"]
-  deletion_protection    = var.rds_deletion_protection ? "ACTIVE" : "INACTIVE"
-  ses_email_identity_arn = var.ses_email_identity_arn
-  from_email_address     = var.from_email_address
-  secrets_kms_key_arn    = local.kms_data
-  secret_name_prefix     = local.secret_ns
-  logs_kms_key_arn       = local.kms_logs
-  tags                   = var.tags
+  operator_secrets = merge(var.operator_secrets, local.auth_operator_secrets)
+  replica = var.auth_secrets_replica == null ? null : merge(var.auth_secrets_replica, {
+    secrets = keys(local.auth_operator_secrets)
+  })
+  tags = var.tags
 }
 
 # --- Email (staff invitations, US-102) ------------------------------------------------------------
@@ -598,17 +592,11 @@ module "web" {
   service_connect                = { namespace_arn = module.cluster.service_connect_namespace_arn }
 
   environment = merge(local.web_public_env, {
-    NODE_ENV                = "production"
-    SOS_ENV                 = var.env
-    APP_BASE_URL            = "https://${var.app_domain}"
-    API_INTERNAL_URL        = "http://api:8000"
-    TRUSTED_PROXY_HOPS      = "1" # the ALB appends the client address (P2-07)
-    OIDC_ISSUER             = module.cognito.tenant_issuer
-    OIDC_CLIENT_ID          = module.cognito.tenant_client_id
-    PLATFORM_OIDC_ISSUER    = module.cognito.platform_issuer
-    PLATFORM_OIDC_CLIENT_ID = module.cognito.platform_client_id
-    # Break-glass support sign-in (ADR-0023); the issuer defaults to PLATFORM_OIDC_ISSUER (same pool).
-    SUPPORT_OIDC_CLIENT_ID = module.cognito.support_client_id
+    NODE_ENV           = "production"
+    SOS_ENV            = var.env
+    APP_BASE_URL       = "https://${var.app_domain}"
+    API_INTERNAL_URL   = "http://api:8000"
+    TRUSTED_PROXY_HOPS = "1" # the ALB appends the client address (P2-07)
     # Origin of presigned upload/preview URLs (CSP connect-src + img-src, SEC-010/SEC-016).
     FILES_ORIGIN = module.s3.files_browser_origin
     # Public marketing site (docs/17 §5.6), read at request time; empty = that part is hidden.
@@ -618,18 +606,15 @@ module "web" {
     SOS_PUBLIC_COMPANY_ADDRESS = var.public_company_address
     SOS_PUBLIC_WHATSAPP_NUMBER = var.public_whatsapp_number
   })
+  # No sign-in secret here (ADR-0080): the BFF sends what the person typed to the api and keeps only
+  # the sealed session.
   secrets = {
-    SESSION_SECRET              = local.rnd_secret["session_secret"]
-    SOS_SERVICE_TOKEN_KEY       = local.rnd_secret["service_token_key"]
-    OIDC_CLIENT_SECRET          = module.cognito.tenant_client_secret_arn
-    PLATFORM_OIDC_CLIENT_SECRET = module.cognito.platform_client_secret_arn
-    SUPPORT_OIDC_CLIENT_SECRET  = module.cognito.support_client_secret_arn
-    REDIS_URL                   = local.redis_secret["web"].url
+    SESSION_SECRET        = local.rnd_secret["session_secret"]
+    SOS_SERVICE_TOKEN_KEY = local.rnd_secret["service_token_key"]
+    REDIS_URL             = local.redis_secret["web"].url
   }
   secret_arns = [
-    local.rnd_secret["session_secret"], local.rnd_secret["service_token_key"],
-    module.cognito.tenant_client_secret_arn, module.cognito.platform_client_secret_arn,
-    module.cognito.support_client_secret_arn, local.redis_secret["web"].arn,
+    local.rnd_secret["session_secret"], local.rnd_secret["service_token_key"], local.redis_secret["web"].arn,
   ]
   secrets_kms_key_arns = [local.kms_data]
   log_kms_key_arn      = local.kms_logs
@@ -675,8 +660,8 @@ module "api" {
 
   # X-Forwarded-For is trusted only from the VPC (the ALB and the web/BFF tasks; P2-07).
   environment             = merge(local.app_env, local.email_env, local.feature_env, { SOS_SERVICE_NAME = "api", SOS_TRUSTED_PROXIES = module.network.vpc_cidr_block })
-  secrets                 = merge(local.app_base_secrets, local.provider_secrets, { SOS_REDIS_URL = local.redis_secret["api"].url })
-  secret_arns             = concat(local.app_base_secret_arns, local.provider_secret_arns, [local.redis_secret["api"].arn])
+  secrets                 = merge(local.app_base_secrets, local.auth_api_secrets, local.provider_secrets, { SOS_REDIS_URL = local.redis_secret["api"].url })
+  secret_arns             = concat(local.app_base_secret_arns, local.auth_api_secret_arns, local.provider_secret_arns, [local.redis_secret["api"].arn])
   secrets_kms_key_arns    = [local.kms_data]
   attach_task_role_policy = true
   task_role_policy_json   = data.aws_iam_policy_document.api.json
@@ -709,8 +694,8 @@ module "worker" {
   service_connect        = { namespace_arn = module.cluster.service_connect_namespace_arn }
 
   environment             = merge(local.app_env, local.email_env, local.feature_env, { SOS_SERVICE_NAME = "worker" })
-  secrets                 = merge(local.app_base_secrets, local.provider_secrets, { SOS_REDIS_URL = local.redis_secret["worker"].url })
-  secret_arns             = concat(local.app_base_secret_arns, local.provider_secret_arns, [local.redis_secret["worker"].arn])
+  secrets                 = merge(local.app_base_secrets, local.auth_worker_secrets, local.provider_secrets, { SOS_REDIS_URL = local.redis_secret["worker"].url })
+  secret_arns             = concat(local.app_base_secret_arns, local.auth_worker_secret_arns, local.provider_secret_arns, [local.redis_secret["worker"].arn])
   secrets_kms_key_arns    = [local.kms_data]
   attach_task_role_policy = true
   task_role_policy_json   = data.aws_iam_policy_document.worker.json
@@ -842,6 +827,7 @@ module "db_bootstrap" {
     "-c '\\getenv migrator_password SOS_MIGRATOR_PASSWORD'",
     "-c '\\getenv platform_password SOS_PLATFORM_PASSWORD'",
     "-c '\\getenv readonly_password SOS_READONLY_PASSWORD'",
+    "-c '\\getenv auth_password SOS_AUTH_PASSWORD'",
     "-f ${var.db_bootstrap_sql_path}",
   ])]
 
@@ -859,10 +845,11 @@ module "db_bootstrap" {
     SOS_MIGRATOR_PASSWORD = "${local.db_secret["migrator"]}:password::"
     SOS_PLATFORM_PASSWORD = "${local.db_secret["platform"]}:password::"
     SOS_READONLY_PASSWORD = "${local.db_secret["readonly"]}:password::"
+    SOS_AUTH_PASSWORD     = "${local.db_secret["auth"]}:password::"
   }
   secret_arns = [
     local.master_user, local.db_secret["app"], local.db_secret["migrator"],
-    local.db_secret["platform"], local.db_secret["readonly"],
+    local.db_secret["platform"], local.db_secret["readonly"], local.db_secret["auth"],
   ]
   secrets_kms_key_arns = [local.kms_data]
   log_kms_key_arn      = local.kms_logs

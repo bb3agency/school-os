@@ -77,6 +77,15 @@ resource "aws_secretsmanager_secret" "operator" {
   kms_key_id              = var.kms_key_arn
   recovery_window_in_days = var.recovery_window_in_days
   tags                    = merge(var.tags, { value_source = "operator" })
+
+  # A second copy in another region, for the secrets that nothing could replace (docs/10 §11.3).
+  dynamic "replica" {
+    for_each = contains(try(var.replica.secrets, []), each.key) ? [var.replica] : []
+    content {
+      region     = replica.value.region
+      kms_key_id = replica.value.kms_key_arn
+    }
+  }
 }
 
 resource "aws_secretsmanager_secret_version" "operator" {

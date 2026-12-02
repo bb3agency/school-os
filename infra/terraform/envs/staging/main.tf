@@ -36,14 +36,18 @@ module "platform" {
   public_company_address = var.public_company_address
   public_whatsapp_number = var.public_whatsapp_number
 
-  app_domain             = var.app_domain
-  admin_domain           = var.admin_domain
-  public_domain          = var.public_domain
-  verify_domain          = var.verify_domain
-  route53_zone_id        = var.route53_zone_id
-  cognito_domain_prefix  = var.cognito_domain_prefix
-  ses_email_identity_arn = var.ses_email_identity_arn
-  from_email_address     = var.from_email_address
+  app_domain      = var.app_domain
+  admin_domain    = var.admin_domain
+  public_domain   = var.public_domain
+  verify_domain   = var.verify_domain
+  route53_zone_id = var.route53_zone_id
+
+  # The sign-in secrets have a copy in Hyderabad under a key of their own: not with the database, not
+  # with its backups (ADR-0080, docs/10 §11.3).
+  auth_secrets_replica = {
+    region      = "ap-south-2"
+    kms_key_arn = module.kms_dr.key_arns["secrets"]
+  }
 
   nat_mode            = var.nat_mode
   interface_endpoints = var.interface_endpoints
@@ -72,7 +76,7 @@ module "platform" {
 
   # Audit W3-04: the plan role never reads secret values (a refresh shows no secret versions; their
   # values are write-only anyway). Audit 2026-10-05 P2-09 (owner decision 2026-10-07): it still reads
-  # the state, which holds the Cognito client secrets, so only jobs in the staging-plan GitHub
+  # the state and, through ReadOnlyAccess, the whole account, so only jobs in the staging-plan GitHub
   # Environment (required reviewers) may assume it, never a pull request or main directly.
   github_deploy_environment   = "staging"
   github_allow_main_branch    = false
@@ -95,8 +99,9 @@ module "kms_dr" {
   name_prefix             = "sos-staging-dr"
   deletion_window_in_days = 7
   keys = {
-    backup = { description = "SchoolOS staging: replicated RDS backups in ap-south-2" }
-    files  = { description = "SchoolOS staging: locked copy of the files bucket in ap-south-2" }
+    backup  = { description = "SchoolOS staging: replicated RDS backups in ap-south-2" }
+    files   = { description = "SchoolOS staging: locked copy of the files bucket in ap-south-2" }
+    secrets = { description = "SchoolOS staging: copy of the sign-in secrets in ap-south-2" }
   }
 }
 

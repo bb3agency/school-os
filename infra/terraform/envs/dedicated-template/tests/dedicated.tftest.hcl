@@ -19,12 +19,6 @@ mock_provider "aws" {
   mock_resource "aws_kms_key" {
     defaults = { arn = "arn:aws:kms:ap-south-1:111122223333:key/00000000-0000-0000-0000-00000000000a" }
   }
-  mock_resource "aws_lambda_function" {
-    defaults = { arn = "arn:aws:lambda:ap-south-1:111122223333:function:mock" }
-  }
-  mock_resource "aws_cognito_user_pool" {
-    defaults = { arn = "arn:aws:cognito-idp:ap-south-1:111122223333:userpool/ap-south-1_mock", id = "ap-south-1_mock" }
-  }
   mock_resource "aws_iam_role" {
     defaults = { arn = "arn:aws:iam::111122223333:role/mock" }
   }
@@ -146,47 +140,14 @@ run "backup_region_guard" {
   expect_failures = [var.backup_region]
 }
 
-# ADR-0023 option C (US-103, SEC-021): each host gets its own support app client in the prod operator
-# pool, redirecting only to its own hosts; without the pool ID there is none (fail closed).
-run "support_client_off_without_the_operator_pool" {
-  command = plan
+# ADR-0080, FR-ACC-050: the school's own sign-in secret; nothing here depends on another pool or account.
+run "sign_in_secret_is_output_by_arn_only" {
+  command = apply
 
   assert {
-    condition     = length(module.support) == 0 && output.oidc.support_client_id == null
-    error_message = "No operator pool ID, no support client."
+    condition     = startswith(output.auth_secret_arn, "arn:aws:secretsmanager:ap-south-1:")
+    error_message = "The operator is told which secret to set, never its value."
   }
-}
-
-run "support_client_for_this_host" {
-  command = plan
-
-  variables {
-    operator_user_pool_id = "ap-south-1_OperatorPool"
-  }
-
-  assert {
-    condition = (
-      module.support[0].posture.callback_urls == toset(["https://demo-school.example.test/bff/auth/support/callback", "https://office.demo-school.example.test/bff/auth/support/callback"])
-      && module.support[0].posture.logout_urls == toset(["https://demo-school.example.test/signed-out?kind=support", "https://office.demo-school.example.test/signed-out?kind=support"])
-      && module.support[0].posture.access_token_min == 10
-    )
-    error_message = "The support client redirects only to this school's hosts, 10-minute tokens."
-  }
-
-  assert {
-    condition     = module.support[0].issuer == "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_OperatorPool"
-    error_message = "Support tokens come from the operator pool."
-  }
-}
-
-run "operator_pool_id_is_validated" {
-  command = plan
-
-  variables {
-    operator_user_pool_id = "us-east-1_Elsewhere"
-  }
-
-  expect_failures = [var.operator_user_pool_id]
 }
 
 # Audit W3-06 (b): the school's files have an independent, locked copy in Hyderabad.
