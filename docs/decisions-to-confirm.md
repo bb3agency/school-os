@@ -4,7 +4,7 @@
 |---|---|
 | Purpose | One list of every lead decision still marked "PO to confirm", so the product owner can go through them in one sitting |
 | Sources | The D84-D101 rows of [docs/14](14-roadmap.md) (R4, "Lead decisions after the 2026-11-03 audit") and the `*(Lead decision Dnn, PO to confirm.)*` markers in [docs/03](03-TRD.md) (and, for D101's data lifecycle defaults, docs/05 §13 and docs/08 §29) |
-| Status | Compiled 2026-11-21 (wave T1, up to D99); D100 and D101 added 2026-11-22 (wave T2), with the open product questions that have no default built; D107 added 2026-12-02 in a section of its own. Nothing here is confirmed yet |
+| Status | Compiled 2026-11-21 (wave T1, up to D99); D100 and D101 added 2026-11-22 (wave T2), with the open product questions that have no default built; D107 to D109 added 2026-12-02 in sections of their own. Nothing here is confirmed yet |
 
 ## How to use this list
 
@@ -193,6 +193,21 @@ not repeated here.
 | D107 | Solved support tickets close after 7 days; support targets count calendar hours; an answer is reused only on the same day | docs/03 §3.84, §3.90 |
 | D107 | The admissions board lists the enquiries of the year its counts are for | docs/03 §3.91 |
 
+## Waves P1, R1 and the first-month walk (D108 and D109, 2026-12-02)
+
+| D-number | What was chosen | Where |
+|---|---|---|
+| D108 | Staging and production refuse to start when a needed setting is missing; a key service that does not answer says "try again", never "not connected"; signing out also ends the sign-in provider's session | docs/03 §3.95 |
+| D108 | Dedicated hosts are upgraded by a GitHub role of their own, from a release tag; feature switches of the shared tier are Terraform `app_settings` | docs/03 §3.96 |
+| D108 | Shared deploys only check the release steps and stay red until an operator applies them; automatic is one variable away (ADR-0026 B1, proposed) | docs/03 §3.97 |
+| D108 | A section cannot be taken out of a parent-teacher meeting once its families were invited; raising a ticket's priority moves its targets forward | docs/03 §3.98 |
+| D108 | Operators may make a draft invoice by hand for a period nobody billed | docs/03 §3.99 |
+| D108 | Applying a fee plan skips children marked as left; new schools choose among BSEAP, CBSE and CISCE | docs/03 §3.100 |
+| D109 | Importing a register adds the parents it names, also when it has names only; a number without an owner goes to the main contact; "Late ..." names are not added as contacts; undo runs in the background above 50 rows | docs/03 §3.106 |
+| D109 | "Left school" ends the enrolment on the leaving date; going back to studying never enrols by itself | docs/03 §3.107 |
+| D109 | No late fee for days before a plan (or its new version) was applied to the student; fees already posted stay until waived | docs/03 §3.107 |
+| D109 | The audit screen shows staff names, looked up when it is read; the CSV keeps ids | docs/03 §3.107 |
+
 ## Open product questions (no default built)
 
 Wave F14 listed these and the lead built nothing for them, because each needs your decision.
@@ -213,6 +228,10 @@ For each, say which way to go; until then SchoolOS stays as described.
 | After a cancelled receipt, does the late fee also cover the days the instalment counted as paid? | Yes | docs/03 §3.89 |
 | May a reviewer's edit of a verified answer go live without a second person? | Yes | docs/03 §3.84 |
 | Should a role limited to some classes list all staff with e-mail addresses (`GET /users`)? | Yes, with `user.manage` | docs/03 §3.86 |
+| Which server runs the virus scanner (ClamAV, about 2 GB of memory)? | Staging and production accept no upload and no generated PDF without one; the dedicated tier has an opt-in service, the shared tier has settings only | docs/pilot/06-pilot-gate-tracker.md (gate 7e) |
+| Does our GitHub plan allow required approvals on a private repository? | Without a required reviewer the production job of the shared tier refuses to start | docs/10 §8.2 |
+| Should issued certificates, receipts and letters follow the date format the school chose? | They keep DD/MM/YYYY, so a reprint is identical | docs/03 §3.107 |
+| May a restricted file shared only with the role "class teacher" open for class teachers again? | No: it must be shared with their class | docs/03 §3.93 |
 
 ## Older proposals without a D-number
 
