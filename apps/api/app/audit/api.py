@@ -22,7 +22,7 @@ from app.identity.principal import Principal, get_principal, require_recent_auth
 
 router = APIRouter(prefix="/api/v1/audit", tags=["audit"])
 
-AuditReader = Annotated[UserContext, Depends(require("audit.read"))]
+AuditReader = Annotated[UserContext, Depends(require("audit.read", scope="school"))]
 ActorFilter = Annotated[uuid.UUID | None, Query(description="Acting user id")]
 ResourceTypeFilter = Annotated[str | None, Query(pattern=r"^[a-z][a-z0-9_]{0,63}$")]
 ActionFilter = Annotated[str | None, Query(pattern=r"^[a-z_]+(\.[a-z_]+)+$", max_length=100)]

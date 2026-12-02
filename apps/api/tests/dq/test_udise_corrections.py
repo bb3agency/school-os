@@ -317,3 +317,59 @@ def test_FR_UDI_020_logs_and_audit_carry_no_names_dates_of_birth_or_pens(
     for text_ in (captured.out, captured.err, *summaries):
         for secret in secrets:
             assert secret not in text_
+
+
+def test_FR_IAM_037_class_limited_holder_records_only_requests_about_their_own_students(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    """A custom role is always scoped. Recording a request as sent speaks for every line in it."""
+    role_id = uuid.uuid4()
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO core.roles (id, tenant_id, key, name_en, name_te, is_system) "
+                "VALUES (:r, :t, 'udise_class_clerk', 'Clerk', 'Clerk', false)"
+            ),
+            {"r": role_id, "t": world.a.tenant_id},
+        )
+        for key in ("student.read_basic", "dq.readiness.read", "dq.readiness.manage"):
+            c.execute(
+                text(
+                    "INSERT INTO core.role_permissions (tenant_id, role_id, permission_key) "
+                    "VALUES (:t, :r, :p)"
+                ),
+                {"t": world.a.tenant_id, "r": role_id, "p": key},
+            )
+    add_member = sys.modules["sos_test_api_world"].add_member
+    inside, outside = (
+        add_member(
+            admin_engine,
+            world.a.tenant_id,
+            ["udise_class_clerk"],
+            scopes=[("section", world.a.ids[section])],
+        )
+        for section in ("section_9a", "section_10a")
+    )
+    sid, _ = _student(world.a, udise_dob="2012-04-14")
+    made = api.call(
+        world.person("office_admin"),
+        "POST",
+        BASE,
+        json={
+            "profile_key": SSC,
+            "lines": [{"student_id": str(sid), "attribute_key": "dob"}],
+        },
+    )
+    assert made.status_code == 201, made.text
+    path = f"{BASE}/{made.json()['id']}"
+    steps: tuple[tuple[str, dict[str, str]], ...] = (
+        ("sent", {"sent_on": "2026-11-05", "sent_to": "meo"}),
+        ("close", {"outcome": "done"}),
+    )
+    for step, body in steps:
+        etag = api.call(inside, "GET", path).headers["ETag"]
+        headers = {"If-Match": etag}
+        refused = api.call(outside, "POST", f"{path}/{step}", json=body, headers=headers)
+        assert (refused.status_code, refused.json()["code"]) == (403, "out_of_scope"), refused.text
+        done = api.call(inside, "POST", f"{path}/{step}", json=body, headers=headers)
+        assert done.status_code == 200, done.text

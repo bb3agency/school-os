@@ -49,6 +49,7 @@ KeyParam = Annotated[TemplateKey, Path(max_length=40, description="Notice templa
 LetterParam = Annotated[LetterKey, Path(max_length=40, description="Letter key.")]
 Reader = Annotated[UserContext, Depends(require(service.READ))]
 Manager = Annotated[UserContext, Depends(require(service.MANAGE))]
+SchoolManager = Annotated[UserContext, Depends(require(service.MANAGE, scope="school"))]
 Decider = Annotated[UserContext, Depends(require(service.DECIDE, scope="school", step_up=True))]
 Worker = Annotated[UserContext, Depends(require_any(service.MANAGE, service.DECIDE))]
 
@@ -118,7 +119,7 @@ def list_notices(ctx: Reader, db: TenantDB) -> list[PrivacyNoticeOut]:
 
 @router.post("/privacy/notices", response_model=PrivacyNoticeOut, status_code=201)
 def record_notice(
-    ctx: Manager, db: TenantDB, body: PrivacyNoticeIn, idem: IdempotencyDep
+    ctx: SchoolManager, db: TenantDB, body: PrivacyNoticeIn, idem: IdempotencyDep
 ) -> Response:
     """Record that the school issued a notice: template and version, audience, language, date,
     how it was issued and optionally the final document (FR-DPDP-003; permission
