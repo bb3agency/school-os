@@ -27,7 +27,7 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { unwrap, useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
-import { formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
+import { formatCount, formatDate, formatDateTime, formatInr, formatMonth } from "@/lib/format";
 import { translateOr } from "@/lib/i18n-dynamic";
 import { REASON_MAX } from "./data";
 import {
@@ -714,7 +714,7 @@ function ReportTab() {
                 <TBody>
                   {r.months.map((m) => (
                     <Tr key={m.month}>
-                      <Td className="num">{m.month}</Td>
+                      <Td>{formatMonth(m.month, locale)}</Td>
                       <Td numeric>{formatCount(m.settled_count, locale)}</Td>
                       <Td numeric>{formatInr(m.financed, locale)}</Td>
                       <Td numeric>{formatInr(m.received, locale)}</Td>

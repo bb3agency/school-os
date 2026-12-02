@@ -69,7 +69,12 @@ class FeesOut(BaseModel):
     """Fee totals (only when fees are on and the reader holds ``finance.read``)."""
 
     receipts: int | None = Field(
-        description="Receipts of the week; null when fewer than ``small_cell_min``."
+        description="Receipts of the week that the amount covers (not the cancelled ones); null "
+        "when fewer than ``small_cell_min``."
+    )
+    cancelled: int | None = Field(
+        default=0,
+        description="Receipts cancelled in the week; null when fewer than ``small_cell_min``.",
     )
     collected: Decimal = Field(description="Net collected over the week (rupees).")
     balance: Decimal = Field(description="Balance due on the current year's accounts.")

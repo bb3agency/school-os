@@ -86,14 +86,37 @@ export function reloadOnConflict(keys: readonly QueryKey[]) {
 
 /* ------------------------------------------------------------------ record status */
 
-const statusSchema = z.object({ status: z.enum(STUDENT_STATUSES, { error: "chooseOption" }) });
+const statusSchema = z.object({
+  status: z.enum(STUDENT_STATUSES, { error: "chooseOption" }),
+  left_on: z
+    .string()
+    .trim()
+    .optional()
+    .default("")
+    .refine((value) => value === "" || toIsoDate(value) !== null, { error: "invalid" })
+    .transform((value) => (value === "" ? null : toIsoDate(value))),
+});
 
-/** PATCH /students/{id} with If-Match (the only field it takes is `status`). */
+/** The record says the child is at the school (FR-WALK-001): only such a record is in a class. */
+export function isStudying(status: Student["status"]): boolean {
+  return status === "active" || status === "provisional";
+}
+
+/**
+ * PATCH /students/{id} with If-Match: the status and, for a student who left or finished, the
+ * leaving date that ends the enrolment in the same step (FR-WALK-001). Back to studying opens no
+ * enrolment; the class card then offers "Put in a section" (FR-WALK-002).
+ */
 export function StatusDialog({ student }: { student: Student }) {
   const t = useTranslations("students.edit");
   const ts = useTranslations("students");
+  const tv = useTranslations("validation");
+  const dates = useDateInput();
   const api = useBffClient("staff");
   const keys = [STUDENTS_KEY];
+  const [chosen, setChosen] = useState(student.status);
+  const leaving = !isStudying(chosen);
+  const label = student.enrollment?.label;
   return (
     <FormDialog
       triggerLabel={t("statusOpen")}
@@ -104,25 +127,58 @@ export function StatusDialog({ student }: { student: Student }) {
       problemAction={reloadOnConflict(keys)}
       schema={statusSchema}
       invalidate={keys}
+      onOpen={() => setChosen(student.status)}
       submit={(data) =>
         unwrap(
           api.PATCH("/api/v1/students/{student_id}", {
             params: { path: { student_id: student.id } },
             headers: { "If-Match": etag(student.version) },
-            body: { status: data.status },
+            body: {
+              status: data.status,
+              ...(data.left_on && !isStudying(data.status) ? { left_on: data.left_on } : {}),
+            },
           }),
         )
       }
     >
       {(errors) => (
-        <SelectField
-          name="status"
-          label={t("status")}
-          hint={t("statusHint")}
-          defaultValue={student.status}
-          error={errors.status}
-          options={STUDENT_STATUSES.map((value) => ({ value, label: ts(`status.${value}`) }))}
-        />
+        <>
+          <SelectField
+            name="status"
+            label={t("status")}
+            hint={t("statusHint")}
+            defaultValue={student.status}
+            error={errors.status}
+            options={STUDENT_STATUSES.map((value) => ({ value, label: ts(`status.${value}`) }))}
+            onChange={(event) =>
+              setChosen(STUDENT_STATUSES.find((s) => s === event.target.value) ?? student.status)
+            }
+          />
+          {leaving && label ? (
+            <GuardedTextField
+              name="left_on"
+              label={t("leftOn")}
+              hint={t("leftOnHint", dates.hint("2012-03-14"))}
+              error={
+                errors.left_on === tv("invalid")
+                  ? ts("dateInvalid", dates.hint("2012-03-14"))
+                  : errors.left_on
+              }
+              inputMode="numeric"
+              placeholder={dates.placeholder}
+              autoComplete="off"
+            />
+          ) : null}
+          <p aria-live="polite" className="text-sm text-ink">
+            {leaving
+              ? label
+                ? t("leavingEnds", { section: label })
+                : t("leavingNoClass")
+              : isStudying(student.status) || label
+                ? null
+                : t("backToStudying")}
+          </p>
+        </>
       )}
     </FormDialog>
   );

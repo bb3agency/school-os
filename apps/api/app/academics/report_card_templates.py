@@ -102,8 +102,9 @@ def _e(value: object) -> str:
     return html.escape(mask_aadhaar(text), quote=True)
 
 
-def format_date(value: dt.date | None) -> str:
-    return "—" if value is None else value.strftime("%d-%m-%Y")
+def format_date(value: dt.date | None, pattern: str = "%d/%m/%Y") -> str:
+    """In the school\'s date format (``tenancy.date_pattern``; FR-WALK-011)."""
+    return "—" if value is None else value.strftime(pattern)
 
 
 def _pct(value: Decimal | None) -> str:
@@ -190,13 +191,15 @@ def render_card(
     approved_on: dt.date | None,
     reference: str,
     logo: str | None = None,
+    date_pattern: str = "%d/%m/%Y",
 ) -> str:
     """One card as an ``<article>`` (A4 page)."""
     watermark = (
         '<div class="watermark" aria-hidden="true">DRAFT · NOT APPROVED</div>' if draft else ""
     )
     approval = (
-        f'<p class="approval">Approved by the principal on {_e(format_date(approved_on))}.</p>'
+        '<p class="approval">Approved by the principal on '
+        f"{_e(format_date(approved_on, date_pattern))}.</p>"
         if approved_on is not None and not draft
         else ""
     )
@@ -211,7 +214,7 @@ def render_card(
         '<div class="signatures"><div>Class teacher</div><div>Principal</div>'
         "<div>Parent or guardian</div></div>"
         f"<footer>Generated from the school's records by SchoolOS on "
-        f"{_e(format_date(content.generated_on))} · {_e(content.scheme_name)} · "
+        f"{_e(format_date(content.generated_on, date_pattern))} · {_e(content.scheme_name)} · "
         f"reference {_e(reference)} · template {TEMPLATE_VERSION}</footer></article>"
     )
 
@@ -224,11 +227,19 @@ def render_page(
     approved_on: dt.date | None,
     logo: str | None = None,
     for_pdf: bool = False,
+    date_pattern: str = "%d/%m/%Y",
 ) -> str:
     """A print page of one or more cards (``(content, reference)`` pairs), one A4 page each."""
     csp = f'<meta http-equiv="Content-Security-Policy" content="{_PDF_CSP}">' if for_pdf else ""
     body = "".join(
-        render_card(c, draft=draft, approved_on=approved_on, reference=ref, logo=logo)
+        render_card(
+            c,
+            draft=draft,
+            approved_on=approved_on,
+            reference=ref,
+            logo=logo,
+            date_pattern=date_pattern,
+        )
         for c, ref in cards
     )
     if not body:

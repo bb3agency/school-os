@@ -112,24 +112,37 @@ export function GoLiveScreen() {
 function StepRow({ step, stepKey }: { step: GoLiveStep; stepKey: StepKey }) {
   const t = useTranslations("goLive");
   const title = t(`steps.${stepKey}.title`);
+  const canAsk = useStaffCan()("support.ticket.create");
+  // FR-WALK-014: fees and Ask wait for SchoolOS, not for the school.
+  const waits = step.status === "not_applicable" && step.opened === false;
   return (
     <Card className="flex flex-wrap items-start justify-between gap-3 p-4">
       <div className="min-w-0 flex-[1_1_20rem] space-y-1">
         <div className="flex flex-wrap items-center gap-2">
           <h3 className="font-semibold text-ink">{title}</h3>
-          <Badge tone={TONE[step.status]}>{t(`status.${step.status}`)}</Badge>
+          <Badge tone={TONE[step.status]}>
+            {waits ? t("status.not_opened") : t(`status.${step.status}`)}
+          </Badge>
         </div>
         {step.status === "done" || step.status === "todo" ? (
           <p className="num text-sm text-ink">{t(`steps.${stepKey}.counts`, countArgs(step))}</p>
         ) : null}
         <p className="text-sm text-ink-muted">
           {step.status === "not_applicable"
-            ? t("notApplicableBody")
+            ? waits
+              ? t(`notOpenedBody.${stepKey === "fees" ? "fees" : "ask"}`)
+              : t("notApplicableBody")
             : step.status === "restricted"
               ? t("restrictedBody")
               : t(`steps.${stepKey}.help`)}
         </p>
       </div>
+      {waits && canAsk ? (
+        <ButtonLink href="/support" variant="secondary" size="sm">
+          {t("askSupport")}
+          <span className="sr-only">: {title}</span>
+        </ButtonLink>
+      ) : null}
       {step.status === "todo" ? (
         <ButtonLink href={step.href} variant="secondary" size="sm">
           {t(`steps.${stepKey}.action`)}

@@ -78,8 +78,9 @@ export function AuditView({
     const known = KNOWN_ACTORS.find((type) => type === row.actor_type);
     const label = known ? t(`actor.${known}`) : row.actor_type;
     if (!row.actor_id) return label;
-    const text = `${label} · ${row.actor_id.slice(0, 8)}`;
-    // The filter needs the full ID but the table shows 8 characters: link to the filter.
+    // FR-WALK-012: the staff member's name, else (an operator, someone who is gone) the short id.
+    const text = row.actor_name ?? `${label} · ${row.actor_id.slice(0, 8)}`;
+    // The filter needs the full ID, which the table does not show: link to the filter.
     const query: Record<string, string> = { actor: row.actor_id };
     if (filters.action) query.action = filters.action;
     if (filters.from) query.from = filters.from;

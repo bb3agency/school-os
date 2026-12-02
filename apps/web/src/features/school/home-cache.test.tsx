@@ -27,6 +27,25 @@ beforeEach(() => {
 });
 afterEach(uninstallBffStub);
 
+describe("FR-WALK-009 the home of a paused school", () => {
+  const permissions = ["dq.findings.read", "student.identity_change.approve", "import.run"];
+
+  it.each(["suspended", "offboarding"])(
+    "asks for nothing and shows no failed cards (%s)",
+    async (status) => {
+      stub.routes["GET /bff/api/v1/me"] = () =>
+        Response.json({ ...me(permissions), roles: ["owner"], tenant_status: status });
+      renderWithIntl(<HomeScreen />);
+      await waitFor(() => expect(stub.callsTo("GET /bff/api/v1/me")).toHaveLength(1));
+      await waitFor(() => expect(screen.queryByText(/Waiting for you/)).not.toBeInTheDocument());
+      expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
+      expect(screen.queryByText(/could not be loaded|couldn't load/i)).not.toBeInTheDocument();
+      expect(stub.callsTo("GET /bff/api/v1/dq/summary")).toHaveLength(0);
+      expect(stub.callsTo("GET /bff/api/v1/change-requests")).toHaveLength(0);
+    },
+  );
+});
+
 /**
  * FR-UX-OFF-011: the home's numbers have the keys of the screens behind them, so deciding a
  * correction, running the checks or starting an import refreshes them. They had keys of their

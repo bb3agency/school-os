@@ -650,10 +650,14 @@ function SubscriptionTab({ school }: { school: TenantDetail }) {
         <dd>
           {formatDate(sub.current_period_start)} – {formatDate(sub.current_period_end)}
         </dd>
-        <dt className="text-ink-muted">{t("colTrialEnds")}</dt>
-        <dd>
-          <Value>{formatDate(sub.trial_ends_at)}</Value>
-        </dd>
+        {sub.status === "trial" ? (
+          <>
+            <dt className="text-ink-muted">{t("colTrialEnds")}</dt>
+            <dd>
+              <Value>{formatDate(sub.trial_ends_at)}</Value>
+            </dd>
+          </>
+        ) : null}
         <dt className="text-ink-muted">{t("pastDueSince")}</dt>
         <dd>
           <Value>{formatDate(sub.past_due_since)}</Value>

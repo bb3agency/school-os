@@ -230,6 +230,39 @@ describe("audit chain check (US-1001 AC2, FR-AUD-003, FR-AUD-005)", () => {
     expect(screen.getByRole("button", { name: "Clear all" })).toBeInTheDocument();
   });
 
+  it("FR-WALK-012: names the staff member who acted; the short id only without a name", () => {
+    const row = (id: string, over: object) => ({
+      id,
+      seq: 1,
+      occurred_at: "2026-11-09T05:30:00Z",
+      actor_type: "user",
+      actor_id: "0192f3a4-0000-7000-8000-0000000000d1",
+      actor_name: null,
+      action: "student.created",
+      resource_type: "student",
+      resource_id: null,
+      summary: {},
+      request_id: null,
+      ...over,
+    });
+    renderWithIntl(
+      <AuditView
+        events={{
+          status: "ready",
+          data: [
+            row("0192f3a4-0000-7000-8000-0000000000e1", { actor_name: "Synthetica Clerk" }),
+            row("0192f3a4-0000-7000-8000-0000000000e2", {}),
+          ],
+        }}
+      />,
+    );
+    expect(screen.getByText("Synthetica Clerk").closest("a")).toHaveAttribute(
+      "href",
+      expect.stringContaining("actor=0192f3a4-0000-7000-8000-0000000000d1"),
+    );
+    expect(screen.getByText(/· 0192f3a4$/)).toBeInTheDocument();
+  });
+
   it("removing a filter chip sends the GET form again without that filter", async () => {
     const submit = vi
       .spyOn(HTMLFormElement.prototype, "requestSubmit")

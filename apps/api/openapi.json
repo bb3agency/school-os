@@ -5836,6 +5836,18 @@
             ],
             "title": "Actor Id"
           },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Display name of the staff member who acted, read when the log is opened: never stored with the event and not in the CSV. Null for the system, for SchoolOS operators and for a person who is no member of the school.",
+            "title": "Actor Name"
+          },
           "actor_type": {
             "title": "Actor Type",
             "type": "string"
@@ -30811,6 +30823,19 @@
             "title": "Balance",
             "type": "string"
           },
+          "cancelled": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "description": "Receipts cancelled in the week; null when fewer than ``small_cell_min``.",
+            "title": "Cancelled"
+          },
           "collected": {
             "description": "Net collected over the week (rupees).",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -30842,7 +30867,7 @@
                 "type": "null"
               }
             ],
-            "description": "Receipts of the week; null when fewer than ``small_cell_min``.",
+            "description": "Receipts of the week that the amount covers (not the cancelled ones); null when fewer than ``small_cell_min``.",
             "title": "Receipts"
           },
           "students_owing": {
@@ -33203,6 +33228,12 @@
             "description": "Stable step code (steps.yaml), e.g. ``students``.",
             "title": "Key",
             "type": "string"
+          },
+          "opened": {
+            "default": true,
+            "description": "False when SchoolOS has not opened the module behind the step for the school yet (fees, Ask): the step is ``not_applicable`` and only SchoolOS can change it.",
+            "title": "Opened",
+            "type": "boolean"
           },
           "status": {
             "description": "``done`` / ``todo``; ``not_applicable`` when the module behind the step is switched off for the school; ``restricted`` when the reader cannot open the screen behind the step (no counts are given then).",
@@ -76813,7 +76844,20 @@
       },
       "StudentPatch": {
         "additionalProperties": false,
+        "description": "``left_on`` goes with ``left`` and ``graduated`` (default today, India time): the student's\nopen enrolments end on it in the same step (FR-WALK-001).",
         "properties": {
+          "left_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left On"
+          },
           "status": {
             "enum": [
               "provisional",
@@ -92184,7 +92228,7 @@
     },
     "/api/v1/audit/events": {
       "get": {
-        "description": "School audit log, newest first (permission ``audit.read``).\n\nFilters: acting user, resource type/id, action, and a time range ``[from, to)``. Each event\nshows a summary of IDs, field names and codes only.",
+        "description": "School audit log, newest first (permission ``audit.read``).\n\nFilters: acting user, resource type/id, action, and a time range ``[from, to)``. Each event\nshows a summary of IDs, field names and codes only, and the display name of the school's\nmember who acted (``actor_name``, looked up now; FR-WALK-012).",
         "operationId": "list_audit_events_api_v1_audit_events_get",
         "parameters": [
           {
@@ -153788,7 +153832,7 @@
         ]
       },
       "patch": {
-        "description": "Change the record status, e.g. ``left`` (permission ``student.update_nonidentity``;\n``If-Match`` required).",
+        "description": "Change the record status (permission ``student.update_nonidentity``; ``If-Match``\nrequired). ``left`` and ``graduated`` end the student's open enrolments on ``left_on``\n(default today) in the same transaction, so the child leaves attendance, marks and meetings\ntoo; also for a record that already has the status. ``active`` and ``provisional`` never\nenrol again by themselves: ``POST \u2026/enrollments``. 422 ``leaving_date_before_enrolment``,\n``date_in_future`` or (with a live status) ``not_allowed`` on ``left_on``.",
         "operationId": "update_student_api_v1_students__student_id__patch",
         "parameters": [
           {
@@ -155020,7 +155064,7 @@
     },
     "/api/v1/students/{student_id}/enrollments/{enrollment_id}/end": {
       "post": {
-        "description": "Close an active enrolment as ``completed`` (default) or ``transferred`` on ``ended_on``\n(default today); the record status is unchanged (permission\n``student.update_nonidentity``; ``If-Match`` with the enrolment's version). 409\n``enrollment_not_active`` when it is already closed.",
+        "description": "Close an active enrolment as ``completed`` (default) or ``transferred`` on ``ended_on``\n(default today); the record status is unchanged (``PATCH`` the status of a student who left\nends the enrolment too) (permission\n``student.update_nonidentity``; ``If-Match`` with the enrolment's version). 409\n``enrollment_not_active`` when it is already closed.",
         "operationId": "end_enrollment_api_v1_students__student_id__enrollments__enrollment_id__end_post",
         "parameters": [
           {

@@ -45,7 +45,7 @@ from typing import TYPE_CHECKING, Any, Final
 from sqlalchemy.exc import IntegrityError
 
 from app.audit import service as audit
-from app.core import holds, languages, ratelimit, retention
+from app.core import feature_flags, holds, languages, ratelimit, retention
 from app.core import purge as purging
 from app.core.db import tenant_session
 from app.core.errors import (
@@ -2125,6 +2125,12 @@ def billable_answers_this_month(session: Session, now: dt.datetime) -> tuple[int
         excluded_routes=bundle.excluded_routes,
     )
     return used, tenancy.ai_answer_allowance(session)
+
+
+def ask_opened(session: Session, tenant_id: uuid.UUID) -> bool:
+    """Whether SchoolOS opened Ask for the school (the per-school flag), whatever the school's own
+    AI setting says, for the go-live checklist (FR-WALK-014)."""
+    return feature_flags.is_enabled(policy.ASK_FLAG, tenant_id, session=session)
 
 
 def indexed_document_count(session: Session) -> int:

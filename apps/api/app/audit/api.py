@@ -18,6 +18,7 @@ from app.authz.http import Cursor, Limit, Page, decode_cursor, encode_cursor
 from app.core import ratelimit
 from app.core.errors import ValidationFailed
 from app.core.logging import get_context
+from app.identity import service as identity
 from app.identity.principal import Principal, get_principal, require_recent_auth
 
 router = APIRouter(prefix="/api/v1/audit", tags=["audit"])
@@ -55,7 +56,8 @@ def list_audit_events(
     """School audit log, newest first (permission ``audit.read``).
 
     Filters: acting user, resource type/id, action, and a time range ``[from, to)``. Each event
-    shows a summary of IDs, field names and codes only.
+    shows a summary of IDs, field names and codes only, and the display name of the school's
+    member who acted (``actor_name``, looked up now; FR-WALK-012).
     """
     after = decode_cursor(cursor)
     before_seq = None
@@ -78,6 +80,15 @@ def list_audit_events(
         occurred_from=from_,
         occurred_to=to,
     )
+    people = identity.members_for_users(
+        db, {e.actor_id for e in page if e.actor_type == "user" and e.actor_id is not None}
+    )
+    page = [
+        e.model_copy(update={"actor_name": people[e.actor_id][1]})
+        if e.actor_type == "user" and e.actor_id in people
+        else e
+        for e in page
+    ]
     return Page[AuditEventOut](
         data=page, next_cursor=encode_cursor({"seq": next_seq}) if next_seq else None
     )

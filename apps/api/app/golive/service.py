@@ -13,6 +13,9 @@ the people who set the school up) see while they bring SchoolOS into use: one li
 - **Not applicable**: a step whose module is switched off for the school (fees off, WhatsApp
   not offered on this deployment, AI features off, staff register off) is ``not_applicable``
   and takes no counts.
+- **Not opened** (FR-WALK-014): fees and Ask also wait for SchoolOS to open them for the school.
+  Until then their step says so (``opened`` false), whatever the school's own switch says, so the
+  office asks for it instead of setting up something that stays hidden.
 - **Per-reader**: a step is ``restricted`` (no counts) when the reader holds none of the
   permissions of the screen behind it, so the checklist never widens what a person can see.
 - **Control plane**: nothing here is sent to or read by ``app.platform`` (ADR-0020; the
@@ -241,6 +244,15 @@ def switch_on(session: Session, ctx: UserContext, switch: Switch) -> bool:
     return tenancy.session_settings(session).ai_features_enabled
 
 
+def opened(session: Session, ctx: UserContext, switch: Switch) -> bool:
+    """FR-WALK-014: whether SchoolOS opened the module behind a step for the school."""
+    if switch == "fees":
+        return fees.opened(session, ctx.tenant_id)
+    if switch == "ask":
+        return knowledge.ask_opened(session, ctx.tenant_id)
+    return True
+
+
 def checklist(session: Session, ctx: UserContext, *, today: dt.date | None = None) -> GoLiveOut:
     """The go-live checklist for ``ctx`` (FR-ONB-001; ``tenant.structure.manage``). Read-only;
     every count comes from the school's own records in this ``tenant_session``."""
@@ -250,7 +262,8 @@ def checklist(session: Session, ctx: UserContext, *, today: dt.date | None = Non
     for step in cfg.steps:
         status: StepStatus
         counts: dict[str, int] = {}
-        if step.module is not None and not switch_on(session, ctx, step.module):
+        is_open = step.module is None or opened(session, ctx, step.module)
+        if not is_open or (step.module is not None and not switch_on(session, ctx, step.module)):
             status = "not_applicable"
         elif not any(ctx.has(p) for p in step.see):
             status = "restricted"
@@ -260,7 +273,12 @@ def checklist(session: Session, ctx: UserContext, *, today: dt.date | None = Non
             status = "done" if found.done else "todo"
         steps.append(
             GoLiveStepOut(
-                key=step.key, status=status, counts=counts, threshold=step.min, href=step.href
+                key=step.key,
+                status=status,
+                counts=counts,
+                threshold=step.min,
+                href=step.href,
+                opened=is_open,
             )
         )
     tally = {s: sum(1 for x in steps if x.status == s) for s in ("done", "todo")}
@@ -277,4 +295,13 @@ def checklist(session: Session, ctx: UserContext, *, today: dt.date | None = Non
     )
 
 
-__all__ = ["READ", "SOURCES", "Source", "StepCounts", "checklist", "switch_on", "today_ist"]
+__all__ = [
+    "READ",
+    "SOURCES",
+    "Source",
+    "StepCounts",
+    "checklist",
+    "opened",
+    "switch_on",
+    "today_ist",
+]

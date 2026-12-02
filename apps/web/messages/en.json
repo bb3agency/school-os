@@ -2788,6 +2788,7 @@
       "too_old": "The date is too far back. Choose a later date.",
       "invalid_range": "The start date must be on or before the end date.",
       "leaving_date_before_enrolment": "The leaving date is before the student joined this class. Check the date.",
+      "student_left": "A student who left or finished school is in no class. Leave the section empty, or choose Studying.",
       "nomination_adults_only": "A nomination is made by a parent or a staff member.",
       "staff_sign_in_staff_only": "Staff sign-in checks only a staff member.",
       "guardian_phone_guardians_only": "The phone on record checks only a parent or student.",
@@ -3951,6 +3952,10 @@
         "title": "Someone else changed this first",
         "body": "Another person saved a change to this record while you were working. Choose “Reload the latest details”, check their change, then save yours again."
       },
+      "student_left": {
+        "title": "This student left or finished school",
+        "body": "Choose “Change status” and set it to Studying first. Then put the student in a section."
+      },
       "enrollment_not_active": {
         "title": "This enrolment has already ended",
         "body": "Someone ended this enrolment meanwhile, so it can't be ended again or moved to another section. Choose “Reload the latest details” to see it."
@@ -3959,10 +3964,15 @@
     "edit": {
       "statusOpen": "Change status",
       "statusTitle": "Change the record status",
-      "statusDescription": "Use “Left school” when a transfer certificate is issued and “Completed school” after the final year. Nothing else on the record changes: end the enrolment under Class history too, or the student stays in the section's attendance and marks.",
+      "statusDescription": "Use “Left school” for a child who went away and “Completed school” after the final year. Issuing a transfer certificate sets “Left school” by itself.",
       "status": "Status",
       "statusHint": "The status decides where the student appears in lists and registers.",
       "statusSubmit": "Save status",
+      "leftOn": "Leaving date",
+      "leftOnHint": "The last day in class. Use {format}. Leave it empty for today.",
+      "leavingEnds": "Their time in {section} ends on this date. They are no longer in its attendance, marks and parent meetings. What is already recorded stays.",
+      "leavingNoClass": "The student is in no class now, so only the status changes.",
+      "backToStudying": "The student is not put back in a class by itself. After saving, choose “Put in a section” under Class and enrolment.",
       "enrolOpen": "Change class or section",
       "enrolOpenNew": "Put in a section",
       "enrolTitle": "Class and section",
@@ -4001,6 +4011,10 @@
       "colDates": "Dates",
       "dates": "{start} to {end}",
       "ongoing": "now",
+      "noClassTitle": "Studying, but in no class",
+      "noClassBody": "The student is missing from attendance, marks and parent meetings. Put them in a section.",
+      "stillInTitle": "Left, but still in a class",
+      "stillInBody": "The student is still listed in {section}, with its attendance, marks and parent meetings. Choose “Change status”, keep the status and enter the leaving date.",
       "unknownSection": "A section no longer listed",
       "emptyTitle": "No enrolments yet",
       "emptyBody": "Put the student in a section with “Put in a section”.",
@@ -11259,7 +11273,7 @@
       "beforeExams": "Before exams",
       "autopay": "UPI Autopay",
       "financing": "Fee financing",
-      "financingSettings": "Fee financing",
+      "financingSettings": "Financing partners",
       "sponsors": "Sponsors",
       "siblings": "Sibling concessions",
       "promises": "Promises to pay"
@@ -11767,6 +11781,10 @@
       "appliedTitle": "Plan applied",
       "applySummary": "{students, plural, one {# student} other {# students}} in the class: {created} new accounts, {present} already present, {charges} charges, {skipped} skipped.",
       "applyNow": "Apply now",
+      "applyLate": {
+        "per_day": "Instalments already past their due date show as overdue at once. Late fees count only from the day after you apply the plan, not for the days before.",
+        "flat_per_instalment": "Instalments already past their due date show as overdue at once. No late fee is added where the grace days end before or on the day you apply the plan."
+      },
       "editorTitle": "New fee plan",
       "editorBody": "Enter each head's amount per instalment; the annual amount is the row total.",
       "year": "Academic year",
@@ -12969,7 +12987,7 @@
       "clawedBack": "Taken back",
       "download": "Download CSV",
       "settings": {
-        "title": "Fee financing",
+        "title": "Financing partners",
         "description": "Partners that pay the school upfront while parents repay them in EMIs.",
         "onTitle": "Fee financing is on",
         "offTitle": "Fee financing is off",
@@ -14146,6 +14164,7 @@
     "fees": {
       "title": "Fees",
       "collected": "{amount} collected in the week, {receipts, plural, one {# receipt} other {# receipts}}",
+      "cancelled": "({n} cancelled)",
       "collectedFew": "{amount} collected in the week, fewer than {n} receipts",
       "due": "Still due this year: {balance} ({overdue} overdue); students with a balance: {students}",
       "followupCounts": "Fee follow-ups logged in the week: {logged}; accounts with reminders paused: {paused}; promises due this week: {due}; broken promises: {broken}"
@@ -14549,13 +14568,20 @@
     "emptyBody": "No student waits for a parent's Aadhaar update or a UDISE+ correction for this check.",
     "noneInFilter": "No follow-up matches this filter",
     "waiting": {
-      "parent_aadhaar": "Waiting on parents",
-      "school_udise": "Waiting on the MEO (UDISE+)"
+      "parent_aadhaar": "Contacted, waiting on parents",
+      "school_udise": "Sent, waiting on the MEO (UDISE+)"
     },
-    "waitingNote": "{overdue} overdue, {notStarted} not contacted yet",
+    "waitingNote": {
+      "parent_aadhaar": "{overdue} overdue. {notStarted, plural, =0 {Every parent was contacted} one {# parent still to contact} other {# parents still to contact}}",
+      "school_udise": "{overdue} overdue. {notStarted, plural, =0 {Nothing left to send} other {# still to send}}"
+    },
+    "toDo": {
+      "parent_aadhaar": "Parents to contact: {count}",
+      "school_udise": "To send to the MEO: {count}"
+    },
     "summary": {
-      "parent_aadhaar": "Waiting on parents: {open} ({overdue} overdue)",
-      "school_udise": "Waiting on the MEO: {open} ({overdue} overdue)"
+      "parent_aadhaar": "Waiting on parents: {waiting} ({overdue} overdue)",
+      "school_udise": "Sent, waiting on the MEO: {waiting} ({overdue} overdue)"
     },
     "state": {
       "not_started": "Not contacted yet",
@@ -19041,12 +19067,18 @@
     "progressBody": "Finish the steps marked “To do”. Each one opens the screen that fixes it.",
     "completeBody": "Every step that applies to your school is done.",
     "notApplicableBody": "This part of SchoolOS is switched off for your school, so the step does not apply.",
+    "notOpenedBody": {
+      "fees": "SchoolOS has not opened fees for your school yet, so there is nothing to set up. If your school wants to use fees, ask SchoolOS support to open them.",
+      "ask": "SchoolOS has not opened Ask for your school yet, so it can't answer from your documents. If your school wants to use Ask, ask SchoolOS support to open it."
+    },
+    "askSupport": "Ask SchoolOS support",
     "restrictedBody": "You cannot open the screen behind this step. Ask the principal or the owner to check it.",
     "view": "View",
     "status": {
       "done": "Done",
       "todo": "To do",
       "not_applicable": "Not needed",
+      "not_opened": "Not opened yet",
       "restricted": "Not visible to you"
     },
     "home": {

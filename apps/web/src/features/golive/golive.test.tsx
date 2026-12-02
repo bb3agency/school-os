@@ -23,7 +23,7 @@ const step = (
   status: GoLiveStep["status"],
   counts: Record<string, number> = {},
   threshold: number | null = null,
-): GoLiveStep => ({ key, status, counts, threshold, href: `/${key}` });
+): GoLiveStep => ({ key, status, counts, threshold, href: `/${key}`, opened: true });
 
 function checklist(overrides: Partial<GoLive> = {}): GoLive {
   return {
@@ -155,6 +155,28 @@ describe("go-live checklist page", () => {
       within(items[0]!).getByRole("link", { name: `${g.view}: ${g.steps.structure.title}` }),
     ).toBeVisible();
     expect(intlErrors).toEqual([]);
+  });
+
+  it("FR-WALK-014: says that SchoolOS has not opened fees or Ask yet, and whom to ask", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["tenant.structure.manage", "support.ticket.create"]));
+    stub.routes["GET /bff/api/v1/go-live"] = () =>
+      Response.json(
+        checklist({
+          steps: [
+            { ...step("fees", "not_applicable"), opened: false },
+            { ...step("documents", "not_applicable"), opened: false },
+            step("whatsapp", "not_applicable"),
+          ],
+        }),
+      );
+    renderWithIntl(<GoLiveScreen />);
+    expect(await screen.findByText(g.notOpenedBody.fees)).toBeVisible();
+    expect(screen.getByText(g.notOpenedBody.ask)).toBeVisible();
+    expect(screen.getAllByText(g.status.not_opened)).toHaveLength(2);
+    expect(screen.getByText(g.notApplicableBody)).toBeVisible();
+    const links = screen.getAllByRole("link", { name: new RegExp(g.askSupport) });
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/support", "/support"]);
   });
 
   it("is read again each time it opens, even within the app's 30 s cache (journey Q3-1, D98)", async () => {

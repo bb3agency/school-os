@@ -29,6 +29,16 @@ export function formatDateTime(
   return formatDisplayDateTime(value, format);
 }
 
+/** `2026-11` → `November 2026` in the reader's language. */
+export function formatMonth(value: string, locale: Locale): string {
+  return new Intl.DateTimeFormat(NUMBER_LOCALE[locale], {
+    month: "long",
+    year: "numeric",
+    numberingSystem: "latn",
+    timeZone: "UTC",
+  }).format(new Date(`${value}-01T00:00:00Z`));
+}
+
 /** Decimal string from the API (numeric(14,2)) → `₹1,23,456.00`. */
 export function formatInr(
   value: string | number | null | undefined,

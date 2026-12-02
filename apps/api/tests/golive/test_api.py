@@ -108,6 +108,7 @@ def test_FR_ONB_001_a_new_school_starts_with_everything_to_do(school: Any, api: 
     assert body["complete"] is False
     assert body["restricted"] == 0
     assert steps["structure"] == {
+        "opened": True,
         "key": "structure",
         "status": "todo",
         "counts": {"current_year": 0, "classes": 0, "sections": 0},
@@ -119,9 +120,45 @@ def test_FR_ONB_001_a_new_school_starts_with_everything_to_do(school: Any, api: 
     assert steps["class_teachers"]["status"] == "todo"
     assert steps["fees"]["status"] == "not_applicable"  # fees are off for a new school
     assert steps["fees"]["counts"] == {}
-    assert steps["documents"]["counts"] == {"indexed": 0}
     assert steps["documents"]["threshold"] == 3
+    assert all(s["opened"] for k, s in steps.items() if k not in ("fees", "documents"))
     assert body["done"] + body["todo"] + body["not_applicable"] == len(steps)
+
+
+def _flag(admin: Engine, tenant_id: uuid.UUID, key: str) -> None:
+    with admin.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO platform.feature_flags (id, key, tenant_id, enabled) "
+                "VALUES (:i, :k, :t, true)"
+            ),
+            {"i": uuid.uuid4(), "k": key, "t": tenant_id},
+        )
+
+
+def test_FR_WALK_014_says_what_schoolos_has_not_opened_yet(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """Fees and Ask wait for SchoolOS. The checklist said "switched off for your school" for fees
+    and sent the office to upload documents for an Ask it could not use."""
+    with admin_engine.begin() as c:  # the school's own switch does not open fees
+        c.execute(
+            text(
+                "UPDATE core.tenants SET settings = settings || "
+                "'{\"fees_enabled\": true}'::jsonb WHERE id = :t"
+            ),
+            {"t": school.tenant_id},
+        )
+    steps = _steps(api.call(school.owner, "GET", URL))
+    for key in ("fees", "documents"):
+        assert (steps[key]["status"], steps[key]["opened"]) == ("not_applicable", False)
+        assert steps[key]["counts"] == {}
+    _flag(admin_engine, school.tenant_id, "fees.enabled")
+    _flag(admin_engine, school.tenant_id, "kb.ask.enabled")
+    steps = _steps(api.call(school.owner, "GET", URL))
+    assert (steps["fees"]["status"], steps["fees"]["opened"]) == ("todo", True)
+    assert (steps["documents"]["status"], steps["documents"]["opened"]) == ("todo", True)
+    assert steps["documents"]["counts"] == {"indexed": 0}
 
 
 def test_FR_ONB_019_counts_follow_the_school_and_never_another(
@@ -276,6 +313,7 @@ def test_FR_ONB_031_staff_register_step_only_while_the_register_is_on(
     owner (no staff permission, ADR-0067 decision 6) sees the step as restricted."""
     steps = _steps(api.call(school.principal, "GET", URL))
     assert steps["staff_register"] == {
+        "opened": True,
         "key": "staff_register",
         "status": "not_applicable",
         "counts": {},

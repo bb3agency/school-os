@@ -132,6 +132,7 @@ function MoneyAndAsk({ brief }: { brief: WeeklyBrief }) {
                   amount: formatInr(brief.fees.collected, locale) ?? brief.fees.collected,
                   receipts: brief.fees.receipts,
                 })}
+            {brief.fees.cancelled ? ` ${t("fees.cancelled", { n: brief.fees.cancelled })}` : null}
           </p>
           <p className="num text-sm text-ink-muted">
             {t("fees.due", {

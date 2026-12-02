@@ -93,8 +93,9 @@ def _e(value: object) -> str:
     return html.escape(mask_aadhaar(text), quote=True)
 
 
-def format_date(value: dt.date | None) -> str:
-    return "—" if value is None else value.strftime("%d-%m-%Y")
+def format_date(value: dt.date | None, pattern: str = "%d/%m/%Y") -> str:
+    """In the school\'s date format (``tenancy.date_pattern``; FR-WALK-011)."""
+    return "—" if value is None else value.strftime(pattern)
 
 
 def _header(content: HpcCardContent) -> str:
@@ -116,7 +117,7 @@ def _student(content: HpcCardContent) -> str:
     )
 
 
-def _attendance(content: HpcCardContent) -> str:
+def _attendance(content: HpcCardContent, date_pattern: str) -> str:
     a = content.attendance
     if a is None:
         return '<p class="facts">Attendance: not recorded</p>'
@@ -125,7 +126,7 @@ def _attendance(content: HpcCardContent) -> str:
         if a.working_days is None
         else f"{a.present} of {a.working_days} working days"
     )
-    return f'<p class="facts">Attendance up to {_e(format_date(a.until))}: {days}</p>'
+    return f'<p class="facts">Attendance up to {_e(format_date(a.until, date_pattern))}: {days}</p>'
 
 
 def _part(part: CardPart) -> str:
@@ -146,29 +147,36 @@ def _part(part: CardPart) -> str:
 
 
 def render_card(
-    content: HpcCardContent, *, draft: bool, approved_on: dt.date | None, reference: str
+    content: HpcCardContent,
+    *,
+    draft: bool,
+    approved_on: dt.date | None,
+    reference: str,
+    date_pattern: str = "%d/%m/%Y",
 ) -> str:
     """One card as an ``<article>`` (one or more A4 pages)."""
     watermark = (
         '<div class="watermark" aria-hidden="true">DRAFT · NOT APPROVED</div>' if draft else ""
     )
     approval = (
-        f'<p class="approval">Approved by the principal on {_e(format_date(approved_on))}.</p>'
+        '<p class="approval">Approved by the principal on '
+        f"{_e(format_date(approved_on, date_pattern))}.</p>"
         if approved_on is not None and not draft
         else ""
     )
+    attendance = _attendance(content, date_pattern)
     unverified = "" if content.verified else f'<p class="unverified">{_e(UNVERIFIED_NOTE)}</p>'
     parts = "".join(_part(p) for p in content.parts)
     return (
         f"<article>{watermark}{_header(content)}"
         f"<h1>{_e(content.title.upper())}</h1>"
         f'<p class="period">{_e(content.term_name)} · Academic year {_e(content.year_label)}</p>'
-        f"<section>{unverified}{_student(content)}{_attendance(content)}{parts}{approval}"
+        f"<section>{unverified}{_student(content)}{attendance}{parts}{approval}"
         "</section>"
         '<div class="signatures"><div>Class teacher</div><div>Principal</div>'
         "<div>Parent or guardian</div></div>"
         f"<footer>Generated from the school's records by SchoolOS on "
-        f"{_e(format_date(content.generated_on))} · {_e(content.format_key)} "
+        f"{_e(format_date(content.generated_on, date_pattern))} · {_e(content.format_key)} "
         f"v{content.format_version} · reference {_e(reference)} · template {TEMPLATE_VERSION}"
         "</footer></article>"
     )
@@ -181,11 +189,15 @@ def render_page(
     draft: bool,
     approved_on: dt.date | None,
     for_pdf: bool = False,
+    date_pattern: str = "%d/%m/%Y",
 ) -> str:
     """A print page of one or more cards (``(content, reference)`` pairs)."""
     csp = f'<meta http-equiv="Content-Security-Policy" content="{_PDF_CSP}">' if for_pdf else ""
     body = "".join(
-        render_card(c, draft=draft, approved_on=approved_on, reference=ref) for c, ref in cards
+        render_card(
+            c, draft=draft, approved_on=approved_on, reference=ref, date_pattern=date_pattern
+        )
+        for c, ref in cards
     )
     if not body:
         body = "<article><p>There are no progress cards in this batch.</p></article>"

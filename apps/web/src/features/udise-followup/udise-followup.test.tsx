@@ -17,6 +17,7 @@ import {
   type TodoList,
 } from "./data";
 import { FollowupsScreen } from "./FollowupsScreen";
+import { FollowupSummaryLine } from "./ReadinessFollowups";
 import { UdiseTodoScreen } from "./UdiseTodoScreen";
 
 /**
@@ -157,6 +158,29 @@ describe("FR-UDI-027 follow-up step body", () => {
 });
 
 describe("FR-UDI-023 follow-up list", () => {
+  it("FR-WALK-008: what is still to send is not yet waited for on the readiness page", async () => {
+    signIn(READER);
+    const none = { open: 0, not_started: 0, waiting: 0, overdue: 0, update_reported: 0 };
+    let meo = { ...none, open: 3, not_started: 3 };
+    stub.routes[`GET /bff/api/v1/dq/readiness/${SSC}/follow-ups`] = () =>
+      Response.json({
+        ...followupList([]),
+        totals: [
+          { fix_owner: "parent_aadhaar", counts: none },
+          { fix_owner: "school_udise", counts: meo },
+        ],
+      });
+    const first = renderWithIntl(<FollowupSummaryLine profileKey={SSC} />);
+    expect(await screen.findByText("To send to the MEO: 3")).toBeInTheDocument();
+    expect(screen.queryByText(/waiting on the MEO/)).not.toBeInTheDocument();
+    first.unmount();
+    meo = { ...none, open: 3, not_started: 1, waiting: 1, overdue: 1 };
+    renderWithIntl(<FollowupSummaryLine profileKey={SSC} />);
+    expect(
+      await screen.findByText("To send to the MEO: 1 · Sent, waiting on the MEO: 2 (1 overdue)"),
+    ).toBeInTheDocument();
+  });
+
   it("shows who waits, the overdue reason and the counts", async () => {
     signIn(READER);
     stub.routes[`GET /bff/api/v1/dq/readiness/${SSC}/follow-ups`] = () =>
@@ -164,7 +188,9 @@ describe("FR-UDI-023 follow-up list", () => {
     renderWithIntl(<FollowupsScreen profileKey={SSC} sectionId={null} />);
     expect(await screen.findByText(tf.state.overdue_promise_passed)).toBeInTheDocument();
     expect(screen.getByText(tf.waiting.parent_aadhaar)).toBeInTheDocument();
-    expect(screen.getByText("7 overdue, 3 not contacted yet")).toBeInTheDocument();
+    // FR-WALK-008: 15 of the 18 were contacted; the other 3 are work of the office.
+    expect(screen.getByText("7 overdue. 3 parents still to contact")).toBeInTheDocument();
+    expect(screen.getByText("15")).toBeInTheDocument();
     // Readers without dq.readiness.manage get no record button.
     expect(screen.queryByRole("button", { name: /Record a step/ })).not.toBeInTheDocument();
   });

@@ -1115,6 +1115,7 @@ def batch_print_page(session: Session, ctx: UserContext, batch_id: uuid.UUID) ->
         draft=draft,
         approved_on=_approved_on(batch),
         logo=_logo(session),
+        date_pattern=tenancy.date_pattern(session),
     )
     _audit(
         session,
@@ -1156,6 +1157,7 @@ def card_print_page(session: Session, ctx: UserContext, card_id: uuid.UUID) -> s
         draft=draft,
         approved_on=_approved_on(batch),
         logo=_logo(session),
+        date_pattern=tenancy.date_pattern(session),
     )
     _audit(
         session,
@@ -1230,6 +1232,7 @@ def render_pdf(  # noqa: PLR0911 - each early return is one idempotency case
             draft=False,
             approved_on=_approved_on(batch),
             logo=_logo(session),
+            date_pattern=tenancy.date_pattern(session),
             for_pdf=True,
         )
         title = (

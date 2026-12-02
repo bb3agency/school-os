@@ -30,6 +30,7 @@ from app.academics.report_card_schemas import (
     ReportCardContent,
 )
 from app.core.redaction import verhoeff_check_digit
+from app.tenancy.service import strftime_pattern
 
 D = Decimal
 
@@ -257,8 +258,17 @@ def test_FR_RC_014_template_escapes_masks_and_marks_drafts() -> None:
     )
     assert "DRAFT" not in approved
     assert "Rank in section:</strong> 2 of 30" in approved
-    assert "Approved by the principal on 02-10-2026" in approved
+    assert "Approved by the principal on 02/10/2026" in approved
     assert 'src="data:image/png;base64,iVBORw0KGgo="' in approved
+    # FR-WALK-011: the school's own date format (Settings), DD/MM/YYYY unless it chose another.
+    dashed = templates.render_page(
+        [(_content(), "ref1")],
+        title="t",
+        draft=False,
+        approved_on=dt.date(2026, 10, 2),
+        date_pattern=strftime_pattern("DD-MM-YYYY"),
+    )
+    assert "Approved by the principal on 02-10-2026" in dashed
 
 
 def test_FR_RC_014_print_csp_pins_the_style() -> None:
