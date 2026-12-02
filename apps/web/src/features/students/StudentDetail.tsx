@@ -9,7 +9,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge, Pill } from "@/components/ui/Badge";
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import type { IconName } from "@/components/ui/Icon";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import { Menu } from "@/components/ui/Menu";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -45,7 +45,7 @@ import {
 } from "./parts";
 import { ProblemAlert, problemCode } from "./ProblemAlert";
 import { SensitiveValue } from "./SensitiveValue";
-import { ValuesBySource, ValuesHistory } from "./SourceCompare";
+import { sameValue, ValuesBySource, ValuesHistory } from "./SourceCompare";
 import { EnrolmentsCard } from "./Enrolments";
 import { penDigits } from "./StudentList";
 import {
@@ -141,7 +141,21 @@ interface RowProps {
   action?: ReactNode;
 }
 
-/** One attribute: the value SchoolOS uses, and every source's current value beside it. */
+/** Reading text in the sans face; codes people compare digit by digit (IDs, numbers) in mono. */
+function valueFont(attribute: Attribute | undefined, key: string): string {
+  if (attribute?.data_type === "date") return "num";
+  const code =
+    attribute?.data_type === "digits4" ||
+    attribute?.data_type === "digits12" ||
+    key === "admission_no" ||
+    key === "udise_pen";
+  return code ? "font-mono break-all" : "break-anywhere";
+}
+
+/**
+ * One attribute: the value SchoolOS uses, and beside it only what the other sources add: a
+ * different value in full, the sources that say the same as one line of chips.
+ */
 function AttributeRow({
   student,
   attributeKey,
@@ -160,6 +174,25 @@ function AttributeRow({
   const values = (student.values[attributeKey] ?? []).filter((value) => value.current);
   const canReveal = permissions.has(PERM.readSensitive) && student.sensitive_revealable;
   const canVerify = permissions.has(PERM.updateNonIdentity) && attribute?.is_identity === false;
+  const font = valueFont(attribute, attributeKey);
+
+  const used = canonical?.source
+    ? values.find((value) => value.source === canonical.source)
+    : undefined;
+  const others = values.filter((value) => value !== used);
+  // "The same" only when both can be read here; a masked value is never compared.
+  const same = others.filter(
+    (value) =>
+      canonical &&
+      !canonical.masked &&
+      !value.masked &&
+      value.verification_status !== "rejected" &&
+      !(canVerify && value.verification_status === "unverified") &&
+      canonical.value !== null &&
+      value.value !== null &&
+      sameValue(value.value, canonical.value),
+  );
+  const listed = others.filter((value) => !same.includes(value));
 
   const shown = (value: string | null, masked: boolean, valueId?: string) =>
     masked ? (
@@ -171,52 +204,94 @@ function AttributeRow({
         canReveal={canReveal}
       />
     ) : (
-      <span className="font-mono">
+      <span className={font}>
         <Value>{format(value, attribute)}</Value>
       </span>
     );
 
+  const recorded = (value: SourceValue) =>
+    [
+      t("recordedOn", { date: formatDate(value.recorded_at) ?? "" }),
+      ...(value.evidence_document_id ? [t("hasEvidence")] : []),
+      ...(value.import_batch_id ? [t("fromImport")] : []),
+    ].join(" · ");
+
+  const verifyButtons = (value: SourceValue) =>
+    canVerify && value.verification_status === "unverified" ? (
+      <div className="flex flex-wrap gap-2" data-print="hide">
+        <Button
+          size="sm"
+          variant="secondary"
+          disabled={verifying === value.id}
+          onClick={() => onVerify(value, "verified")}
+        >
+          {t("markVerified")}
+          <span className="sr-only">
+            : {label},{" "}
+            {ts(`sources.${isValueSource(value.source) ? value.source : "manual_entry"}`)}
+          </span>
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={verifying === value.id}
+          onClick={() => onVerify(value, "rejected")}
+        >
+          {t("markRejected")}
+          <span className="sr-only">: {label}</span>
+        </Button>
+      </div>
+    ) : null;
+
   const conflicts = canonical?.conflicts.filter(isValueSource) ?? [];
 
   return (
-    <tr className="align-top">
+    <tr id={fieldRowId(attributeKey)} className="scroll-mt-32 align-top">
       <th
         scope="row"
-        className="min-w-40 px-4 py-4 text-left font-semibold whitespace-normal text-ink"
+        className="px-4 py-3 text-left font-normal whitespace-normal text-ink-muted sm:w-52"
       >
-        {label}
-        {attribute?.is_identity ? (
-          <span className="block text-xs font-normal text-ink-muted">{t("identityField")}</span>
-        ) : null}
-        {attribute?.classification === "C3" ? (
-          <span className="block text-xs font-normal text-ink-muted">{t("restrictedField")}</span>
-        ) : null}
+        <span className="inline-flex items-center gap-1.5">
+          {label}
+          {attribute?.classification === "C3" ? (
+            <>
+              <Icon name="lock" className="size-3.5 shrink-0" />
+              <span className="sr-only">. {t("restrictedField")}</span>
+            </>
+          ) : null}
+        </span>
         {action ? (
-          <span className="mt-1 block font-normal" data-print="hide">
+          <span className="mt-1 block" data-print="hide">
             {action}
           </span>
         ) : null}
       </th>
-      <td className="px-4 py-4">
+      <td className="px-4 py-3 sm:min-w-64">
         {canonical ? (
-          <div className="space-y-1">
-            {shown(canonical.value, canonical.masked)}
-            <div className="flex flex-wrap items-center gap-2">
-              {canonical.source ? (
-                <SourceChip source={canonical.source} verification={canonicalState(canonical)} />
-              ) : null}
-              {canonical.provisional ? <Badge tone="warning">{t("provisional")}</Badge> : null}
-              {conflicts.length > 0 ? (
-                <Pill variant="negative">
-                  {t("conflicts", {
-                    sources: formatList(
-                      conflicts.map((source) => ts(`sourceShort.${source}`)),
-                      locale,
-                    ),
-                  })}
-                </Pill>
-              ) : null}
+          <div className="space-y-1.5">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
+              <span className="text-base font-semibold text-ink">
+                {shown(canonical.value, canonical.masked)}
+              </span>
+              <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {canonical.source ? (
+                  <SourceChip source={canonical.source} verification={canonicalState(canonical)} />
+                ) : null}
+                {canonical.provisional ? <Badge tone="warning">{t("provisional")}</Badge> : null}
+                {used ? <span>{recorded(used)}</span> : null}
+              </span>
             </div>
+            {conflicts.length > 0 ? (
+              <Pill variant="negative" wrap>
+                {t("conflicts", {
+                  sources: formatList(
+                    conflicts.map((source) => ts(`sourceShort.${source}`)),
+                    locale,
+                  ),
+                })}
+              </Pill>
+            ) : null}
+            {used ? verifyButtons(used) : null}
             {attribute?.data_type === "digits12" && !canonical.verified ? (
               // ADR-0037: an APAAR ID counts only once a person checked it.
               <p className="text-xs text-ink-muted">{t("apaarNotVerified")}</p>
@@ -226,55 +301,78 @@ function AttributeRow({
           <Value>{null}</Value>
         )}
       </td>
-      <td className="px-4 py-4">
-        {values.length === 0 ? (
-          <Value>{null}</Value>
+      <td className="px-4 py-3">
+        {others.length === 0 ? (
+          <span className="text-ink-subtle max-sm:hidden">
+            <Value>{null}</Value>
+          </span>
         ) : (
-          <ul className="space-y-3">
-            {values.map((value) => (
+          <ul className="space-y-2.5">
+            {listed.map((value) => (
               <li key={value.id} className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
+                {shown(value.value, value.masked, value.id)}
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted">
                   <SourceChip source={value.source} verification={value.verification_status} />
-                  {shown(value.value, value.masked, value.id)}
+                  <span>{recorded(value)}</span>
                 </div>
-                <p className="text-xs text-ink-muted">
-                  {t("recordedOn", { date: formatDate(value.recorded_at) ?? "" })}
-                  {value.evidence_document_id ? ` · ${t("hasEvidence")}` : ""}
-                  {value.import_batch_id ? ` · ${t("fromImport")}` : ""}
-                </p>
-                {canVerify && value.verification_status === "unverified" ? (
-                  <div className="flex flex-wrap gap-2" data-print="hide">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      disabled={verifying === value.id}
-                      onClick={() => onVerify(value, "verified")}
-                    >
-                      {t("markVerified")}
-                      <span className="sr-only">
-                        : {label},{" "}
-                        {ts(
-                          `sources.${isValueSource(value.source) ? value.source : "manual_entry"}`,
-                        )}
-                      </span>
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={verifying === value.id}
-                      onClick={() => onVerify(value, "rejected")}
-                    >
-                      {t("markRejected")}
-                      <span className="sr-only">: {label}</span>
-                    </Button>
-                  </div>
-                ) : null}
+                {verifyButtons(value)}
               </li>
             ))}
+            {same.length > 0 ? (
+              <li className="flex flex-wrap items-center gap-1.5 text-xs text-ink-muted">
+                <span>{t("sameIn")}</span>
+                {same.map((value) => (
+                  <SourceChip
+                    key={value.id}
+                    source={value.source}
+                    verification={value.verification_status}
+                  />
+                ))}
+              </li>
+            ) : null}
           </ul>
         )}
       </td>
     </tr>
+  );
+}
+
+const fieldRowId = (key: string) => `field-${key}`;
+
+/** Fields whose sources disagree, named before the table: the reason most people look here. */
+function DifferencesNotice({
+  keys,
+  label,
+  findingsHref,
+}: {
+  keys: readonly string[];
+  label: (key: string) => string;
+  findingsHref: string | null;
+}) {
+  const t = useTranslations("students.detail");
+  if (keys.length === 0) return null;
+  return (
+    <Alert tone="warning" title={t("differencesTitle", { count: keys.length })}>
+      <ul className="flex flex-wrap gap-x-4 gap-y-1">
+        {keys.map((key) => (
+          <li key={key}>
+            <a
+              href={`#${fieldRowId(key)}`}
+              className="inline-block min-h-6 font-semibold underline underline-offset-4"
+            >
+              {label(key)}
+            </a>
+          </li>
+        ))}
+      </ul>
+      {findingsHref ? (
+        <p className="mt-2" data-print="hide">
+          <Link href={findingsHref} className="underline underline-offset-4">
+            {t("differencesChecks")}
+          </Link>
+        </p>
+      ) : null}
+    </Alert>
   );
 }
 
@@ -634,6 +732,26 @@ export function StudentDetailView({
     ...Object.keys(data.canonical).filter((key) => !index.byKey.has(key)),
   ];
 
+  // The rule of each group is said once, above its rows, not under every field.
+  const isIdentity = (key: string) => index.byKey.get(key)?.is_identity === true;
+  const groups = [
+    {
+      id: "identity",
+      title: t("identityGroup"),
+      note: t("identityGroupNote"),
+      keys: keys.filter(isIdentity),
+    },
+    {
+      id: "other",
+      title: t("otherGroup"),
+      note: t("otherGroupNote"),
+      keys: keys.filter((key) => !isIdentity(key)),
+    },
+  ].filter((group) => group.keys.length > 0);
+  const differing = keys.filter((key) =>
+    (data.canonical[key]?.conflicts ?? []).some((source) => isValueSource(source)),
+  );
+
   /** Identity fields: a correction request with evidence (invariant 6); others: record a value. */
   function rowAction(key: string): ReactNode {
     const attribute = index.byKey.get(key);
@@ -645,7 +763,7 @@ export function StudentDetailView({
       return (
         <Link
           href={`/change-requests/new?${query.toString()}`}
-          className="text-sm text-primary underline"
+          className="inline-block min-h-6 text-sm text-primary underline underline-offset-4"
         >
           {te("requestChange")}
           <span className="sr-only">: {label}</span>
@@ -712,6 +830,15 @@ export function StudentDetailView({
             {verified === "verified" ? t("verifiedDone") : t("rejectedDone")}
           </Alert>
         ) : null}
+        <DifferencesNotice
+          keys={differing}
+          label={index.label}
+          findingsHref={
+            permissions.has(PERM.findingsRead)
+              ? `/findings?student_id=${encodeURIComponent(data.id)}`
+              : null
+          }
+        />
         {keys.length === 0 ? (
           <p className="text-sm text-ink-muted">{t("noValues")}</p>
         ) : (
@@ -725,21 +852,29 @@ export function StudentDetailView({
                   <Th>{t("colSources")}</Th>
                 </Tr>
               </THead>
-              <TBody>
-                {keys.map((key) => (
-                  <AttributeRow
-                    key={key}
-                    student={data}
-                    attributeKey={key}
-                    attribute={index.byKey.get(key)}
-                    label={index.label(key)}
-                    permissions={permissions}
-                    onVerify={verify}
-                    verifying={verifying}
-                    action={rowAction(key)}
-                  />
-                ))}
-              </TBody>
+              {groups.map((group) => (
+                <TBody key={group.id}>
+                  <tr className="border-t border-border bg-surface-muted/60">
+                    <th scope="rowgroup" colSpan={3} className="px-4 py-2 text-left">
+                      <span className="block text-sm font-semibold text-ink">{group.title}</span>
+                      <span className="block text-xs font-normal text-ink-muted">{group.note}</span>
+                    </th>
+                  </tr>
+                  {group.keys.map((key) => (
+                    <AttributeRow
+                      key={key}
+                      student={data}
+                      attributeKey={key}
+                      attribute={index.byKey.get(key)}
+                      label={index.label(key)}
+                      permissions={permissions}
+                      onVerify={verify}
+                      verifying={verifying}
+                      action={rowAction(key)}
+                    />
+                  ))}
+                </TBody>
+              ))}
             </Table>
           </TableScroll>
         )}

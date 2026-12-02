@@ -1,7 +1,15 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { isSourceKey, type FindingStatus, type FindingValue, type Severity } from "./types";
+import { useValueFormatter } from "@/features/students/value-format";
+import { formatDate } from "@/lib/format";
+import {
+  isSourceKey,
+  type AttributeDef,
+  type FindingStatus,
+  type FindingValue,
+  type Severity,
+} from "./types";
 
 export const severityTone: Record<Severity, BadgeTone> = {
   blocker: "danger",
@@ -65,19 +73,45 @@ export function SourceChip({ source }: { source: string }) {
 }
 
 /**
- * The conflicting values with their sources. The API sends `masked` always and `value` only
- * for current non-sensitive (C2) values; sensitive (C3) values stay masked.
+ * A value as people write it: a stored day (`2014-06-12`) in the school's date format, a known
+ * code ("male") in words. Masked values are shown as the API masked them.
  */
-export function FindingValues({ values }: { values: readonly FindingValue[] }) {
+export function useFindingValue(attributes: readonly AttributeDef[] | undefined) {
+  const format = useValueFormatter();
+  return (item: FindingValue): string | null => {
+    if (item.value === null) return item.masked || null;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(item.value)) return formatDate(item.value) ?? item.value;
+    return format(
+      item.value,
+      attributes?.find((one) => one.key === item.attribute_key),
+    );
+  };
+}
+
+/**
+ * The conflicting values with their sources, one under the other so the eye compares them. The
+ * API sends `masked` always and `value` only for current non-sensitive (C2) values; sensitive
+ * (C3) values stay masked.
+ */
+export function FindingValues({
+  values,
+  attributes,
+}: {
+  values: readonly FindingValue[];
+  attributes?: readonly AttributeDef[] | undefined;
+}) {
   const t = useTranslations("findings");
+  const text = useFindingValue(attributes);
   if (values.length === 0) return <span className="text-ink-muted">{t("noValues")}</span>;
   return (
-    <ul className="space-y-1.5">
+    <ul className="space-y-1">
       {values.map((item) => (
-        <li key={item.value_id} className="flex flex-wrap items-center gap-2">
-          <SourceChip source={item.source} />
-          <span className="font-mono text-sm break-words">
-            {item.value ?? item.masked ?? t("noValue")}
+        <li key={item.value_id} className="flex items-start gap-2">
+          <span className="w-24 shrink-0">
+            <SourceChip source={item.source} />
+          </span>
+          <span className="num min-w-0 font-semibold break-anywhere text-ink">
+            {text(item) ?? t("noValue")}
             {item.sensitive || item.value === null ? (
               <span className="sr-only"> ({t("maskedNote")})</span>
             ) : null}

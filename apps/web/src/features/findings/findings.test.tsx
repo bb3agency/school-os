@@ -181,14 +181,15 @@ describe("findings list (US-501 AC1/AC2, FR-DQ-006)", () => {
       });
     stub.routes["GET /bff/api/v1/dq/findings"] = () => page([finding()]);
     renderWithIntl(<FindingsScreen filters={parseFindingFilters({ severity: "blocker" })} />);
-    const blockers = await screen.findByRole("group", { name: "Blockers" });
-    await waitFor(() => expect(within(blockers).getByText("1")).toBeInTheDocument());
-    expect(await screen.findByText("By severity:")).toBeInTheDocument();
-    // Severities with no findings are not listed (no invented zero rows).
-    expect(screen.queryByText("Medium", { selector: "p span" })).toBeNull();
+    const summary = await screen.findByLabelText("Summary");
+    await waitFor(() => expect(within(summary).getAllByText("1")).toHaveLength(3));
+    // Counts stand on the severity buttons; severities with no findings get no invented zero.
+    const severities = screen.getByRole("group", { name: "Severity" });
+    expect(within(severities).getByRole("radio", { name: "Low 1" })).toBeInTheDocument();
+    expect(within(severities).getByRole("radio", { name: "Medium" })).toBeInTheDocument();
     expect(screen.getByText("Not checked yet")).toBeInTheDocument();
     const severity = screen.getByRole("group", { name: "Severity" });
-    expect(within(severity).getByRole("radio", { name: "Blocker" })).toBeChecked();
+    expect(within(severity).getByRole("radio", { name: "Blocker 1" })).toBeChecked();
     expect(within(severity).getByRole("radio", { name: "All" })).not.toBeChecked();
     // The active filter shows as a chip (the default status filter does not).
     expect(

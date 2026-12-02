@@ -8,8 +8,8 @@ import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { pollHeaders } from "@/lib/bff/poll";
@@ -161,16 +161,15 @@ export function RunProgress({
         {body}
       </div>
       {figures.length > 0 ? (
-        <dl aria-label={t("resultsLabel")} className="grid gap-3 sm:grid-cols-3 xl:grid-cols-6">
-          {figures.map((figure) => (
-            <StatCard
-              key={figure.name}
-              label={t(`stat.${figure.name}`)}
-              value={figure.value === null ? null : count(figure.value)}
-              unavailableLabel={tc("notAvailable")}
-            />
-          ))}
-        </dl>
+        <MetricRow
+          label={t("resultsLabel")}
+          unavailableLabel={tc("notAvailable")}
+          items={figures.map((figure) => ({
+            id: figure.name,
+            label: t(`stat.${figure.name}`),
+            value: figure.value === null ? null : count(figure.value),
+          }))}
+        />
       ) : null}
     </div>
   );
