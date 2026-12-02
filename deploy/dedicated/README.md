@@ -150,12 +150,25 @@ The fleet workflow runs this through SSM Run Command, targeting the tag `schoolo
    ADR-0022; never `--prune`). A refusal (exit 1), a failed school or a conflict with a custom role (exit 4)
    fails the upgrade;
 6. restarts services in order (worker, beat, api, web, caddy), waiting for each health check;
-7. checks health end to end through Caddy (`https://<host>/healthz`).
+7. checks health end to end through Caddy (`https://<host>/healthz`);
+8. runs `scripts/release.sh apply` and `check`: whatever else the release needs (docs/10 §8.2).
 
-If any step fails, it relinks the previous release, restarts it and exits non-zero. It never rolls a
+If step 8 fails, the new release stays (it is healthy) and the script exits non-zero: read the lines above and
+run `sudo scripts/release.sh apply` again. If an earlier step fails, it relinks the previous release, restarts it
+and exits non-zero. It never rolls a
 migration back (they are backward compatible) or a role grant the sync already added (additive, audited,
 permissions the migrations put in the catalog), and it keeps the last three releases. Upgrades run outside
 school hours (after 18:00 IST or on Sundays), with 48 h notice.
+
+**Going back later** (a fault found after the upgrade; code only, the database keeps its migrations, which the
+previous release works on). Not with `upgrade.sh <previous version>`: the older migrate step does not know the
+newer revisions. As root, with the previous version still in the releases folder (the last three are kept):
+
+```bash
+cd /opt/schoolos/deploy/dedicated/scripts && . ./lib.sh && load_host_env
+activate_release <previous version> && prepare_caddy_dirs "$(active_release_dir)" \
+  && install_host_profiles "$(active_release_dir)" && render_compose_env && sos_compose up -d --remove-orphans
+```
 
 `upgrade.sh` also installs the release's systemd units and refreshes the app containers' credentials before
 any service restarts (from the release with per-container credentials on). If a release changes `systemd/` and
@@ -258,6 +271,6 @@ After offboarding approval (docs/16 §13.4):
 | `compose.walg.yaml` | WAL-G overlay for db |
 | `Caddyfile` | TLS, security headers, edge path blocks, log redaction of OIDC `code`/`state` |
 | `.env.template` | every variable the stack reads (no secrets) |
-| `scripts/` | `bootstrap-host.sh`, `fetch-secrets.sh`, `app-credentials.sh`, `compose.sh`, `upgrade.sh`, `sync-system-roles.sh`, `backup.sh`, `restore.sh`, `package.sh` (CI), `lib.sh` |
+| `scripts/` | `bootstrap-host.sh`, `fetch-secrets.sh`, `app-credentials.sh`, `compose.sh`, `upgrade.sh`, `release.sh`, `sync-system-roles.sh`, `backup.sh`, `restore.sh`, `package.sh` (CI), `lib.sh` |
 | `systemd/` | `schoolos.service`, `schoolos-app-credentials.{service,timer}`, `schoolos-backup.{service,timer}`, `schoolos-monthly-reboot.{service,timer}`, unattended-upgrades schedule drop-in |
 | `walg/` | archive wrapper and pinned WAL-G version |

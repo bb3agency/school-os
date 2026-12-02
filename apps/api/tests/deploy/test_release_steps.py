@@ -171,14 +171,17 @@ def _commands(state: dict[str, Any]) -> list[str]:
     return out
 
 
+DRY_RUN = "python -m app.release check || [ $? -eq 1 ]"
+CHECK = "python -m app.release check"
 BEFORE = "python -m app.release apply --before-restart"
 AFTER = "python -m app.release apply && python -m app.release check"
 
 
 def test_FR_REL_006_shared_release_runs_every_step_in_order(tmp_path: Path) -> None:
+    """By default it changes no school's roles: on the shared tier people do (ADR-0026)."""
     code, output, state = _run(tmp_path)
     assert code == 0, output
-    assert _commands(state) == ["migrate", BEFORE, "roll sos-api", "roll sos-worker", AFTER]
+    assert _commands(state) == ["migrate", DRY_RUN, "roll sos-api", "roll sos-worker", CHECK]
     api = state["registered"]["sos-api"]["containerDefinitions"]
     assert api[0]["image"] == f"{REGISTRY}/api@{DIGEST}"
     assert state["registered"]["sos-worker"]["containerDefinitions"][0]["image"].endswith(
@@ -193,7 +196,15 @@ def test_FR_REL_006_shared_release_runs_every_step_in_order(tmp_path: Path) -> N
     assert "revision" not in state["registered"]["sos-api"]
 
 
-@pytest.mark.parametrize(("task", "ran"), [("1", ["migrate"]), ("2", ["migrate", BEFORE])])
+def test_FR_REL_006_shared_release_applies_the_steps_when_told_to(tmp_path: Path) -> None:
+    code, output, state = _run(tmp_path, RELEASE_STEPS="apply")
+    assert code == 0, output
+    assert _commands(state) == ["migrate", BEFORE, "roll sos-api", "roll sos-worker", AFTER]
+    code, _, state = _run(tmp_path, RELEASE_STEPS="prune")
+    assert (code, state["calls"]) == (2, [])
+
+
+@pytest.mark.parametrize(("task", "ran"), [("1", ["migrate"]), ("2", ["migrate", DRY_RUN])])
 def test_FR_REL_006_a_failed_step_before_the_restart_leaves_the_services_alone(
     tmp_path: Path, task: str, ran: list[str]
 ) -> None:
@@ -209,13 +220,13 @@ def test_FR_REL_006_a_service_rolled_back_by_the_circuit_breaker_fails_the_relea
     code, output, state = _run(tmp_path, FAKE_ROLLED_BACK="sos-worker")
     assert code == 1
     assert "rolled back to the previous release: sos-worker" in output
-    assert AFTER not in _commands(state), "an older worker still runs"
+    assert CHECK not in _commands(state)
 
 
 def test_FR_REL_006_a_step_left_after_the_restart_fails_the_release(tmp_path: Path) -> None:
     code, output, _ = _run(tmp_path, FAKE_FAIL_TASK="3")
     assert code == 1
-    assert "The new release runs" in output
+    assert "The new release runs; an operator runs" in output
 
 
 def test_FR_REL_006_staging_and_production_run_the_same_script() -> None:
@@ -223,6 +234,7 @@ def test_FR_REL_006_staging_and_production_run_the_same_script() -> None:
         wf = yaml.safe_load((WORKFLOWS / name).read_text(encoding="utf-8"))
         steps = "\n".join(str(s.get("run", "")) for s in wf["jobs"][job]["steps"])
         assert "./deploy/shared/release.sh" in steps, name
+        assert "_RELEASE_STEPS || 'check'" in str(wf["jobs"][job]), name
     release = yaml.safe_load((WORKFLOWS / "release.yml").read_text(encoding="utf-8"))
     job = release["jobs"]["shared-tier"]
     assert {"images", "bundle"} <= set(job["needs"])

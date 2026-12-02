@@ -22,6 +22,7 @@
 #                                  as the STAGING_* ones in deploy-staging.yml; without them the
 #                                  shared tier is not deployed and the job is skipped
 # Optional:
+#   PRODUCTION_RELEASE_STEPS       check (default) or apply (ADR-0026 decision 5; deploy/shared/release.sh)
 #   ECR_REPOSITORY_NAMESPACE       default "schoolos" (package.sh requires schoolos/<image>)
 name: release
 
@@ -274,6 +275,7 @@ jobs:
       MIGRATE_FAMILY: ${{ vars.PRODUCTION_MIGRATE_TASK_FAMILY }}
       BASE_URL: ${{ vars.PRODUCTION_BASE_URL }}
       SMOKE_PATHS: ${{ vars.PRODUCTION_SMOKE_PATHS || '/healthz' }}
+      RELEASE_STEPS: ${{ vars.PRODUCTION_RELEASE_STEPS || 'check' }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

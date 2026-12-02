@@ -227,13 +227,13 @@ Code execution in the internet-facing BFF therefore cannot queue Celery tasks or
 ## 8. CD and releases
 
 0. **Supply chain (audit 2026-10-05 P2-08, Scorecard).** `ci.yml` is also a reusable workflow: `deploy-staging.yml` runs it first and its build and deploy jobs `need` it, so staging only gets a commit whose full CI passed (no `workflow_run`). `release.yml` runs on a CalVer tag (`production` environment): it builds each image, gates it with trivy, pushes it to the prod ECR **by digest**, attests build provenance and the SPDX SBOM (`actions/attest-build-provenance`, `actions/attest-sbom`, pushed to the registry too), runs `deploy/dedicated/scripts/package.sh` with those digests, attests the bundle, uploads it to the artifacts bucket and publishes a GitHub release with the bundle, its SHA-256 and the SBOMs (kept, not a 90-day artifact). `deploy-dedicated.yml` runs `gh attestation verify` on the release's bundle (signer `release.yml`, source ref the tag) and passes its SHA-256 to `upgrade.sh --sha256`, so a host never trusts a checksum from the bundle's own S3 prefix. The deploy roles pin `job_workflow_ref` (`modules/ci_oidc` `deploy_workflows`): staging only `deploy-staging.yml@refs/heads/main`, production only `release.yml@refs/tags/20*`. Repository variables for `release.yml`: `PRODUCTION_AWS_ROLE_ARN`, `PRODUCTION_ECR_REGISTRY`, `PRODUCTION_BUNDLE_S3_PREFIX`. `codeql.yml` (Python, TypeScript, Actions), `dependency-review.yml` (PRs: high CVEs and AGPL/SSPL licences fail) and the semgrep SARIF upload feed code scanning; semgrep and zizmor install from hash-pinned requirement files (`.github/tools/`), the API image copies uv from Astral's digest-pinned image, and `[tool.uv] exclude-newer = "7 days"` matches the Dependabot cooldown. **Owner/runbook (outside the repo):** GitHub environment deployment-branch rules (`staging`: `main`; `production`: tags `20*`), and branch protection requiring `ci-ok`.
-1. Merge to `main` → **staging deploy** (`deploy-staging.yml`): full CI (reusable `ci.yml`), then build, SBOM and scan each image, push to ECR → one-off ECS migrate task (`sos_migrator`: `alembic upgrade head` + audit partitions) → roll ECS services → smoke test. Planned additions: Playwright E2E, k6 smoke; ZAP baseline runs nightly.
-2. **Production**: manual approval (GitHub Environment) → migrations (expand-only by policy) → rolling deploy with health checks and circuit-breaker rollback → post-deploy smoke → release notes.
-3. **Rollback:** redeploy previous task definition; migrations are backward compatible so code rollback is safe; contract migrations only after a full release cycle.
+1. Merge to `main` → **staging deploy** (`deploy-staging.yml`): full CI (reusable `ci.yml`), then build, SBOM and scan each image, push to ECR → `deploy/shared/release.sh` (§8.2: one-off ECS migrate task as `sos_migrator`, the release steps' dry run, roll every ECS service, check that no release step is left) → smoke test. Planned additions: Playwright E2E, k6 smoke; ZAP baseline runs nightly.
+2. **Production, shared tier**: the job `shared-tier` of `release.yml`, after the images and the bundle of the CalVer tag: a reviewer approves it (GitHub Environment `production`) → the same `deploy/shared/release.sh` with the released image digests → smoke test. It is skipped with a warning until `PRODUCTION_ECS_CLUSTER`, `PRODUCTION_ECS_SERVICES`, `PRODUCTION_MIGRATE_TASK_FAMILY` and `PRODUCTION_BASE_URL` are set (as the `STAGING_*` ones). Checklist: §8.2.
+3. **Rollback:** the code only, never the database (§8.2); migrations are backward compatible so the previous release works on the new schema; contract migrations only after a full release cycle.
 4. **Windows:** production deploys outside school hours (after 18:00 IST or Sundays) unless hotfix; schools notified 48 h ahead of maintenance with expected impact.
-5. **Versioning:** CalVer releases (`2026.10.1`) + CHANGELOG; feature flags decouple deploy from release.
+5. **Versioning:** CalVer releases (`2026.10.1`) + [CHANGELOG](CHANGELOG.md), written for operators; feature flags decouple deploy from release.
 6. **Dedicated fleet:** after production (shared) is healthy, the `deploy-dedicated` workflow upgrades dedicated hosts in waves (§15.5) and sets their `target_version` in the fleet registry.
-7. **System-role sync (post-migration step, ADR-0022).** When a release changes the system roles in `apps/api/app/authz/roles.yaml` (the pinned fingerprint test `tests/authz/test_system_role_fingerprint.py` makes the PR say so), existing schools get the change only when an operator runs `python -m app.identity.sync_system_roles` **after** that release's migrations. The command connects as `sos_app` (`SOS_DATABASE_URL`) and refuses any other role, a superuser or BYPASSRLS role, and a database whose `core.permissions` lacks a roles.yaml permission (migrations not applied). It lists schools with `core.list_tenant_ids` (provisioning, active, suspended; offboarding and deleted are skipped) and handles each in its own `tenant_session`.
+7. **System-role sync (post-migration step, ADR-0022).** When a release changes the system roles in `apps/api/app/authz/roles.yaml` (the pinned fingerprint test `tests/authz/test_system_role_fingerprint.py` makes the PR say so), existing schools get the change only when the sync runs **after** that release's migrations: `python -m app.release apply` (§8.2) includes it, and `python -m app.identity.sync_system_roles` is the same step alone, with `--prune` and `--tenant`. The command connects as `sos_app` (`SOS_DATABASE_URL`) and refuses any other role, a superuser or BYPASSRLS role, and a database whose `core.permissions` lacks a roles.yaml permission (migrations not applied). It lists schools with `core.list_tenant_ids` (provisioning, active, suspended; offboarding and deleted are skipped) and handles each in its own `tenant_session`.
    - **Dry run first** (default; read-only): it prints one line per school (`tenant=<id> result=in_line|pending|failed` with counts) and one line per change (`+ <role> <permission>`, `- …` with `--prune`, `= …` stale grant kept, `~ <role> display names`, `! <role>` conflict with a custom role, `? <role>` unknown system role), IDs and keys only. Check that the grants match the release notes.
    - **Apply:** `--apply` adds missing system roles and grants and updates display names; `--prune` also removes grants roles.yaml no longer lists (removing access can lock staff out: only when the release notes ask for it, after a `--prune` dry run). Custom roles and `platform_support` are never changed. Every change is audited in the school's chain (`role.permission_granted`, `role.permission_revoked`, `role.created`, `role.updated`, `role.system_sync_applied`; actor `system`). A second `--apply` changes nothing. `--tenant <id>` limits the run to one school.
    - **Exit codes:** `0` in line or applied · `1` refused (nothing done) · `2` invalid arguments · `3` dry run found changes · `4` a school failed or has a conflict (the others were still processed; re-run after fixing, it is idempotent).
@@ -249,16 +249,85 @@ Code execution in the internet-facing BFF therefore cannot queue Celery tasks or
    - **Dedicated tier:** automatic (ADR-0026). `upgrade.sh` runs `scripts/sync-system-roles.sh --apply` after the release's migrations on every upgrade (§15.5), never `--prune`; any exit other than `0` fails the upgrade and rolls the host back. By hand (`sudo /opt/schoolos/deploy/dedicated/scripts/sync-system-roles.sh`, dry run by default) only for a dry run, a reviewed `--prune`, or a re-run after fixing a conflict. It runs the command in a one-off `api` container of the active release and handles only `SOS_DEDICATED_TENANT_ID`.
    - **Local:** `make sync-system-roles` (dry run) or `make sync-system-roles ARGS="--apply"`.
 
-### 8.1 After a release that widens the Aadhaar mask: index the documents again (PRV-013, FR-KB-128)
+### 8.1 Index the documents again after the Aadhaar mask changed (PRV-013, FR-KB-128, FR-REL-003)
 
-Passages are masked when a document is indexed, so ones indexed before a wider rule keep their old text until they are indexed again (search results and model requests mask again on the way out, but only what that passage shows). Wave A2 (2026-12-02) and wave A1 (2026-11-24, numbers wrapped over table lines) both widened it: after deploying them run once per environment, on every tier, as a one-off worker or API task:
+Passages are masked when a document is indexed, so ones indexed before a wider rule keep their old text until they are indexed again (search results and model requests mask again on the way out, but only what that passage shows). `index_rules` in `apps/api/app/knowledge/config/chunking.yaml` says which rules the code has; a change of the mask or of the cleaning in front of it fails `tests/knowledge/test_index_rules.py` until somebody decides whether to raise it. `python -m app.release apply` (§8.2) then queues every indexed document of each active school once, archived ones too, and records `kb.index_rules.applied` in the school's chain; the workers do the rest in the background. `index_rules: 1` covers waves A1 and A2 (2026-11-24 and 2026-12-02).
 
-```bash
-python -m app.knowledge.backfill            # dry run: documents per school
-python -m app.knowledge.backfill --apply    # queues every indexable document (audited per school)
-```
+It is safe to repeat and needs no migration: ingestion replaces a version's passages, unchanged passages reuse their cached vectors (no embedding cost), a circular is not read by AI again, and vectors of replaced passages go with the daily `knowledge` sweep. It must run only when no worker of the older release is left, because that one would index under its older rules. A school's documents can always be queued again by hand with `python -m app.knowledge.backfill --apply [--tenant <id>]` (needs `SOS_KB_ENABLED`); do that after a rollback that was followed by a new upgrade, and after `SOS_KB_ENABLED` is switched on where documents already exist.
 
-It is safe to repeat and needs no migration: ingestion replaces a version's passages, unchanged passages reuse their cached vectors (no embedding cost), a circular is not read by AI again, and vectors of replaced passages go with the daily `knowledge` sweep. `SOS_KB_ENABLED` must be on. There is nothing to do before the first school has documents.
+### 8.2 Release checklist (FR-REL-001..006)
+
+One command knows what a release needs after its migrations, and one script per tier runs everything in order. Nobody has to collect steps from release notes.
+
+| Command | What it does |
+|---|---|
+| `python -m app.release check` | Read-only: is the schema at this release (only where the migrator's address is set: the migrate task), do all system roles have the grants of `roles.yaml`, are indexed documents under the current `index_rules`. Exit `1` and a `to do:` line when something is left; `3` when it cannot run here (wrong database role, migrations missing) |
+| `python -m app.release apply` | Runs those steps, only once every service runs the new release. Safe to repeat and on several hosts at once (the second waits, then finds nothing). Exit `1` when a step failed for a school (the others went on; run it again) |
+| `python -m app.release apply --before-restart` | Only the system roles: safe while the previous release still runs |
+
+It never runs `--prune`, prints ids, permission keys and counts only, and each change is audited in the school's own chain. A school that joined after the last release may show as to do once; applying is harmless. Local: `make release-check`, `make release-apply`.
+
+**What must be done when.** Anything else in older release notes is one of these.
+
+| Step | New environment | Every upgrade | Who |
+|---|---|---|---|
+| `infra/db/bootstrap.sql` (roles, schemas, extensions) | before the migrations | again before the migrations when it changed (`git diff <previous tag> <tag> -- infra/db/bootstrap.sql`) | dedicated: `upgrade.sh`; shared: an operator runs the `db-bootstrap` task (§9) |
+| `alembic upgrade head`, audit partitions | yes | yes | the migrate task or service |
+| System-role sync | no school yet | yes | shared: an operator with `python -m app.release apply`; dedicated: `upgrade.sh` |
+| Index documents again | no document yet | when `index_rules` went up | the same `apply` |
+| First platform owner (`app.platform.bootstrap_owner`), first school of a host (`app.platform.provision_dedicated`) | once | no | an operator (docs/16 §13) |
+| Settings and secrets of §11: invoice supplier, KMS keys, Vertex AI, Meta, Razorpay, SES | once | only a name the changelog lists | the owner; the services refuse to start without the mandatory ones |
+| Tally agent release key | once, before the first agent update (ADR-0079) | no | the owner |
+| New or changed WhatsApp templates | when a school connects | "Sync now" on each connected school's WhatsApp page when the changelog names a template; Meta approves it | an operator or the school |
+| Grants `roles.yaml` dropped (`sync_system_roles --prune`) | no | only when the changelog asks for it, after a dry run | an operator |
+| `telugu_review --write-hashes`, `dev-restamp-issuer`, `seed-*`, `demo-reset` | never outside development: they change the repository or refuse outside `local`/`ci` | | |
+
+**Before**
+
+1. CI is green on the commit (`ci-ok`) and staging runs it: the `deploy-staging` run is green, which includes `release check`.
+2. `docs/CHANGELOG.md` has the release: its new settings exist in the target environment, its templates and people steps are planned. Restore drill and backups are not overdue (docs/11 §10).
+3. Shared tier: a manual RDS snapshot is taken, and `bootstrap.sql` was run again if it changed. Dedicated: `upgrade.sh` takes the backup and runs `bootstrap.sql` itself.
+4. Outside school hours (after 18:00 IST or Sunday), schools told 48 hours ahead.
+
+**During**
+
+1. Push the CalVer tag. `release.yml` builds, attests and publishes images and bundle, then waits for the approval of `shared-tier`.
+2. `shared-tier` (and staging on every merge) runs `deploy/shared/release.sh`: migrations → the release steps' dry run, in the migrate task's log → every service on the new images → a service the circuit breaker put back fails the job → `release check` → smoke test.
+3. The check is red when a step is left. Read the dry run, apply, then re-run the job (everything else is already done and repeats harmlessly):
+   ```bash
+   net=$(aws ecs describe-services --cluster "$CLUSTER" --services "$API_SERVICE" --query 'services[0].networkConfiguration' --output json)
+   aws ecs run-task --cluster "$CLUSTER" --task-definition "$MIGRATE_FAMILY" --launch-type FARGATE \
+     --network-configuration "$net" --started-by ops-release \
+     --overrides '{"containerOverrides":[{"name":"app","command":["python -m app.release apply"]}]}'
+   ```
+   The migrate task's entry point is a shell, so the command is one string. With the repository variable `STAGING_RELEASE_STEPS` or `PRODUCTION_RELEASE_STEPS` set to `apply` the job does this itself (roles before the restart, the rest after it). The default is `check`, because on the shared tier people run the role sync (ADR-0026 decision 5; automatic is proposed there, owner to decide).
+4. Only when the shared tier is healthy: `deploy-dedicated`, canary first (§15.5). `upgrade.sh` does the same on each host and ends with `release.sh apply` and `check`. A host whose installed `upgrade.sh` is older than this section does not know the last step: run `sudo /opt/schoolos/deploy/dedicated/scripts/release.sh apply` there once.
+
+**After**
+
+1. `python -m app.release check` says `nothing left to do` (the job's last step). `GET /healthz` is 200, and `GET /api/v1/platform/fleet/versions` shows the release everywhere.
+2. For an hour: API 5xx, login failures, queue age and dead letters (docs/11 §6); indexing again shows as a longer `ingest` queue and needs nothing.
+3. The people steps of the changelog, then the announcement to schools.
+
+**Roll back** (code only)
+
+- Shared tier: while the services are being replaced, ECS puts a service that fails its health checks back by itself, and the job says which. Later, give every service its previous revision, newest problem first, API and web together:
+  ```bash
+  aws ecs list-task-definitions --family-prefix "$SERVICE" --sort DESC --max-items 5   # each service's family has its name
+  aws ecs update-service --cluster "$CLUSTER" --service "$SERVICE" --task-definition "$SERVICE:<previous revision>"
+  aws ecs wait services-stable --cluster "$CLUSTER" --services "$SERVICE"
+  ```
+  Do not re-run an older tag's workflow: its migrate task does not know the newer revisions and stops.
+- Dedicated tier: `upgrade.sh` goes back by itself when a step before the last one fails. Later: `sudo …/upgrade.sh <previous version>` does **not** work for the same reason; link the previous release and restart it (`deploy/dedicated/README.md`, Upgrade).
+- Then fix forward. If the rolled-back release had raised `index_rules`, run `python -m app.knowledge.backfill --apply` after the next upgrade (§8.1).
+
+**What cannot be rolled back**
+
+- Migrations: never downgrade a production database. Several downgrades delete rows (a table, a message purpose), some refuse. The previous release works on the newer schema for one release back; that is tested (below).
+- Role grants already given (additive; take one away with a reviewed `--prune`), audit events, messages sent, receipts, certificates and invoices issued, files deleted by retention.
+- Data loss needs a restore, not a rollback: docs/11 §8 R6, at the price of everything since that point.
+
+**Proof.** `tests/migrations/test_release_upgrade.py` takes a populated synthetic database at `0130_dedicated_public` to head: no row lost; no column, function or privilege the previous code uses dropped, renamed or made stricter; no existing table rewritten; no index built on an existing table that can be large; then `release apply` and a signed-in walk. Rules for a new migration on an existing table: a column is nullable or has a constant default; an index is `CONCURRENTLY` in its own non-transactional revision; a CHECK or foreign key is added `NOT VALID` and validated in the next revision. `0132`, `0133` and `0134` still rebuilt CHECKs on `msg.messages` and `ops.exports` in one step, which locks the table while PostgreSQL reads it once: harmless before the first school, and the 5 s `lock_timeout` limits the wait for the lock, not the read.
 
 ## 9. Database operations
 
@@ -623,7 +692,7 @@ Targets: RPO ≤ 15 min, RTO ≤ 8 h (NFR-AVL-005). The RPO needs continuous WAL
 
 ### 15.5 Fleet upgrades
 
-- The `deploy-dedicated` GitHub Actions workflow runs after a shared-tier production release: it reads the fleet list, then upgrades hosts in waves (canary host first, then the rest) via SSM Run Command: pull new digests → run `migrate` (backward-compatible migrations only) → system-role sync → `docker compose up -d` → smoke test → confirm the next heartbeat reports the new version.
+- The `deploy-dedicated` GitHub Actions workflow runs after a shared-tier production release: it reads the fleet list, then upgrades hosts in waves (canary host first, then the rest) via SSM Run Command: pull new digests → run `migrate` (backward-compatible migrations only) → system-role sync → `docker compose up -d` → smoke test → the remaining release steps and their check (`release.sh`, §8.2) → confirm the next heartbeat reports the new version.
 - System-role sync (§8 item 7, ADR-0022, ADR-0026): after `migrate`, `upgrade.sh` runs `scripts/sync-system-roles.sh --apply` (never `--prune`), so the school's system roles follow the release's roles.yaml. Exit `1` (refused), `4` (the school failed, or a custom role holds a system role key) or any other non-zero code fails the upgrade loudly and rolls the host back; grants already added stay (additive, audited). Removing grants roles.yaml no longer lists stays manual: `--prune` dry run, then `--apply --prune`.
 - A failed wave stops the rollout and rolls the host back to the previous digests. Upgrades run outside school hours (after 18:00 IST or Sundays) with 48-hour notice via announcements.
 - Target: every host no more than one release behind 14 days after a release (NFR-FLT-002).

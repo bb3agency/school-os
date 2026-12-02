@@ -2,8 +2,8 @@
 #
 # main -> full CI (ci.yml as a reusable workflow; nothing deploys unless it passes, audit P2-08 b)
 #      -> build + SBOM + scan -> push to ECR (tag = git SHA; ECR tags are immutable)
-#      -> deploy/shared/release.sh: migrate task (sos_migrator) -> release steps (python -m app.release)
-#         -> roll ECS services -> the remaining release steps and their check -> smoke test.
+#      -> deploy/shared/release.sh: migrate task (sos_migrator) -> roll ECS services -> check that no
+#         release step is left (python -m app.release check) -> smoke test.
 # The staging deploy role trusts only this file on refs/heads/main (job_workflow_ref; modules/ci_oidc),
 # so a dispatch from another branch cannot assume it.
 #
@@ -28,6 +28,7 @@
 # Optional:
 #   ECR_REPOSITORY_NAMESPACE    default "schoolos" -> repos schoolos/api, schoolos/worker, schoolos/web
 #   STAGING_SMOKE_PATHS         default "/healthz"
+#   STAGING_RELEASE_STEPS       check (default) or apply: whether the deploy also runs the release steps
 # No long-lived AWS secrets are used.
 name: deploy-staging
 
@@ -216,6 +217,7 @@ jobs:
           WORKER_IMAGE: ${{ env.ECR_REGISTRY }}/${{ env.ECR_NAMESPACE }}/worker:${{ github.sha }}
           WEB_IMAGE: ${{ env.ECR_REGISTRY }}/${{ env.ECR_NAMESPACE }}/web:${{ github.sha }}
           RELEASE: ${{ github.sha }}
+          RELEASE_STEPS: ${{ vars.STAGING_RELEASE_STEPS || 'check' }}
         run: ./deploy/shared/release.sh
 
       - name: Smoke test

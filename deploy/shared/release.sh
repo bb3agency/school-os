@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Bring the shared tier (ECS) to one release: migrate -> system roles -> roll every service -> the
-# other release steps -> check (docs/10 §8.2; FR-REL-006). Run by deploy-staging.yml and release.yml
+# Bring the shared tier (ECS) to one release: migrate -> what the release steps will change -> roll every
+# service -> check that no release step is left (docs/10 §8.2; FR-REL-006). Run by deploy-staging.yml and release.yml
 # with the deploy role; the dedicated tier has its own deploy/dedicated/scripts/upgrade.sh.
 #
 # Environment (every value required):
@@ -12,6 +12,10 @@
 #                   and it is the only family the deploy role may run.
 #   API_IMAGE WORKER_IMAGE WEB_IMAGE   full image references (tag or digest) of this release
 #   RELEASE         what the containers report as their version (SOS_VERSION)
+# Optional:
+#   RELEASE_STEPS   check (default): only say what is left; an operator applies it (ADR-0026 decision 5: on
+#                   the shared tier people run the role sync), and the release is red until then.
+#                   apply: also run the steps, the roles before the restart and the rest after it.
 #
 # Every task definition is rendered from the family's NEWEST revision, not from the one the service
 # runs: Terraform registers a revision for each setting or secret it changes and leaves the rolling
@@ -19,6 +23,11 @@
 set -euo pipefail
 
 : "${CLUSTER:?}" "${SERVICES:?}" "${MIGRATE_FAMILY:?}" "${API_IMAGE:?}" "${WORKER_IMAGE:?}" "${WEB_IMAGE:?}" "${RELEASE:?}"
+steps="${RELEASE_STEPS:-check}"
+[[ $steps == check || $steps == apply ]] || {
+  echo "::error::RELEASE_STEPS must be check or apply"
+  exit 2
+}
 read -r -a svcs <<<"$SERVICES"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -79,9 +88,15 @@ net=$(aws ecs describe-services --cluster "$CLUSTER" --services "${svcs[0]}" \
 migrate_td=$(render "$MIGRATE_FAMILY")
 
 one_off "migrations" "" "The services were NOT updated."
-# New grants first: the new code needs them, the running code ignores what it does not know.
-one_off "release steps before the restart" "python -m app.release apply --before-restart" \
-  "The services were NOT updated."
+if [[ $steps == apply ]]; then
+  # New grants first: the new code needs them, the running code ignores what it does not know.
+  one_off "release steps before the restart" "python -m app.release apply --before-restart" \
+    "The services were NOT updated."
+else
+  # The dry run, in the log: 1 = there is something to do, anything above means it could not run.
+  one_off "what the release steps will change" "python -m app.release check || [ \$? -eq 1 ]" \
+    "The services were NOT updated."
+fi
 
 declare -A rolled=()
 for svc in "${svcs[@]}"; do
@@ -103,6 +118,11 @@ done
 ((${#back[@]} == 0)) || fail "rolled back to the previous release: ${back[*]}. The database stays migrated; the previous release works on it."
 
 # Only now is no older worker left (documents indexed again would keep the old rules).
-one_off "release steps after the restart" "python -m app.release apply && python -m app.release check" \
-  "The new release runs; fix the cause and run this again."
+if [[ $steps == apply ]]; then
+  one_off "release steps after the restart" "python -m app.release apply && python -m app.release check" \
+    "The new release runs; fix the cause and run this again."
+else
+  one_off "check that no release step is left" "python -m app.release check" \
+    "The new release runs; an operator runs python -m app.release apply (docs/10 §8.2), then re-run this job."
+fi
 echo "release $RELEASE is complete"
