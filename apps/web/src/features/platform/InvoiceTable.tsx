@@ -70,7 +70,7 @@ const paymentSchema = z.object({
 export function InvoiceNumber({ invoice }: { invoice: Invoice }) {
   const t = useTranslations("platform.invoices");
   return invoice.invoice_number ? (
-    <span className="inline-block max-w-40 font-mono text-xs break-anywhere">
+    <span className="inline-block max-w-44 min-w-36 font-mono text-xs break-anywhere">
       {invoice.invoice_number}
     </span>
   ) : (
