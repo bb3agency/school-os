@@ -22,11 +22,13 @@ from __future__ import annotations
 import hashlib
 import uuid
 from collections.abc import Mapping, Sequence
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Final, cast
 
 from sqlalchemy import text
 
+from app.audit import service as audit
 from app.knowledge import repository as repo
+from app.knowledge.config.chunking import load_chunking_config
 from app.knowledge.ingestion.ports import (
     ChunkAcl,
     ChunkContext,
@@ -38,6 +40,11 @@ from app.knowledge.ingestion.ports import (
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
+
+RULES_ACTION: Final = "kb.index_rules.applied"
+"""Audit action: every passage of the school is (or is queued to be) indexed under these
+``index_rules`` (FR-REL-003). Written by :func:`app.knowledge.backfill.reindex_school` and by
+:func:`_mark_new_index`."""
 
 _LOCK_SQL = text("SELECT pg_advisory_xact_lock(:key)")
 
@@ -57,6 +64,26 @@ def _acl(acl: ChunkAcl) -> repo.ChunkAcl:
     )
 
 
+def index_rules() -> dict[str, int]:
+    return {"index_rules": load_chunking_config().index_rules}
+
+
+def _mark_new_index(session: Session) -> None:
+    """Before a school's first passages: its index starts under this code's rules, so a release has
+    nothing to do for it. Without this every school that joined between two releases would be
+    "to do", and the shared tier's release would be red each time (FR-REL-003)."""
+    if repo.has_passages(session) or audit.has_event(session, RULES_ACTION, index_rules()):
+        return
+    audit.record(
+        session,
+        action=RULES_ACTION,
+        resource_type="tenant",
+        resource_id=repo.current_tenant_id(session),
+        summary={**index_rules(), "documents": 0, "pruned": 0, "new_index": True},
+        actor_type="system",
+    )
+
+
 class SqlChunkStore:
     """:class:`~app.knowledge.ingestion.ports.ChunkStore` over ``kb.document_chunks``."""
 
@@ -64,6 +91,8 @@ class SqlChunkStore:
         session.execute(_LOCK_SQL, {"key": _lock_key(document_id)})
 
     def replace_version(self, session: Session, index: VersionIndex) -> int:
+        if index.chunks:
+            _mark_new_index(session)
         f = index.filters
         return repo.replace_version_chunks(
             session,
@@ -189,4 +218,4 @@ class SqlEmbeddingCache:
         repo.put_cached_embeddings(session, model=model, input_type="document", entries=vectors)
 
 
-__all__ = ["SqlChunkStore", "SqlEmbeddingCache"]
+__all__ = ["RULES_ACTION", "SqlChunkStore", "SqlEmbeddingCache", "index_rules"]

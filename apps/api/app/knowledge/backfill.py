@@ -42,7 +42,7 @@ from app.knowledge import repository as repo
 from app.knowledge.config.chunking import load_chunking_config
 from app.knowledge.ingestion.documents_source import DocumentsServiceSource, system_context
 from app.knowledge.ingestion.hooks import READY_EVENT
-from app.knowledge.store import SqlChunkStore
+from app.knowledge.store import RULES_ACTION, SqlChunkStore, index_rules
 from app.ops import service as ops
 from app.tenancy import service as tenancy
 
@@ -52,8 +52,6 @@ if TYPE_CHECKING:
 log = get_logger(__name__)
 
 PAGE: Final = 200
-RULES_ACTION: Final = "kb.index_rules.applied"
-"""Audit action of :func:`reindex_school`: the school's passages were queued under these rules."""
 EXIT_REFUSED: Final = 2
 AUDIT_IDS: Final = 100
 """At most this many document ids in the ``kb.backfill.pruned`` summary."""
@@ -160,13 +158,14 @@ def _write(
 def reindex_school(tenant_id: uuid.UUID, *, apply: bool) -> SchoolReindex:
     """Queue the school's documents for indexing under the current ``index_rules``, once.
 
-    In line when the school's audit chain says these rules were applied, or when it has no
-    passages and knowledge is off in this process (nothing was ever indexed). ``SOS_KB_ENABLED``
+    In line when the school's audit chain says these rules were applied (by this function, or by the
+    school's first passages being written under them), or when it has no passages and knowledge is
+    off in this process (nothing was ever indexed). ``SOS_KB_ENABLED``
     is not required: passages exist only where knowledge ran, and the one-off task that runs a
     release has no AI settings. Run it only once every worker runs the new code; an older worker
     would index under the older rules.
     """
-    rules = {"index_rules": load_chunking_config().index_rules}
+    rules = index_rules()
     with tenant_session(tenant_id) as s:
         if audit.has_event(s, RULES_ACTION, rules):
             return SchoolReindex(tenant_id, in_line=True)
