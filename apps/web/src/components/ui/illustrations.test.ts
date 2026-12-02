@@ -41,7 +41,8 @@ describe("illustrations (public/illustrations/*.svg)", () => {
       Object.keys(ILLUSTRATIONS).sort(),
     );
     expect(files.length).toBeGreaterThanOrEqual(4);
-    expect(files.length).toBeLessThanOrEqual(6);
+    // A small set on purpose: five scenes and the drawings of empty states.
+    expect(files.length).toBeLessThanOrEqual(8);
   });
 
   for (const file of files) {

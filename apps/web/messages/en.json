@@ -109,7 +109,9 @@
     },
     "toast": {
       "region": "Notifications from SchoolOS",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "reach": "Press {key} to reach the button.",
+      "waiting": "{count, plural, one {# more} other {# more}}"
     },
     "pagination": {
       "label": "Pages",
@@ -153,6 +155,41 @@
       "bulkActions": "Actions for the selected rows",
       "clearSelection": "Clear selection",
       "scrollRegion": "{label} table, scrolls sideways"
+    },
+    "chart": {
+      "showTable": "Show as table",
+      "hideTable": "Hide the table",
+      "loading": "Loading {title}…",
+      "empty": "Nothing to show yet.",
+      "month": "Month",
+      "notMarked": "Not marked",
+      "countWithDates": "{count} (on {dates})",
+      "share": "Share",
+      "percent": "{value}%",
+      "underOne": "under 1%"
+    },
+    "copy": {
+      "copied": "Copied",
+      "failed": "Your browser did not allow it. Select the text and copy it."
+    },
+    "loadMore": {
+      "more": "Show more",
+      "loading": "Loading…",
+      "shown": "{count, plural, one {# shown} other {# shown}}",
+      "all": "{count, plural, one {The only one} other {All # shown}}"
+    },
+    "newItems": {
+      "show": "{count, plural, one {Show # new} other {Show # new}}"
+    },
+    "expandable": {
+      "more": "Show all",
+      "less": "Show less"
+    },
+    "job": {
+      "count": "{done} of {total}",
+      "waiting": "Waiting to start",
+      "done": "Finished",
+      "working": "Working"
     }
   },
   "language": {
@@ -4226,7 +4263,8 @@
       "uploadAgain": "Upload the file again",
       "newImport": "Start another import",
       "undoStuckTitle": "The undo is taking longer than it should",
-      "undoStuckBody": "Nothing is half undone. Start it again."
+      "undoStuckBody": "Nothing is half undone. Start it again.",
+      "busyRows": "{count, plural, one {# row in the file.} other {# rows in the file.}}"
     },
     "failure": {
       "generic": "Something went wrong with this file. Upload it again, or contact support with the time of the import.",
@@ -5516,13 +5554,37 @@
     "empty": "No notifications",
     "emptyBody": "You'll see messages here when a request needs you or a check finishes.",
     "seeAll": "See all notifications",
-    "showMore": "Show more",
     "filterLegend": "Show notifications",
     "filterAll": "All",
     "filterUnread": "Unread",
     "today": "Today · {date}",
     "emptyUnread": "No unread notifications",
-    "emptyUnreadBody": "You have read everything. Choose \"All\" to see older messages."
+    "emptyUnreadBody": "You have read everything. Choose \"All\" to see older messages.",
+    "topic": {
+      "requests": "Corrections",
+      "certificates": "Certificates",
+      "checks": "Checks",
+      "supportAccess": "Support access",
+      "exports": "Exports",
+      "imports": "Imports",
+      "documents": "Documents",
+      "circulars": "Circulars and tasks",
+      "followUp": "Follow-up",
+      "attendance": "Attendance",
+      "marks": "Marks",
+      "messages": "Messages",
+      "fees": "Fees",
+      "privacy": "Privacy",
+      "compliance": "Compliance",
+      "staff": "Staff",
+      "calendar": "Portal calendar",
+      "admissions": "Admissions",
+      "brief": "Weekly brief",
+      "plan": "Plan and billing",
+      "support": "SchoolOS support",
+      "other": "General"
+    },
+    "yesterday": "Yesterday · {date}"
   },
   "breakGlass": {
     "nav": "Support access",
@@ -9824,6 +9886,21 @@
       "call_me": "Parent asked for a call",
       "flagTitle": "Parents' answers to absence messages",
       "checkNote": "\"On leave\" is what the parent says. It is not leave permission: check it before you record leave."
+    },
+    "yearView": {
+      "attendanceTitle": "Attendance day by day",
+      "attendanceSummary": "{days} days marked: {present} present, {late} late, {absent} absent, {leave} on leave.",
+      "status": {
+        "present": "Present",
+        "late": "Late",
+        "absent": "Absent",
+        "leave": "Leave"
+      },
+      "marksTitle": "Overall marks, exam by exam",
+      "marksSummary": "From {firstPercent}% in {first} to {lastPercent}% in {last}.",
+      "exam": "Exam",
+      "overall": "Overall",
+      "noMarks": "No marks"
     }
   },
   "tally": {
@@ -12781,7 +12858,10 @@
       "series": {
         "receipt": "Receipts",
         "refund": "Refund vouchers"
-      }
+      },
+      "netChange": "{direction, select, up {{percent}% more than} down {{percent}% less than} other {About the same as}} {from} to {to}",
+      "byDaySummary": "Highest {by, select, month {in} other {on}} {when}: {amount}. {quiet, plural, =0 {Money came in every {by, select, month {month} other {day}}.} other {Nothing on # of {total} {by, select, month {months} other {days}}.}}",
+      "byDayNothing": "Nothing was collected after cancellations and refunds."
     },
     "structureNotice": {
       "title": "Fee structure notice",
@@ -13661,8 +13741,6 @@
       "createdBody": "Share it with the parent. It works until {date}. The receipt is issued by itself when the parent pays.",
       "url": "Payment link",
       "copy": "Copy link",
-      "copied": "Copied.",
-      "copyFailed": "Could not copy. Select the link and copy it.",
       "done": "Done",
       "cancel": "Cancel link",
       "cancelFor": "Cancel payment link {code}",
@@ -14702,6 +14780,13 @@
       "choose": "Choose a window",
       "save": "Link and confirm the date",
       "consequence": "The window's closing date becomes the task's due date, confirmed from this circular."
+    },
+    "toast": {
+      "title": "Dates confirmed",
+      "undo": "Undo",
+      "undone": "Confirmation undone",
+      "failed": "Could not undo the confirmation",
+      "failedBody": "It may have changed since. Check the row and use \"Undo confirmation\" there."
     }
   },
   "udiseFollowup": {
@@ -16995,8 +17080,6 @@
     "createConsequence": "The school's Plan and billing page shows \"Pay online\" for this invoice.",
     "rowLabel": "Payment link for {amount}",
     "copy": "Copy link",
-    "copied": "Link copied.",
-    "copyFailed": "Could not copy. Select the link and copy it yourself.",
     "check": "Check payment",
     "cancel": "Cancel link",
     "cancelTitle": "Cancel this payment link?",

@@ -3632,6 +3632,30 @@ Eight synthetic schools were run for a year through the operator API with the be
 
 ### 3.118 Operators, break-glass hand-over and the first operator (FR-ACC-080..094) (wave I1-5; ADR-0080, lead decision D112)
 
+### 3.120 Charts, data display and feedback components (FR-UI-020..039) (wave U1-2; lead decision D113)
+
+The owner asked for the components of the Calevate console to be recreated for SchoolOS. This section covers charts, numbers, results, progress and notifications; §3.119 covers forms and navigation. Component rules: docs/17 §4.6 and §4.7. FR-UI-035..039 are free.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-UI-020 | Every chart MUST have a name, one visible sentence that says what it shows, and the same numbers as a table that screen readers always read, sighted people can open and paper always prints. Colour MUST NOT be the only difference between two marks, on screen or on a black-and-white printer. A suppressed count MUST draw nothing, show the API's words and hide every share it could be worked out from. | T |
+| FR-UI-021 | The collections report MUST draw the net collected each day (each month for more than 62 days) with days without receipts as zero and days with more refunds than receipts below the line; the table of the days stays open under it, and the modes show their share of the whole. | T |
+| FR-UI-022 | With two or more exams the student's timeline MUST draw the overall marks exam by exam; an exam without marks MUST break the line, never count as zero. | T |
+| FR-UI-023 | The student's timeline MUST draw the attendance day by day, one row a month, from the marked days the timeline API returns (`attendance.marks`); days not marked stay empty. Who may see it does not change: without `attendance.read` the API returns no attendance and nothing is drawn. | T |
+| FR-UI-024 | Key numbers MAY show the change since an earlier period, in words that name the period and only from two numbers the API returned; nothing is said when the earlier number is missing or zero. The collections report compares with the same dates of the month before (a whole month with a whole month), other periods with the same number of days just before. | T |
+| FR-UI-025 | The notification panel and page MUST group by day, name the topic of each notification, let one be marked read without opening it, offer "Try again" after a failed load, and say what will come when there is nothing. Every notification type of the API MUST have a topic. | T |
+| FR-UI-026 | A toast MAY offer one action. It MUST be reachable from the keyboard (F8), stay at least 12 seconds, run once, give the focus back, and say when it failed; toasts over the limit MUST wait instead of being dropped. Confirming the dates of a portal window for the first time offers Undo: the same request as "Undo confirmation", for exactly the version saved. | T |
+| FR-UI-027 | A copy button MUST name what it copies, announce the result, and say what to do when the browser refuses. | T |
+| FR-UI-028 | A list that grows MUST say how many are shown, load more only on request and keep its rows when the next page fails. New notifications that arrive while the list is read MUST be offered, never inserted. | T |
+| FR-UI-029 | Long text someone wrote MAY be cut to a few lines with "Show all" only when it overflows, and MUST print in full. Announcements show the most serious first. | T |
+| FR-UI-030 | A running job MUST say what it is doing; it MUST show a share only when the API gives a count, and never invent one. | T |
+| FR-UI-031 | A swipe MUST only show a row's actions; the same actions MUST be beside the row for the keyboard, a mouse and a screen reader. | T |
+| FR-UI-032 | On a phone a dialog MUST close when its grab strip is pulled down or flicked, and MUST stay open when something was typed or is being sent. | T |
+| FR-UI-033 | A loading skeleton MUST NOT show for an answer within 200 ms, and keeps its room from the start. | T |
+| FR-UI-034 | A list longer than its scroll box MUST print in full without covering what follows it. | T |
+
+*As built (2026-12-03):* `components/charts/`, `components/ui/{MetricRow,JobProgress,LoadMore,NewItemsPill,SwipeActions,SheetHandle,CopyButton,ExpandableText,Toaster}.tsx`, `features/{notifications,fees/CollectionsSummary,insights/StudentYear,imports,portal-calendar,platform/DashboardView,school/AnnouncementBanner}`. One additive API field: `marks` (day and status) on the attendance months of `GET /students/{student_id}/timeline`, under the same scope and permission checks. No schema, permission or dependency change.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

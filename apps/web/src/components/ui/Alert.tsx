@@ -32,6 +32,8 @@ export interface AlertProps {
    * is gone, and focus would fall back to the top of the page).
    */
   focusOnMount?: boolean;
+  /** A small control beside the title ("Hide" on an announcement). */
+  aside?: ReactNode;
 }
 
 /** Only when nothing has focus: never takes it from a field the person went on to. */
@@ -47,6 +49,7 @@ export function Alert({
   className,
   live = false,
   focusOnMount = false,
+  aside,
 }: AlertProps) {
   const role = live ? (tone === "danger" ? "alert" : "status") : undefined;
   return (
@@ -78,6 +81,11 @@ export function Alert({
         {title ? <p className="font-semibold">{title}</p> : null}
         {children ? <div>{children}</div> : null}
       </div>
+      {aside ? (
+        <div className="-my-1 shrink-0" data-print="hide">
+          {aside}
+        </div>
+      ) : null}
     </div>
   );
 }
