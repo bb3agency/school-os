@@ -817,7 +817,8 @@ def test_FR_DOC_013_a_newer_version_not_clean_leaves_the_older_one_served_and_na
             text(
                 "INSERT INTO kb.document_versions (id, tenant_id, document_id, version_no, "
                 "object_key, sha256, mime_type, size_bytes, status, created_by) "
-                "SELECT :i, tenant_id, document_id, 2, replace(object_key, '/v1/', '/v2/'), sha256, mime_type, "
+                "SELECT :i, tenant_id, document_id, 2, "
+                "replace(object_key, '/v1/', '/v2/'), sha256, mime_type, "
                 "size_bytes, :s, created_by FROM kb.document_versions WHERE document_id = :d"
             ),
             {"i": uuid.uuid4(), "s": status, "d": doc},
