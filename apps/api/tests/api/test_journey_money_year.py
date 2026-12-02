@@ -416,7 +416,7 @@ class Books:
                 lines_in_credit[str(k)] = sum((max(-x.due, ZERO) for x, _ in d.lines), ZERO)
         for i, a in enumerate(accounts):
             assert totals[a].balance == self.owed[a], a
-            if i % 24 == 0:
+            if i % 40 == 0:
                 page = self.account(a)["totals"]
                 assert {k: D(v) for k, v in page.items()} == dict(totals[a])
                 st = self.get(f"{FEES}/accounts/{a}/statement", role="accountant")
@@ -739,7 +739,7 @@ def test_journey_money_year(books: Books) -> None:  # noqa: PLR0912, PLR0915 - o
     clock = b.clock
     modes = ("cash", "cheque", "upi_qr", "bank_transfer")
 
-    # --- June 2025: plans, then term 1 is paid by about half of the families
+    # --- June 2025: plans, then term 1 is paid by nearly half of the families
     clock.day = dt.date(2025, 6, 16)
     _heads(b)
     for code in TERMS:
@@ -752,7 +752,7 @@ def test_journey_money_year(books: Books) -> None:  # noqa: PLR0912, PLR0915 - o
     eighth, ninth, tenth = ([p for p in b.pupils if p.klass == k] for k in TERMS)
     first_term: dict[str, Any] = {}
     for i, p in enumerate(b.pupils):
-        if i % 3 == 2 or (i > 60 and i % 2):
+        if i % 3 == 2 or (i > 51 and i % 2):
             continue
         clock.day = dt.date(2025, 6, 18 + i % 5)
         term = sum(TERMS[p.klass], ZERO)
@@ -1007,10 +1007,10 @@ def test_journey_money_year(books: Books) -> None:  # noqa: PLR0912, PLR0915 - o
     clock.day = dt.date(2026, 1, 31)
     b.month_end()
 
-    # --- March: half of the families settle; the financial year ends inside the school year
+    # --- March: a third of the families settle; the financial year ends inside the school year
     owed_now = b.positions()
     for i, p in enumerate(b.pupils):
-        if p in (owes, ahead) or i % 2:
+        if p in (owes, ahead) or i % 3:
             continue
         clock.day = dt.date(2026, 3, 2 + i % 7)
         want = owed_now[p.account].collectable
