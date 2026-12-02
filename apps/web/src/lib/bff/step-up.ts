@@ -8,15 +8,9 @@ import type { SessionKind } from "./session-client";
  * dialog on the page they are on asks for the password (and the code). The client then sends the
  * original request once more, with a fresh CSRF token. Nothing is written to browser storage:
  * the pending request lives only in memory in this tab. Without a handler the whole page goes to
- * the step-up route instead. A SchoolOS support session (ADR-0023) still confirms in a small
- * window that returns to `/step-up-complete`, until wave I1-5.
+ * the step-up route instead: that is also what a SchoolOS support session does, which is confirmed in
+ * the operator console (FR-ACC-091).
  */
-
-/** BroadcastChannel name shared by the step-up window and the page that opened it. */
-export const STEP_UP_CHANNEL = "sos-step-up";
-
-/** Message the step-up window posts when sign-in is complete. Carries no data. */
-export const STEP_UP_COMPLETE = "step-up-complete";
 
 /**
  * Resolves true when the user confirmed their identity (retry the request), false when they
@@ -55,9 +49,4 @@ const STEP_UP_ROUTES: Record<SessionKind, string> = {
 /** The BFF's step-up route of a session: POST confirms (staff, operators), GET is the page. */
 export function stepUpUrl(kind: SessionKind): string {
   return STEP_UP_ROUTES[kind];
-}
-
-/** Support sessions only: the route that returns to the completion page, for its own window. */
-export function supportStepUpWindowUrl(): string {
-  return `${STEP_UP_ROUTES.support}?next=${encodeURIComponent("/step-up-complete")}`;
 }

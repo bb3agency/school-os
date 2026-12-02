@@ -1,5 +1,6 @@
 import "server-only";
 import { requestIdFrom } from "@/lib/problem";
+import { UUID_PATTERN } from "@/lib/validation";
 import * as z from "@/lib/zod";
 import { clientIp } from "@/server/auth/rate-limit";
 import { mintServiceToken, SERVICE_TOKEN_HEADER } from "@/server/bff/service-token";
@@ -38,6 +39,13 @@ const tokensSchema = z.object({
   mfa: z.boolean(),
 });
 export type SignInTokens = z.output<typeof tokensSchema>;
+
+/** Break-glass: the tokens, and the grant they are for (from the signed hand-over). */
+const supportTokens = tokensSchema.extend({
+  request_id: z.string().regex(UUID_PATTERN),
+  tenant_id: z.string().regex(UUID_PATTERN),
+});
+export type SupportTokens = z.output<typeof supportTokens>;
 
 const signInResult = z.union([
   z.object({ status: z.literal("signed_in"), tokens: tokensSchema }),
@@ -196,6 +204,10 @@ export class AuthApi implements TokenClient {
   redeemLink(browser: Request, token: string, newPassword: string | null) {
     const payload = { token, ...(newPassword === null ? {} : { new_password: newPassword }) };
     return this.parsed(redeemResult, "links/redeem", payload, browser);
+  }
+
+  redeemSupport(browser: Request, assertion: string, verifier: string) {
+    return this.parsed(supportTokens, "support/redeem", { assertion, verifier }, browser);
   }
 
   /** "Confirm it's you": new tokens in the same session family with a fresh `auth_time`. */

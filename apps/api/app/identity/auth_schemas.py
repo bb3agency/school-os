@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import uuid
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
@@ -66,6 +67,17 @@ class RefreshTokenIn(_In):
     refresh_token: Opaque
 
 
+class SupportRedeemIn(_In):
+    """Break-glass hand-over (ADR-0080 decision 11)."""
+
+    assertion: Annotated[SecretStr, Field(min_length=1, max_length=2000)] = Field(
+        description="What the operator console signed for this school's host (60 seconds, once)."
+    )
+    verifier: Annotated[SecretStr, Field(min_length=43, max_length=128)] = Field(
+        description="The secret whose SHA-256 is the assertion's challenge (the same browser)."
+    )
+
+
 class StepUpIn(_In):
     password: Password
     code: Code | None = None
@@ -92,6 +104,13 @@ class TokensOut(_Out):
     display_name: str
     auth_time: dt.datetime
     mfa: bool
+
+
+class SupportTokensOut(TokensOut):
+    """Tokens of a support session, and the grant they are for (from the signed assertion)."""
+
+    request_id: uuid.UUID
+    tenant_id: uuid.UUID
 
 
 class SignInResult(_Out):

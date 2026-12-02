@@ -338,6 +338,8 @@ def end_open_sessions(
     """End the open sessions (but ``keep``), also for the access tokens already given
     (``ended_sessions.py``). The one way to end sessions. Returns how many."""
     ended = repo.end_sessions(session, account_id, reason, keep=keep)
+    # An operator's open break-glass sessions go with their own (a new password, switched off).
+    ended += repo.end_support_sessions(session, account_id, reason)
     ended_sessions.mark(ended)
     return len(ended)
 

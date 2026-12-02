@@ -168,6 +168,11 @@ def test_SEC_003_every_route_has_exactly_one_known_guard(app: FastAPI) -> None: 
     assert problems == []
 
 
+# Stricter than the catalog on purpose: asking for support access does not need step-up, opening the
+# school does (ADR-0080 decision 11; FR-ACC-086).
+EXTRA_STEP_UP = {("POST", "/api/v1/platform/break-glass-requests/{request_id}/handover")}
+
+
 def test_SEC_005_step_up_flags_match_catalog(app: FastAPI) -> None:
     catalog = permission_catalog()
     problems: list[str] = []
@@ -176,6 +181,10 @@ def test_SEC_005_step_up_flags_match_catalog(app: FastAPI) -> None:
             if _machine_or_public(guard):
                 continue
             pdef = catalog[guard.sos_permission]
+            if (method, path) in EXTRA_STEP_UP:
+                assert guard.sos_step_up
+                assert not pdef.step_up, "the catalog asks for it now: drop the entry"
+                continue
             if guard.sos_step_up and not pdef.step_up:
                 problems.append(f"{method} {path}: step-up on a non-step-up permission")
             if method in MUTATING and pdef.step_up and not guard.sos_step_up:
@@ -266,8 +275,9 @@ def test_FR_PUB_003_public_pseudo_permissions_are_not_grantable() -> None:
 
 
 def test_FR_ACC_006_sign_in_routes_are_exactly_the_listed_ones(app: FastAPI) -> None:
-    """Under /api/v1/auth/ a route either needs a signed-in person (step-up) or is one of the ten
-    pinned sign-in routes; the two the web server calls on its own have no per-address budget."""
+    """Under /api/v1/auth/ a route either needs a signed-in person (step-up) or is one of the
+    eleven pinned sign-in routes; the two the web server calls on its own have no per-address
+    budget."""
     surface = {
         (m, p): guards(r)[0]
         for m, p, r in api_routes(app)
@@ -275,7 +285,7 @@ def test_FR_ACC_006_sign_in_routes_are_exactly_the_listed_ones(app: FastAPI) -> 
     }
     assert {p.removeprefix("/api/v1/auth/") for _, p in surface} == {
         "sign-in", "mfa", "mfa/setup", "mfa/setup/confirm", "password/first", "password/forgot",
-        "links/inspect", "links/redeem", "refresh", "revoke",
+        "links/inspect", "links/redeem", "refresh", "revoke", "support/redeem",
     }  # fmt: skip
     under = {(m, p) for m, p, _ in api_routes(app) if p.startswith("/api/v1/auth/")}
     assert under - set(surface) == {("POST", "/api/v1/auth/step-up")}

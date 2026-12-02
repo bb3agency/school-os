@@ -1644,8 +1644,8 @@ export interface paths {
         put?: never;
         /**
          * Post Refresh
-         * @description New tokens for an open session; the refresh token is replaced every time. A replaced one that
-         *     comes back ends the session.
+         * @description New tokens for an open session (a support session's too); the refresh token is replaced every
+         *     time. A replaced one that comes back ends the session.
          */
         post: operations["post_refresh_api_v1_auth_refresh_post"];
         delete?: never;
@@ -1711,6 +1711,28 @@ export interface paths {
          *     with a fresh `auth_time` (permission: authenticated, staff or operator).
          */
         post: operations["post_step_up_api_v1_auth_step_up_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/support/redeem": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Support Redeem
+         * @description Break-glass: a hand-over signed by the operator console starts a SchoolOS support session on
+         *     this school's host. It opens nothing without the school's active approval. 404 where no
+         *     assertion keys are pinned (break-glass off).
+         */
+        post: operations["post_support_redeem_api_v1_auth_support_redeem_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12367,6 +12389,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/break-glass-requests/{request_id}/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Hand Over Breakglass
+         * @description Open the school of an active request (ADR-0080 decision 11; FR-ACC-086): a signed hand-over
+         *     to the school's own host, for this browser, 60 seconds, once. Always needs a sign-in within 5
+         *     minutes (428). Only the operator who asked (404 otherwise); ``409 breakglass_grant_inactive``,
+         *     ``support_handover_off``, ``no_host_address``.
+         */
+        post: operations["hand_over_breakglass_api_v1_platform_break_glass_requests__request_id__handover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/break-glass-requests/{request_id}/withdraw": {
         parameters: {
             query?: never;
@@ -13403,6 +13448,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/operators/{operator_id}/send-link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Operator Link
+         * @description E-mail a colleague a link to their own address: the set-up link again (72 hours) while they
+         *     are invited, otherwise a link to choose a new password (30 minutes; two-step sign-in still
+         *     follows). ``409 email_disabled``, ``own_account``, ``invalid_state``.
+         */
+        post: operations["send_operator_link_api_v1_platform_operators__operator_id__send_link_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/operators/{operator_id}/two-step-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Operator Two Step Reset
+         * @description A colleague lost the phone and the recovery codes (FR-ACC-084). Step 1 of 2: a different
+         *     operator confirms it under ``/platform/recoveries``. ``409 own_account``, ``invalid_state``,
+         *     ``recovery_open``.
+         */
+        post: operations["request_operator_two_step_reset_api_v1_platform_operators__operator_id__two_step_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/payment-links/{link_id}/cancel": {
         parameters: {
             query?: never;
@@ -13537,6 +13626,70 @@ export interface paths {
         put?: never;
         /** Retire Plan */
         post: operations["retire_plan_api_v1_platform_plans__plan_id__retire_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/recoveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Recoveries
+         * @description Requests to help somebody who is locked out, newest first; only the kinds the operator may
+         *     act on.
+         */
+        get: operations["list_recoveries_api_v1_platform_recoveries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/recoveries/{recovery_id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Recovery
+         * @description Step 2 of 2, by a different operator (SEC-029): the authenticator goes, or the owner gets a
+         *     one-time password, shown here once. The person's sessions end and the school (or the platform
+         *     chain) has the record. ``409 same_operator``, ``own_account``, ``request_expired``,
+         *     ``requester_not_authorised``, ``approver_not_eligible``, ``invalid_state``.
+         */
+        post: operations["confirm_recovery_api_v1_platform_recoveries__recovery_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/recoveries/{recovery_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Recovery
+         * @description The operator who asked takes the request back (404 for anyone else).
+         */
+        post: operations["withdraw_recovery_api_v1_platform_recoveries__recovery_id__withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14245,6 +14398,50 @@ export interface paths {
          *     invitation cool-down.
          */
         post: operations["resend_owner_invite_api_v1_platform_tenants__tenant_id__owner_invite_resend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenant_id}/owner-recoveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Request Owner Recovery
+         * @description An owner is locked out and this operator checked the person by the written procedure (docs/10
+         *     §11.4). Step 1 of 2; the school is told. ``404 owner_not_found``, ``409 recovery_open``,
+         *     ``two_step_off``, ``dedicated_host``.
+         */
+        post: operations["request_owner_recovery_api_v1_platform_tenants__tenant_id__owner_recoveries_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenant_id}/owners": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List School Owners
+         * @description The school's active owners: name and whether each can sign in, to compare with the person who
+         *     called. No address and no student data. ``409 dedicated_host`` for a school with its own
+         *     server.
+         */
+        get: operations["list_school_owners_api_v1_platform_tenants__tenant_id__owners_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -23594,6 +23791,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Open Url */
+            open_url?: string | null;
             /** Reason */
             reason: string;
             /** Reason Code */
@@ -33288,6 +33487,29 @@ export interface components {
             status: "queued" | "running" | "ready" | "failed" | "expired";
         };
         /**
+         * HandoverIn
+         * @description Open the school of an approved request (ADR-0080 decision 11).
+         */
+        HandoverIn: {
+            /**
+             * Challenge
+             * @description SHA-256 (base64url) of the secret the school's host keeps in this browser.
+             */
+            challenge: string;
+        };
+        /**
+         * HandoverOut
+         * @description Goes to ``redeem_url`` in the URL fragment, then in one POST: never in a logged address.
+         */
+        HandoverOut: {
+            /** Assertion */
+            assertion: string;
+            /** Expires In S */
+            expires_in_s: number;
+            /** Redeem Url */
+            redeem_url: string;
+        };
+        /**
          * HbAiAllowance
          * @description The AI answer bundle's included answers a month (ADR-0020 B3, ADR-0058); ``None``: no
          *     bundle, the school's own ``ai_monthly_budget_inr`` applies.
@@ -38426,16 +38648,31 @@ export interface components {
             /** Reason */
             reason: string;
         };
-        /** OperatorInvite */
+        /**
+         * OperatorInvite
+         * @description A new SchoolOS operator (ADR-0080). Their account is made here and they get a set-up link by
+         *     e-mail (72 hours): a password, an authenticator, then the first sign-in.
+         */
         OperatorInvite: {
             /** Display Name */
             display_name: string;
             /** Email */
             email: string;
-            /** Idp Subject */
-            idp_subject: string;
             /** Roles */
             roles: ("platform_owner" | "platform_engineer" | "support_agent" | "billing_admin" | "platform_viewer")[];
+        };
+        /** OperatorLinkOut */
+        OperatorLinkOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Purpose
+             * @enum {string}
+             */
+            purpose: "setup" | "reset";
         };
         /** OperatorOut */
         OperatorOut: {
@@ -38594,6 +38831,21 @@ export interface components {
             /** Years */
             years: components["schemas"]["YearOut"][];
         };
+        /**
+         * OwnerCredentialOut
+         * @description Shown to the second operator once, to read out to the owner; works once, for 7 days.
+         */
+        OwnerCredentialOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** One Time Password */
+            one_time_password: string;
+            /** Sign In Name */
+            sign_in_name: string;
+        };
         /** OwnerIn */
         OwnerIn: {
             /** Display Name */
@@ -38620,6 +38872,34 @@ export interface components {
             membership_id: string;
             /** Roles */
             roles: string[];
+        };
+        /**
+         * OwnerRecoveryIn
+         * @description What the first operator asks for, and that they checked the person (docs/10 §11.4).
+         */
+        OwnerRecoveryIn: {
+            /**
+             * Called Back
+             * @description Called the number on the contract and confirmed the person with two facts.
+             * @constant
+             */
+            called_back: true;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "password" | "two_step";
+            /**
+             * Written Request
+             * @description The school asked in writing from its registered e-mail or address.
+             * @constant
+             */
+            written_request: true;
         };
         /** Page[AcademicYearOut] */
         Page_AcademicYearOut_: {
@@ -38859,6 +39139,13 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** Page[RecoveryOut] */
+        Page_RecoveryOut_: {
+            /** Data */
+            data: components["schemas"]["RecoveryOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
         /** Page[RelayRouteListItem] */
         Page_RelayRouteListItem_: {
             /** Data */
@@ -38884,6 +39171,13 @@ export interface components {
         Page_SchoolGroupOut_: {
             /** Data */
             data: components["schemas"]["SchoolGroupOut"][];
+            /** Next Cursor */
+            next_cursor?: string | null;
+        };
+        /** Page[SchoolOwnerOut] */
+        Page_SchoolOwnerOut_: {
+            /** Data */
+            data: components["schemas"]["SchoolOwnerOut"][];
             /** Next Cursor */
             next_cursor?: string | null;
         };
@@ -43876,6 +44170,65 @@ export interface components {
              */
             recovery_codes: string[];
         };
+        /** RecoveryDoneOut */
+        RecoveryDoneOut: {
+            credential?: components["schemas"]["OwnerCredentialOut"] | null;
+            recovery: components["schemas"]["RecoveryOut"];
+        };
+        /** RecoveryOut */
+        RecoveryOut: {
+            /**
+             * Confirm By
+             * @description Until when a second operator can confirm an open request.
+             */
+            confirm_by?: string | null;
+            /** Confirmed At */
+            confirmed_at: string | null;
+            /** Confirmed By */
+            confirmed_by: string | null;
+            /** Confirmed By Name */
+            confirmed_by_name?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "operator_two_step" | "owner_password" | "owner_two_step";
+            /** Membership Id */
+            membership_id: string | null;
+            /** Operator Id */
+            operator_id: string | null;
+            /** Operator Name */
+            operator_name?: string | null;
+            /**
+             * Owner Name
+             * @description Read from the school while the request is open; not stored.
+             */
+            owner_name?: string | null;
+            /**
+             * Requested By
+             * Format: uuid
+             */
+            requested_by: string;
+            /** Requested By Name */
+            requested_by_name?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "requested" | "done" | "withdrawn" | "expired";
+            /** Tenant Id */
+            tenant_id: string | null;
+        };
         /** ReferralCountsOut */
         ReferralCountsOut: {
             /** Follow Up Due */
@@ -46220,6 +46573,33 @@ export interface components {
              * @enum {string}
              */
             tenant_status: "provisioning" | "active" | "suspended" | "offboarding" | "deleted";
+        };
+        /**
+         * SchoolOwnerOut
+         * @description An owner of a school, to compare with the person who called. No address, no sign-in name.
+         */
+        SchoolOwnerOut: {
+            /** Display Name */
+            display_name: string;
+            /**
+             * Email Confirmed
+             * @description They can use "Forgot your password?" themselves; only a lost phone needs help.
+             */
+            email_confirmed: boolean;
+            /** Has Password */
+            has_password: boolean;
+            /** Last Sign In At */
+            last_sign_in_at: string | null;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /**
+             * Two Step
+             * @description They have an authenticator.
+             */
+            two_step: boolean;
         };
         /** SchoolTicketMessageIn */
         SchoolTicketMessageIn: {
@@ -50486,6 +50866,24 @@ export interface components {
             warnings: number;
         };
         /**
+         * SupportRedeemIn
+         * @description Break-glass hand-over (ADR-0080 decision 11).
+         */
+        SupportRedeemIn: {
+            /**
+             * Assertion
+             * Format: password
+             * @description What the operator console signed for this school's host (60 seconds, once).
+             */
+            assertion: string;
+            /**
+             * Verifier
+             * Format: password
+             * @description The secret whose SHA-256 is the assertion's challenge (the same browser).
+             */
+            verifier: string;
+        };
+        /**
          * SupportSessionIn
          * @description Start a SchoolOS support session (ADR-0023): the control-plane request it belongs to.
          */
@@ -50520,6 +50918,45 @@ export interface components {
             scope: {
                 [key: string]: unknown;
             };
+            /**
+             * Tenant Id
+             * Format: uuid
+             */
+            tenant_id: string;
+        };
+        /**
+         * SupportTokensOut
+         * @description Tokens of a support session, and the grant they are for (from the signed assertion).
+         */
+        SupportTokensOut: {
+            /**
+             * Access Expires At
+             * Format: date-time
+             */
+            access_expires_at: string;
+            /** Access Token */
+            access_token: string;
+            /**
+             * Auth Time
+             * Format: date-time
+             */
+            auth_time: string;
+            /** Display Name */
+            display_name: string;
+            /** Mfa */
+            mfa: boolean;
+            /** Refresh Token */
+            refresh_token: string;
+            /**
+             * Request Id
+             * Format: uuid
+             */
+            request_id: string;
+            /**
+             * Subject
+             * @description The account id (`core.users.idp_subject`).
+             */
+            subject: string;
             /**
              * Tenant Id
              * Format: uuid
@@ -57622,6 +58059,59 @@ export interface operations {
             /** @description `too_many_attempts` with `retry_after_s`. */
             429: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    post_support_redeem_api_v1_auth_support_redeem_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SupportRedeemIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupportTokensOut"];
+                };
+            };
+            /** @description `support_handover_invalid`, whatever was wrong. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -81676,6 +82166,54 @@ export interface operations {
             };
         };
     };
+    hand_over_breakglass_api_v1_platform_break_glass_requests__request_id__handover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                request_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     withdraw_breakglass_api_v1_platform_break_glass_requests__request_id__withdraw_post: {
         parameters: {
             query?: never;
@@ -84436,6 +84974,94 @@ export interface operations {
             };
         };
     };
+    send_operator_link_api_v1_platform_operators__operator_id__send_link_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                operator_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperatorLinkOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    request_operator_two_step_reset_api_v1_platform_operators__operator_id__two_step_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                operator_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     cancel_invoice_payment_link_api_v1_platform_payment_links__link_id__cancel_post: {
         parameters: {
             query?: never;
@@ -84820,6 +85446,140 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PlanOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_recoveries_api_v1_platform_recoveries_get: {
+        parameters: {
+            query?: {
+                cursor?: string | null;
+                limit?: number;
+                tenant_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_RecoveryOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    confirm_recovery_api_v1_platform_recoveries__recovery_id__confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recovery_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryDoneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    withdraw_recovery_api_v1_platform_recoveries__recovery_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                recovery_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryOut"];
                 };
             };
             /** @description Validation Error */
@@ -86758,6 +87518,98 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    request_owner_recovery_api_v1_platform_tenants__tenant_id__owner_recoveries_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnerRecoveryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecoveryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_school_owners_api_v1_platform_tenants__tenant_id__owners_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SchoolOwnerOut_"];
                 };
             };
             /** @description Validation Error */

@@ -128,7 +128,7 @@ REFUSED_BY_SETTINGS: list[tuple[dict[str, str | None], str]] = [
     ({"SOS_KB_ENABLED": "true"}, "SOS_KB_ENABLED needs SOS_LLM_GCP_PROJECT"),
     ({"SOS_MESSAGING_ENABLED": "true"}, "SOS_META_APP_ID and SOS_META_APP_SECRET are required"),
     ({"SOS_PUBLIC_BASE_URL": PS.APP_ORIGIN}, "must not be the staff app's origin"),
-    ({"SOS_SUPPORT_OIDC_AUDIENCE": "schoolos-staff"}, "must be a dedicated app client"),
+    ({"SOS_SUPPORT_ASSERTION_KEYS": "{}"}, "SOS_SUPPORT_ASSERTION_KEYS must be a JWK Set"),
     ({"SOS_AUTH_SECRET": "short"}, "every entry of SOS_AUTH_SECRET"),
     ({"SOS_AUTH_LOCAL_MFA": "assumed"}, "SOS_AUTH_LOCAL_MFA must be required"),
     ({"SOS_LLM_GCP_LOCATION": "us-central1"}, "SOS_LLM_GCP_LOCATION must be an India region"),

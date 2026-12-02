@@ -27,6 +27,12 @@ tokens:
   ticket_minutes: 10
   ticket_wrong_codes: 10   # then the ticket is dead: start again with the password
 
+# Break-glass hand-over (ADR-0080 decision 11; app/identity/support_access.py).
+support:
+  assertion_s: 60          # the control plane's signed hand-over: once, and this long
+  leeway_s: 5              # the clocks of two hosts
+  session_hours: 8         # the longest grant; the grant itself ends the access earlier
+
 links:
   setup_hours: 72
   reset_minutes: 30

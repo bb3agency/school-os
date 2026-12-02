@@ -55,6 +55,8 @@ x-app-env: &app-env
   # They are part of every person's identity: never change them once people have accounts.
   SOS_AUTH_STAFF_ISSUER: https://${SOS_PUBLIC_HOST:?}/auth/staff
   SOS_AUTH_OPERATOR_ISSUER: ${SOS_CONTROL_PLANE_URL:?}/auth/operator
+  # This host's own address: links in e-mails, and the host a break-glass hand-over is made for.
+  SOS_EMAIL_APP_URL: https://${SOS_PUBLIC_HOST:?}
   SOS_SERVICE_TOKEN_KEY: ${SOS_SERVICE_TOKEN_KEY:?}
   SOS_KEY_WRAPPER: kms
   SOS_KMS_DATA_KEY_ARN: ${SOS_KMS_DATA_KEY_ARN:?}
@@ -167,6 +169,8 @@ services:
       SOS_ENV: prod
       SOS_DEPLOYMENT_MODE: dedicated
       APP_BASE_URL: https://${SOS_PUBLIC_HOST:?}
+      # Where the operator console is, which signs break-glass hand-overs (ADR-0080 decision 11).
+      SOS_CONTROL_PLANE_URL: ${SOS_CONTROL_PLANE_URL:?}
       SOS_CUSTOM_DOMAIN: ${SOS_CUSTOM_DOMAIN:-}
       # ADR-0072: the (public) route group answers only on the parent host; empty = /p, /v, /d 404.
       PUBLIC_BASE_URL: ${SOS_PARENT_BASE_URL:-}

@@ -226,6 +226,7 @@ routes:
   POST /api/v1/users: [invitations, school_invitations]
   POST /api/v1/users/{user_id}/invitation-email: [invitations, school_invitations]
   POST /api/v1/platform/operators: [invitations]
+  POST /api/v1/platform/operators/{operator_id}/send-link: [invitations]
   POST /api/v1/platform/tenants/{tenant_id}/owner-invite:resend: [invitations]
   # rendering (Chromium PDF jobs and previews)
   POST /api/v1/certificates/{certificate_id}/render: [render]

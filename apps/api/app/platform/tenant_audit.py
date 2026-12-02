@@ -87,7 +87,13 @@ summary: ``membership_id``, ``owner_role_assigned``). Its hook queues the invita
 OWNER_INVITE_RESENT: Final = "tenant.owner_invite_resent"
 """School-chain event for an operator's ``owner-invite:resend`` (resource: the school; no
 summary). Its hook emails the school's invited owner again (staff invitation cool-down)."""
-HOOKED_ACTIONS: Final = frozenset({OWNER_INVITED, OWNER_INVITE_RESENT})
+OWNER_RECOVERY_REQUESTED: Final = "tenant.owner_recovery_requested"
+OWNER_RECOVERY_DONE: Final = "tenant.owner_recovery_done"
+"""School-chain events when SchoolOS helps a locked-out owner (``recovery.py``; resource: the
+owner's membership; summary: ``recovery_id``, ``what``). Their hook tells the school."""
+HOOKED_ACTIONS: Final = frozenset(
+    {OWNER_INVITED, OWNER_INVITE_RESENT, OWNER_RECOVERY_REQUESTED, OWNER_RECOVERY_DONE}
+)
 """Actions that must not be delivered by a process without their tenant-side hook."""
 
 

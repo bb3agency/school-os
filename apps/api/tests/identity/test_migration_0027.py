@@ -174,7 +174,7 @@ def test_ADR_0023_expand_backfills_issuers_and_swaps_functions(
     assert _is_wrapper(admin), "0027 keeps the four-argument invite as a wrapper"
     issuers = _issuers(admin)
     settings = get_settings()
-    assert issuers.pop(operator_user) == settings.resolved_support_issuer
+    assert issuers.pop(operator_user) == settings.operator_issuer
     assert set(issuers.values()) == {settings.staff_issuer}, "staff identities: staff issuer"
     column = next(
         c for c in inspect(admin).get_columns("users", "core") if c["name"] == "idp_issuer"

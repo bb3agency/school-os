@@ -45,6 +45,7 @@ from app.platform import (
     operators,
     payment_links,
     provisioning,
+    recovery,
     support,
     tenants,
     usage,
@@ -78,6 +79,8 @@ from app.platform.schemas import (
     FleetVersionOut,
     GroupInvoiceIn,
     GroupInvoicePreviewOut,
+    HandoverIn,
+    HandoverOut,
     HeartbeatKeyOut,
     HeartbeatOut,
     HoldOverrideIn,
@@ -96,8 +99,10 @@ from app.platform.schemas import (
     OffboardingOut,
     OffboardRequestIn,
     OperatorInvite,
+    OperatorLinkOut,
     OperatorOut,
     OperatorRolesIn,
+    OwnerRecoveryIn,
     Page,
     PaymentIn,
     PaymentOut,
@@ -110,11 +115,14 @@ from app.platform.schemas import (
     ProvisionIn,
     ProvisionOut,
     Reasoned,
+    RecoveryDoneOut,
+    RecoveryOut,
     SchoolGroupAttachIn,
     SchoolGroupDetailOut,
     SchoolGroupIn,
     SchoolGroupOut,
     SchoolGroupPatch,
+    SchoolOwnerOut,
     SubscriptionOut,
     SubscriptionStartIn,
     SuspendSubscriptionIn,
@@ -1638,7 +1646,9 @@ def list_breakglass(
     cursor: Cursor = None,
 ) -> Page[BreakGlassOut]:
     """Break-glass requests, newest first, cursor-paged (R-14)."""
-    items, nxt = breakglass.list_requests(tenant_id, limit=limit, cursor=cursor)
+    items, nxt = breakglass.list_requests(
+        tenant_id, limit=limit, cursor=cursor, viewer=ctx.operator_id
+    )
     return Page[BreakGlassOut](data=items, next_cursor=nxt)
 
 
@@ -1697,6 +1707,22 @@ def withdraw_breakglass(
     ``revoked``; ``409 invalid_state`` once approved, denied or ended. Only the operator who
     made the request may withdraw it; ``404`` for anyone else."""
     return breakglass.withdraw(_actor(ctx), request_id)
+
+
+@router.post("/break-glass-requests/{request_id}/handover", response_model=HandoverOut)
+def hand_over_breakglass(
+    *,
+    request_id: uuid.UUID,
+    data: HandoverIn,
+    response: Response,
+    ctx: Annotated[Ctx, Depends(require_platform("platform.breakglass.request", step_up=True))],
+) -> HandoverOut:
+    """Open the school of an active request (ADR-0080 decision 11; FR-ACC-086): a signed hand-over
+    to the school's own host, for this browser, 60 seconds, once. Always needs a sign-in within 5
+    minutes (428). Only the operator who asked (404 otherwise); ``409 breakglass_grant_inactive``,
+    ``support_handover_off``, ``no_host_address``."""
+    response.headers["Cache-Control"] = "no-store"
+    return breakglass.hand_over(_actor(ctx), request_id, data, ctx.subject)
 
 
 # --- incidents (R3-1B; ADR-0050; FR-DPDP-030, FR-DPDP-031) -------------------------------------
@@ -2023,6 +2049,94 @@ def set_operator_roles(
 @router.post("/operators/{operator_id}/deactivate", response_model=OperatorOut)
 def deactivate_operator(*, operator_id: uuid.UUID, ctx: Annotated[Ctx, OpManage]) -> OperatorOut:
     return operators.deactivate(_actor(ctx), operator_id)
+
+
+@router.post("/operators/{operator_id}/send-link", response_model=OperatorLinkOut)
+def send_operator_link(*, operator_id: uuid.UUID, ctx: Annotated[Ctx, OpManage]) -> OperatorLinkOut:
+    """E-mail a colleague a link to their own address: the set-up link again (72 hours) while they
+    are invited, otherwise a link to choose a new password (30 minutes; two-step sign-in still
+    follows). ``409 email_disabled``, ``own_account``, ``invalid_state``."""
+    return operators.send_link(_actor(ctx), operator_id)
+
+
+@router.post("/operators/{operator_id}/two-step-reset", response_model=RecoveryOut, status_code=201)
+def request_operator_two_step_reset(
+    *, operator_id: uuid.UUID, ctx: Annotated[Ctx, OpManage]
+) -> RecoveryOut:
+    """A colleague lost the phone and the recovery codes (FR-ACC-084). Step 1 of 2: a different
+    operator confirms it under ``/platform/recoveries``. ``409 own_account``, ``invalid_state``,
+    ``recovery_open``."""
+    return recovery.request_operator_reset(_actor(ctx), operator_id)
+
+
+# --- locked out: two operators help -------------------------------------------------------------
+
+Recover = Depends(require_platform("platform.identity.recover"))
+# Either kind of recovery: the service checks the permission of the kind.
+EitherRecovery = Depends(
+    require_platform("platform.identity.recover", any_of=("platform.operators.manage",))
+)
+RecoveryRead = Depends(
+    require_platform(
+        "platform.identity.recover", any_of=("platform.operators.manage",), step_up=False
+    )
+)
+
+
+@router.get("/recoveries", response_model=Page[RecoveryOut])
+def list_recoveries(
+    *,
+    ctx: Annotated[Ctx, RecoveryRead],
+    tenant_id: uuid.UUID | None = None,
+    limit: Limit = 50,
+    cursor: Cursor = None,
+) -> Page[RecoveryOut]:
+    """Requests to help somebody who is locked out, newest first; only the kinds the operator may
+    act on."""
+    items, nxt = recovery.list_recoveries(
+        ctx.permissions, tenant_id=tenant_id, limit=limit, cursor=cursor
+    )
+    return Page[RecoveryOut](data=items, next_cursor=nxt)
+
+
+@router.get("/tenants/{tenant_id}/owners", response_model=Page[SchoolOwnerOut])
+def list_school_owners(
+    *, tenant_id: uuid.UUID, ctx: Annotated[Ctx, Recover]
+) -> Page[SchoolOwnerOut]:
+    """The school's active owners: name and whether each can sign in, to compare with the person who
+    called. No address and no student data. ``409 dedicated_host`` for a school with its own
+    server."""
+    return Page[SchoolOwnerOut](data=recovery.school_owners(tenant_id), next_cursor=None)
+
+
+@router.post("/tenants/{tenant_id}/owner-recoveries", response_model=RecoveryOut, status_code=201)
+def request_owner_recovery(
+    *, tenant_id: uuid.UUID, data: OwnerRecoveryIn, ctx: Annotated[Ctx, Recover]
+) -> RecoveryOut:
+    """An owner is locked out and this operator checked the person by the written procedure (docs/10
+    §11.4). Step 1 of 2; the school is told. ``404 owner_not_found``, ``409 recovery_open``,
+    ``two_step_off``, ``dedicated_host``."""
+    return recovery.request_owner_recovery(_actor(ctx), tenant_id, data)
+
+
+@router.post("/recoveries/{recovery_id}/confirm", response_model=RecoveryDoneOut)
+def confirm_recovery(
+    *, recovery_id: uuid.UUID, response: Response, ctx: Annotated[Ctx, EitherRecovery]
+) -> RecoveryDoneOut:
+    """Step 2 of 2, by a different operator (SEC-029): the authenticator goes, or the owner gets a
+    one-time password, shown here once. The person's sessions end and the school (or the platform
+    chain) has the record. ``409 same_operator``, ``own_account``, ``request_expired``,
+    ``requester_not_authorised``, ``approver_not_eligible``, ``invalid_state``."""
+    response.headers["Cache-Control"] = "no-store"
+    return recovery.confirm(ctx, recovery_id)
+
+
+@router.post("/recoveries/{recovery_id}/withdraw", response_model=RecoveryOut)
+def withdraw_recovery(
+    *, recovery_id: uuid.UUID, ctx: Annotated[Ctx, EitherRecovery]
+) -> RecoveryOut:
+    """The operator who asked takes the request back (404 for anyone else)."""
+    return recovery.withdraw(ctx, recovery_id)
 
 
 # --- platform audit and jobs ------------------------------------------------------------------

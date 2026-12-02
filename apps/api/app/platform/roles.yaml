@@ -12,6 +12,9 @@ two_person:
   - platform.breakglass.emergency
   # R3-1B (ADR-0050): the affected schools of an incident are confirmed by two operators.
   - platform.incidents.manage
+  # I1-5 (ADR-0030 D7.7): a school's owner who is locked out. (A colleague's lost authenticator
+  # needs two holders of platform.operators.manage, which is not two-person otherwise.)
+  - platform.identity.recover
 
 # Audit 2026-10-05 A-13 / A-14 (owner decision 2026-10-07). A two-person request (offboarding,
 # emergency break-glass, a critical announcement) expires when the second operator has not acted

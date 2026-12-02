@@ -74,7 +74,7 @@ Budgets are versioned in `apps/api/app/core/rate_limits.yaml` (invariant 13); th
 | `imports` | 60 / 600 s | person | open | import create, mapping, validate, commit, revert, import templates, sheet versions, attendance and marks sheet uploads |
 | `uploads` | 120 / 600 s | person | open | `POST /documents/uploads` (presign) |
 | `search` | 60 / 60 s | person | open | `POST /students/search`, `/knowledge/search`, `/tally/parties/search`, `/messages/search`, `/privacy/requests/search` |
-| `invitations` | 30 / 3600 s | person | closed | `POST /users`, `/users/{id}/invitation-email`, `POST /platform/operators`, owner-invite resend |
+| `invitations` | 30 / 3600 s | person | closed | `POST /users`, `/users/{id}/invitation-email`, `POST /platform/operators`, `/platform/operators/{id}/send-link`, owner-invite resend |
 | `render` | 60 / 600 s | person | open | certificate render, duplicates, print, preview; notice render; slip and consent-form print views and their PDFs; privacy letters and notice previews |
 | `heavy_jobs` | 10 / 600 s | school | open | `POST /dq/runs`, promotions preview (one budget for both), charged after authorization |
 | `school_invitations` | 200 / 86400 s | school | closed | `POST /users`, `/users/{id}/invitation-email` (one budget for both, so one insider cannot mail many addresses), charged after authorization |
@@ -137,7 +137,7 @@ Every endpoint declares its permission; scope rules from 07 §6 apply. Rows mark
 
 ### Sign-in and your account (I1; ADR-0080; FR-ACC-001..021; SEC-056)
 
-Called by the BFF only, with `X-Service-Token`. The first ten declare `require_sign_in_surface()` (pinned in `app/public/public_routes.yaml`): no user token; without a valid service token they answer `404`. The rest declare `require_own_account()`: a staff **or** operator access token, no school needed. Bodies carry secrets as write-only strings; nothing is cached (`no-store`).
+Called by the BFF only, with `X-Service-Token`. The first eleven declare `require_sign_in_surface()` (pinned in `app/public/public_routes.yaml`): no user token; without a valid service token they answer `404`. The rest declare `require_own_account()`: a staff **or** operator access token, no school needed. Bodies carry secrets as write-only strings; nothing is cached (`no-store`).
 
 `SignInResult` = `{status, tokens, ticket}`: `signed_in` has `tokens` (`access_token`, `access_expires_at`, `refresh_token`, `subject`, `display_name`, `auth_time`, `mfa`); `mfa_required`, `mfa_setup_required` and `password_change_required` have a `ticket` (10 minutes, for the route of that step only); `email_verified` has neither.
 
@@ -153,6 +153,7 @@ Called by the BFF only, with `X-Service-Token`. The first ten declare `require_s
 | POST | `/auth/links/redeem` | `{token, new_password?}` → `SignInResult`, once. Set-up and reset never skip two-step; a confirmation signs nobody in (`409 email_in_use` when another account confirmed the address) |
 | POST | `/auth/refresh` | `{refresh_token}` → tokens; `401 session_ended`. The token is replaced every time; the previous one within 10 s gets the current one again, anything older ends the session. No per-address budget |
 | POST | `/auth/revoke` | `{refresh_token}` → `204`, whatever it was. No per-address budget |
+| POST | `/auth/support/redeem` | Break-glass (ADR-0080 decision 11): `{assertion, verifier}` → tokens of a support session with the `request_id` and `tenant_id` it is for. `401 support_handover_invalid` whatever was wrong; `404` where no assertion keys are pinned. Opens nothing without `POST /breakglass/support-session` |
 | POST | `/auth/step-up` | `{password, code?}` → tokens of the same session with a fresh `auth_time`. `422 code_required` when two-step is on, `401 invalid_credentials`, `401 invalid_code` |
 | GET | `/me/security` | → `{realm, sign_in_name, email, email_verified, mfa_enabled, mfa_required, recovery_codes_left, password_changed_at}` |
 | POST | `/me/password` | `{current_password, new_password}` → `204`; the other sessions end. `401 invalid_credentials`, `422 password_not_allowed` |
@@ -723,7 +724,7 @@ A request pulled from the control plane and the grant it becomes are one object 
 | GET | `/breakglass/requests` (`status`, `limit`, `cursor`) · `/breakglass/requests/{request_id}` | `breakglass.approve` (the list first pulls new requests) |
 | POST | `/breakglass/requests/{request_id}/approve` · `/deny` | `breakglass.approve` (step-up); approver ≠ the person who gets access |
 | POST | `/breakglass/grants/{grant_id}/revoke` | `breakglass.approve` (step-up); also ends emergency access |
-| POST | `/breakglass/support-session` (`platform_request_id`) → `grant_id`, `tenant_id`, `expires_at`, `scope` (**built**, ADR-0023) | `session.authenticated`, but only a SchoolOS support principal (support client of the operator pool) on its own active grant; school staff get `403 breakglass_only`; another membership's request `404`; ended grant `409 breakglass_grant_inactive`; sign-in within 5 min (`428`). Audited `breakglass.session_started` in the school's chain and the control-plane chain |
+| POST | `/breakglass/support-session` (`platform_request_id`) → `grant_id`, `tenant_id`, `expires_at`, `scope` (**built**, ADR-0023) | `session.authenticated`, but only a SchoolOS support principal (after the hand-over, `/auth/support/redeem`) on its own active grant; school staff get `403 breakglass_only`; another membership's request `404`; ended grant `409 breakglass_grant_inactive`; sign-in within 5 min (`428`). Audited `breakglass.session_started` in the school's chain and the control-plane chain |
 
 ### Notifications (FR-NOT-001)
 Own notifications only (another person's or school's ID → 404). Titles and bodies are rendered in the `Accept-Language` language (`te` or `en`, default `en`; always `en` while Telugu is hidden, ADR-0036; `Content-Language` says which).
@@ -749,7 +750,7 @@ Full catalog with permissions: [16 §8](16-platform-admin-panel.md#8-api-endpoin
 | School groups (FA-09; ADR-0069) | `/platform/groups…` (list, create with `Idempotency-Key`, detail, `PATCH` with `If-Match`, `…/billing-account` `GET`/`PUT`, `POST …/schools` attach (409 `already_in_group`, `group_archived`, `school_closing`, `group_full`), `DELETE …/schools/{tenant_id}` (409 `group_draft_open`), `GET …/invoice-preview?month=YYYY-MM`, `POST …/invoices` (one consolidated draft; 409 `nothing_to_consolidate`, `empty_invoice`, `no_group_billing_account`)); `GET /platform/invoices?group_id=`. `InvoiceOut.tenant_id` and `subscription_id` are `null` on a group invoice, which carries `group_id`; a school draft it bills carries `consolidated_into_id` (409 `consolidated` on edit, issue or discard) | `platform.groups.*`, `platform.invoices.*` |
 | Usage, flags, fleet | `/platform/usage`, `/platform/tenants/{id}/usage`, `/platform/tenants/{id}/ai-answers`, `/platform/usage/ai-quota-alerts` (`month`; highest 80 %/100 % AI answer quota alert per school), `/platform/flags…`, `/platform/deployments…`, `/platform/fleet/versions` | `platform.usage.read`, `platform.flags.*`, `platform.fleet.*` |
 | Announcements, support, break-glass | `/platform/announcements…`, `/platform/support/tickets…`, `/platform/break-glass-requests…` | `platform.announcements.manage`, `platform.support.*`, `platform.breakglass.*` |
-| Operators, audit, jobs | `/platform/operators…`, `/platform/audit/events`, `/platform/audit/verify`, `/platform/jobs/{id}` | `platform.operators.manage`, `platform.audit.read`; `/platform/me`, `/platform/dashboard`, `GET /platform/announcements`, `GET /platform/break-glass-requests` and `/platform/jobs/{id}` are "any operator" (guard `platform.tenants.read`, held by every platform role) |
+| Operators, audit, jobs | `/platform/operators…` (with `/{id}/send-link`, `/{id}/two-step-reset`), `/platform/recoveries…`, `/platform/tenants/{id}/owners` and `/owner-recoveries` (`platform.identity.recover`; docs/16 §5.20), `/platform/audit/events`, `/platform/audit/verify`, `/platform/jobs/{id}` | `platform.operators.manage`, `platform.audit.read`; `/platform/me`, `/platform/dashboard`, `GET /platform/announcements`, `GET /platform/break-glass-requests` and `/platform/jobs/{id}` are "any operator" (guard `platform.tenants.read`, held by every platform role) |
 | Fleet heartbeat | `POST /fleet/heartbeat` | `require_fleet_signature()`: HMAC-SHA256, ±5 min, nonce (16 §12) |
 
 Control-plane edits take `If-Match` as an **optional** precondition (house pattern: tenant billing account, deployments, announcements, support tickets and, since 0.12, draft plans): without it the edit applies; with a stale ETag it answers `412 precondition_failed` and changes nothing. A plan's ETag is `row_version` (its edit counter), not `version` (its catalogue version).

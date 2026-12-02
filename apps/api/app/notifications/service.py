@@ -824,3 +824,4 @@ tenancy.register_data_owner(
 from app.notifications import account_notices as _account_notices  # noqa: E402, F401
 from app.notifications import invitations as _invitations  # noqa: E402, F401
 from app.notifications import lockouts as _lockouts  # noqa: E402, F401
+from app.notifications import owner_recovery as _owner_recovery  # noqa: E402, F401

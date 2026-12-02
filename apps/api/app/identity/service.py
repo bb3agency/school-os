@@ -477,9 +477,9 @@ def staff_issuer() -> str:
 
 
 def operator_issuer() -> str:
-    """Issuer of SchoolOS operator identities: the operator pool, whose support app client signs
-    operators in to a school during break-glass (ADR-0023)."""
-    return get_settings().resolved_support_issuer
+    """Issuer of SchoolOS operator identities, also inside a school during break-glass (ADR-0023).
+    On a school's own server it names the control plane."""
+    return get_settings().operator_issuer
 
 
 def needs_two_step(subject: str) -> bool:

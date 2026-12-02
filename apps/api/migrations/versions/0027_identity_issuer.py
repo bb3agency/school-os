@@ -304,7 +304,7 @@ def _staff_issuer() -> str:
 def upgrade() -> None:
     settings = get_settings()
     staff = _staff_issuer()
-    operator = _checked(settings.resolved_support_issuer, "SOS_SUPPORT_OIDC_ISSUER")
+    operator = _checked(settings.operator_issuer, "SOS_AUTH_OPERATOR_ISSUER")
     op.execute(f"ALTER TABLE core.users ADD COLUMN idp_issuer text DEFAULT '{staff}'")
     op.execute(
         "ALTER TABLE core.users ADD CONSTRAINT users_idp_issuer_length "

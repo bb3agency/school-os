@@ -7,6 +7,7 @@ export const SCHOOL_TABS = [
   "deployment",
   "flags",
   "tickets",
+  "owners",
 ] as const;
 export type SchoolTab = (typeof SCHOOL_TABS)[number];
 
@@ -15,6 +16,7 @@ export const SCHOOL_TAB_PERMISSION: Partial<Record<SchoolTab, string>> = {
   deployment: "platform.fleet.read",
   flags: "platform.flags.read",
   tickets: "platform.support.read",
+  owners: "platform.identity.recover",
 };
 
 export function parseSchoolTab(value: string | string[] | undefined): SchoolTab {

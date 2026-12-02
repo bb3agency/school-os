@@ -356,7 +356,7 @@ def test_FR_PYR_008_the_fleet_tile_counts_only_hosts_in_service(
 
 
 def test_FR_PYR_010_an_operator_who_leaves_hands_back_tickets_and_can_return(
-    api: Api, owner: Operator, make_operator: MakeOperator, make_plan: MakePlan
+    api: Api, owner: Operator, make_operator: MakeOperator, make_plan: MakePlan, email_on: None
 ) -> None:
     agent = make_operator("support_agent")
     tid = _school(api, owner, make_plan())["tenant_id"]
@@ -386,11 +386,9 @@ def test_FR_PYR_010_an_operator_who_leaves_hands_back_tickets_and_can_return(
     open_, done = ticket(), ticket()
     api.call("PATCH", done, owner, json={"status": "resolved"}, headers=api.if_match(done, owner))
     email = f"op-{agent.id.hex[:12]}@example.test"
-    subject = f"op-sub-{uuid.uuid4()}"
     again = {
         "email": email,
         "display_name": "Synthetic Returner",
-        "idp_subject": subject,
         "roles": ["platform_viewer"],
     }
     taken = api.call("POST", "/operators", owner, json=again)
@@ -407,6 +405,10 @@ def test_FR_PYR_010_an_operator_who_leaves_hands_back_tickets_and_can_return(
         ["platform_viewer"],
     )
     # The old sign-in is gone; the new one works, with the new role only.
+    with platform_session() as s:
+        subject: str = s.execute(
+            text("SELECT idp_subject FROM platform.operators WHERE id = :i"), {"i": agent.id}
+        ).scalar_one()
     assert api.call("GET", "/me", agent).status_code == 403
     returned = Operator(agent.id, subject, ("platform_viewer",))
     assert api.call("GET", "/me", returned).json()["roles"] == ["platform_viewer"]

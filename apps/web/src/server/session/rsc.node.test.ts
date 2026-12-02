@@ -33,7 +33,7 @@ async function signIn(kind: SessionKind, accessToken: string): Promise<string> {
     displayName: "Synthetic User",
     authTime: Math.floor(Date.now() / 1000),
     mfa: true,
-    tokens: { accessToken, refreshToken: null, idToken: null },
+    tokens: { accessToken, refreshToken: null },
     accessExpiresAt: Date.now() + 600_000,
     activeTenantId: HARNESS_TENANT,
   });

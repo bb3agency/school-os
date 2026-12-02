@@ -451,6 +451,23 @@ breakglass_requests = Table(
     Column("version", Integer),
 )
 
+account_recoveries = Table(
+    "account_recoveries",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("kind", Text, nullable=False),
+    Column("operator_id", Uuid),
+    Column("tenant_id", Uuid),
+    Column("membership_id", Uuid),
+    Column("status", Text, nullable=False),
+    Column("requested_by", Uuid, nullable=False),
+    Column("confirmed_by", Uuid),
+    Column("confirmed_at", DateTime(timezone=True)),
+    Column("created_at", DateTime(timezone=True)),
+    Column("updated_at", DateTime(timezone=True)),
+    Column("version", Integer),
+)
+
 job_runs = Table(
     "job_runs",
     metadata,
