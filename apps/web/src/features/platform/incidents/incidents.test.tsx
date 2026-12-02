@@ -219,6 +219,22 @@ describe("two-person confirmation (SEC-029)", () => {
     expect(JSON.parse(call?.body ?? "{}")).toHaveProperty("cert_in_reported_at");
   });
 
+  it("the CERT-In report time starts at the time the dialog opens, not the page (FR-UX-AUD-029)", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-21T04:30:00Z") });
+    try {
+      setPermissions(["platform.incidents.read", "platform.incidents.manage"]);
+      stub.routes[`GET /bff/api/v1/platform/incidents/${INC}`] = () => Response.json(detail());
+      const user = userEvent.setup();
+      renderWithIntl(<IncidentDetailScreen incidentId={INC} />);
+      const open = await screen.findByRole("button", { name: im.recordReport });
+      vi.setSystemTime(new Date("2026-10-21T10:00:00Z"));
+      await user.click(open);
+      expect(screen.getByLabelText(im.reportedAt)).toHaveValue("2026-10-21T15:30");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("the add-school window fields say they are IST like the other times (FR-DPDP-030)", async () => {
     setPermissions(["platform.incidents.read", "platform.incidents.manage"]);
     stub.routes[`GET /bff/api/v1/platform/incidents/${INC}`] = () => Response.json(detail());

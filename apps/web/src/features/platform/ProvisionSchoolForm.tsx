@@ -329,7 +329,13 @@ export function ProvisionSchoolForm() {
                   name="tier"
                   value={mode}
                   checked={tier === mode}
-                  onChange={() => setTier(mode)}
+                  onChange={(event) => {
+                    setTier(mode);
+                    // The domain is read-only on the shared tier: one typed before could not
+                    // be taken out again, and "Next" refused it.
+                    const domain = event.currentTarget.form?.elements.namedItem("custom_domain");
+                    if (mode === "shared" && domain instanceof HTMLInputElement) domain.value = "";
+                  }}
                   aria-describedby={`${fieldId("tier")}-${mode}-hint`}
                   className="mt-1 size-4 accent-primary"
                 />

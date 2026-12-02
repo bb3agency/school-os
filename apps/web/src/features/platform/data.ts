@@ -3,7 +3,7 @@
 import type { AiBundle, OperatorMe, Plan, TenantSummary } from "@schoolos/api-client";
 import { useInfiniteQuery, useQuery, type QueryKey } from "@tanstack/react-query";
 import { useMemo } from "react";
-import { toLoadable, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { listAll, toLoadable, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import type { Loadable } from "@/lib/loadable";
 
 /** Query-key roots for the control plane; mutations invalidate by these prefixes. */
@@ -45,17 +45,21 @@ export interface PagedList<T> {
 export function usePagedList<T>(
   queryKey: QueryKey,
   load: (cursor: string | null) => Promise<{ data: T[]; next_cursor?: string | null }>,
+  options: { enabled?: boolean } = {},
 ): PagedList<T> {
   const list = useInfiniteQuery({
     queryKey,
     queryFn: ({ pageParam }) => load(pageParam),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next_cursor ?? null,
+    enabled: options.enabled ?? true,
     retry: false,
   });
   const rows = list.data?.pages.flatMap((one) => one.data) ?? [];
   return {
-    state: toLoadable({ ...list, data: rows as readonly T[] }),
+    // No page yet is no data: an empty list here turned a first load that failed (server
+    // trouble) into "nothing to show" instead of "could not be loaded".
+    state: toLoadable({ ...list, data: list.data ? (rows as readonly T[]) : undefined }),
     hasMore: list.hasNextPage,
     loadingMore: list.isFetchingNextPage,
     loadMore: () => void list.fetchNextPage(),
@@ -97,9 +101,16 @@ export function useSchoolDirectory(): {
   const api = useBffClient("operator");
   const query = useQuery({
     queryKey: [...PK.tenants, "directory"],
-    queryFn: async () =>
-      (await unwrap(api.GET("/api/v1/platform/tenants", { params: { query: { limit: 200 } } })))
-        .data,
+    // Every school: the pickers stopped at the newest 200, and editing an announcement for
+    // chosen schools dropped those it could not list.
+    queryFn: () =>
+      listAll((cursor) =>
+        unwrap(
+          api.GET("/api/v1/platform/tenants", {
+            params: { query: { limit: 200, ...(cursor ? { cursor } : {}) } },
+          }),
+        ),
+      ),
     staleTime: 60_000,
     retry: false,
   });

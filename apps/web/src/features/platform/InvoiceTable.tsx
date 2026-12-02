@@ -25,13 +25,21 @@ import {
 } from "@/lib/validation";
 import { Link } from "@/i18n/navigation";
 import { PK, useCan } from "./data";
+import { GROUP_KEYS } from "./groups/data";
 import { InvoiceDownload } from "./InvoiceDownload";
 import { Figure } from "./pills";
 import { ReasonField } from "./SubscriptionActions";
 
 // A payment or reversal re-settles the invoice and can move the subscription in or out of
 // past due (billing._settle), so the subscriptions list reloads too.
-const INVALIDATE = [PK.invoices, PK.subscriptions, PK.tenants, PK.dashboard] as const;
+// Discarding or voiding a school group's invoice frees its schools for the next one.
+const INVALIDATE = [
+  PK.invoices,
+  PK.subscriptions,
+  PK.tenants,
+  PK.dashboard,
+  GROUP_KEYS.all,
+] as const;
 
 /** Invoice workflow as pills: draft, issued (awaiting payment), paid, void. */
 const INVOICE_PILL: Record<Invoice["status"], PillVariant> = {

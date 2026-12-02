@@ -1,4 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
+import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,7 +8,7 @@ import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff
 import { messages, renderWithIntl } from "@/test/render";
 import { AnnouncementEditor } from "./AnnouncementEditor";
 import { InvoicesScreen, PlansScreen } from "./BillingViews";
-import { filterHref, type ActiveFilter } from "./FilterCard";
+import { FilterCard, filterHref, type ActiveFilter } from "./FilterCard";
 import { ProvisionSchoolForm } from "./ProvisionSchoolForm";
 import { SchoolsView } from "./SchoolsView";
 import { ready } from "@/lib/loadable";
@@ -236,5 +238,31 @@ describe("operator lists show URL filters as chips (D75, docs/17 §4.3)", () => 
   it("an unfiltered list shows no chips", () => {
     renderWithIntl(<SchoolsView schools={ready([])} />);
     expect(screen.queryByRole("list", { name: messages.en.ui.filters.active })).toBeNull();
+  });
+});
+
+describe("filters follow the address (web audit A2, FR-UX-AUD-025)", () => {
+  it("removing the status chip also clears the status field", () => {
+    const { rerender } = renderWithIntl(<div />);
+    const at = (active: ActiveFilter[]) => (
+      <FilterCard path="/platform/invoices" active={active}>
+        <input
+          aria-label="Status"
+          name="status"
+          defaultValue={active.find((f) => f.param === "status")?.raw ?? ""}
+        />
+      </FilterCard>
+    );
+    const status = { param: "status", raw: "past_due", label: "Status", value: "Past due" };
+    const month = { param: "month", raw: "2026-10", label: "Month", value: "Oct 2026" };
+    const wrap = (ui: ReactElement) => (
+      <NextIntlClientProvider locale="en" messages={messages.en}>
+        {ui}
+      </NextIntlClientProvider>
+    );
+    rerender(wrap(at([status, month])));
+    expect(screen.getByLabelText("Status")).toHaveValue("past_due");
+    rerender(wrap(at([month])));
+    expect(screen.getByLabelText("Status")).toHaveValue("");
   });
 });
