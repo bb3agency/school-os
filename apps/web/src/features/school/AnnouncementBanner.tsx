@@ -1,5 +1,6 @@
 "use client";
 
+import type { AnnouncementBrief } from "@schoolos/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
