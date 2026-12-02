@@ -168,7 +168,7 @@ def test_config_vocabularies_match_the_migration() -> None:
     assert set(cfg.APPOINTMENT_STAGES) <= set(cfg.OPEN_STAGES)
 
 
-def test_FR_ENQ_044_held_students_never_stop_the_purge_of_later_rows(
+def test_FR_ENQ_046_held_students_never_stop_the_purge_of_later_rows(
     school: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The held enquiry sorts first: with a full batch of held rows the job stopped there every
@@ -185,7 +185,7 @@ def test_FR_ENQ_044_held_students_never_stop_the_purge_of_later_rows(
     assert service.purge_closed(school.tenant_id) == {"deleted": 0, "cleared": 1}
 
 
-def test_FR_ENQ_044_the_duplicate_of_a_held_students_enquiry_is_kept(
+def test_FR_ENQ_046_the_duplicate_of_a_held_students_enquiry_is_kept(
     school: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(service, "PURGE_BATCH", 1)

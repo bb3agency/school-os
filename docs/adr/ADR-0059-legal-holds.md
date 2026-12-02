@@ -48,4 +48,4 @@ Decision 6 covered the erasure of the held student only. A guardian's own erasur
 the held child (FR-DPDP-081; lead default, PO to confirm). Now each eraser of a guardian's rows asks
 `core.holds.check` (job `privacy.erasure`) and keeps those about a held student; the plan says how
 many are kept and the guardian's other rows go. `admissions.purge_closed` moves from `class` to
-`student` in `holds.yaml` (FR-ENQ-044).
+`student` in `holds.yaml` (FR-ENQ-046).
