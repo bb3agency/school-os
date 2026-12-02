@@ -294,14 +294,16 @@ test.describe.serial("R3 journeys (stand-in IdP)", () => {
     await pressOn(row.getByRole("button", { name: "Confirm dates" }), "Enter", "confirm dates");
     const dialog = page.getByRole("dialog", { name: "Confirm the dates" });
     await expect(dialog).toBeVisible();
-    await dialog.getByLabel("Opens on").fill("01/12/2026");
-    await dialog.getByLabel("Closes on").fill("31/01/2027");
+    // Always ahead of today: once open, the readiness line says "Open now" instead.
+    const [opensOn, closesOn] = [inDays(30), inDays(90)];
+    await dialog.getByLabel("Opens on").fill(opensOn);
+    await dialog.getByLabel("Closes on").fill(closesOn);
     await dialog.getByLabel("Where the date came from").selectOption("circular");
     await dialog.getByLabel("Who owns the work").selectOption({ label: "Synthetica Office Admin" });
     await expectNoAxeViolations(page, "confirm dates dialog");
     await pressOn(dialog.getByRole("button", { name: "Save dates" }), "Enter", "save dates");
     await expect(dialog).toBeHidden();
-    await expect(row).toContainText(/Confirmed: 01\/12\/2026 – 31\/01\/2027/);
+    await expect(row).toContainText(`Confirmed: ${opensOn} – ${closesOn}`);
     await expect(row).toContainText("Synthetica Office Admin");
 
     await page.goto("/findings/readiness");
@@ -341,6 +343,12 @@ test.describe.serial("R3 journeys (stand-in IdP)", () => {
     await expect(refused.locator("dd")).toHaveText("1");
   });
 });
+
+/** DD/MM/YYYY, `days` from today in India. */
+const inDays = (days: number) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata" }).format(
+    Date.now() + days * 86_400_000,
+  );
 
 test.describe("R3 public disclosure page at 375 px @parent", () => {
   test.skip(!STAND_IN, STAND_IN_REASON);
