@@ -8739,6 +8739,7 @@
       "keep": "Keep marking"
     },
     "unsavedLeave": "Attendance for this day is not saved. Leave and lose it?",
+    "leftOn": "In this section until {date}",
     "changedBySomeone": "Someone else saved attendance for this day while you were marking it, so nothing was saved. The register now shows their changes, with the statuses you changed kept. Check them, then save again.",
     "draft": {
       "notSavedYet": "Not saved yet.",
@@ -8794,6 +8795,7 @@
       "roll": "Roll no.",
       "student": "Student",
       "marks": "Marks",
+      "draftSubjectGone": "The marks kept on this computer were for {subject}, which is no longer a subject you can enter here. They were not put back, so nothing can be saved under another subject. Ask the exam coordinator if {subject} should still be in the list.",
       "marksFor": "Marks of {name}",
       "unnamed": "Name not recorded",
       "hint": "Marks can have up to two decimals, for example 42.5.",
