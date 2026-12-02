@@ -50,6 +50,8 @@ class ImportConfig:
     limits: Limits
     suggest_threshold: int
     revert_window_hours: int
+    revert_in_request_rows: int
+    revert_stuck_minutes: int
     raw_file_retention_days: int
     creating_sources: frozenset[str]
     required_always: tuple[str, ...]
@@ -112,6 +114,8 @@ def parse_config(raw: Mapping[str, Any]) -> ImportConfig:
         limits=Limits(**{k: int(v) for k, v in limits.items()}),
         suggest_threshold=int(raw["mapping"]["suggest_threshold"]),
         revert_window_hours=int(raw["revert_window_hours"]),
+        revert_in_request_rows=int(raw["revert_in_request_rows"]),
+        revert_stuck_minutes=int(raw["revert_stuck_minutes"]),
         raw_file_retention_days=int(raw["raw_file_retention_days"]),
         creating_sources=frozenset(_strs(raw["creating_sources"])),
         required_always=_strs(required["always"]),

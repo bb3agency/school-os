@@ -78,13 +78,17 @@ the child to the admission register first. Then put a column headed **Our admiss
 PEN) in the file. A row without either, or with a number nobody here has, is not added, and the page
 says what to add. A transfer certificate list never creates a student.
 
+**Numbers for students already here.** You also need permission to see restricted details of that
+student. Without it the row shows an error and nothing of it is added; ask the office admin.
+
 **The 24-hour undo.** After rows are added, the import page shows "If something is wrong, you can
 undo this import until …". Select **Undo import** to remove what it added. Undo is refused once the
 24 hours have passed, when someone has already changed or checked those records, when a parent it
 added was changed or used (a join slip, a message, another child), or when an earlier value cannot
 come back (the message says why). Nothing changes then; correct individual records
 instead. A value that the undo took back can be entered again as if it was never there; a name or
-date that was already on the register still needs a correction request.
+date that was already on the register still needs a correction request. Undoing more than 50 rows
+runs in the background: the page says so, and you get a notice when it is done or was refused.
 
 **Register photos.** Reading photographed register pages is not switched on for schools yet (no
 reading service is chosen). Until it is, type the register into a spreadsheet and import it. Once

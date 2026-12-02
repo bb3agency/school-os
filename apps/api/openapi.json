@@ -123527,7 +123527,7 @@
     },
     "/api/v1/imports/{import_id}/revert": {
       "post": {
-        "description": "Undo an added import within 24 hours (permission ``import.commit``). Refused with 409\n``import_has_dependents`` when records from it were changed or are used since, 409\n``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /\n``import_restore_value_refused`` when a value it replaced cannot come back, and 409\n``revert_window_closed`` after 24 hours. A refused undo changes nothing.",
+        "description": "Undo an added import within 24 hours (permission ``import.commit``). Refused with 409\n``import_has_dependents`` when records from it were changed or are used since, 409\n``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /\n``import_restore_value_refused`` when a value it replaced cannot come back, and 409\n``revert_window_closed`` after 24 hours, 409 ``import_parents_in_use`` when a parent it added\nwas changed or used since. A refused undo changes nothing.\n\nA small import answers with status ``reverted``. A larger one answers ``reverting``: a worker\nundoes it and the import then shows ``reverted``, or ``committed`` again with the reason in\n``error_code`` (the codes above, ``permission_revoked`` or ``revert_failed``). Asking again\nwhile it runs changes nothing.",
         "operationId": "revert_import_api_v1_imports__import_id__revert_post",
         "parameters": [
           {

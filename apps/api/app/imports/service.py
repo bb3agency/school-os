@@ -16,7 +16,8 @@ Flow (docs/04 §7.1)::
                                                 creates students / records values through
                                                 students.service, audits, queues
                                                 ``import.committed`` and notifies the importer
-    POST .../revert        revert()             within 24 h, if nothing depends on the batch
+    POST .../revert        revert()             within 24 h, if nothing depends on the batch; a
+                                                large one in worker imports.revert -> run_revert()
     beat imports.purge_raw_files                raw files deleted 90 days after commit
 
 Data minimisation: ``sis.import_rows.parsed`` never holds C3 values (only their keys); commit
@@ -179,15 +180,18 @@ UPDATE_STUDENT: Final = "student.update_nonidentity"  # adding a parent by hand 
 PARSE_EVENT: Final = "import.parse_requested"
 VALIDATE_EVENT: Final = "import.validate_requested"
 COMMIT_EVENT: Final = "import.commit_requested"
+REVERT_EVENT: Final = "import.revert_requested"
 COMMITTED_EVENT: Final = "import.committed"
 REVERTED_EVENT: Final = "import.reverted"
 PARSE_TASK: Final = "imports.parse"
 VALIDATE_TASK: Final = "imports.validate"
 COMMIT_TASK: Final = "imports.commit"
+REVERT_TASK: Final = "imports.revert"
 PURGE_TASK: Final = "imports.purge_raw_files"
 ops.register_outbox_route(PARSE_EVENT, PARSE_TASK)
 ops.register_outbox_route(VALIDATE_EVENT, VALIDATE_TASK)
 ops.register_outbox_route(COMMIT_EVENT, COMMIT_TASK)
+ops.register_outbox_route(REVERT_EVENT, REVERT_TASK)
 
 IST: Final = ZoneInfo("Asia/Kolkata")
 MIME_KINDS: Final[dict[str, FileKind]] = {
@@ -323,6 +327,12 @@ def _columns_out(batch: ImportBatch) -> list[ColumnOut]:
     ]
 
 
+def _revert_stuck(batch: ImportBatch, now: dt.datetime) -> bool:
+    """The worker of this undo is gone (FR-IMP-055): it may be asked for again."""
+    limit = dt.timedelta(minutes=import_config().revert_stuck_minutes)
+    return batch.status == "reverting" and batch.updated_at + limit < now
+
+
 def _out(session: Session, ctx: UserContext, batch: ImportBatch) -> ImportOut:
     stats = {k: int(v) for k, v in (batch.stats or {}).items() if isinstance(v, int)}
     now = repo.now(session)
@@ -350,9 +360,12 @@ def _out(session: Session, ctx: UserContext, batch: ImportBatch) -> ImportOut:
         raw_file_deleted_at=batch.raw_file_deleted_at,
         version=batch.version,
         can_commit=batch.status == "validated" and stats.get("valid", 0) > 0,
-        can_revert=batch.status == "committed"
-        and batch.revert_deadline is not None
-        and batch.revert_deadline > now,
+        can_revert=(
+            batch.status == "committed"
+            and batch.revert_deadline is not None
+            and batch.revert_deadline > now
+        )
+        or _revert_stuck(batch, now),
         parents=_parents_state(ctx, batch.source),
     )
 
@@ -2431,8 +2444,41 @@ def _refuse_if_confirmed_later(session: Session, batch: ImportBatch) -> None:
             )
 
 
+@dataclass(frozen=True, slots=True)
+class _RevertPlan:
+    rows: int
+    created: Mapping[uuid.UUID, int | None]
+    records: students.ImportRevertPlan
+    parents: students.ParentsRevertPlan
+    has_parents: bool
+
+
+def _plan_revert(session: Session, batch: ImportBatch) -> _RevertPlan:
+    """Every check an undo can make before it changes anything; the refusals (409) of
+    :func:`revert`. Locks the students and parents for the transaction."""
+    rows = repo.committed_rows(session, batch.id)
+    created = {r.student_id: r.student_version for r in rows if r.created_student and r.student_id}
+    plan = students.plan_import_revert(session, batch.id, created)
+    _refuse_if_confirmed_later(session, batch)
+    outcomes = _parent_outcomes(rows)
+    _refuse_if_parents_found_later(session, batch, outcomes)
+    return _RevertPlan(
+        rows=len(rows),
+        created=created,
+        records=plan,
+        parents=students.plan_parents_revert(session, outcomes),
+        has_parents=bool(outcomes),
+    )
+
+
 def revert(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> ImportOut:
-    """Undo a committed batch within 24 hours (``import.commit``; FR-IMP-005).
+    """Undo a committed batch within 24 hours (``import.commit``; FR-IMP-005, FR-IMP-055).
+
+    Checked at once, whatever the size (:func:`_plan_revert`). At most
+    ``revert_in_request_rows`` rows are then undone in this transaction and the batch comes back
+    ``reverted``; a larger one comes back ``reverting`` and a worker does it
+    (:func:`run_revert`), with the same checks again. Asking again while it runs changes nothing;
+    once it has been running longer than any worker may, it is queued again.
 
     The student records are the students module's: :func:`students.plan_import_revert` refuses
     (409 ``import_has_dependents``) when anything was recorded on top of the batch (a student it
@@ -2450,27 +2496,64 @@ def revert(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> ImportOut
     student events are the students module's); outbox ``import.reverted``.
     """
     batch = _visible(session, ctx, batch_id, COMMIT, lock=True)
+    now = repo.now(session)
+    if batch.status == "reverting":
+        # Asked for within the 24 hours already: a lost answer, a second click, or a lost worker.
+        return (
+            _queue_revert(session, ctx, batch)
+            if _revert_stuck(batch, now)
+            else _out(session, ctx, batch)
+        )
     if batch.status != "committed":
         raise Conflict("Only an added import can be reverted.", code="import_not_committed")
-    now = repo.now(session)
     if batch.revert_deadline is None or batch.revert_deadline <= now:
         raise Conflict("Imports can be reverted only within 24 hours.", code="revert_window_closed")
-    rows = repo.committed_rows(session, batch.id)
-    created = {r.student_id: r.student_version for r in rows if r.created_student and r.student_id}
-    plan = students.plan_import_revert(session, batch.id, created)
-    _refuse_if_confirmed_later(session, batch)
-    outcomes = _parent_outcomes(rows)
-    _refuse_if_parents_found_later(session, batch, outcomes)
-    parents = students.plan_parents_revert(session, outcomes)
+    plan = _plan_revert(session, batch)
+    if plan.rows > import_config().revert_in_request_rows:
+        return _queue_revert(session, ctx, batch)
+    return _out(session, ctx, _revert(session, ctx, batch, plan))
+
+
+def _queue_revert(session: Session, ctx: UserContext, batch: ImportBatch) -> ImportOut:
+    job = _start_job(session, ctx, REVERT_TASK, batch.id)
+    updated = repo.update_batch(
+        session, batch.id, status="reverting", job_id=job.id, error_code=None
+    )
+    if updated is None:  # pragma: no cover - locked by the caller
+        raise _not_found()
+    _audit(session, "import.revert_requested", batch.id, {"rows": batch.row_count})
+    ops.enqueue_event(
+        session,
+        REVERT_EVENT,
+        {
+            "batch_id": batch.id,
+            "job_id": job.id,
+            "user_id": ctx.user_id,
+            "membership_id": ctx.membership_id,
+        },
+    )
+    return _out(session, ctx, updated)
+
+
+def _revert(
+    session: Session, ctx: UserContext, batch: ImportBatch, plan: _RevertPlan
+) -> ImportBatch:
+    """Undo what :func:`_plan_revert` checked, in the caller's transaction."""
     with _db_errors():
-        repo.update_batch(session, batch.id, status="reverting")
+        if batch.status != "reverting":
+            repo.update_batch(session, batch.id, status="reverting")
         parents_removed = students.revert_import_parents(
-            session, batch.id, parents, removed_students=created
+            session, batch.id, plan.parents, removed_students=plan.created
         )
-        result = students.revert_import(session, ctx, plan)
+        result = students.revert_import(session, ctx, plan.records)
     repo.mark_rows_reverted(session, batch.id)
     updated = repo.update_batch(
-        session, batch.id, status="reverted", reverted_at=now, reverted_by=ctx.user_id
+        session,
+        batch.id,
+        status="reverted",
+        reverted_at=repo.now(session),
+        reverted_by=ctx.user_id,
+        error_code=None,
     )
     assert updated is not None  # noqa: S101 - locked above
     _audit(
@@ -2481,18 +2564,124 @@ def revert(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> ImportOut
             "students_removed": result.students_removed,
             "values_withdrawn": result.values_withdrawn,
             "values_restored": result.values_restored,
-            **({"parents_removed": parents_removed} if outcomes else {}),
+            **({"parents_removed": parents_removed} if plan.has_parents else {}),
         },
     )
     ops.enqueue_event(session, REVERTED_EVENT, {"batch_id": batch.id})
-    _notify_reverted(session, ctx, batch, len(rows))
+    _notify_reverted(session, ctx, batch, plan.rows)
     log.info(
         "imports.reverted",
         resource_type="import_batch",
         resource_id=batch.id,
         count=result.students_removed,
     )
-    return _out(session, ctx, updated)
+    return updated
+
+
+def _notify_undo(
+    session: Session,
+    batch: ImportBatch,
+    membership_id: uuid.UUID,
+    job_id: uuid.UUID | None,
+    *,
+    rows: int | None,
+) -> None:
+    """Tell the person who asked how a background undo ended (``rows`` None: refused)."""
+    if rows is None:
+        notifications.notify(
+            session,
+            tenant_id=batch.tenant_id,
+            recipients=[membership_id],
+            template_key="import.undo_refused",
+            params={"import_id": str(batch.id)},
+            resource_id=batch.id,
+            dedupe_key=f"import.undo:{batch.id}:{job_id}",
+        )
+        return
+    notifications.notify(
+        session,
+        tenant_id=batch.tenant_id,
+        recipients=[membership_id],
+        template_key="import.undo_finished",
+        params={"import_id": str(batch.id), "rows": rows},
+        resource_id=batch.id,
+        dedupe_key=f"import.undo:{batch.id}:{job_id}",
+    )
+
+
+def _revert_refused(
+    tenant_id: uuid.UUID,
+    batch_id: uuid.UUID,
+    code: str,
+    *,
+    job_id: uuid.UUID | None,
+    user_id: uuid.UUID,
+    membership_id: uuid.UUID,
+) -> str:
+    """Nothing was undone: the batch is added as before and shows why. Only while this undo still
+    waits for an answer, never over a run that finished meanwhile."""
+    with tenant_session(tenant_id, user_id) as s:
+        batch = repo.get_batch(s, batch_id, lock=True)
+        if batch is None or batch.status != "reverting":
+            return "skipped"
+        repo.update_batch(s, batch_id, status="committed", error_code=code)
+        if job_id is not None:
+            ops.fail_job(s, job_id, code)
+        _notify_undo(s, batch, membership_id, job_id, rows=None)
+    log.warning(
+        "imports.revert.refused",
+        resource_type="import_batch",
+        resource_id=batch_id,
+        error_code=code,
+    )
+    return "refused"
+
+
+def run_revert(
+    tenant_id: uuid.UUID,
+    batch_id: uuid.UUID,
+    *,
+    job_id: uuid.UUID | None,
+    user_id: uuid.UUID,
+    membership_id: uuid.UUID,
+) -> str:
+    """Worker: undo a large batch in ONE transaction (FR-IMP-055), for the member who asked, with
+    their permissions now. Everything is checked again: records may have changed since the
+    request. A refusal or a failure rolls everything back and the batch is ``committed`` again
+    with the reason (``error_code``). Safe to run twice: the batch's status decides."""
+
+    def refuse(code: str) -> str:
+        return _revert_refused(
+            tenant_id, batch_id, code, job_id=job_id, user_id=user_id, membership_id=membership_id
+        )
+
+    ctx = member_context(tenant_id, user_id, membership_id)
+    if not ctx.has(COMMIT):
+        return refuse("permission_revoked")
+    try:
+        with tenant_session(tenant_id, user_id) as s:
+            batch = repo.get_batch(s, batch_id, lock=True)
+            if batch is None or batch.status != "reverting":
+                return "skipped"
+            _visible(s, ctx, batch_id, COMMIT)
+            plan = _plan_revert(s, batch)
+            _revert(s, ctx, batch, plan)
+            _notify_undo(s, batch, membership_id, job_id, rows=plan.rows)
+            if job_id is not None:
+                ops.finish_job(s, job_id, {"rows": plan.rows})
+    except NotFound:
+        return refuse("permission_revoked")
+    except DomainError as exc:
+        return refuse(exc.code)
+    except Exception as exc:
+        log.error(
+            "imports.revert.failed",
+            resource_type="import_batch",
+            resource_id=batch_id,
+            error_type=type(exc).__name__,
+        )
+        return refuse("revert_failed")
+    return "reverted"
 
 
 # --- retention (FR-IMP-007) -----------------------------------------------------------------------
@@ -2601,6 +2790,7 @@ __all__ = [
     "PURGE_TASK",
     "RAW_FILE_RETENTION_CATEGORY",
     "REVERTED_EVENT",
+    "REVERT_TASK",
     "RUN",
     "VALIDATE_TASK",
     "SheetFile",
@@ -2624,6 +2814,7 @@ __all__ = [
     "revert",
     "run_commit",
     "run_parse",
+    "run_revert",
     "run_validate",
     "set_mapping",
     "subject_report",

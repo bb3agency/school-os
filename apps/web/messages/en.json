@@ -4177,7 +4177,9 @@
       "underAnHour": "Less than an hour left to undo",
       "more": "More",
       "uploadAgain": "Upload the file again",
-      "newImport": "Start another import"
+      "newImport": "Start another import",
+      "undoStuckTitle": "The undo is taking longer than it should",
+      "undoStuckBody": "Nothing is half undone. Start it again."
     },
     "failure": {
       "generic": "Something went wrong with this file. Upload it again, or contact support with the time of the import.",
@@ -4198,7 +4200,13 @@
       "commit_failed": "The rows could not be added, and nothing was saved. Try adding them again.",
       "nothing_to_commit": "No row was ready to add, so nothing was saved.",
       "revalidation_errors": "Some rows no longer pass the checks (records changed meanwhile), so nothing was saved. Check the rows again.",
-      "commit_row_failed": "One row was refused while adding, so nothing was saved. Check the rows again and fix the one with an error."
+      "commit_row_failed": "One row was refused while adding, so nothing was saved. Check the rows again and fix the one with an error.",
+      "revert_failed": "The import could not be undone, and nothing was changed. Try again.",
+      "import_has_dependents": "The import was not undone: records from it were changed or used since. Nothing was changed. Correct those records one by one instead.",
+      "import_parents_in_use": "The import was not undone: a parent it added was changed or used since, for example on a join slip or in a message. Nothing was changed. Correct the records one by one instead.",
+      "import_restore_evidence_unavailable": "The import was not undone: an earlier value can't come back because you can't open its evidence document any more. Nothing was changed. Correct the records one by one instead.",
+      "import_restore_id_in_use": "The import was not undone: a PEN or APAAR ID it replaced is now on another student's record. Nothing was changed. Correct that record first.",
+      "import_restore_value_refused": "The import was not undone: an earlier value no longer meets the rules for its field. Nothing was changed. Correct the records one by one instead."
     },
     "stats": {
       "rows": "Rows",
@@ -4542,7 +4550,8 @@
       "withNumber": "with a mobile number",
       "mainContact": "main contact",
       "addedNote": "The numbers are saved, but no parent gets WhatsApp messages yet. Print join slips so parents can agree.",
-      "slips": "Print join slips"
+      "slips": "Print join slips",
+      "noteSensitive": "You can't see restricted details, so a row with a parent's number or address for a student who is already here is not added. Ask your office admin to import those rows. New students and parents' names are not affected."
     }
   },
   "extraction": {

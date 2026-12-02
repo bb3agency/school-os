@@ -22,6 +22,8 @@ from app.core.record_tables import dump_table
 from app.core.records import RecordTable
 from app.imports.models import ImportBatch, ImportCellEdit, ImportMappingTemplate, ImportRow
 
+# Its records stand: added, also while an undo runs (it may still be refused; FR-IMP-055).
+STANDING_STATUSES = ("committed", "reverting")
 LIVE_STATUSES = ("parsing", "validating", "committing", "reverting")
 
 
@@ -206,7 +208,7 @@ def later_live_rows(
             (ImportBatch.tenant_id == ImportRow.tenant_id) & (ImportBatch.id == ImportRow.batch_id),
         )
         .where(
-            ImportBatch.status == "committed",
+            ImportBatch.status.in_(STANDING_STATUSES),
             ImportBatch.source == batch.source,
             ImportBatch.id != batch.id,
             ImportBatch.committed_at > batch.committed_at,
@@ -232,7 +234,7 @@ def later_rows_naming_guardians(
             (ImportBatch.tenant_id == ImportRow.tenant_id) & (ImportBatch.id == ImportRow.batch_id),
         )
         .where(
-            ImportBatch.status == "committed",
+            ImportBatch.status.in_(STANDING_STATUSES),
             ImportBatch.id != batch.id,
             ImportBatch.committed_at > batch.committed_at,
             ImportRow.status == "committed",

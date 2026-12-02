@@ -164,3 +164,37 @@ describe("FR-IMP-052: after adding the numbers", () => {
     expect(screen.queryByRole("link", { name: im.parents.slips })).toBeNull();
   });
 });
+
+describe("FR-IMP-049: numbers for students already here (A-10)", () => {
+  it("says who may add them only to people who may not", () => {
+    const { unmount } = open({ columns: COLUMNS });
+    expect(screen.queryByText(im.parents.noteSensitive)).toBeNull();
+    unmount();
+    open(
+      { columns: COLUMNS },
+      { permissions: ALL_RECORD_PERMISSIONS.filter((key) => key !== "student.read_sensitive") },
+    );
+    expect(screen.getByText(im.parents.noteSensitive)).toBeInTheDocument();
+  });
+});
+
+describe("FR-IMP-055: a large undo runs in the background", () => {
+  const committed: Partial<ImportBatch> = { status: "committed", committed_at: NOW };
+
+  it("shows that it is running, with nothing to press", () => {
+    open({ ...committed, status: "reverting" });
+    expect(screen.getByText(im.detail.busy.reverting)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: im.revert.open })).toBeNull();
+  });
+
+  it("offers to start it again once its worker is gone", () => {
+    open({ ...committed, status: "reverting", can_revert: true });
+    expect(screen.getByText(im.detail.undoStuckTitle)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: im.revert.open })).toBeInTheDocument();
+  });
+
+  it("says on the import why the worker refused it", () => {
+    open({ ...committed, error_code: "import_parents_in_use" });
+    expect(screen.getByText(im.failure.import_parents_in_use)).toBeInTheDocument();
+  });
+});

@@ -737,6 +737,10 @@ class _RowValidator:
                 spec = self.ctx.specs.get(key)
                 if spec is not None and spec.sensitive:
                     result.errors.append(issue(key, "sensitive_update_not_permitted"))
+            # A parent's number and address are C3 too (docs/05 §8): the whole row waits, its
+            # names included, as for any other restricted value (FR-IMP-049).
+            for key in result.parent_cells.drop_sensitive():
+                result.errors.append(issue(key, "sensitive_update_not_permitted"))
         admission, recorded_no = result.values.get("admission_no"), existing.recorded_admission_no
         if admission and recorded_no and admission_key(admission) == admission_key(recorded_no):
             # One number whatever its case (D53): capitals typed another way are no change, and

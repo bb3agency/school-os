@@ -146,7 +146,7 @@ export function IssueText({ issue, label }: { issue: RowIssue; label: (key: stri
 /* ------------------------------------------------------------------ parents */
 
 /** FR-IMP-043, FR-IMP-052: what the parent columns do, and that a number is never an opt-in. */
-function ParentsNote({ batch }: { batch: ImportBatch }) {
+function ParentsNote({ batch, canSensitive }: { batch: ImportBatch; canSensitive: boolean }) {
   const t = useTranslations("imports.parents");
   if (batch.parents === "not_offered") return null;
   if (batch.parents === "not_permitted") {
@@ -161,6 +161,7 @@ function ParentsNote({ batch }: { batch: ImportBatch }) {
       <ul className="list-disc space-y-1 pl-5">
         <li>{t("noteNames")}</li>
         <li>{t("noteKept")}</li>
+        {canSensitive ? null : <li>{t("noteSensitive")}</li>}
         <li>{t("noteConsent")}</li>
       </ul>
     </Alert>
@@ -199,6 +200,8 @@ interface MappingFormProps {
   onChecked: () => void;
   /** Template-library preset to offer first (US-403; e.g. the ERP refresh path). */
   initialPreset?: string | undefined;
+  /** `student.read_sensitive`: numbers and addresses for students already here (A-10). */
+  canSensitive: boolean;
 }
 
 const mappingSchema = z.record(z.string(), z.string());
@@ -231,7 +234,14 @@ export function duplicateTargets(targets: Record<number, string>): Set<number> {
  * Telugu headers are pre-selected and marked), then check every row. PUT /mapping (If-Match)
  * → POST /validate. Nothing is saved to student records here.
  */
-function MappingForm({ batch, attributes, label, onChecked, initialPreset }: MappingFormProps) {
+function MappingForm({
+  batch,
+  attributes,
+  label,
+  onChecked,
+  initialPreset,
+  canSensitive,
+}: MappingFormProps) {
   const t = useTranslations("imports.mapping");
   const ti = useTranslations("imports.issues");
   const api = useBffClient("staff");
@@ -374,7 +384,7 @@ function MappingForm({ batch, attributes, label, onChecked, initialPreset }: Map
           {t("transferBody")}
         </Alert>
       ) : null}
-      <ParentsNote batch={batch} />
+      <ParentsNote batch={batch} canSensitive={canSensitive} />
       <ErrorSummary errors={summary} attempt={attempt} />
       <div className="space-y-2">
         {/* Column titles for sighted users; each select is named "Field for the column …". */}
@@ -812,7 +822,7 @@ function SaveTemplateDialog({ batch }: { batch: ImportBatch }) {
 
 /* ------------------------------------------------------------------ the page */
 
-function StatusPanel({ batch }: { batch: ImportBatch }) {
+function StatusPanel({ batch, canCommit }: { batch: ImportBatch; canCommit: boolean }) {
   const t = useTranslations("imports.detail");
   const tf = useTranslations("imports.failure");
   const busy = IMPORT_BUSY.has(batch.status);
@@ -825,6 +835,13 @@ function StatusPanel({ batch }: { batch: ImportBatch }) {
           </Alert>
         ) : null}
       </div>
+      {/* FR-IMP-055: an undo that lost its worker can be asked for again. */}
+      {batch.status === "reverting" && batch.can_revert && canCommit ? (
+        <Alert tone="warning" title={t("undoStuckTitle")}>
+          <p className="mb-3">{t("undoStuckBody")}</p>
+          <RevertDialog batch={batch} />
+        </Alert>
+      ) : null}
       {batch.error_code ? (
         <Alert tone="danger" title={t("failedTitle")}>
           {translateOr(tf, batch.error_code, "generic")}
@@ -1091,7 +1108,7 @@ export function ImportDetailView({
           </dl>
         </div>
       </div>
-      <StatusPanel batch={data} />
+      <StatusPanel batch={data} canCommit={canCommit} />
 
       {data.status === "committed" ? (
         <UndoCard
@@ -1130,6 +1147,7 @@ export function ImportDetailView({
             label={label}
             onChecked={() => setChecked((value) => value + 1)}
             initialPreset={initialPreset}
+            canSensitive={permissions.has(PERM.readSensitive)}
           />
         </Card>
       ) : editable ? (

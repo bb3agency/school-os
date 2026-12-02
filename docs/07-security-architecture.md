@@ -196,7 +196,7 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | student.identity_change.approve | ✓ᴿ | ✓ᴿ | — | — | — | — | — | — | — |
 | student.export (bulk) | ✓ᴿ | ✓ᴿ | ✓ᴿ | — | — | ✓ᴿ | — | — | — |
 | import.run | — | ✓ | ✓ | ✓ | — | ✓ | — | — | — |
-| import.commit (also updates existing students in scope with non-sensitive values, from sheets and the register-photo queue; writing a C3 value to an existing student also needs student.read_sensitive: A-10, owner decision 2026-10-07; parents and their numbers need what adding a parent by hand needs, student.update_nonidentity in the same classes: FR-IMP-049, lead decision D109) | — | ✓ | ✓ | — | — | ✓ | — | — | — |
+| import.commit (also updates existing students in scope with non-sensitive values, from sheets and the register-photo queue; writing a C3 value to an existing student also needs student.read_sensitive: A-10, owner decision 2026-10-07; parents need student.update_nonidentity in the same classes, and a parent's number or address for an existing student also student.read_sensitive reaching that student, as every C3 value: FR-IMP-049) | — | ✓ | ✓ | — | — | ✓ | — | — | — |
 | dq.findings.read | ✓ | ✓ | ✓ | ✓ | — | ✓ | S | — | ✓ |
 | dq.findings.resolve | — | ✓ | ✓ | ✓ | — | ✓ | — | — | — |
 | dq.findings.waive | — | ✓ᴿ | ✓ᴿ | — | — | — | — | — | — |

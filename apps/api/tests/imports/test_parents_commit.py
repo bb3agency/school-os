@@ -293,7 +293,7 @@ def test_FR_IMP_049_without_the_permission_the_columns_are_not_imported(
     # Even a job already queued for them adds nothing half: the row is refused as a whole.
     assert S.run_commit(world.a, batch_id, role="exam_coordinator") == "aborted"
     assert _parents(world.a, sid) == {}
-    assert S.rows(admin_engine, batch_id)[0]["errors"][0]["code"] == "parents_not_permitted"
+    assert S.rows(admin_engine, batch_id)[0]["errors"][0]["code"] == "sensitive_update_not_permitted"
 
 
 def test_SEC_015_parents_stay_within_the_importers_classes(
@@ -578,3 +578,42 @@ def test_FR_IMP_049_mapping_parents_over_http_allowed_refused_and_unknown(
     for unknown in (other_school, uuid.uuid4()):
         url = f"/api/v1/imports/{unknown}/mapping"
         assert api.call(office, "PUT", url, json=body, headers=match).status_code == 404
+
+
+@pytest.mark.parametrize("who", ["without", "own_classes", "office_admin", "principal"])
+def test_FR_IMP_049_numbers_of_existing_students_follow_the_sensitive_right(
+    world: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch, who: str
+) -> None:
+    """A-10, FR-IAM-039: ``student.read_sensitive`` must reach the student whose parent's number is
+    written: nobody without it, 9A only for its scoped holder, both built-in roles everywhere."""
+    role = who if who in ("office_admin", "principal") else "office_admin"
+    ctx = S.ctx(world.a, role)
+    if who == "without":
+        ctx = dataclasses.replace(ctx, permissions=ctx.permissions - {"student.read_sensitive"})
+    elif who == "own_classes":
+        scopes = S.SW.Scopes(section_ids=frozenset({world.a.ids["section_9a"]}), school=False)
+        ctx = dataclasses.replace(
+            ctx, scopes=scopes, scoped_permissions=frozenset({"student.read_sensitive"})
+        )
+    monkeypatch.setattr(service, "member_context", lambda *_: ctx)
+    numbers = {}
+    for section in ("section_9a", "section_9c"):
+        numbers[section] = S.adm()
+        S.SW.create(
+            world.a, name="Synthetica C3", section_key=section, admission_no=numbers[section]
+        )
+    new = S.adm()
+    rows = [_row(n, _family("Appa")[0], mobile(), None, None) for n in (*numbers.values(), new)]
+    batch_id = S.start(admin_engine, world.a, _file(*rows), source="manual_entry", role=role)
+    refused = [
+        "sensitive_update_not_permitted" in {e["code"] for e in row["errors"]}
+        for row in S.rows(admin_engine, batch_id)
+    ]
+    expected = {"without": [True, True, False], "own_classes": [False, True, False]}
+    assert refused == expected.get(who, [False] * 3)
+    S.request_commit(world.a, batch_id, role=role, skip_error_rows=True)
+    assert S.run_commit(world.a, batch_id, role=role, skip_error_rows=True) == "committed"
+    for blocked, number in zip(refused, (*numbers.values(), new), strict=True):
+        # Never half a person: the name of a refused row is not added either.
+        parents = _parents(world.a, _student(admin_engine, world.a, number))
+        assert [p.has_phone for p in parents.values()] == ([] if blocked else [True])

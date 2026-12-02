@@ -9659,7 +9659,13 @@ export interface paths {
          *     ``import_has_dependents`` when records from it were changed or are used since, 409
          *     ``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /
          *     ``import_restore_value_refused`` when a value it replaced cannot come back, and 409
-         *     ``revert_window_closed`` after 24 hours. A refused undo changes nothing.
+         *     ``revert_window_closed`` after 24 hours, 409 ``import_parents_in_use`` when a parent it added
+         *     was changed or used since. A refused undo changes nothing.
+         *
+         *     A small import answers with status ``reverted``. A larger one answers ``reverting``: a worker
+         *     undoes it and the import then shows ``reverted``, or ``committed`` again with the reason in
+         *     ``error_code`` (the codes above, ``permission_revoked`` or ``revert_failed``). Asking again
+         *     while it runs changes nothing.
          */
         post: operations["revert_import_api_v1_imports__import_id__revert_post"];
         delete?: never;

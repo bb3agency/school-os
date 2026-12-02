@@ -25,6 +25,11 @@ mapping:
   exact_headers: [own_admission_no]
 
 revert_window_hours: 24             # FR-IMP-005
+# FR-IMP-055: an undo of at most this many rows is done in the request, a larger one in a worker.
+revert_in_request_rows: 50
+# An undo that is still "reverting" after this long lost its worker and can be asked for again
+# (longer than the worker's hard limit of 15 minutes).
+revert_stuck_minutes: 30
 
 # Staged sheet (FR-IMP-008, FR-IMP-009): the XLSX download of an edited sheet carries this
 # watermark in its printed page header and file properties (FR-EXP-003); the CSV download stays

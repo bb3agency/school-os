@@ -246,6 +246,18 @@ class RowParents:
             out.append(PRIMARY_CONTACT)
         return out
 
+    def drop_sensitive(self) -> list[str]:
+        """Take the numbers and addresses out of the row (A-10: the importer may not write them to
+        this student) and return the columns they came from, for the row's errors. Nothing is
+        compared with the record then, so no warning tells what is recorded."""
+        out = [p.phone_field for p in self.people if p.phone is not None]
+        out += [ADDRESS_TARGETS[p.relationship] for p in self.people if p.address is not None]
+        out += [CONTACT_PHONE] if self.contact_phone is not None else []
+        for person in self.people:
+            person.phone = person.address = None
+        self.contact_phone = None
+        return out
+
 
 ParentAction = Literal["new", "share", "fill", "same"]
 

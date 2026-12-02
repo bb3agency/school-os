@@ -63,6 +63,8 @@ def _check(
     existing: dict[str, ExistingStudent] | None = None,
     permitted: bool = True,
     source: str = "manual_entry",
+    sensitive: bool = True,
+    sensitive_students: frozenset[str] = frozenset(),
 ) -> Any:
     data = [[r.get(c) for c in COLUMNS] for r in rows]
     sheet = read_sheet(S.csv_bytes([[c.upper() for c in COLUMNS], *data]), "csv", CFG.limits)
@@ -74,6 +76,8 @@ def _check(
         has_current_year=True,
         allowed_sections=None,
         can_create=True,
+        can_update_sensitive=sensitive,
+        sensitive_students=sensitive_students,
         existing=existing or {},
         config=CFG,
         today=dt.date(2026, 12, 2),
@@ -412,3 +416,40 @@ def test_FR_IMP_049_without_the_permission_parent_columns_are_all_or_nothing() -
     assert _plans(names) == []
     numbers = _check(_row(father_name=FATHER, father_phone=NUMBER), permitted=False)
     assert _issues(numbers)[0] == ["father_phone:parents_not_permitted"]
+
+
+NOT_ALLOWED = "sensitive_update_not_permitted"
+
+
+@pytest.mark.parametrize("column", ["father_phone", "father_address", "contact_phone"])
+def test_FR_IMP_049_a_number_for_an_existing_student_needs_the_sensitive_right(column: str) -> None:
+    """A-10 (owner decision): as for every other restricted value, the whole row waits."""
+    value = "12 Synthetica Street" if column.endswith("address") else OTHER
+    row = _row(father_name=FATHER, **{column: value})
+    refused = _check(row, book=_record(), existing=EXISTING, sensitive=False)
+    # Nothing is compared with the record, so no warning tells that another number is there.
+    assert _issues(refused) == ([f"{column}:{NOT_ALLOWED}"], [])
+    assert refused.rows[0].status == "error"
+    assert _plans(refused) == [("father", "same", None, False)]
+    scoped = _check(
+        row,
+        book=_record(),
+        existing=EXISTING,
+        sensitive=False,
+        sensitive_students=frozenset({"s1"}),
+    )
+    assert _issues(scoped)[0] == []
+
+
+def test_FR_IMP_049_names_and_new_students_do_not_need_the_sensitive_right() -> None:
+    names = _check(
+        _row(father_name=FATHER, mother_name=MOTHER),
+        book=_record(),
+        existing=EXISTING,
+        sensitive=False,
+    )
+    assert _issues(names) == ([], [])
+    assert _plans(names)[1] == ("mother", "new", None, False)
+    new = _check(_row("N1", father_name=FATHER, father_phone=NUMBER), sensitive=False)
+    assert _issues(new) == ([], [])
+    assert _plans(new) == [("father", "new", NUMBER, True)]
