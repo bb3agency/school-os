@@ -514,7 +514,7 @@ def test_Q4_5_documents_ask_and_notices(  # noqa: PLR0915 - one journey
     assert sent.status_code == 202, sent.text
     broadcast_id = sent.json()["id"]
     assert "messaging.send" in drain(admin_engine, tid)
-    sends.send_due(tid, now=S.at(12))  # the send sweep at a time inside the sending window
+    sends.send_due(tid, now=S.at(12, days=1))  # the send sweep at a time inside the sending window
     to = {m["to"]: m for m in STATE.sent}
     assert {"91" + delivered_mobile, "91" + failed_mobile} <= set(to), list(to)
     assert all(m.get("name", "").startswith("sos_school_notice") for m in STATE.sent)
@@ -588,7 +588,7 @@ def test_Q4_5_documents_ask_and_notices(  # noqa: PLR0915 - one journey
     assert closure.status_code == 202, closure.text
     closure_id = closure.json()["id"]
     assert "messaging.send" in drain(admin_engine, tid)
-    sends.send_due(tid, now=S.at(12))
+    sends.send_due(tid, now=S.at(12, days=1))
     closures = [m for m in STATE.sent if m.get("name", "").startswith("sos_school_closure")]
     assert {m["to"] for m in closures} >= {"91" + failed_mobile}, closures
     # The parent who said STOP gets no closure message either (notices opt-in).
@@ -611,7 +611,7 @@ def test_Q4_5_documents_ask_and_notices(  # noqa: PLR0915 - one journey
     )
     assert reopening.status_code == 202, reopening.text
     assert "messaging.send" in drain(admin_engine, tid)
-    sends.send_due(tid, now=S.at(12))
+    sends.send_due(tid, now=S.at(12, days=1))
     reopens = [m for m in STATE.sent if m.get("name", "").startswith("sos_school_reopening")]
     assert {m["to"] for m in reopens} >= {"91" + failed_mobile}, STATE.sent
     listing = api.call(principal, "GET", "/api/v1/messaging/closures")

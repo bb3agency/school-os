@@ -182,7 +182,7 @@ def _section(
 
 
 def _whole_school(ctx: UserContext, permissions: Sequence[str]) -> bool:
-    return any(ctx.has(p) and ctx.scope_for(p).school_wide for p in permissions)
+    return any(ctx.has_school_wide(p) for p in permissions)
 
 
 def _roll_key(roll: str | None) -> tuple[int, int, str]:
