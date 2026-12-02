@@ -444,6 +444,7 @@ export const SCHOOL_AREAS = {
     "status.school",
     "ui",
     "validation",
+    "formKit.money",
   ],
   "settings/structure": [
     "academicStructure",

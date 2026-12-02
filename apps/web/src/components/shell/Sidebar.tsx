@@ -69,7 +69,7 @@ export function Sidebar({
         sections={sections}
         theme={theme}
         className={cn(
-          "scrollbar-quiet min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-4",
+          "scrollbar-quiet min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1",
           // Compact rail (56px): the scrollbar's room is kept on both sides, so the icons and
           // the active highlight stay centred whether or not the menu scrolls.
           "collapsed:px-0 collapsed:[scrollbar-gutter:stable_both-edges]",
@@ -77,7 +77,7 @@ export function Sidebar({
           account ? cn("border-b", styles.divider) : undefined,
         )}
       />
-      {account ? <div className="px-2 py-3">{account}</div> : null}
+      {account ? <div className="p-2">{account}</div> : null}
     </div>
   );
 }

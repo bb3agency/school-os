@@ -15,22 +15,6 @@
  * tint), white on the night band 14.9:1, its muted text 9.8:1.
  */
 
-/* SOS Marks: the PP Mori files draw + ? ' ( ) - @ % © and the quotes as hairlines in every
-   weight, so "UDISE+" and every question mark looked broken. This family maps only those marks
-   to Inter (the same file the layout already loads, as SOS Figures does in globals.css) and
-   `.mk` puts it in front of the sans. Letters stay PP Mori. */
-@font-face {
-  font-family: "SOS Marks";
-  src: url("../../../../../node_modules/@fontsource-variable/inter/files/inter-latin-wght-normal.woff2")
-    format("woff2");
-  font-weight: 100 900;
-  font-style: normal;
-  font-display: swap;
-  unicode-range:
-    U+0021-0022, U+0025, U+0027-0029, U+002B, U+002D, U+002F, U+003F, U+0040, U+005B-005D, U+00A9,
-    U+2013-2014, U+2018-2019, U+201C-201D;
-}
-
 /* While the web fonts load, the text stands in system fonts scaled to the same widths, so the
    swap moves nothing (FR-UI-064). Measured on the home page's own sentences: Instrument Serif is
    83% as wide as Times New Roman, PP Mori 105% of Arial (bold 98%). `local()` only. */
@@ -89,8 +73,8 @@
 
 .mk {
   --font-sans:
-    "SOS Marks", "SOS Rupee", "PP Mori", "SOS Sans Wait", "Inter Variable", "Noto Sans Telugu",
-    system-ui, "Segoe UI", Arial, sans-serif;
+    "SOS Rupee", "PP Mori", "SOS Sans Wait", "Inter Variable", "Noto Sans Telugu", system-ui,
+    "Segoe UI", Arial, sans-serif;
   --font-figures: "SOS Rupee", "SOS Figures", var(--font-sans);
   --font-display: "Instrument Serif", "SOS Serif Wait", Georgia, "Times New Roman", serif;
   --mk-ease-out: var(--ease-out); /* shared motion token (docs/17 §5.5) */

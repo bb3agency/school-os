@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useLeave } from "@/lib/use-feel";
 import { useKeepInViewport } from "./keep-in-view";
 
 export interface PopoverProps {
@@ -53,6 +54,8 @@ export function Popover({
   }, [choices]);
   // On a narrow phone the panel is nudged back inside the screen (docs/17 §5.7).
   useKeepInViewport(panelRef, open);
+  // It leaves towards its button after a pointer press; Escape closes it at once.
+  const present = useLeave(open, panelRef);
 
   useEffect(() => {
     if (!open) return;
@@ -98,9 +101,10 @@ export function Popover({
       >
         {trigger}
       </button>
-      {open ? (
+      {present ? (
         <div
           ref={panelRef}
+          inert={!open}
           id={panelId}
           role="dialog"
           aria-label={title}

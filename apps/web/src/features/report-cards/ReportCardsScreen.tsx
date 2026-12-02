@@ -11,6 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { Textarea } from "@/components/ui/Input";
+import { Milestone } from "@/components/ui/Milestone";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SaveBar } from "@/components/ui/SaveBar";
 import { SelectField } from "@/components/ui/Select";
@@ -24,6 +25,7 @@ import { ApiError, newIdempotencyKey, useApiMutation, useBffClient } from "@/lib
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import { openFileUrl } from "@/lib/open-file-url";
+import { useJustDone } from "@/lib/use-feel";
 import { NARROW_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import {
   RC_KEYS,
@@ -705,6 +707,7 @@ function BatchCard({ batch }: { batch: Batch }) {
   });
   const [downloadError, setDownloadError] = useState<unknown>(undefined);
   const approved = batch.status === "approved";
+  const justApproved = useJustDone(`report-cards:${batch.id}`, approved);
   async function download(cardId: string) {
     setDownloadError(undefined);
     try {
@@ -739,6 +742,13 @@ function BatchCard({ batch }: { batch: Batch }) {
           <Alert tone="info" title={t("draftTitle")}>
             {t("draftBody")}
           </Alert>
+        ) : justApproved ? (
+          <Milestone
+            celebrate
+            title={t("approvedOn", { date: formatDate(batch.approved_at) ?? "" })}
+          >
+            {t("pdfs", { ready: batch.pdfs_ready, cards: batch.cards })}
+          </Milestone>
         ) : (
           <p className="text-sm text-ink-muted">
             {t("pdfs", { ready: batch.pdfs_ready, cards: batch.cards })}

@@ -4,6 +4,7 @@ import { useId, type ReactNode } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "./Icon";
+import { LinkPending } from "./LinkPending";
 
 export interface NavItem {
   href: string;
@@ -129,7 +130,12 @@ function ItemList({
                     styles.bar,
                   )}
                 />
-              ) : null}
+              ) : (
+                // The bar it will have once the page is here.
+                <LinkPending
+                  className={cn("absolute inset-y-1.5 start-0 w-0.5 rounded-full", styles.bar)}
+                />
+              )}
               {icon ? <Icon name={icon} className={item.nested ? "size-4" : "size-4.5"} /> : null}
               <span className="min-w-0 flex-1 break-words collapsed:sr-only">{item.label}</span>
             </Link>
@@ -203,6 +209,8 @@ export function SidebarNav({
       ) : (
         <ItemList items={items} current={current} theme={theme} />
       )}
+      {/* While more of the menu is below, its last visible row fades into the edge. */}
+      <span aria-hidden="true" className="menu-edge" />
     </nav>
   );
 }
