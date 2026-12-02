@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import dataclasses
 import datetime as dt
+import threading
+import time
 import uuid
 from decimal import Decimal
 from typing import Any
@@ -23,9 +25,9 @@ from sqlalchemy import Engine, Table, inspect, text
 
 from app.core.db import tenant_session
 from app.core.errors import Forbidden, PreconditionFailed, ValidationFailed
+from app.fees import ledger, siblings
 from app.fees import service as fees
-from app.fees import siblings
-from app.fees.schemas import ConcessionCreate, ConcessionTarget, DecisionIn
+from app.fees.schemas import ConcessionCreate, ConcessionTarget, DecisionIn, ReceiptCreate
 from app.fees.sibling_models import SIBLING_MODELS
 from app.fees.sibling_schemas import (
     SiblingEndsIn,
@@ -351,6 +353,56 @@ def test_FR_FEE_232_requests_are_pending_maker_checker_and_change_nothing_until_
 
 
 @pytest.mark.db
+def test_FR_FEE_282_bulk_requests_lock_every_account_before_the_first_audit_event(
+    school: Any, admin_engine: Engine
+) -> None:
+    """The first request wrote its audit event and then waited for the next child's account,
+    which a counter receipt held while it waited for the audit chain."""
+    _rule(school)
+    family = _family(school, "2012-01-01", "2014-01-01", "2016-01-01")
+    accounts = [a for _, a in family[1:]]
+    holds_account, go = threading.Event(), threading.Event()
+    results: dict[str, Any] = {}
+    person = school.people["office_staff"]
+
+    def counter() -> Any:
+        with tenant_session(school.tenant_id, person.user_id) as s:
+            results["pid"] = s.execute(text("SELECT pg_backend_pid()")).scalar_one()
+            ledger.load_account(s, accounts[1], lock=True)
+            holds_account.set()
+            assert go.wait(20)
+            body = ReceiptCreate(account_id=accounts[1], amount=D("10.00"), mode="cash")
+            return fees.issue_receipt(s, F.ctx(school, person, "office_staff"), body)
+
+    def run(name: str, work: Any) -> threading.Thread:
+        def body() -> None:
+            try:
+                results[name] = work()
+            except Exception as exc:
+                results[name] = exc
+
+        thread = threading.Thread(target=body, daemon=True)
+        thread.start()
+        return thread
+
+    first = run("counter", counter)
+    assert holds_account.wait(20)
+    bulk = run("bulk", lambda: _request(school, accounts))
+    end = time.monotonic() + 20
+    while not F.scalar(
+        admin_engine,
+        "SELECT count(*) FROM pg_stat_activity WHERE :p = ANY (pg_blocking_pids(pid))",
+        p=results["pid"],
+    ):
+        assert time.monotonic() < end, "the bulk request never waited for the account"
+        time.sleep(0.02)
+    go.set()
+    first.join(20)
+    bulk.join(20)
+    assert getattr(results["counter"], "status", results["counter"]) == "issued"
+    assert len(getattr(results["bulk"], "requested", [results["bulk"]])) == 2, results["bulk"]
+
+
 def test_FR_FEE_233_step_up_is_required_to_approve(school: Any) -> None:
     _rule(school)
     (_, _), (_, account) = _family(school, "2010-01-01", "2013-01-01")

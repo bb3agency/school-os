@@ -1355,7 +1355,7 @@ def _online_parts(
     ]
 
 
-def post_payment(  # noqa: PLR0911, PLR0912 - one outcome per check (FR-PAY-008/009)
+def post_payment(  # noqa: PLR0911, PLR0912, PLR0915 - one outcome per check (FR-PAY-008/009)
     session: Session,
     conn: PaymentConnection,
     payment_id: str,
@@ -1470,6 +1470,8 @@ def post_payment(  # noqa: PLR0911, PLR0912 - one outcome per check (FR-PAY-008/
         )
         return "exception"
     links.close_overlapping(session, account.id, {p[0] for p in parts}, keep=intent.id)
+    # Locked before the receipt: someone may be explaining one now (FR-FEE-282).
+    exceptions = orepo.open_items_for_payment(session, payment.id)
     row = receipts.write_receipt(
         session,
         account=account,
@@ -1500,7 +1502,7 @@ def post_payment(  # noqa: PLR0911, PLR0912 - one outcome per check (FR-PAY-008/
         },
     )
     orepo.link_payment_receipt(session, payment.id, row.id)
-    for item in orepo.open_items_for_payment(session, payment.id):
+    for item in exceptions:
         orepo.update_item(session, item.id, {"status": "resolved", "resolved_at": now})
     return "receipt_issued"
 
