@@ -42,6 +42,7 @@ from app.documents import service as documents
 from app.fees import _common as c
 from app.fees import financing as fin
 from app.fees import financing_repository as frepo
+from app.fees import ledger
 from app.fees import repository as repo
 from app.fees.financing_models import (
     FinancedPayment,
@@ -325,16 +326,18 @@ def import_settlements(ctx: UserContext, data: SettlementImportIn) -> Settlement
         frepo.lock_settlements(session)
         partner = fin.active_partner(session, data.partner_id)
         today = c.today(session)
-        c.ensure_day_open(session, today)
         known = frepo.known_references(session, partner.id, [p.reference for p in parsed])
         fresh = [p for p in parsed if p.reference not in known]
         matcher = _Matcher(session, ctx, partner.id)
+        # Lock order (FR-FEE-282): every account a line may settle, by id, then the day.
+        repo.lock_accounts(session, {f.account_id for f in matcher.pool})
+        c.ensure_day_open(session, today)
         plans: list[_Plan] = []
         for p in fresh:
             financed, reason = matcher.match(p)
             plan = _Plan(parsed=p, financed=financed, reason=reason)
             if financed is not None:
-                fitted = fin.fit(session, financed, p.amount + p.deduction, today, lock=True)
+                fitted = fin.fit(session, financed, p.amount + p.deduction, today)
                 if fitted.reason is not None:
                     plan.reason = fitted.reason
                 else:
@@ -358,6 +361,9 @@ def import_settlements(ctx: UserContext, data: SettlementImportIn) -> Settlement
                     "file_deleted_at": read.deleted_at,
                 },
             )
+        for plan in plans:
+            if plan.fitted is not None and plan.financed is not None:
+                fin.close_links(session, ctx, plan.financed)
         for plan in plans:
             _write_line(session, ctx, imported, partner, plan, today)
         c.record(
@@ -508,10 +514,12 @@ def match_line(
         raise fin.SettlementMismatch("partner_differs")
     partner = fin.active_partner(session, line.partner_id)
     today = c.today(session)
+    ledger.load_account(session, financed.account_id, lock=True)  # before the day (FR-FEE-282)
     c.ensure_day_open(session, today)
-    fitted = fin.fit(session, financed, line.gross_amount, today, lock=True)
+    fitted = fin.fit(session, financed, line.gross_amount, today)
     if fitted.reason is not None:
         raise fin.SettlementMismatch(fitted.reason)
+    fin.close_links(session, ctx, financed)
     receipt = fin.post(
         session,
         ctx,

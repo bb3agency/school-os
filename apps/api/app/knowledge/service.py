@@ -207,9 +207,11 @@ ASK: Final = "kb.ask"
 SEARCH: Final = "document.read"
 MANAGE_VERIFIED: Final = "kb.verified_answer.manage"
 SETTINGS_MANAGE: Final = "tenant.settings.manage"
-READ_SENSITIVE: Final = "student.read_sensitive"
 QUERIES_TABLE: Final = "kb.queries"
 MAX_QUESTION_CHARS: Final = 1000
+VERIFIED_SCAN_ROWS: Final = 1000
+"""At most this many verified answers are read for one page of the list (the caller may be able
+to see few of them)."""
 INTERNAL_ERROR: Final = "internal_error"
 INTERNAL_ERROR_KEY: Final = "kb.errors.internal"
 _SEARCH_ONLY_REASONS: Final[dict[str, SearchOnlyReason]] = {
@@ -1331,21 +1333,33 @@ class SchoolKnowledgeService:
 
     @staticmethod
     def _document_visible(session: Session, ctx: UserContext, document_id: uuid.UUID) -> bool:
-        """The caller's ACL/scope reaches it, and a restricted (C3) one only with
-        ``student.read_sensitive`` (the rule retrieval applies, docs/06 §6)."""
+        """The caller's ACL/scope reaches it, and a restricted (C3) one only when their
+        ``student.read_sensitive`` does too (``documents.sensitive_scope_reaches``)."""
         try:
             doc = documents.get_document(session, ctx, document_id)
         except NotFound:
             return False
-        return doc.sensitivity != "C3" or ctx.has(READ_SENSITIVE)
+        return documents.content_visible(session, ctx, doc)
 
-    def _cites_visible(self, session: Session, ctx: UserContext, row: VerifiedAnswer) -> bool:
+    def _cites_visible(
+        self,
+        session: Session,
+        ctx: UserContext,
+        row: VerifiedAnswer,
+        seen: MutableMapping[uuid.UUID, bool] | None = None,
+    ) -> bool:
+        """``seen``: the documents already checked for this caller in this request."""
+        seen = {} if seen is None else seen
         for citation in row.citations:
             try:
                 ref = sources.parse(str(citation.get("source", "")))
             except ValueError:
                 return False
-            if ref.kind != "doc" or not self._document_visible(session, ctx, ref.object_id):
+            if ref.kind != "doc":
+                return False
+            if ref.object_id not in seen:
+                seen[ref.object_id] = self._document_visible(session, ctx, ref.object_id)
+            if not seen[ref.object_id]:
                 return False
         return True
 
@@ -1363,16 +1377,30 @@ class SchoolKnowledgeService:
         limit: int,
         before_id: uuid.UUID | None,
     ) -> tuple[list[VerifiedAnswerOut], uuid.UUID | None]:
-        """Verified answers whose every cited document the caller can read (newest first)."""
+        """Verified answers whose every cited document the caller can read (newest first).
+
+        Answers the caller may not see are skipped, not left as gaps: rows are read on until the
+        page is full, they run out, or ``VERIFIED_SCAN_ROWS`` were read (only then may a page be
+        short and still have a next one). Returns the page and the id to continue after."""
         if not ctx.has(ASK):
             raise Forbidden()
-        rows = repo.list_verified_answers(
-            session, status=status, limit=limit + 1, before_id=before_id
-        )
-        more = len(rows) > limit
-        rows = rows[:limit]
-        visible = [r for r in rows if self._cites_visible(session, ctx, r)]
-        return self._verified_page(session, visible), (rows[-1].id if more and rows else None)
+        visible: list[VerifiedAnswer] = []
+        seen_documents: dict[uuid.UUID, bool] = {}
+        after, scanned = before_id, 0
+        while True:
+            size = min(limit + 1, VERIFIED_SCAN_ROWS - scanned)
+            rows = repo.list_verified_answers(session, status=status, limit=size, before_id=after)
+            for row in rows:
+                if not self._cites_visible(session, ctx, row, seen_documents):
+                    continue
+                if len(visible) == limit:  # one more than the page: there is a next page
+                    return self._verified_page(session, visible), visible[-1].id
+                visible.append(row)
+            if len(rows) < size:
+                return self._verified_page(session, visible), None
+            after, scanned = rows[-1].id, scanned + len(rows)
+            if scanned >= VERIFIED_SCAN_ROWS:
+                return self._verified_page(session, visible), after
 
     def _check_citation(
         self, session: Session, ctx: UserContext, index: int, source: str, cited_text: str

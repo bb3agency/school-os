@@ -244,6 +244,12 @@ class DocumentOut(_Out):
         default=None, description="Who registered the document (version 1)."
     )
     uploaded_by_me: bool = Field(default=False, description="You registered this document.")
+    can_open_file: bool = Field(
+        default=False,
+        description="Whether you may download or open the stored file once it is checked. False "
+        "for a restricted file outside the classes you may see sensitive data for "
+        "(``download-url`` then answers 403 ``sensitive_document``).",
+    )
     created_at: dt.datetime
     updated_at: dt.datetime
     version: int

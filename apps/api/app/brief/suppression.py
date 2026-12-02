@@ -20,6 +20,12 @@ def suppress_one(value: int, minimum: int) -> int | None:
     return None if small(value, minimum) else value
 
 
+def suppress_with(value: int, described: int, minimum: int) -> int | None:
+    """A count of work about ``described`` students (blocking findings): hidden when it is small
+    itself or when the count of students is hidden, so it says nothing about a few of them."""
+    return None if small(value, minimum) or small(described, minimum) else value
+
+
 def suppress_group(counts: Mapping[str, int], minimum: int) -> dict[str, int | None]:
     """A group of student counts that add up to a total shown alongside (primary and secondary
     suppression)."""
@@ -31,4 +37,4 @@ def suppress_group(counts: Mapping[str, int], minimum: int) -> dict[str, int | N
     return {k: (None if k in hidden else v) for k, v in counts.items()}
 
 
-__all__ = ["small", "suppress_group", "suppress_one"]
+__all__ = ["small", "suppress_group", "suppress_one", "suppress_with"]

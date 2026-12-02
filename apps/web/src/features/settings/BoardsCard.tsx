@@ -13,6 +13,7 @@ import { TextField } from "@/components/ui/Input";
 import { SaveBar } from "@/components/ui/SaveBar";
 import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
+import { useRouter } from "@/i18n/navigation";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { formList, formValues } from "@/lib/forms";
 import { useQueryClient } from "@tanstack/react-query";
@@ -152,6 +153,7 @@ function BoardsForm({
   const tv = useTranslations("validation");
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
+  const router = useRouter();
   const formId = useId();
   const erpId = `${formId}-erp`;
   const settings = tenant.settings;
@@ -217,6 +219,8 @@ function BoardsForm({
         setOutcome("saved");
         onSaved?.(updated.version);
         await queryClient.invalidateQueries({ queryKey: tenantKey });
+        // The sidebar (CBSE disclosure, Tally, Class XI and XII) is worked out on the server.
+        router.refresh();
       })
       .catch((failure: unknown) => setError(failure))
       .finally(() => {
@@ -337,7 +341,8 @@ function BoardsForm({
             <input type="hidden" name="current_erp_name" value={settings.current_erp_name ?? ""} />
           )}
 
-          <ApiErrorAlert error={error} namespace="schoolSettings" />
+          {/* No "schoolSettings" texts: their 412 names a button only the settings form has. */}
+          <ApiErrorAlert error={error} />
           {outcome === "saved" ? (
             <Alert tone="success" live>
               {t("saved")}

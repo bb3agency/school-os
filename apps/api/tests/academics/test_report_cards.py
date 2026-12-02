@@ -750,3 +750,59 @@ def test_FR_MRK_005_card_figures_round_half_up_like_the_marks_grid() -> None:
     assert templates._pct(Decimal("72.25")) == "72.3"
     assert templates._pct(Decimal("88.45")) == "88.5"
     assert academics.percent_of([(Decimal("28.9"), Decimal("40"), False)]) == 72.3
+
+
+def test_FR_RC_052_equal_printed_percentages_share_a_rank() -> None:
+    """A2-1: the rank follows the percentage the card prints (one decimal, half up): 76.34 and
+    76.25 both print 76.3 and share a rank, the next child's rank skips one (1, 2, 2, 4)."""
+    a, b, c, d, none = (uuid.UUID(int=n) for n in range(1, 6))
+    ranks = report_cards._ranks(
+        {
+            a: (Decimal("76.25"), "B1"),
+            b: (Decimal("76.34"), "B1"),
+            c: (Decimal("76.24"), "B1"),
+            d: (Decimal("90.00"), "A2"),
+            none: (None, None),
+        }
+    )
+    assert ranks == {d: 1, a: 2, b: 2, c: 4}
+
+
+def test_FR_RC_053_a_remark_cannot_slip_in_while_the_batch_is_being_approved(own: Any) -> None:
+    """A2-1: saving remarks takes the batch's row lock (as ``hpc.save_entries``), so a save that
+    starts during the approval waits for it and is refused."""
+    import threading
+    import time
+
+    _lock_all(own)
+    ct, principal = S.ct_ctx(own), S.principal_ctx(own)
+    batch = _run(own, _exam_ctx(own), report_cards.generate, own.ids["section_9a"], "T1")
+    outcome: dict[str, BaseException | None] = {}
+
+    def save() -> None:
+        try:
+            _run(
+                own,
+                ct,
+                report_cards.save_remarks,
+                own.ids["section_9a"],
+                RemarksWrite(
+                    period="T1",
+                    entries=[RemarkIn(student_id=own.ids["a1"], remark="Synthetic late remark.")],
+                ),
+            )
+            outcome["save"] = None
+        except BaseException as exc:
+            outcome["save"] = exc
+
+    with tenant_session(own.tenant_id, principal.user_id) as db:
+        report_cards.approve(db, principal, batch.id, expected_version=None)
+        worker = threading.Thread(target=save)
+        worker.start()
+        time.sleep(1.0)  # the save reads the batch while the approval is uncommitted
+    worker.join(timeout=30)
+    refused = outcome.get("save")
+    assert isinstance(refused, Conflict)
+    assert refused.code == "report_cards_approved"
+    out = _run(own, ct, report_cards.remarks, own.ids["section_9a"], "T1")
+    assert "Synthetic late remark." not in {r.remark for r in out.students}

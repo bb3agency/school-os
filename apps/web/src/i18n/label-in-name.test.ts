@@ -8,9 +8,10 @@ import te from "../../messages/te.json";
  * replaces its visible text must contain that text, so a speech-input user who says what they
  * see ("click Stop link") hits it. axe-core reports `label-content-name-mismatch` only in a real
  * browser (jsdom has no layout, so the rule is "incomplete" there), so the pairs the product
- * renders are pinned here for both catalogues: [aria-label key, params, visible text key].
+ * renders are pinned here for both catalogues: [aria-label key, params, visible text key]. Where
+ * the visible text is a record's own name (not a message), it is given as `{ text }`.
  */
-const PAIRS: readonly [string, Record<string, string>, string][] = [
+const PAIRS: readonly [string, Record<string, string>, string | { text: string }][] = [
   [
     "messaging.revokeLink.rowLabel",
     { purpose: "Fee reminder", when: "01/06/2026 10:00" },
@@ -22,6 +23,14 @@ const PAIRS: readonly [string, Record<string, string>, string][] = [
   ["ask.memory.dismissFor", { text: "Exams" }, "ask.memory.dismiss"],
   ["imports.library.downloadFor", { name: "Students" }, "imports.library.download"],
   ["platform.invoices.downloadFor", { number: "INV-1" }, "platform.invoices.download"],
+  [
+    "platform.subscriptions.openSubscription",
+    { plan: "Shared standard (shared-std v2)", school: "Sample School (sample)" },
+    { text: "Shared standard (shared-std v2)" },
+  ],
+  ["platform.drills.openDrill", { when: "01/06/2026 10:00" }, { text: "01/06/2026 10:00" }],
+  ["platform.fleet.openDeploymentOf", { school: "Sample School" }, "platform.fleet.openDeployment"],
+  ["platform.invoices.openInvoice", { number: "SOS/26-27/000123" }, { text: "SOS/26-27/000123" }],
   ["tally.ledgers.linkLedger", { ledger: "Ledger A" }, "tally.ledgers.link"],
   ["devSignIn.signInAs", { role: "Clerk", code: "SCH1" }, "devSignIn.signIn"],
 ];
@@ -38,7 +47,10 @@ describe("accessible names contain the visible text (WCAG 2.5.3, WA-01)", () => 
     const mismatches = PAIRS.flatMap(([labelKey, params, visibleKey]) => {
       // Keys are pinned above; the translator's typed keys do not cover a dynamic list.
       const label = (t as unknown as (key: string, values?: object) => string)(labelKey, params);
-      const visible = (t as unknown as (key: string) => string)(visibleKey);
+      const visible =
+        typeof visibleKey === "string"
+          ? (t as unknown as (key: string) => string)(visibleKey)
+          : visibleKey.text;
       return normalize(label).includes(normalize(visible))
         ? []
         : [`${labelKey}: "${label}" ∌ "${visible}"`];

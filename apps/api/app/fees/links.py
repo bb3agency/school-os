@@ -6,19 +6,31 @@ counter already took; the worker then cancels the link at the provider
 (``fees.cancel_payment_links``, outbox event :data:`CANCEL_EVENT`). A payment that still arrives
 for a closed link becomes a reconciliation exception, never a second receipt (FR-PAY-009).
 
-This module depends only on the online repository and the outbox, so the counter's receipt code
-can call it without importing the online payments service.
+An approved concession, waiver, write-off, plan change or sponsorship can leave an open link asking
+for more than the family still owes; that payment could not be receipted either, so such links are
+closed the same way (:func:`close_too_large`, FR-FEE-285). A link that asks for less than is due
+(a late fee added later) stays: it is a part payment.
+
+This module depends only on the ledger, the online repository and the outbox, so the counter's
+receipt code can call it without importing the online payments service.
 """
 
 from __future__ import annotations
 
 import uuid
-from collections.abc import Collection
+from collections import defaultdict
+from collections.abc import Callable, Collection
+from decimal import Decimal
 from typing import Final
 
 from sqlalchemy.orm import Session
 
+from app.fees import _common as c
+from app.fees import ledger
 from app.fees import online_repository as orepo
+from app.fees.models import StudentFeeAccount
+from app.fees.money import ZERO, total
+from app.fees.online_models import PaymentIntent
 from app.ops import service as ops
 
 CANCEL_EVENT: Final = "fees.payment_links.cancel"
@@ -40,10 +52,42 @@ def close_overlapping(
     wanted = set(instalments)
     if not wanted:
         return []
+    return _close(
+        session,
+        account_id,
+        lambda i: i.id != keep and bool(wanted.intersection(i.instalments)),
+        cancelled_by,
+    )
+
+
+def close_too_large(
+    session: Session, account: StudentFeeAccount, *, cancelled_by: uuid.UUID | None
+) -> list[uuid.UUID]:
+    """Close the open links of ``account`` (locked by the caller) that ask for more than the
+    family now owes on their instalments. Called after a credit or a sponsorship was written and
+    before its audit event (FR-FEE-282, FR-FEE-285). Returns the closed intent ids."""
+    due: dict[int, Decimal] = defaultdict(lambda: ZERO)
+    for bucket, line in ledger.dues_for(session, account, c.today(session)).lines:
+        if line.collectable and line.due > 0:
+            due[bucket.instalment_no] += line.due
+    return _close(
+        session,
+        account.id,
+        lambda i: i.amount > total(due[no] for no in set(i.instalments)),
+        cancelled_by,
+    )
+
+
+def _close(
+    session: Session,
+    account_id: uuid.UUID,
+    wanted: Callable[[PaymentIntent], bool],
+    cancelled_by: uuid.UUID | None,
+) -> list[uuid.UUID]:
     now = orepo.now(session)
     closed: list[uuid.UUID] = []
     for intent in orepo.open_intents(session, account_id, lock=True):
-        if intent.id == keep or not wanted.intersection(intent.instalments):
+        if not wanted(intent):
             continue
         orepo.update_intent(
             session,
@@ -61,4 +105,4 @@ def close_overlapping(
     return closed
 
 
-__all__ = ["CANCEL_EVENT", "CANCEL_TASK", "close_overlapping"]
+__all__ = ["CANCEL_EVENT", "CANCEL_TASK", "close_overlapping", "close_too_large"]

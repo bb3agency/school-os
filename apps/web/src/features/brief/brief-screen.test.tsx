@@ -1,0 +1,65 @@
+import { screen } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { me } from "@/test/records-fixtures";
+import { renderWithIntl } from "@/test/render";
+import { BriefScreen } from "./BriefScreen";
+import { BRIEF_READ } from "./data";
+
+/** FR-BRF-016: hidden blockers and receipts read as what they are, never as a wrong number. */
+
+let stub: BffStub;
+
+const brief = (blockers: number | null, receipts: number | null) => ({
+  id: null,
+  stored: false,
+  week_start: "2026-11-02",
+  week_end: "2026-11-08",
+  as_of: "2026-11-09",
+  built_at: null,
+  previous_week_start: null,
+  small_cell_min: 5,
+  readiness: null,
+  findings: { blockers, warnings: 12, students_with_blockers: blockers },
+  changes_waiting: null,
+  certificates_issued: null,
+  deadlines: null,
+  deadline_days: 14,
+  fees: {
+    receipts,
+    collected: "12500.00",
+    balance: "90000.00",
+    overdue: "15000.00",
+    students_owing: 20,
+    followups: null,
+  },
+  ask: null,
+});
+
+function open(body: unknown) {
+  stub.routes["GET /bff/api/v1/me"] = () => Response.json(me([BRIEF_READ]));
+  stub.routes["GET /bff/api/v1/brief/weekly"] = () => Response.json(body);
+  stub.routes["GET /bff/api/v1/brief/weekly/history"] = () => Response.json({ items: [] });
+  stub.routes["GET /bff/api/v1/brief/preferences"] = () =>
+    Response.json({ in_app: true, email: false, email_available: false, version: 0 });
+  renderWithIntl(<BriefScreen initialWeek={null} />);
+}
+
+beforeEach(() => {
+  stub = installBffStub("staff");
+});
+afterEach(uninstallBffStub);
+
+describe("FR-BRF-016 hidden blockers and receipts", () => {
+  it("says fewer than five students and fewer than five receipts", async () => {
+    open(brief(null, null));
+    expect(await screen.findByText("Fewer than 5 students")).toBeInTheDocument();
+    expect(screen.getByText(/collected in the week, fewer than 5 receipts/)).toBeInTheDocument();
+  });
+
+  it("shows the counts when they are not small", async () => {
+    open(brief(41, 18));
+    expect(await screen.findByText("41")).toBeInTheDocument();
+    expect(screen.getByText(/collected in the week, 18 receipts/)).toBeInTheDocument();
+  });
+});

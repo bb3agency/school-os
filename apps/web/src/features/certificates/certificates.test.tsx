@@ -608,6 +608,21 @@ describe("certificate detail (US-1102..US-1107)", () => {
     ).toBe('W/"3"');
   });
 
+  it("offers the failed PDF again only while the certificate stands (FR-CERT-046)", async () => {
+    detail([READ, ISSUE], issued({ pdf_status: "failed" }));
+    stub.routes[`POST /bff/api/v1/certificates/${CERT}/render`] = () =>
+      problem(409, "certificate_not_issued");
+    const { unmount } = renderWithIntl(<CertificateDetailScreen certificateId={CERT} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Make the PDF again" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    unmount();
+
+    detail([READ, ISSUE], issued({ status: "cancelled", pdf_status: "failed" }));
+    renderWithIntl(<CertificateDetailScreen certificateId={CERT} />);
+    expect((await screen.findAllByText("Cancelled")).length).toBeGreaterThan(0);
+    expect(screen.queryByRole("button", { name: "Make the PDF again" })).toBeNull();
+  });
+
   it("renders in Telugu without missing messages", async () => {
     detail([READ, APPROVE], certificate({ can_approve: true }));
     renderWithIntl(<CertificateDetailScreen certificateId={CERT} />, "te");

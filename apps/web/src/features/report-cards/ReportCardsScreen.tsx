@@ -122,12 +122,25 @@ export function ReportCardsScreen() {
                       {
                         id: "remarks",
                         label: t("tabs.remarks"),
-                        panel: <RemarksPanel sectionId={data.section.id} period={data.period} />,
+                        panel: (
+                          <RemarksPanel
+                            key={`${data.section.id}:${data.period}`}
+                            sectionId={data.section.id}
+                            period={data.period}
+                          />
+                        ),
                       },
                       {
                         id: "cards",
                         label: t("tabs.cards"),
-                        panel: <CardsPanel sectionId={data.section.id} period={data.period} />,
+                        panel: (
+                          // Keyed: the batch just generated belongs to one section and term.
+                          <CardsPanel
+                            key={`${data.section.id}:${data.period}`}
+                            sectionId={data.section.id}
+                            period={data.period}
+                          />
+                        ),
                       },
                     ]}
                   />
@@ -229,11 +242,9 @@ function RemarksPanel({ sectionId, period }: { sectionId: string; period: string
   return (
     <LoadGate data={remarks}>
       {(data) => (
-        <RemarksForm
-          key={`${data.section.id}-${data.period}-${data.students.map((s) => s.version).join(".")}`}
-          data={data}
-          canWrite={can(RC_PERM.remark)}
-        />
+        // One section and term per panel (keyed above): a save keeps the form, so the remaining
+        // draft suggestions and "Remarks saved" stay on screen.
+        <RemarksForm data={data} canWrite={can(RC_PERM.remark)} />
       )}
     </LoadGate>
   );
@@ -276,7 +287,15 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (entries.length > 0 && !tooLong) save.mutate(undefined);
+          if (entries.length === 0 || tooLong) return;
+          const sent = drafts;
+          save.mutate(undefined, {
+            // Once the saved remarks are read again: forget what was sent, keep later typing.
+            onSuccess: () =>
+              setDrafts((now) =>
+                Object.fromEntries(Object.entries(now).filter(([id, text]) => sent[id] !== text)),
+              ),
+          });
         }}
       >
         {canDraft ? (

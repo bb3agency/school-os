@@ -8,6 +8,7 @@ import { AuthRedirectError } from "@/lib/bff/fetch";
 import {
   ApiError,
   isTransientError,
+  listAll,
   NotAvailableError,
   toLoadable,
   unwrap,
@@ -59,8 +60,7 @@ export interface Paged<T> {
 
 export const KEYS = {
   circulars: ["staff", "circulars"] as const,
-  circularList: (cursor: string | undefined) =>
-    ["staff", "circulars", "list", cursor ?? null] as const,
+  circularList: ["staff", "circulars", "list"] as const,
   circular: (id: string) => ["staff", "circulars", "detail", id] as const,
   tasks: ["staff", "tasks"] as const,
   taskList: (filters: TaskFilters) => ["staff", "tasks", "list", filters] as const,
@@ -73,6 +73,14 @@ export const KEYS = {
 /** A failed poll stops polling only when it is not transient (XO-07: the screen keeps its data). */
 function stopsPolling(state: { status: string; error: unknown }): boolean {
   return state.status === "error" && !isTransientError(state.error);
+}
+
+/** The API's cap for one request; `listAll` follows the pages. */
+const CIRCULARS_PER_REQUEST = 200;
+
+/** Someone else acted first (409, 412): the screen reads the record again. */
+export function changedMeanwhile(error: unknown): boolean {
+  return error instanceof ApiError && (error.status === 409 || error.status === 412);
 }
 
 /** `W/"3"` for If-Match (the API's ETag format). */
@@ -112,20 +120,23 @@ function retry(count: number, error: unknown): boolean {
 }
 
 /** GET /circulars (newest first; polls while one is being read). */
-export function useCirculars(
-  cursor: string | undefined,
-  enabled: boolean,
-): Loadable<Paged<Circular>> {
+export function useCirculars(enabled: boolean): Loadable<Paged<Circular>> {
   const api = useBffClient("staff");
   const query = useQuery({
-    queryKey: KEYS.circularList(cursor),
-    queryFn: (context) =>
-      unwrap(
-        api.GET("/api/v1/circulars", {
-          headers: pollHeaders(context),
-          params: { query: { limit: NOTICE_PAGE_SIZE, ...(cursor ? { cursor } : {}) } },
-        }),
+    queryKey: KEYS.circularList,
+    // Every page: "To review" and the pickers filter in the browser, and a first page only
+    // (50) said "Nothing to review" and hid older circulars.
+    queryFn: async (context): Promise<Paged<Circular>> => ({
+      data: await listAll((cursor) =>
+        unwrap(
+          api.GET("/api/v1/circulars", {
+            headers: pollHeaders(context),
+            params: { query: { limit: CIRCULARS_PER_REQUEST, ...(cursor ? { cursor } : {}) } },
+          }),
+        ),
       ),
+      next_cursor: null,
+    }),
     enabled,
     retry,
     refetchInterval: (q: Query<Paged<Circular>, Error, Paged<Circular>, readonly unknown[]>) =>

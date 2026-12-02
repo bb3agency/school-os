@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
@@ -18,13 +19,14 @@ import {
 } from "@/test/records-fixtures";
 import { messages, renderWithIntl, testQueryClient } from "@/test/render";
 import { afterActionOf } from "./after";
-import { BatchView, lowestConfidence } from "./BatchScreen";
+import { BatchView, itemsKey, lowestConfidence } from "./BatchScreen";
 import {
   ItemReviewView,
   RowNav,
   rowNeighbours,
   NextItemScreen,
   confirmBody,
+  confirmSchema,
   fieldBox,
   genderOf,
   imageRefreshMs,
@@ -177,7 +179,51 @@ describe("helpers", () => {
   });
 });
 
+describe("a new student's roll number (FR-UX-OFF-009)", () => {
+  it("needs a section, so it is never dropped; linking an existing student needs neither", () => {
+    const schema = confirmSchema(["full_name"]);
+    const form = {
+      full_name: "Lakshmi",
+      student_id: "",
+      section_id: "",
+      roll_no: "4",
+      student_status: "active",
+    };
+    expect(schema.safeParse(form).error?.issues.map((i) => [i.path[0], i.message])).toEqual([
+      ["section_id", "sectionForRollNo"],
+    ]);
+    expect(schema.safeParse({ ...form, section_id: ID.section }).success).toBe(true);
+    expect(schema.safeParse({ ...form, student_id: ID.student }).success).toBe(true);
+  });
+});
+
 describe("US-402 AC1: upload register photos", () => {
+  it("does not pull the clerk back once they left the page (FR-UX-OFF-010)", async () => {
+    stub.routes["POST /bff/api/v1/documents/uploads"] = () =>
+      Response.json({ upload_id: ID.upload, url: "https://files.schoolos.example/u", fields: {} });
+    stub.routes["POST /bff/api/v1/documents"] = () => Response.json({ id: ID.doc });
+    stub.routes[`GET /bff/api/v1/documents/${ID.doc}`] = () =>
+      Response.json({ id: ID.doc, current_version: { status: "ready" } });
+    let answer: (response: Response) => void = () => undefined;
+    stub.routes["POST /bff/api/v1/extraction-batches"] = () =>
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      });
+    setStoragePostForTesting(async () => undefined);
+    const started = vi.fn();
+    const user = userEvent.setup();
+    const { unmount } = renderWithIntl(<UploadPhotos onStarted={started} />);
+    await user.upload(screen.getByLabelText(xm.upload.photos), [photo("p1.jpg")]);
+    await user.click(screen.getByRole("button", { name: xm.upload.submit }));
+    await waitFor(() =>
+      expect(stub.callsTo("POST /bff/api/v1/extraction-batches")).toHaveLength(1),
+    );
+    unmount();
+    answer(Response.json(extractionBatch(), { status: 202 }));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(started).not.toHaveBeenCalled();
+  });
+
   it("uploads each photo as a register scan, then starts one batch", async () => {
     let n = 0;
     stub.routes["POST /bff/api/v1/documents/uploads"] = () =>
@@ -541,5 +587,23 @@ describe("US-402 AC1/AC2: check one row beside its page photo", () => {
     stub.routes["GET /bff/api/v1/extraction-items"] = () => page([]);
     renderWithIntl(<NextItemScreen batchId={ID.batch} />);
     await waitFor(() => expect(replace).toHaveBeenCalledWith(`/register-photos/${ID.batch}`));
+  });
+
+  it("never opens the row just saved again from the cached answer", async () => {
+    // FR-UX-OFF-003: opened "next" for row 1, saved it, "next" again within the cache time: the
+    // cached answer still named row 1, so the clerk was sent back to the row just saved.
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData([...itemsKey(ID.batch), "next"], {
+      data: [extractionItem()],
+      next_cursor: null,
+    });
+    await client.invalidateQueries({ queryKey: itemsKey(ID.batch) });
+    stub.routes["GET /bff/api/v1/extraction-items"] = () =>
+      page([{ ...extractionItem(), id: ID.item2 }]);
+    renderWithIntl(<NextItemScreen batchId={ID.batch} after="confirmed" />, "en", client);
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(`/register-photos/items/${ID.item2}?after=confirmed`),
+    );
+    expect(replace).toHaveBeenCalledTimes(1);
   });
 });

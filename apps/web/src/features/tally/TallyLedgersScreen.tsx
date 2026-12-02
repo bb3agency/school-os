@@ -284,6 +284,7 @@ export function TallyLedgersScreen() {
   const [search, setSearch] = useState("");
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
   const [open, setOpen] = useState<string | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
   const cursor = cursors[cursors.length - 1] ?? null;
   const parties = useParties(filter, search, cursor, meLoaded && allowed);
 
@@ -360,7 +361,10 @@ export function TallyLedgersScreen() {
           size="sm"
           variant="secondary"
           aria-label={t("linkLedger", { ledger: party.ledger_name })}
-          onClick={() => setOpen(party.id)}
+          onClick={(event) => {
+            opener.current = event.currentTarget;
+            setOpen(party.id);
+          }}
         >
           {t("link")}
         </Button>
@@ -421,7 +425,18 @@ export function TallyLedgersScreen() {
         </Alert>
       ) : (
         <>
-          {open ? <LinkPanel partyId={open} onClose={() => setOpen(null)} /> : null}
+          {open ? (
+            <LinkPanel
+              // Keyed: another ledger never shows the last one's result or found students.
+              key={open}
+              partyId={open}
+              onClose={() => {
+                setOpen(null);
+                // Back to the row's button, not the top of the page.
+                requestAnimationFrame(() => opener.current?.focus());
+              }}
+            />
+          ) : null}
           {isConnectorOff(state) ? (
             // The connector is switched off for this school (404): TallyGate says so.
             <TallyGate data={state}>{() => null}</TallyGate>

@@ -370,22 +370,31 @@ function PlanCard({
   const request = planRequest({ toYearId, heldBack, sectionMap });
   const stale = preview !== null && !sameRequest(previewedFor, request);
 
-  const run = useApiMutation((body: PromotionRequest) => previewPromotion(api, from.id, body), {
-    onSuccess: (result) => {
-      setPreview(result);
-      setChoices((current) => {
-        const next = { ...current };
-        for (const problem of result.problems) {
-          next[mapKey(problem.from_section_id, problem.target_class_id)] = {
-            fromSectionId: problem.from_section_id,
-            fromLabel: problem.from_label,
-            targetClassId: problem.target_class_id,
-          };
-        }
-        return next;
-      });
+  const run = useApiMutation(
+    async (body: PromotionRequest) => ({
+      body,
+      result: await previewPromotion(api, from.id, body),
+    }),
+    {
+      onSuccess: ({ body, result }) => {
+        // Only a preview that arrived counts as the preview of that plan: a failed one leaves the
+        // old numbers marked as out of date.
+        setPreviewedFor(body);
+        setPreview(result);
+        setChoices((current) => {
+          const next = { ...current };
+          for (const problem of result.problems) {
+            next[mapKey(problem.from_section_id, problem.target_class_id)] = {
+              fromSectionId: problem.from_section_id,
+              fromLabel: problem.from_label,
+              targetClassId: problem.target_class_id,
+            };
+          }
+          return next;
+        });
+      },
     },
-  });
+  );
 
   // A preview with problems sends the office back to the plan (choose sections, preview again).
   const stage: PlanStage =
@@ -467,10 +476,7 @@ function PlanCard({
             <Button
               key={preview && !stale ? "secondary" : "primary"}
               variant={preview && !stale ? "secondary" : "primary"}
-              onClick={() => {
-                setPreviewedFor(request);
-                run.mutate(request);
-              }}
+              onClick={() => run.mutate(request)}
               disabled={run.isPending}
               aria-disabled={run.isPending || undefined}
             >
@@ -595,7 +601,7 @@ function HeldBackPicker({
           <p className="text-sm font-semibold">{t("heldBackCount", { count: heldBack.length })}</p>
           <ul className="flex flex-wrap gap-2">
             {heldBack.map((row) => {
-              const name = row.label ?? t("nameHidden");
+              const name = row.label ?? t(canRead ? "nameInPreview" : "nameHidden");
               return (
                 <li
                   key={row.id}

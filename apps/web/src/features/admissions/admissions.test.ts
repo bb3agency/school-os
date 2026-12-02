@@ -141,4 +141,63 @@ describe("ADR-0061 admissions desk helpers", () => {
     expect(validSeats("2001")).toBe(false);
     expect(validSeats("4a")).toBe(false);
   });
+
+  it("FR-ENQ-029: the admission fee is never dropped or sent half filled (FR-UX-OFF-023)", () => {
+    const form = {
+      full_name: "Synthetica Child",
+      date_of_birth: "",
+      gender: "",
+      admission_no: "ADM/2026/0042",
+      admission_date: "2026-06-10",
+      section_id: YEAR,
+      roll_no: "",
+      relationship: "mother",
+      father_name: "",
+      mother_name: "",
+      guardian_name: "",
+      take_fee: "on",
+      plan_id: YEAR,
+      amount: "",
+      mode: "cash",
+    };
+    const bad = (extra: object) =>
+      admitSchema.safeParse({ ...form, ...extra }).error?.issues.map((i) => String(i.path[0]));
+    // "Take the admission fee now" without an amount admitted the child with no receipt at all.
+    expect(bad({})).toEqual(["amount"]);
+    expect(bad({ amount: "0" })).toEqual(["amount"]);
+    expect(bad({ amount: "500", section_id: "" })).toEqual(["section_id"]);
+    expect(bad({ amount: "500", mode: "cheque" })).toEqual([
+      "cheque_number",
+      "bank_name",
+      "cheque_date",
+    ]);
+    expect(bad({ amount: "500", mode: "bank_transfer", reference: "12" })).toEqual(["reference"]);
+    expect(bad({ amount: "500", mode: "upi_qr", utr: "12" })).toEqual(["utr"]);
+    expect(
+      admitBody(
+        admitSchema.parse({
+          ...form,
+          amount: "1,500",
+          mode: "cheque",
+          cheque_number: "004521",
+          bank_name: "SBI",
+          cheque_date: "2026-06-09",
+        }),
+      ).fee,
+    ).toEqual({
+      plan_id: YEAR,
+      amount: "1500",
+      mode: "cheque",
+      mode_details: { cheque_number: "004521", bank_name: "SBI", cheque_date: "2026-06-09" },
+      include_past_instalments: false,
+    });
+    expect(
+      admitBody(admitSchema.parse({ ...form, amount: "500", mode: "upi_qr", utr: "629112345678" }))
+        .fee,
+    ).toMatchObject({ mode: "upi_qr", utr: "629112345678" });
+    // Nothing is asked for a fee that is not taken.
+    expect(admitSchema.safeParse({ ...form, take_fee: undefined, section_id: "" }).success).toBe(
+      true,
+    );
+  });
 });

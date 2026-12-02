@@ -266,6 +266,13 @@ class _Provided:
     def first(self, source: str) -> SearchResultBlock:
         return self.by_source[source][0]
 
+    def holding(self, citation: Citation) -> SearchResultBlock:
+        """The block the cited text is from: a source may have several (each recorded value of
+        one student field, two passages of a page), with their own titles."""
+        cited = normalise(citation.cited_text)
+        blocks = self.by_source[citation.source]
+        return next((b for b in blocks if cited in normalise(b.text)), blocks[0])
+
 
 @dataclass
 class Progress:
@@ -502,7 +509,7 @@ def cited_sources(
         for c in seg.citations:
             if c.source not in numbers:
                 numbers[c.source] = len(numbers) + 1
-                block = provided.first(c.source)
+                block = provided.holding(c)
                 cited.append(
                     CitedSource(numbers[c.source], c.source, block.title, _snippet(c.cited_text))
                 )

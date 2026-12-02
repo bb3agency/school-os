@@ -36,7 +36,7 @@ export function CircularsScreen() {
   const meLoaded = useStaffMe() !== undefined;
   const allowed = can(READ);
   const [show, setShow] = useState<Show>("open");
-  const list = useCirculars(undefined, allowed);
+  const list = useCirculars(allowed);
 
   const rows: Loadable<readonly Circular[]> = !meLoaded
     ? { status: "loading" }

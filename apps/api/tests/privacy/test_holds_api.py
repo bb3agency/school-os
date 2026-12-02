@@ -291,3 +291,98 @@ def test_FR_DPDP_049_review_reminders_go_to_hold_managers(
     assert school.people["office_admin"].membership_id not in recipients
     assert all("FIR" not in str(r[1]) for r in rows)
     _lift(api, school, hold)
+
+
+def test_FR_DPDP_049_reminders_once_before_then_weekly_while_overdue(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """ADR-0059 decision 8: 14 days before the review date, then every 7 days while overdue;
+    never again at 7 and 0 days. A missed night is made up on the next one."""
+    from app.privacy import holds_service
+
+    hold = _active(api, school, _body(P.student(school)))
+    review = dt.date.fromisoformat(hold["review_on"])
+
+    def reminded(days: int) -> bool:
+        day = review + dt.timedelta(days=days)
+        holds_service.send_review_reminders(school.tenant_id, today=day)
+        with admin_engine.connect() as c:
+            last: dt.date | None = c.execute(
+                text("SELECT last_reminded_on FROM ops.legal_holds WHERE id = :i"),
+                {"i": hold["id"]},
+            ).scalar_one()
+        return last == day
+
+    days = [d for d in range(-20, 24) if d not in (-14, 8) and reminded(d)]
+    # Day -14 and day 8 were missed nights: day -13 and day 9 make them up.
+    assert days == [-13, 1, 9, 16, 23]
+    _lift(api, school, api.call(school.people["owner"], "GET", f"{BASE}/{hold['id']}").json())
+
+
+def test_FR_DPDP_081_a_guardians_erasure_while_their_child_is_held(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """The erasure plan says what stays, the erasure keeps the enquiry that led to the held
+    child's admission, and the letter names it (D107)."""
+    adm = P._load("sos_test_admissions_support", P.TESTS / "admissions" / "support.py")
+    student = P.student(school)
+    guardian = P.guardian(school, student)
+    with adm.switched_on(admin_engine, school.tenant_id):
+        about_child, other = (adm.enquiry(school, phone=adm.phone_number()) for _ in range(2))
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET sibling_guardian_id = :g WHERE id IN (:a, :b)"
+            ),
+            {"g": guardian, "a": about_child, "b": other},
+        )
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET stage = 'admitted', closed_at = now(), "
+                "admitted_at = now(), next_follow_up_on = NULL, student_id = :s WHERE id = :i"
+            ),
+            {"s": student, "i": about_child},
+        )
+    hold = _active(api, school, _body(student))
+    admin, principal = school.people["office_admin"], school.people["principal"]
+    req = P.logged(api, admin, P.body("erasure", guardian_id=guardian))
+
+    def row() -> dict[str, Any]:
+        plan = api.call(admin, "GET", f"{REQ}/{req['id']}/erasure-plan")
+        assert plan.status_code == 200, plan.text
+        assert "FIR" not in plan.text
+        found: dict[str, Any] = next(
+            r for r in plan.json()["rows"] if r["class_key"] == "admission_enquiries"
+        )
+        return found
+
+    assert (row()["outcome"], row()["count"]) == ("erasable", 1)
+    assert "1 about a student under a legal hold" in row()["reason"]
+    res = api.call(
+        principal,
+        "POST",
+        f"{REQ}/{req['id']}/erasure",
+        json={"class_keys": ["admission_enquiries"]},
+    )
+    assert res.status_code == 200, res.text
+    assert res.json()["erased"][0]["count"] == 1
+    with admin_engine.connect() as c:
+        left = set(
+            c.scalars(
+                text("SELECT id FROM sis.admission_enquiries WHERE id IN (:a, :b)"),
+                {"a": about_child, "b": other},
+            )
+        )
+    assert left == {about_child}
+    (event,) = [
+        e
+        for e in _events(admin_engine, school.tenant_id, "privacy.erasure.executed")
+        if str(e["resource_id"]) == req["id"]
+    ]
+    assert event["summary"]["held_rows"] == {"admission_enquiries": 1}
+    letter = api.call(admin, "GET", f"{REQ}/{req['id']}/letters/erasure")
+    assert letter.status_code == 200, letter.text
+    assert "some Admission enquiries (prospective families) (held for legal reasons)" in letter.text
+    # Only the child's row is left: the whole class is now held for this guardian.
+    assert (row()["outcome"], row()["count"]) == ("legal_hold", 1)
+    _lift(api, school, hold)

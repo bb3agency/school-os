@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
-import { intlErrors, renderWithIntl } from "@/test/render";
+import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import {
   changedEntries,
@@ -472,5 +472,49 @@ describe("progress cards screen (ADR-0066)", () => {
     } finally {
       setHpcBatchPollDelayForTesting(null);
     }
+  });
+});
+
+describe("progress card entries are not lost between domains (web audit A2, FR-UX-AUD-004)", () => {
+  const ENTRIES = `PUT /bff/api/v1/sections/${SECTION.id}/hpc/entries`;
+
+  it("picking the next domain before the autosave sends the waiting cells", async () => {
+    school(["hpc.read", "hpc.record"]);
+    stub.routes[ENTRIES] = () =>
+      Response.json({
+        saved: 1,
+        removed: 0,
+        unchanged: 0,
+        cells: [{ student_id: BALA.student_id, item_key: "numbers", version: 1 }],
+      });
+    renderWithIntl(<HpcScreen />);
+    const user = await pickSection();
+    const cell = await screen.findByRole("button", { name: /Bala Synthetic, Works with numbers/ });
+    cell.focus();
+    await user.keyboard("4");
+    stub.routes[`GET /bff/api/v1/sections/${SECTION.id}/hpc/entries`] = () =>
+      Response.json({ ...GRID, part: "about_me", domain: "about_me" });
+    await user.selectOptions(screen.getByRole("combobox", { name: "Part and area" }), "1");
+    await waitFor(() => expect(stub.callsTo(ENTRIES)).toHaveLength(1), { timeout: 900 });
+    expect(JSON.parse(String(stub.callsTo(ENTRIES)[0]?.body)).entries).toEqual([
+      { student_id: BALA.student_id, item_key: "numbers", expected_version: 0, level: 4 },
+    ]);
+  });
+
+  it("after a refused save another domain asks first", async () => {
+    school(["hpc.read", "hpc.record"]);
+    stub.routes[ENTRIES] = () => problem(409, "hpc_cards_approved");
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderWithIntl(<HpcScreen />);
+    const user = await pickSection();
+    const cell = await screen.findByRole("button", { name: /Bala Synthetic, Works with numbers/ });
+    cell.focus();
+    await user.keyboard("3");
+    await screen.findByRole("button", { name: "Try again" }, { timeout: 4000 });
+    await user.selectOptions(screen.getByRole("combobox", { name: "Part and area" }), "1");
+    expect(confirm).toHaveBeenCalledWith(messages.en.entryRecovery.switchWarning);
+    expect(screen.getByRole("combobox", { name: "Part and area" })).toHaveValue("0");
+    expect(cell).toHaveTextContent("Proficient");
+    confirm.mockRestore();
   });
 });

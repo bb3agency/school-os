@@ -26,13 +26,15 @@ Recorded here so the lead can decide; none of them was changed in this wave.
 
 1. docs/14 §3 still says the data-handling permission is "not drafted yet"; it exists since
    2026-11-08 (D81).
-2. `apps/api/app/platform/drills.yaml` names `docs/templates/incident-postmortem.md` for the
-   postmortem step; that file does not exist ([04 §6](04-incident-rehearsal.md) has an outline).
-3. docs/16 §15 promises support targets in school hours and a 7-day auto-close of resolved
-   tickets; the code counts calendar hours and has no auto-close job ([05 §2, §4](05-support-and-escalation.md)).
-4. A new P1 support ticket alerts nobody; P1 must also come by phone ([05 §4](05-support-and-escalation.md)).
-5. docs/08 §1 lists the SchoolOS Razorpay account (ADR-0016) as "Proposed, not active"; it is
-   built (FA-13) and off by default (`SOS_PLATFORM_PAYMENTS_ENABLED=false`) ([03 §3](03-sub-processors.md)).
+2. Closed in wave A2 (D107): the postmortem template `drills.yaml` names now exists
+   ([docs/templates/incident-postmortem.md](../templates/incident-postmortem.md)).
+3. Closed in wave A2 (D107): docs/16 §15 now states the support targets in calendar hours, as the
+   code counts them (the owner may still choose school hours), and resolved tickets close by
+   themselves after 7 quiet days ([05 §2, §4](05-support-and-escalation.md)).
+4. Closed in wave A2 (D107): a P1 support ticket alerts the on-call through the CloudWatch alarm
+   topic ([05 §4](05-support-and-escalation.md)).
+5. Closed in wave A2 (D107): docs/08 §1 says the SchoolOS Razorpay account is built and off by
+   default ([03 §3](03-sub-processors.md)).
 
 ## Conventions
 

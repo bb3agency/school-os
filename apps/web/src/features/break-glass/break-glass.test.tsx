@@ -1,12 +1,13 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, renderWithIntl } from "@/test/render";
 import { grant, me, structureRoutes } from "@/test/school-fixtures";
 import { BreakGlassDetailScreen, BreakGlassScreen } from "./BreakGlassScreens";
-import { grantStatusFilter } from "./filters";
+import { grantStatusFilter, type GrantStatus } from "./filters";
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();
@@ -172,5 +173,28 @@ describe("support access request (US-103 AC1/AC2)", () => {
     expect(await screen.findByText("Emergency access")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Approve" })).toBeNull();
     expect(screen.getByRole("button", { name: "End access now" })).toBeInTheDocument();
+  });
+});
+
+describe("the status filter follows the address (web audit A2, FR-UX-AUD-025)", () => {
+  it("removing the filter also clears the field", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(OWNER, { roles: ["owner"] }));
+    stub.routes["GET /bff/api/v1/breakglass/requests"] = () => page([]);
+    function Page() {
+      const [status, setStatus] = useState<GrantStatus | null>("expired");
+      return (
+        <>
+          <button type="button" onClick={() => setStatus(null)}>
+            Address without the filter
+          </button>
+          <BreakGlassScreen status={status} />
+        </>
+      );
+    }
+    renderWithIntl(<Page />);
+    const field = await screen.findByRole("combobox");
+    expect(field).toHaveValue("expired");
+    await userEvent.click(screen.getByRole("button", { name: "Address without the filter" }));
+    await waitFor(() => expect(screen.getByRole("combobox")).toHaveValue(""));
   });
 });

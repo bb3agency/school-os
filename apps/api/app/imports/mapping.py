@@ -20,6 +20,9 @@ from typing import Final
 from rapidfuzz import fuzz
 
 SPECIAL_TARGETS: Final = ("class", "section", "class_section", "roll_no")
+# This school's admission number, only for a source whose own number is another school's
+# (FR-IMP-040).
+OWN_ADMISSION_NO: Final = "own_admission_no"
 IGNORE: Final = "ignore"
 _PUNCT_RE: Final = re.compile(r"[\s._/\\:;,()\[\]{}#&+*|\"-]+")
 _APOSTROPHES: Final = re.compile("['\u2019`\u00b4]")
@@ -61,8 +64,10 @@ def suggest(
     *,
     allowed_targets: Collection[str],
     threshold: int,
+    exact: Collection[str] = (OWN_ADMISSION_NO,),
 ) -> list[Suggestion]:
-    """One suggestion per column (``target`` None when nothing reaches ``threshold``)."""
+    """One suggestion per column (``target`` None when nothing reaches ``threshold``); targets
+    in ``exact`` are suggested only for a heading that equals one of their synonyms."""
     normalized = [normalize_header(h) for h in headers]
     candidates: list[tuple[int, int, str]] = []  # (score, column, target)
     for target, words in synonyms.items():
@@ -70,7 +75,7 @@ def suggest(
             continue
         for index, header in enumerate(normalized):
             score = _score(header, words)
-            if score >= threshold:
+            if score >= (100 if target in exact else threshold):
                 candidates.append((score, index, target))
     # Highest score first; ties go to the left-most column, then to the target name.
     candidates.sort(key=lambda c: (-c[0], c[1], c[2]))
@@ -126,6 +131,7 @@ def template_payload(headers: Sequence[str], mapping: Mapping[str, str]) -> dict
 
 __all__ = [
     "IGNORE",
+    "OWN_ADMISSION_NO",
     "SPECIAL_TARGETS",
     "Suggestion",
     "header_signature",

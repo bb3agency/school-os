@@ -22,7 +22,6 @@ Synthetic data only (invariant 11).
 from __future__ import annotations
 
 import datetime as dt
-import functools
 import importlib.util
 import sys
 import uuid
@@ -80,36 +79,50 @@ def email_on(monkeypatch: pytest.MonkeyPatch) -> Any:
     return fake
 
 
-def _collect(sink: list[tuple[str, dict[str, Any]]], name: str, kwargs: dict[str, Any]) -> None:
-    sink.append((name, kwargs))
-
-
-# The school this journey provisions. The outbox is shared by the whole test session, so events
-# other tests left behind (other schools) are relayed but their consumers are not run here.
-_JOURNEY_TENANTS: set[str] = set()
+# The school this journey provisions, with the admin engine that reads its outbox. The outbox is
+# shared by the whole test session: other schools' events stay where they are (the security suites
+# leave more than any fixed number of relay rounds takes).
+_JOURNEY: dict[uuid.UUID, Engine] = {}
 
 
 def run_worker() -> list[str]:
-    """What beat and the worker do between two clicks: deliver queued school-chain events, relay
-    the outbox and run each consumer eagerly (in the order relayed) until nothing is left."""
+    """What beat and the worker do between two clicks: deliver this school's queued school-chain
+    events, relay its outbox and run each consumer eagerly (in the order written) until nothing is
+    left; returns the tasks that ran."""
     from app.ops import service as ops
     from app.platform import tenant_audit
     from sos_worker.celery_app import celery_app
 
     celery_app.loader.import_default_modules()  # register every task module, as a worker does
     ran: list[str] = []
-    for _ in range(10):
-        tenant_audit.deliver_pending()
-        queued: list[tuple[str, dict[str, Any]]] = []
-        ops.dispatch_outbox(functools.partial(_collect, queued))
-        if not queued:
-            return ran
-        for name, kwargs in queued:
-            if kwargs.get("tenant_id") not in _JOURNEY_TENANTS:
-                continue
-            celery_app.tasks[name].apply(kwargs=kwargs, throw=True)
-            ran.append(name)
-    raise AssertionError(f"the outbox did not drain: {ran}")
+    for tenant_id, admin in _JOURNEY.items():
+        for _ in range(10):
+            tenant_audit.deliver_pending(tenant_id=tenant_id)
+            with admin.begin() as c:
+                rows = list(
+                    c.execute(
+                        text(
+                            "UPDATE ops.outbox SET dispatched_at = now() WHERE tenant_id = :t "
+                            "AND dispatched_at IS NULL "
+                            "RETURNING id, event_type, payload, created_at"
+                        ),
+                        {"t": tenant_id},
+                    ).mappings()
+                )
+            if not rows:
+                break
+            for row in sorted(rows, key=lambda r: r["created_at"]):
+                name = ops.OUTBOX_ROUTES[row["event_type"]]
+                kwargs = {
+                    "tenant_id": str(tenant_id),
+                    "event_id": str(row["id"]),
+                    "payload": dict(row["payload"]),
+                }
+                celery_app.tasks[name].apply(kwargs=kwargs, throw=True)
+                ran.append(name)
+        else:
+            raise AssertionError(f"the outbox kept growing: {ran}")
+    return ran
 
 
 class School:
@@ -210,7 +223,8 @@ def test_FR_ONB_001_onboarding_journey_from_provisioning_to_go_live(  # noqa: PL
     res = api.call("POST", "/tenants", engineer, json=body)
     assert res.status_code == 201, res.text
     tid = res.json()["tenant_id"]
-    _JOURNEY_TENANTS.add(str(tid))
+    _JOURNEY.clear()
+    _JOURNEY[uuid.UUID(str(tid))] = admin_engine
     assert res.json()["owner_invite"] == "created"
     activated = api.call("POST", f"/tenants/{tid}/activate", engineer)
     assert activated.status_code == 200, activated.text

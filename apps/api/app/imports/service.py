@@ -61,12 +61,14 @@ from app.core.spreadsheet import (
     write_xlsx,
 )
 from app.documents import service as documents
+from app.extraction import service as extraction
 from app.identity import service as identity
 from app.imports import cells
 from app.imports import repository as repo
 from app.imports.config import import_config
 from app.imports.mapping import (
     IGNORE,
+    OWN_ADMISSION_NO,
     header_signature,
     mapping_from_template,
     suggest,
@@ -410,8 +412,12 @@ def _structure(session: Session) -> _Structure:
     )
 
 
-def _sheet_admission_keys(sheet: Sheet, mapping: Mapping[str, str]) -> set[str]:
-    index = next((int(k) for k, v in mapping.items() if v == "admission_no"), None)
+def _sheet_admission_keys(sheet: Sheet, mapping: Mapping[str, str], source: str) -> set[str]:
+    """This school's admission numbers named in the file. In a file of incoming transfer
+    certificates they are in a column of their own (FR-IMP-040)."""
+    other = source in import_config().other_school_number_sources
+    target = OWN_ADMISSION_NO if other else "admission_no"
+    index = next((int(k) for k, v in mapping.items() if v == target), None)
     if index is None:
         return set()
     keys: set[str] = set()
@@ -429,6 +435,7 @@ def _existing_students(
     specs: Mapping[str, AttributeSpec],
     structure: _Structure,
     *,
+    source: str,
     need_sections: bool,
 ) -> dict[str, ExistingStudent]:
     """Students (in the importer's reach) whose admission numbers appear in the file."""
@@ -455,16 +462,29 @@ def _existing_students(
                 if sid in wanted_ids:
                     section_of[sid] = section.id
     out: dict[str, ExistingStudent] = {}
+    withdrawn = students.withdrawn_register_values(
+        session,
+        (
+            v[ANCHOR_SOURCE].value_id
+            for per in recorded.values()
+            for v in per.values()
+            if ANCHOR_SOURCE in v and v[ANCHOR_SOURCE].verification_status == "rejected"
+        ),
+    )
     for key, sid in matched.items():
         anchors = {
             attr: v[ANCHOR_SOURCE].value
             for attr, v in recorded.get(sid, {}).items()
-            if ANCHOR_SOURCE in v and v[ANCHOR_SOURCE].value is not None
+            if ANCHOR_SOURCE in v
+            and v[ANCHOR_SOURCE].value is not None
+            and v[ANCHOR_SOURCE].value_id not in withdrawn
         }
+        same_source = recorded.get(sid, {}).get("admission_no", {}).get(source)
         out[key] = ExistingStudent(
             id=str(sid),
             section_id=section_of.get(sid),
             anchor_values={k: str(v) for k, v in anchors.items()},
+            recorded_admission_no=same_source.value if same_source is not None else None,
         )
     return out
 
@@ -544,9 +564,13 @@ def _validation_context(
         )
     targets = set(batch.mapping.values())
     national_ids = _national_ids(session, sheet, batch.mapping)
-    wanted = _sheet_admission_keys(sheet, batch.mapping)
+    wanted = _sheet_admission_keys(sheet, batch.mapping, batch.source)
     by_pen = batch.source in import_config().pen_match_sources
-    match = _pen_match(session, ctx, structure, national_ids) if by_pen else None
+    # FR-IMP-040: a transfer certificate row may also find its student by PEN.
+    tc_by_pen = batch.source in import_config().other_school_number_sources and bool(
+        national_ids.get("udise_pen")
+    )
+    match = _pen_match(session, ctx, structure, national_ids) if by_pen or tc_by_pen else None
     return ValidationContext(
         source=batch.source,
         specs=specs,
@@ -554,14 +578,18 @@ def _validation_context(
         sections=structure.sections,
         has_current_year=structure.year_id is not None,
         allowed_sections=allowed,
-        can_create=ctx.has(CREATE_STUDENT),
-        can_update_sensitive=ctx.has(READ_SENSITIVE),
+        # Creating needs ``student.create`` school-wide, as POST /students and the extraction
+        # queue do: a role limited to its own classes cannot add students through a file.
+        can_create=ctx.has(CREATE_STUDENT) and ctx.scope_for(CREATE_STUDENT).school_wide,
+        can_update_sensitive=ctx.has_school_wide(READ_SENSITIVE),
+        sensitive_students=_sensitive_students(session, ctx),
         existing=_existing_students(
             session,
             ctx,
             wanted,
             specs,
             structure,
+            source=batch.source,
             need_sections=bool({"class", "section", "class_section"} & targets)
             or allowed is not None,
         ),
@@ -580,6 +608,15 @@ def _validation_context(
         identity_index=match.identity_index if match else {},
         row_matches=_row_matches(batch) if by_pen else {},
     )
+
+
+def _sensitive_students(session: Session, ctx: UserContext) -> frozenset[str]:
+    """The students whose restricted values someone who holds ``student.read_sensitive`` for
+    their own classes may write (FR-IAM-038); whole-school holders need no list."""
+    if not ctx.has(READ_SENSITIVE) or ctx.has_school_wide(READ_SENSITIVE):
+        return frozenset()
+    reached = students.list_students_in_scope(session, ctx, permissions=(READ_SENSITIVE,))
+    return frozenset(str(sid) for sid in reached)
 
 
 def _national_ids(
@@ -703,13 +740,17 @@ def create_import(session: Session, ctx: UserContext, data: ImportCreate) -> Imp
     The document must be visible to the caller (404 otherwise), XLSX or CSV (415) and at most
     10 MB (413, FR-IMP-001). Parsing runs in a worker. Audit: ``import.created``.
 
-    A-15: without ``student.read_sensitive`` the caller imports only files they uploaded
-    themselves (another person's sheet, such as a class teacher's marks sheet, answers 404 as an
-    invisible document would): the import's sheet view would otherwise show it to them.
+    A-15: without ``student.read_sensitive`` for the whole school the caller imports only files
+    they uploaded themselves (another person's sheet, such as a class teacher's marks sheet,
+    answers 404 as an invisible document would): the import's sheet view would otherwise show it
+    to them.
     """
     if not documents.is_visible(session, ctx, data.document_id):
         raise NotFound("Document not found")
-    if not ctx.has(READ_SENSITIVE) and not documents.is_own_upload(session, ctx, data.document_id):
+    if not (
+        ctx.has_school_wide(READ_SENSITIVE)
+        or documents.is_own_upload(session, ctx, data.document_id)
+    ):
         raise NotFound("Document not found")
     try:
         obj = documents.document_object(session, data.document_id)
@@ -861,7 +902,7 @@ def set_mapping(
             mapping[str(column.index)] = column.target
     specs = _specs(session)
     problems += mapping_problems(mapping, len(batch.columns), specs, batch.source)
-    if not ctx.has(READ_SENSITIVE):
+    if not ctx.has_school_wide(READ_SENSITIVE):
         # A restricted column may go to "ignore" or another restricted field, never to a field
         # whose checked values the caller could then read (audit 2026-10-06 R-06).
         restricted = _restricted_columns(batch, len(batch.columns), specs)
@@ -910,8 +951,11 @@ def _start_job(session: Session, ctx: UserContext, task: str, batch_id: uuid.UUI
 
 def _has_match_key(source: str, mapping: Mapping[str, str]) -> bool:
     """Rows can find their students: the admission number is mapped or, for a UDISE+ list
-    (FO-04, FR-UDI-011), the PEN or the student's name is."""
+    (FO-04, FR-UDI-011), the PEN or the student's name is. For incoming transfer certificates
+    (FR-IMP-041): this school's own number or the PEN."""
     targets = set(mapping.values())
+    if source in import_config().other_school_number_sources:
+        return bool({OWN_ADMISSION_NO, "udise_pen"} & targets)
     if "admission_no" in targets:
         return True
     return source in import_config().pen_match_sources and bool(
@@ -926,7 +970,9 @@ def request_validation(session: Session, ctx: UserContext, batch_id: uuid.UUID) 
     if batch.status not in EDITABLE:
         raise Conflict("This import is not ready to be checked.", code="import_not_editable")
     if not _has_match_key(batch.source, batch.mapping):
-        raise ValidationFailed([issue("columns", "admission_no_not_mapped")])
+        other = batch.source in import_config().other_school_number_sources
+        code = "tc_match_not_mapped" if other else "admission_no_not_mapped"
+        raise ValidationFailed([issue("columns", code)])
     job = _start_job(session, ctx, VALIDATE_TASK, batch.id)
     updated = repo.update_batch(
         session, batch.id, status="validating", job_id=job.id, error_code=None
@@ -1073,8 +1119,8 @@ def _sticky_restrictions(
 ) -> list[dict[str, Any]]:
     """The batch's columns with ``restricted`` set on every column that was ever mapped to a
     restricted (C3) field, by the old or the new mapping. Unmapping such a column, or mapping it
-    to a C2 field, must not show its values to someone without ``student.read_sensitive``
-    (audit 2026-10-06 R-06)."""
+    to a C2 field, must not show its values to someone without school-wide
+    ``student.read_sensitive`` (audit 2026-10-06 R-06; a file's rows are about any class)."""
     sensitive = {
         int(k)
         for m in (batch.mapping, mapping)
@@ -1152,6 +1198,7 @@ def get_sheet(
     more = offset + limit < len(sheet.rows)
     return ImportSheetOut(
         import_id=batch.id,
+        source=batch.source,
         status=batch.status,
         version=batch.version,
         editable=reason is None,
@@ -1472,15 +1519,15 @@ def export_sheet(
 
     One header row (the file's headers) and every data row in file order. Aadhaar-like numbers
     are masked, formula-like text is neutralised (SEC-017), XLSX cells are text. Restricted (C3)
-    columns keep their header but are empty unless the caller may see sensitive fields
-    (``student.read_sensitive``). Audit ``import.sheet_exported`` (counts only) in this
-    transaction, before the file is returned; nothing is stored.
+    columns keep their header but are empty unless the caller may see sensitive fields of the
+    whole school (``student.read_sensitive``; FR-IAM-038). Audit ``import.sheet_exported``
+    (counts only) in this transaction, before the file is returned; nothing is stored.
     """
     batch = _visible(session, ctx, batch_id, RUN)
     sheet, edits = _staged_sheet(session, batch)
     width = len(sheet.headers)
     restricted = _restricted_columns(batch, width, _specs(session))
-    reveal = ctx.has(READ_SENSITIVE)
+    reveal = ctx.has_school_wide(READ_SENSITIVE)
     hidden = set() if reveal else restricted
     header = list(sheet.headers)
     rows = [
@@ -1728,7 +1775,11 @@ def run_parse(
         targets = allowed_targets(specs, batch.source)
         template = repo.find_template(s, header_signature(sheet.headers), batch.source)
         suggestions = suggest(
-            sheet.headers, cfg.synonyms, allowed_targets=targets, threshold=cfg.suggest_threshold
+            sheet.headers,
+            cfg.synonyms,
+            allowed_targets=targets,
+            threshold=cfg.suggest_threshold,
+            exact=cfg.exact_headers,
         )
         if template is not None:
             mapping = mapping_from_template(sheet.headers, template.mapping, targets)
@@ -2126,10 +2177,20 @@ def _refuse_if_confirmed_later(session: Session, batch: ImportBatch) -> None:
     for the same student found the value already there (identical: ``record_value`` kept it) and
     shows it as added. Withdrawing it would undo that import too: 409 ``import_has_dependents``
     until the later import is reverted. A different later value would have superseded the
-    batch's value, which :func:`students.plan_import_revert` already refuses."""
-    current = students.import_batch_current_keys(session, batch.id)
+    batch's value, which :func:`students.plan_import_revert` already refuses.
+
+    The same for a register photo row confirmed since (A2-3): an identity value the register
+    already held is kept and the row points at it (FR-IMP-023), so withdrawing it would take
+    the value away from a page a person checked."""
+    current = students.import_batch_current_values(session, batch.id)
     if not current:
         return
+    if extraction.confirmed_rows_use(session, {sid for sid, _ in current}, current.values()):
+        raise Conflict(
+            "A register photo checked since uses values of this import, so it cannot be "
+            "reverted. Correct the records instead.",
+            code="import_has_dependents",
+        )
     for row in repo.later_live_rows(session, batch, {sid for sid, _ in current}):
         parsed = row.parsed or {}
         values = parsed.get("values") or {}
@@ -2149,8 +2210,10 @@ def revert(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> ImportOut
     The student records are the students module's: :func:`students.plan_import_revert` refuses
     (409 ``import_has_dependents``) when anything was recorded on top of the batch (a student it
     created was changed since, one of its values was superseded, a value it replaced is a
-    verified or register identity value) and when a later live import from the same source
-    confirmed one of its values (YS-02), and :func:`students.revert_import` then, in this
+    verified or register identity value) and when a later live import from the same source or
+    a confirmed register photo row uses one of its values (YS-02, A2-3). A replaced value that
+    cannot come back answers 409 ``import_restore_*`` with the reason, and nothing is undone.
+    :func:`students.revert_import` then, in this
     transaction, withdraws its values, restores the values they replaced, refreshes the
     profiles and removes the students it created (other records pointing at them, such as
     change requests, refuse the revert). Data-quality findings about removed students are
@@ -2356,3 +2419,12 @@ def purge_tenant_data(session: Session) -> dict[str, int]:
 tenancy.register_data_owner(
     tenancy.TenantDataOwner(name="imports", count=tenant_data_counts, purge=purge_tenant_data)
 )
+
+
+def _was_reverted(session: Session, batch_id: uuid.UUID) -> bool:
+    batch = repo.get_batch(session, batch_id)
+    return batch is not None and batch.status == "reverted"
+
+
+# A value withdrawn by a revert cannot be marked checked again (students.verify_value).
+students.register_reverted_batch_check(_was_reverted)

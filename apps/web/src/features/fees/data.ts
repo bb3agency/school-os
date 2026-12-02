@@ -117,6 +117,14 @@ export function fromPaise(paise: number): string {
   return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
 }
 
+/**
+ * A typed amount as the API takes it: "1,250.50" -> "1250.50". The forms read commas (Indian
+ * grouping) as `toPaise` does, but the API refuses them.
+ */
+export function exactAmount(value: string): string {
+  return value.trim().replace(/,/g, "");
+}
+
 /** Oldest due first over the collectable lines with something due (FR-FEE-010 default). */
 export function defaultAllocation(
   lines: readonly DueLine[],

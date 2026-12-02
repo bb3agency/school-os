@@ -310,20 +310,26 @@ def insert_mark_history(session: Session, rows: Sequence[Mapping[str, Any]]) -> 
 
 
 def mark_history(
-    session: Session, exam_id: uuid.UUID, student_ids: Collection[uuid.UUID], *, limit: int
+    session: Session,
+    exam_id: uuid.UUID,
+    student_ids: Collection[uuid.UUID],
+    *,
+    limit: int,
+    mark_ids: Collection[uuid.UUID] | None = None,
 ) -> list[ExamMarkHistory]:
-    """The latest ``limit`` changes of an exam's marks for ``student_ids``, newest first."""
-    if not student_ids:
+    """The latest ``limit`` changes of an exam's marks for ``student_ids`` (only of the papers
+    ``mark_ids`` when given, filtered before the limit), newest first."""
+    if not student_ids or (mark_ids is not None and not mark_ids):
         return []
+    stmt = select(ExamMarkHistory).where(
+        ExamMarkHistory.exam_id == exam_id,
+        ExamMarkHistory.student_id.in_(list(student_ids)),
+    )
+    if mark_ids is not None:
+        stmt = stmt.where(ExamMarkHistory.mark_id.in_(list(mark_ids)))
     return list(
         session.scalars(
-            select(ExamMarkHistory)
-            .where(
-                ExamMarkHistory.exam_id == exam_id,
-                ExamMarkHistory.student_id.in_(list(student_ids)),
-            )
-            .order_by(ExamMarkHistory.changed_at.desc(), ExamMarkHistory.id.desc())
-            .limit(limit)
+            stmt.order_by(ExamMarkHistory.changed_at.desc(), ExamMarkHistory.id.desc()).limit(limit)
         )
     )
 

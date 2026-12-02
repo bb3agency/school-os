@@ -1,5 +1,7 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChooseSchoolView } from "@/features/auth/ChooseSchoolView";
 import { CheckInvitationsButton } from "@/features/auth/CheckInvitationsButton";
@@ -17,6 +19,7 @@ import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { AnnouncementBanner, resetDismissedAnnouncements } from "./AnnouncementBanner";
 import { BillingScreen } from "./BillingView";
 import { HomeScreen } from "./HomeView";
+import { AuditScreen } from "./screens";
 import { SupportScreen, SupportTicketScreen } from "./SupportScreens";
 import { duplicateLandmarks } from "@/test/landmarks";
 
@@ -738,6 +741,20 @@ describe("support (FR-PLT-027)", () => {
         body: "Batch 3.",
       }),
     );
+    // FR-UX-AUD-012: a retry after a lost answer must be one reply.
+    expect(
+      stub
+        .callsTo(`POST /bff/api/v1/support/tickets/${id}/messages`)[0]
+        ?.headers.get("Idempotency-Key"),
+    ).toBeTruthy();
+    expect(screen.queryByText(sm.support.resolvedNote)).toBeNull();
+    // FR-PLT-144: a solved ticket says it closes by itself, and that a reply opens it again.
+    const solved = { ...ticket, status: "resolved", resolved_at: "2026-09-27T05:00:00Z" };
+    stub.routes[`GET /bff/api/v1/support/tickets/${id}`] = () => Response.json(solved);
+    cleanup();
+    renderWithIntl(<SupportTicketScreen ticketId={id} />);
+    expect(await screen.findByText(sm.support.resolvedNote)).toBeInTheDocument();
+    expect(screen.getByLabelText(sm.support.reply)).toBeInTheDocument();
   });
 
   it("another school's ticket answers 404: 'not found'", async () => {
@@ -874,5 +891,63 @@ describe("school picker (FR-IAM-013)", () => {
     renderWithIntl(<CheckInvitationsButton navigate={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: messages.en.noAccess.checkAgain }));
     expect(await screen.findByText(messages.en.noAccess.stillNone)).toBeInTheDocument();
+  });
+});
+
+describe("home and support (web audit A2, FR-UX-AUD-010..FR-UX-AUD-012)", () => {
+  it("a subject teacher's home offers the marks of their subjects", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json({ ...me(["marks.subject.record", "marks.subject.read"]), roles: ["teacher"] });
+    renderWithIntl(<HomeScreen />);
+    expect(await screen.findByRole("link", { name: /Enter marks/ })).toHaveAttribute(
+      "href",
+      "/marks",
+    );
+  });
+});
+
+describe("home counts (web audit A2, FR-UX-AUD-011)", () => {
+  it("are read again each time the page opens, whatever the cache holds", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json({
+        ...me(["student.identity_change.approve", "student.identity_change.request"]),
+        roles: ["principal"],
+      });
+    stub.routes["GET /bff/api/v1/change-requests"] = () => page([]);
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+    client.setQueryData(["staff", "home", "pending-changes"], { count: 1, more: false });
+    renderWithIntl(<HomeScreen />, { queryClient: client });
+    await waitFor(() =>
+      expect(stub.callsTo("GET /bff/api/v1/change-requests").length).toBeGreaterThan(0),
+    );
+  });
+});
+
+describe("audit filters the API would refuse (web audit A2, FR-UX-AUD-026)", () => {
+  it("says what to type and asks nothing", async () => {
+    renderWithIntl(<AuditScreen filters={{ action: "login", actor: "Synthetic Clerk" }} />);
+    expect(await screen.findByText(sm.audit.filterProblemTitle)).toBeInTheDocument();
+    expect(stub.callsTo("GET /bff/api/v1/audit/events")).toHaveLength(0);
+  });
+});
+
+describe("the audit filters follow the address (web audit A2, FR-UX-AUD-025)", () => {
+  it("Back, a chip or a person's link leaves no old filter in the form", async () => {
+    stub.routes["GET /bff/api/v1/audit/events"] = () => page([]);
+    function Page() {
+      const [action, setAction] = useState<string | undefined>("auth.login");
+      return (
+        <>
+          <button type="button" onClick={() => setAction(undefined)}>
+            Address without the filter
+          </button>
+          <AuditScreen filters={action ? { action } : {}} />
+        </>
+      );
+    }
+    renderWithIntl(<Page />);
+    expect(await screen.findByLabelText(sm.audit.filterAction)).toHaveValue("auth.login");
+    await userEvent.click(screen.getByRole("button", { name: "Address without the filter" }));
+    await waitFor(() => expect(screen.getByLabelText(sm.audit.filterAction)).toHaveValue(""));
   });
 });

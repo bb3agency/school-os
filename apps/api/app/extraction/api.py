@@ -116,10 +116,10 @@ def confirm_item(
 
     Creates a student (or adds to ``student_id``) with source ``admission_register`` and the
     page as evidence; creating a student also needs ``student.create`` (403
-    ``student_create_required``). A row already checked answers 409 ``item_already_reviewed``;
-    changing an
-    existing register identity value answers 403 ``identity_change_required`` (use a change
-    request). Accepts ``Idempotency-Key``.
+    ``student_create_required``). A row already checked answers 409 ``item_already_reviewed``, a
+    row of a withheld or deleted photo 409 ``evidence_unavailable``; changing an existing
+    register identity value answers 403 ``identity_change_required`` (use a change request).
+    Accepts ``Idempotency-Key``.
     """
     return idem.run(db, body, lambda: service.confirm_item(db, ctx, item_id, body), status_code=200)
 

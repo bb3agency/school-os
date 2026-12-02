@@ -53,19 +53,39 @@ const MAX: Record<(typeof FIELDS)[number], number> = {
  * the stored Telugu ones are sent back unchanged. Holders of `tenant.settings.manage` save it
  * (If-Match; the API may ask for a fresh MFA sign-in); everyone else sees it read-only.
  */
-export function LetterheadCard({
-  tenant,
-  manage,
-  tenantKey,
-}: {
+export function LetterheadCard(props: {
   tenant: TenantProfile;
   manage: boolean;
   tenantKey: readonly unknown[];
 }) {
+  // Kept here: the form starts again when the saved letterhead changes (also by its own save).
+  const [saved, setSaved] = useState(false);
+  return (
+    <LetterheadForm
+      key={JSON.stringify(props.tenant.settings.certificate_letterhead)}
+      {...props}
+      saved={saved}
+      setSaved={setSaved}
+    />
+  );
+}
+
+function LetterheadForm({
+  tenant,
+  manage,
+  tenantKey,
+  saved,
+  setSaved,
+}: {
+  tenant: TenantProfile;
+  manage: boolean;
+  tenantKey: readonly unknown[];
+  saved: boolean;
+  setSaved: (saved: boolean) => void;
+}) {
   const t = useTranslations("certificates.letterhead");
   const tc = useTranslations("common");
   const api = useBffClient("staff");
-  const [saved, setSaved] = useState(false);
   const head = tenant.settings.certificate_letterhead;
   const telugu = useTeluguEnabled();
   const fields = telugu ? FIELDS : ENGLISH_FIELDS;
@@ -128,7 +148,7 @@ export function LetterheadCard({
             ))}
           </div>
           <p className="text-sm text-ink-muted">{t("logoNote")}</p>
-          <ApiErrorAlert error={form.error} namespace="schoolSettings" />
+          <ApiErrorAlert error={form.error} />
           {saved ? (
             <Alert tone="success" live>
               {t("saved")}

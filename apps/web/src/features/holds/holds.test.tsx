@@ -123,3 +123,18 @@ describe("FR-DPDP-045 a hold taking or losing effect refreshes the requests", ()
     }
   });
 });
+
+describe("placing without a student or kind of record (web audit A2, FR-UX-AUD-019)", () => {
+  it("is said at the field before anything is sent", () => {
+    const base = { reason_code: "court_case", review_on: "2027-02-01" };
+    const problems = (value: object) =>
+      placeSchema.safeParse(value).error?.issues.map((i) => [i.path.join("."), i.message]);
+    expect(problems({ ...base, scope: "student", student_id: "" })).toEqual([
+      ["student_id", "chooseStudent"],
+    ]);
+    expect(problems({ ...base, scope: "record_class", record_class: "" })).toEqual([
+      ["record_class", "chooseOption"],
+    ]);
+    expect(problems({ ...base, scope: "student", student_id: "x" })).toBeUndefined();
+  });
+});

@@ -142,7 +142,7 @@ def test_FR_IAM_015_account_lockout_follows_the_person_across_addresses(
 def test_FR_IAM_017_office_admin_unlocks_and_it_is_audited(
     world: Any, api: Any, admin_engine: Engine, clock: Clock, rotating_ip: list[str]
 ) -> None:
-    person = W.add_member(admin_engine, world.a.tenant_id, ["principal"])
+    person = W.add_member(admin_engine, world.a.tenant_id, ["class_teacher"])
     # The person's partition as the API derives it from their stored identity (in production
     # the tokens' issuer is the staff issuer; the synthetic test tokens carry another one, so
     # the lockout is set up on the limiter directly).

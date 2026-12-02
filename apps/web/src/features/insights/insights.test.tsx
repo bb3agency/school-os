@@ -11,9 +11,10 @@ import { uploadDocument } from "@/features/imports/upload";
 import { notificationHref } from "@/features/notifications/data";
 import { ApiError } from "@/lib/bff/query";
 import { clearDeviceDrafts } from "@/lib/device-drafts";
+import { formatDate } from "@/lib/format";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { expectOneCall, fireTwice } from "@/test/double-submit";
-import { intlErrors, messages, renderWithIntl } from "@/test/render";
+import { intlErrors, messages, renderWithIntl, testQueryClient } from "@/test/render";
 import { SECTION, me, structureRoutes } from "@/test/school-fixtures";
 import { AttendanceScreen, recentMonths } from "./AttendanceScreen";
 import {
@@ -759,6 +760,12 @@ describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
             days: { "2026-09-01": "present", "2026-09-02": "absent" },
             counts: { present: 1, absent: 1 },
           },
+          {
+            student: day().students[1]?.student,
+            days: { "2026-09-01": "present" },
+            counts: { present: 1, absent: 0 },
+            left_on: "2026-09-01",
+          },
         ],
       });
     const { container } = renderWithIntl(<AttendanceScreen />);
@@ -772,6 +779,21 @@ describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
     await userEvent.click(screen.getByRole("radio", { name: en.attendance.view.month }));
     const table = await screen.findByRole("table");
     expect(within(table).getByText("A")).toBeVisible();
+    // FR-ATT-095: a student who left is on the register, marked with the date and not absent
+    // on the days after it; the note is printed (nothing hides it on paper).
+    const until = within(table).getByText(
+      en.attendance.leftOn.replace("{date}", formatDate("2026-09-01") ?? ""),
+    );
+    const cells = within(until.closest("tr")!).getAllByRole("cell");
+    expect(cells.slice(2).map((cell) => cell.textContent)).toEqual([
+      expect.stringMatching(/^P/),
+      "",
+      "0",
+    ]);
+    expect(until.closest('[data-print="hide"]')).toBeNull();
+    expect(
+      within(table).getAllByText(en.attendance.leftOn.split("{")[0] ?? "", { exact: false }),
+    ).toHaveLength(1);
     // The code is read out in words too (header "Absent" + the cell).
     expect(within(table).getAllByText(en.attendance.status.absent)).toHaveLength(2);
     expect(container.querySelector('[data-print="landscape"]')).not.toBeNull();
@@ -1452,6 +1474,53 @@ describe("two people saving the same day or exam (YA-01, YA-05, XA-06)", () => {
     expect(await screen.findByText("Saved 1 entry.")).toBeVisible();
   });
 
+  it("a second correction after a save carries the new versions (FR-ATT-029, FR-UX-AUD-001)", async () => {
+    signedIn(["attendance.read", "attendance.record"]);
+    let version = 1;
+    let anjaliNow: "present" | "late" = "present";
+    let raviNow: "present" | "leave" = "present";
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/attendance`] = () =>
+      Response.json(
+        day({
+          marked: true,
+          students: day().students.map((row) =>
+            row.student.student_id === OTHER_STUDENT
+              ? { ...row, status: anjaliNow, version }
+              : { ...row, status: raviNow, version: raviNow === "present" ? 1 : 2 },
+          ),
+        }),
+      );
+    stub.routes[`POST /bff/api/v1/sections/${SECTION}/attendance`] = () => {
+      anjaliNow = "late";
+      version = 2;
+      // Someone else marked Ravi on leave in the meantime.
+      raviNow = "leave";
+      return Response.json({ written: 1, unchanged: 0, dates: [todayIst()] });
+    };
+    renderWithIntl(<AttendanceScreen />);
+    const picker = await screen.findByLabelText(en.attendance.section);
+    await waitFor(() => expect(within(picker).getAllByRole("option").length).toBeGreaterThan(1));
+    await userEvent.selectOptions(picker, SECTION);
+    const anjali = await screen.findByRole("group", { name: "Attendance of Synthetica Anjali" });
+    await userEvent.click(within(anjali).getByRole("radio", { name: en.attendance.status.late }));
+    await userEvent.click(screen.getByRole("button", { name: en.attendance.save }));
+    expect(await screen.findByText("Saved 1 entry.")).toBeVisible();
+    // Ravi was not touched here: the register shows what is saved now, and nothing is unsaved.
+    const ravi = screen.getByRole("group", { name: "Attendance of Synthetica Ravi" });
+    await waitFor(() =>
+      expect(within(ravi).getByRole("radio", { name: en.attendance.status.leave })).toBeChecked(),
+    );
+    await userEvent.click(within(anjali).getByRole("radio", { name: en.attendance.status.absent }));
+    await userEvent.click(screen.getByRole("button", { name: en.attendance.save }));
+    await waitFor(() =>
+      expect(stub.callsTo(`POST /bff/api/v1/sections/${SECTION}/attendance`)).toHaveLength(2),
+    );
+    const second = stub.callsTo(`POST /bff/api/v1/sections/${SECTION}/attendance`)[1];
+    expect(JSON.parse(second?.body ?? "{}").entries).toEqual([
+      { student_id: OTHER_STUDENT, on_date: todayIst(), status: "absent", expected_version: 2 },
+    ]);
+  });
+
   it("marks carry each paper's version; 412 reloads the grid and keeps the typed marks", async () => {
     const EXAM = "0192f3a4-0000-7000-8000-00000000ea05";
     const exam = {
@@ -1582,6 +1651,33 @@ describe("exam lock and marks history (FT-01; FR-MRK-008..FR-MRK-014)", () => {
     await userEvent.click(await screen.findByRole("button", { name: en.marks.lock.lock }));
     expect(await screen.findByText(en.marks.lock.lockedDone)).toBeVisible();
     expect(stub.callsTo(`POST /bff/api/v1/exams/${EXAM}/lock`)).toHaveLength(1);
+  });
+
+  it("after locking one exam, another exam does not say it was locked (FR-UX-AUD-002)", async () => {
+    const second = { ...base, id: "0192f3a4-0000-7000-8000-00000000ea0a", name: "Synthetic FA9" };
+    signedIn(["marks.read", "marks.record", "exam.manage"]);
+    stub.routes["GET /bff/api/v1/exams"] = () => Response.json([base, second]);
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/exams/${EXAM}/marks`] = () => grid(base);
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/exams/${second.id}/marks`] = () =>
+      grid(second);
+    stub.routes[`POST /bff/api/v1/exams/${EXAM}/lock`] = () =>
+      Response.json({ ...base, version: 2, locked: true, locked_at: "2026-11-09T05:30:00Z" });
+    const client = testQueryClient();
+    client.setDefaultOptions({ queries: { retry: false, gcTime: 60_000 } });
+    renderWithIntl(<MarksScreen />, "en", client);
+    const picker = await screen.findByLabelText(en.marks.section);
+    await waitFor(() => expect(within(picker).getAllByRole("option").length).toBeGreaterThan(1));
+    await userEvent.selectOptions(picker, SECTION);
+    const exams = screen.getByLabelText(en.marks.exam);
+    await waitFor(() => expect(within(exams).getAllByRole("option").length).toBeGreaterThan(2));
+    // Both grids are read once, so both are cached.
+    await userEvent.selectOptions(exams, second.id);
+    await screen.findByRole("button", { name: en.marks.lock.lock });
+    await userEvent.selectOptions(exams, EXAM);
+    await userEvent.click(await screen.findByRole("button", { name: en.marks.lock.lock }));
+    expect(await screen.findByText(en.marks.lock.lockedDone)).toBeVisible();
+    await userEvent.selectOptions(exams, second.id);
+    await waitFor(() => expect(screen.queryByText(en.marks.lock.lockedDone)).toBeNull());
   });
 
   it("the principal unlocks with a reason; an empty reason is refused before sending", async () => {

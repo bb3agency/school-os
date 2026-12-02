@@ -1309,6 +1309,17 @@ def _reaches(session: Session, ctx: UserContext, student_id: uuid.UUID, permissi
     return True
 
 
+def _recent_marks(
+    marks: Sequence[academics.DayMark], since: dt.date
+) -> Sequence[academics.DayMark]:
+    """The marks from ``since`` on, as :func:`evaluate` reads them; the whole history when they
+    are all absences, because the run may have started before the window (FR-EW-003, FR-EW-031)."""
+    recent = [m for m in marks if m.on_date >= since]
+    if recent and all(m.status == "absent" for m in recent):
+        return marks
+    return recent
+
+
 def timeline(session: Session, ctx: UserContext, student_id: uuid.UUID) -> TimelineOut:
     """Everything the school holds for the student's educational follow-up, newest first,
     with the ABC indicators (``insights.read``; 404 outside scope). Attendance months only for
@@ -1327,7 +1338,7 @@ def timeline(session: Session, ctx: UserContext, student_id: uuid.UUID) -> Timel
     current = [r for r in results if year is not None and r.academic_year_id == year.id]
     ind = engine.indicators(
         engine.Facts(
-            marks=marks[-max(cfg.evaluation.history_days, 1) :],
+            marks=_recent_marks(marks, today - dt.timedelta(days=cfg.evaluation.history_days)),
             results=current,
             concern_dates=concern_dates,
         ),

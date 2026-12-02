@@ -15,7 +15,8 @@ import { Link } from "@/i18n/navigation";
 import { formatCount } from "@/lib/format";
 import { useApiQuery, useBffClient } from "@/lib/bff/query";
 import type { Loadable } from "@/lib/loadable";
-import { useOperatorMe } from "../data";
+import { useOperatorAccess } from "../data";
+import { OperatorAccessError } from "../OperatorAccessError";
 import { DeploymentActions } from "../DeploymentActions";
 import { HeartbeatPill } from "../HeartbeatPill";
 import { MonoTime, TierTag } from "../pills";
@@ -44,7 +45,8 @@ export function DeploymentDetailScreen({ deploymentId }: { deploymentId: string 
   const tc = useTranslations("common");
   const te = useTranslations("errors");
   const api = useBffClient("operator");
-  const me = useOperatorMe();
+  const access = useOperatorAccess();
+  const me = access.me;
   const allowed = Boolean(me?.permissions.includes(FLEET_READ));
   const deployment = useApiQuery(
     DEPLOYMENT_KEYS.detail(deploymentId),
@@ -73,6 +75,9 @@ export function DeploymentDetailScreen({ deploymentId }: { deploymentId: string 
         </Alert>
       </div>
     );
+  }
+  if (access.failed) {
+    return <OperatorAccessError access={access} title={t("detailTitle")} breadcrumb={crumbs} />;
   }
   if (!me || deployment.status === "loading") return <LoadingState label={tc("loading")} />;
   if (deployment.status !== "ready") {

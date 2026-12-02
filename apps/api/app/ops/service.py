@@ -6,8 +6,9 @@
   ``ops.claim_outbox`` (``FOR UPDATE SKIP LOCKED``, marks rows dispatched) and sends each event
   to its Celery task by ``event_type``; workers then open ``tenant_session(tenant_id)``.
 - Job runs are keyed by ``(tenant_id, idempotency_key)``: a rerun resumes, never duplicates.
-- ``begin_idempotent`` / ``complete_idempotent`` implement docs/09 §2 on
-  ``ops.idempotency_keys`` for tenant POSTs.
+- ``purge_idempotency_keys`` empties ``ops.idempotency_keys`` of expired rows. Nothing writes the
+  table: tenant routes keep their keys in Valkey (``app.authz.http.Idempotency``), the control
+  plane in :class:`app.ops.idempotency.KVIdempotencyStore`.
 """
 
 from __future__ import annotations
@@ -29,7 +30,6 @@ from app.core.errors import NotFound
 from app.core.logging import get_logger
 from app.ops import repository as repo
 from app.ops.config import load_config
-from app.ops.idempotency import IdempotencyRecord, check_key, resolve_existing
 from app.tenancy import service as tenancy
 
 log = get_logger(__name__)
@@ -364,72 +364,7 @@ def fail_job(session: Session, job_id: uuid.UUID, error_code: str) -> str:
     return status
 
 
-# --- idempotency (tenant API) -----------------------------------------------------------------
-
-
-def begin_idempotent(
-    session: Session,
-    *,
-    user_id: uuid.UUID,
-    key: str,
-    method: str,
-    route: str,
-    request_sha256: str,
-) -> IdempotencyRecord | None:
-    """``None`` = proceed (claimed); a record = replay it. Raises 422/409 per docs/09 §2."""
-    check_key(key)
-    tenant_id = repo.current_tenant(session)
-    claimed = repo.idem_claim(
-        session,
-        {
-            "tenant_id": tenant_id,
-            "user_id": user_id,
-            "key": key,
-            "method": method,
-            "route": route,
-            "request_sha256": bytes.fromhex(request_sha256),
-            "status": "in_progress",
-        },
-    )
-    if claimed:
-        return None
-    row = repo.idem_get(session, tenant_id, user_id, key)
-    if row is None:  # pragma: no cover - expired and purged in between
-        return None
-    existing = IdempotencyRecord(
-        request_sha256=bytes(row["request_sha256"]).hex(),
-        state=row["status"],
-        status_code=row["response_status"],
-        resource_type=row["resource_type"],
-        resource_id=str(row["resource_id"]) if row["resource_id"] else None,
-        location=row["location"],
-    )
-    return resolve_existing(existing, request_sha256)
-
-
-def complete_idempotent(
-    session: Session,
-    *,
-    user_id: uuid.UUID,
-    key: str,
-    status_code: int,
-    resource_type: str | None = None,
-    resource_id: uuid.UUID | None = None,
-    location: str | None = None,
-) -> None:
-    repo.idem_update(
-        session,
-        repo.current_tenant(session),
-        user_id,
-        key,
-        {
-            "status": "completed",
-            "response_status": status_code,
-            "resource_type": resource_type,
-            "resource_id": resource_id,
-            "location": location,
-        },
-    )
+# --- idempotency keys --------------------------------------------------------------------------
 
 
 def purge_idempotency_keys() -> int:
@@ -500,9 +435,7 @@ __all__ = [
     "JobRun",
     "OutboxPurgeResult",
     "TenantTask",
-    "begin_idempotent",
     "claim_event_consumer",
-    "complete_idempotent",
     "dispatch_outbox",
     "enqueue_event",
     "fail_job",

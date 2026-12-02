@@ -439,6 +439,9 @@ class StatementEntry(_Out):
     # The adjustment's reason code (``write_off`` is shown "Written off by management";
     # FR-FEE-042); null for other kinds.
     reason_code: AdjustmentReasonOut | None = None
+    # The overdue day a per-day late fee is for (FR-FEE-283): nights that were missed are posted
+    # together on ``entry_date``, the day the job ran; null for other entries.
+    late_fee_for: dt.date | None = None
 
 
 class StatementOut(_Out):

@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import contextlib
 import sys
 import uuid
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -13,6 +15,7 @@ from sqlalchemy import Engine, text
 from app.admissions import config as cfg
 from app.admissions import service
 from app.admissions.schemas import DuplicateCheckIn
+from app.core import holds
 from app.core.db import tenant_session
 from app.core.subjects import Subject
 from app.students import crypto
@@ -20,6 +23,36 @@ from app.students import crypto
 pytestmark = pytest.mark.db
 S = sys.modules["sos_test_admissions_support"]
 SW = S.SW
+
+
+@contextlib.contextmanager
+def _student_held(*student_ids: uuid.UUID) -> Iterator[None]:
+    """Legal holds on students (the hold check answers as ``app.privacy`` does)."""
+    scope = holds.HoldScope(student_ids=frozenset(student_ids))
+    before = holds.provider()
+    holds.register_provider(lambda _session, _class: scope)
+    try:
+        yield
+    finally:
+        holds.unregister_provider()
+        if before is not None:
+            holds.register_provider(before)
+
+
+def _admitted(school: Any, admin: Engine, *, closed_days_ago: int, **kw: Any) -> Any:
+    """(enquiry, student): an enquiry that led to an admission, its season closed long ago."""
+    enquiry = S.enquiry(school, phone=S.phone_number(), **kw)
+    student = SW.create(school, name="Synthetica Admitted", section_key="section_9a")
+    with admin.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET stage = 'admitted', closed_at = now(), "
+                "admitted_at = now(), next_follow_up_on = NULL, student_id = :s, "
+                "season_closes_on = current_date - :d WHERE id = :i"
+            ),
+            {"s": student, "i": enquiry, "d": closed_days_ago},
+        )
+    return enquiry, student
 
 
 def _guardian(school: Any, phone: str) -> uuid.UUID:
@@ -133,3 +166,73 @@ def test_config_vocabularies_match_the_migration() -> None:
     assert "DIFFERENT" not in loaded.duplicates.name_classes
     assert set(cfg.OPEN_STAGES) | cfg.CLOSED == set(cfg.STAGES)
     assert set(cfg.APPOINTMENT_STAGES) <= set(cfg.OPEN_STAGES)
+
+
+def test_FR_ENQ_046_held_students_never_stop_the_purge_of_later_rows(
+    school: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The held enquiry sorts first: with a full batch of held rows the job stopped there every
+    night, so later enquiries kept their contact fields for good (D107)."""
+    monkeypatch.setattr(service, "PURGE_BATCH", 1)
+    held, student = _admitted(school, admin_engine, closed_days_ago=900)
+    free, _ = _admitted(school, admin_engine, closed_days_ago=500)
+    with _student_held(student):
+        assert service.purge_closed(school.tenant_id) == {"deleted": 0, "cleared": 1}
+    assert S.row(admin_engine, held)["contact_cleared_at"] is None
+    assert S.row(admin_engine, held)["phone_last4"] is not None
+    assert S.row(admin_engine, free)["contact_cleared_at"] is not None
+    # The hold is lifted: the next run clears it.
+    assert service.purge_closed(school.tenant_id) == {"deleted": 0, "cleared": 1}
+
+
+def test_FR_ENQ_046_the_duplicate_of_a_held_students_enquiry_is_kept(
+    school: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(service, "PURGE_BATCH", 1)
+    held, student = _admitted(school, admin_engine, closed_days_ago=900)
+    double, old = (S.enquiry(school, phone=S.phone_number()) for _ in range(2))
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET season_closes_on = current_date - :d, "
+                "duplicate_of = :o WHERE id = :i"
+            ),
+            [{"d": 800, "o": held, "i": double}, {"d": 500, "o": None, "i": old}],
+        )
+    with _student_held(student):
+        assert service.purge_closed(school.tenant_id) == {"deleted": 1, "cleared": 0}
+    with admin_engine.connect() as c:
+        left = set(
+            c.scalars(
+                text("SELECT id FROM sis.admission_enquiries WHERE tenant_id = :t"),
+                {"t": school.tenant_id},
+            )
+        )
+    assert left == {held, double}
+
+
+def test_FR_DPDP_081_a_guardians_erasure_keeps_the_held_childs_enquiry(
+    school: Any, admin_engine: Engine
+) -> None:
+    phone = S.phone_number()
+    guardian = _guardian(school, phone)
+    about_held, student = _admitted(school, admin_engine, closed_days_ago=10)
+    with admin_engine.begin() as c:
+        c.execute(
+            text("UPDATE sis.admission_enquiries SET sibling_guardian_id = :g WHERE id = :i"),
+            {"g": guardian, "i": about_held},
+        )
+    S.enquiry(school, first_name="Nila", phone=phone)
+    subject = Subject("guardian", guardian)
+    keys = {"admission_enquiries"}
+    with _student_held(student):
+        with tenant_session(school.tenant_id) as db:
+            (dry,) = service.erase_for_subject(db, subject, keys, dry_run=True)
+        with tenant_session(school.tenant_id) as db:
+            (done,) = service.erase_for_subject(db, subject, keys, dry_run=False)
+    assert (dry.count, dry.held) == (1, 1)
+    assert (done.count, done.held) == (1, 1)
+    with tenant_session(school.tenant_id) as db:
+        (left,) = service.subject_report(db, subject)
+    assert len(left.rows) == 1
+    assert S.row(admin_engine, about_held)["student_id"] == student

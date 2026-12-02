@@ -321,7 +321,12 @@ def test_FR_PLT_015_draft_edit_issue_and_immutability(
     )
     assert res.status_code == 200, res.text
     assert (res.json()["taxable_value_inr"], res.json()["total_inr"]) == ("900.00", "1062.00")
-    issued = api.call("POST", f"/invoices/{draft['id']}/issue", billing_admin)
+    issued = api.call(
+        "POST",
+        f"/invoices/{draft['id']}/issue",
+        billing_admin,
+        headers=api.if_match(f"/invoices/{draft['id']}", billing_admin),
+    )
     assert issued.status_code == 200, issued.text
     assert issued.json()["status"] == "issued"
     again = api.call(
@@ -332,7 +337,13 @@ def test_FR_PLT_015_draft_edit_issue_and_immutability(
         headers={"If-Match": issued.headers.get("ETag", f'"{issued.json()["version"]}"')},
     )
     assert (again.status_code, again.json()["code"]) == (409, "invoice_issued")
-    assert api.call("DELETE", f"/invoices/{draft['id']}", billing_admin).status_code == 409
+    late = api.call(
+        "DELETE",
+        f"/invoices/{draft['id']}",
+        billing_admin,
+        headers=api.if_match(f"/invoices/{draft['id']}", billing_admin),
+    )
+    assert late.status_code == 409, late.text
 
 
 def test_FR_PLT_018_payment_received_after_today_is_refused(
@@ -342,7 +353,12 @@ def test_FR_PLT_018_payment_received_after_today_is_refused(
     ``received_on``, nothing stored; today is accepted."""
     sub = _school(api, owner, make_plan(base_price_inr="5000.00"))["subscription_id"]
     inv_id = _drafts(sub)[0]["id"]
-    api.call("POST", f"/invoices/{inv_id}/issue", billing_admin)
+    api.call(
+        "POST",
+        f"/invoices/{inv_id}/issue",
+        billing_admin,
+        headers=api.if_match(f"/invoices/{inv_id}", billing_admin),
+    )
     today = today_ist()
     pay = {
         "method": "upi",
@@ -364,7 +380,12 @@ def test_FR_PLT_018_partial_payments_tds_and_reversal(
 ) -> None:
     sub = _school(api, owner, make_plan(base_price_inr="5000.00"))["subscription_id"]
     inv_id = _drafts(sub)[0]["id"]
-    api.call("POST", f"/invoices/{inv_id}/issue", billing_admin)
+    api.call(
+        "POST",
+        f"/invoices/{inv_id}/issue",
+        billing_admin,
+        headers=api.if_match(f"/invoices/{inv_id}", billing_admin),
+    )
     pay = {
         "method": "upi",
         "amount_inr": "2000.00",
@@ -417,7 +438,12 @@ def test_FR_PLT_018_invoice_payments_list_newest_first_with_reversal_fields(
 ) -> None:
     sub = _school(api, owner, make_plan(base_price_inr="5000.00"))["subscription_id"]
     inv_id = _drafts(sub)[0]["id"]
-    api.call("POST", f"/invoices/{inv_id}/issue", billing_admin)
+    api.call(
+        "POST",
+        f"/invoices/{inv_id}/issue",
+        billing_admin,
+        headers=api.if_match(f"/invoices/{inv_id}", billing_admin),
+    )
     empty = api.call("GET", f"/invoices/{inv_id}/payments", billing_admin)
     assert (empty.status_code, empty.json()) == (200, [])
 
@@ -511,7 +537,12 @@ def test_FR_PLT_019_void_keeps_number(
 ) -> None:
     sub = _school(api, owner, make_plan())["subscription_id"]
     inv_id = _drafts(sub)[0]["id"]
-    number = api.call("POST", f"/invoices/{inv_id}/issue", billing_admin).json()["invoice_number"]
+    number = api.call(
+        "POST",
+        f"/invoices/{inv_id}/issue",
+        billing_admin,
+        headers=api.if_match(f"/invoices/{inv_id}", billing_admin),
+    ).json()["invoice_number"]
     void = api.call(
         "POST", f"/invoices/{inv_id}/void", billing_admin, json={"reason": "Duplicate invoice"}
     )
@@ -992,6 +1023,7 @@ def test_FR_PLT_013_editing_a_next_period_draft_keeps_the_pending_plan_tax(
         f"/subscriptions/{sub}/change-plan",
         billing_admin,
         json={"plan_id": str(cheaper_tax)},
+        headers=api.if_match(f"/subscriptions/{sub}", billing_admin),
     )
     assert res.status_code == 200, res.text
     nxt = billing.get_subscription(sub).current_period_end
@@ -1025,7 +1057,11 @@ def test_FR_PLT_012_plan_change_applies_next_period_and_cancel_at_period_end(
     sub = uuid.UUID(_school(api, owner, make_plan())["subscription_id"])
     bigger = make_plan(base_price_inr="9000.00")
     res = api.call(
-        "POST", f"/subscriptions/{sub}/change-plan", billing_admin, json={"plan_id": str(bigger)}
+        "POST",
+        f"/subscriptions/{sub}/change-plan",
+        billing_admin,
+        json={"plan_id": str(bigger)},
+        headers=api.if_match(f"/subscriptions/{sub}", billing_admin),
     )
     assert res.json()["pending_plan_id"] == str(bigger)
     end = billing.get_subscription(sub).current_period_end
@@ -1364,7 +1400,11 @@ def test_R_13_invoice_period_at_the_calendar_edge_is_a_422(
 ) -> None:
     sub = _school(api, owner, make_plan())["subscription_id"]
     res = api.call(
-        "POST", "/invoices", billing_admin, json={"subscription_id": sub, "period_start": day}
+        "POST",
+        "/invoices",
+        billing_admin,
+        json={"subscription_id": sub, "period_start": day},
+        headers=api.if_match(f"/subscriptions/{sub}", billing_admin),
     )
     assert res.status_code in (409, 422), res.text
 

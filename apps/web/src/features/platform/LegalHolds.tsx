@@ -67,7 +67,8 @@ const INVALIDATE = [PK.tenants, PK.dashboard] as const;
 
 /**
  * The two-person override (POST …/offboarding:hold-override, then …:approve by a different
- * operator), offered only before the deletion starts and while holds block it.
+ * operator), offered only before the deletion starts and while holds block it. Whoever asked may
+ * take it back while it waits; an expired one is simply asked again (FR-PLT-142).
  */
 export function HoldOverrideActions({
   schoolId,
@@ -131,6 +132,24 @@ export function HoldOverrideActions({
           submit={() =>
             unwrap(
               api.POST("/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:approve", {
+                params: { path },
+              }),
+            )
+          }
+        />
+      ) : null}
+      {live && meId !== undefined && run.hold_override_requested_by === meId ? (
+        <ActionDialog
+          triggerLabel={t("withdrawOverride")}
+          triggerVariant="secondary"
+          title={t("withdrawOverrideTitle")}
+          description={t("withdrawOverrideBody")}
+          confirmLabel={t("withdrawOverride")}
+          schema={z.object({})}
+          invalidate={invalidate}
+          submit={() =>
+            unwrap(
+              api.POST("/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:withdraw", {
                 params: { path },
               }),
             )

@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { Alert } from "@/components/ui/Alert";
+import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { FilterChips, type FilterChip } from "@/components/ui/FilterChips";
@@ -148,7 +149,9 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
   const rows = findings.data?.pages.flatMap((one) => one.data) ?? [];
   const state = toLoadable({
     isPending: findings.isPending,
-    isError: findings.isError,
+    // A failed next page keeps the rows shown; its error sits by Show more (as XO-05).
+    isError: findings.isError && !findings.isFetchNextPageError,
+    isLoadingError: findings.isLoadingError,
     error: findings.error,
     data: rows,
   });
@@ -397,6 +400,9 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
         data-print="hide"
       >
         <form
+          // The boxes keep their starting values: new URL filters (a removed chip) start them
+          // again, so "Apply" never brings back a filter that was removed (FR-UX-OFF-004).
+          key={findingsHref(filters)}
           method="get"
           role="search"
           aria-label={t("filtersTitle")}
@@ -514,7 +520,10 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
             {groupTable("findings-warnings", t("warningsCaption"), others, t("noWarnings"))}
           </FindingGroup>
           {findings.hasNextPage ? (
-            <div className="flex justify-center print:hidden">
+            <div className="flex flex-col items-center gap-2 print:hidden">
+              {findings.isFetchNextPageError ? (
+                <ApiErrorAlert error={findings.error} namespace="findings" />
+              ) : null}
               <Button
                 variant="secondary"
                 onClick={() => void findings.fetchNextPage()}

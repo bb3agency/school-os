@@ -55,7 +55,7 @@ from app.brief.schemas import (
     WeeklyBriefOut,
 )
 from app.brief.subjects import erase_for_subject, subject_report
-from app.brief.suppression import suppress_group, suppress_one
+from app.brief.suppression import suppress_group, suppress_one, suppress_with
 from app.certificates import service as certificates
 from app.changes import service as changes
 from app.core import purge as purging
@@ -196,7 +196,8 @@ def gather(session: Session, *, week_start: dt.date, as_of: dt.date) -> dict[str
 
 
 def _may(ctx: UserContext, section: str) -> bool:
-    return any(ctx.has(p) for p in SECTION_PERMISSIONS[section])
+    # The counts are of the whole school, so the permission must be too (FR-IAM-038).
+    return any(ctx.has_school_wide(p) for p in SECTION_PERMISSIONS[section])
 
 
 def _readiness(
@@ -282,7 +283,9 @@ def render(
         ),
         findings=(
             FindingsOut(
-                blockers=int(findings["blockers"]),
+                blockers=suppress_with(
+                    int(findings["blockers"]), int(findings["students_with_blockers"]), minimum
+                ),
                 warnings=int(findings["warnings"]),
                 students_with_blockers=suppress_one(
                     int(findings["students_with_blockers"]), minimum
@@ -313,7 +316,7 @@ def render(
         deadline_days=config.deadline_days,
         fees=(
             FeesOut(
-                receipts=int(fee["receipts"]),
+                receipts=suppress_one(int(fee["receipts"]), minimum),
                 collected=Decimal(fee["collected"]),
                 balance=Decimal(fee["balance"]),
                 overdue=Decimal(fee["overdue"]),

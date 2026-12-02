@@ -342,6 +342,26 @@ describe("US-301 / US-303: add a student", () => {
     });
   });
 
+  it("a roll number without a section is asked about, never dropped (FR-UX-OFF-009)", () => {
+    const form = {
+      source: "admission_register",
+      admission_no: "",
+      full_name: "Venkata Sai K.",
+      dob: "",
+      gender: "",
+      father_name: "",
+      mother_name: "",
+      section_id: "",
+      roll_no: "12",
+      status: "active",
+    };
+    const parsed = createStudentSchema.safeParse(form);
+    expect(parsed.error?.issues.map((issue) => [issue.path[0], issue.message])).toEqual([
+      ["section_id", "sectionForRollNo"],
+    ]);
+    expect(createStudentSchema.safeParse({ ...form, roll_no: "" }).success).toBe(true);
+  });
+
   it("refuses a pasted full Aadhaar number with an explanation, and sends nothing", async () => {
     const user = userEvent.setup();
     renderWithIntl(<CreateStudentForm permissions={permissionsFrom(ALL_RECORD_PERMISSIONS)} />);
@@ -532,6 +552,32 @@ describe("US-301: a student's values with their sources", () => {
     ).toHaveAttribute("href", `/change-requests?student_id=${ID.student}`);
     const call = stub.callsTo(`POST /bff/api/v1/students/${ID.student}/values`)[0];
     expect(call?.headers.get("if-match")).toBe('"4"');
+  });
+
+  it("offers no link to correction requests to someone who can't open them (FR-STU-036)", async () => {
+    stub.routes[`POST /bff/api/v1/students/${ID.student}/values`] = () =>
+      problem(403, "identity_change_required");
+    const user = userEvent.setup();
+    renderWithIntl(
+      <StudentDetailView
+        student={ready(student())}
+        attributes={ready(ATTRIBUTES)}
+        guardians={ready([])}
+        permissions={permissionsFrom(["student.read_basic", "student.update_nonidentity"])}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: sm.record.open }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(sm.record.field), {
+      target: { value: "full_name" },
+    });
+    await user.selectOptions(within(dialog).getByLabelText(sm.record.source), "admission_register");
+    await user.type(within(dialog).getByLabelText(sm.record.value), "Venkata Sai Kumar");
+    await user.click(within(dialog).getByRole("button", { name: sm.record.submit }));
+    expect(
+      await within(dialog).findByText(sm.errors.identity_change_required.title),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("link", { name: sm.record.goToChangeRequests })).toBeNull();
   });
 
   it("the page title and heading never show a raw 404 (student outside scope)", () => {

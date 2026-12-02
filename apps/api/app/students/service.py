@@ -43,7 +43,7 @@ import itertools
 import json
 import re
 import uuid
-from collections.abc import Collection, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal
@@ -722,7 +722,8 @@ def _identity_guard(
 ) -> None:
     """Identity values change only through a change request (invariant 6, BR-01): no write may
     set a decision, replace the admission-register value, or supersede a value that was verified
-    (e.g. by an approved change request at ``birth_certificate``; audit 2026-10-05 A-05)."""
+    (e.g. by an approved change request at ``birth_certificate``; audit 2026-10-05 A-05). A value
+    withdrawn by undoing its import is not a register value (FR-IMP-042): callers pass None."""
     if not definition.is_identity:
         return
     if verification != "unverified":
@@ -1090,7 +1091,10 @@ def record_value(  # noqa: PLR0917 - signature fixed by the M1 build contract
             superseded=None,
             student_version=student.version,
         )
-    _identity_guard(definition, source, verification, previous)
+    withdrawn = previous is not None and bool(
+        definition.is_identity and withdrawn_register_values(session, [previous.id])
+    )
+    _identity_guard(definition, source, verification, None if withdrawn else previous)
     if (
         attribute_key in NATIONAL_ID_KEYS
         and verification != "rejected"
@@ -1275,7 +1279,8 @@ def verify_value(
     """Mark the current value of a NON-identity attribute verified or rejected.
 
     Identity values are verified only through change requests (403 identity_change_required);
-    a superseded value answers 409 ``value_superseded``. Audit: ``student.value.verified``.
+    a superseded value answers 409 ``value_superseded``, one withdrawn when its import was
+    undone 409 ``value_withdrawn``. Audit: ``student.value.verified``.
     """
     structure = _structure(session)
     student = _visible_student(
@@ -1291,6 +1296,11 @@ def verify_value(
     if row.superseded_by is not None:
         raise Conflict(
             "A newer value was recorded. Verify the current one.", code="value_superseded"
+        )
+    if _withdrawn_by_revert(session, row):
+        raise Conflict(
+            "This value was withdrawn when its import was undone. Record the value again instead.",
+            code="value_withdrawn",
         )
     with _db_errors():
         row = repo.set_verification(
@@ -2080,6 +2090,52 @@ def enrolled_in_sections(
     ]
 
 
+@dataclass(frozen=True, slots=True)
+class PastEnrolment:
+    """A student's time in a section they are no longer in (attendance, FR-ATT-089)."""
+
+    student_id: uuid.UUID
+    roll_no: str | None
+    started_on: dt.date | None
+    started_on_explicit: bool
+    last_day: dt.date  # the leaving date; the day before when another section took over that day
+
+
+def past_enrolments(
+    session: Session, *, academic_year_id: uuid.UUID, section_id: uuid.UUID
+) -> list[PastEnrolment]:
+    """The ended enrolments of one section and year, each with the last day the student belonged
+    to the section: the day of a move belongs to the new section (system read for corrections of
+    past attendance; the caller authorised the section). IDs, roll numbers and dates only."""
+    rows = repo.ended_enrollments_in_section(
+        session, academic_year_id=academic_year_id, section_id=section_id
+    )
+    later: dict[uuid.UUID, list[Any]] = {}
+    for other in repo.enrollments_of_many(session, {r.student_id for r in rows}):
+        if other.academic_year_id == academic_year_id:
+            later.setdefault(other.student_id, []).append(other)
+    out: list[PastEnrolment] = []
+    for row in rows:
+        if row.ended_on is None:  # pragma: no cover - filtered in the query
+            continue
+        last = row.ended_on
+        for other in later.get(row.student_id, []):
+            if (other.created_at, other.id) <= (row.created_at, row.id):
+                continue
+            if other.started_on is not None and other.started_on <= last:
+                last = other.started_on - dt.timedelta(days=1)
+        out.append(
+            PastEnrolment(
+                student_id=row.student_id,
+                roll_no=row.roll_no,
+                started_on=row.started_on,
+                started_on_explicit=row.started_on_explicit,
+                last_day=last,
+            )
+        )
+    return out
+
+
 def ensure_in_scope(
     session: Session, ctx: UserContext, student_id: uuid.UUID, *permissions: str
 ) -> None:
@@ -2091,6 +2147,35 @@ def ensure_in_scope(
     for permission in dict.fromkeys(permissions):
         if not _in_scope(session, ctx, student_id, permission, structure):
             raise NotFound("Student not found")
+
+
+def reached_students(
+    session: Session, ctx: UserContext, student_ids: Collection[uuid.UUID], *permissions: str
+) -> set[uuid.UUID]:
+    """Those of ``student_ids`` the caller reaches with ``student.read_basic`` AND every one of
+    ``permissions`` (the set form of :func:`ensure_in_scope`; nothing is revealed about others)."""
+    structure = _structure(session)
+    reached = set(student_ids)
+    for permission in dict.fromkeys((READ, *permissions)):
+        allowed = _allowed_sections(ctx, permission, structure)
+        if allowed is None:
+            continue
+        if not reached or not allowed or structure.year_id is None:
+            return set()
+        reached &= repo.students_in_sections(
+            session, reached, academic_year_id=structure.year_id, section_ids=allowed
+        )
+    return reached
+
+
+def _sensitive_reach(
+    session: Session, ctx: UserContext, student_ids: Collection[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Which students' restricted files the caller may open (documents, FR-IAM-038)."""
+    return reached_students(session, ctx, student_ids, SENSITIVE)
+
+
+documents.set_student_reach(_sensitive_reach)
 
 
 def current_placements(
@@ -2195,6 +2280,82 @@ def _import_has_dependents() -> Conflict:
     )
 
 
+def _restore_refused(exc: ValidationFailed) -> Conflict:
+    """A replaced value cannot come back, so the whole revert is refused with the reason (the
+    caller's transaction rolls back: nothing is half undone). Names no value and no record."""
+    if any(e.get("code") == NATIONAL_ID_IN_USE for e in exc.errors):
+        return Conflict(
+            "A PEN or APAAR ID that this import replaced is now on another student's record, so "
+            "the import cannot be reverted. Correct the records instead.",
+            code="import_restore_id_in_use",
+        )
+    if any(e.get("field") == "evidence_document_id" for e in exc.errors):
+        return Conflict(
+            "A value that this import replaced has an evidence document you cannot open any "
+            "more, so the import cannot be reverted. Correct the records instead.",
+            code="import_restore_evidence_unavailable",
+        )
+    return Conflict(
+        "A value that this import replaced no longer meets the rules for its field, so the "
+        "import cannot be reverted. Correct the records instead.",
+        code="import_restore_value_refused",
+    )
+
+
+# Whether an import batch was undone. ``app.imports.service`` is built on this module, so it
+# cannot be imported here; it registers the answer when it is loaded.
+_reverted_batch_checks: list[Callable[[Session, uuid.UUID], bool]] = []
+
+
+def register_reverted_batch_check(check: Callable[[Session, uuid.UUID], bool]) -> None:
+    """How :func:`verify_value` learns that a value's import was undone (``app.imports``)."""
+    if check not in _reverted_batch_checks:
+        _reverted_batch_checks.append(check)
+
+
+def _withdrawn_by_revert(session: Session, row: AttributeValue) -> bool:
+    batch_id = row.import_batch_id
+    return (
+        batch_id is not None
+        and row.verification_status == "rejected"
+        and any(check(session, batch_id) for check in _reverted_batch_checks)
+    )
+
+
+def withdrawn_register_values(
+    session: Session, value_ids: Iterable[uuid.UUID], *, besides: Collection[uuid.UUID] = ()
+) -> frozenset[uuid.UUID]:
+    """Which of ``value_ids`` were withdrawn by undoing their import and stand alone: every other
+    value their student, attribute and source ever had (except ``besides``) was withdrawn the
+    same way (FR-IMP-042). Such a value is not the register value: recording it again is an
+    ordinary first recording. When any other value was ever recorded there (a person's decision,
+    a change request, a value that stood), nothing is lifted and the change request stays
+    required (invariant 6, BR-01)."""
+    rows = [r for r in repo.get_values(session, value_ids) if r.verification_status == "rejected"]
+    if not rows:
+        return frozenset()
+    undone: dict[uuid.UUID | None, bool] = {}
+
+    def withdrawn(row: AttributeValue) -> bool:
+        if row.verification_status != "rejected":
+            return False
+        if row.import_batch_id not in undone:
+            undone[row.import_batch_id] = _withdrawn_by_revert(session, row)
+        return undone[row.import_batch_id]
+
+    candidates = [r for r in rows if withdrawn(r)]
+    stood = {
+        (v.student_id, v.attribute_key, v.source)
+        for v in repo.values_ever(
+            session, {r.student_id for r in candidates}, {r.attribute_key for r in candidates}
+        )
+        if v.id not in besides and not withdrawn(v)
+    }
+    return frozenset(
+        r.id for r in candidates if (r.student_id, r.attribute_key, r.source) not in stood
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class ImportRevertPlan:
     """What reverting one import batch changes (built by :func:`plan_import_revert`)."""
@@ -2238,6 +2399,14 @@ def plan_import_revert(
         raise _import_has_dependents()
     priors = repo.superseded_by_any(session, [v.id for v in values])
     defs = _definitions(session)
+    # A register value an earlier undo withdrew is nothing to bring back (FR-IMP-042): the batch's
+    # own value is withdrawn like one that replaced nothing.
+    gone = withdrawn_register_values(
+        session,
+        [p.id for p in priors if p.attribute_key in defs and defs[p.attribute_key].is_identity],
+        besides={v.id for v in values},
+    )
+    priors = [p for p in priors if p.id not in gone]
     for prior in priors:
         definition = defs.get(prior.attribute_key)
         if definition is None or (
@@ -2257,11 +2426,14 @@ def plan_import_revert(
     )
 
 
-def import_batch_current_keys(session: Session, batch_id: uuid.UUID) -> set[tuple[uuid.UUID, str]]:
-    """(student, attribute key) of the values import batch ``batch_id`` recorded that are still
-    current and not rejected: what its revert would withdraw (YS-02; ``app.imports`` only)."""
+def import_batch_current_values(
+    session: Session, batch_id: uuid.UUID
+) -> dict[tuple[uuid.UUID, str], uuid.UUID]:
+    """(student, attribute key) -> value id of what import batch ``batch_id`` recorded that is
+    still current and not rejected: what its revert would withdraw (YS-02; ``app.imports``
+    only)."""
     return {
-        (v.student_id, v.attribute_key)
+        (v.student_id, v.attribute_key): v.id
         for v in repo.batch_values(session, batch_id)
         if v.superseded_by is None and v.verification_status != "rejected"
     }
@@ -2277,7 +2449,9 @@ def revert_import(session: Session, ctx: UserContext, plan: ImportRevertPlan) ->
     and verification), the profile and version of every other student that lost a value are
     refreshed, and the students the batch created are removed with their values, enrolment,
     profile and derived data (``ON DELETE CASCADE``). Other records pointing at those students
-    (e.g. change requests) refuse the delete: 409 ``import_has_dependents``.
+    (e.g. change requests) refuse the delete: 409 ``import_has_dependents``. A replaced value
+    that cannot come back refuses the revert too: 409 ``import_restore_evidence_unavailable``,
+    ``import_restore_id_in_use`` or ``import_restore_value_refused``.
 
     Audit (same transaction): ``student.values.withdrawn`` per existing student,
     ``student.value.recorded`` per restored value, ``student.removed`` per removed student.
@@ -2305,16 +2479,23 @@ def revert_import(session: Session, ctx: UserContext, plan: ImportRevertPlan) ->
         )
     priors = repo.superseded_by_any(session, plan.replaced)
     for prior in priors:
-        record_value(
-            session,
-            ctx,
-            prior.student_id,
-            prior.attribute_key,
-            prior.source,
-            _plain(session, prior) or "",
-            evidence_document_id=prior.evidence_document_id,
-            verification=prior.verification_status,  # type: ignore[arg-type]
-        )
+        try:
+            record_value(
+                session,
+                ctx,
+                prior.student_id,
+                prior.attribute_key,
+                prior.source,
+                _plain(session, prior) or "",
+                evidence_document_id=prior.evidence_document_id,
+                verification=prior.verification_status,  # type: ignore[arg-type]
+                # A value an earlier revert withdrew stays known as withdrawn (verify_value).
+                import_batch_id=(
+                    prior.import_batch_id if prior.verification_status == "rejected" else None
+                ),
+            )
+        except ValidationFailed as exc:
+            raise _restore_refused(exc) from exc
     restored = {p.student_id for p in priors}
     if lost.keys() - restored:
         defs = _definitions(session)

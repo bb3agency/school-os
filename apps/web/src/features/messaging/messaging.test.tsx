@@ -25,6 +25,7 @@ import {
   type GuardianOptins,
   type MessagePage,
   type Settings,
+  MESSAGE_PURPOSES,
 } from "./data";
 import { parseSignupMessage } from "./embedded-signup";
 import { GuardianOptinsCard } from "./GuardianOptins";
@@ -574,6 +575,29 @@ describe("delivery log (US-2208)", () => {
     expect(screen.queryByText(en.log.reasons.other)).not.toBeInTheDocument();
   });
 
+  it("has a plain reason for every message that was no longer true when it was due (FR-MSG-121..123, FR-PTM-039, FR-PTM-040)", () => {
+    const reasons = en.log.reasons as Record<string, string>;
+    for (const code of [
+      "guardian_unlinked",
+      "student_left",
+      "mark_changed",
+      "fee_paid",
+      "amount_changed",
+      "receipt_cancelled",
+      "closure_changed",
+      "ptm_cancelled",
+      "ptm_slot_changed",
+      "ptm_not_cancelled",
+      "not_invited",
+    ]) {
+      expect(reasons[code], code).toBeTruthy();
+    }
+  });
+
+  it("says that notices and receipts still go out on days without automatic messages (FR-MSG-124)", () => {
+    expect(en.settings.noMessageDatesHint).toMatch(/receipts .* notices, still go out/);
+  });
+
   it("filters by status in the POST body and shows the filter as a removable chip", async () => {
     signedIn([READ]);
     stub.routes["POST /bff/api/v1/messages/search"] = () =>
@@ -617,5 +641,22 @@ describe("WhatsApp set-up steps", () => {
     await userEvent.click(screen.getByRole("button", { name: en.settings.discard }));
     expect(await screen.findByLabelText(new RegExp(en.settings.officePhone))).toHaveValue("");
     expect(stub.callsTo("PUT /bff/api/v1/messaging/settings")).toHaveLength(0);
+  });
+});
+
+describe("a class teacher's Messages page (web audit A2, FR-UX-AUD-009)", () => {
+  it("says messages are shown per student, not that the list failed to load", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["message.read"]));
+    stub.routes["POST /bff/api/v1/messages/search"] = () =>
+      problem(422, "validation_error", {
+        errors: [{ field: "student_id", code: "filter_required", message_key: "errors.x" }],
+      });
+    renderWithIntl(<MessagesScreen />);
+    expect(await screen.findByText(en.scopedTitle)).toBeInTheDocument();
+    expect(screen.queryByText(messages.en.common.loadErrorTitle)).not.toBeInTheDocument();
+  });
+
+  it("every message purpose has a name and can be filtered", () => {
+    expect([...MESSAGE_PURPOSES].sort()).toEqual(Object.keys(en.log.purposes).sort());
   });
 });

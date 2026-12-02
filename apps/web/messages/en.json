@@ -25,6 +25,8 @@
     "applyFilters": "Apply filters",
     "dateHint": "Use DD/MM/YYYY, for example 01/06/2026.",
     "scrollableTable": "{caption}. Scroll sideways to see all columns.",
+    "noYearTitle": "Add an academic year first",
+    "noYearBody": "This school has no academic year yet. Add one on School structure, then come back.",
     "notAvailableYetTitle": "Not available yet",
     "notAvailableYetBody": "This part of SchoolOS is still being set up. Check again later.",
     "all": "All",
@@ -569,6 +571,7 @@
           "title": "Sign-in lockout",
           "body": "After too many failed sign-ins, SchoolOS makes a person wait before trying again. If {name} is locked out and has confirmed who they are, you can unlock them here.",
           "button": "Unlock sign-in",
+          "beyondReach": "{name} has more access than you, so you can't unlock them. The lockout ends by itself within 30 minutes, or an owner (another owner, if {name} is one) can unlock them now.",
           "dialogTitle": "Unlock sign-in for {name}?",
           "dialogBody": "This clears SchoolOS's count of failed sign-ins for this person, from any address and from this office's address. It does not change their password.",
           "consequence": "They can try to sign in again straight away. The unlock is recorded in the audit log.",
@@ -803,7 +806,12 @@
           "body": "Choose a shorter date range with the From and To dates, then download again."
         }
       },
-      "pagesLabel": "Pages of the audit log"
+      "pagesLabel": "Pages of the audit log",
+      "filterProblemTitle": "These filters are not complete",
+      "filterProblem": {
+        "action": "Type the whole action as the list shows it, for example auth.login.",
+        "actor": "Select a person in the list to see only their events, or paste the whole user ID."
+      }
     },
     "switchSchool": "Switch school",
     "announcements": {
@@ -836,6 +844,7 @@
       "openedBody": "We will reply here. You can add more details from the ticket page.",
       "thread": "Messages",
       "reply": "Your reply",
+      "resolvedNote": "We marked this as solved. If it is not, reply here and the ticket opens again. Otherwise it closes by itself after 7 days without a message.",
       "closedNote": "This ticket is closed. Open a new ticket if you still need help.",
       "backToList": "Back to all tickets",
       "priorityLine": "Priority: {priority}",
@@ -844,6 +853,9 @@
     }
   },
   "platform": {
+    "access": {
+      "failedTitle": "We couldn't check what you can open"
+    },
     "showMore": "Show more",
     "badge": "Platform admin",
     "nav": {
@@ -1071,6 +1083,9 @@
         "approveOverrideTitle": "Approve deleting the data although legal holds are in force?",
         "approveOverrideBody": "{count, plural, one {# hold was} other {# holds were}} in force when this was asked for. Reason given: {reason}",
         "overridePending": "An override is waiting for a second operator until {date}.",
+        "withdrawOverride": "Withdraw the override request",
+        "withdrawOverrideTitle": "Withdraw the request to override legal holds?",
+        "withdrawOverrideBody": "The holds keep stopping the deletion. You or another operator can ask again later. This is recorded in the platform audit log.",
         "twoPersonNote": "Two-person rule: the operator who asks cannot approve. The approval is recorded in the school's audit log."
       },
       "offboarding": {
@@ -1387,7 +1402,7 @@
       "openSchool": "Open the school",
       "openInvoices": "Invoices of this school",
       "openAudit": "Audit events of this school",
-      "openSubscription": "Open subscription details of {school}",
+      "openSubscription": "{plan}: open subscription details of {school}",
       "openSubscriptionShort": "Subscription details",
       "detailNoPermissionTitle": "You cannot see subscriptions",
       "detailNoPermissionBody": "Ask a platform owner for a role that can read subscriptions.",
@@ -1884,14 +1899,17 @@
       "confirmEmergency": "Confirm emergency",
       "confirmEmergencyTitle": "Give the second confirmation?",
       "confirmEmergencyBody": "Access starts without the school's approval. The school is told within 24 hours.",
-      "twoPersonNote": "Two-person rule: the operator who requested it cannot confirm it.",
+      "twoPersonNote": "Two-person rule: two different operators must confirm. The operator who asked can be one of them.",
       "emptyTitle": "No break-glass requests",
       "emptyBody": "Requests for temporary access to a school appear here.",
-      "needsSecondOperator": "A different operator must confirm.",
+      "needsSecondOperator": "A different operator must confirm too.",
       "withdraw": "Withdraw",
       "withdrawTitle": "Withdraw this request?",
       "withdrawBody": "The school no longer sees it and it cannot be approved or confirmed.",
-      "confirmBy": "Confirm by {date}"
+      "confirmBy": "Confirm by {date}",
+      "confirmEmergencyFirstTitle": "Give the first confirmation?",
+      "confirmEmergencyFirstBody": "No access starts yet. A second, different operator must confirm too; then access starts without the school's approval.",
+      "needsTwoOperators": "Two different operators must confirm"
     },
     "operators": {
       "title": "Operators and roles",
@@ -1938,7 +1956,7 @@
         "billing_admin": "Plans, subscriptions, invoices and payments.",
         "platform_viewer": "Read-only view of everything."
       },
-      "twoPersonNote": "Two actions need two different operators: offboarding a school and confirming an emergency break-glass request."
+      "twoPersonNote": "Some actions need two different operators: offboarding a school (also past its legal holds), an emergency break-glass request, confirming an incident's schools and a critical announcement."
     },
     "audit": {
       "title": "Platform audit log",
@@ -1966,7 +1984,9 @@
       "emptyTitle": "No platform audit events",
       "emptyBody": "Try a wider date range or clear the filters.",
       "viewJob": "View the job",
-      "openJob": "Open job {id}"
+      "openJob": "Open job {id}",
+      "filterOperatorInvalid": "Enter the whole ID, or select an operator in the list below the filters.",
+      "onlyThisOperator": "Show only this operator"
     },
     "billingAccount": {
       "title": "Billing account",
@@ -2054,6 +2074,10 @@
       "waitingBy": "Waiting for a second operator, by {when}",
       "waiting": "Waiting for a second operator",
       "youConfirmed": "You confirmed first. Another operator must confirm.",
+      "confirmationExpired": "The first confirmation expired on {when} without a second one. Confirm again to start over.",
+      "withdrawConfirmation": "Withdraw my confirmation",
+      "withdrawConfirmationTitle": "Withdraw your confirmation",
+      "withdrawConfirmationConsequence": "No school is told until two operators have confirmed. This is recorded in the platform audit log.",
       "addSchoolsFirst": "Add the affected schools first.",
       "notConfirmed": "Not confirmed yet.",
       "confirm": "Confirm the schools",
@@ -2108,6 +2132,7 @@
       "reopenWaiting": "Reopen asked; waiting for a second operator",
       "reopenReasonShown": "Reason: {reason}",
       "youRequestedReopen": "You asked to reopen it. A different operator must confirm.",
+      "reopenExpired": "The last reopen request expired on {when}. You can ask again.",
       "confirmReopen": "Confirm reopen",
       "confirmReopenTitle": "Confirm reopening this incident",
       "confirmReopenBody": "Another operator asked to reopen this closed incident. Check the reason before you confirm.",
@@ -2190,6 +2215,14 @@
         "drill_step_recorded": {
           "title": "This step is already recorded",
           "body": "Each drill step is recorded once. Reload the page to see its time."
+        },
+        "not_requester": {
+          "title": "Only the operator who confirmed can withdraw it",
+          "body": "Ask that operator to withdraw it. If nobody confirms second, it expires by itself."
+        },
+        "no_confirmation": {
+          "title": "There is no confirmation to withdraw",
+          "body": "It was already withdrawn, or the list of schools changed. Reload the page to see the current state."
         },
         "not_a_drill": {
           "title": "This is a real incident",
@@ -2867,7 +2900,12 @@
       "in_past": "The date cannot be before today. Choose today or a later date.",
       "with_pause": "Choose either a new pause or lifting the pause, not both.",
       "not_paused": "Reminders for this account are not paused.",
-      "nothing_to_record": "Choose what you did, an outcome, a promise or a pause."
+      "nothing_to_record": "Choose what you did, an outcome, a promise or a pause.",
+      "invalid_window": "The last slot must end after the first one starts.",
+      "window_too_short": "The time window is shorter than one slot. Make it longer or the slots shorter.",
+      "section_not_found": "One of the sections is not in the current year. Choose again.",
+      "date_in_past": "Choose today or a later date.",
+      "review_too_far": "This review date is too far ahead. Choose an earlier date."
     },
     "api": {
       "year_result_changed": {
@@ -2962,6 +3000,18 @@
         "title": "Plans can't move between tiers here",
         "body": "Moving between shared and dedicated is a migration project. Choose a plan of the same tier."
       },
+      "deployment_decommissioned": {
+        "title": "This deployment is decommissioned",
+        "body": "It can no longer be changed. Reload the page to see its current state."
+      },
+      "override_already_approved": {
+        "title": "The override is already approved",
+        "body": "A second operator approved it, so it can no longer be withdrawn. Reload the page."
+      },
+      "not_requester": {
+        "title": "Only the person who asked can withdraw it",
+        "body": "Ask the person who made this request to withdraw it. If nobody approves it, it expires by itself."
+      },
       "shared_tier": {
         "title": "Not for shared deployments",
         "body": "This action is only for dedicated deployments."
@@ -3034,6 +3084,10 @@
       "step_up_cancelled": {
         "title": "Not done: we still need to confirm it's you",
         "body": "This action needs a fresh sign-in with your second step (MFA). Try again and choose \"Sign in again\"."
+      },
+      "breakglass_read_only": {
+        "title": "Support access is read-only",
+        "body": "SchoolOS support can only look. Ask the school to make this change."
       },
       "structure_archived": {
         "title": "This is archived",
@@ -3159,7 +3213,7 @@
       "supportBody": "Your SchoolOS support session has ended. To look again, open the approved request from the admin panel.",
       "supportBack": "Back to break-glass requests",
       "homeLink": "SchoolOS home",
-      "retryIn": "Too many sign-in attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}. If you keep getting this, ask your school's office admin to unlock your sign-in."
+      "retryIn": "Too many sign-in attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}. If you keep getting this, ask your school's office admin or owner to unlock your sign-in."
     },
     "support": {
       "bannerTitle": "SchoolOS support access (read only)",
@@ -3234,6 +3288,7 @@
     "emergencyReason": "Emergency access is only for a security incident or a legal obligation. Choose one of those, or untick Emergency.",
     "penInvalid": "Enter the 11-digit PEN, for example 21345678901.",
     "penRequiredForTransfer": "A child from another school needs the PEN from the transfer certificate.",
+    "sectionForRollNo": "Choose the section for this roll number, or clear the roll number.",
     "invalidHeadCode": "Use up to 20 letters, digits, - or _, starting with a letter or digit, for example TUI.",
     "invalidKeyId": "Enter the key id as Razorpay shows it: rzp_live_ or rzp_test_ and letters or digits.",
     "descriptionTooShort": "Write at least 10 characters.",
@@ -3256,7 +3311,8 @@
     "nameAndRoleOnly": "Type the name and role only: no digits and no e-mail address.",
     "hostLabel": "Use lower-case letters, digits and hyphens, for example ded-school-01.",
     "timesInOrder": "The times must run: backup point, failure, restore start, restore finish.",
-    "failedCheck": "A drill with a failed check is recorded as failed."
+    "failedCheck": "A drill with a failed check is recorded as failed.",
+    "chooseStudent": "Search for the student and choose one from the list."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -3561,6 +3617,10 @@
         "title": "This needs a correction request",
         "body": "The admission register value of an identity field can't be changed directly. Raise a correction request with the evidence, and the principal will approve it."
       },
+      "value_withdrawn": {
+        "title": "This value was withdrawn",
+        "body": "The import it came from was undone. Record the value again if it is right, then mark it verified."
+      },
       "value_superseded": {
         "title": "A newer value was recorded",
         "body": "Someone recorded a newer value for this field. Reload the page and check the current value."
@@ -3720,7 +3780,7 @@
       "fileType": "This file type can't be imported. Save it as Excel (.xlsx) or CSV and choose it again.",
       "fileTooLarge": "This file is larger than 10 MB. Split the list into smaller files, for example one per class.",
       "source": "Where does this list come from?",
-      "sourceHint": "Values are recorded with this source. Only the admission register, a transfer certificate or office entry can add new students.",
+      "sourceHint": "Values are recorded with this source. Only the admission register or office entry can add new students.",
       "sourceMatchOnly": "{source} (updates existing students only)",
       "aadhaarColumn": "Remove any column with full Aadhaar numbers before you upload. Only the last 4 digits may be imported, in their own column.",
       "progressLabel": "Upload progress",
@@ -3849,6 +3909,8 @@
       "section": "Section",
       "class_section": "Class and section together (for example 9A)",
       "roll_no": "Roll number",
+      "own_admission_no": "This school's admission number",
+      "previous_admission_no": "Admission number at the previous school",
       "section_id": "Section",
       "values": "Values",
       "name": "Template name",
@@ -3868,7 +3930,7 @@
       "too_long": "the value is too long. Shorten it in the file.",
       "not_allowed": "this value is not one of the allowed choices. Check it in the file.",
       "identity_change_required": "this differs from the admission register value. Identity changes need a correction request.",
-      "duplicate_in_file": "the same admission number is also in row {row}. Keep one of them.",
+      "duplicate_in_file": "the same number is also in row {row}. Keep one of them.",
       "no_matching_student": "no student has this admission number. Only the admission register can add new students.",
       "student_create_not_permitted": "you can't add new students. Ask your office admin.",
       "sensitive_update_not_permitted": "you can't change this sensitive field for an existing student. Ask your office admin.",
@@ -3887,6 +3949,9 @@
       "source_not_allowed": "this field can't be filled from this source. Choose another field.",
       "duplicate_column": "two columns have the same heading. Rename one in the file.",
       "admission_no_not_mapped": "Choose the column with the admission number. Every row needs one to be matched.",
+      "tc_match_not_mapped": "Choose the column with this school's admission number, or the column with the PEN. The admission number on a transfer certificate is the previous school's, so it can't find the student.",
+      "tc_student_unknown": "SchoolOS can't tell which student this is. Add this school's admission number for the child in a column of its own, or save the child's PEN on the student record first.",
+      "tc_no_matching_student": "no student here has this admission number. Correct it, or add the child to the admission register first.",
       "aadhaar_full_number_rejected": "this looks like a full Aadhaar number. It was not kept. Keep only the last 4 digits in the file.",
       "aadhaar_last4_only": "this looks like a full Aadhaar number. It was not kept. Keep only the last 4 digits in the file.",
       "formula_not_evaluated": "this cell holds a formula, which is never run. Replace it with its value in the file.",
@@ -3896,6 +3961,8 @@
       "duplicate_student_in_file": "another row (row {row}) is the same student. Keep one of them."
     },
     "mapping": {
+      "transferTitle": "The number on a transfer certificate is the previous school's",
+      "transferBody": "SchoolOS saves it as the previous school's number and never uses it to find a student. Add a column with this school's admission number (or the child's PEN) to the file, so each row reaches the right student. Rows that can't be matched are not added.",
       "duplicate": "Another column already fills this field. Choose a different field, or don't import this column.",
       "tableLabel": "Columns of the file and the field each one fills",
       "colHeader": "Column heading in the file",
@@ -4038,6 +4105,18 @@
       "import_has_dependents": {
         "title": "This import can't be undone",
         "body": "Records from it were changed or used since. Correct those records one by one instead."
+      },
+      "import_restore_evidence_unavailable": {
+        "title": "This import can't be undone",
+        "body": "It replaced a value whose evidence document you can't open any more, so the earlier value can't come back. Nothing was changed. Correct the records one by one instead."
+      },
+      "import_restore_id_in_use": {
+        "title": "This import can't be undone",
+        "body": "It replaced a PEN or APAAR ID that is now on another student's record. Nothing was changed. Find which student the number belongs to and correct that record first."
+      },
+      "import_restore_value_refused": {
+        "title": "This import can't be undone",
+        "body": "It replaced a value that no longer meets the rules for its field, so the earlier value can't come back. Nothing was changed. Correct the records one by one instead."
       },
       "revert_window_closed": {
         "title": "The 24 hours to undo have passed",
@@ -5616,6 +5695,7 @@
       "remove": "Remove",
       "aboutStudent": "(student {name})",
       "holdBack": "Keep in class",
+      "nameInPreview": "Name shows in the preview",
       "nameHidden": "Name hidden",
       "nameLoading": "Loading…",
       "nameNotAvailable": "Name not available",
@@ -8442,7 +8522,7 @@
     "nav": "Parent notices",
     "title": "Parent notices",
     "detailTitle": "Parent notice",
-    "description": "Short notices in English and Telugu for your parents' groups. Staff edit them and an approver approves them; SchoolOS never sends them itself.",
+    "description": "Short notices in English and Telugu for your parents' groups. Staff edit them and an approver approves them; nothing is sent until someone chooses to send it.",
     "noAccessTitle": "You can't make parent notices",
     "noAccessBody": "Ask your school's office admin if you need to make parent notices.",
     "listTitle": "Notices",
@@ -8516,7 +8596,7 @@
       "rendering": "Making the PDF and image…",
       "renderAgain": "Make PDF and image",
       "renderFailed": "The PDF and image could not be made. Try again.",
-      "postNote": "SchoolOS does not send notices to parents. Post it in your existing groups yourself."
+      "postNote": "Nothing has been sent to parents by this approval. Post the notice in your existing groups yourself, or use Send on WhatsApp where your school has it."
     },
     "errors": {
       "notice_personal_data": {
@@ -8553,7 +8633,7 @@
       },
       "version_mismatch": {
         "title": "Changed meanwhile",
-        "body": "Someone else changed this notice. The page shows the latest; try again."
+        "body": "Someone else changed this notice. Copy what you typed, reload the page and put it in again."
       },
       "notice_drafting": {
         "title": "Still drafting",
@@ -8689,7 +8769,7 @@
     "date": "Date",
     "month": "Month",
     "pickTitle": "Choose a section",
-    "pickBody": "Choose a section to mark or see its attendance.",
+    "pickBody": "Choose a section and a date to mark or see attendance.",
     "dayTitle": "Attendance for {date}",
     "monthTitle": "Register for {month}",
     "emptyTitle": "No students in this section",
@@ -8739,6 +8819,7 @@
       "keep": "Keep marking"
     },
     "unsavedLeave": "Attendance for this day is not saved. Leave and lose it?",
+    "leftOn": "In this section until {date}",
     "changedBySomeone": "Someone else saved attendance for this day while you were marking it, so nothing was saved. The register now shows their changes, with the statuses you changed kept. Check them, then save again.",
     "draft": {
       "notSavedYet": "Not saved yet.",
@@ -8794,6 +8875,7 @@
       "roll": "Roll no.",
       "student": "Student",
       "marks": "Marks",
+      "draftSubjectGone": "The marks kept on this computer were for {subject}, which is no longer a subject you can enter here. They were not put back, so nothing can be saved under another subject. Ask the exam coordinator if {subject} should still be in the list.",
       "marksFor": "Marks of {name}",
       "unnamed": "Name not recorded",
       "hint": "Marks can have up to two decimals, for example 42.5.",
@@ -9437,6 +9519,14 @@
       "searchTitle": "Find a student to link"
     },
     "errors": {
+      "not_configured": {
+        "title": "Map the ledgers first",
+        "body": "Save your Tally ledger names above, then check the period again."
+      },
+      "nothing_to_export": {
+        "title": "Nothing new in this period",
+        "body": "Everything in this period is already in an earlier file. Tick \"Include vouchers already exported\" to download them again."
+      },
       "too_many_devices": {
         "title": "Too many agents",
         "body": "Revoke an agent you no longer use, then add the new one."
@@ -9941,13 +10031,6 @@
         "status": "Meta status",
         "review": "Text review"
       },
-      "purposes": {
-        "optin_confirm": "Joining confirmation",
-        "school_notice": "School notice",
-        "absence_alert": "Absence alert",
-        "fee_reminder": "Fee reminder",
-        "fee_receipt": "Fee receipt"
-      },
       "languages": {
         "en": "English",
         "te": "Telugu"
@@ -9999,7 +10082,7 @@
       "saved": "Saved.",
       "discard": "Discard changes",
       "noMessageDates": "Days without automatic messages",
-      "noMessageDatesHint": "School holidays as DD/MM/YYYY, separated by commas. Absence alerts and fee reminders are not sent on these days.",
+      "noMessageDatesHint": "School holidays as DD/MM/YYYY, separated by commas. Absence alerts, late arrival alerts and automatic fee reminders are not sent on these days. Fee receipts and anything a person sends, such as notices, still go out.",
       "repliesWaiting": "Absence alerts go out without the answer buttons until Meta approves the new message for your number. Select Sync now in the message list to check."
     },
     "optins": {
@@ -10130,9 +10213,22 @@
         "media_error": "WhatsApp could not deliver the attachment",
         "unsupported_message": "The parent's WhatsApp cannot show this message",
         "notice_withdrawn": "The notice was withdrawn",
+        "enquiry_closed": "The admission enquiry was closed before the message went out",
+        "appointment_changed": "The appointment was changed before the message went out",
         "report_card_withdrawn": "The report card was withdrawn",
         "reminders_paused": "Fee reminders paused by the follow-up log",
-        "template_origin_changed": "The message's link points to an old parent page address. Ask SchoolOS support to set the message up again."
+        "template_origin_changed": "The message's link points to an old parent page address. Ask SchoolOS support to set the message up again.",
+        "guardian_unlinked": "The guardian was removed from the student's record",
+        "student_left": "The student left the school",
+        "mark_changed": "The attendance mark was corrected",
+        "fee_paid": "The fee was paid before the reminder went out",
+        "amount_changed": "Part of the fee was paid, so the amount in the message was out of date",
+        "receipt_cancelled": "The receipt was cancelled",
+        "closure_changed": "The school announced an earlier reopening",
+        "ptm_cancelled": "The meeting was cancelled",
+        "ptm_slot_changed": "The family's time was changed. Send a new invitation.",
+        "ptm_not_cancelled": "The meeting is on again",
+        "not_invited": "The family never got the invitation"
       }
     },
     "slips": {
@@ -10590,7 +10686,8 @@
         "sent": "Reopening message sent",
         "reopensOn": "Reopens {date}",
         "none": "No reopening message yet"
-      }
+      },
+      "dateBetween": "Choose a date from {min} to {max}."
     },
     "contacts": {
       "open": "Number changes",
@@ -10675,7 +10772,9 @@
       "confirm": "{count, plural, one {Send # reminder} other {Send # reminders}}",
       "queued": "{count, plural, =0 {Nothing new was queued: everyone was reminded already.} one {# reminder is queued. It goes out outside quiet hours.} other {# reminders are queued. They go out outside quiet hours.}}",
       "done": "Done"
-    }
+    },
+    "scopedTitle": "Messages are shown per student",
+    "scopedBody": "Open a student of your section and choose Messages to see what was sent to the family."
   },
   "fees": {
     "addons": {
@@ -11104,6 +11203,7 @@
       "tabStatement": "Statement",
       "tabRequests": "Concessions and adjustments",
       "statementTitle": "Statement",
+      "lateFeeFor": "For {date}",
       "columns": {
         "date": "Date",
         "kind": "Entry",
@@ -11348,6 +11448,34 @@
       "inUse": "In use"
     },
     "errors": {
+      "addon_in_use": {
+        "title": "Students are on this add-on",
+        "body": "Its amounts stay as charged. Make a new add-on with the new amounts and move the students to it."
+      },
+      "addon_inactive": {
+        "title": "This add-on is switched off",
+        "body": "Choose another add-on, or make a new one."
+      },
+      "too_many_addons": {
+        "title": "Too many add-ons this year",
+        "body": "This year already has the most add-on fees allowed. Use one of them."
+      },
+      "cheque_already_returned": {
+        "title": "Already marked as returned",
+        "body": "Someone marked this cheque as returned already. Open Fee approvals to see the request."
+      },
+      "cheque_not_deposited": {
+        "title": "Not deposited yet",
+        "body": "Mark the cheque as deposited first. Only a deposited cheque can be returned by the bank."
+      },
+      "account_on_other_plan": {
+        "title": "Already on another fee plan",
+        "body": "This student already has a fee account on another plan. Take the fee at the fee counter."
+      },
+      "statement_conflict": {
+        "title": "The statement was being matched",
+        "body": "Another change was being saved at the same time. Read the statement again."
+      },
       "module_hidden": {
         "title": "Fees are not switched on",
         "body": "The owner or principal turns fees on in school settings."
@@ -13576,11 +13704,12 @@
     "period": "Week of {from} to {to}. Counts taken on {asOf}.",
     "preview": "This week so far (counts taken on {asOf}). The first full weekly brief arrives on Monday morning.",
     "fewerThan": "fewer than {n}",
-    "footnote": "Counts of students below {n} are shown as “fewer than {n}” so that no child can be singled out. Work counts and money are shown as they are.",
+    "footnote": "Counts of students below {n} are shown as “fewer than {n}” so that no child can be singled out. Blocking problems and receipts follow the same rule; other work counts and money are shown as they are.",
     "noPermissionTitle": "Only the owner and the principal see the weekly brief",
     "noPermissionBody": "Ask the school's owner if you need it.",
     "kpi": {
       "blockers": "Problems that block a submission",
+      "blockersFew": "Fewer than {n} students",
       "warnings": "{count, plural, =0 {No warnings} one {# warning} other {# warnings}}",
       "waiting": "Corrections waiting for approval",
       "certificates": "Certificates issued in the week",
@@ -13603,6 +13732,7 @@
     "fees": {
       "title": "Fees",
       "collected": "{amount} collected in the week, {receipts, plural, one {# receipt} other {# receipts}}",
+      "collectedFew": "{amount} collected in the week, fewer than {n} receipts",
       "due": "Still due this year: {balance} ({overdue} overdue); students with a balance: {students}",
       "followupCounts": "Fee follow-ups logged in the week: {logged}; accounts with reminders paused: {paused}; promises due this week: {due}; broken promises: {broken}"
     },
@@ -15280,7 +15410,8 @@
       "ownerHint": "Reminders go to this person and to everyone who manages compliance certificates.",
       "notes": "Notes",
       "record": "Record certificate",
-      "save": "Save changes"
+      "save": "Save changes",
+      "linkedDocument": "The document attached now"
     },
     "removeDialog": {
       "title": "Remove this certificate?",
@@ -15945,7 +16076,8 @@
       "roles": "Who must read it",
       "rolesHint": "Everyone with one of these roles is asked to read and confirm it.",
       "add": "Add policy",
-      "save": "Save"
+      "save": "Save",
+      "linkedDocument": "The document attached now"
     },
     "detail": {
       "back": "School policies",
@@ -16714,30 +16846,93 @@
       "open": "Cancel meeting",
       "title": "Cancel this meeting?",
       "confirm": "Cancel meeting",
-      "consequence": "No invitations, slots or attendance can be changed afterwards. Families already invited are not told: call them."
+      "consequence": "No invitations, slots or attendance can be changed afterwards. Invitations still waiting are not sent. Families already invited are told only when you choose \"Tell invited families\" or call them."
     },
     "errors": {
-      "invalid_window": "The last slot must end after the first one starts.",
-      "window_too_short": "The time window is shorter than one slot. Make it longer or the slots shorter.",
-      "date_out_of_range": "Choose a date inside the current academic year.",
-      "section_not_found": "One of the sections is not in the current year. Choose again.",
-      "too_many": "Choose at most 60 sections.",
-      "no_current_year": "Set the current academic year first.",
-      "attendance_recorded": "Attendance was already ticked for this section, so its slots stay as they are.",
-      "ptm_cancelled": "This meeting was cancelled.",
-      "ptm_passed": "The meeting day has passed.",
-      "slots_changed": "Someone else changed these slots. Reload the page and try again.",
-      "slot_not_in_window": "Choose one of the meeting's slot times.",
-      "not_in_section": "This student is not in the section.",
-      "meeting_not_held": "You can tick who came from the day of the meeting.",
-      "no_slot": "Give the family a slot first.",
-      "too_many_students": "This section has more students than one sheet holds.",
-      "no_students": "This section has no students.",
-      "preview_stale": "Who gets the invitation changed. Open the preview again.",
-      "export_not_ready": "The pack is not ready yet. Try again shortly.",
-      "export_failed": "The pack could not be made. Make it again.",
-      "export_expired": "This pack file was deleted. Make it again.",
-      "not_in_meeting": "A chosen section is not part of this meeting."
+      "invalid_window": {
+        "title": "Check the times",
+        "body": "The last slot must end after the first one starts."
+      },
+      "window_too_short": {
+        "title": "The window is too short",
+        "body": "The time window is shorter than one slot. Make it longer or the slots shorter."
+      },
+      "date_out_of_range": {
+        "title": "Choose another date",
+        "body": "Choose a date inside the current academic year."
+      },
+      "section_not_found": {
+        "title": "Choose the sections again",
+        "body": "One of the sections is not in the current year. Choose again."
+      },
+      "too_many": {
+        "title": "Too many sections",
+        "body": "Choose at most 60 sections."
+      },
+      "no_current_year": {
+        "title": "No current academic year",
+        "body": "Set the current academic year first."
+      },
+      "attendance_recorded": {
+        "title": "Attendance is already ticked",
+        "body": "Attendance was already ticked for this section, so its slots stay as they are."
+      },
+      "ptm_cancelled": {
+        "title": "Meeting cancelled",
+        "body": "This meeting was cancelled."
+      },
+      "ptm_passed": {
+        "title": "Meeting over",
+        "body": "The meeting day has passed."
+      },
+      "slots_changed": {
+        "title": "Changed meanwhile",
+        "body": "Someone else changed these slots. The page shows the latest; check it, then save again."
+      },
+      "slot_not_in_window": {
+        "title": "Not one of the slots",
+        "body": "Choose one of the meeting's slot times."
+      },
+      "not_in_section": {
+        "title": "Not in this section",
+        "body": "This student is not in the section."
+      },
+      "meeting_not_held": {
+        "title": "Too early to tick",
+        "body": "You can tick who came from the day of the meeting."
+      },
+      "no_slot": {
+        "title": "No slot yet",
+        "body": "Give the family a slot first."
+      },
+      "too_many_students": {
+        "title": "Section too large for one sheet",
+        "body": "This section has more students than one sheet holds."
+      },
+      "no_students": {
+        "title": "No students",
+        "body": "This section has no students."
+      },
+      "preview_stale": {
+        "title": "The list changed",
+        "body": "Who gets the invitation changed. Open the preview again."
+      },
+      "export_not_ready": {
+        "title": "Not ready yet",
+        "body": "The pack is not ready yet. Try again shortly."
+      },
+      "export_failed": {
+        "title": "The pack was not made",
+        "body": "The pack could not be made. Make it again."
+      },
+      "export_expired": {
+        "title": "File deleted",
+        "body": "This pack file was deleted. Make it again."
+      },
+      "not_in_meeting": {
+        "title": "Section not in this meeting",
+        "body": "A chosen section is not part of this meeting."
+      }
     },
     "cancellationMessage": {
       "panelTitle": "Tell invited families",
@@ -18123,7 +18318,8 @@
         "manual_entry": "Office records"
       },
       "save": "{count, plural, =0 {Save} one {Save # student} other {Save # students}}",
-      "saved": "{count, plural, =0 {No subject changed} one {Saved # value} other {Saved # values}}; {streams, plural, =0 {no stream changed.} one {# stream recorded.} other {# streams recorded.}}"
+      "saved": "{count, plural, =0 {No subject changed} one {Saved # value} other {Saved # values}}; {streams, plural, =0 {no stream changed.} one {# stream recorded.} other {# streams recorded.}}",
+      "retiredStream": "Stream no longer offered"
     },
     "precheck": {
       "pageTitle": "Class XI and XII board pre-check",
@@ -18620,7 +18816,8 @@
     "duties": {
       "title": "Invigilators",
       "description": "One room per person in a session.",
-      "save": "Save invigilators"
+      "save": "Save invigilators",
+      "notAvailable": "no longer available, untick"
     },
     "tickets": {
       "title": "Hall tickets",
@@ -18709,6 +18906,7 @@
     "keptPageOnly": "Your entries are kept on this screen only: do not close or reload this page.",
     "retry": "Retry",
     "retrying": "Retrying…",
-    "leaveWarning": "You have entries that are not saved yet. Leave this page anyway?"
+    "leaveWarning": "You have entries that are not saved yet. Leave this page anyway?",
+    "switchWarning": "Some entries are not saved yet and will be lost. Change anyway?"
   }
 }

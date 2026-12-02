@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
@@ -10,11 +9,12 @@ import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { istLocalInput } from "@/features/breaches/schema";
 import { useApiQuery, useBffClient } from "@/lib/bff/query";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/format";
-import { useCan, useOperatorMe, usePagedList } from "../data";
+import { NowField } from "@/features/breaches/NowField";
+import { useCan, useOperatorAccess, usePagedList } from "../data";
+import { OperatorAccessError } from "../OperatorAccessError";
 import { ShowMore } from "../ShowMore";
 import {
   CERT_IN_CONTACT,
@@ -47,7 +47,8 @@ export function DrillsScreen() {
   const tn = useTranslations("platform.nav");
   const can = useCan();
   // Sections ask the API only once the role is known (useCan is optimistic while loading).
-  const me = useOperatorMe();
+  const access = useOperatorAccess();
+  const me = access.me;
   const has = (permission: string) => Boolean(me?.permissions.includes(permission));
   if (!can(DRILLS_READ) && !can(INCIDENTS_READ)) {
     return (
@@ -66,6 +67,7 @@ export function DrillsScreen() {
         description={t("description")}
         breadcrumb={[{ label: tn("dashboard"), href: "/platform" }, { label: t("title") }]}
       />
+      <OperatorAccessError access={access} />
       {has(INCIDENTS_READ) ? <ContactCard designate={has(CERT_IN_CONTACT)} /> : null}
       {has(DRILLS_READ) ? <RestoreDrills manage={has(DRILLS_MANAGE)} /> : null}
     </div>
@@ -156,7 +158,6 @@ function RestoreDrills({ manage }: { manage: boolean }) {
   const t = useTranslations("platform.drills");
   const tc = useTranslations("common");
   const api = useBffClient("operator");
-  const [now] = useState(() => istLocalInput());
   // FR-PLT-114: cursor-paged like the other operator lists (R-14).
   const list = usePagedList(DRILL_KEYS.restoreList, (cursor) => fetchRestoreDrills(api, cursor));
   const columns: ColumnV2<RestoreDrill>[] = [
@@ -272,14 +273,13 @@ function RestoreDrills({ manage }: { manage: boolean }) {
                     "restore_finished_at",
                   ] as const
                 ).map((field) => (
-                  <TextField
+                  <NowField
+                    prefill={false}
                     key={field}
                     name={field}
-                    type="datetime-local"
                     label={t(`fields.${field}`)}
                     hint={t(`hints.${field}`)}
                     error={errors[field]}
-                    max={now}
                     className="max-w-xs"
                   />
                 ))}

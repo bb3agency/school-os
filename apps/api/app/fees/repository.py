@@ -526,13 +526,17 @@ def entries_of(session: Session, account_id: uuid.UUID) -> list[LedgerEntry]:
 
 
 def last_payment_dates(session: Session, account_ids: AccountIds) -> dict[uuid.UUID, dt.date]:
+    """The date of the newest receipt that stands: a cancelled receipt (entered twice, a cheque
+    that bounced) is not a payment (FR-FEE-286)."""
     if scope.is_empty(account_ids):
         return {}
     stmt = (
         select(LedgerEntry.account_id, func.max(LedgerEntry.entry_date))
+        .join(Receipt, Receipt.id == LedgerEntry.receipt_id)
         .where(
             scope.matches(LedgerEntry.account_id, account_ids),
             LedgerEntry.entry_kind == "payment",
+            Receipt.status == "issued",
         )
         .group_by(LedgerEntry.account_id)
     )

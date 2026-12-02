@@ -22,6 +22,8 @@ from app.academics.schemas import (
 )
 from app.core.db import tenant_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
+from app.students import service as students
+from app.students.schemas import EnrollmentEnd, EnrollmentIn
 
 pytestmark = pytest.mark.db
 
@@ -236,6 +238,38 @@ def test_FR_CAL_011_register_shows_working_days_and_not_marked(own: Any, set_up:
     assert len(out.working_days) == 27  # July 2026: 31 days, 4 Sundays
     x1 = next(s for s in out.students if s.student.student_id == own.ids["x1"])
     assert x1.counts["not_marked"] == 27 - len(x1.days)
+
+
+def test_FR_ATT_095_days_after_leaving_are_never_not_marked(own: Any, set_up: Any) -> None:
+    """In the section from 1 to 10 July 2026: 9 working days (one Sunday) can be missing, not
+    the rest of the month, and the months before and after do not list the student."""
+    sid = S.SW.create(own, name="Synthetica Leaver Rao", section_key=None)
+    ctx = S.SW.admin_ctx(own)
+    with tenant_session(own.tenant_id, own.people["owner"].user_id) as db:
+        enrolment = students.enrol(
+            db,
+            ctx,
+            sid,
+            EnrollmentIn(section_id=own.ids["section_10a"], started_on=dt.date(2026, 7, 1)),
+        )
+        students.end_enrollment(
+            db,
+            ctx,
+            sid,
+            enrolment.id,
+            EnrollmentEnd(status="transferred", ended_on=dt.date(2026, 7, 10)),
+            expected_version=enrolment.version,
+        )
+    actor = S.principal_ctx(own)
+    found: dict[str, Any] = {}
+    for month in ("2026-06", "2026-07", "2026-08"):
+        with tenant_session(own.tenant_id, actor.user_id) as db:
+            out = academics.attendance_month(db, actor, own.ids["section_10a"], month)
+        found.update((out.month, s) for s in out.students if s.student.student_id == sid)
+    assert list(found) == ["2026-07"]
+    july = found["2026-07"]
+    assert july.left_on == dt.date(2026, 7, 10)
+    assert july.counts == {"present": 0, "absent": 0, "late": 0, "leave": 0, "not_marked": 9}
 
 
 def test_FR_CAL_012_attendance_summary_counts_working_days(own: Any, set_up: Any) -> None:

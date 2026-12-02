@@ -1136,6 +1136,109 @@ def test_FR_FEE_009_per_day_late_fee_capped_never_compounding(school: Any) -> No
     assert _line(_account(school, account_id), 1, None).late_fee == once == D("50.00")
 
 
+def test_FR_FEE_283_late_fees_caught_up_are_dated_the_day_they_are_posted(
+    school: Any, admin_engine: Engine
+) -> None:
+    """Nights that were missed are posted together, dated the run's day: a day that is closed, or
+    whose fee demand is already in a Tally file, never gets a late fee afterwards. Before, the
+    entries were dated the past days they are for."""
+    from app.fees import tally_feed
+
+    _, account_id = _late_plan(
+        school,
+        LateFeeRule(kind="per_day", amount=D("5.00"), grace_days=0, cap=D("500.00")),
+        "catch_up_rule",
+    )
+    today = F.today()
+    first = F.ensure_setup(school).first_due + dt.timedelta(days=1)
+    past = (first, today - dt.timedelta(days=1))
+
+    def demand() -> tuple[list[Any], D]:
+        with tenant_session(school.tenant_id) as s:
+            feed = tally_feed.tally_feed(s, *past, demand=True)
+            owed = sum(tally_feed.balances_as_of(s, past[1]).values(), D("0"))
+        return [(e.id, e.on, e.amount) for e in feed.demand], owed
+
+    before = demand()
+    _post(school)
+    assert demand() == before
+    entries = [
+        e
+        for e in F.call(school, "accountant", fees.statement, account_id).entries
+        if e.entry_kind == "late_fee"
+    ]
+    assert len(entries) == (today - first).days + 1
+    assert {e.entry_date for e in entries} == {today}
+    assert sorted(e.late_fee_for for e in entries) == [
+        first + dt.timedelta(days=n) for n in range(len(entries))
+    ]
+
+    # Today is closed before the job runs: nothing is added to it, the next run catches up.
+    _, late = _late_plan(
+        school,
+        LateFeeRule(kind="per_day", amount=D("5.00"), grace_days=0, cap=D("500.00")),
+        "closed_day_rule",
+    )
+    F.call(school, "accountant", fees.close_day, today)
+    try:
+        assert _post(school)["posted"] == 0
+        with tenant_session(school.tenant_id) as s:
+            fees.post_late_fees(s, today=today + dt.timedelta(days=1))
+        posted = [
+            e
+            for e in F.call(school, "accountant", fees.statement, late).entries
+            if e.entry_kind == "late_fee"
+        ]
+        assert {e.entry_date for e in posted} == {today + dt.timedelta(days=1)}
+        assert len(posted) == len(entries) + 1
+    finally:
+        with admin_engine.begin() as c:
+            c.execute(text("ALTER TABLE fin.day_closes DISABLE TRIGGER day_closes_append_only"))
+            c.execute(
+                text("DELETE FROM fin.day_closes WHERE tenant_id = :t"), {"t": school.tenant_id}
+            )
+            c.execute(text("ALTER TABLE fin.day_closes ENABLE TRIGGER day_closes_append_only"))
+
+
+def test_FR_FEE_286_last_payment_is_the_newest_receipt_that_stands(school: Any) -> None:
+    """A cancelled receipt (here: a cheque that bounced) is not a payment: the dues list, the TC
+    note and the Ask tool said "last payment" on its date."""
+    account_id = F.account(school)
+    with tenant_session(school.tenant_id) as s:
+        sid: Any = s.execute(
+            text("SELECT student_id FROM fin.student_fee_accounts WHERE id = :a"), {"a": account_id}
+        ).scalar_one()
+
+    def last() -> set[Any]:
+        rows = F.call(
+            school, "accountant", fees.dues_list, section_id=None, class_id=None, arrears_only=False
+        ).rows
+        with tenant_session(school.tenant_id) as s:
+            noted = fees.account_summary(s, [sid])[sid].last_payment_on
+        return {
+            next(r.last_payment_on for r in rows if r.account_id == account_id),
+            F.call(school, "accountant", fees.ask_student_fees, sid).last_payment_on,
+            noted,
+        }
+
+    assert last() == {None}
+    receipt = F.issue(school, account_id, "100.00")
+    assert last() == {F.today()}
+    row = F.call(
+        school,
+        "office_staff",
+        fees.request_cancellation,
+        receipt.id,
+        CancellationRequest(
+            reason_code="cheque_dishonoured", reason="Synthetic cheque came back unpaid"
+        ),
+    )
+    F.call(
+        school, "accountant", fees.approve_cancellation, row.id, DecisionIn(), expected_version=None
+    )
+    assert last() == {None}
+
+
 # --- refunds (US-2106) ---------------------------------------------------------------------------
 
 

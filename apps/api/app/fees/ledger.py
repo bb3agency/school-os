@@ -410,6 +410,13 @@ def get_account(session: Session, ctx: UserContext, account_id: uuid.UUID) -> Ac
     return account_out(session, ctx, load_account(session, account_id))
 
 
+def _late_fee_day(key: str | None) -> dt.date | None:
+    """The overdue day of a per-day late fee, from its key ``day:<instalment>:<YYYYMMDD>``."""
+    if key is None or not key.startswith("day:"):
+        return None
+    return dt.date.fromisoformat(key.rsplit(":", 1)[1])
+
+
 def statement(session: Session, ctx: UserContext, account_id: uuid.UUID) -> StatementOut:
     """Every ledger entry with the running balance (FR-FEE-021)."""
     c.require_on(session, ctx)
@@ -441,6 +448,7 @@ def statement(session: Session, ctx: UserContext, account_id: uuid.UUID) -> Stat
                 receipt_number=numbers.get(e.receipt_id) if e.receipt_id else None,
                 source_id=source,
                 reason_code=reasons.get(e.adjustment_id) if e.adjustment_id else None,
+                late_fee_for=_late_fee_day(e.late_fee_key),
             )
         )
     return StatementOut(account_id=account.id, entries=out, balance=running)

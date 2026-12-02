@@ -59,14 +59,18 @@ def test_FR_PLT_022_flags_api_and_tenant_side_read(
     assert res.status_code == 200, res.text
     with tenant_session(tid) as s:  # sos_app reads flags inside a normal tenant session
         assert flags.is_enabled(key, tid, session=s) is False
-    assert (
-        api.call("PUT", f"/flags/{key}/tenants/{tid}", engineer, json={"enabled": True}).status_code
-        == 200
-    )
+    put = api.call("PUT", f"/flags/{key}/tenants/{tid}", engineer, json={"enabled": True})
+    assert put.status_code == 200, put.text
     assert flags.is_enabled(key, tid) is True
     listing = api.call("GET", "/flags", engineer).json()["data"]
     assert {(f["key"], f["tenant_id"]) for f in listing} >= {(key, None), (key, str(tid))}
-    assert api.call("DELETE", f"/flags/{key}/tenants/{tid}", engineer).status_code == 204
+    removed = api.call(
+        "DELETE",
+        f"/flags/{key}/tenants/{tid}",
+        engineer,
+        headers={"If-Match": put.headers["ETag"]},
+    )
+    assert removed.status_code == 204, removed.text
     assert flags.is_enabled(key, tid) is False
     bad = api.call("PUT", f"/flags/{key}/tenants/{uuid.uuid4()}", engineer, json={"enabled": True})
     assert bad.status_code == 404

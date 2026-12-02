@@ -255,6 +255,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
   const [pending, setPending] = useState(false);
   const [conflict, setConflict] = useState(false);
   const [lockedNow, setLockedNow] = useState(false);
+  const [goneSubject, setGoneSubject] = useState<string | null>(null);
   const students = grid.students;
   // YA-05: the version of the paper as read (0: no mark yet), so a save cannot overwrite a mark
   // someone else saved since. Subjects match whatever their case, as on the server.
@@ -298,8 +299,14 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
   function restoreDraft() {
     const data = draft.restore();
     if (!data) return;
-    const known = columns.some((column) => column.subject === data.subject);
-    if (!choose || known) setSubject(data.subject);
+    // FR-MRK-067: the kept marks belong to their subject only. When it is gone from the list
+    // they are not put back (and the kept copy goes with the next render); marks kept before a
+    // subject was chosen come back with no subject chosen.
+    if (choose && data.subject && !columns.some((column) => column.subject === data.subject)) {
+      setGoneSubject(data.subject);
+      return;
+    }
+    setSubject(data.subject);
     if (data.max) setMax(data.max);
     setValues(draftValues(data.values, ids));
     edited();
@@ -491,6 +498,11 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
             onRestore={restoreDraft}
             onDiscard={draft.discard}
           />
+        ) : null}
+        {goneSubject ? (
+          <Alert tone="warning" live>
+            {t("draftSubjectGone", { subject: goneSubject })}
+          </Alert>
         ) : null}
         <div className="grid gap-3 sm:grid-cols-2">
           {choose ? (
@@ -767,7 +779,8 @@ export function MarksScreen() {
             <LoadGate data={grid}>
               {(value) => (
                 <>
-                  <ExamLockPanel exam={value.exam} section={value.section.id} />
+                  {/* Keyed: "locked" and a typed unlock reason belong to one exam (XA-01). */}
+                  <ExamLockPanel key={value.exam.id} exam={value.exam} />
                   {examLock(value.exam).locked ? (
                     <Alert tone="warning" title={t("lock.bannerTitle")}>
                       {t("lock.bannerBody")}

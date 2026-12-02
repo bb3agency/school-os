@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
 from sqlalchemy import and_, func, insert, or_, select, text, update
@@ -106,14 +106,19 @@ def due_for_purge(
     now: dt.datetime,
     failed_before: dt.datetime,
     ready_before: dt.datetime | None = None,
+    own_period: Collection[str] = (),
     limit: int = 500,
 ) -> list[Export]:
     """Ready exports past ``expires_at`` (or finished before ``ready_before``: the school's
     current, possibly shorter, retention; audit 2026-10-17 L-13) and failed ones created before
-    ``failed_before`` whose files were not deleted yet (docs/05 §13)."""
+    ``failed_before`` whose files were not deleted yet (docs/05 §13). Kinds in ``own_period``
+    (access reports: 24 hours from release) go by ``expires_at`` alone."""
     expired = Export.expires_at <= now
     if ready_before is not None:
-        expired = or_(expired, Export.finished_at <= ready_before)
+        expired = or_(
+            expired,
+            and_(Export.finished_at <= ready_before, Export.kind.not_in(list(own_period))),
+        )
     stmt = (
         select(Export)
         .where(

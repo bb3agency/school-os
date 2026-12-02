@@ -1,8 +1,11 @@
-import { screen, waitFor } from "@testing-library/react";
+import { QueryClientProvider } from "@tanstack/react-query";
+import { renderHook, screen, waitFor } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff-stub";
-import { messages, renderWithIntl } from "@/test/render";
+import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { messages, renderWithIntl, testQueryClient } from "@/test/render";
+import { useSchoolDirectory } from "./data";
 import { AnnouncementsScreen } from "./AnnouncementsView";
 import { BreakGlassScreen, FleetScreen } from "./OperationsViews";
 
@@ -150,5 +153,35 @@ describe("operator lists load more pages (R-14)", () => {
     renderWithIntl(<FleetScreen />);
     expect(await screen.findByText("Only Synthetic School")).toBeVisible();
     expect(screen.queryByRole("button", { name: pm.showMore })).toBeNull();
+  });
+});
+
+describe("the school directory holds every school (web audit A2, FR-UX-AUD-024)", () => {
+  it("follows the pages, so old schools keep their names and stay choosable", async () => {
+    const school = (n: number) => ({
+      tenant_id: `0192f3a4-0000-7000-8000-${String(n).padStart(12, "0")}`,
+      school_name: `Synthetic School ${n}`,
+      code: `syn-${n}`,
+    });
+    paged("GET /bff/api/v1/platform/tenants", [school(1)], [school(2)]);
+    const client = testQueryClient();
+    const { result } = renderHook(() => useSchoolDirectory(), {
+      wrapper: ({ children }) => (
+        <NextIntlClientProvider locale="en" messages={messages.en}>
+          <QueryClientProvider client={client}>{children}</QueryClientProvider>
+        </NextIntlClientProvider>
+      ),
+    });
+    await waitFor(() => expect(result.current.schools).toHaveLength(2));
+    expect(result.current.nameOf(school(2).tenant_id)).toBe("Synthetic School 2 (syn-2)");
+  });
+});
+
+describe("a list that cannot be read (web audit A2, FR-UX-AUD-030)", () => {
+  it("says so on a server error, never that there is nothing", async () => {
+    stub.routes["GET /bff/api/v1/platform/announcements"] = () => problem(503, "unavailable");
+    renderWithIntl(<AnnouncementsScreen />);
+    expect(await screen.findByText(messages.en.common.loadErrorTitle)).toBeVisible();
+    expect(screen.queryByText(pm.announcements.emptyTitle)).toBeNull();
   });
 });

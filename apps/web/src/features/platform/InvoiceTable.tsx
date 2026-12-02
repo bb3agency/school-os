@@ -22,16 +22,25 @@ import {
   optionalMoney,
   optionalText,
   reason,
+  requiredInt,
 } from "@/lib/validation";
 import { Link } from "@/i18n/navigation";
-import { PK, useCan } from "./data";
+import { PK, ifMatch, useCan } from "./data";
+import { GROUP_KEYS } from "./groups/data";
 import { InvoiceDownload } from "./InvoiceDownload";
 import { Figure } from "./pills";
 import { ReasonField } from "./SubscriptionActions";
 
 // A payment or reversal re-settles the invoice and can move the subscription in or out of
 // past due (billing._settle), so the subscriptions list reloads too.
-const INVALIDATE = [PK.invoices, PK.subscriptions, PK.tenants, PK.dashboard] as const;
+// Discarding or voiding a school group's invoice frees its schools for the next one.
+const INVALIDATE = [
+  PK.invoices,
+  PK.subscriptions,
+  PK.tenants,
+  PK.dashboard,
+  GROUP_KEYS.all,
+] as const;
 
 /** Invoice workflow as pills: draft, issued (awaiting payment), paid, void. */
 const INVOICE_PILL: Record<Invoice["status"], PillVariant> = {
@@ -64,6 +73,13 @@ export function InvoiceNumber({ invoice }: { invoice: Invoice }) {
     <span className="text-ink-muted">{t("draftNumber")}</span>
   );
 }
+
+/** The draft's `version` when the dialog opened: only the draft that was read is issued (a number
+ * is used for good) or discarded; one changed meanwhile answers 412 (FR-PLT-140). */
+const draftSchema = z.object({ version: requiredInt(1, 2_147_483_647) });
+const versionField = (row: Invoice) => (
+  <input type="hidden" name="version" defaultValue={row.version} />
+);
 
 /**
  * FR-PLT-015..019 (docs/16 §5.8–5.9): invoices with issue, record payment (incl. TDS),
@@ -110,14 +126,18 @@ export function InvoiceTable({
               title={t("issueTitle")}
               description={t("issueBody")}
               confirmLabel={t("issue")}
-              schema={z.object({})}
+              schema={draftSchema}
               invalidate={INVALIDATE}
-              submit={() =>
+              submit={(data) =>
                 unwrap(
-                  api.POST("/api/v1/platform/invoices/{invoice_id}/issue", { params: { path } }),
+                  api.POST("/api/v1/platform/invoices/{invoice_id}/issue", {
+                    params: { path, header: { "If-Match": ifMatch(data.version) } },
+                  }),
                 )
               }
-            />
+            >
+              {() => versionField(row)}
+            </ActionDialog>
             <ActionDialog
               triggerLabel={t("discard")}
               triggerSize="sm"
@@ -127,12 +147,18 @@ export function InvoiceTable({
               description={t("discardBody")}
               confirmLabel={t("discard")}
               confirmVariant="danger"
-              schema={z.object({})}
+              schema={draftSchema}
               invalidate={INVALIDATE}
-              submit={() =>
-                unwrap(api.DELETE("/api/v1/platform/invoices/{invoice_id}", { params: { path } }))
+              submit={(data) =>
+                unwrap(
+                  api.DELETE("/api/v1/platform/invoices/{invoice_id}", {
+                    params: { path, header: { "If-Match": ifMatch(data.version) } },
+                  }),
+                )
               }
-            />
+            >
+              {() => versionField(row)}
+            </ActionDialog>
           </>
         ) : null}
         {row.status === "issued" ? (

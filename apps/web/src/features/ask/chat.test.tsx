@@ -351,6 +351,19 @@ describe("Ask chat: a new conversation (FR-KB-008, FR-KB-012)", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Ask again for a new answer" })).toBeInTheDocument();
   });
+
+  it("an answer stopped after it was checked stays an answer (FR-KB-133: only the suggestions are skipped)", async () => {
+    stub.routes[ASK_ROUTE] = () =>
+      sseResponse([meta(), ...finalAnswer.slice(0, -1)], { close: false });
+    renderChat();
+    const user = await askQuestion();
+    await screen.findByRole("article", { name: "Answer" });
+    (await screen.findByRole("button", { name: "Stop" })).focus();
+    await user.keyboard("{Enter}");
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Stop" })).toBeNull());
+    expect(screen.getByText("22/09/2026", { selector: "strong" })).toBeVisible();
+    expect(screen.queryByText(/You stopped/)).toBeNull();
+  });
 });
 
 describe("Ask chat: memory in the chat", () => {

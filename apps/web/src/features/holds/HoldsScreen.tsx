@@ -96,11 +96,15 @@ function PlaceDialog({ options }: { options: HoldList }) {
                 </Button>
               </div>
             ) : (
-              <StudentCombobox
-                fieldId={studentField}
-                error={errors.student_id}
-                onPick={setStudent}
-              />
+              <>
+                <StudentCombobox
+                  fieldId={studentField}
+                  error={errors.student_id}
+                  onPick={setStudent}
+                />
+                {/* Always there, so a missing student is said at the search field. */}
+                <input type="hidden" name="student_id" value="" />
+              </>
             )
           ) : (
             <SelectField

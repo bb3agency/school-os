@@ -210,6 +210,13 @@ describe("change request detail (US-601 AC1–AC4, FR-CR-002, FR-CR-004)", () =>
         expect.objectContaining({ queryKey: ["staff", "students"] }),
       ),
     );
+    // FR-UX-OFF-031: readiness and what a certificate would print change with the record.
+    for (const queryKey of [
+      ["staff", "dq", "readiness"],
+      ["staff", "certificates", "preview"],
+    ]) {
+      expect(spy).toHaveBeenCalledWith(expect.objectContaining({ queryKey }));
+    }
   });
 
   it("says the consequence just above each decision button, and the button is described by it", async () => {
@@ -536,5 +543,77 @@ describe("new change request (US-601 AC1, FR-CR-001, BR-04)", () => {
       <NewChangeRequestScreen params={{ studentId: null, attributeKey: null, findingId: null }} />,
     );
     expect(await screen.findByText("You can't request corrections")).toBeInTheDocument();
+  });
+
+  it("searches students in the request body, never in the URL, and says when it failed (SEC-008, FR-UX-OFF-007)", async () => {
+    setup();
+    let failing = true;
+    stub.routes["POST /bff/api/v1/students/search"] = () =>
+      failing
+        ? problem(502, "bad_gateway")
+        : Response.json({
+            data: [
+              {
+                id: STUDENT,
+                display_name: "Asha Test",
+                admission_no: "2019/0457",
+                class_section: "Class 9 A",
+                status: "active",
+                match: { field: "full_name" },
+              },
+            ],
+            next_cursor: null,
+          });
+    renderWithIntl(
+      <NewChangeRequestScreen params={{ studentId: null, attributeKey: null, findingId: null }} />,
+    );
+    const box = await screen.findByRole("searchbox", { name: "Find the student" });
+    await userEvent.type(box, "Asha{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      messages.en.errors.api.bad_gateway.title,
+    );
+    failing = false;
+    // The same name again: "Find" asks again.
+    await userEvent.click(screen.getByRole("button", { name: "Find" }));
+    expect(await screen.findByRole("radio")).toBeInTheDocument();
+    expect(
+      JSON.parse(stub.callsTo("POST /bff/api/v1/students/search").at(-1)?.body ?? "{}"),
+    ).toEqual({ query: "Asha", limit: 20 });
+    expect(stub.calls.some((call) => call.url.search.includes("Asha"))).toBe(false);
+  });
+
+  it("a file already in SchoolOS does not block the next one: new upload keys (FR-UX-OFF-008)", async () => {
+    setup();
+    const keys: (string | null)[] = [];
+    stub.routes["POST /bff/api/v1/documents/uploads"] = (request) => {
+      keys.push(request.headers.get("idempotency-key"));
+      return Response.json(
+        { upload_id: "u", url: "https://files.schoolos.example/bucket", fields: {} },
+        { status: 201 },
+      );
+    };
+    setStorageSendForTesting(async () => new Response(null, { status: 204 }));
+    stub.routes["POST /bff/api/v1/documents"] = () => problem(409, "duplicate_document");
+    renderWithIntl(
+      <NewChangeRequestScreen
+        params={{ studentId: STUDENT, attributeKey: "full_name", findingId: null }}
+      />,
+    );
+    await screen.findByRole("combobox", { name: "Field" });
+    await userEvent.type(screen.getByRole("textbox", { name: "Correct value" }), "Asha Test");
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Reason" }),
+      "Spelling differs from the birth certificate.",
+    );
+    const pdf = (name: string) => new File([`%PDF ${name}`], name, { type: "application/pdf" });
+    await userEvent.upload(screen.getByLabelText("Scan or photo"), pdf("one.pdf"));
+    await userEvent.click(screen.getByRole("button", { name: "Send for approval" }));
+    expect(await screen.findByText(messages.en.errors.api.duplicate.title)).toBeInTheDocument();
+    await userEvent.upload(screen.getByLabelText("Scan or photo"), pdf("another.pdf"));
+    await userEvent.click(screen.getByRole("button", { name: "Send for approval" }));
+    await waitFor(() => expect(keys).toHaveLength(2));
+    setStorageSendForTesting(undefined);
+    // The same key with another file would be refused (422 idempotency_key_reused) every time.
+    expect(keys[1]).not.toBe(keys[0]);
   });
 });

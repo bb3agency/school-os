@@ -567,6 +567,21 @@ def _journey(school: Any, api: Any, admin_engine: Engine) -> None:  # noqa: PLR0
     ended = api.call(clerk, "GET", f"/api/v1/students/{sid}/enrollments").json()
     assert [(e["status"], e["ended_on"]) for e in ended] == [("transferred", today.isoformat())]
     assert sid not in roster(api, teacher, section, today)
+    # FR-ATT-089 (D107): a past day can still be corrected by the class teacher.
+    register = f"/api/v1/sections/{section}/attendance"
+    past = api.call(teacher, "GET", register, params={"date": days[1].isoformat()}).json()
+    mine = next(s for s in past["students"] if s["student"]["student_id"] == sid)
+    assert (mine["status"], mine["left_on"]) == ("absent", today.isoformat())
+    entry = {
+        "student_id": sid,
+        "on_date": days[1].isoformat(),
+        "status": "leave",
+        "expected_version": mine["version"],
+    }
+    fixed = api.call(teacher, "POST", register, json={"entries": [entry]})
+    assert fixed.status_code == 200, fixed.text
+    assert fixed.json()["written"] == 1
+    drain(admin_engine, tid)
     after = api.call(teacher, "GET", f"/api/v1/sections/{section}/attendance-eligibility").json()
     assert sid not in {s["student"]["student_id"] for s in after["students"]}
     gone = api.call(

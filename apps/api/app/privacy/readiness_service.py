@@ -316,7 +316,9 @@ def admission_pending(session: Session, ctx: UserContext) -> AdmissionPendingOut
     reader's ``student.read_basic`` reach (at most ``admission_list_limit``)."""
     notice, pending = _admission_counts(session)
     added = _added_since(session, notice)
-    visible = students.summaries(session, ctx, pending)
+    visible = students.summaries(
+        session, ctx, students.reached_students(session, ctx, pending, privacy.READ)
+    )
     rows = [
         AdmissionPendingRowOut(
             student_id=sid,
@@ -352,7 +354,7 @@ def get_admission_notice(
 ) -> AdmissionNoticeOut:
     """The notice record of one student (FR-DPDP-058; ``privacy.read``; 404 outside the
     reader's reach or without a record)."""
-    students.ensure_in_scope(session, ctx, student_id)
+    students.ensure_in_scope(session, ctx, student_id, privacy.READ)
     row = repo.admission_notices(session, [student_id]).get(student_id)
     if row is None:
         raise NotFound("No notice record for this student")
@@ -373,7 +375,7 @@ def record_admission_notices(
         raise _invalid("given_on", "date_in_future")
     wanted = list(dict.fromkeys(data.student_ids))
     for sid in wanted:
-        students.ensure_in_scope(session, ctx, sid)
+        students.ensure_in_scope(session, ctx, sid, privacy.MANAGE)
     if data.notice_id is not None:
         notice = repo.get_notice(session, data.notice_id)
         if notice is None or notice.audience != "parents":

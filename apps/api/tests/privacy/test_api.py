@@ -453,6 +453,28 @@ def test_FR_DPDP_005_patch_needs_if_match_and_refuses_stale(school: Any, api: An
     assert stale.status_code == 412
 
 
+def test_FR_UX_AUD_018_a_note_can_be_taken_out(school: Any, api: Any) -> None:
+    """Staff delete a note typed on the wrong request; a field left out stays as it is."""
+    admin = school.people["office_admin"]
+    out = P.logged(api, admin, P.body(student_id=P.student(school)))
+    path = f"{BASE}/{out['id']}"
+    api.call(admin, "PATCH", path, json={"notes": "Wrong"}, headers={"If-Match": 'W/"1"'})
+    kept = api.call(
+        admin,
+        "PATCH",
+        path,
+        json={"status": "in_progress"},
+        headers={"If-Match": 'W/"2"'},
+    )
+    assert kept.status_code == 200, kept.text
+    assert kept.json()["notes"] == "Wrong"
+    cleared = api.call(
+        admin, "PATCH", path, json={"notes": None}, headers={"If-Match": kept.headers["ETag"]}
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["notes"] is None
+
+
 # --- notices and record classes (FR-DPDP-001..003, FR-DPDP-017) -------------------------------
 
 

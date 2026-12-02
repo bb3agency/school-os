@@ -4,6 +4,7 @@ import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ClearDeviceDrafts } from "@/features/auth/ClearDeviceDrafts";
 import { resetUnsavedGuardForTesting } from "@/features/sheets/unsaved";
+import { formatDate } from "@/lib/format";
 import { clearDeviceDrafts, deviceDraftKeys, draftStorage } from "@/lib/device-drafts";
 import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
@@ -313,5 +314,34 @@ describe("saving over a bad network (FR-ATT-027, FR-ATT-033)", () => {
     await waitFor(() =>
       expect(stub.callsTo(GET).at(-1)?.url.searchParams.get("date")).toBe("2026-09-01"),
     );
+  });
+});
+
+describe("a student who left since (FR-ATT-089)", () => {
+  it("stays on the days they were in the section, says until when, and can be corrected", async () => {
+    const rows = day().students;
+    stub.routes[GET] = () =>
+      Response.json(
+        day({
+          marked: true,
+          students: [
+            { ...rows[0]!, status: "present", version: 1 },
+            { ...rows[1]!, status: "present", version: 2, left_on: "2026-11-12" },
+          ],
+        }),
+      );
+    stub.routes[POST] = () => Response.json({ written: 1, unchanged: 0, dates: [todayIst()] });
+    await openSection();
+    const until = await screen.findByText(
+      en.attendance.leftOn.replace("{date}", formatDate("2026-11-12") ?? ""),
+    );
+    const row = until.closest("li")!;
+    expect(within(row).getByText("Synthetica Anjali")).toBeVisible();
+    await userEvent.click(within(row).getByRole("radio", { name: en.attendance.status.absent }));
+    await userEvent.click(screen.getByRole("button", { name: en.attendance.save }));
+    await waitFor(() => expect(stub.callsTo(POST)).toHaveLength(1));
+    expect(JSON.parse(stub.callsTo(POST)[0]?.body ?? "{}").entries).toEqual([
+      { student_id: ANJALI, on_date: todayIst(), status: "absent", expected_version: 2 },
+    ]);
   });
 });

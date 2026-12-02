@@ -14,6 +14,7 @@ import { TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { NoYearNote } from "@/features/academic-structure/NoYearNote";
 import { useStructureLists } from "@/features/academic-structure/data";
 import { KEYS as INSIGHT_KEYS } from "@/features/insights/data";
 import { RC_KEYS } from "@/features/report-cards/data";
@@ -395,10 +396,13 @@ function MappingRow({
   item,
   yearId,
   catalogue,
+  onDone,
 }: {
   item: FreeTextSubject;
   yearId: string;
   catalogue: SubjectCatalogue | undefined;
+  /** The papers now carry a catalogue subject: this row leaves the list, the card says so. */
+  onDone: (count: number) => void;
 }) {
   const t = useTranslations("subjects.mapping");
   const api = useBffClient("staff");
@@ -407,7 +411,6 @@ function MappingRow({
   const [preview, setPreview] = useState<MappingPreview | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
-  const [done, setDone] = useState<number | null>(null);
   const subjects =
     catalogue?.classes
       .find((c) => c.class_id === item.class_id)
@@ -438,7 +441,7 @@ function MappingRow({
         { ...body, expected_papers: preview.papers },
         newIdempotencyKey(),
       );
-      setDone(out.mapped);
+      onDone(out.mapped);
       // The mapped papers now carry a catalogue subject: the marks grid, the exam list and the
       // report card results read them, so they refetch too.
       await Promise.all(
@@ -454,13 +457,6 @@ function MappingRow({
     }
   }
 
-  if (done !== null) {
-    return (
-      <Alert tone="success" live>
-        {t("done", { count: done, text: item.subject_text })}
-      </Alert>
-    );
-  }
   return (
     <div className="space-y-3 rounded-xl border border-border p-4">
       <p className="text-sm text-ink">
@@ -529,8 +525,14 @@ function MappingCard({
 }) {
   const t = useTranslations("subjects.mapping");
   const mapping = useMapping(yearId, true);
+  const [done, setDone] = useState<{ count: number; text: string } | null>(null);
   return (
     <Card title={t("title")} description={t("description")}>
+      {done ? (
+        <Alert tone="success" live className="mb-3">
+          {t("done", done)}
+        </Alert>
+      ) : null}
       <LoadGate data={mapping}>
         {(value) =>
           value.items.length === 0 ? (
@@ -543,6 +545,7 @@ function MappingCard({
                   item={item}
                   yearId={yearId}
                   catalogue={catalogue}
+                  onDone={(count) => setDone({ count, text: item.subject_text })}
                 />
               ))}
               {value.truncated ? <p className="text-sm text-ink-muted">{t("truncated")}</p> : null}
@@ -570,6 +573,7 @@ export function SubjectsScreen() {
   const yearId = yearChoice ?? yearList.find((y) => y.is_current)?.id ?? yearList[0]?.id ?? null;
   const catalogue = useCatalogue(yearId);
   const data = catalogue.status === "ready" ? catalogue.data : undefined;
+  const noYear = years.status === "ready" && yearId === null;
 
   return (
     <div className="space-y-5">
@@ -602,20 +606,24 @@ export function SubjectsScreen() {
         options={yearList.map((y) => ({ value: y.id, label: y.label }))}
       />
       {manage && yearId ? <DefaultsCard yearId={yearId} /> : null}
-      <LoadGate data={catalogue}>
-        {(value) =>
-          value.classes.length === 0 ? (
-            <EmptyState icon="layers" title={t("noClassesTitle")} body={t("noClassesBody")} />
-          ) : (
-            <div className="space-y-4">
-              {value.classes.map((klass) => (
-                <ClassCard key={klass.class_id} klass={klass} manage={manage} />
-              ))}
-            </div>
-          )
-        }
-      </LoadGate>
-      {map && yearId ? <MappingCard yearId={yearId} catalogue={data} /> : null}
+      {noYear ? (
+        <NoYearNote />
+      ) : (
+        <LoadGate data={catalogue}>
+          {(value) =>
+            value.classes.length === 0 ? (
+              <EmptyState icon="layers" title={t("noClassesTitle")} body={t("noClassesBody")} />
+            ) : (
+              <div className="space-y-4">
+                {value.classes.map((klass) => (
+                  <ClassCard key={klass.class_id} klass={klass} manage={manage} />
+                ))}
+              </div>
+            )
+          }
+        </LoadGate>
+      )}
+      {map && yearId ? <MappingCard key={yearId} yearId={yearId} catalogue={data} /> : null}
     </div>
   );
 }

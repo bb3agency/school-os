@@ -909,7 +909,7 @@ def _frozen_out_of_scope(session: Session, ctx: UserContext, row: Export) -> For
 
 
 def _others_problem(ctx: UserContext, row: Export) -> Forbidden | None:
-    if not ctx.has(DOWNLOAD_ANY):
+    if not ctx.has_school_wide(DOWNLOAD_ANY):  # an export is of any class (FR-IAM-038)
         return Forbidden(
             "You can download only your own exports. Ask the person who made it, or make a "
             "new one.",
@@ -973,13 +973,14 @@ def _outs(session: Session, ctx: UserContext, rows: Sequence[Export]) -> list[Ex
 def _visible(
     session: Session, ctx: UserContext, export_id: uuid.UUID, *, others: Collection[str]
 ) -> Export:
-    """The caller's own export, or someone else's when the caller holds one of ``others``
-    (404 otherwise, and for other schools' or unknown ids: existence is never revealed).
+    """The caller's own export, or someone else's when the caller holds one of ``others`` for
+    the whole school (404 otherwise, and for other schools' or unknown ids: existence is never
+    revealed).
     Module documents (access reports, notices) are reached only through their module."""
     row = repo.get_export(session, export_id)
     if row is None or row.kind in MODULE_KINDS:
         raise _not_found()
-    if not (_own(ctx, row) or any(ctx.has(p) for p in others)):
+    if not (_own(ctx, row) or any(ctx.has_school_wide(p) for p in others)):
         raise _not_found()
     return row
 
@@ -1008,8 +1009,8 @@ def list_exports(
 ) -> Page[ExportOut]:
     """Exports newest first: the caller's own (``requested_by="me"``, default) or every export
     of the school (``"all"``: needs ``export.read_all``, else 403)."""
-    if requested_by == "all":
-        _need(ctx, READ_ALL, detail="You can see only your own exports.")
+    if requested_by == "all" and not ctx.has_school_wide(READ_ALL):
+        raise Forbidden("You can see only your own exports.")
     rows = repo.list_exports(
         session,
         None if requested_by == "all" else ctx.membership_id,
@@ -2003,6 +2004,25 @@ def module_document_state(
     return _module_state(row)
 
 
+def keep_module_document(
+    session: Session, export_id: uuid.UUID, *, kind: str, until: dt.datetime
+) -> bool:
+    """Keep the file of a ready module document until ``until`` (the owning module's own rule:
+    an access report for 24 hours after its release). False when the file has expired or was
+    deleted: nothing changes. The row is locked, so a purge running now cannot take the file."""
+    row = repo.get_export(session, export_id, lock=True)
+    if (
+        row is None
+        or row.kind != kind
+        or row.status != "ready"
+        or row.files_deleted_at is not None
+        or (row.expires_at is not None and row.expires_at <= repo.now(session))
+    ):
+        return False
+    repo.update_export(session, row.id, {"expires_at": until})
+    return True
+
+
 def module_document_scope(session: Session, export_id: uuid.UUID) -> Mapping[str, Any]:
     """What a module document was made from (ids and keys only; empty when unknown)."""
     row = repo.get_export(session, export_id)
@@ -2129,6 +2149,7 @@ def purge_expired(tenant_id: uuid.UUID, *, now: dt.datetime | None = None) -> in
             now=at,
             failed_before=at - FAILED_ORPHAN_AGE,
             ready_before=at - dt.timedelta(days=keep),
+            own_period=(SUBJECT_REPORT,),
         ):
             deleted = documents.delete_export_files(session, row.id)
             repo.update_export(
@@ -2174,6 +2195,7 @@ __all__ = [
     "abandon",
     "download_url",
     "get_export",
+    "keep_module_document",
     "list_exports",
     "list_profiles",
     "member_context",

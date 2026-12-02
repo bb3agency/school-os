@@ -126,6 +126,71 @@ describe("marks drafts on the device (FR-MRK-061)", () => {
     await waitFor(() => expect(deviceDraftKeys()).toEqual([]));
   });
 
+  it("FR-MRK-067: never puts kept marks under another subject when theirs is gone", async () => {
+    const columns = (names: string[]) =>
+      names.map((subject, n) => ({
+        subject,
+        subject_id: `0192f3a4-0000-7000-8000-00000000b50${n}`,
+        code: subject.slice(0, 3).toUpperCase(),
+        max_marks: null,
+      }));
+    const gridRoute = `GET /bff/api/v1/sections/${SECTION}/exams/${EXAM}/marks`;
+    const base = stub.routes[gridRoute];
+    let names = ["Hindi", "Telugu"];
+    stub.routes[gridRoute] = async (...args) => {
+      const grid = await (await base!(...args)).json();
+      return Response.json({ ...grid, columns: columns(names) });
+    };
+    const first = await openGrid();
+    await userEvent.selectOptions(screen.getByLabelText(en.marks.entry.subject), "Telugu");
+    await userEvent.type(screen.getByLabelText("Marks of Synthetica Ravi"), "42.5");
+    await waitFor(() => expect(deviceDraftKeys()).toEqual([KEY]));
+    first.unmount();
+    resetUnsavedGuardForTesting();
+
+    names = ["Hindi"]; // Telugu was retired, or is no longer this teacher's subject.
+    await openGrid();
+    await userEvent.selectOptions(screen.getByLabelText(en.marks.entry.subject), "Hindi");
+    await userEvent.click(await screen.findByRole("button", { name: tr.restore }));
+    expect(
+      screen.getByText(en.marks.entry.draftSubjectGone.replaceAll("{subject}", "Telugu")),
+    ).toBeVisible();
+    expect(screen.getByLabelText("Marks of Synthetica Ravi")).toHaveValue("");
+    expect(screen.getByLabelText(en.marks.entry.subject)).toHaveValue("Hindi");
+    await waitFor(() => expect(deviceDraftKeys()).toEqual([]));
+    await userEvent.click(screen.getByRole("button", { name: en.marks.entry.save }));
+    expect(stub.callsTo(POST)).toHaveLength(0);
+  });
+
+  it("FR-MRK-067: marks kept before a subject was chosen ask for the subject again", async () => {
+    const gridRoute = `GET /bff/api/v1/sections/${SECTION}/exams/${EXAM}/marks`;
+    const base = stub.routes[gridRoute];
+    stub.routes[gridRoute] = async (...args) => {
+      const grid = await (await base!(...args)).json();
+      return Response.json({
+        ...grid,
+        columns: [
+          {
+            subject: "Hindi",
+            subject_id: "0192f3a4-0000-7000-8000-00000000b500",
+            code: "HIN",
+            max_marks: null,
+          },
+        ],
+      });
+    };
+    const first = await openGrid();
+    await userEvent.type(screen.getByLabelText("Marks of Synthetica Ravi"), "42.5");
+    await waitFor(() => expect(deviceDraftKeys()).toEqual([KEY]));
+    first.unmount();
+    resetUnsavedGuardForTesting();
+    await openGrid();
+    await userEvent.selectOptions(screen.getByLabelText(en.marks.entry.subject), "Hindi");
+    await userEvent.click(await screen.findByRole("button", { name: tr.restore }));
+    expect(screen.getByLabelText("Marks of Synthetica Ravi")).toHaveValue("42.5");
+    expect(screen.getByLabelText(en.marks.entry.subject)).toHaveValue("");
+  });
+
   it("Discard throws the kept draft away", async () => {
     const first = await openGrid();
     await typeMarks();

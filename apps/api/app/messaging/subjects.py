@@ -18,6 +18,9 @@ rows (template, status, dates) stay as evidence until their 13-month retention.
 messages are deleted; tasks they created stay (the school's own to-dos). Counts cover only rows
 that change.
 
+**Legal holds** (ADR-0059, D107): while a student is under a hold, a guardian's erasure keeps the
+messages and replies about that student (counted as ``held``) and erases the rest.
+
 **Join slips** (F14, lead decision D101, PO to confirm): ``msg.join_codes`` holds one printed
 code per guardian (only its SHA-256), so it is about that guardian (record class
 ``message_join_codes``). The report shows when each slip was printed, its categories, until when
@@ -29,11 +32,12 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Collection, Mapping
-from typing import Any, Final
+from typing import Any, Final, TypedDict
 
 from sqlalchemy.orm import Session
 
 from app.audit import service as audit
+from app.core import holds
 from app.core.ids import new_id
 from app.core.logging import get_context
 from app.core.report_format import IST, cap_rows, fmt_count, fmt_date, fmt_datetime, humanise
@@ -334,15 +338,27 @@ def _opt_out(session: Session, guardian_id: uuid.UUID, *, dry_run: bool) -> Eras
     return ErasureOutcome(class_key=OPTINS_CLASS, count=len(opted_in))
 
 
+class _About(TypedDict, total=False):
+    guardian_id: uuid.UUID
+    student_id: uuid.UUID
+
+
+def _held_students(session: Session, class_key: str) -> frozenset[uuid.UUID]:
+    """Students under a legal hold (ADR-0059): a guardian's erasure keeps the rows about them.
+    (A hold on the whole class never gets here: the erasure plan does not offer the class.)"""
+    return holds.check(session, job="privacy.erasure", record_class=class_key).student_ids
+
+
 def _erase_vars(session: Session, subject: Subject, *, dry_run: bool) -> ErasureOutcome:
-    about: dict[str, uuid.UUID] = (
+    about: _About = (
         {"guardian_id": subject.id} if subject.kind == "guardian" else {"student_id": subject.id}
     )
+    keep = _held_students(session, MESSAGES_CLASS)
+    count = repo.count_vars_about(session, **about, keep_students=keep)
+    held = repo.count_vars_about(session, **about) - count
     if dry_run:
-        return ErasureOutcome(
-            class_key=MESSAGES_CLASS, count=repo.count_vars_about(session, **about)
-        )
-    erased = repo.erase_vars_about(session, **about)
+        return ErasureOutcome(class_key=MESSAGES_CLASS, count=count, held=held)
+    erased = repo.erase_vars_about(session, **about, keep_students=keep)
     if erased:
         _audit(
             session,
@@ -351,7 +367,7 @@ def _erase_vars(session: Session, subject: Subject, *, dry_run: bool) -> Erasure
             subject.id,
             {"messages": erased, "reason": REASON},
         )
-    return ErasureOutcome(class_key=MESSAGES_CLASS, count=erased)
+    return ErasureOutcome(class_key=MESSAGES_CLASS, count=erased, held=held)
 
 
 def _withdraw_contact_changes(
@@ -376,14 +392,15 @@ def _withdraw_contact_changes(
 
 
 def _erase_replies(session: Session, subject: Subject, *, dry_run: bool) -> ErasureOutcome:
-    about: dict[str, uuid.UUID] = (
+    about: _About = (
         {"guardian_id": subject.id} if subject.kind == "guardian" else {"student_id": subject.id}
     )
+    keep = _held_students(session, REPLIES_CLASS)
+    count = reply_store.count_about(session, **about, keep_students=keep)
+    held = reply_store.count_about(session, **about) - count
     if dry_run:
-        return ErasureOutcome(
-            class_key=REPLIES_CLASS, count=reply_store.count_about(session, **about)
-        )
-    erased = reply_store.erase_about(session, **about)
+        return ErasureOutcome(class_key=REPLIES_CLASS, count=count, held=held)
+    erased = reply_store.erase_about(session, **about, keep_students=keep)
     if erased:
         _audit(
             session,
@@ -392,7 +409,7 @@ def _erase_replies(session: Session, subject: Subject, *, dry_run: bool) -> Eras
             subject.id,
             {"replies": erased, "reason": REASON},
         )
-    return ErasureOutcome(class_key=REPLIES_CLASS, count=erased)
+    return ErasureOutcome(class_key=REPLIES_CLASS, count=erased, held=held)
 
 
 def _erase_join_codes(session: Session, guardian_id: uuid.UUID, *, dry_run: bool) -> ErasureOutcome:

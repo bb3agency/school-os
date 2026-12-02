@@ -93,6 +93,12 @@ function SeatMap({
   );
 }
 
+function dutiesKey(plan: SeatingPlan): string {
+  return plan.rooms
+    .map((r) => `${r.room_id}=${r.invigilators.map((i) => i.membership_id).join("+")}`)
+    .join(",");
+}
+
 function Duties({ plan }: { plan: SeatingPlan }) {
   const t = useTranslations("examSchedule.duties");
   const api = useBffClient("staff");
@@ -119,7 +125,20 @@ function Duties({ plan }: { plan: SeatingPlan }) {
       onSuccess: (out) => queryClient.setQueryData(EXAM_KEYS.plan(plan.id), out),
     },
   );
-  const items = people.data?.items ?? [];
+  // Someone who left the school (or the duty list) and still holds a duty stays in the list, so
+  // the duty can be taken away: the API refuses every save that keeps it.
+  const active = people.data?.items ?? [];
+  const gone = people.isSuccess
+    ? plan.rooms
+        .flatMap((r) => r.invigilators)
+        .filter(
+          (i, index, all) =>
+            !active.some((p) => p.membership_id === i.membership_id) &&
+            all.findIndex((other) => other.membership_id === i.membership_id) === index,
+        )
+    : [];
+  const goneIds = new Set(gone.map((i) => i.membership_id));
+  const items = [...active, ...gone];
   return (
     <Card title={t("title")} description={t("description")}>
       <div className="grid gap-4 md:grid-cols-2">
@@ -145,7 +164,10 @@ function Duties({ plan }: { plan: SeatingPlan }) {
                       })
                     }
                   />
-                  <span>{p.display_name}</span>
+                  <span>
+                    {p.display_name}
+                    {goneIds.has(p.membership_id) ? ` (${t("notAvailable")})` : null}
+                  </span>
                 </label>
               ))}
             </div>
@@ -311,7 +333,9 @@ export function PlanScreen({ planId }: { planId: string }) {
           <SeatMap room={room} locked={locked || move.isPending} picked={picked} onPick={onPick} />
         </Card>
       ))}
-      <Duties key={data.version} plan={data} />
+      {/* Keyed by the stored duties, not the plan's version: locking or moving a seat must not
+          drop invigilators ticked but not saved yet. */}
+      <Duties key={dutiesKey(data)} plan={data} />
       {unlocking ? (
         <ActionDialog
           open

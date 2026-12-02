@@ -91,6 +91,9 @@ def test_FR_DQ_021_one_apaar_id_on_two_students_across_sections(
         as_ctx=teacher,
     ).data
     assert seen.explanation.en == "Same APAAR ID as ••••. One of them is wrong."
+    # FR-DQ-061: not even the other record's id outside the reader's reach.
+    assert str(in_9c) not in seen.model_dump_json()
+    assert admin_view.details["other_student_id"] == str(in_9c)
     with pytest.raises(NotFound):
         DS.call(world.a, dq.get_finding, theirs["id"], as_ctx=teacher)
 

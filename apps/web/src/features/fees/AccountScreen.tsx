@@ -31,6 +31,7 @@ import {
   useAccount,
   type Account,
   type DueLine,
+  exactAmount,
 } from "./data";
 import { PaymentLinks } from "@/features/payments/PaymentLinks";
 import { FeeRemindersDialog, useCanSendFeeReminders } from "@/features/messaging/FeeReminders";
@@ -70,7 +71,8 @@ export function concessionSchema() {
       value: z
         .string()
         .trim()
-        .refine((v) => (toPaise(v) ?? 0) > 0, { error: "invalidAmount" }),
+        .refine((v) => (toPaise(v) ?? 0) > 0, { error: "invalidAmount" })
+        .transform(exactAmount),
       target: lineRef,
       reason,
     })
@@ -106,7 +108,8 @@ export function adjustmentSchema(lines: readonly DueLine[]) {
       amount: z
         .string()
         .trim()
-        .refine((v) => (toPaise(v) ?? 0) !== 0, { error: "invalidAmount" }),
+        .refine((v) => (toPaise(v) ?? 0) !== 0, { error: "invalidAmount" })
+        .transform(exactAmount),
       reason_code: z.enum(ADJUSTMENT_REASONS),
       reason,
     })
@@ -205,6 +208,12 @@ function Statement({ accountId }: { accountId: string }) {
                       {/* FR-FEE-042: a write-off reads "Written off by management". */}
                       {e.entry_kind === "adjustment" && e.reason_code ? (
                         <span className="block text-xs text-ink-muted">{tr(e.reason_code)}</span>
+                      ) : null}
+                      {/* FR-FEE-283: nights caught up later are dated the day they were posted. */}
+                      {e.late_fee_for && e.late_fee_for !== e.entry_date ? (
+                        <span className="num block text-xs text-ink-muted">
+                          {t("lateFeeFor", { date: formatDate(e.late_fee_for) ?? "" })}
+                        </span>
                       ) : null}
                     </Td>
                     <Td className="whitespace-nowrap">

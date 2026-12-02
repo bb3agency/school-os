@@ -784,7 +784,7 @@ export interface paths {
          * @description Admit the enquiry: create the student (admission register values, recorded unverified;
          *     BR-01) and guardian (or link the confirmed sibling's), the father, mother and other guardian
          *     named on the form (optional; FR-ENQ-041), and with ``fee`` the admission fee
-         *     receipt (permission ``admissions.admit``; also ``student.create``,
+         *     receipt (permission ``admissions.admit``; also ``student.create`` for the whole school,
          *     ``student.update_nonidentity`` and, for the fee, ``fee.collect``; ``If-Match``; accepts
          *     ``Idempotency-Key``). Errors: 403 ``student_create_required`` / ``fee_collect_required``;
          *     409 ``enquiry_admitted``, ``enquiry_closed``, ``duplicate_admission_no``; 412; 422.
@@ -2020,7 +2020,8 @@ export interface paths {
         put?: never;
         /**
          * Retry Certificate Pdf
-         * @description Make the PDF again after it failed (permission ``certificate.issue``).
+         * @description Make the PDF again after it failed (permission ``certificate.issue``). 409
+         *     ``certificate_not_issued`` for a cancelled certificate or a copy of one.
          */
         post: operations["retry_certificate_pdf_api_v1_certificates__certificate_id__render_post"];
         delete?: never;
@@ -5805,10 +5806,10 @@ export interface paths {
          *
          *     Creates a student (or adds to ``student_id``) with source ``admission_register`` and the
          *     page as evidence; creating a student also needs ``student.create`` (403
-         *     ``student_create_required``). A row already checked answers 409 ``item_already_reviewed``;
-         *     changing an
-         *     existing register identity value answers 403 ``identity_change_required`` (use a change
-         *     request). Accepts ``Idempotency-Key``.
+         *     ``student_create_required``). A row already checked answers 409 ``item_already_reviewed``, a
+         *     row of a withheld or deleted photo 409 ``evidence_unavailable``; changing an existing
+         *     register identity value answers 403 ``identity_change_required`` (use a change request).
+         *     Accepts ``Idempotency-Key``.
          */
         post: operations["confirm_item_api_v1_extraction_items__item_id__confirm_post"];
         delete?: never;
@@ -9653,8 +9654,10 @@ export interface paths {
         /**
          * Revert Import
          * @description Undo an added import within 24 hours (permission ``import.commit``). Refused with 409
-         *     ``import_has_dependents`` when records from it were changed or are used since, and 409
-         *     ``revert_window_closed`` after 24 hours.
+         *     ``import_has_dependents`` when records from it were changed or are used since, 409
+         *     ``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /
+         *     ``import_restore_value_refused`` when a value it replaced cannot come back, and 409
+         *     ``revert_window_closed`` after 24 hours. A refused undo changes nothing.
          */
         post: operations["revert_import_api_v1_imports__import_id__revert_post"];
         delete?: never;
@@ -12034,7 +12037,9 @@ export interface paths {
         head?: never;
         /**
          * Update Deployment
-         * @description ``If-Match`` with the deployment's ETag is required (400 ``if_match_required``).
+         * @description ``If-Match`` with the deployment's ETag is required (400 ``if_match_required``). 409
+         *     ``deployment_decommissioned`` for a decommissioned deployment; 409 ``shared_tier`` when a
+         *     shared-tier one is given a domain, hostname or host (FR-PLT-141).
          */
         patch: operations["update_deployment_api_v1_platform_deployments__deployment_id__patch"];
         trace?: never;
@@ -12196,7 +12201,11 @@ export interface paths {
          */
         put: operations["put_flag_override_api_v1_platform_flags__key__tenants__tenant_id__put"];
         post?: never;
-        /** Delete Flag Override */
+        /**
+         * Delete Flag Override
+         * @description Remove one school's override. ``If-Match`` with the override's ETag is required (400
+         *     ``if_match_required``; 412 when stale: FR-PLT-140).
+         */
         delete: operations["delete_flag_override_api_v1_platform_flags__key__tenants__tenant_id__delete"];
         options?: never;
         head?: never;
@@ -12444,9 +12453,33 @@ export interface paths {
          * Confirm Incident
          * @description Two different operators confirm the affected schools (SEC-029) before any school is
          *     notified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,
-         *     ``request_expired``, ``requester_not_authorised`` or ``approver_not_eligible``.
+         *     ``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its
+         *     lifetime (``confirm_by``) no longer counts: the next one is a new first confirmation
+         *     (FR-PLT-142).
          */
         post: operations["confirm_incident_api_v1_platform_incidents__incident_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/incidents/{incident_id}/confirm:withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Incident Confirmation
+         * @description The operator who gave the first confirmation takes it back, expired or not (FR-PLT-142).
+         *     ``409 not_requester`` for anyone else, ``no_confirmation`` when none is waiting,
+         *     ``incident_confirmed`` after the second, ``incident_closed``.
+         */
+        post: operations["withdraw_incident_confirmation_api_v1_platform_incidents__incident_id__confirm_withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12511,7 +12544,7 @@ export interface paths {
          * @description Ask to reopen a closed incident (D48). A closed incident is locked (PATCH answers
          *     ``409 incident_closed``); it opens again only when a different operator confirms. The reason
          *     holds categories and counts only (422 otherwise). ``409 incident_not_closed`` or
-         *     ``reopen_requested``.
+         *     ``reopen_requested`` (an expired request is replaced: FR-PLT-142).
          */
         post: operations["request_incident_reopen_api_v1_platform_incidents__incident_id__reopen_post"];
         delete?: never;
@@ -12662,7 +12695,12 @@ export interface paths {
          */
         get: operations["list_invoices_api_v1_platform_invoices_get"];
         put?: never;
-        /** Create Invoice */
+        /**
+         * Create Invoice
+         * @description A manual draft for a period of the subscription. ``If-Match`` with the **subscription's**
+         *     ETag is required (400 ``if_match_required``; 412 when stale): the draft is priced from its
+         *     plan, negotiated price and AI bundle (FR-PLT-140).
+         */
         post: operations["create_invoice_api_v1_platform_invoices_post"];
         delete?: never;
         options?: never;
@@ -12681,7 +12719,11 @@ export interface paths {
         get: operations["get_invoice_api_v1_platform_invoices__invoice_id__get"];
         put?: never;
         post?: never;
-        /** Discard Invoice */
+        /**
+         * Discard Invoice
+         * @description Discard a draft. ``If-Match`` with the invoice's ETag is required (400
+         *     ``if_match_required``; 412 when the draft changed since: FR-PLT-140).
+         */
         delete: operations["discard_invoice_api_v1_platform_invoices__invoice_id__delete"];
         options?: never;
         head?: never;
@@ -12727,6 +12769,8 @@ export interface paths {
         /**
          * Issue Invoice
          * @description Assigns the next gapless number of the financial year (e.g. SOS/26-27/000123).
+         *     ``If-Match`` with the invoice's ETag is required (400 ``if_match_required``; 412 when the
+         *     draft changed since, and no number is used: FR-PLT-140).
          */
         post: operations["issue_invoice_api_v1_platform_invoices__invoice_id__issue_post"];
         delete?: never;
@@ -13275,6 +13319,8 @@ export interface paths {
         /**
          * Change Plan
          * @description Takes effect at the next period (no proration in M0); immediately for a trial.
+         *     ``If-Match`` with the subscription's ETag is required (400 ``if_match_required``; 412 when
+         *     stale: FR-PLT-140).
          */
         post: operations["change_plan_api_v1_platform_subscriptions__sub_id__change_plan_post"];
         delete?: never;
@@ -13677,6 +13723,28 @@ export interface paths {
          *     school's own audit chain.
          */
         post: operations["approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Offboarding Hold Override
+         * @description The operator who asked for the override takes it back, expired or not (FR-PLT-142). 409
+         *     ``not_requester`` for anyone else, ``not_requested`` when none is waiting,
+         *     ``override_already_approved``, ``invalid_state`` once the deletion started.
+         */
+        post: operations["withdraw_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -14746,7 +14814,9 @@ export interface paths {
          * Release Report
          * @description Release the ready access report (FR-DPDP-010; permission ``privacy.request.decide``,
          *     step-up; not the person who logged the request: 403 ``self_approval_forbidden``; 409
-         *     ``not_verified``, ``report_not_ready``). It can be downloaded for 24 hours.
+         *     ``not_verified``, ``report_not_ready``, ``report_already_released``, ``report_expired``
+         *     (the file is deleted 24 hours after it was built: build the report again)). It can be
+         *     downloaded for 24 hours from the release.
          */
         post: operations["release_report_api_v1_privacy_requests__request_id__report_release_post"];
         delete?: never;
@@ -17787,7 +17857,9 @@ export interface paths {
         /**
          * Verify Value
          * @description Mark the current value of a non-identity attribute verified or rejected (permission
-         *     ``student.update_nonidentity``). Identity values are verified by change requests.
+         *     ``student.update_nonidentity``). Identity values are verified by change requests. 409
+         *     ``value_superseded`` when a newer value was recorded, ``value_withdrawn`` when the import it
+         *     came from was undone.
          */
         post: operations["verify_value_api_v1_students__student_id__values__value_id__verify_post"];
         delete?: never;
@@ -18755,7 +18827,9 @@ export interface paths {
         get?: never;
         /**
          * Replace User Scopes
-         * @description Replace a staff member's class/section scopes (permission ``role.assign``, step-up).
+         * @description Replace a staff member's class/section scopes (permission ``role.assign``, step-up). You
+         *     give and take away only classes you reach with each permission (403
+         *     ``role_not_grantable``, FR-IAM-033).
          *     ``If-Match`` is optional; when sent it is checked (412 when stale).
          */
         put: operations["replace_user_scopes_api_v1_users__user_id__scopes_put"];
@@ -18780,7 +18854,9 @@ export interface paths {
          * @description Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,
          *     step-up). Clears their count from any address and from this office's address; audits
          *     ``auth.login.unlocked``. Cognito's own password lockout expires on its own (ADR-0075).
-         *     Another school's member: 404.
+         *     Another school's member: 404. As for suspending them, a member with more access than you:
+         *     403 ``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409
+         *     ``invalid_state`` (FR-IAM-032).
          */
         post: operations["unlock_sign_in_api_v1_users__user_id__sign_in_unlock_post"];
         delete?: never;
@@ -21195,6 +21271,11 @@ export interface components {
         /** AttendanceDayStudent */
         AttendanceDayStudent: {
             /**
+             * Left On
+             * @description The student's last day in this section when they are no longer in it: they are listed only for the days they were enrolled here, so past attendance can still be corrected (FR-ATT-089). None for a current student.
+             */
+            left_on?: string | null;
+            /**
              * Status
              * @description None: not marked that day
              */
@@ -21566,6 +21647,11 @@ export interface components {
             days: {
                 [key: string]: "present" | "absent" | "late" | "leave";
             };
+            /**
+             * Left On
+             * @description The student's last day in this section when they are no longer in it: they are listed in the months they were in the section, and no later day is in ``days`` or ``counts`` (FR-ATT-095). None for a current student.
+             */
+            left_on?: string | null;
             student: components["schemas"]["RosterStudentOut"];
         };
         /**
@@ -28150,6 +28236,12 @@ export interface components {
              */
             allowed_doc_types?: ("circular" | "policy" | "minutes" | "register_scan" | "certificate" | "letter" | "form" | "report" | "verified_answer" | "other" | "evidence" | "import_file")[];
             /**
+             * Can Open File
+             * @description Whether you may download or open the stored file once it is checked. False for a restricted file outside the classes you may see sensitive data for (``download-url`` then answers 403 ``sensitive_document``).
+             * @default false
+             */
+            can_open_file: boolean;
+            /**
              * Created At
              * Format: date-time
              */
@@ -28217,6 +28309,12 @@ export interface components {
             academic_year_id: string | null;
             /** Acl */
             acl: components["schemas"]["AclEntryOut"][];
+            /**
+             * Can Open File
+             * @description Whether you may download or open the stored file once it is checked. False for a restricted file outside the classes you may see sensitive data for (``download-url`` then answers 403 ``sensitive_document``).
+             * @default false
+             */
+            can_open_file: boolean;
             /**
              * Created At
              * Format: date-time
@@ -31176,8 +31274,11 @@ export interface components {
             followups?: components["schemas"]["FeeFollowupsOut"] | null;
             /** Overdue */
             overdue: string;
-            /** Receipts */
-            receipts: number;
+            /**
+             * Receipts
+             * @description Receipts of the week; null when fewer than ``small_cell_min``.
+             */
+            receipts: number | null;
             /** Students Owing */
             students_owing: number | null;
         };
@@ -31699,11 +31800,12 @@ export interface components {
         };
         /**
          * FindingsOut
-         * @description Open data-check findings of the whole school (work counts, not hidden).
+         * @description Open data-check findings of the whole school. ``blockers`` is hidden with the count of
+         *     students it describes: null when ``students_with_blockers`` is, or when it is small itself.
          */
         FindingsOut: {
             /** Blockers */
-            blockers: number;
+            blockers: number | null;
             /** Students With Blockers */
             students_with_blockers: number | null;
             /** Warnings */
@@ -33645,6 +33747,8 @@ export interface components {
             offset: number;
             /** Read Only Reason */
             read_only_reason: ("committed" | "reverted" | "in_progress" | "failed") | null;
+            /** Source */
+            source: string;
             /**
              * Status
              * @enum {string}
@@ -48513,6 +48617,8 @@ export interface components {
             id: string;
             /** Instalment No */
             instalment_no: number;
+            /** Late Fee For */
+            late_fee_for?: string | null;
             /** Reason Code */
             reason_code?: ("late_fee_waiver" | "plan_change" | "concession_reversal" | "correction" | "write_off" | "addon_removal" | "other") | null;
             /** Receipt Id */
@@ -80464,7 +80570,9 @@ export interface operations {
     delete_flag_override_api_v1_platform_flags__key__tenants__tenant_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 key: string;
                 tenant_id: string;
@@ -81239,6 +81347,50 @@ export interface operations {
             };
         };
     };
+    withdraw_incident_confirmation_api_v1_platform_incidents__incident_id__confirm_withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_incident_drill_report_api_v1_platform_incidents__incident_id__drill_report_get: {
         parameters: {
             query?: never;
@@ -81696,6 +81848,7 @@ export interface operations {
             query?: never;
             header?: {
                 "Idempotency-Key"?: string | null;
+                "If-Match"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -81786,7 +81939,9 @@ export interface operations {
     discard_invoice_api_v1_platform_invoices__invoice_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 invoice_id: string;
             };
@@ -81922,7 +82077,9 @@ export interface operations {
     issue_invoice_api_v1_platform_invoices__invoice_id__issue_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 invoice_id: string;
             };
@@ -83500,7 +83657,9 @@ export interface operations {
     change_plan_api_v1_platform_subscriptions__sub_id__change_plan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 sub_id: string;
             };
@@ -84672,6 +84831,50 @@ export interface operations {
         };
     };
     approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OffboardingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    withdraw_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_withdraw_post: {
         parameters: {
             query?: never;
             header?: never;

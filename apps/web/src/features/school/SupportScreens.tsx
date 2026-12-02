@@ -249,9 +249,11 @@ export function SupportTicketScreen({ ticketId }: { ticketId: string }) {
   const reply = useApiForm({
     schema: replySchema,
     invalidate: [KEY],
-    submit: (data) =>
+    // The key makes a retry after a lost answer one reply, not two (docs/09 §2).
+    submit: (data, key) =>
       unwrap(
         api.POST("/api/v1/support/tickets/{ticket_id}/messages", {
+          headers: { "Idempotency-Key": key },
           params: { path: { ticket_id: ticketId } },
           body: data,
         }),
@@ -292,6 +294,10 @@ export function SupportTicketScreen({ ticketId }: { ticketId: string }) {
             onSubmit={reply.onSubmit}
             className="mt-6 space-y-3 border-t border-border pt-4"
           >
+            {/* FR-PLT-144: it closes by itself; a reply reopens it. */}
+            {data.status === "resolved" ? (
+              <p className="text-sm text-ink-muted">{t("resolvedNote")}</p>
+            ) : null}
             <TextAreaField
               name="body"
               label={t("reply")}

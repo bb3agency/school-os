@@ -12,7 +12,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
-from sqlalchemy import ColumnElement, Integer, and_, delete, func, or_, select, text, update
+from sqlalchemy import ColumnElement, Integer, and_, delete, func, not_, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from app.admissions.config import CLOSED
@@ -250,11 +250,34 @@ def mark_reminded(session: Session, ids: Collection[uuid.UUID], day: dt.date) ->
     )
 
 
-def expired_unadmitted(session: Session, before: dt.date, limit: int) -> list[uuid.UUID]:
-    """Enquiries without an admission whose season closed before ``before``."""
+def _about(student_ids: Collection[uuid.UUID]) -> ColumnElement[bool]:
+    """Enquiries of the given students: the one that led to the admission and the enquiries
+    marked as duplicates of it (the same child)."""
+    own = select(Row.id).where(Row.student_id.in_(list(student_ids)))
+    return or_(
+        func.coalesce(Row.student_id.in_(list(student_ids)), False),
+        func.coalesce(Row.duplicate_of.in_(own), False),
+    )
+
+
+def about_students(
+    session: Session, ids: Collection[uuid.UUID], student_ids: Collection[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Which of the enquiries ``ids`` are about one of ``student_ids``."""
+    if not ids or not student_ids:
+        return set()
+    return set(session.scalars(select(Row.id).where(Row.id.in_(list(ids)), _about(student_ids))))
+
+
+def expired_unadmitted(
+    session: Session, before: dt.date, limit: int, *, keep_students: Collection[uuid.UUID] = ()
+) -> list[uuid.UUID]:
+    """Enquiries without an admission whose season closed before ``before``, except those about
+    ``keep_students`` (left out here, so they never fill a batch)."""
     stmt = (
         select(Row.id)
         .where(Row.season_closes_on < before, Row.student_id.is_(None))
+        .where(*([not_(_about(keep_students))] if keep_students else []))
         .order_by(Row.season_closes_on, Row.id)
         .limit(limit)
         .with_for_update(skip_locked=True)
@@ -262,14 +285,18 @@ def expired_unadmitted(session: Session, before: dt.date, limit: int) -> list[uu
     return list(session.scalars(stmt))
 
 
-def expired_admitted_contacts(session: Session, before: dt.date, limit: int) -> list[uuid.UUID]:
-    """Admitted enquiries whose season closed before ``before`` and still hold contact fields."""
+def expired_admitted_contacts(
+    session: Session, before: dt.date, limit: int, *, keep_students: Collection[uuid.UUID] = ()
+) -> list[uuid.UUID]:
+    """Admitted enquiries whose season closed before ``before`` and still hold contact fields,
+    except those of ``keep_students``."""
     stmt = (
         select(Row.id)
         .where(
             Row.season_closes_on < before,
             Row.student_id.is_not(None),
             Row.contact_cleared_at.is_(None),
+            Row.student_id.not_in(list(keep_students)),
         )
         .order_by(Row.season_closes_on, Row.id)
         .limit(limit)
@@ -391,6 +418,7 @@ def open_for_member(session: Session, membership_id: uuid.UUID) -> int:
 
 __all__ = [
     "SearchSpec",
+    "about_students",
     "admitted_students",
     "clear_contact",
     "count",

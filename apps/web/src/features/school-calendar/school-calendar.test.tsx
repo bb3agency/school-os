@@ -230,3 +230,39 @@ describe("school calendar screen (FT-06)", () => {
     });
   });
 });
+
+describe("an added suggestion's attendance warning stays (web audit A2, FR-UX-AUD-003)", () => {
+  it("shows although the suggestion's row is gone", async () => {
+    signedIn(["student.read_basic", "tenant.structure.manage"]);
+    const listed = stub.routes[`GET ${BASE}/suggestions`]!;
+    let added = false;
+    stub.routes[`GET ${BASE}/suggestions`] = async (request, url) => {
+      const response = await listed(request, url);
+      if (!added) return response;
+      return Response.json({ ...((await response.json()) as object), items: [] });
+    };
+    stub.routes[`POST ${BASE}/entries`] = () => {
+      added = true;
+      return Response.json(
+        {
+          id: "0192f3a4-0000-7000-8000-000000000a04",
+          kind: "holiday",
+          name: "Republic Day",
+          starts_on: "2027-01-26",
+          ends_on: "2027-01-26",
+          class_id: null,
+          suggestion: "republic_day_2027",
+          days: 1,
+          attendance_marks: 31,
+        },
+        { status: 201 },
+      );
+    };
+    const user = userEvent.setup({ advanceTimers: () => undefined });
+    renderWithIntl(<SchoolCalendarScreen />);
+    await user.click(await screen.findByRole("button", { name: new RegExp(t.suggestions.check) }));
+    await user.click(screen.getByRole("button", { name: t.add.save }));
+    expect(await screen.findByText(t.suggestions.none)).toBeInTheDocument();
+    expect(screen.getByText(/31 attendance marks are/)).toBeInTheDocument();
+  });
+});

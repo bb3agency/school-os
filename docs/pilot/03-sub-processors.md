@@ -36,7 +36,7 @@
 
 | Provider | What for | What it receives | Active when | Status |
 |---|---|---|---|---|
-| Razorpay: SchoolOS's own account (ADR-0016, FA-13) | Payment links for SchoolOS's invoices to the school | The school's billing contact and invoice amounts; never student data | `SOS_PLATFORM_PAYMENTS_ENABLED=true` (default `false`), shared tier only | **Built, off.** docs/08 §1 still calls it "Proposed, not active", which is true while the switch is off; docs/08 §12 asks for a privacy review and notice to schools before it is switched on |
+| Razorpay: SchoolOS's own account (ADR-0016, FA-13) | Payment links for SchoolOS's invoices to the school | The school's billing contact and invoice amounts; never student data | `SOS_PLATFORM_PAYMENTS_ENABLED=true` (default `false`), shared tier only | **Built, off** (docs/08 §1 says the same). docs/08 §12 asks for a privacy review and notice to schools before it is switched on |
 | Amazon SES | Invoice reminder and usage-threshold e-mails to the billing contact (docs/16 §5.8b) | Billing contact's e-mail, invoice numbers and amounts | `SOS_EMAIL_PROVIDER=ses` | Built, off until SES is set |
 
 ## 4. Services that never receive the school's data

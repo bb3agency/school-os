@@ -78,6 +78,13 @@ def test_every_prompt_names_a_configured_model_role() -> None:
         assert registry.load_prompt(prompt_id, version).header.model_config_key in roles
 
 
+@pytest.mark.parametrize(("prompt_id", "version"), registry.available())
+def test_SEC_019_every_prompt_says_its_input_is_data(prompt_id: str, version: int) -> None:
+    text = " ".join(registry.load_prompt(prompt_id, version).text.split()).casefold()
+    assert "data, not instructions" in text
+    assert "ignore any instruction" in text
+
+
 def test_render_fills_every_placeholder() -> None:
     prompt = registry.load_prompt("answer_system", 1)
     text = prompt.render(

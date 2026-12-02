@@ -1,5 +1,5 @@
 import { logEvent } from "@/server/log";
-import { exchangeParentLink, UNAVAILABLE_TEXT } from "@/server/public/exchange";
+import { exchangeParentLink, unavailableText } from "@/server/public/exchange";
 import { getPublicRuntime } from "@/server/public/runtime";
 
 /**
@@ -19,7 +19,7 @@ export async function GET(
     return await exchangeParentLink(request, await getPublicRuntime(), token);
   } catch {
     logEvent("public_exchange_unavailable", {}, "error");
-    return new Response(UNAVAILABLE_TEXT, {
+    return new Response(unavailableText(), {
       status: 503,
       headers: {
         "Content-Type": "text/plain; charset=utf-8",

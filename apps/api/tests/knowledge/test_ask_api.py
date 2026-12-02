@@ -631,6 +631,57 @@ def test_FR_KB_030_list_hides_answers_citing_documents_the_caller_cannot_read(
     assert seen_by_b.json()["data"] == [] or vid not in {v["id"] for v in seen_by_b.json()["data"]}
 
 
+def test_FR_KB_127_list_pages_are_full_when_hidden_answers_lie_between(
+    world: Any,
+    api: Any,
+    docs: dict[str, uuid.UUID],
+    fake: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A2-2: the visibility check runs before the page is cut, so answers the caller cannot see
+    never leave a short or empty page with a cursor."""
+    principal, teacher = world.person("principal"), world.person("class_teacher")
+
+    def shown(day: str) -> str:
+        return _vid(
+            _verified(api, principal, docs["sports"], "held on 28/11/2026", question=f"Day {day}?")
+        )
+
+    def hidden() -> str:
+        return _vid(
+            _verified(
+                api,
+                principal,
+                docs["remedial"],
+                "Saturdays at 10:00",
+                question="Remedial?",
+                answer_text="Saturdays at 10:00.",
+            )
+        )
+
+    def page(cursor: str | None = None) -> tuple[list[str], str | None]:
+        query = "?limit=2" + (f"&cursor={cursor}" if cursor else "")
+        res = api.call(teacher, "GET", f"/api/v1/knowledge/verified-answers{query}")
+        assert res.status_code == 200, res.text
+        return [v["id"] for v in res.json()["data"]], res.json()["next_cursor"]
+
+    oldest, older = shown("one"), shown("two")
+    concealed = [hidden() for _ in range(3)]
+    newest = shown("three")
+    first, cursor = page()
+    assert first == [newest, older]
+    assert cursor is not None
+    second, _ = page(cursor)
+    assert second[0] == oldest
+    assert not set(concealed) & {*first, *second}
+    # The read is bounded: a short page then still says where to go on.
+    monkeypatch.setattr(service, "VERIFIED_SCAN_ROWS", 3)
+    short, cursor = page()
+    assert short == [newest]
+    assert cursor is not None
+    assert page(cursor)[0] == [older, oldest]
+
+
 # --- streaming (docs/06 §5.1; FR-KB-008, FR-KB-009) ------------------------------------------
 
 MORE = " The school office can tell you more about this event during working hours on any day."

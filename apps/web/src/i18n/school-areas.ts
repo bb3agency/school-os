@@ -27,7 +27,17 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
-  admissions: ["admissions", "common", "errors", "school.nav", "ui", "validation"],
+  admissions: [
+    "admissions",
+    "common",
+    "errors",
+    // The admission fee is the counter's: its cheque, bank and UPI fields and its refusals.
+    "fees.counter",
+    "fees.errors",
+    "school.nav",
+    "ui",
+    "validation",
+  ],
   apaar: [
     "apaar",
     "common",

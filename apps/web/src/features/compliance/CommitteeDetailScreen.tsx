@@ -13,7 +13,8 @@ import { TextAreaField, TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { useDocumentList } from "@/features/documents/data";
+import { todayInIndia } from "@/features/change-requests/dates";
+import { useDocumentOptions, type LinkedDocument } from "@/features/documents/data";
 import { Link, useRouter } from "@/i18n/navigation";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -62,13 +63,13 @@ function IssueText({ issue }: { issue: CommitteeIssue }) {
   );
 }
 
-function useDocOptions() {
-  const docs = useDocumentList({ purpose: null, docType: null, status: "active" }, undefined, true);
-  return {
-    ready: docs.status === "ready",
-    options:
-      docs.status === "ready" ? docs.data.data.map((d) => ({ value: d.id, label: d.title })) : [],
-  };
+function useDocOptions(linked?: LinkedDocument | null) {
+  const t = useTranslations("compliance.form");
+  return useDocumentOptions(
+    { purpose: null, docType: null, status: "active" },
+    linked,
+    t("linkedDocument"),
+  );
 }
 
 /** Add a member (FR-CMT-010..FR-CMT-012): staff from the school's members, others typed. */
@@ -325,7 +326,7 @@ function MeetingDialog({
 function EditDialog({ committee, onClose }: { committee: CommitteeDetail; onClose: () => void }) {
   const t = useTranslations("committees.form");
   const api = useBffClient("staff");
-  const docs = useDocOptions();
+  const docs = useDocOptions(committee.list_document);
   return (
     <ActionDialog
       open
@@ -677,7 +678,7 @@ export function CommitteeDetailScreen({ committeeId }: { committeeId: string }) 
         ) : null}
       </div>
       <p className="hidden text-sm print:block">
-        {t("printedOn", { date: formatDate(new Date().toISOString().slice(0, 10)) ?? "" })}
+        {t("printedOn", { date: formatDate(todayInIndia()) ?? "" })}
       </p>
       <DataTableV2
         id="committee-members"
@@ -712,7 +713,7 @@ export function CommitteeDetailScreen({ committeeId }: { committeeId: string }) 
       {dialog === "meeting" ? (
         <MeetingDialog
           committee={c}
-          today={overview.data?.today ?? new Date().toISOString().slice(0, 10)}
+          today={overview.data?.today ?? todayInIndia()}
           onClose={(meeting) => {
             setDialog(null);
             if (meeting) router.push(`/compliance/committees/${c.id}/meetings/${meeting.id}`);
@@ -757,7 +758,7 @@ export function CommitteeDetailScreen({ committeeId }: { committeeId: string }) 
             label={t("leftDialog.leftOn")}
             name="left_on"
             type="date"
-            defaultValue={new Date().toISOString().slice(0, 10)}
+            defaultValue={todayInIndia()}
             error={errors.left_on}
           />
         )}

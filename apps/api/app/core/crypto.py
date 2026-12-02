@@ -27,6 +27,7 @@ Never log keys, plaintext or ciphertext.
 from __future__ import annotations
 
 import hashlib
+import re
 import secrets
 import uuid
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
@@ -39,6 +40,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from app.core.config import KeyWrapperKind, Settings
+from app.core.redaction import hex_as_letters
 
 if TYPE_CHECKING:
     from mypy_boto3_kms import KMSClient
@@ -107,6 +109,29 @@ def unwrap_bound(
     if wrapped.startswith(BOUND_PREFIX):
         return wrapper.unwrap(wrapped[len(BOUND_PREFIX) :], tenant_id=tenant_id, resource=resource)
     return wrapper.unwrap(wrapped, tenant_id=tenant_id)
+
+
+_KMS_ARN_RE = re.compile(r"arn:[a-z-]+:kms:([a-z0-9-]+):[0-9]{12}:((?:key|alias)/.+)")
+_MULTI_REGION_KEY_RE = re.compile(r"key/mrk-([0-9a-f]{32})")
+
+
+def key_reference(key_id: str) -> str:
+    """How an audit summary names a wrapping key (``KeyWrapper.key_id``).
+
+    The summary check refuses runs of 10+ digits. A KMS ARN always has one (the AWS account
+    number) and the fingerprint of a local key has one now and then, so both are written without
+    it: ``kms:ap-south-1:key/<key id>`` and ``local-dev:<letters>``. The exact value stays in
+    ``core.tenant_keys.kms_key_arn``.
+    """
+    arn = _KMS_ARN_RE.fullmatch(key_id)
+    if arn is not None:
+        region, resource = arn.groups()
+        multi = _MULTI_REGION_KEY_RE.fullmatch(resource)
+        if multi is not None:
+            resource = f"key/mrk-{uuid.UUID(multi[1])}"
+        return f"kms:{region}:{resource}"
+    provider, sep, fingerprint = key_id.partition(":")
+    return f"{provider}{sep}{hex_as_letters(fingerprint)}"
 
 
 class KmsKeyWrapper:

@@ -198,3 +198,29 @@ describe("teacher counts from the staff register (FR-DISC-020..023)", () => {
     expect(screen.getByText(dm.teacherSource.registerOff)).toBeInTheDocument();
   });
 });
+
+describe("saving the draft (web audit A2, FR-UX-AUD-003, FR-UX-AUD-021)", () => {
+  it("says Saved, and takes no typing while the save runs", async () => {
+    let stored = { ...DRAFT };
+    stub.routes["GET /bff/api/v1/disclosure/draft"] = () => Response.json(stored);
+    let finish: () => void = () => {};
+    stub.routes["PUT /bff/api/v1/disclosure/draft"] = () =>
+      new Promise<Response>((resolve) => {
+        finish = () => {
+          stored = { ...DRAFT, version: 4, inputs: { affiliation_no: "1130002" } };
+          resolve(Response.json(stored));
+        };
+      });
+    const user = userEvent.setup();
+    renderWithIntl(<DisclosureScreen />);
+    const field = await screen.findByLabelText(/Affiliation number/);
+    await user.clear(field);
+    await user.type(field, "1130002");
+    await user.click(screen.getByRole("button", { name: dm.save }));
+    await waitFor(() => expect(screen.getByLabelText(/Affiliation number/)).toBeDisabled());
+    await waitFor(() => expect(stub.callsTo("PUT /bff/api/v1/disclosure/draft")).toHaveLength(1));
+    finish();
+    await waitFor(() => expect(screen.getByLabelText(/Affiliation number/)).toBeEnabled());
+    expect(await screen.findByText(dm.saved)).toBeInTheDocument();
+  });
+});

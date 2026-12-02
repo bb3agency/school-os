@@ -39,10 +39,10 @@ import datetime as dt
 import hashlib
 import re
 import uuid
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, Protocol
 
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
@@ -379,11 +379,107 @@ def _not_found() -> NotFound:
     return NotFound("Document not found")
 
 
-def _raw_restricted(doc: Document) -> bool:
+class RestrictableFile(Protocol):
+    """What :func:`sensitive_scope_reaches` needs to know about a document (the model and the
+    API view both have it)."""
+
+    @property
+    def id(self) -> uuid.UUID: ...
+
+    @property
+    def purpose(self) -> str: ...
+
+    @property
+    def sensitivity(self) -> str: ...
+
+
+def _raw_restricted(doc: RestrictableFile) -> bool:
     """Whether the stored file itself is opened only by ``student.read_sensitive`` holders and
     its uploader: restricted (C3) documents, and raw import spreadsheets, whose restricted (C3)
     columns only the import's own sheet and export hide (FR-IMP-008/009; audit DL-02)."""
     return doc.sensitivity == "C3" or doc.purpose == "import_file"
+
+
+SENSITIVE: Final = "student.read_sensitive"
+
+# Files about many students whatever they are linked to or shared with: restricted ones open
+# only to whole-school holders (FR-IAM-038).
+MANY_STUDENTS_PURPOSES: Final = frozenset({"import_file", "register_scan"})
+
+StudentReach = Callable[[Session, UserContext, Collection[uuid.UUID]], set[uuid.UUID]]
+_student_reach: StudentReach | None = None
+
+
+def set_student_reach(reach: StudentReach) -> None:
+    """``app.students`` registers which of the given students the caller reaches with
+    ``student.read_sensitive`` (it imports this module, so this module cannot ask it). Without
+    it no student is in reach (fail closed)."""
+    global _student_reach  # noqa: PLW0603 - registered once, at import
+    _student_reach = reach
+
+
+def sensitive_scope_reaches(
+    session: Session, ctx: UserContext, docs: Sequence[RestrictableFile]
+) -> set[uuid.UUID]:
+    """The ids among ``docs`` whose content ``student.read_sensitive`` does not keep from the
+    caller: THE rule for restricted files (FR-IAM-038), used by downloads, cited pages, sheets,
+    Ask and task sources. Call it only for documents the caller can see (ACL and scope).
+
+    Not restricted (:func:`_raw_restricted`): always. Restricted: every one for whole-school
+    holders. For someone who holds the permission for their own classes only (a class teacher),
+    whatever else their other roles let them see:
+
+    - a file linked to students (:data:`repository.STUDENT_DOCUMENT_LINKS`): when their classes
+      hold EVERY linked student, and someone else made a link;
+    - any other file: when its ACL names one of their sections or classes (the school gave it to
+      that class; a section scope matches its class, as for visibility);
+    - never a raw import file or a register scan: those are about many students.
+
+    The uploader exception is not here: :func:`_may_open` adds it for the stored file, and Ask
+    never had it (docs/06 §6)."""
+    restricted = [d for d in docs if _raw_restricted(d)]
+    open_ids = {d.id for d in docs} - {d.id for d in restricted}
+    if not restricted:
+        return open_ids
+    if ctx.has_school_wide(SENSITIVE):
+        return open_ids | {d.id for d in restricted}
+    candidates = [d.id for d in restricted if d.purpose not in MANY_STUDENTS_PURPOSES]
+    if not candidates or not ctx.has(SENSITIVE):
+        return open_ids
+    links = repo.student_links(session, candidates, reader=(ctx.user_id, ctx.membership_id))
+    linked = {s for link in links.values() for s in link.student_ids}
+    reached = _student_reach(session, ctx, linked) if linked and _student_reach else set()
+    sections, classes = _reach(session, ctx.scope_for(SENSITIVE))
+    own_classes = {("section", s) for s in sections} | {("class", c) for c in classes}
+    acl = repo.acl_of(session, candidates)
+    for doc_id in candidates:
+        link = links.get(doc_id)
+        if link is not None and not link.student_ids <= reached:
+            continue
+        if (link is not None and link.made_by_others) or any(
+            (a.principal_type, a.principal_ref) in own_classes for a in acl[doc_id]
+        ):
+            open_ids.add(doc_id)
+    return open_ids
+
+
+def content_visible(session: Session, ctx: UserContext, doc: RestrictableFile) -> bool:
+    """:func:`sensitive_scope_reaches` for one document the caller can see."""
+    return doc.id in sensitive_scope_reaches(session, ctx, [doc])
+
+
+def _may_open(session: Session, ctx: UserContext, doc: Document) -> bool:
+    """Whether the caller, who can see the document, may open its stored file: the shared rule,
+    or they uploaded it."""
+    return doc.created_by == ctx.user_id or content_visible(session, ctx, doc)
+
+
+def _require_openable(session: Session, ctx: UserContext, doc: Document) -> None:
+    if not _may_open(session, ctx, doc):
+        raise Forbidden(
+            "Restricted (C3) files can be opened only by staff allowed to see sensitive data.",
+            code="sensitive_document",
+        )
 
 
 OWNER_ONLY_CODE: Final = "document_owner_only"
@@ -447,6 +543,7 @@ class _Viewer:
 
     user_id: uuid.UUID | None
     members: dict[uuid.UUID, tuple[uuid.UUID, str]]
+    openable: frozenset[uuid.UUID]
 
     def uploader(self, user_id: uuid.UUID) -> UploaderOut | None:
         ref = self.members.get(user_id)
@@ -460,9 +557,14 @@ def _viewer(
     versions: Sequence[DocumentVersion],
 ) -> _Viewer:
     uploaders = {d.created_by for d in docs} | {v.created_by for v in versions}
+    openable: set[uuid.UUID] = set()
+    if ctx is not None:
+        openable = sensitive_scope_reaches(session, ctx, docs)
+        openable |= {d.id for d in docs if d.created_by == ctx.user_id}
     return _Viewer(
         user_id=ctx.user_id if ctx is not None else None,
         members=identity.members_for_users(session, uploaders),
+        openable=frozenset(openable),
     )
 
 
@@ -507,6 +609,7 @@ def _document_out(
         "created_by": doc.created_by,
         "uploaded_by": viewer.uploader(doc.created_by),
         "uploaded_by_me": doc.created_by == viewer.user_id,
+        "can_open_file": doc.id in viewer.openable,
         "created_at": doc.created_at,
         "updated_at": doc.updated_at,
         "version": doc.version,
@@ -1112,18 +1215,13 @@ def _servable_version(
     out: the newest ``ready`` one, or ``version_no`` when it is ``ready`` (409
     ``document_not_ready`` for queued, scanning, quarantined or failed versions). C3 documents
     and raw import files (which may hold restricted columns that only the import's own sheet
-    hides, FR-IMP-008) also need ``student.read_sensitive`` unless the caller uploaded them
-    (403 ``sensitive_document``). Shared by downloads and cited pages (D73)."""
+    hides, FR-IMP-008) also need ``student.read_sensitive`` reaching them
+    (:func:`sensitive_scope_reaches`) unless the caller uploaded them (403
+    ``sensitive_document``). Shared by downloads and cited pages (D73)."""
     doc = repo.get_document(session, document_id, visibility=_visibility(session, ctx))
     if doc is None:
         raise _not_found()
-    if _raw_restricted(doc) and not (
-        ctx.has("student.read_sensitive") or doc.created_by == ctx.user_id
-    ):
-        raise Forbidden(
-            "Restricted (C3) files can be opened only by staff allowed to see sensitive data.",
-            code="sensitive_document",
-        )
+    _require_openable(session, ctx, doc)
     if version_no is None:
         version = repo.latest_version_with_status(session, doc.id, ("ready",))
         if version is None:
@@ -2127,21 +2225,16 @@ def _sheet_source(
     for_update: bool = False,
 ) -> _SheetSource:
     """The document's newest checked version (or ``version_no``) read as a sheet: visible to
-    the caller (404), C3 only for sensitive readers or the uploader (403, as downloads), not
-    an import file (409 ``import_file_sheet``), scanned (409), XLSX or CSV (415) and within the
-    viewer limits (413)."""
+    the caller (404), C3 only within the caller's sensitive scope or for the uploader (403, as
+    downloads, :func:`sensitive_scope_reaches`), not an import file (409 ``import_file_sheet``),
+    scanned (409), XLSX or CSV (415) and within the viewer limits (413)."""
     doc = repo.get_document(
         session, document_id, visibility=_visibility(session, ctx), for_update=for_update
     )
     if doc is None:
         raise _not_found()
-    if doc.sensitivity == "C3" and not (
-        ctx.has("student.read_sensitive") or doc.created_by == ctx.user_id
-    ):
-        raise Forbidden(
-            "Restricted (C3) files can be opened only by staff allowed to see sensitive data.",
-            code="sensitive_document",
-        )
+    if doc.sensitivity == "C3":
+        _require_openable(session, ctx, doc)
     if doc.purpose == "import_file":
         # Its restricted (C3) columns are hidden only by the import's own sheet (FR-IMP-008).
         raise Conflict(

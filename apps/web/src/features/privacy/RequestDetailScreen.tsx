@@ -316,7 +316,7 @@ function AccessPanel({ request }: { request: PrivacyRequest }) {
     try {
       await action();
       if (refresh) {
-        await queryClient.invalidateQueries({ queryKey: PRIVACY_KEYS.request(request.id) });
+        await queryClient.invalidateQueries({ queryKey: PRIVACY_KEYS.all });
       }
     } catch (failure) {
       setError(failure);
@@ -391,7 +391,7 @@ function AccessPanel({ request }: { request: PrivacyRequest }) {
               stepUp
               consequence={t("releaseConsequence")}
               schema={emptySchema}
-              invalidate={[PRIVACY_KEYS.request(request.id)]}
+              invalidate={[PRIVACY_KEYS.all]}
               errorNamespace="privacy"
               submit={() =>
                 unwrap(
@@ -507,7 +507,7 @@ function LinkChangeRequest({ request, studentId }: { request: PrivacyRequest; st
         schema={z.object({
           target_id: z.string().trim().min(1, { error: "chooseOption" }),
         })}
-        invalidate={[PRIVACY_KEYS.request(request.id)]}
+        invalidate={[PRIVACY_KEYS.all]}
         errorNamespace="privacy"
         submit={(input) =>
           unwrap(
@@ -705,7 +705,7 @@ function NominationPanel({ request }: { request: PrivacyRequest }) {
             confirmVariant="danger"
             consequence={t("withdrawConsequence")}
             schema={emptySchema}
-            invalidate={[PRIVACY_KEYS.request(request.id)]}
+            invalidate={[PRIVACY_KEYS.all]}
             errorNamespace="privacy"
             submit={() =>
               unwrap(
@@ -863,6 +863,7 @@ function ConsentWithdrawalPanel({ request }: { request: PrivacyRequest }) {
 function WorkCard({ request }: { request: PrivacyRequest }) {
   const t = useTranslations("privacy.work");
   const can = useStaffCan();
+  const queryClient = useQueryClient();
   const [generation, setGeneration] = useState(0);
   const [saved, setSaved] = useState(false);
   if (!can(PRIVACY_MANAGE) || !isOpen(request.status)) {
@@ -881,6 +882,13 @@ function WorkCard({ request }: { request: PrivacyRequest }) {
         onSaved={setSaved}
         onDiscard={() => {
           setSaved(false);
+          setGeneration((value) => value + 1);
+        }}
+        // After a 412 the stored version is read first: remounting alone kept the old one, so
+        // every later save was refused too.
+        onReload={async () => {
+          setSaved(false);
+          await queryClient.invalidateQueries({ queryKey: PRIVACY_KEYS.request(request.id) });
           setGeneration((value) => value + 1);
         }}
       />
@@ -908,11 +916,13 @@ function WorkForm({
   saved,
   onSaved,
   onDiscard,
+  onReload,
 }: {
   request: PrivacyRequest;
   saved: boolean;
   onSaved: (saved: boolean) => void;
   onDiscard: () => void;
+  onReload: () => Promise<void>;
 }) {
   const t = useTranslations("privacy.work");
   const ts = useTranslations("privacy.status");
@@ -1006,7 +1016,7 @@ function WorkForm({
       />
       <ApiErrorAlert error={error} namespace="privacy" />
       {stale ? (
-        <Button variant="secondary" onClick={onDiscard}>
+        <Button variant="secondary" onClick={() => void onReload()}>
           {t("reload")}
         </Button>
       ) : null}

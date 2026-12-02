@@ -402,7 +402,10 @@ def update_breach(  # noqa: PLR0912 - one branch per field
     values: dict[str, Any] = {}
     if data.description is not None:
         values[DESCRIPTION] = _encrypt(session, row.id, DESCRIPTION, data.description)
-    if data.containment is not None:
+    # Sent as null: the text is taken out (a left-out field stays as it is).
+    if "containment" in data.model_fields_set and (
+        data.containment is not None or getattr(row, CONTAINMENT) is not None
+    ):
         values[CONTAINMENT] = _encrypt(session, row.id, CONTAINMENT, data.containment)
     if data.categories is not None and sorted(data.categories) != sorted(row.categories):
         values["categories"] = list(data.categories)

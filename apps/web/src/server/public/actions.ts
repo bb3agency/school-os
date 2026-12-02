@@ -4,7 +4,7 @@ import { isPayUrl, PUBLIC_EXPIRED_PATH, PUBLIC_VIEW_PATH } from "@/lib/public-su
 import { logEvent } from "@/server/log";
 import { callPublicApi, type PublicRuntime } from "./client";
 import { csrfMatches, sameOrigin } from "./csrf";
-import { UNAVAILABLE_TEXT } from "./exchange";
+import { expiredRedirect, linkIsDead, unavailableText } from "./exchange";
 import { parentToken } from "./view";
 
 /**
@@ -72,7 +72,7 @@ function refused(): Response {
 }
 
 function unavailable(): Response {
-  return new Response(UNAVAILABLE_TEXT, {
+  return new Response(unavailableText(), {
     status: 503,
     headers: { ...HEADERS, "Content-Type": "text/plain; charset=utf-8", "Retry-After": "60" },
   });
@@ -147,6 +147,11 @@ async function fileRedirect(
   }
   if (upstream.status !== 200) {
     await upstream.body?.cancel();
+    // The API answers the same 404 for "no file" and for a link that expired or was revoked
+    // since the page was opened; only the first has a page to go back to.
+    if (upstream.status === 404 && (await linkIsDead(runtime, request.headers, token))) {
+      return expiredRedirect();
+    }
     return see(`${PUBLIC_VIEW_PATH}?${flag}=0`);
   }
   const body = (await upstream.json().catch(() => null)) as { url?: unknown } | null;

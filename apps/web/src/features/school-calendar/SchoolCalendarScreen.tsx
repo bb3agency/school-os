@@ -154,6 +154,7 @@ function AddEntryDialog({
   triggerLabel,
   triggerVariant = "secondary",
   triggerDescription,
+  onMarks,
 }: {
   yearId: string;
   classes: ReadonlyArray<{ id: string; label: string }>;
@@ -161,6 +162,11 @@ function AddEntryDialog({
   triggerLabel: string;
   triggerVariant?: "primary" | "secondary" | "ghost";
   triggerDescription?: string | undefined;
+  /**
+   * Shows the "attendance is already marked" warning somewhere that outlives this dialog (a
+   * suggestion's row goes once it is added); without it the warning shows beside the button.
+   */
+  onMarks?: (marks: number) => void;
 }) {
   const t = useTranslations("schoolCalendar");
   const api = useBffClient("staff");
@@ -180,7 +186,7 @@ function AddEntryDialog({
         schema={entrySchema}
         errorNamespace="schoolCalendar"
         invalidate={[SCHOOL_CALENDAR_KEYS.all]}
-        onSuccess={(result: CalendarEntryAdded) => setMarks(result.attendance_marks)}
+        onSuccess={(result: CalendarEntryAdded) => (onMarks ?? setMarks)(result.attendance_marks)}
         submit={(data, key) =>
           addEntry(
             api,
@@ -436,6 +442,7 @@ export function SchoolCalendarScreen() {
   const { years, classes } = useStructureLists();
   const yearList = dataOf(years) ?? [];
   const [yearChoice, setYearChoice] = useState<string | null>(null);
+  const [suggestionMarks, setSuggestionMarks] = useState(0);
   const yearId = yearChoice ?? yearList.find((y) => y.is_current)?.id ?? yearList[0]?.id ?? null;
   const [classId, setClassId] = useState("");
   const today = todayInIndia();
@@ -650,6 +657,11 @@ export function SchoolCalendarScreen() {
           <Alert tone="warning" title={t("suggestions.unverifiedTitle")}>
             <p>{t("suggestions.unverifiedBody")}</p>
           </Alert>
+          {suggestionMarks > 0 ? (
+            <Alert tone="warning" live>
+              {t("add.marksWarning", { count: suggestionMarks })}
+            </Alert>
+          ) : null}
           {suggestionData.items.length === 0 ? (
             <p className="text-sm text-ink-muted">{t("suggestions.none")}</p>
           ) : (
@@ -671,6 +683,7 @@ export function SchoolCalendarScreen() {
                     triggerLabel={t("suggestions.check")}
                     triggerDescription={s.name}
                     defaults={fromSuggestion(s)}
+                    onMarks={setSuggestionMarks}
                   />
                 </li>
               ))}

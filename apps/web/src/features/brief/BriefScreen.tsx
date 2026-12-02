@@ -123,10 +123,15 @@ function MoneyAndAsk({ brief }: { brief: WeeklyBrief }) {
         <Card className="space-y-2">
           <h2 className="text-lg font-semibold text-ink">{t("fees.title")}</h2>
           <p className="num text-ink">
-            {t("fees.collected", {
-              amount: formatInr(brief.fees.collected, locale) ?? brief.fees.collected,
-              receipts: brief.fees.receipts,
-            })}
+            {brief.fees.receipts === null
+              ? t("fees.collectedFew", {
+                  amount: formatInr(brief.fees.collected, locale) ?? brief.fees.collected,
+                  n: brief.small_cell_min,
+                })
+              : t("fees.collected", {
+                  amount: formatInr(brief.fees.collected, locale) ?? brief.fees.collected,
+                  receipts: brief.fees.receipts,
+                })}
           </p>
           <p className="num text-sm text-ink-muted">
             {t("fees.due", {
@@ -320,7 +325,13 @@ export function BriefScreen({ initialWeek }: { initialWeek: string | null }) {
             {brief.findings ? (
               <KpiCard
                 label={t("kpi.blockers")}
-                value={show(brief.findings.blockers)}
+                value={
+                  // Hidden with the students it describes (FR-BRF-016): there may be more
+                  // problems than the minimum, but fewer students.
+                  brief.findings.blockers === null
+                    ? t("kpi.blockersFew", { n: brief.small_cell_min })
+                    : show(brief.findings.blockers)
+                }
                 unavailableLabel={tc("notAvailable")}
                 comparison={t("kpi.warnings", { count: brief.findings.warnings })}
                 href="/findings"

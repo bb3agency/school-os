@@ -407,6 +407,32 @@ describe("ledger links (US-1803, FR-TALLY-006)", () => {
     expect(await duplicateLandmarks()).toEqual([]);
   });
 
+  it("another ledger starts its own panel, and closing returns to its button (FR-UX-OFF-029)", async () => {
+    signedIn([CONFIGURE]);
+    const SECOND = "0192f3a4-0000-7000-8000-00000000a109";
+    const second = { id: SECOND, ledger_name: "Synthetic Second Ledger" };
+    stub.routes["GET /bff/api/v1/tally/parties"] = () => page([party(), party(second)]);
+    stub.routes[`GET /bff/api/v1/tally/parties/${PARTY}`] = () => Response.json(detail());
+    stub.routes[`GET /bff/api/v1/tally/parties/${SECOND}`] = () =>
+      Response.json({ ...detail(), ...second });
+    stub.routes[`POST /bff/api/v1/tally/parties/${PARTY}/links`] = () =>
+      Response.json(party({ links: [student] }), { status: 201 });
+    renderWithIntl(<TallyLedgersScreen />);
+    await userEvent.click(await screen.findByRole("button", { name: `Link ${LEDGER}` }));
+    const panel = () => screen.getByRole("region", { name: en.link.title });
+    await userEvent.click(
+      await within(panel()).findByRole("button", { name: /^Link to Synthetic Student One/ }),
+    );
+    expect(await within(panel()).findByText(en.link.linkedTitle)).toBeInTheDocument();
+    const other = screen.getByRole("button", { name: "Link Synthetic Second Ledger" });
+    await userEvent.click(other);
+    expect(await within(panel()).findByText("Synthetic Second Ledger")).toBeInTheDocument();
+    expect(within(panel()).queryByText(en.link.linkedTitle)).toBeNull();
+    await userEvent.click(within(panel()).getByRole("button", { name: en.link.close }));
+    // Focus returns on the next frame, after the panel is gone.
+    await waitFor(() => expect(other).toHaveFocus());
+  });
+
   it("searches ledgers and students by name in a POST body, never in the URL (SEC-008)", async () => {
     signedIn([CONFIGURE]);
     stub.routes["GET /bff/api/v1/tally/parties"] = () => page([party()]);

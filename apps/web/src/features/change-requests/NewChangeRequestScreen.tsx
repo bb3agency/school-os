@@ -167,6 +167,16 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
     submit: newIdempotencyKey(),
   });
   const uploaded = useRef<{ file: File; documentId: string } | null>(null);
+  /** The file the document keys were last sent with: another file needs new keys. */
+  const tried = useRef<File | null>(null);
+  /** Synchronous guard: React state is too late for a second Enter in the same frame. */
+  const busyRef = useRef(false);
+  /** The same name again ("Find" after a failure) asks again. */
+  function find() {
+    const term = search.trim();
+    if (term === searchTerm) void results.refetch();
+    else setSearchTerm(term);
+  }
   const permissions = me.data?.permissions ?? [];
   const canRequest = permissions.includes(CR_REQUEST);
   const canReadDocuments = permissions.includes("document.read");
@@ -194,8 +204,9 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
     queryFn: async () =>
       (
         await unwrap(
-          api.GET("/api/v1/students", {
-            params: { query: { query: searchTerm as string, limit: 20 } },
+          // Names go in the body, never in a URL (SEC-008).
+          api.POST("/api/v1/students/search", {
+            body: { query: searchTerm as string, limit: 20 },
           }),
         )
       ).data,
@@ -268,6 +279,7 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busyRef.current) return;
     const form = event.currentTarget;
     const raw = formValues(form);
     const file =
@@ -297,11 +309,15 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
       return;
     }
     const data = parsed.data;
+    busyRef.current = true;
+    let sending = false;
     try {
       let documentId: string | null = evidenceMode === "existing" ? existing : null;
       if (!documentId && file) {
         documentId = uploaded.current?.file === file ? uploaded.current.documentId : null;
         if (!documentId) {
+          if (tried.current !== null && tried.current !== file) resetKeys("document");
+          tried.current = file;
           documentId = await uploadEvidence(
             api,
             file,
@@ -315,6 +331,7 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
         }
       }
       if (!documentId) return;
+      sending = true;
       setStep("submit");
       const result = await unwrap(
         api.POST("/api/v1/change-requests", {
@@ -364,6 +381,9 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
       if (Object.keys(mapped).length > 0) setAttempt((value) => value + 1);
       if (failure instanceof ApiError && failure.status < 500) {
         resetKeys("submit");
+        // Refused while uploading or registering (e.g. the file is already in SchoolOS): the next
+        // try starts afresh, unless the first one is still running (docs/09 §2).
+        if (!sending && failure.code !== "idempotency_in_progress") resetKeys("document");
         if (mapped.evidence) {
           uploaded.current = null;
           resetKeys("document");
@@ -371,6 +391,7 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
       }
       if (unmapped || !(failure instanceof ApiError)) setError(failure);
     } finally {
+      busyRef.current = false;
       setStep("idle");
     }
   }
@@ -447,7 +468,7 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
                       onKeyDown={(event) => {
                         if (event.key === "Enter") {
                           event.preventDefault();
-                          setSearchTerm(search.trim());
+                          find();
                         }
                       }}
                       autoComplete="off"
@@ -456,7 +477,7 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
                     />
                   )}
                 </Field>
-                <Button variant="secondary" onClick={() => setSearchTerm(search.trim())}>
+                <Button variant="secondary" onClick={find}>
                   {t("find")}
                 </Button>
               </div>
@@ -469,6 +490,9 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
                   <p className="text-sm">{t("resultsCount", { count: results.data.length })}</p>
                 ) : null}
               </div>
+              {results.isError && !results.isFetching ? (
+                <ApiErrorAlert error={results.error} namespace="changeRequests" />
+              ) : null}
               {results.data && results.data.length > 0 ? (
                 <fieldset>
                   <legend className="sr-only">{t("chooseStudent")}</legend>

@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -251,6 +251,19 @@ def active_enrollments_of(session: Session, student_ids: Collection[uuid.UUID]) 
         return []
     stmt = select(Enrollment).where(
         Enrollment.student_id.in_(list(student_ids)), Enrollment.status == "active"
+    )
+    return list(session.scalars(stmt.order_by(Enrollment.student_id, Enrollment.created_at)))
+
+
+def ended_enrollments_in_section(
+    session: Session, *, academic_year_id: uuid.UUID, section_id: uuid.UUID
+) -> list[Enrollment]:
+    """Enrolments of the year in the section that have ended (any reason)."""
+    stmt = select(Enrollment).where(
+        Enrollment.academic_year_id == academic_year_id,
+        Enrollment.section_id == section_id,
+        Enrollment.status != "active",
+        Enrollment.ended_on.is_not(None),
     )
     return list(session.scalars(stmt.order_by(Enrollment.student_id, Enrollment.created_at)))
 
@@ -827,6 +840,31 @@ def get_value(session: Session, value_id: uuid.UUID) -> AttributeValue | None:
         select(AttributeValue).where(AttributeValue.id == value_id),
         execution_options={"populate_existing": True},
     ).one_or_none()
+
+
+def get_values(session: Session, value_ids: Iterable[uuid.UUID]) -> list[AttributeValue]:
+    ids = list(value_ids)
+    if not ids:
+        return []
+    return list(
+        session.scalars(
+            select(AttributeValue).where(AttributeValue.id.in_(ids)),
+            execution_options={"populate_existing": True},
+        )
+    )
+
+
+def values_ever(
+    session: Session, student_ids: Collection[uuid.UUID], attribute_keys: Collection[str]
+) -> list[AttributeValue]:
+    """Every value, superseded ones included, of these students for these attributes."""
+    if not student_ids or not attribute_keys:
+        return []
+    stmt = select(AttributeValue).where(
+        AttributeValue.student_id.in_(list(student_ids)),
+        AttributeValue.attribute_key.in_(list(attribute_keys)),
+    )
+    return list(session.scalars(stmt, execution_options={"populate_existing": True}))
 
 
 def value_history(

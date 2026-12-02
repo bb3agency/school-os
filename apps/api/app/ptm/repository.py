@@ -28,10 +28,14 @@ def insert_event(session: Session, **values: Any) -> PtmEvent:
     return row
 
 
-def get_event(session: Session, ptm_id: uuid.UUID, *, lock: bool = False) -> PtmEvent | None:
+def get_event(
+    session: Session, ptm_id: uuid.UUID, *, lock: bool = False, share: bool = False
+) -> PtmEvent | None:
+    """``lock``: for a change. ``share``: the meeting (and its slots, which change only under
+    ``lock``) stays as read until the transaction ends."""
     stmt = select(PtmEvent).where(PtmEvent.id == ptm_id)
-    if lock:
-        stmt = stmt.with_for_update()
+    if lock or share:
+        stmt = stmt.with_for_update(read=share and not lock)
     return session.scalars(stmt, execution_options={"populate_existing": True}).one_or_none()
 
 
@@ -126,6 +130,15 @@ def update_slot(session: Session, slot_id: uuid.UUID, values: Mapping[str, Any])
     )
 
 
+def get_slot(session: Session, slot_id: uuid.UUID) -> PtmSlot | None:
+    stmt = select(PtmSlot).where(PtmSlot.id == slot_id)
+    return session.scalars(stmt, execution_options={"populate_existing": True}).one_or_none()
+
+
+def slot_ids_of(session: Session, ptm_id: uuid.UUID) -> list[uuid.UUID]:
+    return list(session.scalars(select(PtmSlot.id).where(PtmSlot.ptm_id == ptm_id)))
+
+
 def delete_slots(session: Session, slot_ids: Collection[uuid.UUID]) -> None:
     if slot_ids:
         session.execute(delete(PtmSlot).where(PtmSlot.id.in_(list(slot_ids))))
@@ -175,11 +188,13 @@ __all__ = [
     "events_of_year",
     "export_tables",
     "get_event",
+    "get_slot",
     "insert_event",
     "insert_section",
     "insert_slot",
     "sections_of",
     "slot_counts",
+    "slot_ids_of",
     "slots_of",
     "slots_of_student",
     "update_event",

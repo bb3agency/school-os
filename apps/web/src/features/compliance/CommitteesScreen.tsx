@@ -13,7 +13,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
-import { useDocumentList } from "@/features/documents/data";
+import { useDocumentOptions } from "@/features/documents/data";
 import { Link, useRouter } from "@/i18n/navigation";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -98,9 +98,7 @@ function SetUpDialog({
   const [kind, setKind] = useState(initialKind);
   const options = kindsToSetUp(overview);
   const info = overview.kinds.find((k) => k.kind === kind);
-  const docs = useDocumentList({ purpose: null, docType: null, status: "active" }, undefined, true);
-  const docOptions =
-    docs.status === "ready" ? docs.data.data.map((d) => ({ value: d.id, label: d.title })) : [];
+  const docs = useDocumentOptions({ purpose: null, docType: null, status: "active" }, null, "");
   return (
     <ActionDialog
       open
@@ -173,8 +171,8 @@ function SetUpDialog({
             hint={t("listDocumentHint")}
             name="list_document_id"
             defaultValue=""
-            placeholder={docs.status === "ready" ? t("noDocument") : t("loading")}
-            options={docOptions}
+            placeholder={docs.ready ? t("noDocument") : t("loading")}
+            options={docs.options}
             error={errors.list_document_id}
           />
         </div>

@@ -227,6 +227,9 @@ def issue_receipt(session: Session, ctx: UserContext, data: ReceiptCreate) -> Re
     if student is None:
         raise NotFound("Fee account not found")
     collector = identity.member_display_names(session, [ctx.membership_id]).get(ctx.membership_id)
+    links.close_overlapping(
+        session, account.id, {p[0] for p in parts}, cancelled_by=ctx.membership_id
+    )
     row = write_receipt(
         session,
         account=account,
@@ -241,9 +244,6 @@ def issue_receipt(session: Session, ctx: UserContext, data: ReceiptCreate) -> Re
         collected_by=ctx.membership_id,
         collector_name=collector,
         actor_user_id=ctx.user_id,
-    )
-    links.close_overlapping(
-        session, account.id, {p[0] for p in parts}, cancelled_by=ctx.membership_id
     )
     return receipt_out(session, row)
 
@@ -271,7 +271,9 @@ def write_receipt(
     """Write one receipt in the caller's transaction (counter or online, FR-FEE-010/011): the
     frozen content and its SHA-256, the number from the locked counter row LAST (gap-free), the
     allocations and the payment ledger entries, the audit event and the PDF job. The caller has
-    locked the account, checked the day and computed ``parts`` from ``dues``."""
+    locked the account, checked the day, computed ``parts`` from ``dues`` and closed the links
+    they overlap: nothing else is locked after the counter row and the audit chain
+    (FR-FEE-282)."""
     heads = repo.heads_by_id(session)
     fee_settings = setup.settings_row(session)
     year = tenancy.get_academic_year(session, account.academic_year_id)

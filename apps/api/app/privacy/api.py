@@ -49,6 +49,7 @@ KeyParam = Annotated[TemplateKey, Path(max_length=40, description="Notice templa
 LetterParam = Annotated[LetterKey, Path(max_length=40, description="Letter key.")]
 Reader = Annotated[UserContext, Depends(require(service.READ))]
 Manager = Annotated[UserContext, Depends(require(service.MANAGE))]
+SchoolManager = Annotated[UserContext, Depends(require(service.MANAGE, scope="school"))]
 Decider = Annotated[UserContext, Depends(require(service.DECIDE, scope="school", step_up=True))]
 Worker = Annotated[UserContext, Depends(require_any(service.MANAGE, service.DECIDE))]
 
@@ -118,7 +119,7 @@ def list_notices(ctx: Reader, db: TenantDB) -> list[PrivacyNoticeOut]:
 
 @router.post("/privacy/notices", response_model=PrivacyNoticeOut, status_code=201)
 def record_notice(
-    ctx: Manager, db: TenantDB, body: PrivacyNoticeIn, idem: IdempotencyDep
+    ctx: SchoolManager, db: TenantDB, body: PrivacyNoticeIn, idem: IdempotencyDep
 ) -> Response:
     """Record that the school issued a notice: template and version, audience, language, date,
     how it was issued and optionally the final document (FR-DPDP-003; permission
@@ -227,7 +228,9 @@ def build_report(ctx: Manager, db: TenantDB, request_id: uuid.UUID) -> PrivacyRe
 def release_report(ctx: Decider, db: TenantDB, request_id: uuid.UUID) -> PrivacyRequestOut:
     """Release the ready access report (FR-DPDP-010; permission ``privacy.request.decide``,
     step-up; not the person who logged the request: 403 ``self_approval_forbidden``; 409
-    ``not_verified``, ``report_not_ready``). It can be downloaded for 24 hours."""
+    ``not_verified``, ``report_not_ready``, ``report_already_released``, ``report_expired``
+    (the file is deleted 24 hours after it was built: build the report again)). It can be
+    downloaded for 24 hours from the release."""
     return service.release_report(db, ctx, request_id)
 
 

@@ -340,7 +340,8 @@ function LogRequestDialog() {
       invalidate={[TC_REQUEST_KEYS.all]}
       errorNamespace="certificates"
       errorSummary
-      onSuccess={() => setStudent(null)}
+      // Closed without saving too: the next request never starts with the last student.
+      onOpenChange={() => setStudent(null)}
       submit={(input, key) => logRequest(api, logRequestBody(input), key)}
     >
       {(errors) => (

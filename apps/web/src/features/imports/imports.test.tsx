@@ -21,7 +21,7 @@ import {
   checkSpreadsheet,
   setNotReadyRetryForTesting,
 } from "./ImportsScreen";
-import { IMPORT_BUSY } from "./types";
+import { IMPORT_BUSY, matchProblem } from "./types";
 import { setStoragePostForTesting, titleOf } from "./upload";
 
 vi.mock("next/navigation", async (importOriginal) => {
@@ -127,6 +127,38 @@ describe("FR-IMP-001: which files can be imported", () => {
       source: "udise_plus",
       kind: "spreadsheet",
     });
+  });
+
+  it("refreshes the list and, once the clerk left, does not pull them back (FR-UX-OFF-010, FR-UX-OFF-011)", async () => {
+    stub.routes["POST /bff/api/v1/documents/uploads"] = () =>
+      Response.json(
+        { upload_id: ID.upload, url: "https://files.schoolos.example/u", fields: {} },
+        { status: 201 },
+      );
+    stub.routes["POST /bff/api/v1/documents"] = () => Response.json({ id: ID.doc });
+    stub.routes[`GET /bff/api/v1/documents/${ID.doc}`] = () =>
+      Response.json({ id: ID.doc, current_version: { status: "ready" } });
+    let answer: (response: Response) => void = () => undefined;
+    stub.routes["POST /bff/api/v1/imports"] = () =>
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      });
+    setStoragePostForTesting(async () => undefined);
+    const started = vi.fn();
+    const client = testQueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const user = userEvent.setup();
+    const { unmount } = renderWithIntl(<UploadSpreadsheet onStarted={started} />, "en", client);
+    await user.upload(screen.getByLabelText(im.upload.file), file("class9.csv", 1024, "text/csv"));
+    await user.click(screen.getByRole("button", { name: im.upload.submit }));
+    await waitFor(() => expect(stub.callsTo("POST /bff/api/v1/imports")).toHaveLength(1));
+    unmount();
+    answer(Response.json(importBatch(), { status: 202 }));
+    // The new import shows in the list at once, not after the 30 s cache time.
+    await waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["staff", "imports", "list"] }),
+    );
+    expect(started).not.toHaveBeenCalled();
   });
 
   it("a retry after a lost answer reuses the upload and register keys, so one document is made (WD-07, FR-IMP-001)", async () => {
@@ -375,6 +407,65 @@ describe("US-401 AC1..AC3: one import", () => {
     await user.click(screen.getByRole("button", { name: im.mapping.submit }));
     expect(screen.getByText(im.issues.admission_no_not_mapped)).toBeInTheDocument();
     expect(stub.callsTo(`PUT /bff/api/v1/imports/${ID.import}/mapping`)).toHaveLength(0);
+  });
+
+  it("a transfer certificate needs this school's number or the PEN (FR-IMP-040, FR-IMP-041)", async () => {
+    stub.routes[`PUT /bff/api/v1/imports/${ID.import}/mapping`] = () =>
+      Response.json(importBatch({ version: 4 }));
+    stub.routes[`POST /bff/api/v1/imports/${ID.import}/validate`] = () =>
+      Response.json(importBatch({ status: "validating", version: 5 }), { status: 202 });
+    const user = userEvent.setup();
+    renderWithIntl(
+      <ImportDetailView
+        batch={ready(importBatch({ source: "tc_incoming" }))}
+        attributes={ready(ATTRIBUTES)}
+        permissions={perms}
+      />,
+    );
+    expect(screen.getByText(im.mapping.transferTitle)).toBeVisible();
+    const number = screen.getByLabelText(im.mapping.targetFor.replace("{header}", "Adm No"));
+    expect(number).toHaveValue("admission_no");
+    expect(
+      within(number).getByRole("option", { name: im.targets.previous_admission_no }),
+    ).toHaveValue("admission_no");
+    await user.click(screen.getByRole("button", { name: im.mapping.submit }));
+    expect(screen.getByText(im.issues.tc_match_not_mapped)).toBeInTheDocument();
+    expect(stub.callsTo(`PUT /bff/api/v1/imports/${ID.import}/mapping`)).toHaveLength(0);
+
+    await user.selectOptions(
+      screen.getByLabelText(im.mapping.targetFor.replace("{header}", "Remarks")),
+      im.targets.own_admission_no,
+    );
+    await user.click(screen.getByRole("button", { name: im.mapping.submit }));
+    await waitFor(() =>
+      expect(stub.callsTo(`POST /bff/api/v1/imports/${ID.import}/validate`)).toHaveLength(1),
+    );
+    const put = stub.callsTo(`PUT /bff/api/v1/imports/${ID.import}/mapping`)[0];
+    expect(JSON.parse(put?.body ?? "{}").columns).toContainEqual({
+      index: 3,
+      target: "own_admission_no",
+    });
+  });
+
+  it("only a transfer certificate offers this school's own number column", () => {
+    renderWithIntl(
+      <ImportDetailView
+        batch={ready(importBatch())}
+        attributes={ready(ATTRIBUTES)}
+        permissions={perms}
+      />,
+    );
+    expect(screen.queryByText(im.mapping.transferTitle)).toBeNull();
+    expect(screen.queryAllByRole("option", { name: im.targets.own_admission_no })).toHaveLength(0);
+  });
+
+  it("asks for a match column by the API's rule for each source (FR-UDI-018)", () => {
+    expect(matchProblem("admission_register", ["admission_no"])).toBeNull();
+    expect(matchProblem("admission_register", ["udise_pen"])).toBe("admission_no_not_mapped");
+    expect(matchProblem("udise_plus", ["full_name", "dob"])).toBeNull();
+    expect(matchProblem("udise_plus", ["dob"])).toBe("admission_no_not_mapped");
+    expect(matchProblem("tc_incoming", ["admission_no"])).toBe("tc_match_not_mapped");
+    expect(matchProblem("tc_incoming", ["udise_pen"])).toBeNull();
   });
 
   it("shows row errors in plain language and adds only valid rows when asked", async () => {

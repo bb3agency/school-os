@@ -369,12 +369,29 @@ describe("Ask the school (US-801, FR-KB-005, FR-KB-008)", () => {
     ).toBeInTheDocument();
   });
 
-  it("says when the question was refused (done.status refused)", async () => {
+  it("shows why a note was not saved (FR-KB-134; status refused: the API's fixed memory replies)", async () => {
+    const reply = "Your memory is full. Delete an item in Ask settings first.";
     stub.routes[ASK] = () =>
       sseResponse([
         sse("meta", { query_id: QUERY, language: "en", mode: "full" }),
-        sse("final", { text: "Cannot help.", replaced: false, status: "refused", mode: "full" }),
-        sse("token", { text: "Cannot help." }),
+        sse("final", { text: reply, replaced: false, status: "refused", mode: "full" }),
+        sse("token", { text: reply }),
+        sse("done", { latency_ms: 90, cited_sources: 0, status: "refused", mode: "full" }),
+      ]);
+    renderChat();
+    await ask();
+    const answer = await screen.findByRole("article", { name: "Answer" });
+    expect(await within(answer).findByText(reply)).toBeInTheDocument();
+    expect(
+      screen.queryByText("This question can't be answered from the school records"),
+    ).toBeNull();
+  });
+
+  it("says when the question was refused without a reply (done.status refused)", async () => {
+    stub.routes[ASK] = () =>
+      sseResponse([
+        sse("meta", { query_id: QUERY, language: "en", mode: "full" }),
+        sse("final", { text: "", replaced: false, status: "refused", mode: "full" }),
         sse("done", { latency_ms: 90, cited_sources: 0, status: "refused", mode: "full" }),
       ]);
     renderChat();
@@ -382,7 +399,6 @@ describe("Ask the school (US-801, FR-KB-005, FR-KB-008)", () => {
     expect(
       await screen.findByText("This question can't be answered from the school records"),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Cannot help.")).toBeNull();
   });
 
   it("an internal error (done.status error) says to ask again, with no feedback", async () => {

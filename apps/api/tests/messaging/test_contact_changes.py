@@ -250,6 +250,24 @@ def test_FR_MSG_010_approval_keeps_a_later_stop_under_a_staff_opt_out(
     assert {c["category"]: c["status"] for c in states}["notices"] == "opted_out"
 
 
+def test_FR_MSG_120_approval_opts_nothing_in_after_the_new_numbers_stop(
+    world: Any, api: Any, requested: dict[str, Any]
+) -> None:
+    """The new number asked for the change, then sent STOP while it belonged to no guardian: the
+    number changes, but nobody is opted in on it (FR-MSG-120)."""
+    guardian, new = requested["guardian"], requested["new"]
+    office = world.person("office_admin")
+    M.deliver_webhook(api, world.a, M.inbound(requested["waba"], "91" + new, text_body="STOP"))
+    item = next(i for i in _pending(api, office) if i["guardian_id"] == str(guardian))
+    res = _decide(api, office, item, "approve")
+    assert res.status_code == 200, res.text
+    assert _phone(world.a, guardian) == new
+    states = api.call(office, "GET", f"/api/v1/guardians/{guardian}/optins").json()["categories"]
+    by = {c["category"]: c for c in states}
+    assert by["notices"]["status"] != "opted_in"
+    assert by["notices"]["stopped_by_parent"] is True
+
+
 def test_FR_MSG_082_reject_keeps_the_record_and_erases_the_number(
     world: Any, api: Any, admin_engine: Engine, requested: dict[str, Any]
 ) -> None:

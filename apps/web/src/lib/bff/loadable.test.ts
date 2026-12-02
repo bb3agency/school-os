@@ -59,4 +59,18 @@ describe("toLoadable after a failed background refetch (XO-07)", () => {
     expect(failed(new ApiError(502, "bad_gateway"), null)).toEqual({ status: "error" });
     expect(failed(new TypeError("Failed to fetch"), null)).toEqual({ status: "error" });
   });
+
+  it("a list that never loaded is an error, also when the screen passes [] for no rows", () => {
+    // FR-UX-OFF-001: `toLoadable({ ...list, data: rows })`, where rows is [] before the first
+    // answer. Offline or a 5xx then read as "nothing found" instead of "could not be loaded".
+    const empty: typeof ROWS = [];
+    for (const error of [new ApiError(502, "bad_gateway"), new TypeError("Failed to fetch")]) {
+      expect(
+        toLoadable({ isPending: false, isError: true, isLoadingError: true, error, data: empty }),
+      ).toEqual({ status: "error" });
+      expect(
+        toLoadable({ isPending: false, isError: true, isLoadingError: false, error, data: ROWS }),
+      ).toEqual({ status: "ready", data: ROWS, refreshFailed: true });
+    }
+  });
 });

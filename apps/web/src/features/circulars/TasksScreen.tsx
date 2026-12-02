@@ -51,6 +51,7 @@ import {
   type Task,
   type TaskFilters,
   type TaskStatus,
+  changedMeanwhile,
 } from "./data";
 import { DuePill, LoadGate, TaskStatusPill } from "./parts";
 import { canEditTask, TaskEditDialog } from "./TaskEditDialog";
@@ -142,6 +143,10 @@ function RowActions({
       await queryClient.invalidateQueries({ queryKey: KEYS.tasks });
     } catch (failure) {
       setError(failure);
+      // "The page shows the latest": the next try needs the new version.
+      if (changedMeanwhile(failure)) {
+        void queryClient.invalidateQueries({ queryKey: KEYS.tasks });
+      }
     } finally {
       setPending(false);
     }

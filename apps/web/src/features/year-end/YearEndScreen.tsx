@@ -41,6 +41,8 @@ export function YearEndScreen() {
   const t = useTranslations("yearEnd");
   const can = useStaffCan();
   const [section, setSection] = useState("");
+  // Held here: the first confirmation remounts the form below, which would drop the message.
+  const [saved, setSaved] = useState<{ section: string; out: YearResultsWriteOut } | null>(null);
   const allowed = can(YEAR_END_PERM.read);
   const results = useYearResults(section, allowed);
   return (
@@ -78,6 +80,8 @@ export function YearEndScreen() {
                   key={`${data.section.id}-${data.counts.confirmed}`}
                   data={data}
                   canConfirm={can(YEAR_END_PERM.confirm)}
+                  saved={saved?.section === data.section.id ? saved.out : null}
+                  onSaved={(out) => setSaved({ section: data.section.id, out })}
                 />
               )}
             </LoadGate>
@@ -110,14 +114,24 @@ function RulesNote({ data }: { data: YearResults }) {
   );
 }
 
-function ResultsForm({ data, canConfirm }: { data: YearResults; canConfirm: boolean }) {
+function ResultsForm({
+  data,
+  canConfirm,
+  saved,
+  onSaved,
+}: {
+  data: YearResults;
+  canConfirm: boolean;
+  /** The last confirmation of this section (from this screen), or null. */
+  saved: YearResultsWriteOut | null;
+  onSaved: (out: YearResultsWriteOut) => void;
+}) {
   const t = useTranslations("yearEnd");
   const api = useBffClient("staff");
   const reasonHint = useId();
   const [choices, setChoices] = useState<Record<string, Choice>>(() =>
     initialChoices(data.students),
   );
-  const [saved, setSaved] = useState<YearResultsWriteOut | null>(null);
   const entries = changedEntries(data.students, choices);
   const problems = data.students
     .map((row) => {
@@ -127,7 +141,7 @@ function ResultsForm({ data, canConfirm }: { data: YearResults; canConfirm: bool
     .filter((p) => p !== null);
   const save = useApiMutation(() => confirmYearResults(api, data.section.id, entries), {
     invalidate: [YEAR_END_KEYS.all],
-    onSuccess: setSaved,
+    onSuccess: onSaved,
   });
 
   if (data.students.length === 0) {

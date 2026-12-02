@@ -180,6 +180,8 @@ export interface SessionClaims {
   subject: string;
   displayName: string | null;
   authTime: number | null;
+  /** auth_time of the access token, which is what the API judges a step-up by. */
+  apiAuthTime: number | null;
   mfa: boolean;
 }
 
@@ -190,6 +192,10 @@ function claimsOf(token: string | null): Record<string, unknown> {
   } catch {
     return {};
   }
+}
+
+function seconds(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 function hasMfa(claims: Record<string, unknown>): boolean {
@@ -212,13 +218,12 @@ export function sessionClaims(tokens: OidcTokens): SessionClaims | null {
   const name = [id.name, id.preferred_username, access.username].find(
     (value): value is string => typeof value === "string" && value.trim() !== "",
   );
-  const authTime = [access.auth_time, id.auth_time].find(
-    (value): value is number => typeof value === "number" && Number.isFinite(value),
-  );
+  const apiAuthTime = seconds(access.auth_time);
   return {
     subject,
     displayName: name ? name.trim().slice(0, 120) : null,
-    authTime: authTime ?? null,
+    authTime: apiAuthTime ?? seconds(id.auth_time),
+    apiAuthTime,
     mfa: hasMfa(access) || hasMfa(id),
   };
 }

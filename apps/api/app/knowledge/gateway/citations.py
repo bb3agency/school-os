@@ -224,14 +224,14 @@ def segments_from_markers(
                 dropped += len(cited)
                 cited = []
         citations: list[Citation] = []
-        seen: set[str] = set()
         for passage in cited:
-            if passage.block.source in seen:
-                continue
-            seen.add(passage.block.source)
-            citations.append(
-                Citation(passage.block.source, supporting_sentence(claim, passage.block.text))
+            # Passages of one page share a source: each keeps its own cited text, so the answer
+            # check reads the numbers of all of them.
+            citation = Citation(
+                passage.block.source, supporting_sentence(claim, passage.block.text)
             )
+            if citation not in citations:
+                citations.append(citation)
         if claim.strip() or citations:
             segments.append(AnswerSegment(claim, tuple(citations)))
     return MarkedText(tuple(segments), dropped)

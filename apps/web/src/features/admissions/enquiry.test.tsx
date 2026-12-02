@@ -1,9 +1,11 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
-import { intlErrors, renderWithIntl } from "@/test/render";
+import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
+import { BoardScreen } from "./BoardScreen";
 import { EnquiryScreen } from "./EnquiryScreen";
 
 vi.mock("next/navigation", async (importOriginal) => {
@@ -103,5 +105,111 @@ describe("admitted enquiry student record link", () => {
       await screen.findByRole("link", { name: "Open the admission fee receipt" }),
     ).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Open the student record" })).toBeNull();
+  });
+});
+
+const THIS_YEAR = "01920000-0000-7000-8000-0000000000a9";
+const OTHER_CLASS = "01920000-0000-7000-8000-0000000000c9";
+const SECTION = "01920000-0000-7000-8000-0000000000d1";
+const PLAN = "01920000-0000-7000-8000-0000000000f1";
+const OVERVIEW = {
+  today: "2026-06-10",
+  academic_year_id: THIS_YEAR,
+  years: [{ id: THIS_YEAR, label: "27-28", is_current: true }],
+  classes: [{ class_id: OTHER_CLASS, class_label: "Class 1", seats: null, remaining: null }],
+  stage_counts: { new: 1 },
+  due_today: 0,
+  overdue: 0,
+  staff: [],
+  messaging_ready: false,
+  fees_on: true,
+};
+
+describe("the office edits and admits an enquiry (wave A2-9)", () => {
+  const open = { ...DETAIL, stage: "offered", student_id: null, fee_receipt_id: null };
+  beforeEach(() => {
+    stub.routes["GET /bff/api/v1/admissions/overview"] = () => Response.json(OVERVIEW);
+    stub.routes[`GET /bff/api/v1/admissions/enquiries/${ENQUIRY}`] = () => Response.json(open);
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["admissions.read", "admissions.manage", "admissions.admit"]));
+  });
+
+  it("keeps the enquiry's own year and class when they are no longer offered (FR-UX-OFF-024)", async () => {
+    stub.routes[`PUT /bff/api/v1/admissions/enquiries/${ENQUIRY}`] = () => Response.json(open);
+    const user = userEvent.setup();
+    renderWithIntl(<EnquiryScreen enquiryId={ENQUIRY} />);
+    await user.click(
+      await screen.findByRole("button", { name: messages.en.admissions.detail.edit }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByRole("textbox", { name: /Notes/ }), "Called twice");
+    await user.click(
+      within(dialog).getByRole("button", { name: messages.en.admissions.detail.saveChanges }),
+    );
+    await waitFor(() =>
+      expect(stub.callsTo(`PUT /bff/api/v1/admissions/enquiries/${ENQUIRY}`)).toHaveLength(1),
+    );
+    const body = JSON.parse(
+      stub.callsTo(`PUT /bff/api/v1/admissions/enquiries/${ENQUIRY}`)[0]?.body ?? "{}",
+    );
+    // The first class and year of the list were sent instead.
+    expect(body).toMatchObject({
+      academic_year_id: DETAIL.academic_year_id,
+      class_id: DETAIL.class_id,
+      notes: "Called twice",
+    });
+  });
+
+  it("asks for the cheque's details and explains a closed day (FR-UX-OFF-023)", async () => {
+    stub.routes[`GET /bff/api/v1/admissions/enquiries/${ENQUIRY}/admit-preview`] = () =>
+      Response.json({
+        proposed_admission_no: "ADM/42",
+        seats_remaining: null,
+        sections: [{ id: SECTION, name: "A" }],
+        sibling: null,
+        guardian_name: "Synthetic Parent",
+        fees_on: true,
+        can_collect_fee: true,
+        plans: [{ id: PLAN, name: "Class 9 plan" }],
+      });
+    stub.routes[`POST /bff/api/v1/admissions/enquiries/${ENQUIRY}:admit`] = () =>
+      problem(409, "day_closed");
+    const t = messages.en.admissions.admit;
+    const c = messages.en.fees.counter;
+    const user = userEvent.setup();
+    renderWithIntl(<EnquiryScreen enquiryId={ENQUIRY} />);
+    await user.click(
+      await screen.findByRole("button", { name: messages.en.admissions.detail.admit }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const date = await within(dialog).findByLabelText(new RegExp(t.admissionDate));
+    await user.type(date, "2026-06-10");
+    await user.click(within(dialog).getByLabelText(t.takeFee));
+    await user.type(within(dialog).getByRole("textbox", { name: t.amount }), "500");
+    await user.selectOptions(within(dialog).getByLabelText(t.mode), "cheque");
+    await user.click(within(dialog).getByRole("button", { name: t.confirm }));
+    expect(stub.callsTo(`POST /bff/api/v1/admissions/enquiries/${ENQUIRY}:admit`)).toHaveLength(0);
+    expect(within(dialog).getAllByText(c.errors.chequeNumber).length).toBeGreaterThan(0);
+    await user.selectOptions(within(dialog).getByLabelText(t.section), SECTION);
+    await user.type(within(dialog).getByLabelText(c.chequeNumber), "004521");
+    await user.type(within(dialog).getByLabelText(c.bankName), "SBI");
+    await user.type(within(dialog).getByLabelText(c.chequeDate), "2026-06-09");
+    await user.click(within(dialog).getByRole("button", { name: t.confirm }));
+    // The fee counter's own words, not "this changed while you were working".
+    expect(
+      await within(dialog).findByText(messages.en.fees.errors.day_closed.title),
+    ).toBeInTheDocument();
+  });
+
+  it("the pipeline lists the year its counts are for (FR-UX-OFF-025)", async () => {
+    stub.routes["POST /bff/api/v1/admissions/enquiries/search"] = () =>
+      Response.json({ data: [], next_cursor: null, total: 0, limit: 200 });
+    renderWithIntl(<BoardScreen />);
+    await waitFor(() =>
+      expect(stub.callsTo("POST /bff/api/v1/admissions/enquiries/search")).toHaveLength(1),
+    );
+    expect(
+      JSON.parse(stub.callsTo("POST /bff/api/v1/admissions/enquiries/search")[0]?.body ?? "{}"),
+    ).toMatchObject({ academic_year_id: THIS_YEAR, open_only: true });
   });
 });

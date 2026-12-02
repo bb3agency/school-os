@@ -47,6 +47,8 @@ one message later in the day. Mark attendance on time and carefully.
 
 1. Choose **Month register** under **Show** and pick the **Month**.
 2. Select **Print the register** for the A4 copy. P is present, A absent, L late, LV leave.
+3. A student who left or moved stays in the register for the months they were in the section, marked
+   "In this section until" and the date. Days after it are empty and never count as absent.
 
 **Old months from paper.** **Add a month from the register sheet** reads a sheet (XLSX or CSV) with
 admission number, name and one column per day. You see what was read and any problems; nothing is

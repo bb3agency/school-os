@@ -12,7 +12,8 @@ import { Link } from "@/i18n/navigation";
 import { useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatDateTime } from "@/lib/format";
 import { translateOr } from "@/lib/i18n-dynamic";
-import { useOperatorMe } from "../data";
+import { useOperatorAccess } from "../data";
+import { OperatorAccessError } from "../OperatorAccessError";
 import {
   DRILLS_READ,
   DRILL_KEYS,
@@ -40,7 +41,8 @@ export function RestoreDrillDetailScreen({ drillId }: { drillId: string }) {
   const tc = useTranslations("common");
   const te = useTranslations("errors");
   const api = useBffClient("operator");
-  const me = useOperatorMe();
+  const access = useOperatorAccess();
+  const me = access.me;
   const allowed = Boolean(me?.permissions.includes(DRILLS_READ));
   const drill = useApiQuery(
     DRILL_KEYS.restoreDetail(drillId),
@@ -64,6 +66,9 @@ export function RestoreDrillDetailScreen({ drillId }: { drillId: string }) {
         </Alert>
       </div>
     );
+  }
+  if (access.failed) {
+    return <OperatorAccessError access={access} title={t("detailTitle")} breadcrumb={crumbs} />;
   }
   if (!me || drill.status === "loading") return <LoadingState label={tc("loading")} />;
   if (drill.status !== "ready") {

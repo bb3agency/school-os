@@ -10,7 +10,7 @@ import { Pill } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextAreaField, TextField } from "@/components/ui/Input";
-import { SelectField } from "@/components/ui/Select";
+import { SelectField, type SelectOption } from "@/components/ui/Select";
 import { Timeline, type TimelineItem } from "@/components/ui/Timeline";
 import { Toggle } from "@/components/ui/Toggle";
 import { Link } from "@/i18n/navigation";
@@ -79,6 +79,21 @@ function Detail({ label, children }: { label: string; children: React.ReactNode 
   );
 }
 
+/**
+ * The lists offer this year's classes, years and staff; an older enquiry can have one that is
+ * no longer offered. Without its own option the box showed the first one, and saving any other
+ * field changed the class or year, or took the enquiry away from its person.
+ */
+function withOwn(
+  options: SelectOption[],
+  value: string | null | undefined,
+  label: string | null | undefined,
+): SelectOption[] {
+  return !value || options.some((option) => option.value === value)
+    ? options
+    : [{ value, label: label ?? "—" }, ...options];
+}
+
 function EditDialog({
   enquiry,
   overview,
@@ -122,7 +137,11 @@ function EditDialog({
             label={t("class")}
             name="class_id"
             defaultValue={enquiry.class_id}
-            options={overview.classes.map((c) => ({ value: c.class_id, label: c.class_label }))}
+            options={withOwn(
+              overview.classes.map((c) => ({ value: c.class_id, label: c.class_label })),
+              enquiry.class_id,
+              enquiry.class_label,
+            )}
             required
             error={errors.class_id}
           />
@@ -155,7 +174,11 @@ function EditDialog({
             label={t("year")}
             name="academic_year_id"
             defaultValue={enquiry.academic_year_id}
-            options={overview.years.map((y) => ({ value: y.id, label: y.label }))}
+            options={withOwn(
+              overview.years.map((y) => ({ value: y.id, label: y.label })),
+              enquiry.academic_year_id,
+              enquiry.year_label,
+            )}
             required
             error={errors.academic_year_id}
           />
@@ -171,10 +194,14 @@ function EditDialog({
             name="assigned_membership_id"
             defaultValue={enquiry.assigned?.membership_id ?? ""}
             placeholder={t("unassigned")}
-            options={overview.staff.map((m) => ({
-              value: m.membership_id,
-              label: m.display_name ?? m.membership_id,
-            }))}
+            options={withOwn(
+              overview.staff.map((m) => ({
+                value: m.membership_id,
+                label: m.display_name ?? m.membership_id,
+              })),
+              enquiry.assigned?.membership_id,
+              enquiry.assigned?.display_name,
+            )}
             error={errors.assigned_membership_id}
           />
           <TextAreaField
@@ -346,6 +373,9 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
   const api = useBffClient("staff");
   const locale = useLocale() as Locale;
   const [takeFee, setTakeFee] = useState(false);
+  const [mode, setMode] = useState<string>("cash");
+  const tc = useTranslations("fees.counter");
+  const tf = useTranslations("errors.field");
   const [result, setResult] = useState<AdmitResult | null>(null);
   const access = useAdmissionsCan();
   const preview = useQuery({
@@ -367,7 +397,8 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
       consequence={t("consequence")}
       schema={admitSchema}
       invalidate={ADMIT_INVALIDATES}
-      errorNamespace="admissions"
+      // The fee is the counter's: its refusals (day closed, UTR used) have their own words.
+      errorNamespace={["admissions", "fees"]}
       errorSummary
       submit={(data, key) => admit(api, enquiry, data, key)}
       onSuccess={(done) => setResult(done)}
@@ -462,7 +493,7 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
                 name="section_id"
                 placeholder={t("noSection")}
                 options={p.sections.map((s) => ({ value: s.id, label: s.name }))}
-                error={errors.section_id}
+                error={errors.section_id && takeFee ? tf("section_required") : errors.section_id}
               />
               <TextField label={t("rollNo")} name="roll_no" maxLength={16} error={errors.roll_no} />
               <SelectField
@@ -534,6 +565,7 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
                       name="plan_id"
                       options={p.plans.map((plan) => ({ value: plan.id, label: plan.name }))}
                       required
+                      error={errors.plan_id}
                     />
                     <TextField
                       label={t("amount")}
@@ -546,9 +578,56 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
                     <SelectField
                       label={t("mode")}
                       name="mode"
-                      defaultValue="cash"
+                      value={mode}
+                      onChange={(event) => setMode(event.target.value)}
                       options={COUNTER_MODES.map((m) => ({ value: m, label: tm(m) }))}
+                      error={errors.mode}
                     />
+                    {mode === "cheque" ? (
+                      <>
+                        <TextField
+                          label={tc("chequeNumber")}
+                          name="cheque_number"
+                          inputMode="numeric"
+                          maxLength={6}
+                          error={errors.cheque_number ? tc("errors.chequeNumber") : undefined}
+                        />
+                        <TextField
+                          label={tc("bankName")}
+                          name="bank_name"
+                          maxLength={80}
+                          error={errors.bank_name}
+                        />
+                        <TextField
+                          label={tc("chequeDate")}
+                          name="cheque_date"
+                          type="date"
+                          error={errors.cheque_date}
+                        />
+                      </>
+                    ) : null}
+                    {mode === "bank_transfer" ? (
+                      <TextField
+                        label={tc("reference")}
+                        hint={tc("referenceHint")}
+                        name="reference"
+                        maxLength={22}
+                        error={errors.reference ? tc("errors.reference") : undefined}
+                        className="sm:col-span-2"
+                      />
+                    ) : null}
+                    {mode === "upi_qr" ? (
+                      <TextField
+                        label={tc("utr")}
+                        hint={tc("utrHint")}
+                        name="utr"
+                        inputMode="numeric"
+                        maxLength={12}
+                        autoComplete="off"
+                        error={errors.utr ? tc("errors.utr") : undefined}
+                        className="sm:col-span-2"
+                      />
+                    ) : null}
                   </div>
                 ) : null}
                 <p className="text-xs text-ink-muted">{t("feeHint")}</p>

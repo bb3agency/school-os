@@ -498,6 +498,20 @@ def approve_offboarding_hold_override(
     return offboarding.approve_hold_override(_actor(ctx), tenant_id)
 
 
+@router.post(
+    "/tenants/{tenant_id}/offboarding:hold-override:withdraw", response_model=OffboardingOut
+)
+def withdraw_offboarding_hold_override(
+    *,
+    tenant_id: uuid.UUID,
+    ctx: Annotated[Ctx, Depends(require_platform("platform.tenants.offboard"))],
+) -> OffboardingOut:
+    """The operator who asked for the override takes it back, expired or not (FR-PLT-142). 409
+    ``not_requester`` for anyone else, ``not_requested`` when none is waiting,
+    ``override_already_approved``, ``invalid_state`` once the deletion started."""
+    return offboarding.withdraw_hold_override(_actor(ctx), tenant_id)
+
+
 @router.post("/tenants/{tenant_id}/offboarding:confirm-teardown", response_model=OffboardingOut)
 def confirm_offboarding_teardown(
     *,
@@ -796,10 +810,20 @@ def extend_trial(
 
 @router.post("/subscriptions/{sub_id}/change-plan", response_model=SubscriptionOut)
 def change_plan(
-    *, sub_id: uuid.UUID, data: ChangePlanIn, ctx: Annotated[Ctx, SubManage]
+    *,
+    sub_id: uuid.UUID,
+    data: ChangePlanIn,
+    response: Response,
+    ctx: Annotated[Ctx, SubManage],
+    if_match: IfMatch = None,
 ) -> SubscriptionOut:
-    """Takes effect at the next period (no proration in M0); immediately for a trial."""
-    return billing.change_plan(_actor(ctx), sub_id, data.plan_id)
+    """Takes effect at the next period (no proration in M0); immediately for a trial.
+    ``If-Match`` with the subscription's ETag is required (400 ``if_match_required``; 412 when
+    stale: FR-PLT-140)."""
+    out = billing.change_plan(
+        _actor(ctx), sub_id, data.plan_id, expected_version=_version(if_match)
+    )
+    return _sub_etag(response, out)
 
 
 @router.post("/subscriptions/{sub_id}/cancel", response_model=SubscriptionOut)
@@ -962,9 +986,17 @@ def create_invoice(
     ctx: Annotated[Ctx, InvManage],
     store: Store,
     idempotency_key: IdemKey = None,
+    if_match: IfMatch = None,
 ) -> Any:
+    """A manual draft for a period of the subscription. ``If-Match`` with the **subscription's**
+    ETag is required (400 ``if_match_required``; 412 when stale): the draft is priced from its
+    plan, negotiated price and AI bundle (FR-PLT-140)."""
+    seen = _version(if_match)
+
     def run() -> tuple[uuid.UUID, BaseModel]:
-        out = billing.create_manual_draft(_actor(ctx), data.subscription_id, data.period_start)
+        out = billing.create_manual_draft(
+            _actor(ctx), data.subscription_id, data.period_start, expected_version=seen
+        )
         return out.id, out
 
     return _idempotent(
@@ -1005,15 +1037,29 @@ def update_invoice(
 
 
 @router.delete("/invoices/{invoice_id}", status_code=204)
-def discard_invoice(*, invoice_id: uuid.UUID, ctx: Annotated[Ctx, InvManage]) -> Response:
-    billing.discard_draft(_actor(ctx), invoice_id)
+def discard_invoice(
+    *, invoice_id: uuid.UUID, ctx: Annotated[Ctx, InvManage], if_match: IfMatch = None
+) -> Response:
+    """Discard a draft. ``If-Match`` with the invoice's ETag is required (400
+    ``if_match_required``; 412 when the draft changed since: FR-PLT-140)."""
+    billing.discard_draft(_actor(ctx), invoice_id, expected_version=_version(if_match))
     return Response(status_code=204)
 
 
 @router.post("/invoices/{invoice_id}/issue", response_model=InvoiceOut)
-def issue_invoice(*, invoice_id: uuid.UUID, ctx: Annotated[Ctx, InvManage]) -> InvoiceOut:
-    """Assigns the next gapless number of the financial year (e.g. SOS/26-27/000123)."""
-    return billing.issue_invoice(_actor(ctx), invoice_id)
+def issue_invoice(
+    *,
+    invoice_id: uuid.UUID,
+    response: Response,
+    ctx: Annotated[Ctx, InvManage],
+    if_match: IfMatch = None,
+) -> InvoiceOut:
+    """Assigns the next gapless number of the financial year (e.g. SOS/26-27/000123).
+    ``If-Match`` with the invoice's ETag is required (400 ``if_match_required``; 412 when the
+    draft changed since, and no number is used: FR-PLT-140)."""
+    out = billing.issue_invoice(_actor(ctx), invoice_id, expected_version=_version(if_match))
+    _etag(response, out.version)
+    return out
 
 
 @router.post("/invoices/{invoice_id}/void", response_model=InvoiceOut)
@@ -1232,9 +1278,15 @@ def put_flag_override(
 
 @router.delete("/flags/{key}/tenants/{tenant_id}", status_code=204)
 def delete_flag_override(
-    *, key: FlagKey, tenant_id: uuid.UUID, ctx: Annotated[Ctx, FlagManage]
+    *,
+    key: FlagKey,
+    tenant_id: uuid.UUID,
+    ctx: Annotated[Ctx, FlagManage],
+    if_match: IfMatch = None,
 ) -> Response:
-    flags.remove_override(_actor(ctx), key, tenant_id)
+    """Remove one school's override. ``If-Match`` with the override's ETag is required (400
+    ``if_match_required``; 412 when stale: FR-PLT-140)."""
+    flags.remove_override(_actor(ctx), key, tenant_id, expected_version=_version(if_match))
     return Response(status_code=204)
 
 
@@ -1276,7 +1328,9 @@ def update_deployment(
     ctx: Annotated[Ctx, FleetManage],
     if_match: IfMatch = None,
 ) -> DeploymentOut:
-    """``If-Match`` with the deployment's ETag is required (400 ``if_match_required``)."""
+    """``If-Match`` with the deployment's ETag is required (400 ``if_match_required``). 409
+    ``deployment_decommissioned`` for a decommissioned deployment; 409 ``shared_tier`` when a
+    shared-tier one is given a domain, hostname or host (FR-PLT-141)."""
     out = fleet.update_deployment(
         _actor(ctx), deployment_id, data, expected_version=_version(if_match)
     )
@@ -1698,8 +1752,22 @@ def confirm_incident(
 ) -> incidents.IncidentDetailOut:
     """Two different operators confirm the affected schools (SEC-029) before any school is
     notified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,
-    ``request_expired``, ``requester_not_authorised`` or ``approver_not_eligible``."""
+    ``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its
+    lifetime (``confirm_by``) no longer counts: the next one is a new first confirmation
+    (FR-PLT-142)."""
     return incidents.confirm(_actor(ctx), incident_id)
+
+
+@router.post(
+    "/incidents/{incident_id}/confirm:withdraw", response_model=incidents.IncidentDetailOut
+)
+def withdraw_incident_confirmation(
+    *, incident_id: uuid.UUID, ctx: Annotated[Ctx, IncidentsManage]
+) -> incidents.IncidentDetailOut:
+    """The operator who gave the first confirmation takes it back, expired or not (FR-PLT-142).
+    ``409 not_requester`` for anyone else, ``no_confirmation`` when none is waiting,
+    ``incident_confirmed`` after the second, ``incident_closed``."""
+    return incidents.withdraw_confirmation(_actor(ctx), incident_id)
 
 
 @router.post("/incidents/{incident_id}/reopen", response_model=incidents.IncidentDetailOut)
@@ -1712,7 +1780,7 @@ def request_incident_reopen(
     """Ask to reopen a closed incident (D48). A closed incident is locked (PATCH answers
     ``409 incident_closed``); it opens again only when a different operator confirms. The reason
     holds categories and counts only (422 otherwise). ``409 incident_not_closed`` or
-    ``reopen_requested``."""
+    ``reopen_requested`` (an expired request is replaced: FR-PLT-142)."""
     return incidents.request_reopen(_actor(ctx), incident_id, data)
 
 

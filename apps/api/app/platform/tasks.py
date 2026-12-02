@@ -84,6 +84,12 @@ def publish_announcements() -> dict[str, int]:
     return {"active": announcements.publish()}
 
 
+@shared_task(name="support.auto_close", acks_late=True)
+def auto_close_tickets() -> dict[str, int]:
+    """Daily at 02:40 IST: resolved tickets nobody wrote on for a week close (FR-PLT-144)."""
+    return {"closed": support.auto_close_resolved()}
+
+
 @shared_task(name="support.purge_closed", acks_late=True)
 def purge_tickets() -> dict[str, int]:
     return {"purged": support.purge_closed()}
@@ -221,6 +227,10 @@ def beat_schedule(settings: Settings | None = None) -> dict[str, dict[str, Any]]
             "task": "platform.incident_clock_alerts",
             "schedule": 300.0,
             "options": {"queue": "maintenance"},
+        },
+        "support-auto-close": {
+            "task": "support.auto_close",
+            "schedule": crontab(minute=10, hour=21),  # 02:40 IST
         },
         "support-purge-closed": {
             "task": "support.purge_closed",

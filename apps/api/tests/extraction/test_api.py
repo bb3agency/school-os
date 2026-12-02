@@ -519,3 +519,29 @@ def test_evidence_document_cannot_be_deleted_while_rows_point_at_it(
     res = api.call(a.people["office_admin"], "DELETE", f"/api/v1/documents/{item['document_id']}")
     assert res.status_code == 409
     assert res.json()["code"] == "document_in_use"
+
+
+def test_FR_IMP_039_a_row_of_a_withheld_page_is_refused_even_with_another_version(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    """The check asked only whether the DOCUMENT had a usable version; a later file on the same
+    document made the rows of a withheld page confirmable. The page's own state decides."""
+    a = world.a
+    item_id, _ = _item(admin_engine, a, name="Synthetica Withheld Row")
+    item = X.row_of(admin_engine, "sis.extraction_items", item_id)
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.extraction_pages SET aadhaar_detected = true, image_withheld = true "
+                "WHERE id = :p"
+            ),
+            {"p": item["page_id"]},
+        )
+    res = api.call(
+        a.people["principal"],
+        "POST",
+        f"/api/v1/extraction-items/{item_id}/confirm",
+        json={"fields": {"full_name": "Synthetica Withheld Row"}},
+    )
+    assert (res.status_code, res.json()["code"]) == (409, "evidence_unavailable"), res.text
+    assert X.row_of(admin_engine, "sis.extraction_items", item_id)["status"] == "pending_review"

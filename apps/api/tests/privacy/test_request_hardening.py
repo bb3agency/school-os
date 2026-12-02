@@ -13,6 +13,7 @@ import pytest
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import DBAPIError
 
+from app.exports import service as exports
 from app.privacy import breach_repository, service
 from app.privacy import repository as privacy_repo
 
@@ -81,6 +82,51 @@ def test_FR_DPDP_010_expired_report_cannot_be_released(
     assert row["report_released_at"] is None
     again = api.call(admin, "POST", f"{BASE}/{out['id']}/report")
     assert again.status_code == 202, again.text
+
+
+def test_FR_DPDP_082_the_download_window_starts_at_the_release(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """A report built 23 hours ago and released now can be downloaded for 24 hours, also in a
+    school that keeps exports for one day only, and is deleted when the window ends (D107)."""
+    admin, principal = school.people["office_admin"], school.people["principal"]
+    out = P.logged(api, admin, P.body(student_id=P.student(school)))
+    export_id = api.call(admin, "POST", f"{BASE}/{out['id']}/report").json()["report"]["export_id"]
+    assert P.run_report(school, export_id) == "ready"
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE ops.exports SET started_at = started_at - interval '23 hours', "
+                "finished_at = finished_at - interval '23 hours', "
+                "expires_at = expires_at - interval '23 hours' WHERE id = :i"
+            ),
+            {"i": export_id},
+        )
+    rel = api.call(principal, "POST", f"{BASE}/{out['id']}/report/release")
+    assert rel.status_code == 200, rel.text
+    released: dt.datetime = P.request_row(admin_engine, out["id"])["report_released_at"]
+    with admin_engine.connect() as c:
+        expires: dt.datetime = c.execute(
+            text("SELECT expires_at FROM ops.exports WHERE id = :i"), {"i": export_id}
+        ).scalar_one()
+    assert expires == released + dt.timedelta(hours=24)
+
+    def purged_at(hours: float) -> bool:
+        with pytest.MonkeyPatch.context() as mp:
+            mp.setattr(exports, "_retention_days", lambda _session: 1)
+            exports.purge_expired(school.tenant_id, now=released + dt.timedelta(hours=hours))
+        with admin_engine.connect() as c:
+            status: str = c.execute(
+                text("SELECT status FROM ops.exports WHERE id = :i"), {"i": export_id}
+            ).scalar_one()
+        return status == "expired"
+
+    assert not purged_at(23.5)
+    url = api.call(admin, "GET", f"{BASE}/{out['id']}/report/download-url")
+    assert url.status_code == 200, url.text
+    assert purged_at(24.1)
+    url = api.call(admin, "GET", f"{BASE}/{out['id']}/report/download-url")
+    assert (url.status_code, url.json()["code"]) == (409, "export_expired")
 
 
 # --- 3f: no download from a withdrawn or unreleased closed request ----------------------------

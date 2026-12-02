@@ -843,3 +843,38 @@ def test_PRV_015_DPA_03_x_and_parentheses_stay_unjoined_and_times_stay_intact() 
     ):
         assert mask_aadhaar(text) == text, text
         assert not contains_full_aadhaar(text), text
+
+
+# --- Boxed numbers (wave A2, lead decision D107): one digit per table cell ---------------------
+
+
+@pytest.mark.parametrize(
+    "cells",
+    [list(VALID), [VALID[:4], VALID[4:]], [VALID[:8], VALID[8:]]],
+    ids=["one digit per cell", "4 and 8", "8 and 4"],
+)
+@pytest.mark.parametrize("bar", [" | ", "|", "  |\t"])
+def test_PRV_015_D107_a_number_in_boxes_is_masked(cells: list[str], bar: str) -> None:
+    text = f"Aadhaar | {bar.join(cells)} | Class"
+    assert contains_full_aadhaar(text)
+    for out in (mask_aadhaar(text), redact(text), redact_log(text)):
+        assert out == f"Aadhaar | {masked(VALID)} | Class"
+    assert [m.digits for m in find_aadhaar(text) if m.verhoeff] == [VALID]
+
+
+def test_PRV_015_D107_rows_of_counts_and_marks_stay() -> None:
+    zeros = " | ".join("0" * 12)  # passes Verhoeff, and no Aadhaar number starts with 0
+    ticks = " | ".join("1" + "0" * 30)
+    longer = " | ".join([*VALID, "7"])  # 13 digit cells: a row of marks, not a number
+    marks = " | ".join(VALID[i : i + 2] for i in range(0, 12, 2))  # six two-digit marks
+    phone = "9876543210 | 12"
+    for text in (zeros, ticks, longer, marks, phone, " | ".join(INVALID)):
+        assert mask_aadhaar(text) == text, text
+        assert not contains_full_aadhaar(text), text
+
+
+def test_PRV_015_D107_boxed_scan_is_linear() -> None:
+    text = "1 | " * 100_000
+    started = time.perf_counter()
+    mask_aadhaar(text)
+    assert time.perf_counter() - started < 10

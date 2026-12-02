@@ -71,7 +71,14 @@ def build_tools(config: ToolsConfig, search: DocumentSearch) -> dict[str, Offere
     if specs[FEES].description:
         tools[FEES] = GetFeeDuesTool(specs[FEES])
     if specs[CHATS].description:
-        tools[CHATS] = SearchMyConversationsTool(specs[CHATS])
+        # The same tools the answer loop offers the caller, so an earlier answer is judged here
+        # exactly as in the conversation history.
+        tools[CHATS] = SearchMyConversationsTool(
+            specs[CHATS],
+            tools_available=lambda ctx, session: [
+                t.spec.name for t in offered(tools, ctx, session)
+            ],
+        )
     if specs[DUE].description:
         tools[DUE] = ListDueTasksTool(specs[DUE])
     # D86 (FA-04, FC-11): readiness and attendance counts, one student's certificates and the

@@ -10,6 +10,8 @@ suggestions in logs), 7 (audit), 8 (sources re-checked before history is shown o
 
 from __future__ import annotations
 
+import dataclasses
+import datetime as dt
 import importlib.util
 import json
 import sys
@@ -18,20 +20,24 @@ from collections.abc import Iterator, Mapping
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import Engine, text
 from structlog.testing import capture_logs
 
 from app.core.db import tenant_session
-from app.knowledge import composition, conversations, service
+from app.knowledge import answer_cache, composition, conversations, service, sources
 from app.knowledge import repository as repo
 from app.knowledge.config.conversations import load_conversations_config
 from app.knowledge.config.llm import load_llm_config
 from app.knowledge.config.tools import load_tools_config
+from app.knowledge.keys import QUESTION_PURPOSE, question_key
+from app.knowledge.tools.access import acl_keys
 from app.knowledge.tools.conversations import SearchMyConversationsTool
 from app.knowledge.tools.registry import offered
 from app.knowledge.visibility import SourceVisibility
+from app.students import crypto
 
 pytestmark = pytest.mark.db
 
@@ -689,6 +695,42 @@ def test_answer_cache_reuses_an_exact_repeat_for_the_same_access_only(
     assert _ask(api, teacher, question)[0][1]["cached"] is False
 
 
+def test_FR_KB_129_answer_cache_never_reuses_yesterdays_answer(
+    world: Any, api: Any, admin_engine: Engine, fake: Any
+) -> None:
+    """The model is told today's date, so an answer to "when is the next ...?" is right only on
+    the (IST) day it was given, also inside the 24-hour lifetime."""
+    question = f"Where is the next Quokka camp, ref {uuid.uuid4().hex[:6]}?"
+    first = _ask(api, _person(admin_engine, world), question)
+    with admin_engine.connect() as c:
+        asked_at: Any = c.execute(
+            text("SELECT created_at FROM kb.queries WHERE id = :i"), {"i": first[0][1]["query_id"]}
+        ).scalar_one()
+    ist = ZoneInfo("Asia/Kolkata")
+    day = asked_at.astimezone(ist).date()
+    midnight = dt.datetime.combine(day + dt.timedelta(days=1), dt.time(), tzinfo=ist)
+    reader = _person(admin_engine, world)
+    ctx = K.SW.ctx_for(world.a.tenant_id, reader, "office_staff")
+    with tenant_session(world.a.tenant_id, reader.user_id) as s:
+        access = answer_cache.fingerprint(acl_keys(s, ctx))
+        assert access is not None
+        digest, _ = crypto.blind_index(s, question_key(question), purpose=QUESTION_PURPOSE)
+
+        def found(now: dt.datetime) -> bool:
+            hit = answer_cache.lookup(
+                s,
+                question_hmac=digest,
+                access=access,
+                visibility=SourceVisibility(s, ctx),
+                cfg=load_conversations_config().answer_cache,
+                now=now,
+            )
+            return hit is not None
+
+        assert found(midnight - dt.timedelta(microseconds=1))
+        assert not found(midnight)
+
+
 def test_answer_cache_is_invalidated_when_a_cited_document_changes(
     world: Any, api: Any, admin_engine: Engine, fake: Any, docs: dict[str, uuid.UUID]
 ) -> None:
@@ -782,6 +824,36 @@ def test_invariant_8_an_earlier_chat_is_a_source_only_while_what_it_cited_is_vis
     K.pipeline().refresh_acl(world.a.tenant_id, doc)
     with tenant_session(world.a.tenant_id, who.user_id) as s:
         assert not SourceVisibility(s, ctx).visible(source)
+
+
+def test_FR_KB_126_search_my_conversations_repeats_a_counted_answer_only_while_the_tool_is_offered(
+    world: Any, admin_engine: Engine, fake: Any
+) -> None:
+    """An earlier answer that cites a ``count_students`` total is found again by the person who
+    can still count the same students, and only its question once they cannot (invariant 8)."""
+    who = _person(admin_engine, world)
+    ctx = K.SW.ctx_for(world.a.tenant_id, who, "office_staff")
+    cid = K.conversation_row(world.a, who, "How many okapi scholars are enrolled?")
+    reach = sources.scope_fingerprint(ctx.scope_for("student.read_basic"))
+    source = sources.student_count(uuid.uuid4(), scope=reach)
+    tool = composition.runtime().tools["search_my_conversations"]
+    with tenant_session(world.a.tenant_id, who.user_id) as s:
+        row = repo.conversation_messages(s, cid, who.user_id)[0]
+        answer, _ = conversations.seal(
+            s,
+            "There are 412 of them [1]",
+            table=conversations.QUERIES_TABLE,
+            column=conversations.ANSWER_COLUMN,
+            row_id=row.id,
+        )
+        repo.update_query(
+            s, row.id, {"answer_ciphertext": answer, "citations": [{"source": source}]}
+        )
+        found = tool.run(s, ctx, "call-1", {"query": "okapi scholars"})
+        assert "412" in found.blocks[0].text
+        less = dataclasses.replace(ctx, permissions=ctx.permissions - {"student.read_basic"})
+        hidden = tool.run(s, less, "call-2", {"query": "okapi scholars"})
+        assert hidden.blocks[0].text == "You asked: How many okapi scholars are enrolled?"
 
 
 # --- logs ---------------------------------------------------------------------------------------

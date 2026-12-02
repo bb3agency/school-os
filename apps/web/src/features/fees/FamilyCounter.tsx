@@ -86,7 +86,10 @@ export function FamilyPanel({ studentId }: { studentId: string }) {
   if (family.status === "loading" || isFeesOff(family)) return null;
   return (
     <FeesGate data={family}>
-      {(data) => (data.members.length > 1 ? <FamilyCard data={data} /> : null)}
+      {(data) =>
+        // Keyed: the next student never starts with this one's saved payment or typed amounts.
+        data.members.length > 1 ? <FamilyCard key={studentId} data={data} /> : null
+      }
     </FeesGate>
   );
 }
@@ -178,6 +181,11 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
       );
       setDone(out);
       setKey(newIdempotencyKey());
+      // "Another payment" starts empty: the same amounts again would be a second payment.
+      setAmounts({});
+      setChequeNumber("");
+      setBankName("");
+      setReference("");
       await queryClient.invalidateQueries({ queryKey: KEYS.all });
     } catch (error) {
       const code = familyErrorCode(error);

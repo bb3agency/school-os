@@ -41,11 +41,10 @@ ticket when it is opened (`first_response_due_at`, `resolution_due_at`).
 | P3 | Something is wrong but there is a workaround (default for a new ticket) | 24 hours | 120 hours |
 | P4 | Question or suggestion | 48 hours | 720 hours (best effort) |
 
-**Gap between the docs and the code:** docs/16 §15 states these targets in school hours
-(08:00-18:00 IST, Monday to Saturday) and in school days for P2-P4; the code counts calendar
-hours ("P3/P4 school days approximated as calendar hours in M0", `billing.yaml`). For the pilot
-the calendar-hour clock is stricter, so it is safe to promise the docs/16 figures. **DECIDE
-(owner):** which figures to put in the pilot letter; if school hours, the code may stay as is.
+These are **calendar hours** from the moment the ticket is opened, nights, Sundays and holidays
+included (docs/16 §15 says the same since wave A2, D107). Promising the same numbers in **school
+hours** (08:00-18:00 IST, Monday to Saturday) is a looser promise that this clock always meets.
+**DECIDE (owner):** which of the two to put in the pilot letter; the code may stay as it is.
 
 ## 3. Escalation path
 
@@ -79,14 +78,16 @@ was noticed) and follow [04-incident-rehearsal.md](04-incident-rehearsal.md) and
 
 - The operator dashboard shows open tickets by priority and the number past their resolution
   target (`tickets_sla_breached`, `apps/api/app/platform/dashboard.py`).
-- **Gap:** a new P1 ticket does not page anyone; nothing e-mails or pushes the on-call when a
-  ticket is opened. Until that is built, P1 must come by **phone** as well as by ticket, and the
-  support person checks the queue at the start, middle and end of each school day. **DECIDE
-  (owner):** accept this for the pilot, or ask engineering for a P1 ticket alert (new FR id).
-- **Gap:** docs/16 §15 says a resolved ticket closes by itself after 7 days without a reply; that
-  is not built (no auto-close job in `apps/api/app/platform/tasks.py`). Operators close resolved
-  tickets by hand. Closed tickets are deleted one year after closing by the daily job
-  `support.purge_closed` (`retention_days_after_close: 365`).
+- **A P1 ticket alerts the on-call** (FR-PLT-145, wave A2): opening one, or raising a ticket to P1,
+  fires the alarm `<prefix>-support-p1-ticket` on the alarm topic that also carries the incident
+  clocks (an e-mail per alarm in the pilot, docs/11 §6). It names ids only; read the ticket in the
+  console. The alarm works only where the AWS alarms are deployed and somebody is subscribed, so
+  the school is still told to **phone** for P1. P2-P4 tickets alert nobody: the support person
+  checks the queue at the start, middle and end of each school day.
+- **A resolved ticket closes by itself** after 7 days on which nobody wrote on it (FR-PLT-144; daily
+  job `support.auto_close`). A reply from the school before that reopens it; a closed ticket stays
+  closed and the school opens a new one. Closed tickets are deleted one year after closing by the
+  daily job `support.purge_closed` (`retention_days_after_close: 365`).
 
 ## 5. What the pilot school receives (one page, to fill in)
 
@@ -108,7 +109,7 @@ was noticed) and follow [04-incident-rehearsal.md](04-incident-rehearsal.md) and
    answers each (levels 1-3 of §3).
 2. **DECIDE (owner):** the hours (proposal: 08:00-18:00 IST, Monday to Saturday; P1 phone any time).
 3. **DECIDE (owner):** which response figures to promise (§2).
-4. **DECIDE (owner):** whether a P1 ticket alert and the 7-day auto-close should be built before
-   the pilot (§4).
+4. Built in wave A2: the P1 ticket alert and the 7-day auto-close (§4). **DECIDE (owner):** who is
+   subscribed to the alarm topic during the pilot.
 5. **DECIDE (lawyer):** whether the support figures belong in the subscription terms
    ([terms template](../legal/terms-of-service-template.md)) as commitments or only as targets.

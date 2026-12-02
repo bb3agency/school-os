@@ -114,6 +114,8 @@ def test_SEC_012_c3_documents_need_read_sensitive_and_are_never_retrieved() -> N
     assert acl.visible(_asker("principal"), c3)
     assert acl.visible(_asker("class_teacher", sections=("9A",)), c3)  # scoped read_sensitive
     assert not acl.visible(_asker("teacher", sections=("9A",)), c3)  # ACL matches, no C3
+    for_role = _doc(Acl(roles=("class_teacher",)), sensitivity="C3")
+    assert not acl.visible(_asker("class_teacher", sections=("9A",)), for_role)  # no class of hers
     assert not acl.visible(_asker("office_staff"), c3)  # school-wide reader, no C3
     assert not acl.C3_RETRIEVED
     assert not acl.retrievable(_asker("principal"), c3)

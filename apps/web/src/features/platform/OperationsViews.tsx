@@ -210,6 +210,7 @@ const flagSchema = z.object({
   version: optionalInt(2_147_483_647),
 });
 
+const clearOverrideSchema = z.object({ version: requiredInt(1, 2_147_483_647) });
 const overrideSchema = z.object({ tenant_id: uuid, enabled: z.enum(["on", "off"]) });
 
 function FlagForm({ errors, flag }: { errors: Record<string, string>; flag?: FeatureFlag }) {
@@ -432,16 +433,22 @@ export function FlagsScreen() {
                 title={t("clearOverrideTitle", { key: row.key })}
                 confirmLabel={t("clearOverride")}
                 stepUp
-                schema={z.object({})}
+                schema={clearOverrideSchema}
                 invalidate={[PK.flags, PK.tenants]}
-                submit={() =>
+                submit={(data) =>
                   unwrap(
                     api.DELETE("/api/v1/platform/flags/{key}/tenants/{tenant_id}", {
-                      params: { path: { key: row.key, tenant_id: row.tenant_id ?? "" } },
+                      params: {
+                        path: { key: row.key, tenant_id: row.tenant_id ?? "" },
+                        header: { "If-Match": ifMatch(data.version) },
+                      },
                     }),
                   )
                 }
-              />
+              >
+                {/* Read when the dialog opens (FR-PLT-140). */}
+                {() => <input type="hidden" name="version" defaultValue={row.version} />}
+              </ActionDialog>
             ),
           },
         ]
@@ -464,7 +471,13 @@ export function FlagsScreen() {
               stepUp
               schema={flagSchema}
               invalidate={[PK.flags]}
-              submit={save}
+              // Saving over an existing flag needs its version (400 without it, "something went
+              // wrong"): say that the flag exists; it is changed from its own row.
+              submit={(data) =>
+                all.some((flag) => flag.key === data.key && flag.tenant_id === null)
+                  ? Promise.reject(new ApiError(409, "duplicate"))
+                  : save(data)
+              }
             >
               {(errors) => <FlagForm errors={errors} />}
             </ActionDialog>
@@ -845,8 +858,16 @@ export function BreakGlassScreen() {
         triggerSize="sm"
         triggerVariant="danger"
         triggerDescription={nameOf(row.tenant_id)}
-        title={t("confirmEmergencyTitle")}
-        description={t("confirmEmergencyBody")}
+        title={t(
+          row.emergency_confirmed_by_1 === null
+            ? "confirmEmergencyFirstTitle"
+            : "confirmEmergencyTitle",
+        )}
+        description={t(
+          row.emergency_confirmed_by_1 === null
+            ? "confirmEmergencyFirstBody"
+            : "confirmEmergencyBody",
+        )}
         note={t("twoPersonNote")}
         confirmLabel={t("confirmEmergency")}
         confirmVariant="danger"
@@ -999,9 +1020,13 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
   const { nameOf, schools } = useSchoolDirectory();
   const [exportError, setExportError] = useState<unknown>(undefined);
   const [exporting, setExporting] = useState(false);
+  // A part of an id (the table shows its first 8 characters) is no filter the API takes. It was
+  // dropped while the chip said it was applied, so the list and the CSV held everyone's events.
+  const actor = filters.actor?.trim() ?? "";
+  const actorWrong = actor !== "" && !UUID_PATTERN.test(actor);
   const query = {
     limit: 200,
-    ...(filters.actor && UUID_PATTERN.test(filters.actor) ? { actor: filters.actor } : {}),
+    ...(actor && !actorWrong ? { actor } : {}),
     ...(filters.action?.trim() ? { action: filters.action.trim() } : {}),
     ...(filters.tenantId && UUID_PATTERN.test(filters.tenantId)
       ? { tenant_id: filters.tenantId }
@@ -1010,14 +1035,17 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
     ...(dayBound(filters.to, true) ? { to: dayBound(filters.to, true) as string } : {}),
   };
   // FR-PLT-029: the log is cursor-paged; older events are on the next pages.
-  const eventList = usePagedList([...PK.audit, "list", query], (cursor) =>
-    unwrap(
-      api.GET("/api/v1/platform/audit/events", {
-        params: { query: { ...query, ...(cursor ? { cursor: Number(cursor) } : {}) } },
-      }),
-    ),
+  const eventList = usePagedList(
+    [...PK.audit, "list", query],
+    (cursor) =>
+      unwrap(
+        api.GET("/api/v1/platform/audit/events", {
+          params: { query: { ...query, ...(cursor ? { cursor: Number(cursor) } : {}) } },
+        }),
+      ),
+    { enabled: !actorWrong },
   );
-  const events = eventList.state;
+  const events = actorWrong ? { status: "ready" as const, data: [] } : eventList.state;
   const verify = useApiMutation<void, PlatformAuditVerify>(() =>
     unwrap(api.POST("/api/v1/platform/audit/verify")),
   );
@@ -1077,7 +1105,15 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
         ) : (
           <span className="whitespace-nowrap">
             {t("operatorShort")}{" "}
-            <code className="font-mono text-xs">{row.actor_id?.slice(0, 8) ?? ""}</code>
+            {row.actor_id ? (
+              <Link
+                href={`/platform/audit?actor=${row.actor_id}`}
+                className="underline underline-offset-4"
+                title={t("onlyThisOperator")}
+              >
+                <code className="font-mono text-xs">{row.actor_id.slice(0, 8)}</code>
+              </Link>
+            ) : null}
           </span>
         ),
     },
@@ -1126,7 +1162,7 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
         breadcrumb={[{ label: tn("dashboard"), href: "/platform" }, { label: t("title") }]}
         actions={
           <>
-            <Button variant="secondary" onClick={downloadCsv} disabled={exporting}>
+            <Button variant="secondary" onClick={downloadCsv} disabled={exporting || actorWrong}>
               {exporting ? tc("working") : t("exportCsv")}
             </Button>
             <Button onClick={() => verify.mutate()} disabled={verify.isPending}>
@@ -1196,6 +1232,7 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
               name="actor"
               label={t("filterOperator")}
               hint={t("filterOperatorHint")}
+              error={actorWrong ? t("filterOperatorInvalid") : undefined}
               defaultValue={filters.actor ?? ""}
               className="w-80"
               spellCheck={false}
@@ -1260,7 +1297,9 @@ function EmergencyConfirmations({ request }: { request: BreakGlassRequest }) {
         {t("confirmations", { count: confirmed })}
       </Pill>
       {confirmed < 2 ? (
-        <span className="text-xs text-ink-muted">{t("needsSecondOperator")}</span>
+        <span className="text-xs text-ink-muted">
+          {t(confirmed === 0 ? "needsTwoOperators" : "needsSecondOperator")}
+        </span>
       ) : null}
       {request.confirm_by ? (
         <span className="text-xs text-ink-muted">

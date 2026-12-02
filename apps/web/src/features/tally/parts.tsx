@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { LoadingState } from "@/components/ui/LoadingState";
 import type { Locale } from "@/i18n/routing";
+import { RetryFailed } from "@/lib/bff/retry-failed";
 import { formatInr } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 import { balanceKind, isConnectorOff } from "./data";
@@ -42,7 +43,8 @@ export function TallyGate<T>({
   if (data.status === "error") {
     return (
       <Alert tone="danger" title={tc("loadErrorTitle")}>
-        {data.reason ? te(`load.${data.reason}`) : tc("loadErrorBody")}
+        <p>{data.reason ? te(`load.${data.reason}`) : tc("loadErrorBody")}</p>
+        {data.reason ? null : <RetryFailed />}
       </Alert>
     );
   }

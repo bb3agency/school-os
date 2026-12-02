@@ -69,6 +69,7 @@ from app.core.errors import (
 )
 from app.core.ids import new_id
 from app.core.logging import get_logger
+from app.core.redaction import hex_as_letters
 from app.identity import service as identity
 from app.identity.principal import Principal, require_recent_auth
 from app.notifications import service as notifications
@@ -559,10 +560,11 @@ SESSION_STARTED = "breakglass.session_started"
 
 
 def _session_ref(session_id: str | None) -> str | None:
-    """A short, non-reversible reference to the IdP session (never the raw ID or a token)."""
+    """A short, non-reversible reference to the IdP session (never the raw ID or a token).
+    Letters only: the audit summary refuses a hash that reads as a number."""
     if not session_id:
         return None
-    return hashlib.sha256(session_id.encode("utf-8")).hexdigest()[:16]
+    return hex_as_letters(hashlib.sha256(session_id.encode("utf-8")).hexdigest()[:16])
 
 
 def support_grant_active(tenant_id: uuid.UUID, membership_id: uuid.UUID) -> bool:

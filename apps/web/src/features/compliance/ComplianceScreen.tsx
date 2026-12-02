@@ -13,7 +13,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
-import { useDocumentList } from "@/features/documents/data";
+import { useDocumentOptions } from "@/features/documents/data";
 import { Link } from "@/i18n/navigation";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -71,11 +71,13 @@ function CertificateDialog({
   const t = useTranslations("compliance.form");
   const api = useBffClient("staff");
   const [kind, setKind] = useState(editing.kind);
-  const docs = useDocumentList({ purpose: null, docType: null, status: "active" }, undefined, true);
   const cert = editing.mode === "edit" ? editing.certificate : null;
+  const docs = useDocumentOptions(
+    { purpose: null, docType: null, status: "active" },
+    cert?.document,
+    t("linkedDocument"),
+  );
   const kindInfo = register.kinds.find((k) => k.kind === kind);
-  const docOptions =
-    docs.status === "ready" ? docs.data.data.map((d) => ({ value: d.id, label: d.title })) : [];
   const ownerOptions = (register.owners ?? []).map((o) => ({
     value: o.membership_id,
     label: o.display_name ?? o.membership_id,
@@ -179,8 +181,8 @@ function CertificateDialog({
             hint={t("documentHint")}
             name="document_id"
             defaultValue={cert?.document?.id ?? ""}
-            placeholder={docs.status === "ready" ? t("noDocument") : t("loading")}
-            options={docOptions}
+            placeholder={docs.ready ? t("noDocument") : t("loading")}
+            options={docs.options}
             error={errors.document_id}
           />
           <SelectField

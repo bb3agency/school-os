@@ -14,7 +14,7 @@ import { MAX_SESSIONS_PER_PERSON } from "@/server/session/store";
 
 const TENANT = "0192f3a4-0000-7000-8000-000000000001";
 const OTHER_TENANT = "0192f3a4-0000-7000-8000-000000000002";
-const clerk = { sub: "staff-sub-1", name: "Office Clerk" };
+const clerk = { sub: "staff-sub-1", name: "Office Clerk", mfa: true };
 let h: Harness;
 
 beforeEach(async () => {
@@ -379,6 +379,41 @@ describe("GET /bff/auth/step-up (SEC-005)", () => {
     });
     const done = await handleCallback(h.request(back.href), h.runtime, "staff");
     expect(done.headers.get("location")).toContain("error=step_up_failed");
+  });
+
+  // FR-IAM-036: the API judges the access token, and refuses these again (428) however often the
+  // user confirms, so the callback says so instead of sending them round the loop.
+  it.each([
+    ["no auth_time at all", { authTime: null }],
+    ["auth_time only in the ID token", { noAccessAuthTime: true }],
+    ["an auth_time in the future", { authTime: Math.floor(Date.now() / 1000) + 3600 }],
+  ])("FR-IAM-036: a step-up with %s is not fresh", async (_case, claims) => {
+    for (const kind of ["staff", "operator"] as const) {
+      const person = clerk;
+      await h.signIn(kind, person);
+      const path = kind === "staff" ? "/bff/auth/step-up" : "/bff/auth/platform/step-up";
+      const stepUp = h.absorb(await handleStepUp(h.request(path), h.runtime, kind));
+      const back = h.idp[kind].authorize(locationOf(stepUp), {
+        ...person,
+        ...claims,
+      });
+      const done = await handleCallback(h.request(back.href), h.runtime, kind);
+      expect(done.headers.get("location")).toContain("error=step_up_failed");
+      expect(done.headers.getSetCookie().some((c) => c.includes("_session="))).toBe(false);
+    }
+  });
+
+  it("FR-IAM-036: a step-up without two-step verification says to set it up", async () => {
+    await h.signIn("staff", clerk);
+    const stepUp = h.absorb(await handleStepUp(h.request("/bff/auth/step-up"), h.runtime, "staff"));
+    const back = h.idp.staff.authorize(locationOf(stepUp), { ...clerk, mfa: false });
+    const done = await handleCallback(h.request(back.href), h.runtime, "staff");
+    expect(done.headers.get("location")).toContain("error=mfa_required");
+  });
+
+  it("FR-IAM-036: an ordinary sign-in without auth_time still works", async () => {
+    const response = await h.signIn("staff", { ...clerk, authTime: null });
+    expect(response.headers.get("location")).toBe("https://office.school.example/");
   });
 });
 

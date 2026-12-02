@@ -14,7 +14,9 @@ Documents (`documents.service` visibility, docs/05 §6.1; retrieval `knowledge.r
 - school-wide readers (`document.read` not limited by scopes) also see every section- or
   class-restricted document and documents with an EMPTY ACL; for anyone else an empty ACL
   matches nothing (fail closed);
-- C3 (restricted) documents also need `student.read_sensitive` (the download rule; the uploader
+- C3 (restricted) documents also need `student.read_sensitive` (the download rule,
+  `documents.sensitive_scope_reaches`): a holder for some classes only opens the files whose ACL
+  names one of them (FR-IAM-038; corpus files are linked to no student, and the uploader
   exception never applies to eval askers, who upload nothing).
 
 Records (`students.service`: search and profile reads): `student.read_basic` school-wide, or
@@ -124,8 +126,18 @@ def reach(asker: Asker) -> tuple[frozenset[str], frozenset[str]]:
     return frozenset(sections), frozenset(classes)
 
 
+def _in_classes(asker: Asker, item: CorpusItem) -> bool:
+    sections, classes = reach(asker)
+    return bool(sections & set(item.acl.sections)) or bool(classes & set(item.acl.classes))
+
+
+def _sensitive_reach(asker: Asker, item: CorpusItem) -> bool:
+    held = grant(asker, STUDENT_READ_SENSITIVE)
+    return held == "school" or (held == "scoped" and _in_classes(asker, item))
+
+
 def _document_visible(asker: Asker, item: CorpusItem) -> bool:
-    if item.sensitivity == "C3" and not has(asker, STUDENT_READ_SENSITIVE):
+    if item.sensitivity == "C3" and not _sensitive_reach(asker, item):
         return False
     if grant(asker, DOCUMENT_MANAGE_ACL) == "school":
         return True
@@ -138,8 +150,7 @@ def _document_visible(asker: Asker, item: CorpusItem) -> bool:
     if read == "school":
         empty = not (acl.roles or acl.members or acl.sections or acl.classes)
         return bool(acl.sections or acl.classes) or empty
-    sections, classes = reach(asker)
-    return bool(sections & set(acl.sections)) or bool(classes & set(acl.classes))
+    return _in_classes(asker, item)
 
 
 def _record_visible(asker: Asker, item: CorpusItem) -> bool:

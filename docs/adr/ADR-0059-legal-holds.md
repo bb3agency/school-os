@@ -41,3 +41,11 @@ through `tenancy.service.tenant_active_legal_holds`, ADR-0020 amendment B8), the
 approval keep the count, and the deletion job does not start while holds are in force unless two
 operators approve an override with a reason (offboarding two-person rules). Pending holds do not
 count. A dedicated host's holds are not counted by the control plane.
+
+## Amendment (2026-12-02, D107: a guardian's erasure while their child is held)
+
+Decision 6 covered the erasure of the held student only. A guardian's own erasure deleted rows about
+the held child (FR-DPDP-081; lead default, PO to confirm). Now each eraser of a guardian's rows asks
+`core.holds.check` (job `privacy.erasure`) and keeps those about a held student; the plan says how
+many are kept and the guardian's other rows go. `admissions.purge_closed` moves from `class` to
+`student` in `holds.yaml` (FR-ENQ-046).

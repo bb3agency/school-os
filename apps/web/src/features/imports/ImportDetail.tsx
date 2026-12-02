@@ -38,6 +38,7 @@ import type { Loadable } from "@/lib/loadable";
 import { checkbox } from "@/lib/validation";
 import {
   IMPORTS_KEY,
+  IMPORTS_LIST_KEY,
   ImportStatusBadge,
   ImportSteps,
   importStep,
@@ -48,7 +49,10 @@ import { PresetPicker, type PresetResult } from "./presets";
 import {
   IMPORT_BUSY,
   MAPPING_EDITABLE,
+  OTHER_SCHOOL_NUMBER_SOURCES,
+  OWN_ADMISSION_NO,
   SPECIAL_TARGETS,
+  matchProblem,
   type ImportBatch,
   type ImportColumn,
   type ImportRow,
@@ -100,12 +104,22 @@ function SheetLink({ importId, editable }: { importId: string; editable: boolean
 
 /* ------------------------------------------------------------------ labels */
 
-/** Field name for an issue or a mapping target: attribute label, special target, or column. */
-export function useTargetLabel(attributes: Loadable<readonly Attribute[]>) {
+/**
+ * Field name for an issue or a mapping target: attribute label, special target, or column. On a
+ * transfer certificate the admission number is the previous school's (FR-IMP-040).
+ */
+export function useTargetLabel(
+  attributes: Loadable<readonly Attribute[]>,
+  source?: ImportBatch["source"],
+) {
   const t = useTranslations("imports.targets");
   const index = useAttributeIndex(attributes);
   return (key: string): string => {
     if (key === IGNORE) return t("ignore");
+    if (key === OWN_ADMISSION_NO) return t(OWN_ADMISSION_NO);
+    if (key === "admission_no" && source && OTHER_SCHOOL_NUMBER_SOURCES.includes(source)) {
+      return t("previous_admission_no");
+    }
     if ((SPECIAL_TARGETS as readonly string[]).includes(key)) return translateOr(t, key, "row");
     if (index.byKey.has(key)) return index.label(key);
     if (/^columns\.\d+$/.test(key)) return t("column", { number: Number(key.slice(8)) + 1 });
@@ -191,6 +205,7 @@ function MappingForm({ batch, attributes, label, onChecked, initialPreset }: Map
       })),
   ];
 
+  const otherSchool = OTHER_SCHOOL_NUMBER_SOURCES.includes(batch.source);
   const options: SelectOption[] = useMemo(
     () => [
       { value: IGNORE, label: label(IGNORE) },
@@ -198,9 +213,10 @@ function MappingForm({ batch, attributes, label, onChecked, initialPreset }: Map
       ...attributes
         .filter((item) => !item.allowed_sources || item.allowed_sources.includes(batch.source))
         .map((item) => ({ value: item.key, label: label(item.key) })),
+      ...(otherSchool ? [{ value: OWN_ADMISSION_NO, label: label(OWN_ADMISSION_NO) }] : []),
       ...SPECIAL_TARGETS.map((key) => ({ value: key, label: label(key) })),
     ],
-    [attributes, label, batch.source],
+    [attributes, label, batch.source, otherSchool],
   );
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -215,11 +231,11 @@ function MappingForm({ batch, attributes, label, onChecked, initialPreset }: Map
     const duplicates = duplicateTargets(targets);
     const local: Record<number, string> = {};
     for (const index of duplicates) local[index] = t("duplicate");
-    const hasAdmission = Object.values(targets).includes("admission_no");
+    const unmatched = matchProblem(batch.source, Object.values(targets));
     setErrors(local);
     setFailure(undefined);
-    setFormError(hasAdmission ? null : ti("admission_no_not_mapped"));
-    if (duplicates.size > 0 || !hasAdmission) {
+    setFormError(unmatched ? ti(unmatched) : null);
+    if (duplicates.size > 0 || unmatched) {
       // The error summary takes focus and links to each column to fix (docs/17 §4.4).
       setAttempt((value) => value + 1);
       return;
@@ -290,6 +306,11 @@ function MappingForm({ batch, attributes, label, onChecked, initialPreset }: Map
         disabled={pending}
         onApply={applyPreset}
       />
+      {otherSchool ? (
+        <Alert tone="info" title={t("transferTitle")}>
+          {t("transferBody")}
+        </Alert>
+      ) : null}
       <ErrorSummary errors={summary} attempt={attempt} />
       <div className="space-y-2">
         {/* Column titles for sighted users; each select is named "Field for the column …". */}
@@ -595,7 +616,7 @@ function CommitDialog({ batch }: { batch: ImportBatch }) {
       confirmLabel={t("submit")}
       problems="imports.errors"
       schema={commitSchema}
-      invalidate={[importKey(batch.id), [...IMPORTS_KEY, "list"]]}
+      invalidate={[importKey(batch.id), IMPORTS_LIST_KEY]}
       submit={(data, idempotencyKey) =>
         unwrap(
           api.POST("/api/v1/imports/{import_id}/commit", {
@@ -640,7 +661,7 @@ function RevertDialog({ batch }: { batch: ImportBatch }) {
       confirmVariant="danger"
       problems="imports.errors"
       schema={emptySchema}
-      invalidate={[importKey(batch.id), [...IMPORTS_KEY, "list"], ["staff", "students"]]}
+      invalidate={[importKey(batch.id), IMPORTS_LIST_KEY, ["staff", "students"]]}
       submit={() =>
         unwrap(
           api.POST("/api/v1/imports/{import_id}/revert", {
@@ -835,6 +856,10 @@ function useRefreshStudentsWhenSettled(status: ImportBatch["status"] | null) {
   useEffect(() => {
     const before = previous.current;
     previous.current = status;
+    // The list shows each import's status and row counts (FR-UX-OFF-011).
+    if (before !== null && status !== null && before !== status) {
+      void queryClient.invalidateQueries({ queryKey: IMPORTS_LIST_KEY });
+    }
     const settled =
       (before === "committing" && status === "committed") ||
       (before === "reverting" && status === "reverted");
@@ -853,7 +878,10 @@ export function ImportDetailView({
   const tl = useTranslations("imports.list");
   const tn = useTranslations("school.nav");
   const ts = useTranslations("sheets.import");
-  const label = useTargetLabel(attributes);
+  const label = useTargetLabel(
+    attributes,
+    batch.status === "ready" ? batch.data.source : undefined,
+  );
   const [checked, setChecked] = useState(0);
 
   const crumbs = [

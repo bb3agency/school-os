@@ -211,7 +211,16 @@ function Grid({ grid, canEdit }: { grid: SeniorGrid; canEdit: boolean }) {
                             disabled={!canEdit || grid.streams.length === 0}
                             value={draft.stream}
                             placeholder={t("choose")}
-                            options={streamOptions}
+                            // The student's own stream is named even when it is retired: it is
+                            // still recorded, and "Choose" read as no stream at all.
+                            options={
+                              draft.stream && !streams.has(draft.stream)
+                                ? [
+                                    { value: draft.stream, label: t("grid.retiredStream") },
+                                    ...streamOptions,
+                                  ]
+                                : streamOptions
+                            }
                             onChange={(event) =>
                               set(row.student_id, { stream: event.target.value })
                             }

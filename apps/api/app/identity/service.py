@@ -39,7 +39,7 @@ from app.authz.catalog import (
     permission_catalog,
     system_roles,
 )
-from app.authz.context import UserContext
+from app.authz.context import ScopeGrant, UserContext
 from app.core import purge as purging
 from app.core import ratelimit
 from app.core.config import get_settings
@@ -271,44 +271,126 @@ def _not_grantable() -> Forbidden:
     )
 
 
-def _guard_grantable(session: Session, ctx: UserContext, roles: Iterable[Role]) -> None:
+ScopeKey = tuple[str, uuid.UUID | None]
+"""(scope_type, scope_ref) of a membership scope."""
+
+
+def _grant_school_wide(role: Role, permission: str) -> bool:
+    """Whether the role grants ``permission`` school-wide, exactly as the resolver decides it
+    (``authz.resolver.build_snapshot``): only when roles.yaml grants it unscoped to that system
+    role. Custom roles and extra grants reach the membership's scopes only."""
+    template = system_roles().get(role.key) if role.is_system else None
+    grant = template.grant(permission) if template is not None else None
+    return grant is not None and not grant.scoped
+
+
+def _membership_scope_keys(session: Session, membership_id: uuid.UUID) -> list[ScopeKey]:
+    return [
+        (s.scope_type, s.scope_ref) for s in repo.list_membership_scopes(session, membership_id)
+    ]
+
+
+def _within(session: Session, held: ScopeGrant, scopes: Iterable[ScopeKey]) -> bool:
+    """Whether a grant reaching ``held`` covers every one of ``scopes`` (the school, a class, a
+    section or a section of a held class)."""
+    if held.school_wide:
+        return True
+    for scope_type, ref in scopes:
+        if scope_type == "class" and ref in held.class_ids:
+            continue
+        if scope_type == "section" and ref is not None:
+            if ref in held.section_ids:
+                continue
+            try:
+                if tenancy.get_section(session, ref).class_id in held.class_ids:
+                    continue
+            except NotFound:
+                pass
+        return False
+    return True
+
+
+def _guard_width(
+    session: Session,
+    ctx: UserContext,
+    role: Role,
+    perms: Iterable[str],
+    scopes: Collection[ScopeKey],
+    *,
+    via: str | None = None,
+) -> None:
+    """Nobody gives or takes away access at a wider scope than they hold it (FR-IAM-033,
+    SEC-003): each permission the role grants school-wide must be held school-wide, and each
+    scoped one must cover the member's ``scopes``. The caller's own reach is that of the
+    permission itself, or of ``via``: the permission that lets them act (``role.assign``,
+    ``user.manage``), which reaches no further than its own scope either."""
+    for perm in perms:
+        held = ctx.scope_for(via or perm)
+        if held.school_wide:
+            continue
+        if _grant_school_wide(role, perm) or not _within(session, held, scopes):
+            raise _not_grantable()
+
+
+def _guard_grantable(
+    session: Session, ctx: UserContext, roles: Iterable[Role], scopes: Collection[ScopeKey]
+) -> None:
     """``role.assign``: nobody may grant or take away a role carrying permissions they do not
-    hold, except holders of an ``assign_any_role`` role (the owner, roles.yaml)."""
+    hold, or hold for fewer classes than ``scopes`` (the scopes of the member concerned;
+    :func:`_guard_width`), except holders of an ``assign_any_role`` role (the owner,
+    roles.yaml)."""
     if ctx.roles & assign_any_roles():
         return
     role_list = list(roles)
     perms = repo.role_permission_keys(session, [r.id for r in role_list])
     for role in role_list:
-        if not perms.get(role.id, set()) <= ctx.permissions:
+        keys = perms.get(role.id, set())
+        if not keys <= ctx.permissions:
             raise _not_grantable()
+        _guard_width(session, ctx, role, keys, scopes, via="role.assign")
+        _guard_width(session, ctx, role, keys, scopes)
 
 
-def _guard_invite_roles(session: Session, ctx: UserContext, roles: Iterable[Role]) -> None:
+def _guard_invite_roles(
+    session: Session, ctx: UserContext, roles: Iterable[Role], scopes: Collection[ScopeKey]
+) -> None:
     """``user.manage`` invites (US-102 AC1): any non-privileged system role may be given.
     Privileged roles (MFA roles: owner, principal, office_admin) and custom roles additionally
-    need ``role.assign`` and pass the :func:`_guard_grantable` rule."""
+    need ``role.assign`` and pass the :func:`_guard_grantable` rule. Someone whose
+    ``user.manage`` is limited to classes gives nothing wider than those (FR-IAM-033)."""
+    if ctx.roles & assign_any_roles():
+        return
     role_list = list(roles)
     privileged = mfa_roles()
     sensitive = [r for r in role_list if not r.is_system or r.key in privileged]
-    if not sensitive or ctx.roles & assign_any_roles():
-        return
-    if not ctx.has("role.assign"):
-        raise _not_grantable()
-    _guard_grantable(session, ctx, sensitive)
+    if sensitive:
+        if not ctx.has("role.assign"):
+            raise _not_grantable()
+        _guard_grantable(session, ctx, sensitive, scopes)
+    if not ctx.scope_for("user.manage").school_wide:
+        perms = repo.role_permission_keys(session, [r.id for r in role_list])
+        for role in role_list:
+            keys = perms.get(role.id, set())
+            _guard_width(session, ctx, role, keys, scopes, via="user.manage")
 
 
 def _guard_invite_school_scope(
-    ctx: UserContext, data: InviteIn, templates: Mapping[str, RoleDef]
+    session: Session, ctx: UserContext, data: InviteIn, roles: Iterable[Role]
 ) -> None:
     """A-19: a ``school`` scope on a role whose grants are scoped (class teacher, teacher) gives
-    school-wide reach; it needs ``role.assign``, as changing scopes later does (403
-    ``role_not_grantable``). Section and class scopes stay with ``user.manage``."""
-    if not any(s.type == "school" for s in data.scopes) or ctx.has("role.assign"):
+    school-wide reach; it needs ``role.assign`` and, as changing scopes later does, the role's
+    permissions held school-wide (FR-IAM-033; 403 ``role_not_grantable``). Section and class
+    scopes stay with ``user.manage``."""
+    if not any(s.type == "school" for s in data.scopes) or ctx.roles & assign_any_roles():
         return
-    if ctx.roles & assign_any_roles():
+    role_list = list(roles)
+    perms = repo.role_permission_keys(session, [r.id for r in role_list])
+    scoped = [r for r in role_list if _role_scoped(r, perms.get(r.id, set()))]
+    if not scoped:
         return
-    if any(g.scoped for k in data.roles if k in templates for g in templates[k].grants):
+    if not ctx.has("role.assign"):
         raise _not_grantable()
+    _guard_grantable(session, ctx, scoped, [(s.type, s.ref) for s in data.scopes])
 
 
 def _guard_status_reach(session: Session, ctx: UserContext, membership: Membership) -> None:
@@ -316,7 +398,12 @@ def _guard_status_reach(session: Session, ctx: UserContext, membership: Membersh
     hold, so it follows the invite rule (SEC-003): a member with a privileged or custom role is
     reached only with ``role.assign`` and roles whose permissions the caller holds (the owner
     reaches everyone). 403 ``role_not_grantable``."""
-    _guard_invite_roles(session, ctx, repo.list_roles_for_membership(session, membership.id))
+    _guard_invite_roles(
+        session,
+        ctx,
+        repo.list_roles_for_membership(session, membership.id),
+        _membership_scope_keys(session, membership.id),
+    )
 
 
 def _guard_not_breakglass(session: Session, membership: Membership) -> None:
@@ -798,7 +885,16 @@ def unlock_sign_in(
 ) -> SignInUnlockOut:
     """FR-IAM-017 (ADR-0075): an office admin clears a colleague's SchoolOS sign-in lockout.
 
-    The member must belong to this school (RLS; another school's member is 404). ``clear``
+    The member must belong to this school (RLS; another school's member is 404) and be within
+    the caller's reach, as for suspending them (FR-IAM-032, :func:`_guard_status_reach`: an
+    office admin does not unlock an owner, a principal or another office admin; 403
+    ``role_not_grantable``). Nobody unlocks themselves (409 ``own_account``), a removed member
+    (409 ``invalid_state``) or a person of another school who has not accepted the invitation
+    (409 ``invitation_needs_consent``; DL-09: ``was_locked`` would tell this school about their
+    sign-ins). A school is never shut out: a lockout ends by itself, after at most
+    ``auth_failures.subject.max_delay_s`` (30 minutes).
+
+    ``clear``
     takes the person's rate-limit partition (:func:`app.core.ratelimit.principal_key`, a hash
     of the identity, never the subject itself) and returns whether a lockout was active.
     Audit ``auth.login.unlocked`` in the same transaction, IDs only. Cognito's own password
@@ -809,6 +905,16 @@ def unlock_sign_in(
         raise NotFound("User not found")
     issuer = user.idp_issuer or staff_issuer()
     kind = "support" if issuer != staff_issuer() and issuer == operator_issuer() else "user"
+    if membership.status == "removed":
+        raise Conflict("This user has been removed.", code="invalid_state")
+    _guard_not_own(ctx, user_id)
+    _guard_status_reach(session, ctx, membership)
+    if _contact_hidden(membership, (repo.user_membership_count(session, user.id) or 0) > 1):
+        raise Conflict(
+            "This person has not accepted the invitation yet, so this school cannot unlock "
+            "their sign-in.",
+            code="invitation_needs_consent",
+        )
     was_locked = clear(ratelimit.principal_key(kind, issuer, user.idp_subject))
     audit.record(
         session,
@@ -833,9 +939,9 @@ def invite_user(session: Session, ctx: UserContext, data: InviteIn) -> UserOut:
     ``membership.role_granted`` per role and ``membership.scope_added`` per scope.
     """
     roles = _roles_by_key(session, data.roles)
-    _guard_invite_roles(session, ctx, roles.values())
+    _guard_invite_roles(session, ctx, roles.values(), [(s.type, s.ref) for s in data.scopes])
+    _guard_invite_school_scope(session, ctx, data, roles.values())
     templates: Mapping[str, RoleDef] = system_roles()
-    _guard_invite_school_scope(ctx, data, templates)
     defs = [templates[k] for k in data.roles if k in templates and roles[k].is_system]
     ttls = [d.membership_ttl for d in defs if d.membership_ttl is not None]
     expires_at = dt.datetime.now(dt.UTC) + min(ttls) if ttls else None
@@ -1055,7 +1161,9 @@ def set_roles(
     current = {r.key: r for r in repo.list_roles_for_membership(session, membership.id)}
     added = [wanted[k] for k in wanted if k not in current]
     revoked = [current[k] for k in current if k not in wanted]
-    _guard_grantable(session, ctx, [*added, *revoked])
+    _guard_grantable(
+        session, ctx, [*added, *revoked], _membership_scope_keys(session, membership.id)
+    )
     if any(r.key == OWNER_ROLE for r in revoked):
         _guard_last_owner(session, membership)
     for role in added:
@@ -1142,7 +1250,8 @@ def set_scopes(
 
     Scopes set the reach of every scoped grant the member holds, so changing them follows the
     :func:`set_roles` rule (SEC-003): the caller must hold every permission of every role the
-    member has (the owner reaches everyone); otherwise 403 ``role_not_grantable``."""
+    member has, for every class and section the member had or gets (FR-IAM-033; the owner
+    reaches everyone); otherwise 403 ``role_not_grantable``."""
     membership = _membership_for_user(session, user_id)
     _guard_not_breakglass(session, membership)
     if membership.status == "removed":
@@ -1155,7 +1264,12 @@ def set_scopes(
     }
     wanted = {(s.type, s.ref): s for s in scopes}
     if current.keys() != wanted.keys():
-        _guard_grantable(session, ctx, repo.list_roles_for_membership(session, membership.id))
+        _guard_grantable(
+            session,
+            ctx,
+            repo.list_roles_for_membership(session, membership.id),
+            current.keys() | wanted.keys(),
+        )
     for key, row in current.items():
         if key not in wanted:
             repo.remove_membership_scope(session, row.id)
@@ -1181,21 +1295,22 @@ def _role_grantable(ctx: UserContext, role: Role, perms: Collection[str]) -> boo
     ``role.assign`` holders, :func:`_guard_grantable` (which implies the invite rule)."""
     if ctx.roles & assign_any_roles():
         return True
+    wide = [p for p in perms if _grant_school_wide(role, p)]
     if ctx.has("role.assign"):
-        return set(perms) <= ctx.permissions
-    return role.is_system and role.key not in mfa_roles()
+        if not set(perms) <= ctx.permissions:
+            return False
+        # FR-IAM-033: what the role grants school-wide is given only by a school-wide holder.
+        return not wide or all(ctx.scope_for(p).school_wide for p in ("role.assign", *wide))
+    if not role.is_system or role.key in mfa_roles():
+        return False
+    return not wide or ctx.scope_for("user.manage").school_wide
 
 
 def _role_scoped(role: Role, perms: Collection[str]) -> bool:
     """True when some permission of the role reaches only the member's scopes: the resolver
     treats a grant as school-wide only when roles.yaml grants it school-wide to that system
     role (``build_snapshot``); custom roles and extra grants are scoped."""
-    template = system_roles().get(role.key) if role.is_system else None
-    for perm in perms:
-        grant = template.grant(perm) if template is not None else None
-        if grant is None or grant.scoped:
-            return True
-    return False
+    return any(not _grant_school_wide(role, perm) for perm in perms)
 
 
 def list_roles(session: Session, ctx: UserContext | None = None) -> list[RoleOut]:

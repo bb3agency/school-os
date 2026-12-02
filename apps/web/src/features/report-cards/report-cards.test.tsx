@@ -656,3 +656,89 @@ describe("assessment scheme screen (FR-MRK-052, FR-MRK-060, FR-RC-030)", () => {
     expect(screen.getByRole("textbox", { name: /logo/i })).toHaveValue("");
   });
 });
+
+describe("report cards keep to one section and keep what is on screen (web audit A2, FR-UX-AUD-002, FR-UX-AUD-003)", () => {
+  it("the batch generated for one section is never shown, approved or printed under another", async () => {
+    const other = { ...SECTION, id: id("s8"), name: "B" };
+    const otherSec = { ...SEC, id: other.id, label: "IX-B" };
+    const ready = { ...READY, ready: true, unlocked_exam_ids: [] };
+    school(["report_card.read", "report_card.generate", "marks.read"], ready);
+    stub.routes["GET /bff/api/v1/sections"] = () => page([SECTION, other]);
+    stub.routes[`GET /bff/api/v1/sections/${other.id}/results`] = () =>
+      Response.json({ ...RESULTS, section: otherSec });
+    stub.routes[`GET /bff/api/v1/sections/${other.id}/report-card-remarks`] = () =>
+      Response.json({ ...REMARKS, section: otherSec });
+    stub.routes[`GET /bff/api/v1/sections/${other.id}/report-cards/readiness`] = () =>
+      Response.json({ ...ready, section: otherSec });
+    stub.routes[`POST /bff/api/v1/sections/${SECTION.id}/report-cards`] = () =>
+      Response.json(BATCH, { status: 201 });
+    const client = testQueryClient();
+    client.setDefaultOptions({ queries: { retry: false, gcTime: 60_000 } });
+    renderWithIntl(<ReportCardsScreen />, "en", client);
+    const user = await pickSection();
+    await user.click(await screen.findByRole("tab", { name: "Report cards" }));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Section" }), other.id);
+    await user.click(await screen.findByRole("tab", { name: "Report cards" }));
+    await waitFor(() =>
+      expect(
+        stub.callsTo(`GET /bff/api/v1/sections/${other.id}/report-cards/readiness`),
+      ).toHaveLength(1),
+    );
+    await user.selectOptions(screen.getByRole("combobox", { name: "Section" }), SECTION.id);
+    await user.click(await screen.findByRole("tab", { name: "Report cards" }));
+    await user.click(await screen.findByRole("button", { name: "Generate report cards" }));
+    const printed = () => document.querySelectorAll(`a[href*="${BATCH.id}"]`).length;
+    await waitFor(() => expect(printed()).toBeGreaterThan(0));
+    await user.selectOptions(screen.getByRole("combobox", { name: "Section" }), other.id);
+    await waitFor(() => expect(printed()).toBe(0));
+  });
+
+  it("a saved remark keeps the other draft suggestions and says it was saved", async () => {
+    school(["report_card.read", "report_card.remark", "marks.read"]);
+    let remarks: Remarks = { ...REMARKS, drafting: "phrase_bank" };
+    stub.routes[`GET /bff/api/v1/sections/${SECTION.id}/report-card-remarks`] = () =>
+      Response.json(remarks);
+    const draft = (student: string, text: string) => ({
+      student_id: student,
+      text,
+      source: "phrase_bank",
+      reason: null,
+    });
+    stub.routes[`POST /bff/api/v1/sections/${SECTION.id}/report-card-remarks/drafts`] = () =>
+      Response.json({
+        section_id: SECTION.id,
+        period: "T1",
+        drafting: "phrase_bank",
+        ai_used: false,
+        fallback_reason: null,
+        phrase_bank_version: 1,
+        prompt: null,
+        model: null,
+        drafts: [
+          draft(ASHA.student_id, "Asha did well this term."),
+          draft(BALA.student_id, "Bala did well this term."),
+        ],
+      });
+    stub.routes[`PUT /bff/api/v1/sections/${SECTION.id}/report-card-remarks`] = () => {
+      remarks = {
+        ...remarks,
+        students: [
+          { student: ASHA, remark: "Works steadily.", version: 1 },
+          { student: BALA, remark: "Bala did well this term.", version: 1 },
+        ],
+      };
+      return Response.json({ saved: 1, removed: 0, unchanged: 0 });
+    };
+    renderWithIntl(<ReportCardsScreen />);
+    const user = await pickSection();
+    await user.click(await screen.findByRole("tab", { name: "Remarks" }));
+    await user.click(await screen.findByRole("button", { name: "Draft remarks" }));
+    await user.click(await screen.findByRole("button", { name: /Use.*Bala Synthetic/ }));
+    await user.click(screen.getByRole("button", { name: "Save 1 remark" }));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save remarks" })).toBeDisabled(),
+    );
+    expect(screen.getByText("Remarks saved")).toBeInTheDocument();
+    expect(screen.getByText("Asha did well this term.")).toBeInTheDocument();
+  });
+});

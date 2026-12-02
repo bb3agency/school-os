@@ -231,6 +231,11 @@ def issue_family_payment(
         split = receipts._allocate(dues, part.amount, part.allocations)
         planned.append((part, account, dues, split))
     collector = identity.member_display_names(session, [ctx.membership_id]).get(ctx.membership_id)
+    # Every link first: nothing is locked after the first receipt's number (FR-FEE-282).
+    for _, account, _, split in planned:
+        links.close_overlapping(
+            session, account.id, {p[0] for p in split}, cancelled_by=ctx.membership_id
+        )
     rows = []
     for part, account, dues, split in planned:
         row = receipts.write_receipt(
@@ -247,9 +252,6 @@ def issue_family_payment(
             collected_by=ctx.membership_id,
             collector_name=collector,
             actor_user_id=ctx.user_id,
-        )
-        links.close_overlapping(
-            session, account.id, {p[0] for p in split}, cancelled_by=ctx.membership_id
         )
         rows.append(row)
     amount = total(p.amount for p in data.parts)

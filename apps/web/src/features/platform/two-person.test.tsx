@@ -370,3 +370,37 @@ describe("the operator who asked cannot give the second step (WP-01, SEC-029)", 
     );
   });
 });
+
+describe("emergency access needs two confirmations (web audit A2, FR-UX-AUD-023)", () => {
+  it("the first confirmation says that no access starts yet", async () => {
+    stub.routes["GET /bff/api/v1/platform/break-glass-requests"] = () =>
+      page([
+        {
+          id: BG,
+          tenant_id: T,
+          requested_by: OP,
+          reason_code: "security_incident",
+          reason: "Suspected account compromise reported by principal",
+          scope: {},
+          duration_minutes: 60,
+          emergency: true,
+          emergency_confirmed_by_1: null,
+          emergency_confirmed_by_2: null,
+          status: "requested",
+          created_at: "2026-10-07T04:30:00Z",
+          confirm_by: "2026-10-10T04:30:00Z",
+        },
+      ]);
+    renderWithIntl(<BreakGlassScreen />);
+    expect(await screen.findByText(pm.breakGlass.needsTwoOperators)).toBeVisible();
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: new RegExp(`^${pm.breakGlass.confirmEmergency}`),
+      }),
+    );
+    expect(
+      screen.getByRole("dialog", { name: pm.breakGlass.confirmEmergencyFirstTitle }),
+    ).toBeVisible();
+    expect(screen.getByText(pm.breakGlass.confirmEmergencyFirstBody)).toBeVisible();
+  });
+});

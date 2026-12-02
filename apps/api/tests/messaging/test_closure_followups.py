@@ -366,6 +366,35 @@ def test_FR_MSG_060_reopening_dates_and_stale_preview(send_school: Any, api: Any
 
 
 @pytest.mark.db
+def test_FR_MSG_123_a_waiting_closure_message_is_dropped_after_an_earlier_reopening(
+    send_school: Any, api: Any, admin_engine: Engine, fake_state: Any
+) -> None:
+    """Closed for four days, then "we reopen on the third": only the reopening goes out."""
+    school = send_school
+    S.settings(school)
+    sends.send_due(school.tenant_id, now=S.at(12, days=1))
+    _, guardian, mobile = S.opted_guardian(api, school, "notices")
+    closure = _closure(api, school, days=0, closed_to=_day(3))
+    preview_path, send_path = _reopen_paths(closure["id"])
+    body = {"reopens_on": _day(2)}
+    principal = school.people["principal"]
+    p = api.call(principal, "POST", preview_path, json=body).json()
+    res = api.call(
+        principal,
+        "POST",
+        send_path,
+        json={**body, "preview_token": p["preview_token"]},
+        headers=_idem(),
+    )
+    assert res.status_code == 202, res.text
+    sends.send_due(school.tenant_id, now=S.at(12, days=1))
+    row = S.message_rows(admin_engine, guardian_id=guardian, purpose="school_closure")[-1]
+    assert (row["status"], row["skip_reason"]) == ("skipped", "closure_changed")
+    names = [m["name"] for m in STATE.sent if m["to"] == "91" + mobile]
+    assert [n.startswith("sos_school_reopening") for n in names] == [True]
+
+
+@pytest.mark.db
 def test_FR_MSG_063_reopening_after_its_day_is_too_late(
     send_school: Any, api: Any, admin_engine: Engine, fake_state: Any
 ) -> None:
