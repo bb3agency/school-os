@@ -326,7 +326,7 @@ What settings choose locally and in most tests, what they choose in staging/prod
 | Replay, idempotency, counters, rate limits | in memory | Valkey (`RedisReplayStore`, `RedisKV`, `ValkeyRateLimitStore`) | `api/test_journey_production.py` (a real Valkey), `core/test_ratelimit.py` |
 | Web sessions | Valkey without TLS or ACL | Valkey over TLS as the `web` ACL user | web `server/session/redis.test.ts` with `SOS_WEB_TEST_REDIS_URL` (by hand; passed as that ACL user on 2026-12-02); `deploy/test_valkey_acl.py` |
 | WhatsApp | `FakeMessagingProvider` | `MetaCloudProvider` | `messaging/test_meta_cloud_provider.py` |
-| Parent payments | `FakePaymentProvider` | `RazorpayProvider`, `RazorpayAutopayProvider` | `fees/test_razorpay_provider_db.py`, `fees/test_online_providers.py`, `fees/test_autopay_providers.py` |
+| Parent payments | `FakePaymentProvider` | `RazorpayProvider`, `RazorpayMandateProvider` | `fees/test_razorpay_provider_db.py`, `fees/test_online_providers.py`, `fees/test_autopay_providers.py` |
 | SchoolOS invoices online | fake link provider | `platform/link_providers/razorpay.py` | `platform/test_payment_link_providers.py` |
 | Ask, embeddings, rerank | offline fakes | Vertex AI with workload identity federation; Voyage, Anthropic (fallback) | `knowledge/test_gemini_transport.py`, `test_embeddings_vertex.py`, `test_rerank_vertex.py`, `test_embeddings_voyage.py`, `test_gateway_transport.py` |
 | Register photos | `FakeExtractionProvider` | not configured (waits for the owner's OCR choice) | `extraction/test_pipeline.py` |
