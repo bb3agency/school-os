@@ -221,6 +221,18 @@ not repeated here.
 | D111 | A refund first returns what was overpaid on that receipt; a forgotten day can be closed for 366 days; the counter opens the oldest year that owes | docs/03 §3.111 |
 | D111 | Changing a plan, price or AI bundle makes the waiting draft again; it is refused once the next invoice has a number; voiding the last overdue invoice ends past due | docs/03 §3.113 |
 
+## Waves I1 and U1 (D112 and D113, 2026-12-03)
+
+| Decision | Choice made | Where |
+|---|---|---|
+| D112 | Passwords of 12 characters or more for everyone; authenticator app, not e-mailed codes, for owner, principal, office admin and operators | ADR-0080 |
+| D112 | Sign-in names are `<name>.<school code>`; a one-time password lasts 7 days, a set-up link 72 hours, a reset link 30 minutes | ADR-0080 |
+| D112 | A school admin cannot reset a person who also works in another school | ADR-0080 |
+| D112 | The shared platform allows 150 sign-in posts in 5 minutes from one address | docs/03 §3.116 |
+| D113 | Actions done many times a day get little or no animation | docs/17 |
+
+Before the first real school: an outside security test of the sign-in module (ADR-0080). Who does it, and when?
+
 ## Open product questions (no default built)
 
 Wave F14 listed these and the lead built nothing for them, because each needs your decision.
