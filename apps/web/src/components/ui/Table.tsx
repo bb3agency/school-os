@@ -7,6 +7,8 @@ import { EmptyState } from "./EmptyState";
 import { LoadFade } from "./LoadFade";
 import { LoadingState } from "./LoadingState";
 import { NarrowSwitch } from "./NarrowSwitch";
+// A client component: rows that arrive settle in (docs/17 §5.5).
+import { LiveList, TBody } from "./TBody";
 // A client component (WA-03: its name depends on the section around it).
 import { TableScroll } from "./TableScroll";
 
@@ -82,17 +84,7 @@ export function THead({ className, ...props }: ComponentProps<"thead">) {
   );
 }
 
-export function TBody({ className, ...props }: ComponentProps<"tbody">) {
-  return (
-    <tbody
-      className={cn(
-        "divide-y divide-border [&>tr]:transition-colors [&>tr:hover]:bg-surface-hover",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+export { TBody };
 
 export function Tr(props: ComponentProps<"tr">) {
   return <tr {...props} />;
@@ -210,7 +202,7 @@ export function StackedRows<T>({
       {captionHidden ? null : (
         <p className="border-b border-border px-4 py-3 font-semibold text-ink">{caption}</p>
       )}
-      <ul aria-label={caption} className="divide-y divide-border">
+      <LiveList aria-label={caption} className="divide-y divide-border">
         {rows.map((row) => (
           <li
             key={rowKey(row)}
@@ -255,7 +247,7 @@ export function StackedRows<T>({
             ) : null}
           </li>
         ))}
-      </ul>
+      </LiveList>
     </div>
   );
 }
@@ -303,7 +295,7 @@ export function DataTable<T>({
 
   let body: ReactNode;
   if (state.status === "loading") {
-    body = <LoadingState label={t("loading")} />;
+    body = <LoadingState label={t("loading")} variant="table" rows={5} />;
   } else if (state.status === "error") {
     body = (
       <Alert tone="danger" title={t("loadErrorTitle")}>

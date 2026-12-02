@@ -26,6 +26,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { NarrowSwitch } from "@/components/ui/NarrowSwitch";
 import { Popover } from "@/components/ui/Popover";
 import { StackedRows, type Column, type TableDensity } from "@/components/ui/Table";
+import { LiveBody } from "@/components/ui/TBody";
 import { useDistinctRegionName } from "@/components/ui/TableScroll";
 import { useDensity } from "@/components/shell/density";
 import { cn } from "@/lib/cn";
@@ -272,7 +273,7 @@ export function DataTableV2<T>({
 
   let body: ReactNode;
   if (state.status === "loading") {
-    body = <LoadingState label={tc("loading")} rows={5} className="p-4" />;
+    body = <LoadingState label={tc("loading")} rows={6} variant="table" framed={false} />;
   } else if (state.status === "error") {
     body = (
       <div className="p-4">
@@ -390,7 +391,7 @@ export function DataTableV2<T>({
               ))}
             </tr>
           </thead>
-          <tbody>
+          <LiveBody>
             {data.map((row) => {
               const key = rowKey(row);
               const isSelected = selected.has(key);
@@ -432,7 +433,7 @@ export function DataTableV2<T>({
                 </tr>
               );
             })}
-          </tbody>
+          </LiveBody>
         </table>
       </div>
     );
