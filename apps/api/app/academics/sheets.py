@@ -234,6 +234,7 @@ def _student(
     seen: set[uuid.UUID],
     issues: _Issues,
     dates: Collection[dt.date] = (),
+    starts: Mapping[uuid.UUID, dt.date] | None = None,
 ) -> uuid.UUID | None:
     row_no, cells = row
     column = layout.key_column + 1
@@ -253,12 +254,18 @@ def _student(
             student_id = student_id or roster.left.admission.get(key)
         else:
             # Whoever had this roll number on one of the sheet's days. Two of them: the row may be
-            # either child's, so it is refused, never guessed.
+            # either child's, so it is refused, never guessed. The student who has it now is not
+            # meant by a sheet that ends before they came.
             had = {
                 s
                 for s in roster.left.roll.get(key, ())
                 if any(roster.left.was_here(s, d) for d in dates)
-            } | ({student_id} if student_id is not None else set())
+            }
+            start = (starts or {}).get(student_id) if student_id is not None else None
+            if student_id is not None and not (
+                had and start is not None and all(d < start for d in dates)
+            ):
+                had.add(student_id)
             if len(had) > 1:
                 issues.add(row_no, column, "roll_number_reused")
                 return None
@@ -379,7 +386,13 @@ def read_attendance(
 
     for row in data[1:]:
         student_id = _student(
-            roster, layout, row, seen=seen, issues=issues, dates=set(columns.values())
+            roster,
+            layout,
+            row,
+            seen=seen,
+            issues=issues,
+            dates=set(columns.values()),
+            starts=starts,
         )
         for index, column, cell in _data_cells(layout, row[0], row[1], issues):
             day = columns.get(index)
