@@ -186,7 +186,9 @@ export function AuditView({
         toolbar={
           <div className="w-full min-w-0">
             {/* GET form: filters live in the URL, work without JavaScript and can be bookmarked. */}
+            {/* Keyed by them: Back, a person's link or a chip must not leave old values in the form. */}
             <form
+              key={JSON.stringify([filters.action, filters.actor, filters.from, filters.to])}
               ref={formRef}
               method="get"
               role="search"

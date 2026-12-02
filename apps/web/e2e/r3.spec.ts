@@ -289,19 +289,26 @@ test.describe.serial("R3 journeys (stand-in IdP)", () => {
   }) => {
     await signInByKeyboard(page, "/findings/calendar", DPO_OFFICE);
     await expect(page.getByRole("heading", { level: 1, name: "Portal calendar" })).toBeVisible();
+    // Always ahead of today, so the window is "Confirmed" and not yet "Open now".
+    const ahead = (days: number) =>
+      new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata" }).format(
+        new Date(Date.now() + days * 86_400_000),
+      );
+    const opens = ahead(30);
+    const closes = ahead(60);
     const row = page.getByRole("row").filter({ hasText: CALENDAR_EVENT.label });
     await expect(row).toContainText("Expected");
     await pressOn(row.getByRole("button", { name: "Confirm dates" }), "Enter", "confirm dates");
     const dialog = page.getByRole("dialog", { name: "Confirm the dates" });
     await expect(dialog).toBeVisible();
-    await dialog.getByLabel("Opens on").fill("01/12/2026");
-    await dialog.getByLabel("Closes on").fill("31/01/2027");
+    await dialog.getByLabel("Opens on").fill(opens);
+    await dialog.getByLabel("Closes on").fill(closes);
     await dialog.getByLabel("Where the date came from").selectOption("circular");
     await dialog.getByLabel("Who owns the work").selectOption({ label: "Synthetica Office Admin" });
     await expectNoAxeViolations(page, "confirm dates dialog");
     await pressOn(dialog.getByRole("button", { name: "Save dates" }), "Enter", "save dates");
     await expect(dialog).toBeHidden();
-    await expect(row).toContainText(/Confirmed: 01\/12\/2026 – 31\/01\/2027/);
+    await expect(row).toContainText(`Confirmed: ${opens} – ${closes}`);
     await expect(row).toContainText("Synthetica Office Admin");
 
     await page.goto("/findings/readiness");

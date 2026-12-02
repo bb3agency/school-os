@@ -3111,7 +3111,7 @@ docs/10 §13 asked for "signed auto-updates" and D69 left them unbuilt (a new MS
 
 *As built (wave F16-1, 2026-11-23):* `apps/edge-agent/sos_edge_agent/{updates,release_keys}.py`, `cli.py` (`apply-update`, `--updates-dir`, update lines in `status`), `sync.py` (`Agent.check_updates`), `installer/{release_manifest.py,tally-agent-update.cmd,SchoolOSTallyAgent.wxs,build.ps1}`, tests `apps/edge-agent/tests/test_updates.py` and `test_installer.py`; API `app/tally/{release.py,agent_release.json}`, the two routes in `app/tally/api.py`, `0142_f16_edge`, tests `tests/tally/test_updates_api.py`, `tests/tally/test_auto_update_migration.py`, `tests/deploy/test_tally_agent_msi_workflow.py`; web `features/tally/TallyConnectorScreen.tsx` (`UpdateLine`, `AutoUpdateSwitch`) and `tally.test.tsx`. Not built: the upload of the MSI and `release.json` to the release storage (needs an AWS role for the job), the release key pair itself (owner), an e2e step for the switch (the money journey's accountant cannot see devices).
 
-### 3.92 Web audit: academics, administration and operator screens (FR-UX-AUD-001..032) (wave A2-10; lead decision D107, PO to confirm)
+### 3.92 Web audit: academics, administration and operator screens (FR-UX-AUD-001..033) (wave A2-10; lead decision D107, PO to confirm)
 
 Wave A1 looked mainly at the backend. This audit read the school and operator screens against their API contracts. Every row is a bug that was fixed, with the behaviour that now holds. No contract changed; three service functions read a field that was sent as null or left unchanged (018, 031).
 
@@ -3141,7 +3141,7 @@ Wave A1 looked mainly at the backend. This audit read the school and operator sc
 | FR-UX-AUD-022 | Urgent closure: a date outside the allowed range MUST be said at its field; choices are locked while a preview is made, here and in "Send on WhatsApp". | T |
 | FR-UX-AUD-023 | Emergency access: the first of two confirmations MUST say that no access starts yet, and that the operator who asked may be one of the two. | T |
 | FR-UX-AUD-024 | The operator console's school names and pickers MUST hold every school, so editing an announcement never drops one. | T |
-| FR-UX-AUD-025 | Removing a filter MUST also clear its field, so it is not applied again with the next one. | T |
+| FR-UX-AUD-025 | A filter form MUST follow the address: removing a filter, Back or a link also changes its field, so an old choice is not applied again (operator lists, schools, the school audit log, support access). | T |
 | FR-UX-AUD-026 | Audit logs: an operator, person or action typed only in part MUST be explained, never dropped (the list and the CSV then held everyone's events) or shown as a failed load. | T |
 | FR-UX-AUD-027 | A school's page MUST offer only the tabs the operator's role may open. | T |
 | FR-UX-AUD-028 | A support ticket's details MUST follow the ticket, so saving after a reply does not ask for a status that is no longer possible. | T |
@@ -3149,6 +3149,7 @@ Wave A1 looked mainly at the backend. This audit read the school and operator sc
 | FR-UX-AUD-030 | An operator list that cannot be read MUST say so, never that it is empty. | T |
 | FR-UX-AUD-031 | A policy whose file was archived MUST be retirable: the file is checked only when it changes or the policy stays active. | T |
 | FR-UX-AUD-032 | Invoice payment links are read again after a 409; discarding or voiding a group invoice refreshes the group's preview; a new feature flag whose key exists says so; a custom domain left behind when the tier is changed to shared is cleared. | T |
+| FR-UX-AUD-033 | Finding one affected student in the breach register MUST send the name in the request body (`POST /students/search`), never in the URL (SEC-008). | T |
 
 Not built, for the owner: withdrawing the last subject of a Class X second exam or of a Class XI and XII student (the API has no "none"), and a date-sheet save that is refused by the API itself when a stored paper was never seen (the page checks just before saving, which leaves a moment in which two people can still collide; it needs an optional field in the request).
 

@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ChooseSchoolView } from "@/features/auth/ChooseSchoolView";
 import { CheckInvitationsButton } from "@/features/auth/CheckInvitationsButton";
@@ -919,5 +920,26 @@ describe("audit filters the API would refuse (web audit A2, FR-UX-AUD-026)", () 
     renderWithIntl(<AuditScreen filters={{ action: "login", actor: "Synthetic Clerk" }} />);
     expect(await screen.findByText(sm.audit.filterProblemTitle)).toBeInTheDocument();
     expect(stub.callsTo("GET /bff/api/v1/audit/events")).toHaveLength(0);
+  });
+});
+
+describe("the audit filters follow the address (web audit A2, FR-UX-AUD-025)", () => {
+  it("Back, a chip or a person's link leaves no old filter in the form", async () => {
+    stub.routes["GET /bff/api/v1/audit/events"] = () => page([]);
+    function Page() {
+      const [action, setAction] = useState<string | undefined>("auth.login");
+      return (
+        <>
+          <button type="button" onClick={() => setAction(undefined)}>
+            Address without the filter
+          </button>
+          <AuditScreen filters={action ? { action } : {}} />
+        </>
+      );
+    }
+    renderWithIntl(<Page />);
+    expect(await screen.findByLabelText(sm.audit.filterAction)).toHaveValue("auth.login");
+    await userEvent.click(screen.getByRole("button", { name: "Address without the filter" }));
+    await waitFor(() => expect(screen.getByLabelText(sm.audit.filterAction)).toHaveValue(""));
   });
 });

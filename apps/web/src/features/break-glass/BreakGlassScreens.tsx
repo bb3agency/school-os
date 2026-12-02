@@ -308,7 +308,9 @@ export function BreakGlassScreen({ status }: { status: GrantStatus | null }) {
         rowKey={(row) => row.id}
         toolbar={
           // GET form: the status filter lives in the URL.
+          // Keyed by it: the field is uncontrolled and would keep a filter the URL no longer has.
           <form
+            key={status ?? ""}
             ref={filterForm}
             method="get"
             role="search"

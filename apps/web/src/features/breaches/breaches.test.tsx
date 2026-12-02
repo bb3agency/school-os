@@ -396,3 +396,28 @@ describe("the time a duty was done (web audit A2, FR-UX-AUD-029)", () => {
     }
   });
 });
+
+describe("finding one affected student (web audit A2, SEC-008, FR-UX-AUD-033)", () => {
+  it("sends the name in the body, never in a URL that proxies log", async () => {
+    setMe([READ, MANAGE]);
+    stub.routes[`GET /bff/api/v1/privacy/breaches/${B1}`] = () => Response.json(detail());
+    for (const list of ["academic-years", "classes", "sections"]) {
+      stub.routes[`GET /bff/api/v1/${list}`] = () => page([]);
+    }
+    stub.routes["GET /bff/api/v1/students"] = () => page([]);
+    stub.routes["POST /bff/api/v1/students/search"] = () => page([]);
+    const user = userEvent.setup();
+    renderWithIntl(<BreachDetailScreen breachId={B1} />);
+    await user.click(await screen.findByRole("button", { name: bm.detail.editFacts }));
+    await user.click(screen.getByRole("button", { name: bm.picker.open }));
+    const picker = screen.getByRole("dialog", { name: bm.picker.title });
+    await user.type(within(picker).getByLabelText(bm.picker.studentSearch), "Synthetica Ravi");
+    await user.click(within(picker).getByRole("button", { name: bm.picker.find }));
+    await waitFor(() => expect(stub.callsTo("POST /bff/api/v1/students/search")).toHaveLength(1));
+    const call = stub.callsTo("POST /bff/api/v1/students/search")[0];
+    expect(JSON.parse(call?.body ?? "{}")).toEqual({ query: "Synthetica Ravi", limit: 20 });
+    expect(stub.calls.some((one) => /Synthetica/.test(decodeURIComponent(String(one.url))))).toBe(
+      false,
+    );
+  });
+});
