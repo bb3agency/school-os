@@ -15,6 +15,9 @@ from dataclasses import dataclass
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from app.identity.service_token import SERVICE_TOKEN_HEADER, issue_service_token
+from app.public.guards import PUBLIC_TOKEN_HEADER
+
 Json = dict[str, Any]
 IST = ZoneInfo("Asia/Kolkata")
 
@@ -42,6 +45,12 @@ def _attendance_today(s: Any) -> Json:
             for sid in s.probe_students
         ]
     }
+
+
+def _leavers_month(s: Any) -> str:
+    """The month in which the probe section's leavers had their last day (large_school.py)."""
+    last = dt.datetime.now(IST).date() - dt.timedelta(days=10)
+    return f"/api/v1/sections/{s.probe_section}/attendance/month?month={last:%Y-%m}"
 
 
 def _marks(s: Any) -> Json:
@@ -105,6 +114,15 @@ HOT_PATHS: tuple[HotPath, ...] = (
         lambda s: f"/api/v1/sections/{s.probe_section}/attendance",
         budget=27,
         body=_attendance_today,
+    ),
+    HotPath(
+        # Wave R1: with students who left in the month (FR-ATT-095).
+        "attendance_month",
+        "Attendance: the month's register",
+        "class_teacher",
+        "GET",
+        _leavers_month,
+        budget=22,
     ),
     HotPath(
         "marks_grid",
@@ -223,6 +241,30 @@ HOT_PATHS: tuple[HotPath, ...] = (
         "GET",
         lambda s: "/api/v1/documents?limit=50",
         budget=10,
+    ),
+    HotPath(
+        # Wave R1: every row a restricted file, whose content the teacher may open only when it is
+        # about the own class (FR-IAM-038): asked once for the page, never per row.
+        "documents_list_class_scope",
+        "Documents list: restricted files of a class teacher",
+        "class_teacher",
+        "GET",
+        lambda s: "/api/v1/documents?limit=50&purpose=evidence",
+        budget=19,
+    ),
+    HotPath(
+        # Wave R1: the page a parent opens from a fee reminder (US-2403); no user, a link token.
+        "parent_dues",
+        "Parent link: what is due",
+        "owner",
+        "GET",
+        lambda s: "/api/v1/public/links/current",
+        budget=39,
+        headers=lambda s: {
+            SERVICE_TOKEN_HEADER: issue_service_token(),
+            PUBLIC_TOKEN_HEADER: s.dues_key,
+        },
+        repeat_limit=4,  # the school's own row: its name, languages, settings and phone
     ),
 )
 

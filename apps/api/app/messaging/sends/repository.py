@@ -294,13 +294,20 @@ def set_message(session: Session, message_id: uuid.UUID, values: Mapping[str, An
     session.flush()
 
 
-def sent_since(session: Session, since: dt.datetime) -> int:
+def sent_since(
+    session: Session, since: dt.datetime, *, queued_after: dt.datetime | None = None
+) -> int:
     """Template messages handed to Meta since ``since`` (the daily cap). Free-form replies
     inside a window the parent opened do not count against Meta's messaging limit; since 1 Oct
-    2026 they are charged above Meta's free tier (FR-MSG-029), which the spend view shows."""
+    2026 they are charged above Meta's free tier (FR-MSG-029), which the spend view shows.
+
+    Asked once per message, so it must not read 13 months of them: ``queued_after`` is the oldest
+    a message sent since then can have been queued (``messages_queued_idx``; NFR-PERF-036)."""
     stmt = select(func.count()).where(
         Message.kind == "template", Message.sent_at.is_not(None), Message.sent_at >= since
     )
+    if queued_after is not None:
+        stmt = stmt.where(Message.queued_at >= queued_after)
     return int(session.execute(stmt).scalar_one())
 
 
@@ -320,6 +327,9 @@ def claimed_count(session: Session, now: dt.datetime) -> int:
     stmt = select(func.count()).where(
         Message.kind == "template",
         Message.status == "queued",
+        # A claim sets both to the same time; this one has an index (messages_due_idx), so a
+        # broadcast's queue is not counted again for each of its messages.
+        Message.next_attempt_at > now,
         Message.claimed_until.is_not(None),
         Message.claimed_until > now,
     )
