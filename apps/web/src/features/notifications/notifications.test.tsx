@@ -1,15 +1,21 @@
 import { readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTIVITY_EVENT } from "@/lib/bff/session-client";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
-import { intlErrors, renderWithIntl } from "@/test/render";
+import { intlErrors, messages, renderWithIntl, testQueryClient } from "@/test/render";
 import { notification } from "@/test/school-fixtures";
-import { bellPollDelay, notificationHref } from "./data";
+import {
+  bellPollDelay,
+  NOTIFICATION_KEYS,
+  NOTIFICATION_TOPICS,
+  notificationHref,
+  topicOf,
+} from "./data";
 import { NotificationBell } from "./NotificationBell";
 import { groupByDay, NotificationsScreen } from "./NotificationsScreen";
 
@@ -133,6 +139,25 @@ describe("bell polling (FR-NOT-001)", () => {
     );
   });
 
+  it("FR-UI-025: every resource type in the API's templates has a topic, named in both languages", () => {
+    const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
+    const yaml = readFileSync(resolve(repo, "apps/api/app/notifications/templates.yaml"), "utf8");
+    const types = [...yaml.matchAll(/^ {4}resource_type: ([a-z_]+)\s*$/gm)].map((m) => m[1] ?? "");
+    const general = types.filter(
+      (type) => topicOf({ resource_type: type, resource_id: null }).id === "other",
+    );
+    expect(general).toEqual([]);
+    expect(
+      topicOf({ resource_type: "section", resource_id: null, params: { kind: "attendance" } }).id,
+    ).toBe("attendance");
+    expect(topicOf({ resource_type: "future_thing", resource_id: null }).id).toBe("other");
+    for (const catalog of [messages.en, messages.te]) {
+      expect(Object.keys(catalog.notifications.topic).sort()).toEqual(
+        [...NOTIFICATION_TOPICS].sort(),
+      );
+    }
+  });
+
   it("WF-01 (FR-NOT-001): every resource type in the API's templates has a screen", () => {
     const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../../../../..");
     const yaml = readFileSync(resolve(repo, "apps/api/app/notifications/templates.yaml"), "utf8");
@@ -245,6 +270,51 @@ describe("notification bell (FR-NOT-001)", () => {
     expect(screen.getByRole("button", { name: "Elsewhere" })).toHaveFocus();
   });
 
+  it("FR-UI-025: groups by day, says what each is about and marks one read without opening it", async () => {
+    stub.routes["GET /bff/api/v1/notifications/unread-count"] = () => Response.json({ count: 1 });
+    stub.routes["GET /bff/api/v1/notifications"] = () =>
+      page([
+        notification(),
+        notification({
+          id: "0192f3a4-0000-7000-8000-00000000e0a2",
+          title: "Older",
+          read_at: "2026-09-25T06:00:00Z",
+          created_at: "2026-09-25T05:00:00Z",
+        }),
+      ]);
+    const read = "POST /bff/api/v1/notifications/0192f3a4-0000-7000-8000-00000000e0a1/read";
+    stub.routes[read] = () => Response.json(notification({ read_at: "2026-09-26T06:00:00Z" }));
+    renderWithIntl(<NotificationBell />);
+    await userEvent.click(await screen.findByRole("button", { name: "Notifications, 1 unread" }));
+    const panel = screen.getByRole("region", { name: "Latest notifications" });
+    expect(
+      await within(panel).findByRole("heading", { level: 3, name: "26/09/2026" }),
+    ).toBeVisible();
+    expect(within(panel).getByRole("heading", { level: 3, name: "25/09/2026" })).toBeVisible();
+    expect(within(panel).getAllByText(/^Corrections ·/)).toHaveLength(2);
+    await userEvent.click(
+      within(panel).getByRole("button", {
+        name: "Mark as read: A correction request is waiting for you",
+      }),
+    );
+    await waitFor(() => expect(stub.callsTo(read)).toHaveLength(1));
+    expect(screen.getByRole("region", { name: "Latest notifications" })).toBeInTheDocument();
+    expect(within(panel).queryByRole("button", { name: "Mark as read: Older" })).toBeNull();
+  });
+
+  it("FR-UI-025: nothing yet says what will come; a failed load can be tried again", async () => {
+    stub.routes["GET /bff/api/v1/notifications/unread-count"] = () => Response.json({ count: 0 });
+    let fail = true;
+    stub.routes["GET /bff/api/v1/notifications"] = () =>
+      fail ? problem(502, "bad_gateway") : page([]);
+    renderWithIntl(<NotificationBell />);
+    await userEvent.click(await screen.findByRole("button", { name: /^Notifications/ }));
+    const retry = await screen.findByRole("button", { name: messages.en.common.retry });
+    fail = false;
+    await userEvent.click(retry);
+    expect(await screen.findByText(messages.en.notifications.emptyBody)).toBeInTheDocument();
+  });
+
   it("marks everything read", async () => {
     stub.routes["GET /bff/api/v1/notifications/unread-count"] = () => Response.json({ count: 2 });
     stub.routes["GET /bff/api/v1/notifications"] = () => page([notification()]);
@@ -307,6 +377,27 @@ describe("notifications page (FR-NOT-001)", () => {
           .some((call) => call.url.searchParams.get("unread") === "true"),
       ).toBe(true),
     );
+  });
+});
+
+describe("notifications page, new ones while reading (FR-UI-028)", () => {
+  it("offers them and shows them only when asked", async () => {
+    let rows = [notification({ title: "First" })];
+    stub.routes["GET /bff/api/v1/notifications"] = () => page(rows);
+    const client = testQueryClient();
+    // The bell in the top bar owns the count; keep it in the cache as it does.
+    client.setQueryDefaults(NOTIFICATION_KEYS.unread, { gcTime: Infinity });
+    client.setQueryData(NOTIFICATION_KEYS.unread, 1);
+    renderWithIntl(<NotificationsScreen />, "en", client);
+    await screen.findByText("First");
+    expect(screen.queryByRole("button", { name: /new$/ })).toBeNull();
+    rows = [notification({ id: "0192f3a4-0000-7000-8000-00000000e0a9", title: "Second" }), ...rows];
+    act(() => void client.setQueryData(NOTIFICATION_KEYS.unread, 2));
+    const show = await screen.findByRole("button", { name: "Show 1 new" });
+    expect(screen.queryByText("Second")).toBeNull();
+    await userEvent.click(show);
+    expect(await screen.findByText("Second")).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole("button", { name: /new$/ })).toBeNull());
   });
 });
 

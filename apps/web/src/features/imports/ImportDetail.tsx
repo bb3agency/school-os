@@ -12,6 +12,7 @@ import { Card, cardClasses } from "@/components/ui/Card";
 import { ErrorSummary, type SummaryError } from "@/components/ui/ErrorSummary";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { Icon } from "@/components/ui/Icon";
+import { JobProgress } from "@/components/ui/JobProgress";
 import { Menu, type MenuEntry } from "@/components/ui/Menu";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField, type SelectOption } from "@/components/ui/Select";
@@ -828,13 +829,16 @@ function StatusPanel({ batch, canCommit }: { batch: ImportBatch; canCommit: bool
   const busy = IMPORT_BUSY.has(batch.status);
   return (
     <div className="space-y-3">
-      <div role="status" aria-live="polite">
-        {busy ? (
-          <Alert tone="info" title={t(`busy.${batch.status as "uploaded"}`)}>
-            {t("busyBody")}
-          </Alert>
-        ) : null}
-      </div>
+      {busy ? (
+        // The API says which step it is at, not how many rows it has done: the bar only moves.
+        <JobProgress
+          state={batch.status === "uploaded" ? "waiting" : "running"}
+          title={t(`busy.${batch.status as "uploaded"}`)}
+        >
+          {batch.row_count > 0 ? <p>{t("busyRows", { count: batch.row_count })}</p> : null}
+          <p>{t("busyBody")}</p>
+        </JobProgress>
+      ) : null}
       {/* FR-IMP-055: an undo that lost its worker can be asked for again. */}
       {batch.status === "reverting" && batch.can_revert && canCommit ? (
         <Alert tone="warning" title={t("undoStuckTitle")}>

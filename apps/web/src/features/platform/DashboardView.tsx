@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ProgressRing } from "@/components/ui/ProgressRing";
-import { KpiCard } from "@/components/ui/StatCard";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { Link } from "@/i18n/navigation";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
 import { IncidentClockAlerts } from "./incidents/IncidentClockAlerts";
@@ -296,18 +296,15 @@ export function DashboardView({
         {cards.length === 0 ? (
           <Alert tone="info">{t("noTiles")}</Alert>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {cards.map((card) => (
-              <KpiCard
-                key={card.key}
-                label={card.label}
-                value={card.value}
-                unavailableLabel={tc("notAvailable")}
-                comparison={card.comparison}
-                aside={card.aside}
-              />
-            ))}
-          </div>
+          <MetricRow
+            label={t("kpisLabel")}
+            unavailableLabel={tc("notAvailable")}
+            items={cards.map(({ key, comparison, ...card }) => ({
+              ...card,
+              id: key,
+              hint: comparison,
+            }))}
+          />
         )}
       </section>
       {kpis ? (

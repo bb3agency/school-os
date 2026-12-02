@@ -6,66 +6,19 @@ import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Icon } from "@/components/ui/Icon";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Link } from "@/i18n/navigation";
 import { PASSIVE_HEADER } from "@/lib/bff/fetch";
 import { pollFailed, unwrap, useApiMutation, useBffClient } from "@/lib/bff/query";
-import { formatDateTime } from "@/lib/format";
 import { EASE_OUT, loadMotionFeatures, seconds } from "@/lib/motion";
 import { Presence } from "@/lib/presence";
 import { bellPollDelay, NOTIFICATION_KEYS, notificationHref, type Notification } from "./data";
+import { NotificationDays } from "./NotificationItem";
 
 const LATEST = 8;
 const POPOVER_EASE = [...EASE_OUT] as [number, number, number, number];
-
-/** One notification line: title, body, time, unread marker, and a link when it has one. */
-export function NotificationItem({
-  item,
-  onOpen,
-}: {
-  item: Notification;
-  onOpen: (item: Notification) => void;
-}) {
-  const t = useTranslations("notifications");
-  const href = notificationHref(item);
-  const unread = item.read_at === null;
-  const text = (
-    <>
-      <span className="block font-semibold">
-        {unread ? <span className="sr-only">{t("unread")}: </span> : null}
-        {item.title}
-      </span>
-      <span className="block text-sm">{item.body}</span>
-      <span className="block text-xs text-ink-muted">{formatDateTime(item.created_at)}</span>
-    </>
-  );
-  return (
-    <div className="flex min-w-0 items-start gap-2 break-anywhere" lang={item.language}>
-      <span
-        aria-hidden="true"
-        className={`mt-2 size-2 shrink-0 rounded-full ${unread ? "bg-primary" : "bg-transparent"}`}
-      />
-      {href ? (
-        <Link
-          href={href}
-          onClick={() => onOpen(item)}
-          className="block min-w-0 flex-1 rounded-md p-1 hover:bg-surface-muted"
-        >
-          {text}
-        </Link>
-      ) : (
-        <div className="min-w-0 flex-1 p-1">
-          {text}
-          {unread ? (
-            <Button size="sm" variant="ghost" onClick={() => onOpen(item)} className="mt-1 px-0">
-              {t("markRead")}
-              <span className="sr-only">: {item.title}</span>
-            </Button>
-          ) : null}
-        </div>
-      )}
-    </div>
-  );
-}
 
 /** Mark one notification read (opening it) and refresh the badge and lists. */
 export function useMarkRead() {
@@ -92,11 +45,12 @@ export function useMarkAllRead() {
  * The bell in the header (FR-NOT-001): unread count, polled in the background without
  * counting as activity (the idle lock still works on an unattended PC), every minute with
  * exponential backoff on failures, paused while the tab is hidden. Opens a panel with the
- * latest notifications (disclosure pattern: button + region; Escape or a click outside
+ * latest notifications by day, each with its topic, its link and "Mark as read" (disclosure pattern: button + region; Escape or a click outside
  * closes it and focus returns to the bell).
  */
 export function NotificationBell() {
   const t = useTranslations("notifications");
+  const tc = useTranslations("common");
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
   const panelId = useId();
@@ -253,19 +207,27 @@ export function NotificationBell() {
                     ) : null}
                   </div>
                   {latest.isPending ? (
-                    <p className="text-sm">{t("loading")}</p>
+                    <LoadingState label={t("loading")} />
                   ) : latest.isError ? (
-                    <ApiErrorAlert error={latest.error} namespace="notifications" />
+                    <div className="space-y-3">
+                      <ApiErrorAlert error={latest.error} namespace="notifications" />
+                      <Button variant="secondary" size="sm" onClick={() => void latest.refetch()}>
+                        <Icon name="refresh" className="size-4" />
+                        {tc("retry")}
+                      </Button>
+                    </div>
                   ) : latest.data.length === 0 ? (
-                    <p className="text-sm text-ink-muted">{t("empty")}</p>
+                    <EmptyState plain icon="bell" title={t("empty")} body={t("emptyBody")} />
                   ) : (
-                    <ul className="max-h-[60vh] divide-y divide-border overflow-y-auto">
-                      {latest.data.map((item) => (
-                        <li key={item.id} className="py-2">
-                          <NotificationItem item={item} onOpen={openItem} />
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="max-h-[60vh] space-y-4 overflow-y-auto overscroll-contain">
+                      <NotificationDays
+                        rows={latest.data}
+                        idPrefix={panelId}
+                        headingLevel={3}
+                        onOpen={openItem}
+                        onRead={(item) => markRead.mutate(item.id)}
+                      />
+                    </div>
                   )}
                   <ApiErrorAlert error={markRead.error ?? markAll.error} />
                   <p className="mt-2 border-t border-border pt-2 text-sm">

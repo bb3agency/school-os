@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { ExpandableText } from "@/components/ui/ExpandableText";
 import { TextAreaField, TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
@@ -35,6 +36,7 @@ import {
   type TimelineEntry,
 } from "./data";
 import { ActionLog } from "./FlagDetailScreen";
+import { StudentYear } from "./StudentYear";
 import { FlagReason, FlagStatusPill, LoadGate, OverduePill, PurposeNote } from "./parts";
 
 const NOTE_MAX = 500;
@@ -194,7 +196,9 @@ function useItem(): (entry: TimelineEntry, index: number) => TimelineItem | null
         chips: <Pill variant={categoryPill[n.category]}>{ti(`notes.category.${n.category}`)}</Pill>,
         body: (
           <div className="space-y-1">
-            <p className="break-words whitespace-pre-line text-ink">{n.text}</p>
+            <ExpandableText label={formatDate(entry.on) ?? entry.on} className="text-ink">
+              {n.text}
+            </ExpandableText>
             <p className="text-xs text-ink-subtle">
               {t("by", { name: n.by?.display_name ?? ti("someone") })}
             </p>
@@ -370,6 +374,7 @@ function TimelineBody({ data, studentId }: { data: TimelineData; studentId: stri
         </div>
       </div>
       <Indicators data={data} />
+      <StudentYear data={data} />
       <Card title={t("title")} description={t("description")}>
         {items.length === 0 ? (
           <EmptyState icon="clock" title={t("emptyTitle")} body={t("emptyBody")} />

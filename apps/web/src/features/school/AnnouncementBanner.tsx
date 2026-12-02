@@ -1,11 +1,11 @@
 "use client";
 
-import type { AnnouncementBrief } from "@schoolos/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
 import { Alert, type AlertTone } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { ExpandableText } from "@/components/ui/ExpandableText";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { formatDateTime } from "@/lib/format";
 
@@ -42,6 +42,12 @@ const TONE: Record<string, AlertTone> = {
   critical: "danger",
 };
 
+const ORDER = ["critical", "warning", "maintenance", "info"];
+function rank(severity: string): number {
+  const place = ORDER.indexOf(severity);
+  return place < 0 ? ORDER.length : place;
+}
+
 /**
  * FR-PLT-026 (docs/16 §14): platform announcements for this school, in the UI language
  * (English or Telugu). Each can be dismissed for the rest of the browser session. Loading
@@ -65,12 +71,11 @@ export function AnnouncementBanner() {
 
   // A malformed answer (not a list) shows no banner rather than crashing the shell.
   if (!Array.isArray(query.data)) return null;
-  const visible = query.data.filter((item) => !dismissed.includes(item.id));
+  // The most serious first; the API's order within one severity.
+  const visible = query.data
+    .filter((item) => !dismissed.includes(item.id))
+    .sort((a, b) => rank(a.severity) - rank(b.severity));
   if (visible.length === 0) return null;
-
-  function dismiss(item: AnnouncementBrief) {
-    dismissId(item.id);
-  }
 
   return (
     <section aria-label={t("label")} className="mb-6 space-y-3" data-print="hide">
@@ -78,17 +83,26 @@ export function AnnouncementBanner() {
         const title = locale === "te" ? item.title_te : item.title_en;
         const body = locale === "te" ? item.body_te : item.body_en;
         return (
-          <Alert key={item.id} tone={TONE[item.severity] ?? "info"} title={title}>
-            <p lang={locale}>{body}</p>
-            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs">
-                {t("until", { date: formatDateTime(item.ends_at) ?? "" })}
-              </span>
-              <Button size="sm" variant="ghost" onClick={() => dismiss(item)}>
+          <Alert
+            key={item.id}
+            tone={TONE[item.severity] ?? "info"}
+            title={title}
+            aside={
+              <Button size="sm" variant="ghost" onClick={() => dismissId(item.id)}>
                 {t("dismiss")}
                 <span className="sr-only">: {title}</span>
               </Button>
+            }
+          >
+            {/* Two lines, so a long notice does not push the day's work off the screen. */}
+            <div lang={locale}>
+              <ExpandableText lines={2} label={title}>
+                {body}
+              </ExpandableText>
             </div>
+            <p className="num mt-1 text-xs">
+              {t("until", { date: formatDateTime(item.ends_at) ?? "" })}
+            </p>
           </Alert>
         );
       })}
