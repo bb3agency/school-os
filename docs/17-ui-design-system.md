@@ -95,7 +95,7 @@ are the canvas).
 | Charts   | `chart-1` accent, `chart-2` amber, `chart-3` teal, `chart-4` violet, `chart-track` | Series colours (3:1 on white) |
 | Operator | `platform` 0.22 0.01 85 (dark neutral), `platform-hover`, `platform-ink`, `platform-muted`, `platform-accent` amber 0.86 0.15 88, `platform-accent-ink`, `platform-soft` | Control-plane chrome only |
 | Radii    | App: `xs` 4, `sm` 6, `md` 8 (buttons, inputs), `lg` 10 (menus, alerts), `xl` 12 (cards, dialogs, palette), `2xl` 14, `3xl` 16, `full`. Marketing (`.mk`): unchanged larger scale | Same `rounded-*` names; the scope picks the scale |
-| Shadows  | `shadow-card` none (kept so the class compiles); `shadow-raised` 1px (selected segment, buttons); `shadow-popover` (overlays only) | Hairlines carry structure |
+| Shadows  | `shadow-card` (resting, 4% ink) · `shadow-raised` (selected segment, buttons) · `--shadow-lift` (a card that is a link, under the pointer) · `shadow-popover` (overlays only) | Hairlines carry structure, §3.6 |
 | Fonts    | `font-sans` PP Mori; `font-figures` / `num` (SOS Figures then the sans, tabular); `font-display` / `font-serif` Instrument Serif; `font-mono` JetBrains Mono (IDs) | See §3.1 |
 | Density  | `--row-height` 44px / 32px compact, `--cell-px`, `--cell-py`; variant `compact:` | §3.4 |
 
@@ -118,7 +118,7 @@ shaping. Only the serif display figures get optical tracking (`-0.01em`, reset b
 | `base` | 16 / 24            | reading text, page descriptions                      |
 | `lg`   | 18 / 26            | card, dialog and section titles (`font-semibold`)    |
 | `xl`   | 20 / 28            | page title on phones                                 |
-| 22/28  | `sm:text-[1.375rem] sm:leading-7` | page title (`PageHeader` `h1`, `font-semibold`) |
+| 24/32  | `sm:text-2xl`                     | page title (`PageHeader` `h1`, `font-semibold`) |
 | 28/32  | `text-[1.75rem] leading-8` | `KpiCard`, `StatCard` number (`num`, semibold) |
 | `4xl`, `5xl` | 36/40, 48/48 | Instrument Serif hero figure (one per dashboard) and marketing only |
 
@@ -210,6 +210,22 @@ CLAUDE.md §11 for no gain (lucide-react is ISC-licensed; revisit only if the pa
 many new icons, pinning an exact version at least two weeks old after `npm audit`). Add a
 missing icon to `Icon.tsx` in the same style.
 
+### 3.6 Elevation (wave U1-3, owner request 2026-12-03)
+
+Four steps, all neutral ink, never tinted. A step is a fact about the element, not a decoration:
+
+| Step    | Token              | Where                                                                                      |
+| ------- | ------------------ | ------------------------------------------------------------------------------------------ |
+| resting | `--shadow-card`    | cards, table frames: 1px at 4%, with the hairline, so white separates from the canvas      |
+| raised  | `--shadow-raised`  | the selected segment (`SegmentThumb`), filled buttons, the switch knob                     |
+| lifted  | `--shadow-lift`    | a `.card-link` under a mouse. Only the opacity of its layer changes                        |
+| floats  | `--shadow-popover` | menus, popovers, palette, dialogs, drawers, toasts, docked bars: five layers, a crisp edge |
+
+`.card-link` (globals.css) makes a card with ONE link in it a link as a whole: the link's `::after`
+covers the card, so there is one name and one tab stop, the focus ring goes round the card, and any
+other control inside needs `relative z-[1]`. Use it on KPI cards with a list behind them; not on
+cards with several actions. Under forced colours the border carries the shape; print drops all of it.
+
 ## 4. Components (`@/components/ui`)
 
 Import from the files or from `@/components/ui` (index). All are Server-Component-safe unless
@@ -244,7 +260,7 @@ marked (client).
 | `TableScroll`                                                                     | `label` (required: names the region), `framed` (card frame)                                                                                                                                                                                    | Wrap every hand-built `Table` in it: the table scrolls sideways inside a focusable region, never the page                                                                                                                                                                                                                 |
 | `DataTable`                                                                       | + `density`, `stickyFirstColumn`, `stacked` (§5.7); column `numeric`, `stack`                                                                                                                                                                  | Loading, error, empty states; renders `TableScroll framed`                                                                                                                                                                                                                                                                |
 | `EmptyState`                                                                      | `title`, `body`, `action`, `icon`                                                                                                                                                                                                              | Say what to do next                                                                                                                                                                                                                                                                                                       |
-| `LoadingState`, `Skeleton`                                                        | `label`, `rows`, `variant` `rows`·`cards`                                                                                                                                                                                                      | `role="status"`; shimmer off under reduced motion                                                                                                                                                                                                                                                                         |
+| `LoadingState`, `Skeleton`                                                        | `label`, `rows`, `variant` `rows`·`cards`·`text`·`table`, `framed`                                                                                                                                                                                                      | `role="status"`; shimmer off under reduced motion                                                                                                                                                                                                                                                                         |
 | `Alert`                                                                           | unchanged (`tone`, `title`, `live`)                                                                                                                                                                                                            |                                                                                                                                                                                                                                                                                                                           |
 | `Dialog` (client), `ActionDialog` (client)                                        | unchanged; `ActionDialog` `consequence`; `ActionDialog` and `FormDialog` take a controlled `open` + `onOpenChange` (leave out `triggerLabel` and no trigger renders), so a "More" menu item opens them; every close reports `onOpenChange(false)` and focus returns to the element that had it on opening                                                                                                                                                                                                        | Native `<dialog>`, restyled. `consequence`: one plain sentence of what confirming changes ("Nothing on the student's record changes."), shown just above the buttons and read as the confirm button's description; use it on consequential actions                                                                        |
 | `Avatar`                                                                          | `name`, `size` `sm`·`md`·`lg`, `decorative`                                                                                                                                                                                                    | Initials only, never photos                                                                                                                                                                                                                                                                                               |
@@ -262,6 +278,10 @@ marked (client).
 | `ErrorSummary` (client) | `errors` (`{fieldId, message}[]`), `title` ("There is a problem"), `attempt` | GOV.UK pattern: at the top of a form after a failed submit, takes focus, each message links to and focuses its field; the field still shows its own message |
 | `Steps` | `steps` (`{id, label, href?}[]`), `current`, `label`, `failed` | Ordered list: done (check + "Done", may link back), current (`aria-current="step"`), upcoming. `failed`: the current step stopped (danger mark, "Stopped here", `ui.steps.failed`); the steps after it stay upcoming |
 | `SaveBar` | `dirty`, children (Save, Discard), `savedLabel`, `placement` `inset` (default) · `page` | Sticky footer of an explicit-save form: "Changes not saved" / "No changes"; last child of the `<form>`. `inset` bleeds to the edges of the padded card it sits in; `page` is a framed bar of its own for a form laid on the page without a card. On phones it stands on the bottom bar (`--dock-offset`, §5.7) |
+| `IconTile` | `icon`, `tone` `neutral`·`accent`·`success`·`warning`·`danger`·`inverse`, `size` `sm`·`md` | The one frame for an icon that stands for a thing or a state (home work rows, KPI corners, task cards). Colour only for state, always with words beside it. Not a button (`IconButton`), not on every heading. 0.3 kB |
+| `Milestone` | `title`, children, `actions`, `celebrate` | The calm moment for a big thing finished: day closed, report cards approved, go-live complete. `celebrate` from `useJustDone(key, done)`: plays once, when it happened in this session. Not for saves, not for anything done every few minutes, never for a child's result. 0.5 kB, CSS only |
+| `LinkPending` (client) | `className` | Inside a `Link`: a marker while the next page is still on its way, shown after 120ms (patchy networks). The sidebar, the phone bottom bar and the home cards have it; the caller places it |
+| `TBody`, `LiveBody`, `LiveList` (client) | as `<tbody>`/`<ul>` | Lists whose added rows settle in (`useArrivals`); `Table`, `DataTable`, `DataTableV2` and the stacked phone rows use them |
 | `HeroFigure` | `label`, `value`, `labelId`, `size` `md` · `lg`, children | The one big figure of a page or card (readiness share, a saved receipt number): muted label, then the value in `num`, a step smaller on phones, wrapping anywhere |
 | `FilterChips` | `chips` (`{id, label, value}[]`), `onRemove`, `onClear` | Active filters with named remove buttons ("Remove filter Class: 7-B") and "Clear all" |
 | `Kbd` | children | A key as printed ("Ctrl", "K") |
@@ -391,7 +411,7 @@ the top bar with "Where you are" (section › page) and the palette.
 ```tsx
 <div className="space-y-5">
   <PageHeader
-    title={t("title")}                       // the page's one h1, 22px semibold
+    title={t("title")}                       // the page's one h1, 24px semibold
     badge={<Badge tone="success">{t("status.active")}</Badge>}  // record pages only
     description={t("description")}           // one line
     // breadcrumb only for records under a list (3+ crumbs): Home › Students › Sample student A
@@ -417,7 +437,7 @@ the top bar with "Where you are" (section › page) and the palette.
 ```
 
 - **Spacing**: `space-y-5` between page blocks, `gap-3` between KPI cards, `gap-4` between
-  cards; cards pad themselves (`Card` `md`). No shadows on cards; hairline only.
+  cards; cards pad themselves (`Card` `md`). A hairline and the resting shadow of §3.6, nothing more.
 - **Headings**: one `h1` (PageHeader); sections `h2` (Card title, 16-18px semibold); cards
   inside cards `headingLevel={3}`.
 - **Lists**: `DataTableV2` for record lists (selection only with bulk actions); `Table` +
@@ -808,6 +828,7 @@ when they drift):
 | `--ease-out`        | `cubic-bezier(0.23, 1, 0.32, 1)`  | everything that enters or exits                 |
 | `--ease-in-out`     | `cubic-bezier(0.77, 0, 0.175, 1)` | movement on screen                              |
 | `--ease-drawer`     | `cubic-bezier(0.32, 0.72, 0, 1)`  | the menu drawer                                 |
+| `--duration-swap`   | 120ms                             | a menu leaving, the next page or tab panel      |
 | `--duration-press`  | 140ms                             | button press (scale 0.97)                       |
 | `--duration-quick`  | 150ms                             | popovers, every exit                            |
 | `--duration-enter`  | 200ms                             | dialogs, alerts, a changed number, content fade |
@@ -833,12 +854,32 @@ than entrances. The Ask chat keeps its own `--motion-*` durations (§5.3) on the
 | Bulk bar, toasts                                     | rise 8px + fade, 150ms                                                                                                | CSS (`.bar-in`)                                         |
 | `Drawer` (end side sheet)                            | slides in from the end, 260ms drawer curve; leaves with the modal fade                                                | CSS + WAAPI                                             |
 
-**Deliberately not animated** (the skills' frequency and keyboard gates): sidebar navigation,
-active item and compact switch; tabs and segmented controls (arrow keys move the selection,
-so a sliding indicator would animate keyboard input); `<details>` (often opened from the
-keyboard; no Baseline height animation); table rows, sorting and keyboard movement in grids;
-page and route loads; the Escape close of the notification panel; density, column, sort and
-paging changes. **Toasts (v1.0, owner decision 2026-10-18):** a CSS-only `ToastProvider`
+**The shared small motions (wave U1-3, FR-UI-040..047; `lib/use-feel.ts`, `lib/input-modality.ts`).**
+They sit in the shared components and the shell, so a screen gets them without doing anything. A
+rule for all: **after a pointer press only.** `usedPointer()` knows whether the last input was a
+press or a key; someone working from the keyboard never sees any of them.
+
+| Where                                        | Motion                                                                                                                                     | Hook or class                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| `Menu`, `Popover` closing                    | back to the corner it came from: fade + scale 0.97, 120ms, `inert` meanwhile; Escape and keys close at once                                | `useLeave(open, ref)`          |
+| `SegmentedControl`, `Tabs`                   | the white thumb slides to the new choice, 200ms ease-in-out, from where it is when pressed again                                           | `useSlidingThumb(track, key)`  |
+| `Tabs` panel, the page inside `AppShell`     | fades from 40% in 120ms; banners, sidebar and top bar stand still                                                                          | `useSwapFade(ref, key)`        |
+| A link to a page that is slow to come        | the marker the destination will have (sidebar bar, bottom-bar line) after 120ms, breathing                                                 | `LinkPending`                  |
+| Up to three rows added to a list on screen   | rise in from 4px, 200ms; the first load, sorting, paging and filtering replace rows and never move (this one also after a key press)       | `useArrivals` (`TBody`, lists) |
+| `SaveBar` "Saved"                            | a small tick lands beside the words                                                                                                        | `.saved-tick`                  |
+| `Milestone` (day closed, cards approved, …)  | the tick lands in 240ms and one ring leaves it in 600ms; a few times a day at most, and the words never wait                               | `useJustDone`, `data-celebrate` |
+| A `.card-link` under a mouse                 | lifts: the opacity of its shadow layer, 150ms                                                                                              | CSS                            |
+
+Skeletons have the shape of what follows (`LoadingState` `variant="table"`: a header strip and rows
+of `--row-height`; `"text"`: lines of small text), so content arrives where its placeholder stood.
+Wide tables and the sidebar menu show a soft shade at an edge that has more behind it (CSS only,
+gone when that end is reached).
+
+**Deliberately not animated** (the skills' frequency and keyboard gates): the sidebar's active item
+and compact switch; everything in the table above after a key press; `<details>` (often opened from
+the keyboard; no Baseline height animation); rows leaving a table, sorting and keyboard movement in
+grids; the first load of a page; the Escape close of the notification panel; density, column, sort
+and paging changes. **Toasts (v1.0, owner decision 2026-10-18):** a CSS-only `ToastProvider`
 (classes only, no injected `<style>`, so the nonce CSP holds) for results of background work;
 form results and errors stay inline (`Alert live`, `ErrorSummary`). Sonner stays rejected (it
 injects a `<style>` element at run time).
@@ -861,7 +902,8 @@ DOM for its exit: wrap it in `Presence` (`lib/presence.tsx`) and render it `iner
 leaves, so it takes no focus and no click meant for the page underneath.
 `MotionProvider.test.tsx` renders the console to HTML and fails on any `style=` attribute.
 
-**Checks.** `lib/motion.test.ts` (tokens, gating, no `ease-in`/`transition: all`/`scale(0)`),
+**Checks.** `lib/use-feel.test.tsx` and `components/ui/feel.test.tsx` (the shared small motions:
+transform and opacity only, under 250ms, pointer only, reduced motion), `lib/motion.test.ts` (tokens, gating, no `ease-in`/`transition: all`/`scale(0)`),
 `lib/dialog-motion.test.tsx`, `components/ui/motion-states.test.tsx`,
 `components/shell/MotionProvider.test.tsx`, the bell tests in
 `features/notifications/notifications.test.tsx` (including `inert` during the exit); the
@@ -1336,7 +1378,7 @@ bottom padding so nothing hides under it. Menu stays in the top bar.
 | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | Use the near-black `primary` for the main action of a view and `secondary` for the rest | Put two primary buttons on one view, or use the accent as a second brand colour                               |
 | Put figures in `num`; align numeric columns end                                          | Use Instrument Serif for table or KPI numbers                                                                 |
-| Keep cards hairline (`border-border`), shadows only on overlays                          | Add shadows or gradients to cards or the canvas                                                               |
+| Keep cards hairline with `shadow-card`; real shadows only on overlays and hovered links  | Add another shadow, a tint or a gradient to cards or the canvas                                               |
 | Use `KpiCard` only for numbers the API returns; show "—" (`value={null}`) when missing  | Invent or estimate statistics, even on the welcome page                                                       |
 | Give every icon-only control a `label`; give charts a text alternative                  | Rely on colour alone (always text in pills, a number in rings)                                                |
 | Use `SegmentedControl` for a small choice, `Tabs` for panels, `TabNav` for pages        | Build tab-like controls from `div`s                                                                           |

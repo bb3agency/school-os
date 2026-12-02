@@ -3632,6 +3632,27 @@ Eight synthetic schools were run for a year through the operator API with the be
 
 ### 3.118 Operators, break-glass hand-over and the first operator (FR-ACC-080..094) (wave I1-5; ADR-0080, lead decision D112)
 
+### 3.121 Motion and visual feel of the app (FR-UI-040..054) (wave U1-3; lead decision D113)
+
+Design: docs/17 §3.6 (elevation), §4 (components) and §5.5 (motion). It lives in the shared components and the shell, so every school and operator screen gains without being edited.
+
+| ID | Requirement | Pri | Verify |
+|---|---|---|---|
+| FR-UI-040 | Interface motion MUST use transform and opacity only, MUST stay under 250 ms, MUST NOT shift layout or delay an action, and MUST NOT run under reduced motion or without the Web Animations API (the change is then immediate). | M | T (`lib/use-feel.test.tsx`, `components/ui/feel.test.tsx`, `lib/motion.test.ts`) |
+| FR-UI-041 | Changing a tab, a segment or a page by pointer MAY show where the choice went (the thumb slides, the panel or page fades in from 40% in 120 ms); by keyboard it MUST change at once. | M | T (`lib/use-feel.test.tsx`, "tabs and segments") |
+| FR-UI-042 | Menus and popovers MUST leave towards the button they came from after a pointer press, taking no focus and no click meanwhile; Escape and other keys MUST close them at once; opening again half way MUST work. | M | T (`lib/use-feel.test.tsx`, "overlays leave towards the button they came from") |
+| FR-UI-043 | A press on a menu, bottom bar or home link MUST be answered on a slow connection: a marker on the link from 120 ms until the page arrives, and none on a fast one. | M | T (`components/ui/feel.test.tsx`, "LinkPending") |
+| FR-UI-044 | Up to three rows added to a list already on screen SHOULD settle in so the eye finds them; the first load, sorting, paging and filtering MUST NOT move rows. | S | T (`lib/use-feel.test.tsx`, "rows that arrive") |
+| FR-UI-045 | Placeholders MUST have the shape of what follows (table rows of the table's own height, lines of text), so content does not jump when it arrives. | M | T (`components/ui/feel.test.tsx`, "skeletons of the shape that follows") |
+| FR-UI-046 | A saved form MUST say so beside the button that saved it, with a tick. | M | T (`components/ui/feel.test.tsx`, "SaveBar") |
+| FR-UI-047 | Closing the day's collection, approving a section's report cards and completing the go-live checklist MUST show one calm success moment when it happens in this session, announced to screen readers; a page opened on something finished earlier MUST stay quiet. | M | T (`lib/use-feel.test.tsx`, "useJustDone"; `components/ui/feel.test.tsx`, "Milestone"; `features/fees/day-closed.test.tsx`) |
+| FR-UI-048 | Icons that stand for a state MUST use one frame whose colour is never the only signal. | M | T (`components/ui/feel.test.tsx`, "IconTile") |
+| FR-UI-049 | Cards, hovered card links and overlays MUST use the four elevation steps of docs/17 §3.6; a card link MUST be one link with its focus ring round the card; print MUST NOT show any of it. | M | T (`components/ui/feel.test.tsx`, "the CSS of it") |
+| FR-UI-050 | The school home MUST greet the person by the time of day in India, say how many things are waiting (never a guess while numbers load or when one failed), colour each row by its state, and offer only shortcuts the person may use and that the header does not already offer. | M | T (`features/school/home-feel.test.tsx`) |
+| FR-UI-051 | Platform announcements MUST NOT be the loudest thing on a school's screen: one line on an office PC, no more than its text on a phone, with the same "Hide". | M | T (`features/school/school.test.tsx`, announcements; `features/school/home-feel.test.tsx`) |
+| FR-UI-052 | The operator dashboard MUST show at most four lead numbers, the others in one strip, and what needs attention within the first screen at 1366×768. | M | T (`features/platform/dashboard-feel.test.tsx`) |
+| FR-UI-053 | A wide table and the sidebar menu SHOULD show that more lies beyond an edge, without script and not in print. | S | T (`components/ui/feel.test.tsx`, "print drops the edge shades") |
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
