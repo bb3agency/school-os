@@ -19,6 +19,7 @@ import pytest
 from app.core.redaction import contains_full_aadhaar
 from app.knowledge.chunking import StructureChunker
 from app.knowledge.domain import DocumentContext, ExtractedBlock, ExtractedPage
+from app.knowledge.ingestion import clean
 from app.knowledge.ingestion.clean import Redactor, clean_document, clean_text
 from app.knowledge.ingestion.extract import (
     DOCX_MIME,
@@ -366,6 +367,26 @@ def test_FR_KB_136_registers_and_marks_are_never_read_down_a_column() -> None:
         result = _clean([_table(text, "Name", "No", "Class")])
         assert result.document.pages[0].blocks[0].text == text
         assert result.redactions == 0
+
+
+def test_FR_KB_136_a_long_column_of_numbers_is_read_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A list of admission numbers, or a form with empty cells beside them: the work grows with the
+    rows, not with their square (10,000 rows took 80 seconds)."""
+
+    class _Counting:
+        looks = 0
+
+        def match(self, *args: Any) -> Any:
+            _Counting.looks += 1
+            return pattern.match(*args)
+
+    pattern = clean._FIRST_NUMBERS
+    monkeypatch.setattr(clean, "_FIRST_NUMBERS", _Counting())
+    rows = 500
+    text = "\n".join(f"{2000 + i} |  | " for i in range(rows))
+    result = _clean([_table(text, "Number", "Signature", "Date")])
+    assert result.redactions == 0
+    assert _Counting.looks <= 4 * rows
 
 
 def test_PRV_013_a_number_split_by_a_docx_page_break_is_never_in_two_chunks() -> None:

@@ -417,6 +417,63 @@ def test_FR_KB_137_a_question_stopped_after_its_document_went_keeps_no_text(
         assert visibility.source_deleted(s, ["sos://count/" + str(doc)], since=since) is False
 
 
+class _Summariser:
+    def generate_json(self, *_: Any, **__: Any) -> dict[str, str]:
+        return {"summary": "Synthetic summary of the trek."}
+
+
+def test_FR_KB_137_a_summary_waits_for_a_delete_without_holding_its_conversation(
+    admin_engine: Engine, school: Any
+) -> None:
+    """A delete takes the document, then the conversations whose summary rests on it. A summary
+    being stored takes them in the same order: otherwise each waits for the other and the
+    database ends one of them, perhaps the person's delete."""
+    from app.knowledge import conversations
+
+    owner = school.people["owner"]
+    doc, _ = _document(admin_engine, school)
+    conversation = K.conversation_row(school, owner, "When is the trek?")
+    with admin_engine.begin() as c:
+        c.execute(
+            text("UPDATE kb.conversations SET summary_sources = CAST(:s AS jsonb) WHERE id = :i"),
+            {"s": json.dumps([f"sos://doc/{doc}/v1#p1"]), "i": conversation},
+        )
+        through: uuid.UUID = c.execute(
+            text("SELECT id FROM kb.queries WHERE conversation_id = :c"), {"c": conversation}
+        ).scalar_one()
+    payload = {
+        "conversation_id": str(conversation),
+        "user_id": str(owner.user_id),
+        "through": str(through),
+        "answers": [],
+    }
+    outcome: list[str] = []
+
+    def summarise() -> None:
+        outcome.append(
+            conversations.summarise(
+                school.tenant_id,
+                payload,
+                _Summariser(),  # type: ignore[arg-type]
+                session_factory=tenant_session,
+            )
+        )
+
+    worker = threading.Thread(target=summarise)
+    with tenant_session(school.tenant_id) as s:
+        s.execute(text("SELECT 1 FROM kb.documents WHERE id = :d FOR UPDATE"), {"d": doc})
+        worker.start()
+        worker.join(2)
+        assert worker.is_alive()  # it waits for the document
+        s.execute(
+            text("SELECT 1 FROM kb.conversations WHERE id = :c FOR UPDATE NOWAIT"),
+            {"c": conversation},
+        )
+        documents.delete_for_retention(s, doc, reason="records_sheet_read")
+    worker.join(20)
+    assert outcome == ["source_deleted"]
+
+
 def test_PRV_009_a_retention_deletion_erases_every_derivative(
     admin_engine: Engine, api: Any, school: Any
 ) -> None:
