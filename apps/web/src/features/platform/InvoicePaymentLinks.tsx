@@ -94,21 +94,26 @@ export function InvoicePaymentLinks({ invoice }: { invoice: Invoice }) {
     manage && data?.enabled === true && invoice.status === "issued" && balance > 0 && !hasActive;
 
   function actions(row: InvoicePaymentLink) {
-    if (!manage || row.status !== "active") return null;
+    if (!manage) return null;
+    const live = row.status === "active";
     const label = t("rowLabel", { amount: inr(row.amount_inr) });
     return (
       <span className="flex flex-wrap gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={check.isPending && check.variables === row.id}
-          disabled={check.isPending}
-          onClick={() => check.mutate(row.id)}
-        >
-          {t("check")}
-        </Button>
+        {live ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={check.isPending && check.variables === row.id}
+            disabled={check.isPending}
+            onClick={() => check.mutate(row.id)}
+          >
+            {t("check")}
+          </Button>
+        ) : null}
+        {/* Stays mounted: the reason of a refusal must not go away with the reloaded row. */}
         <ActionDialog
           triggerLabel={t("cancel")}
+          triggerHidden={!live}
           triggerSize="sm"
           triggerDescription={label}
           title={t("cancelTitle")}
@@ -178,9 +183,10 @@ export function InvoicePaymentLinks({ invoice }: { invoice: Invoice }) {
     <div className="space-y-4">
       {data && !data.enabled ? <p className="text-sm text-ink-muted">{t("off")}</p> : null}
       {data?.enabled ? <p className="text-sm text-ink-muted">{t("intro")}</p> : null}
-      {canCreate ? (
+      {manage ? (
         <ActionDialog
           triggerLabel={t("create")}
+          triggerHidden={!canCreate}
           title={t("createTitle")}
           description={t("createBody", { amount: inr(invoice.balance_due_inr) })}
           consequence={t("createConsequence")}

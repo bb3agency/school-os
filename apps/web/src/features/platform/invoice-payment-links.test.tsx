@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { messages, renderWithIntl } from "@/test/render";
 import { InvoiceDetailScreen } from "./InvoiceDetailView";
 import { paymentUrlOf } from "./payment-links";
@@ -156,5 +156,23 @@ describe("invoice payment links (FA-13)", () => {
     expect(paymentUrlOf({ payment_url: "https://evil.example/rzp.io" }, true)).toBeNull();
     expect(paymentUrlOf({ payment_url: "javascript:alert(1)" }, true)).toBeNull();
     expect(paymentUrlOf({}, true)).toBeNull();
+  });
+});
+
+describe("a refused action shows what happened meanwhile (web audit A2, FR-UX-AUD-032)", () => {
+  it("a link paid while it was being cancelled is read again", async () => {
+    links.data = [LINK_ROW()];
+    stub.routes[`POST /bff/api/v1/platform/payment-links/${LINK}/cancel`] = () => {
+      links.data = [LINK_ROW({ status: "paid" })];
+      return problem(409, "link_paid");
+    };
+    const user = userEvent.setup();
+    renderWithIntl(<InvoiceDetailScreen invoiceId={INV} />);
+    await user.click(await screen.findByRole("button", { name: new RegExp(`^${lm.cancel}`) }));
+    const dialog = screen.getByRole("dialog", { name: lm.cancelTitle });
+    const reads = stub.callsTo(LINKS).length;
+    await user.click(within(dialog).getByRole("button", { name: lm.cancel }));
+    expect(await within(dialog).findByText(lm.errors.link_paid.title)).toBeVisible();
+    await waitFor(() => expect(stub.callsTo(LINKS).length).toBeGreaterThan(reads));
   });
 });

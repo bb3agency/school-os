@@ -1,3 +1,4 @@
+import { QueryClient } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -739,6 +740,12 @@ describe("support (FR-PLT-027)", () => {
         body: "Batch 3.",
       }),
     );
+    // FR-UX-AUD-012: a retry after a lost answer must be one reply.
+    expect(
+      stub
+        .callsTo(`POST /bff/api/v1/support/tickets/${id}/messages`)[0]
+        ?.headers.get("Idempotency-Key"),
+    ).toBeTruthy();
   });
 
   it("another school's ticket answers 404: 'not found'", async () => {
@@ -886,6 +893,23 @@ describe("home and support (web audit A2, FR-UX-AUD-010..FR-UX-AUD-012)", () => 
     expect(await screen.findByRole("link", { name: /Enter marks/ })).toHaveAttribute(
       "href",
       "/marks",
+    );
+  });
+});
+
+describe("home counts (web audit A2, FR-UX-AUD-011)", () => {
+  it("are read again each time the page opens, whatever the cache holds", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json({
+        ...me(["student.identity_change.approve", "student.identity_change.request"]),
+        roles: ["principal"],
+      });
+    stub.routes["GET /bff/api/v1/change-requests"] = () => page([]);
+    const client = new QueryClient({ defaultOptions: { queries: { staleTime: 30_000 } } });
+    client.setQueryData(["staff", "home", "pending-changes"], { count: 1, more: false });
+    renderWithIntl(<HomeScreen />, { queryClient: client });
+    await waitFor(() =>
+      expect(stub.callsTo("GET /bff/api/v1/change-requests").length).toBeGreaterThan(0),
     );
   });
 });

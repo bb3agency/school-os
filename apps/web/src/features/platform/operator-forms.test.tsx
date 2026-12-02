@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
@@ -264,5 +264,19 @@ describe("filters follow the address (web audit A2, FR-UX-AUD-025)", () => {
     expect(screen.getByLabelText("Status")).toHaveValue("past_due");
     rerender(wrap(at([month])));
     expect(screen.getByLabelText("Status")).toHaveValue("");
+  });
+});
+
+describe("provisioning: back to the shared tier (web audit A2, FR-UX-AUD-032)", () => {
+  it("clears a custom domain, which the shared tier cannot have and the field cannot change", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithIntl(<ProvisionSchoolForm />);
+    const tier = (value: string) =>
+      container.querySelector<HTMLInputElement>(`input[name="tier"][value="${value}"]`)!;
+    const domain = container.querySelector<HTMLInputElement>('input[name="custom_domain"]')!;
+    await user.click(tier("dedicated"));
+    fireEvent.change(domain, { target: { value: "office.school.example" } });
+    await user.click(tier("shared"));
+    expect(domain).toHaveValue("");
   });
 });

@@ -3111,6 +3111,49 @@ docs/10 §13 asked for "signed auto-updates" and D69 left them unbuilt (a new MS
 
 *As built (wave F16-1, 2026-11-23):* `apps/edge-agent/sos_edge_agent/{updates,release_keys}.py`, `cli.py` (`apply-update`, `--updates-dir`, update lines in `status`), `sync.py` (`Agent.check_updates`), `installer/{release_manifest.py,tally-agent-update.cmd,SchoolOSTallyAgent.wxs,build.ps1}`, tests `apps/edge-agent/tests/test_updates.py` and `test_installer.py`; API `app/tally/{release.py,agent_release.json}`, the two routes in `app/tally/api.py`, `0142_f16_edge`, tests `tests/tally/test_updates_api.py`, `tests/tally/test_auto_update_migration.py`, `tests/deploy/test_tally_agent_msi_workflow.py`; web `features/tally/TallyConnectorScreen.tsx` (`UpdateLine`, `AutoUpdateSwitch`) and `tally.test.tsx`. Not built: the upload of the MSI and `release.json` to the release storage (needs an AWS role for the job), the release key pair itself (owner), an e2e step for the switch (the money journey's accountant cannot see devices).
 
+### 3.92 Web audit: academics, administration and operator screens (FR-UX-AUD-001..032) (wave A2-10; lead decision D107, PO to confirm)
+
+Wave A1 looked mainly at the backend. This audit read the school and operator screens against their API contracts. Every row is a bug that was fixed, with the behaviour that now holds. No contract changed; three service functions read a field that was sent as null or left unchanged (018, 031).
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-UX-AUD-001 | Attendance: after a save the register MUST carry the new version of every mark, so a second correction on the same page is accepted; students this person has not touched follow the register when it is read again (a save, an imported sheet, a stale copy); a touched student keeps the version read (FR-ATT-029). An emptied date asks for a date instead of loading for ever. | T |
+| FR-UX-AUD-002 | What a screen keeps for one section, term or exam (a batch just generated, "the exam is locked", a typed unlock reason) MUST NOT be shown, approved or printed under another one: report cards, progress cards, exam lock. A lock refreshes every section's grid of the exam. | T |
+| FR-UX-AUD-003 | A success message MUST stay on screen when the save itself starts the form again or removes its row: report card remarks (the other draft suggestions stay too), year-end results, date sheet, calendar suggestions with their attendance warning, old subject names, letterhead, CBSE disclosure. | T |
+| FR-UX-AUD-004 | Progress card entries waiting for the autosave MUST be sent when another domain, term or section is picked; entries that could not be saved are asked about first (nothing is kept on the device, ADR-0078). | T |
+| FR-UX-AUD-005 | Exam schedule: the date sheet MUST NOT be saved over a paper someone else added since the page was opened (the page asks what is stored first and says `schedule_changed`); a remade seating plan replaces the one shown; locking or moving a seat keeps invigilators ticked but not saved; someone no longer available stays in the list so the duty can be taken away; a hall-ticket PDF is not offered after a date changed, and its status polls are passive and stop on a refusal; duties that cannot be loaded are not shown as none. | T |
+| FR-UX-AUD-006 | A screen that works on one academic year MUST say "Add an academic year first" when the school has none, never load for ever (subjects, assessment schemes, progress card formats). | T |
+| FR-UX-AUD-007 | Promotions: a preview that failed MUST leave the older preview marked as out of date. Students held back from the year-end results say that the name shows in the preview. | T |
+| FR-UX-AUD-008 | Portal calendar: a window confirmed on the page MUST open again with the saved dates and version. | T |
+| FR-UX-AUD-009 | Messages: a grant limited to some sections (422 `filter_required`) MUST be told that messages are shown per student. Every template and purpose has its name in the settings, the filter and the spend table; the lists page both ways. | T |
+| FR-UX-AUD-010 | Home: a subject teacher (`marks.subject.record`) MUST be offered "Enter marks". | T |
+| FR-UX-AUD-011 | Home: the counts of waiting requests, findings, imports and data protection work MUST be read again each time the page opens. | T |
+| FR-UX-AUD-012 | Support: a reply MUST carry its Idempotency-Key, so a retry after a lost answer is one reply. | T |
+| FR-UX-AUD-013 | Tasks and circular suggestions MUST be read again after a 409 or 412, so the next try works. The circulars inbox and pickers hold every circular, not the first 50. | T |
+| FR-UX-AUD-014 | School settings: saving one card MUST keep what is typed in the others; the boards card refreshes the sidebar; no card names a button it does not have. | T |
+| FR-UX-AUD-015 | Parent-teacher meetings: each refusal MUST be said in its own words; after `slots_changed` the section is read again and the choice kept. | T |
+| FR-UX-AUD-016 | Editing a certificate, committee or policy MUST keep its linked document, also when that document is not among the newest; document pickers offer every document. | T |
+| FR-UX-AUD-017 | Consents and APAAR: one signed form MUST be usable for several answers without another upload, another file can be chosen after a refusal, and a file SchoolOS already has (409 `duplicate_document` with an id) is used as it is. | T |
+| FR-UX-AUD-018 | Privacy requests: "Reload" after a 412 MUST read the stored version. Notes on a request and the containment text of a breach sent as null are taken out (a field left out is unchanged). | T |
+| FR-UX-AUD-019 | Legal holds: a missing student or kind of record MUST be said at its field before anything is sent. | T |
+| FR-UX-AUD-020 | Readiness: the page MUST be read again when a queued check has finished. | T |
+| FR-UX-AUD-021 | CBSE disclosure: the form MUST take no typing while it saves (the saved draft replaces it). | T |
+| FR-UX-AUD-022 | Urgent closure: a date outside the allowed range MUST be said at its field; choices are locked while a preview is made, here and in "Send on WhatsApp". | T |
+| FR-UX-AUD-023 | Emergency access: the first of two confirmations MUST say that no access starts yet, and that the operator who asked may be one of the two. | T |
+| FR-UX-AUD-024 | The operator console's school names and pickers MUST hold every school, so editing an announcement never drops one. | T |
+| FR-UX-AUD-025 | Removing a filter MUST also clear its field, so it is not applied again with the next one. | T |
+| FR-UX-AUD-026 | Audit logs: an operator, person or action typed only in part MUST be explained, never dropped (the list and the CSV then held everyone's events) or shown as a failed load. | T |
+| FR-UX-AUD-027 | A school's page MUST offer only the tabs the operator's role may open. | T |
+| FR-UX-AUD-028 | A support ticket's details MUST follow the ticket, so saving after a reply does not ask for a status that is no longer possible. | T |
+| FR-UX-AUD-029 | "Now" in a dialog MUST be the time it opens, not the time the page was opened: CERT-In report, incident start, drill steps, breach duties. | T |
+| FR-UX-AUD-030 | An operator list that cannot be read MUST say so, never that it is empty. | T |
+| FR-UX-AUD-031 | A policy whose file was archived MUST be retirable: the file is checked only when it changes or the policy stays active. | T |
+| FR-UX-AUD-032 | Invoice payment links are read again after a 409; discarding or voiding a group invoice refreshes the group's preview; a new feature flag whose key exists says so; a custom domain left behind when the tier is changed to shared is cleared. | T |
+
+Not built, for the owner: withdrawing the last subject of a Class X second exam or of a Class XI and XII student (the API has no "none"), and a date-sheet save that is refused by the API itself when a stored paper was never seen (the page checks just before saving, which leaves a moment in which two people can still collide; it needs an optional field in the request).
+
+*As built (wave A2-10, 2026-12-02):* tests beside each screen in `apps/web/src/features/**` ("web audit A2"), `apps/api/tests/privacy/test_api.py`, `test_breach_api.py` and `apps/api/tests/compliance/test_policies_api.py`.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
