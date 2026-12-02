@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Iterable, Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping, Sequence
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import RowMapping, func, select, text, update
+from sqlalchemy import RowMapping, cast, func, select, text, update
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -56,6 +57,27 @@ def lock_head(session: Session, tenant_id: uuid.UUID) -> tuple[int, bytes]:
 
 def insert_event(session: Session, values: Mapping[str, Any]) -> None:
     session.execute(events.insert().values(**values))
+
+
+def append_events(session: Session, rows: Sequence[Mapping[str, Any]]) -> None:
+    """Insert ``rows`` in order and move the head with each, in one statement
+    (``audit.append_events``, migration 0144; the same guards as :func:`insert_event` and
+    :func:`advance_head` one by one)."""
+    payload = [
+        {
+            **row,
+            "id": str(row["id"]),
+            "tenant_id": str(row["tenant_id"]),
+            "occurred_at": row["occurred_at"].isoformat(),
+            "actor_id": None if row["actor_id"] is None else str(row["actor_id"]),
+            "resource_id": None if row["resource_id"] is None else str(row["resource_id"]),
+            "ip_hash": None if row["ip_hash"] is None else row["ip_hash"].hex(),
+            "prev_hash": row["prev_hash"].hex(),
+            "hash": row["hash"].hex(),
+        }
+        for row in rows
+    ]
+    session.execute(select(func.audit.append_events(cast(payload, JSONB))))
 
 
 def advance_head(session: Session, tenant_id: uuid.UUID, seq: int, event_hash: bytes) -> None:

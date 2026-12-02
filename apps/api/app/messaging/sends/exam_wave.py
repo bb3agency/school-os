@@ -39,7 +39,6 @@ from sqlalchemy.orm import Session
 from app.authz.context import UserContext
 from app.core.errors import ValidationFailed
 from app.fees import service as fees
-from app.messaging import repository as mrepo
 from app.messaging import service as messaging
 from app.messaging.config import load_config
 from app.messaging.sends import repository as repo
@@ -57,7 +56,7 @@ from app.messaging.sends.service import (
     SendingBlocked,
     _cost,
     _error,
-    _guardian_reason,
+    guardian_optins,
 )
 from app.ops import service as ops
 from app.students import service as students
@@ -142,7 +141,7 @@ def _plan(session: Session, ctx: UserContext, data: ExamWaveIn) -> _Plan:
     done = {family_of[s] for s in done_students if s in family_of}
     done |= {f for f, gs in family_guardians.items() if gs & done_guardians}
     names = students.first_names(session, student_ids)
-    current = mrepo.current_optins(session, sorted({b.guardian_id for b in briefs}))
+    optins = guardian_optins(session, {b.guardian_id for b in briefs}, "fees")
     # FM-09 (FR-FEE-252): a student with any fee account paused today is left out.
     paused = fees.reminders_paused_on(session, plan.day)
     for s in owing:
@@ -163,9 +162,7 @@ def _plan(session: Session, ctx: UserContext, data: ExamWaveIn) -> _Plan:
             plan.skipped_students["no_guardian"] += 1
             continue
         for guardian_id, has_phone in sorted(guardians.items()):
-            reason = _guardian_reason(
-                session, guardian_id, has_phone, current.get((guardian_id, "fees"))
-            )
+            reason = optins.reason(guardian_id, has_phone=has_phone)
             if reason is not None:
                 plan.skipped_guardians[reason] += 1
                 continue
@@ -230,26 +227,29 @@ def send(session: Session, ctx: UserContext, data: ExamWaveConfirmIn) -> ExamWav
     names = students.first_names(session, sorted({s.student_id for s, _ in plan.items}))
     school = tenancy.school_display_name(session)
     key = dedupe_key(plan.exam_key)
-    queued = 0
+    items: list[messaging.MessageItem] = []
     for student, guardian_id in plan.items:
         assert student.account_id is not None  # noqa: S101 - owing students only
-        out = messaging.queue_message(
+        variables = {
+            "school_name": school,
+            "amount": rules.parent_amount(student.overdue),
+            "child_first_name": names[student.student_id],
+            "date": rules.parent_date(plan.day),
+        }
+        items.append(
+            messaging.MessageItem(
+                guardian_id, student.student_id, student.account_id, key, variables
+            )
+        )
+    queued = len(
+        messaging.queue_messages(
             session,
             purpose=PURPOSE,
-            guardian_id=guardian_id,
-            student_id=student.student_id,
             source_type="fee_account",
-            source_id=student.account_id,
-            dedupe_key=key,
-            variables={
-                "school_name": school,
-                "amount": rules.parent_amount(student.overdue),
-                "child_first_name": names[student.student_id],
-                "date": rules.parent_date(plan.day),
-            },
+            items=items,
             created_by=ctx.user_id,
         )
-        queued += int(out is not None)
+    )
     out_counts = _counts(plan, queued)
     messaging.record_audit(
         session,

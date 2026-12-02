@@ -332,20 +332,30 @@ def purge_join_codes(session: Session, before: dt.datetime, batch: int) -> int:
 # --- messages ---------------------------------------------------------------------------------
 
 
-def insert_message(session: Session, **values: Any) -> Message | None:
-    """Insert one message row; ``None`` when the same (purpose, source, guardian, dedupe key)
-    already exists (idempotent)."""
+# Messages per INSERT of a bulk send.
+INSERT_BATCH: Final = 500
+
+
+def insert_messages(session: Session, rows: Sequence[Mapping[str, Any]]) -> set[uuid.UUID]:
+    """Insert many messages, ``INSERT_BATCH`` per statement, and return the ids that are new: one
+    whose (purpose, source, guardian, dedupe key) exists is left as it is, like
+    :func:`insert_message`. Always in the order of that key, so that two bulk sends at once wait
+    for each other instead of each holding what the other needs."""
+    session.flush()  # what the messages are about may be new in this transaction
     tenant_id = current_tenant_id(session)
-    stmt = (
-        insert(Message)
-        .values(tenant_id=tenant_id, **values)
-        .on_conflict_do_nothing(constraint="messages_once")
-        .returning(Message.id)
+    ordered = sorted(
+        rows, key=lambda r: (str(r["source_id"]), str(r["guardian_id"]), r["dedupe_key"])
     )
-    new_id = session.execute(stmt).scalar_one_or_none()
-    if new_id is None:
-        return None
-    return session.get(Message, new_id)
+    stmt = (
+        insert(Message.__table__)  # type: ignore[arg-type]
+        .on_conflict_do_nothing(constraint="messages_once")
+        .returning(Message.__table__.c.id)
+    )
+    new: set[uuid.UUID] = set()
+    for start in range(0, len(ordered), INSERT_BATCH):
+        batch = [{"tenant_id": tenant_id, **r} for r in ordered[start : start + INSERT_BATCH]]
+        new.update(session.execute(stmt, batch).scalars())
+    return new
 
 
 def get_message(session: Session, message_id: uuid.UUID, *, lock: bool = False) -> Message | None:
@@ -946,7 +956,7 @@ __all__ = [
     "insert_account",
     "insert_inbound",
     "insert_join_code",
-    "insert_message",
+    "insert_messages",
     "insert_optin",
     "insert_provider_event",
     "insert_settings",

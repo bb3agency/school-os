@@ -1180,6 +1180,9 @@ CREATE TABLE audit.chain_heads (
 REVOKE ALL ON audit.chain_heads FROM PUBLIC, sos_app, sos_readonly, sos_definer;
 GRANT SELECT, INSERT, UPDATE ON audit.chain_heads TO sos_app;   -- own tenant's head only (RLS)
 GRANT SELECT ON audit.chain_heads TO sos_readonly;
+-- 0144: audit.append_events(jsonb), SECURITY INVOKER, EXECUTE for sos_app only: the events of one
+-- bulk action in one statement, each with its step of the head. The guards of 0046 check each one;
+-- the hashes come from the application (audit.record_many; NFR-PERF-038).
 GRANT SELECT, INSERT ON audit.chain_heads TO sos_definer;
 
 -- Latest stored verification and checkpoint per school (0047_security_decisions; audit

@@ -75,10 +75,10 @@ from app.messaging.sends.service import (
     PreviewStale,
     SendingBlocked,
     _error,
-    _guardian_reason,
     _sections,
     _settings,
     _switch_on,
+    guardian_optins,
 )
 from app.ops import service as ops
 from app.students import service as students
@@ -181,13 +181,11 @@ def _audience(
     ):
         first_child.setdefault(brief.guardian_id, brief)
     out.guardians = len(first_child)
-    current = mrepo.current_optins(session, list(first_child))
+    optins = guardian_optins(session, list(first_child), "notices")
     school_language = tenancy.parent_language(session)
     te_ok = messaging.telugu_usable(session, purpose)
     for guardian_id, brief in first_child.items():
-        reason = _guardian_reason(
-            session, guardian_id, brief.has_phone, current.get((guardian_id, "notices"))
-        )
+        reason = optins.reason(guardian_id, has_phone=brief.has_phone)
         if reason is not None:
             out.skipped[reason] += 1
             continue
@@ -353,21 +351,17 @@ def _queue_all(
     recipients: list[tuple[uuid.UUID, uuid.UUID]],
     by_language: dict[str, dict[str, str]],
 ) -> int:
-    queued = 0
-    for guardian_id, student_id in recipients:
-        out = messaging.queue_message(
+    dedupe = "closure" if purpose == PURPOSE else "reopening"
+    return len(
+        messaging.queue_messages(
             session,
             purpose=purpose,
-            guardian_id=guardian_id,
-            student_id=student_id,
             source_type=purpose,
-            source_id=source_id,
-            dedupe_key="closure" if purpose == PURPOSE else "reopening",
+            items=[messaging.MessageItem(g, s, source_id, dedupe) for g, s in recipients],
             variables_by_language=by_language,
             created_by=ctx.user_id,
         )
-        queued += int(out is not None)
-    return queued
+    )
 
 
 def send_closure(session: Session, ctx: UserContext, data: ClosureConfirmIn) -> ClosureOut:

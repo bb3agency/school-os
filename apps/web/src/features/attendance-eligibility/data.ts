@@ -1,5 +1,6 @@
 import type { ApiClient, components } from "@schoolos/api-client";
 import { unwrap } from "@/lib/bff/query";
+import { untilAnswered } from "@/lib/bff/until-answered";
 import * as z from "@/lib/zod";
 
 /**
@@ -283,12 +284,14 @@ export function sendLetterMessages(
   preview: LetterMessagesPreview,
   idempotencyKey: string,
 ): Promise<LetterMessagesResult> {
-  return unwrap(
-    api.POST("/api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp", {
-      params: { path: { letter_batch_id: batchId } },
-      headers: { "Idempotency-Key": idempotencyKey },
-      body: { preview_token: preview.preview_token },
-    }),
+  return untilAnswered(() =>
+    unwrap(
+      api.POST("/api/v1/attendance-letter-batches/{letter_batch_id}/whatsapp", {
+        params: { path: { letter_batch_id: batchId } },
+        headers: { "Idempotency-Key": idempotencyKey },
+        body: { preview_token: preview.preview_token },
+      }),
+    ),
   );
 }
 

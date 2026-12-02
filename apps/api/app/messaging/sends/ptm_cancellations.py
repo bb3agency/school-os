@@ -38,7 +38,6 @@ from typing import Final
 from sqlalchemy.orm import Session
 
 from app.authz.context import UserContext
-from app.messaging import repository as mrepo
 from app.messaging import service as messaging
 from app.messaging.config import load_config
 from app.messaging.sends import recheck
@@ -53,7 +52,7 @@ from app.messaging.sends.service import (
     PreviewStale,
     SendingBlocked,
     _cost,
-    _guardian_reason,
+    guardian_optins,
 )
 from app.ops import service as ops
 from app.ptm import service as ptm
@@ -117,7 +116,7 @@ def _plan(session: Session, ctx: UserContext, ptm_id: uuid.UUID) -> _Plan:
     has_phone: dict[uuid.UUID, bool] = {}
     for brief in briefs:
         has_phone[brief.guardian_id] = has_phone.get(brief.guardian_id, False) or brief.has_phone
-    current = mrepo.current_optins(session, sorted(plan.invited))
+    optins = guardian_optins(session, plan.invited, "notices")
     for guardian in sorted(plan.invited):
         if guardian in told_guardians:
             plan.already += 1
@@ -127,9 +126,7 @@ def _plan(session: Session, ctx: UserContext, ptm_id: uuid.UUID) -> _Plan:
         if not kids or guardian not in has_phone:
             plan.skipped["left_section"] += 1
             continue
-        reason = _guardian_reason(
-            session, guardian, has_phone[guardian], current.get((guardian, "notices"))
-        )
+        reason = optins.reason(guardian, has_phone=has_phone[guardian])
         if reason is not None:
             plan.skipped[reason] += 1
             continue
@@ -190,20 +187,19 @@ def send(
     if plan.token() != data.preview_token:
         raise PreviewStale("Who would be told has changed. Preview again.")
     school = tenancy.school_display_name(session)[:60]
-    queued = 0
-    for guardian_id, student_id in plan.items:
-        out = messaging.queue_message(
+    variables = {"school_name": school, "date": _date(plan)}
+    queued = len(
+        messaging.queue_messages(
             session,
             purpose=PURPOSE,
-            guardian_id=guardian_id,
-            student_id=student_id,
             source_type=SOURCE_TYPE,
-            source_id=plan.audience.ptm_id,
-            dedupe_key=plan.key(guardian_id),
-            variables={"school_name": school, "date": _date(plan)},
+            items=[
+                messaging.MessageItem(g, s, plan.audience.ptm_id, plan.key(g), variables)
+                for g, s in plan.items
+            ],
             created_by=ctx.user_id,
         )
-        queued += int(out is not None)
+    )
     result = PtmCancellationOut(
         recipients=len(plan.items), queued=queued, skipped_guardians=dict(plan.skipped)
     )

@@ -33,7 +33,6 @@ from sqlalchemy.orm import Session
 
 from app.academics import service as academics
 from app.authz.context import UserContext
-from app.messaging import repository as mrepo
 from app.messaging import service as messaging
 from app.messaging.config import load_config
 from app.messaging.sends import repository as repo
@@ -47,7 +46,7 @@ from app.messaging.sends.service import (
     PreviewStale,
     SendingBlocked,
     _cost,
-    _guardian_reason,
+    guardian_optins,
 )
 from app.ops import service as ops
 from app.students import service as students
@@ -103,7 +102,7 @@ def _plan(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> _Plan:
     for brief in briefs:
         by_student[brief.student_id][brief.guardian_id] = brief.has_phone
     names = students.first_names(session, student_ids)
-    current = mrepo.current_optins(session, sorted({b.guardian_id for b in briefs}))
+    optins = guardian_optins(session, {b.guardian_id for b in briefs}, "notices")
     already = repo.queued_pairs(
         session, PURPOSE, [c for c, _ in audience.cards], dedupe_key(audience.generation)
     )
@@ -116,9 +115,7 @@ def _plan(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> _Plan:
             reason = (
                 "already_sent"
                 if (card_id, guardian_id) in already
-                else _guardian_reason(
-                    session, guardian_id, has_phone, current.get((guardian_id, "notices"))
-                )
+                else optins.reason(guardian_id, has_phone=has_phone)
             )
             if reason is not None:
                 plan.skipped_guardians[reason] += 1
@@ -176,24 +173,28 @@ def send(
     names = students.first_names(session, sorted({s for _, s, _ in plan.items}))
     school = tenancy.school_display_name(session)
     key = dedupe_key(plan.audience.generation)
-    queued = 0
-    for card_id, student_id, guardian_id in plan.items:
-        out = messaging.queue_message(
+    queued = len(
+        messaging.queue_messages(
             session,
             purpose=PURPOSE,
-            guardian_id=guardian_id,
-            student_id=student_id,
             source_type=SOURCE_TYPE,
-            source_id=card_id,
-            dedupe_key=key,
-            variables={
-                "school_name": school,
-                "child_first_name": names[student_id],
-                "period": plan.audience.period_name,
-            },
+            items=[
+                messaging.MessageItem(
+                    guardian_id,
+                    student_id,
+                    card_id,
+                    key,
+                    {
+                        "school_name": school,
+                        "child_first_name": names[student_id],
+                        "period": plan.audience.period_name,
+                    },
+                )
+                for card_id, student_id, guardian_id in plan.items
+            ],
             created_by=ctx.user_id,
         )
-        queued += int(out is not None)
+    )
     result = ReportCardMessagesOut(
         students=plan.students,
         recipients=len(plan.items),

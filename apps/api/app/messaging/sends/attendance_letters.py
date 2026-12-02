@@ -36,7 +36,6 @@ from sqlalchemy.orm import Session
 from app.academics import service as academics
 from app.authz.context import UserContext
 from app.messaging import catalogue as cat
-from app.messaging import repository as mrepo
 from app.messaging import service as messaging
 from app.messaging.config import load_config
 from app.messaging.sends import repository as repo
@@ -50,7 +49,7 @@ from app.messaging.sends.service import (
     PreviewStale,
     SendingBlocked,
     _cost,
-    _guardian_reason,
+    guardian_optins,
 )
 from app.ops import service as ops
 from app.students import service as students
@@ -95,7 +94,7 @@ def _plan(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> _Plan:
     by_student: dict[uuid.UUID, dict[uuid.UUID, bool]] = defaultdict(dict)
     for brief in briefs:
         by_student[brief.student_id][brief.guardian_id] = brief.has_phone
-    current = mrepo.current_optins(session, sorted({b.guardian_id for b in briefs}))
+    optins = guardian_optins(session, {b.guardian_id for b in briefs}, OPTIN)
     already_letters = {
         (source, guardian)
         for key in {dedupe_key(m.as_of_on) for m in audience.letters}
@@ -121,13 +120,7 @@ def _plan(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> _Plan:
                 letter.student_id,
                 guardian_id,
             ) in (already_students | planned)
-            reason = (
-                "already_sent"
-                if done
-                else _guardian_reason(
-                    session, guardian_id, has_phone, current.get((guardian_id, OPTIN))
-                )
-            )
+            reason = "already_sent" if done else optins.reason(guardian_id, has_phone=has_phone)
             if reason is not None:
                 plan.skipped_guardians[reason] += 1
                 continue
@@ -192,24 +185,28 @@ def send(
     if plan.token() != data.preview_token:
         raise PreviewStale("Who would get a message has changed. Preview again.")
     school = tenancy.school_display_name(session)[:60]
-    queued = 0
-    for letter, guardian_id in plan.items:
-        out = messaging.queue_message(
+    queued = len(
+        messaging.queue_messages(
             session,
             purpose=PURPOSE,
-            guardian_id=guardian_id,
-            student_id=letter.student_id,
             source_type=SOURCE_TYPE,
-            source_id=letter.letter_id,
-            dedupe_key=dedupe_key(letter.as_of_on),
-            variables={
-                "school_name": school,
-                "attendance_percent": letter.percent,
-                "date": letter.as_of,
-            },
+            items=[
+                messaging.MessageItem(
+                    guardian_id,
+                    letter.student_id,
+                    letter.letter_id,
+                    dedupe_key(letter.as_of_on),
+                    {
+                        "school_name": school,
+                        "attendance_percent": letter.percent,
+                        "date": letter.as_of,
+                    },
+                )
+                for letter, guardian_id in plan.items
+            ],
             created_by=ctx.user_id,
         )
-        queued += int(out is not None)
+    )
     result = AttendanceLetterMessagesOut(
         students=plan.students,
         recipients=len(plan.items),

@@ -10845,6 +10845,7 @@
       "consequence": "Messages go out from the school's WhatsApp number outside quiet hours and cannot be called back. Each parent gets a link to the full notice.",
       "confirm": "Send to {count} parents",
       "nobody": "Nobody in these sections can get this notice yet.",
+      "preparing": "Preparing {count} messages. This takes a few seconds; keep this page open.",
       "queued": "The messages are queued. Delivery counts update below."
     },
     "broadcasts": {
@@ -10864,7 +10865,7 @@
       "more": "Show more",
       "deliveredOf": "{delivered} of {total} delivered",
       "finished": "Finished",
-      "stillSending": "Still sending",
+      "sendingOf": "Still sending: {done} of {total} done",
       "countsLine": "Waiting {waiting} · Sent {sent} · Delivered {delivered} · Read {read} · Not delivered {failed}",
       "openReport": "Open the delivery report",
       "earlier": "Sent before",

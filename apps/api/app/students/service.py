@@ -3253,7 +3253,10 @@ class GuardianBrief:
     preferred_language: Language | None
 
 
-def _guardian_phone(session: Session, guardian: Guardian) -> str | None:
+def _guardian_phone(
+    session: Session, guardian: Guardian, tenant_id: uuid.UUID | None = None
+) -> str | None:
+    """``tenant_id``: the transaction's tenant when the caller reads many (``crypto``)."""
     if guardian.phone_ciphertext is None:
         return None
     return crypto.decrypt_value(
@@ -3262,6 +3265,7 @@ def _guardian_phone(session: Session, guardian: Guardian) -> str | None:
         table=GUARDIANS_TABLE,
         column="phone_ciphertext",
         row_id=guardian.id,
+        tenant_id=tenant_id,
     )
 
 
@@ -3404,16 +3408,80 @@ def guardian_phone_index(
     return GuardianPhoneIndex(digest=digest, key_version=version, last4=phone[-4:])
 
 
+@dataclass(frozen=True, slots=True)
+class GuardianContact:
+    """What queueing a message needs to know of a guardian: :func:`guardian_language` and
+    :func:`guardian_phone_index`."""
+
+    language: Language | None
+    phone: GuardianPhoneIndex | None
+
+
+def guardian_contacts(
+    session: Session, guardian_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, GuardianContact]:
+    """:func:`guardian_language` and :func:`guardian_phone_index` of many guardians in one query
+    (a message to every family; NFR-PERF-038). Decrypts in memory only."""
+    rows = repo.guardians_by_ids(session, guardian_ids)
+    if not rows:
+        return {}
+    tenant_id = crypto.current_tenant(session)
+    return {
+        row.id: GuardianContact(
+            language=_language(row.preferred_language),
+            phone=_phone_index_of(session, row, tenant_id, None),
+        )
+        for row in rows
+    }
+
+
+def guardian_phone_indexes(
+    session: Session, key_versions: Mapping[uuid.UUID, int | None]
+) -> dict[uuid.UUID, GuardianPhoneIndex]:
+    """:func:`guardian_phone_index` of many guardians, each under the key version asked for, in one
+    query. A guardian without a phone, or whose key version is gone, is left out."""
+    rows = repo.guardians_by_ids(session, key_versions)
+    if not rows:
+        return {}
+    tenant_id = crypto.current_tenant(session)
+    out: dict[uuid.UUID, GuardianPhoneIndex] = {}
+    for row in rows:
+        try:
+            index = _phone_index_of(session, row, tenant_id, key_versions[row.id])
+        except crypto.KeyMaterialMissing:
+            continue
+        if index is not None:
+            out[row.id] = index
+    return out
+
+
+def _phone_index_of(
+    session: Session, guardian: Guardian, tenant_id: uuid.UUID, key_version: int | None
+) -> GuardianPhoneIndex | None:
+    phone = _guardian_phone(session, guardian, tenant_id)
+    if phone is None:
+        return None
+    digest, version = crypto.blind_index(
+        session, phone, purpose=PHONE_INDEX_PURPOSE, key_version=key_version, tenant_id=tenant_id
+    )
+    return GuardianPhoneIndex(digest=digest, key_version=version, last4=phone[-4:])
+
+
 def phone_index(
-    session: Session, phone: str, *, key_version: int | None = None
+    session: Session,
+    phone: str,
+    *,
+    key_version: int | None = None,
+    tenant_id: uuid.UUID | None = None,
 ) -> GuardianPhoneIndex:
     """The blind index of a 10-digit mobile number under the school's active key, or under
     ``key_version`` (inbound WhatsApp senders, matched without storing the number, FR-MSG-019;
     admission enquiries, comparable with guardians' phones for the sibling suggestion,
-    ADR-0061)."""
+    ADR-0061). ``tenant_id``: the transaction's tenant when the caller has it (from a row it read
+    under RLS), one query less."""
     clean = normalize_phone(phone)
     digest, version = crypto.blind_index(
-        session, clean, purpose=PHONE_INDEX_PURPOSE, key_version=key_version
+        session, clean, purpose=PHONE_INDEX_PURPOSE, key_version=key_version, tenant_id=tenant_id
     )
     return GuardianPhoneIndex(digest=digest, key_version=version, last4=clean[-4:])
 
@@ -3431,11 +3499,14 @@ def guardian_ids_by_phone(session: Session, phone: str) -> list[uuid.UUID]:
     return repo.guardian_ids_by_phone_index(session, digests)
 
 
-def guardian_phone_for_sending(session: Session, guardian_id: uuid.UUID) -> str | None:
+def guardian_phone_for_sending(
+    session: Session, guardian_id: uuid.UUID, *, tenant_id: uuid.UUID | None = None
+) -> str | None:
     """The guardian's 10-digit mobile number, for the messaging worker to call the provider
-    (FR-MSG-019). Never log, store or return it anywhere else."""
+    (FR-MSG-019). Never log, store or return it anywhere else. ``tenant_id``: as for
+    :func:`phone_index`."""
     guardian = repo.get_guardian(session, guardian_id)
-    return _guardian_phone(session, guardian) if guardian is not None else None
+    return _guardian_phone(session, guardian, tenant_id) if guardian is not None else None
 
 
 # --- promotions (FR-TEN-011, US-202 AC2; owner decisions 2026-09-27) ----------------------------

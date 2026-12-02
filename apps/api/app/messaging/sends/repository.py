@@ -316,8 +316,10 @@ def lock_cap(session: Session) -> None:
     ``hashtextextended('messaging.cap:' || <tenant id>, 0)``, held until the claiming
     transaction ends, so cap checks and claims of one school never interleave."""
     session.execute(
-        text("SELECT pg_advisory_xact_lock(hashtextextended('messaging.cap:' || :t, 0))"),
-        {"t": str(current_tenant_id(session))},
+        text(
+            "SELECT pg_advisory_xact_lock("
+            "hashtextextended('messaging.cap:' || core.current_tenant()::text, 0))"
+        )
     )
 
 
