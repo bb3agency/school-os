@@ -143,13 +143,12 @@ test.describe.serial("Journey Q4-5: documents, Ask and notices", () => {
     const missing = page.getByRole("table", { name: /Students not reached in IX-A/ });
     await expect(missing.getByText(Q4_TEXT.child)).toBeVisible();
 
-    // The urgent closure screen opens from the delivery log; only the principal sends.
+    // Messages offers a class teacher only the screens they can use (FR-PHN-008); an old link to
+    // the urgent closure screen still says who sends it.
     await page.goto("/messages");
-    await page
-      .getByRole("link", { name: /closure/i })
-      .first()
-      .click();
-    await expect(page).toHaveURL(/\/messages\/closures$/);
+    await expect(page.getByRole("link", { name: "Who WhatsApp reaches" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /closure/i })).toHaveCount(0);
+    await page.goto("/messages/closures");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(
       page.getByText("Only the principal can send an urgent closure message."),
