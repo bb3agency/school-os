@@ -11,6 +11,7 @@ import { uploadDocument } from "@/features/imports/upload";
 import { notificationHref } from "@/features/notifications/data";
 import { ApiError } from "@/lib/bff/query";
 import { clearDeviceDrafts } from "@/lib/device-drafts";
+import { formatDate } from "@/lib/format";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { expectOneCall, fireTwice } from "@/test/double-submit";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
@@ -759,6 +760,12 @@ describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
             days: { "2026-09-01": "present", "2026-09-02": "absent" },
             counts: { present: 1, absent: 1 },
           },
+          {
+            student: day().students[1]?.student,
+            days: { "2026-09-01": "present" },
+            counts: { present: 1, absent: 0 },
+            left_on: "2026-09-01",
+          },
         ],
       });
     const { container } = renderWithIntl(<AttendanceScreen />);
@@ -772,6 +779,21 @@ describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
     await userEvent.click(screen.getByRole("radio", { name: en.attendance.view.month }));
     const table = await screen.findByRole("table");
     expect(within(table).getByText("A")).toBeVisible();
+    // FR-ATT-095: a student who left is on the register, marked with the date and not absent
+    // on the days after it; the note is printed (nothing hides it on paper).
+    const until = within(table).getByText(
+      en.attendance.leftOn.replace("{date}", formatDate("2026-09-01") ?? ""),
+    );
+    const cells = within(until.closest("tr")!).getAllByRole("cell");
+    expect(cells.slice(2).map((cell) => cell.textContent)).toEqual([
+      expect.stringMatching(/^P/),
+      "",
+      "0",
+    ]);
+    expect(until.closest('[data-print="hide"]')).toBeNull();
+    expect(
+      within(table).getAllByText(en.attendance.leftOn.split("{")[0] ?? "", { exact: false }),
+    ).toHaveLength(1);
     // The code is read out in words too (header "Absent" + the cell).
     expect(within(table).getAllByText(en.attendance.status.absent)).toHaveLength(2);
     expect(container.querySelector('[data-print="landscape"]')).not.toBeNull();

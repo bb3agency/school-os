@@ -396,7 +396,7 @@ def section_attendance(  # noqa: PLR0917 - one section of one school
     for month in _months(first_day, yesterday):
         view = academics.attendance_month(session, actor.ctx, section_id, month)
         days.extend(d for d in view.working_days if first_day <= d <= yesterday)
-        roster = [s.student for s in view.students]
+        roster = [s.student for s in view.students if s.left_on is None]
     if not days or not roster:
         return 0
     if academics.attendance_day(session, actor.ctx, section_id, days[-1]).marked:
