@@ -314,7 +314,7 @@ run "backups_only_in_hyderabad" {
 # ADR-0080, FR-ACC-050..052: the sign-in secret is a secret of its own (rotating the generated ones must
 # never throw the password pepper away), with a copy in Hyderabad; host.env names it and holds no value.
 run "sign_in_secret_is_its_own_secret" {
-  command = plan
+  command = apply # the copy's status is only known after it
 
   assert {
     condition     = aws_secretsmanager_secret.auth.name == "sos/dedicated/demo-school/auth" && aws_secretsmanager_secret.auth.kms_key_id == var.kms_key_arn

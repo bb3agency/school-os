@@ -56,7 +56,7 @@ run "values_never_in_state" {
 
 # FR-ACC-052: the sign-in secret outlives a lost region; no other secret is copied.
 run "named_secrets_have_a_copy_in_hyderabad" {
-  command = plan
+  command = apply # the copy's status is only known after it
 
   variables {
     operator_secrets = {
@@ -79,7 +79,7 @@ run "named_secrets_have_a_copy_in_hyderabad" {
   }
 
   assert {
-    condition     = length(aws_secretsmanager_secret.operator["anthropic_api_key"].replica) == 0
+    condition     = output.replicated == ["auth_secret"]
     error_message = "Only the named secrets are replicated."
   }
 }
