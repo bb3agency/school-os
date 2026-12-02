@@ -71,6 +71,7 @@ export function SignedOutView({
         </p>
         {support ? (
           // The console may be another host than this school's: the BFF knows where it is.
+          // eslint-disable-next-line @next/next/no-html-link-for-pages -- a route handler, not a page
           <a href="/bff/auth/support/start" className={buttonClasses("primary")}>
             {t("signedOut.supportBack")}
           </a>
