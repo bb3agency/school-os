@@ -950,11 +950,7 @@ export function HomeView({ data }: { data: HomeData }) {
         </Card>
       ) : null}
       {nothing ? (
-        <EmptyState
-          title={t("nothingTitle")}
-          body={t("nothingBody")}
-          illustration="all-done"
-        />
+        <EmptyState title={t("nothingTitle")} body={t("nothingBody")} illustration="all-done" />
       ) : null}
     </div>
   );
