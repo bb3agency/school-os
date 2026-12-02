@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.academics.schemas import CalendarDayKind
 
 AttendanceCompletenessStatus = Literal["complete", "partial", "not_taken", "day_off", "no_students"]
-MarksCellStatus = Literal["complete", "partial", "missing", "no_students"]
+MarksCellStatus = Literal["complete", "partial", "missing", "not_taught", "no_students"]
 MarksSectionStatus = Literal["complete", "partial", "not_started", "no_students"]
 ReminderKind = Literal["attendance", "marks"]
 
@@ -68,14 +68,17 @@ class AttendanceCompletenessOut(_Out):
 class MarksCompletenessCell(_Out):
     subject: str
     entered: int = Field(description="Students with a mark or marked absent for the paper")
-    status: MarksCellStatus
+    status: MarksCellStatus = Field(
+        description="`not_taught`: the class's subject list does not have the subject, or has it "
+        "as optional, and nothing is entered"
+    )
 
 
 class MarksCompletenessRow(_Out):
     section_id: uuid.UUID
     class_id: uuid.UUID
     label: str
-    students: int = Field(description="Students actively enrolled in the section")
+    students: int = Field(description="Students of the section on the day of the exam")
     status: MarksSectionStatus
     subjects: list[MarksCompletenessCell] = Field(description="One cell per subject of the exam")
     class_teacher: CompletenessTeacherRef | None

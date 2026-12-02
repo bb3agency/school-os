@@ -181,9 +181,12 @@ class _Sec:
     year: AcademicYearOut
     out: HpcSectionOut
     class_label: str
+    # As for report cards: whole-school callers keep the students a promotion moved on
+    # (FR-YEAR-004).
+    whole_school: bool = False
 
 
-def _sec(session: Session, section: SectionOut) -> _Sec:
+def _sec(session: Session, section: SectionOut, *, whole_school: bool = False) -> _Sec:
     klass = tenancy.get_class(session, section.class_id)
     year = tenancy.get_academic_year(session, section.academic_year_id)
     out = HpcSectionOut(
@@ -192,7 +195,7 @@ def _sec(session: Session, section: SectionOut) -> _Sec:
         academic_year_id=section.academic_year_id,
         label=f"{klass.code}-{section.name}",
     )
-    return _Sec(section, year, out, f"{klass.display_en} {section.name}")
+    return _Sec(section, year, out, f"{klass.display_en} {section.name}", whole_school)
 
 
 def _section(
@@ -206,7 +209,8 @@ def _section(
         raise NotFound("Section not found") from None
     if not any(section_visible(ctx, p, section) for p in permissions):
         raise NotFound("Section not found")
-    return _sec(session, section)
+    whole_school = any(ctx.has(p) and ctx.scope_for(p).school_wide for p in permissions)
+    return _sec(session, section, whole_school=whole_school)
 
 
 def _roll_key(roll: str | None) -> tuple[int, int, str]:
@@ -216,11 +220,15 @@ def _roll_key(roll: str | None) -> tuple[int, int, str]:
     return (0, int(digits), digits) if digits.isdecimal() else (1, 0, digits.casefold())
 
 
-def _roster(session: Session, section: SectionOut) -> list[HpcStudentOut]:
+def _roster(session: Session, sec: _Sec) -> list[HpcStudentOut]:
     """Students actively enrolled in the section in its year, in roll-number order (the caller
-    reached the section with an HPC permission)."""
+    reached the section with an HPC permission), and for whole-school callers the ones a
+    promotion moved on since."""
     enrolments = students.enrolled_in_sections(
-        session, academic_year_id=section.academic_year_id, section_ids=[section.id]
+        session,
+        academic_year_id=sec.section.academic_year_id,
+        section_ids=[sec.section.id],
+        promoted=sec.whole_school,
     )
     ids = [e.student_id for e in enrolments]
     values = students.canonical_values(session, ids, ["full_name", "admission_no"])
@@ -435,7 +443,7 @@ def entries(
     fmt = _class_format(session, sec)
     _term(fmt, term)
     part, domain = _part_domain(fmt, part_key, domain_key)
-    roster = _roster(session, sec.section)
+    roster = _roster(session, sec)
     items = {i.key for i in domain.items}
     found: dict[uuid.UUID, list[HpcCellOut]] = {}
     for e in repo.entries_for(
@@ -530,7 +538,7 @@ def save_entries(
             "These progress cards are approved. Generate them again before changing entries.",
             code="hpc_cards_approved",
         )
-    roster = {s.student_id for s in _roster(session, sec.section)}
+    roster = {s.student_id for s in _roster(session, sec)}
     _check_entries(data, fmt, part, domain, roster)
     existing: dict[tuple[uuid.UUID, str], HpcEntry] = {
         (e.student_id, e.item_key): e
@@ -630,7 +638,7 @@ def progress(
     sec = _section(session, ctx, section_id, (RECORD, READ, GENERATE, APPROVE))
     row = repo.class_format(session, sec.year.id, sec.section.class_id)
     fmt = fmts.get(row.format_key, row.format_version) if row else None
-    roster = _roster(session, sec.section)
+    roster = _roster(session, sec)
     batch = repo.batch_for(session, sec.year.id, sec.section.id, term)
     domains: list[HpcDomainProgressOut] = []
     if fmt is not None:
@@ -859,7 +867,7 @@ def generate(
     sec = _section(session, ctx, section_id, (GENERATE,))
     fmt = _class_format(session, sec)
     _term(fmt, data.term)
-    roster = _roster(session, sec.section)
+    roster = _roster(session, sec)
     if len(roster) > load_config().max_students_per_batch:
         _refuse([_error("section_id", "too_many_students")])
     if not roster:

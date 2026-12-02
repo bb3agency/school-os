@@ -36235,9 +36235,10 @@ export interface components {
             entered: number;
             /**
              * Status
+             * @description `not_taught`: the class's subject list does not have the subject, or has it as optional, and nothing is entered
              * @enum {string}
              */
-            status: "complete" | "partial" | "missing" | "no_students";
+            status: "complete" | "partial" | "missing" | "not_taught" | "no_students";
             /** Subject */
             subject: string;
         };
@@ -36299,7 +36300,7 @@ export interface components {
             status: "complete" | "partial" | "not_started" | "no_students";
             /**
              * Students
-             * @description Students actively enrolled in the section
+             * @description Students of the section on the day of the exam
              */
             students: number;
             /**
@@ -41265,6 +41266,11 @@ export interface components {
              * @description Committed and still within 24 hours of the commit.
              */
             can_undo: boolean;
+            /**
+             * Changed Student Ids
+             * @description While it can be undone: the students somebody dealt with after the promotion (left, moved to another class), whom an undo leaves as they are; in the answer to an undo: the ones it left. Empty otherwise (FR-YEAR-001).
+             */
+            changed_student_ids?: string[];
             /**
              * Committed At
              * Format: date-time

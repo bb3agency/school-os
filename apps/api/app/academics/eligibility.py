@@ -49,7 +49,7 @@ from sqlalchemy.orm import Session
 
 from app.academics import eligibility_page as page
 from app.academics import eligibility_repository as erepo
-from app.academics.calendar_service import year_calendar
+from app.academics.calendar_service import Stay, enrolled_on, stays_in_year, year_calendar
 from app.academics.eligibility_config import (
     BELOW,
     Assessment,
@@ -422,6 +422,11 @@ def _counted_to(window: _Window, year: AcademicYearOut, today: dt.date) -> dt.da
     return min(window.ends_on, year.ends_on, today)
 
 
+def _first_day(window: _Window, stays: Sequence[Stay] | None) -> dt.date:
+    """The first day counted: the window's, or the day the student joined the school if later."""
+    return max(window.starts_on, min((s.first_day for s in stays or ()), default=window.starts_on))
+
+
 def _counts(
     session: Session,
     struct: _Structure,
@@ -432,11 +437,7 @@ def _counts(
     """Counts per student of the section, and whether a calendar was used."""
     window, year = struct.window, struct.year
     last = _counted_to(window, year, today)
-    starts: dict[uuid.UUID, dt.date] = {}
-    for sid, rows in students.active_enrolments(session, student_ids).items():
-        for e in rows:
-            if e.section_id == section.id and e.started_on_explicit and e.started_on is not None:
-                starts[sid] = e.started_on
+    stays = stays_in_year(session, student_ids, year)
     attended_statuses = set(rules().attended_statuses)
     marks: dict[uuid.UUID, dict[dt.date, str]] = {sid: {} for sid in student_ids}
     for sid, on_date, status in erepo.marks_between(session, student_ids, window.starts_on, last):
@@ -450,21 +451,23 @@ def _counts(
             if d.working
         ]
         for sid in student_ids:
-            first = max(window.starts_on, starts.get(sid, window.starts_on))
-            counted = [d for d in open_days if first <= d <= last]
+            mine = [d for d in open_days if enrolled_on(stays.get(sid), d)]
+            first = _first_day(window, stays.get(sid))
+            counted = [d for d in mine if d <= last]
             own = marks.get(sid, {})
             out[sid] = _Counts(
                 first_day=first,
                 counted=len(counted),
                 attended=sum(1 for d in counted if own.get(d) in attended_statuses),
-                window_days=sum(1 for d in open_days if d >= first),
+                window_days=len(mine),
             )
         return out, True
     dates = erepo.section_dates(session, section.id, window.starts_on, last)
     for sid in student_ids:
-        first = max(window.starts_on, starts.get(sid, window.starts_on))
-        counted = [d for d in dates if d >= first]
+        first = _first_day(window, stays.get(sid))
         own = marks.get(sid, {})
+        # The section's marked days, and the ones the student was marked in another section.
+        counted = [d for d in sorted({*dates, *own}) if enrolled_on(stays.get(sid), d)]
         out[sid] = _Counts(
             first_day=first,
             counted=len(counted),

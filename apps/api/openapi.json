@@ -43330,10 +43330,12 @@
             "type": "integer"
           },
           "status": {
+            "description": "`not_taught`: the class's subject list does not have the subject, or has it as optional, and nothing is entered",
             "enum": [
               "complete",
               "partial",
               "missing",
+              "not_taught",
               "no_students"
             ],
             "title": "Status",
@@ -43466,7 +43468,7 @@
             "type": "string"
           },
           "students": {
-            "description": "Students actively enrolled in the section",
+            "description": "Students of the section on the day of the exam",
             "title": "Students",
             "type": "integer"
           },
@@ -56964,6 +56966,15 @@
             "description": "Committed and still within 24 hours of the commit.",
             "title": "Can Undo",
             "type": "boolean"
+          },
+          "changed_student_ids": {
+            "description": "While it can be undone: the students somebody dealt with after the promotion (left, moved to another class), whom an undo leaves as they are; in the answer to an undo: the ones it left. Empty otherwise (FR-YEAR-001).",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Changed Student Ids",
+            "type": "array"
           },
           "committed_at": {
             "format": "date-time",

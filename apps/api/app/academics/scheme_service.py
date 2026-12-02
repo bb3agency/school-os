@@ -463,7 +463,7 @@ def _class_students(
     ids = {
         e.student_id
         for e in students.enrolled_in_sections(
-            session, academic_year_id=academic_year_id, section_ids=sections
+            session, academic_year_id=academic_year_id, section_ids=sections, promoted=True
         )
     }
     ids.update(rrepo.result_students(session, academic_year_id, class_id))

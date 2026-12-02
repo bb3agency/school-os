@@ -141,7 +141,7 @@ def remark_draft_input(
             "These report cards are approved. Generate them again before changing remarks.",
             code="report_cards_approved",
         )
-    roster = rc._roster(session, sec.section)
+    roster = rc._roster(session, sec)
     by_id = {s.student_id: s for s in roster}
     config = load_config().report_cards
     if student_ids is None:
