@@ -13,8 +13,7 @@ response body.
 - Tenant API routes: ``app.authz.http.Idempotency`` on the same Valkey store (24 h, per tenant
   and user, a 60 s pending marker first). It keeps the response body, except for routes whose
   response carries C3 text, which keep only status, id and headers and re-read the body on
-  replay (audit H-01). ``app.ops.service.begin_idempotent`` / ``complete_idempotent``
-  (``ops.idempotency_keys``) are not used by the routes.
+  replay (audit H-01). The table ``ops.idempotency_keys`` is not used by any route.
 """
 
 from __future__ import annotations
