@@ -85,12 +85,14 @@
       "savedFile": "Saved to this computer's downloads. Move it somewhere private if others use this computer.",
       "copy": "Copy",
       "codesWarning": "You won't see these codes again. Keep them somewhere only you can reach, not with your phone.",
-      "savedCheck": "I have saved or printed these codes"
+      "savedCheck": "I have saved or printed these codes",
+      "onThisPhone": "Setting this up on the phone in your hand?",
+      "openApp": "Open it in the app"
     },
     "code": {
-      "label": "Six-digit code",
+      "label": "Six-digit code from your app",
       "hint": "From your authenticator app. It changes every 30 seconds.",
-      "hintSends": "From your authenticator app. We check it when you type the last digit.",
+      "hintSends": "We check it when you type the last digit.",
       "recovery": "Recovery code",
       "recoveryHint": "One of the codes you saved or printed. Each works once.",
       "useRecovery": "Use a recovery code instead",
@@ -19601,7 +19603,7 @@
       "staffLine": "Your school's records, in one place.",
       "staffNote": "On a shared computer, press “Lock now” before you leave your desk.",
       "operatorBadge": "Platform admin",
-      "operatorLine": "The panel that runs every school's SchoolOS.",
+      "operatorLine": "This is not the school sign-in.",
       "operatorNote": "Work at a school?",
       "operatorSchoolLink": "Go to the school sign-in"
     },

@@ -123,10 +123,10 @@ describe("StepUpHost", () => {
       }),
     );
     const { answer } = await ask();
-    expect(screen.queryByLabelText("Six-digit code")).toBeNull();
+    expect(screen.queryByLabelText("Six-digit code from your app")).toBeNull();
     await userEvent.type(password(), "right words");
     await confirm();
-    const code = await screen.findByLabelText("Six-digit code");
+    const code = await screen.findByLabelText("Six-digit code from your app");
     expect(code).toHaveAttribute("autocomplete", "one-time-code");
     await waitFor(() => expect(code).toHaveFocus());
     expect(code).not.toHaveAttribute("aria-invalid");
@@ -138,7 +138,7 @@ describe("StepUpHost", () => {
     await act(async () => {
       void stepUpHandler("staff")?.("/unused");
     });
-    expect(await screen.findByLabelText("Six-digit code")).toBeVisible();
+    expect(await screen.findByLabelText("Six-digit code from your app")).toBeVisible();
     expect(password()).toHaveValue("");
   });
 

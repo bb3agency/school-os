@@ -113,7 +113,7 @@ test.describe("signing in (FR-ACC-044)", () => {
         await page.goto("/sign-in?next=%2Fsupport");
         await fillSignIn(page, SIGN_IN.twoStep);
         await heading(page, "Enter your code");
-        await expect(page.getByLabel("Six-digit code")).toBeFocused();
+        await expect(page.getByLabel("Six-digit code from your app")).toBeFocused();
         await check(page, "two-step");
         await page.keyboard.type("111111");
         await expect(page.getByText(/That code is not right/)).toBeVisible();
@@ -179,7 +179,7 @@ test.describe("signing in (FR-ACC-044)", () => {
       }) => {
         await page.goto(`/set-password#token=${LINKS.setup}`);
         await heading(page, "Welcome to SchoolOS");
-        await expect(page.getByText(SIGN_IN.plain)).toBeVisible();
+        await expect(page.getByText(SIGN_IN.long)).toBeVisible();
         await check(page, "set-up link");
         await page.goto("about:blank");
         await page.goto(`/set-password#token=${LINKS.email}`);
@@ -195,7 +195,7 @@ test.describe("signing in (FR-ACC-044)", () => {
       }) => {
         await page.goto("/sign-in?next=%2Faccount");
         await fillSignIn(page, SIGN_IN.twoStep);
-        await page.getByLabel("Six-digit code").fill(E2E_CODE);
+        await page.getByLabel("Six-digit code from your app").fill(E2E_CODE);
         await heading(page, "Your account");
 
         await page.getByRole("button", { name: "Send the link again" }).click();
@@ -212,14 +212,14 @@ test.describe("signing in (FR-ACC-044)", () => {
         await expect(ask.getByText("That is not your password. Type it again.")).toBeVisible();
         await ask.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
         await page.keyboard.press("Enter");
-        await expect(ask.getByLabel("Six-digit code")).toBeFocused();
+        await expect(ask.getByLabel("Six-digit code from your app")).toBeFocused();
         // Escape gives up without losing the form behind it.
         await page.keyboard.press("Escape");
         await expect(ask).toBeHidden();
         await expect(form.getByLabel("E-mail")).toHaveValue("principal@home.example");
         await form.getByRole("button", { name: "Send the link" }).click();
         await ask.getByLabel("Password", { exact: true }).fill(E2E_PASSWORD);
-        await ask.getByLabel("Six-digit code").fill(E2E_CODE);
+        await ask.getByLabel("Six-digit code from your app").fill(E2E_CODE);
         await expect(ask).toBeHidden();
         await expect(form).toBeHidden();
         await expect(page.getByText(/We have sent you a link/)).toBeVisible();
@@ -229,7 +229,7 @@ test.describe("signing in (FR-ACC-044)", () => {
         await page.goto("/sign-in?next=%2Fsupport");
         await fillSignIn(page, SIGN_IN.plain);
         await expect(page).toHaveURL((url) => url.pathname === "/support");
-        if (size.width < 1024) await page.getByRole("button", { name: "Open menu" }).click();
+        if (size.width < 1024) await page.getByRole("button", { name: "Menu" }).click();
         await page.getByRole("link", { name: /Your account/ }).click();
         await heading(page, "Your account");
         await expect(page.getByText("This one")).toBeVisible();
@@ -279,7 +279,7 @@ test.describe("signing in (FR-ACC-044)", () => {
     await expect(page.getByText(/don't match/)).toBeVisible();
     await fillSignIn(page, SIGN_IN.twoStep);
     await heading(page, "Enter your code");
-    await page.getByLabel("Six-digit code").fill(E2E_CODE);
+    await page.getByLabel("Six-digit code from your app").fill(E2E_CODE);
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(page).toHaveURL((url) => url.pathname === "/support");
     await context.close();

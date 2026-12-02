@@ -336,8 +336,12 @@ export function detectLayout({ vw }: { vw: number }): LayoutReport {
             Array.from(el.children).every(
               (child) => child.getAttribute("aria-hidden") === "true",
             )));
+      // Third exception (docs/17 §4.4, CodeInput): the transparent input is wider than the six
+      // boxes behind it, so that the last digit never scrolls; only empty space is cut off.
+      const codeInput = el.classList.contains("code-input");
       if (
         !decorative &&
+        !codeInput &&
         /(hidden|clip)/.test(s.overflowX) &&
         el.scrollWidth > el.clientWidth + 1 &&
         !fullTextKept

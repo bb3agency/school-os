@@ -19,6 +19,8 @@ export const SIGN_IN = {
   twoStep: "principal.sshs",
   locked: "locked.sshs",
   plain: "lakshmi.sshs",
+  /** The longest believable one: every screen that shows it must wrap, not cut. */
+  long: "venkata-naga-sai-lakshmi-prasanna-kumari-bhimavarapu.sri-venkateswara-vidya-niketan-kkd",
 } as const;
 export const LINKS = { setup: "e2e-setup-link", reset: "e2e-reset-link", email: "e2e-email-link" };
 
@@ -140,7 +142,14 @@ function authRoute(path: string, body: Record<string, unknown>, bearer: string):
               : null;
       if (!purpose || usedLinks.has(token)) return problem(404, "link_invalid");
       if (path === "links/inspect") {
-        return [200, { purpose, realm: "staff", sign_in_name: SIGN_IN.plain }];
+        return [
+          200,
+          {
+            purpose,
+            realm: "staff",
+            sign_in_name: token === LINKS.setup ? SIGN_IN.long : SIGN_IN.plain,
+          },
+        ];
       }
       const refused = purpose === "verify_email" ? null : passwordProblem(body.new_password);
       if (refused) return refused;

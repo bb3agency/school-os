@@ -140,7 +140,11 @@ describe("AccountScreen", () => {
 
   it("FR-ACC-041: turns two-step on: the key only when asked, a code, then the codes to keep", async () => {
     answers["POST account/mfa/setup"] = () =>
-      Response.json({ secret: "JBSWY3DPEHPK3PXP", qr_svg: "<svg onload='x()'/>" });
+      Response.json({
+        secret: "JBSWY3DPEHPK3PXP",
+        qr_svg: "<svg onload='x()'/>",
+        otpauth_uri: "javascript:alert(1)",
+      });
     answers["POST account/mfa/setup/confirm"] = () => {
       account = { ...account, mfa_enabled: true, recovery_codes_left: 10 };
       return Response.json({ recovery_codes: CODES });
@@ -152,6 +156,8 @@ describe("AccountScreen", () => {
     // An image, so nothing inside the SVG can run.
     expect(picture.getAttribute("src")).toMatch(/^data:image\/svg\+xml/);
     expect(screen.getByText("JBSW Y3DP EHPK 3PXP")).toBeInTheDocument();
+    // Only an authenticator address becomes a link.
+    expect(screen.queryByRole("link", { name: "Open it in the app" })).toBeNull();
     await userEvent.type(screen.getByLabelText("Six-digit code from the app"), "246810");
     const codes = await screen.findByRole("list", { name: "Recovery codes" });
     expect(within(codes).getAllByRole("listitem")).toHaveLength(10);

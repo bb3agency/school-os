@@ -170,7 +170,7 @@ describe("the steps", () => {
       }),
     ];
     renderWithIntl(<TwoStepForm realm="staff" initial={null} />);
-    const code = screen.getByLabelText("Six-digit code");
+    const code = screen.getByLabelText("Six-digit code from your app");
     expect(code).toHaveAttribute("autocomplete", "one-time-code");
     expect(code).toHaveAttribute("inputmode", "numeric");
     expect(code).toHaveFocus();
@@ -190,11 +190,16 @@ describe("the steps", () => {
   it("FR-ACC-034: one key per page, a code, then the recovery codes before going on", async () => {
     const codes = Array.from({ length: 10 }, (_, i) => `code-${i}`);
     answers = [
-      json({ secret: "JBSWY3DPEHPK3PXP", qr_svg: "<svg/>" }),
+      json({ secret: "JBSWY3DPEHPK3PXP", qr_svg: "<svg/>", otpauth_uri: "otpauth://totp/x" }),
       json({ recovery_codes: codes, next: "/audit" }),
     ];
     renderWithIntl(<SetUpTwoStep realm="staff" />);
     expect(await screen.findByRole("img", { name: /QR code/ })).toBeVisible();
+    // On the phone itself the picture cannot be scanned: the same key as a link.
+    expect(screen.getByRole("link", { name: "Open it in the app" })).toHaveAttribute(
+      "href",
+      "otpauth://totp/x",
+    );
     await userEvent.type(screen.getByLabelText("Type the six-digit code the app shows"), "246810");
     expect(
       await screen.findByRole("heading", { level: 1, name: "Save your recovery codes" }),

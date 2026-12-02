@@ -69,7 +69,7 @@ const ACTIONS: Readonly<Record<string, Action>> = {
     method: "POST",
     path: "/api/v1/me/mfa/setup",
     fields: [],
-    answer: ["secret", "qr_svg"],
+    answer: ["secret", "qr_svg", "otpauth_uri"],
   },
   "POST mfa/setup/confirm": {
     method: "POST",

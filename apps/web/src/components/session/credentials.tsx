@@ -114,6 +114,7 @@ export function NewPasswordFields({
 export interface Enrolment {
   secret: string;
   qr_svg: string;
+  otpauth_uri: string;
 }
 
 /** "ABCD EFGH IJKL": groups of four are easier to type into a phone. */
@@ -133,11 +134,23 @@ export function EnrolmentKey({ enrolment }: { enrolment: Enrolment }) {
         <img
           src={`data:image/svg+xml;charset=utf-8,${encodeURIComponent(enrolment.qr_svg)}`}
           alt={t("qrAlt")}
-          width={192}
-          height={192}
-          className="size-48"
+          width={176}
+          height={176}
+          className="size-44"
         />
       </div>
+      {/* A phone cannot scan its own screen: the same key as a link the app opens. */}
+      {enrolment.otpauth_uri.startsWith("otpauth://totp/") ? (
+        <p className="text-sm lg:hidden">
+          {t("onThisPhone")}{" "}
+          <a
+            href={enrolment.otpauth_uri}
+            className="font-semibold text-primary underline underline-offset-4"
+          >
+            {t("openApp")}
+          </a>
+        </p>
+      ) : null}
       <details className="rounded-lg border border-border px-3 py-2 text-sm">
         <summary className="min-h-6 cursor-pointer font-semibold">{t("noCamera")}</summary>
         <p className="mt-2 text-ink-muted">{t("typeKey")}</p>
@@ -198,7 +211,7 @@ export function RecoveryCodes({
       <p>{t("codesIntro")}</p>
       <ol
         aria-label={t("codesLabel")}
-        className="grid grid-cols-2 gap-x-6 gap-y-1.5 rounded-lg border border-border bg-surface px-4 py-3 font-mono text-base text-ink"
+        className="grid grid-cols-[repeat(auto-fill,minmax(9rem,1fr))] gap-x-6 gap-y-1.5 rounded-lg border border-border bg-surface px-4 py-3 font-mono text-base text-ink"
       >
         {codes.map((code) => (
           <li key={code}>{code}</li>

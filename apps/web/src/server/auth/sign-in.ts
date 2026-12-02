@@ -406,8 +406,8 @@ export function handleMfa(request: Request, runtime: AuthRuntime) {
 /** POST /bff/auth/mfa/setup {realm}: the QR and the key to type. A new pair on every call. */
 export function handleMfaSetup(request: Request, runtime: AuthRuntime) {
   return ticketStep(request, runtime, "mfa_setup_required", async (attempt, step) => {
-    const { secret, qr_svg } = await runtime.authApi.mfaSetup(request, step.ticket);
-    return jsonResponse({ secret, qr_svg }, { requestId: attempt.requestId });
+    const { secret, qr_svg, otpauth_uri } = await runtime.authApi.mfaSetup(request, step.ticket);
+    return jsonResponse({ secret, qr_svg, otpauth_uri }, { requestId: attempt.requestId });
   });
 }
 

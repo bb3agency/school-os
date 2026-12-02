@@ -326,8 +326,7 @@ describe("the steps of a sign-in", () => {
     const { body } = await signIn({ ...clerk, first: ["mfa_setup_required"] }, { next: "/audit" });
     expect(body.next).toBe("/sign-in/set-up-two-step");
     const setup = await send(handleMfaSetup, "mfa/setup", { realm: "staff" });
-    // Not the otpauth address: the page does not need it.
-    expect(Object.keys(setup.body).sort()).toEqual(["qr_svg", "secret"]);
+    expect(Object.keys(setup.body).sort()).toEqual(["otpauth_uri", "qr_svg", "secret"]);
     const wrong = await send(handleMfaSetupConfirm, "mfa/setup/confirm", {
       realm: "staff",
       code: "1",
