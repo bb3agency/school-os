@@ -247,7 +247,7 @@ export function DateField({
                 type="button"
                 // One tab stop per date: Down opens it from the box.
                 tabIndex={-1}
-                aria-label={t("open", { label })}
+                aria-label={t("open")}
                 aria-expanded={open}
                 aria-controls={open ? panelId : undefined}
                 disabled={disabled}

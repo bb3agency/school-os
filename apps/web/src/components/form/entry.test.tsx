@@ -125,7 +125,7 @@ describe("FR-UI-003 DateField: typed day first, in the school's format", () => {
     expect(pageKey).not.toHaveBeenCalled();
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(box).toHaveFocus();
-    await user.click(screen.getByRole("button", { name: "Open the calendar: Follow-up" }));
+    await user.click(screen.getByRole("button", { name: "Open the calendar" }));
     await user.selectOptions(screen.getByRole("combobox", { name: "Year" }), "2012");
     await user.selectOptions(screen.getByRole("combobox", { name: "Month" }), "February");
     await user.click(screen.getByRole("button", { name: /29 February/ }));

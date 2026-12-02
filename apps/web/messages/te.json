@@ -162,7 +162,7 @@
       "results": "{count, plural, =0 {ఫలితాలు లేవు} one {# ఫలితం} other {# ఫలితాలు}}",
       "more": "{total, number}లో మొదటి {shown, number}. జాబితా తగ్గించడానికి ఇంకా టైప్ చేయండి.",
       "chosen": "ఎంచుకున్నది",
-      "clear": "{label} తీసివేయండి",
+      "clear": "ఎంపిక తీసివేయండి",
       "none": "ఏదీ ఎంచుకోలేదు",
       "count": "{count, plural, =0 {ఏదీ ఎంచుకోలేదు} one {# ఎంచుకున్నారు} other {# ఎంచుకున్నారు}}",
       "find": "{label}లో వెతకండి",
@@ -173,7 +173,7 @@
       "limit": "గరిష్ఠం {limit, number}"
     },
     "date": {
-      "open": "క్యాలెండర్ తెరవండి: {label}",
+      "open": "క్యాలెండర్ తెరవండి",
       "choose": "తేదీ ఎంచుకోండి: {label}",
       "previousMonth": "గత నెల",
       "nextMonth": "తరువాతి నెల",

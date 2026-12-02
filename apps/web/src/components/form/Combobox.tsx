@@ -370,7 +370,7 @@ export function Combobox<T extends ChoiceOption>({
               <button
                 type="button"
                 tabIndex={-1}
-                aria-label={t("clear", { label })}
+                aria-label={t("clear")}
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => choose(null)}
                 className="absolute end-1 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted hover:bg-surface-sunken hover:text-ink pointer-coarse:end-0 pointer-coarse:size-11"

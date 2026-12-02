@@ -105,7 +105,7 @@ describe("FR-UI-001 Combobox: one choice from a long list", () => {
     act(() => form().reset());
     expect(box).toHaveValue("Synthetica Anjali");
     expect(formValues(form())).toEqual({ assigned: "1" });
-    await user.click(screen.getByRole("button", { name: "Clear Follow-up by" }));
+    await user.click(screen.getByRole("button", { name: "Clear the choice" }));
     expect(box).toHaveValue("");
   });
 

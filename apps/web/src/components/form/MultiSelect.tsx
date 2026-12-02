@@ -122,7 +122,14 @@ export function MultiSelect({
         : t("count", { count: values.length });
 
   return (
-    <Field label={label} hint={hint} error={error} id={controlId} className={className}>
+    <Field
+      label={label}
+      hint={hint}
+      error={error}
+      id={controlId}
+      // A long name is cut inside the box, never widens the form.
+      className={cn("min-w-0", className)}
+    >
       {({ describedBy, invalid }) => (
         <div
           ref={root}

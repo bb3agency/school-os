@@ -162,7 +162,7 @@
       "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
       "more": "First {shown, number} of {total, number}. Type more to narrow the list.",
       "chosen": "Chosen",
-      "clear": "Clear {label}",
+      "clear": "Clear the choice",
       "none": "None chosen",
       "count": "{count, plural, =0 {None chosen} one {# chosen} other {# chosen}}",
       "find": "Find in {label}",
@@ -173,7 +173,7 @@
       "limit": "{limit, number} at most"
     },
     "date": {
-      "open": "Open the calendar: {label}",
+      "open": "Open the calendar",
       "choose": "Choose a date: {label}",
       "previousMonth": "Previous month",
       "nextMonth": "Next month",

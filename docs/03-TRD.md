@@ -3632,6 +3632,30 @@ Eight synthetic schools were run for a year through the operator API with the be
 
 ### 3.118 Operators, break-glass hand-over and the first operator (FR-ACC-080..094) (wave I1-5; ADR-0080, lead decision D112)
 
+### 3.119 Form and chooser components (FR-UI-001..019) (wave U1-1; lead decision D113)
+
+A clerk types all day on a shared 1366×768 PC and a teacher on a cheap phone. These are the fields and choosers the screens share, each in use on at least one real screen. Behaviour, when to use which, and what was left out: docs/17 §4.6. Ids 018 and 019 are free.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-UI-001 | One choice from a long list MUST be found by typing (words anywhere in the name, best match first) with the keyboard alone: arrows, Page Up and Down, Enter, Escape, Tab. Text that is not a choice MUST NOT be kept or submitted. A server search MUST wait for a pause, drop an answer to older text, show its failure, and put the text in a POST body only. At most 100 rows are drawn, with how many there are. | T |
+| FR-UI-002 | Several choices from a long list MUST use native checkboxes with a find box from nine options on, say what is chosen on the closed field, submit every value under the field's name, and stop at a limit when one is set. | T |
+| FR-UI-003 | A date on an office screen MUST be read and shown in the school's date format whatever the browser's language: typed with `/`, `-`, `.`, spaces or as eight digits, or picked in a calendar by keyboard. A two-digit year and an impossible day MUST be refused in words; unreadable text MUST reach the form's check and never become an empty date. `min` and `max` are said and cannot be picked past. On a device without a mouse it is the native picker. | T |
+| FR-UI-004 | A report's period MUST be chosen as two days or as a usual period (today, yesterday, this week, this month, last month, this financial year from 1 April), from the school's today, and MUST say when the last day is before the first. | T |
+| FR-UI-005 | A rupee amount MUST stay text from typing to the API, with Indian grouping when the field is left and plain digits, all selected, when it is entered; a pasted `₹ 1,25,000.50` is read. It MUST change only by typing, and text that is not an amount MUST be kept and refused, never corrected. | T |
+| FR-UI-006 | A count or mark MUST NOT change when the mouse wheel turns over it; Up and Down step it inside its limits; a number outside them MUST be refused in words, never pulled to the limit. | T |
+| FR-UI-007 | Two to six options that need a sentence each MUST be a named group of native radios, with the sentence as each one's description and the whole card as its target. | T |
+| FR-UI-008 | A file field MUST keep the real file input, take a dropped file through the same check as a chosen one, say at once why a file cannot be sent, and list what was chosen with its size and a way to take it out. | T |
+| FR-UI-009 | A list's filters MUST be usable as saved views: name, apply, rename, remove, at most 12 per list. A view MUST hold only filters that may be in an address, never the search text, and MUST say it is kept on this computer for everyone who uses it. On phones the filters fold behind one button that says how many are set, and folded filters still count. | T |
+| FR-UI-010 | A box that filters as you type MUST be emptied with one press or Escape, keeping the keyboard in it. | T |
+| FR-UI-011 | Renaming in place MUST save only on Enter or the tick, keep the text when saving fails, and MUST NOT be used for official records. | T |
+| FR-UI-012 | Help behind an (i) MUST open on a press and be read out; the name of an icon button MUST show for mouse and keyboard after a pause, never on touch, and go on Escape (WCAG 1.4.13). | T |
+| FR-UI-013 | A long settings page MUST offer links to its sections, with every section still on the page. | T |
+| FR-UI-014 | A checklist MUST pick out the first open step and give every state in words. Steps MUST take one line on a phone, with every label still read out. | T |
+| FR-UI-015 | The students list MUST keep class, section, year and status in its address, so Back from a student shows the same list; the name, APAAR ID and PEN MUST NOT be put there, and anything in the address that is not an id or a status is ignored. | T |
+| FR-UI-016 | The local component reference (`/dev/ui`) MUST show each of these under worst-case data: 5,000 options, none, names of 80 characters, ₹99,99,99,999, errors and disabled. | T |
+| FR-UI-017 | A date's calendar MUST be able to show the school's own holidays, vacations and weekly closed days from the school calendar, asked for only when the calendar is opened and only for people who may read it; a closed day can still be chosen. | T |
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

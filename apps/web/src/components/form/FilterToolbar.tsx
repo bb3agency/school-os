@@ -83,8 +83,10 @@ export function FilterToolbar({
         onSubmit={onSubmit}
         className="min-w-0 flex-1 basis-full space-y-3 xl:basis-0"
       >
-        <div className="grid items-end gap-3 md:grid-cols-2 xl:flex">
-          {search ? <div className="min-w-0 xl:flex-[2_1_0%]">{search}</div> : null}
+        <div className="grid grid-cols-2 items-end gap-3 xl:flex">
+          {search ? (
+            <div className="col-span-2 min-w-0 md:col-span-1 xl:flex-[2_1_0%]">{search}</div>
+          ) : null}
           {filters ? (
             <Button
               variant="secondary"
@@ -101,7 +103,7 @@ export function FilterToolbar({
             <div
               id={foldId}
               className={cn(
-                "grid min-w-0 items-end gap-3 sm:auto-cols-fr sm:grid-flow-col md:col-span-2 xl:flex-[3_1_0%]",
+                "grid min-w-0 items-end gap-3 col-span-2 sm:auto-cols-fr sm:grid-flow-col xl:flex-[3_1_0%]",
                 !open && "max-sm:hidden",
               )}
             >
@@ -112,7 +114,10 @@ export function FilterToolbar({
         </div>
         {more ? (
           <details
-            className={cn("group rounded-lg", Boolean(filters) && !open && !moreOpen && "max-sm:hidden")}
+            className={cn(
+              "group rounded-lg",
+              Boolean(filters) && !open && !moreOpen && "max-sm:hidden",
+            )}
             open={moreOpen || undefined}
           >
             <summary className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md text-sm font-semibold text-accent pointer-coarse:min-h-11">
@@ -123,7 +128,12 @@ export function FilterToolbar({
           </details>
         ) : null}
       </form>
-      {views ? <SavedViews {...views} /> : null}
+      {views ? (
+        // In line with the fields, whose labels are above them.
+        <div className="shrink-0 xl:mt-6">
+          <SavedViews {...views} />
+        </div>
+      ) : null}
     </div>
   );
 }
