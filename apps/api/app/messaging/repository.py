@@ -51,6 +51,12 @@ def now(session: Session) -> dt.datetime:
     return value
 
 
+def clock(session: Session) -> dt.datetime:
+    """The database's time at this moment; :func:`now` is when the transaction began."""
+    value: dt.datetime = session.execute(select(func.clock_timestamp())).scalar_one()
+    return value
+
+
 def current_tenant_id(session: Session) -> uuid.UUID:
     value: object = session.execute(text("SELECT core.current_tenant()")).scalar_one()
     if value is None:
