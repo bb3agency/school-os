@@ -96,9 +96,9 @@ The reminders at 24 and 60 hours (FR-DPDP-035) cannot be seen in a half-day; the
 
 ## 6. Postmortem outline
 
-`apps/api/app/platform/drills.yaml` names `docs/templates/incident-postmortem.md` for the
-postmortem, but that file does not exist yet; until it does, use this outline (blameless, no
-personal data):
+Fill in [docs/templates/incident-postmortem.md](../templates/incident-postmortem.md) (the file
+`apps/api/app/platform/drills.yaml` names for the `postmortem_done` step). It is blameless, holds no
+personal data and follows this outline:
 
 1. Summary: what happened, T0, severity, schools affected (codes and counts).
 2. Timeline from the drill report, with the targets met and missed.
