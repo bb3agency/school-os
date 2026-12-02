@@ -8,12 +8,14 @@ import os
 import stat
 import subprocess
 import sys
+import uuid
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
 import jwt
 import pytest
+from sqlalchemy import text
 
 from app.core import config
 from app.identity import make_keys as mk
@@ -234,3 +236,43 @@ def test_FR_ACC_053_the_api_reads_what_this_command_makes() -> None:
     token = auth_keys.parse_signing_keys(raw).sign({"sub": "x"})
     assert jwt.get_unverified_header(token)["kid"] == kids[0]  # the first one signs
     assert config.auth_secret_entries(f"{entry},{mk.new_secret_entry()}")[0] == entry
+
+
+_ROWS = (
+    """INSERT INTO auth.accounts (id, realm, sign_in_name, display_name, status)
+       VALUES (:a, 'staff', :name, 'Synthetic Person', :status)""",
+    """INSERT INTO auth.credentials (account_id, password_hash, key_id)
+       VALUES (:a, '$argon2id$synthetic', :key)""",
+    """INSERT INTO auth.recovery_codes (id, account_id, digest, key_id)
+       VALUES (:c, :a, decode(repeat('00', 32), 'hex'), :key)""",
+)
+
+
+@pytest.mark.db
+def test_FR_ACC_056_status_counts_the_rows_of_active_accounts_as_sos_auth(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    pytest.importorskip("app.identity.auth_models")  # migration 0146_i1_auth
+    engine = request.getfixturevalue("auth_engine")
+    database = request.getfixturevalue("test_database")
+    key = mk.secret_key_id(mk.new_secret_entry())
+    people = [(uuid.uuid4(), "active"), (uuid.uuid4(), "active"), (uuid.uuid4(), "disabled")]
+    with engine.begin() as conn:
+        for account, state in people:
+            values = {"a": account, "name": f"mk-{account}", "status": state, "key": key}
+            for statement in _ROWS:
+                conn.execute(text(statement), {**values, "c": uuid.uuid4()})
+
+    class Fake:
+        @staticmethod
+        def checked_auth_database_url() -> str:
+            return str(database.auth_url)
+
+    fake: Any = Fake
+    monkeypatch.setattr(config, "get_settings", lambda: fake)
+    try:
+        assert mk.protected_rows()[key] == Counter({"passwords": 2, "recovery codes": 2})
+    finally:
+        with engine.begin() as conn:
+            for account, _ in people:
+                conn.execute(text("DELETE FROM auth.accounts WHERE id = :a"), {"a": account})
