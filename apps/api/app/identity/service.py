@@ -14,14 +14,14 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from importlib import resources
 from typing import Any
 
 import yaml
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, event, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
@@ -46,14 +46,16 @@ from app.core.config import get_settings
 from app.core.db import context_free_session, tenant_session
 from app.core.errors import Conflict, Forbidden, NotFound, PreconditionFailed, ValidationFailed
 from app.core.languages import output_language, telugu_text
-from app.core.logging import get_context
+from app.core.logging import get_context, get_logger
 from app.core.ratelimit import SignInFailure
+from app.identity import accounts
 from app.identity import repository as repo
-from app.identity.auth_event_rules import AuthEventKind, LockoutSource
-from app.identity.auth_event_rules import (
+from app.identity.auth_config import (
+    LockoutSource,
+)
+from app.identity.auth_config import (
     lockout_notice_key as lockout_notice_key,  # noqa: PLC0414 - re-export (notifications)
 )
-from app.identity.auth_event_rules import rules as auth_event_rules
 from app.identity.models import Membership, Role
 from app.identity.schemas import (
     InvitationAnswerOut,
@@ -80,6 +82,8 @@ from app.identity.schemas import (
 from app.identity.subjects import subject_report as subject_report  # noqa: PLC0414 - re-export
 from app.tenancy import service as tenancy
 
+log = get_logger(__name__)
+
 OWNER_ROLE = "owner"
 PROFILE_FIELDS = ("display_name", "email", "preferred_language")
 # Permissions that open the staff directory (GET /staff); either must reach the whole school.
@@ -93,7 +97,12 @@ LockedHook = Callable[[Session, uuid.UUID, uuid.UUID, uuid.UUID, LockoutSource],
 LOCKED_HOOKS: list[LockedHook] = []
 """``hook(session, tenant_id, user_id, membership_id, source)`` after ``auth.login.locked`` was
 audited in a school's chain, in the same transaction (FR-IAM-026, ADR-0077; notifications: the
-in-app lockout notices). ``source``: ``schoolos`` (ADR-0075) or ``cognito``."""
+in-app lockout notices). ``source``: ``schoolos`` (ADR-0075) or ``password`` (ADR-0080)."""
+AccountHook = Callable[[Session, uuid.UUID, uuid.UUID, uuid.UUID, str, uuid.UUID], object]
+ACCOUNT_HOOKS: list[AccountHook] = []
+"""``hook(session, tenant_id, user_id, membership_id, action, event_id)`` after a change to a
+member's account (``auth.*``, not a lock) was copied into a school's chain, in the same transaction
+(FR-ACC-019, ADR-0080; notifications: the notices to the person and, for a reset, the owners)."""
 AcceptedHook = Callable[[Session, uuid.UUID, uuid.UUID, uuid.UUID], object]
 ACCEPTED_HOOKS: list[AcceptedHook] = []
 """``hook(session, tenant_id, user_id, membership_id)`` after ``membership.invitation_accepted``
@@ -493,6 +502,39 @@ def needs_two_step(subject: str) -> bool:
     return False
 
 
+@dataclass(frozen=True, slots=True)
+class AccountSchool:
+    """A school whose audit chain gets an account's events. Without a membership: the school an
+    admin acted in, for someone who is not (or no longer) an active member there."""
+
+    tenant_id: uuid.UUID
+    user_id: uuid.UUID | None
+    membership_id: uuid.UUID | None
+
+
+def schools_of_account(subject: str, *, acted_in: uuid.UUID | None = None) -> list[AccountSchool]:
+    """Where an account's events belong (FR-ACC-017): every school where the person is an active
+    member; for someone who is in none yet, the one school whose invitation they have not answered
+    (a school they have not accepted learns nothing while they have another one, DL-09); and the
+    school the actor acted in. Schools that are gone are left out."""
+    with context_free_session() as session:
+        found = [
+            AccountSchool(m.tenant_id, m.user_id, m.membership_id)
+            for m in repo.resolve_login(session, subject, issuer=staff_issuer())
+            if m.tenant_status in ("active", "suspended")
+        ]
+        if not found:
+            waiting = repo.pending_invitations(session, subject, issuer=staff_issuer())
+            user_id = repo.find_user_id_by_subject(session, subject, issuer=staff_issuer())
+            if len(waiting) == 1:
+                found = [AccountSchool(waiting[0].tenant_id, user_id, waiting[0].membership_id)]
+    if acted_in is not None and acted_in not in {f.tenant_id for f in found}:
+        with tenant_session(acted_in) as session, suppress(NotFound):
+            tenancy.get_tenant(session)
+            found.append(AccountSchool(acted_in, None, None))
+    return found
+
+
 def school_names_of(subject: str) -> list[str]:
     """Names and codes of the person's schools and of those that invited them, as words a new
     password may not contain (ADR-0075; never shown or logged)."""
@@ -613,48 +655,6 @@ def record_login_event(
                 hook(session, tenant_id, user_id, membership_id, "schoolos")
         if succeeded:
             repo.record_login(session, user_id)
-
-
-def record_idp_event(subject: str, kind: AuthEventKind, *, request_id: str | None = None) -> int:
-    """FR-IAM-021..024 (ADR-0077): a verified Cognito event about the staff identity
-    ``subject`` (a password reset requested or completed, a sign-in lockout raised by Cognito).
-
-    The subject is mapped to the person's active, unexpired memberships through the existing
-    login lookup (``core.resolve_login`` in a ``context_free_session``; no new definer
-    function); schools that are not active are skipped. In each such school, one
-    ``tenant_session`` transaction audits the event's action (``auth_events.yaml`` kinds)
-    against the membership, and a lockout also runs
-    :data:`LOCKED_HOOKS` (the notices) in that same transaction. IDs and codes only: the
-    subject is never written or logged. Returns the number of schools; 0 for an unknown,
-    disabled or memberless subject (the route answers the same either way)."""
-    action = auth_event_rules().kinds[kind]
-    issuer = staff_issuer()
-    with context_free_session() as session:
-        found = [
-            m
-            for m in repo.resolve_login(session, subject, issuer=issuer)
-            if m.tenant_status == "active"
-        ]
-    schools = 0
-    for member in found:
-        with tenant_session(member.tenant_id, member.user_id) as session:
-            summary: dict[str, Any] = {"membership_id": member.membership_id, "source": "cognito"}
-            if kind == "sign_in_locked":
-                summary["scope"] = "cognito"
-            audit.record(
-                session,
-                action=action,
-                resource_type="membership",
-                resource_id=member.membership_id,
-                summary=summary,
-                actor_type="system",
-                request_id=request_id or _request_id(),
-            )
-            if kind == "sign_in_locked":
-                for hook in LOCKED_HOOKS:
-                    hook(session, member.tenant_id, member.user_id, member.membership_id, "cognito")
-        schools += 1
-    return schools
 
 
 def _audit_in_school(
@@ -917,6 +917,7 @@ def unlock_sign_in(
     user_id: uuid.UUID,
     *,
     clear: Callable[[str], bool],
+    clear_password: Callable[[list[str]], bool] = lambda _: False,
 ) -> SignInUnlockOut:
     """FR-IAM-017 (ADR-0075): an office admin clears a colleague's SchoolOS sign-in lockout.
 
@@ -932,8 +933,9 @@ def unlock_sign_in(
     ``clear``
     takes the person's rate-limit partition (:func:`app.core.ratelimit.principal_key`, a hash
     of the identity, never the subject itself) and returns whether a lockout was active.
-    Audit ``auth.login.unlocked`` in the same transaction, IDs only. Cognito's own password
-    lockout is not touched (it expires on its own; ADR-0075)."""
+    ``clear_password`` does the same for the wait after wrong passwords (ADR-0080): it takes the
+    partitions of the names the person signs in with (keyed hashes).
+    Audit ``auth.login.unlocked`` in the same transaction, IDs only."""
     membership = _membership_for_user(session, user_id)
     user = repo.get_user(session, membership.user_id)
     if user is None:  # pragma: no cover - RLS shows users with a membership here
@@ -951,6 +953,7 @@ def unlock_sign_in(
             code="invitation_needs_consent",
         )
     was_locked = clear(ratelimit.principal_key(kind, issuer, user.idp_subject))
+    was_locked = clear_password(accounts.sign_in_lock_partitions(user.idp_subject)) or was_locked
     audit.record(
         session,
         action="auth.login.unlocked",
@@ -1075,6 +1078,28 @@ def _membership_ended(session: Session, membership_id: uuid.UUID, status: str) -
         tenancy.clear_class_teacher(session, membership_id)
 
 
+def _sync_account_on_commit(session: Session, subject: str, profile: Mapping[str, Any]) -> None:
+    """The sign-in account keeps the same name and address (ADR-0080; a changed address is
+    unconfirmed). After the commit: it is another role's transaction. A failure is logged and the
+    next profile edit repeats it."""
+    account_id = accounts.subject_id(subject)
+    if account_id is None or not {"display_name", "email"} & set(profile):
+        return
+
+    def sync(_session: Session) -> None:
+        try:
+            accounts.set_profile(
+                account_id,
+                display_name=profile.get("display_name"),
+                email=profile.get("email"),
+                change_email="email" in profile,
+            )
+        except Exception as exc:
+            log.error("identity.account.sync_failed", error_type=type(exc).__name__)
+
+    event.listen(session, "after_commit", sync, once=True)
+
+
 def _same(field: str, old: object, new: object) -> bool:
     if field == "email" and isinstance(old, str) and isinstance(new, str):
         return old.casefold() == new.casefold()  # citext: case-insensitive
@@ -1140,6 +1165,7 @@ def update_user(
             repo.update_user_profile(
                 session, user_id, expected_version=user.version, values=profile
             )
+        _sync_account_on_commit(session, user.idp_subject, profile)
         _record(
             session,
             ctx,
@@ -1987,8 +2013,7 @@ _register_hooks()
 # --- offboarding purge (FR-PLT-005, ADR-0029) ------------------------------------------------
 
 FORMER_STAFF_DISPLAY_NAME = "Former staff member"
-"""Profile name left on a person whose only school was offboarded (ADR-0029). The account row
-(and its sign-in identity) is removed by the identity work that replaces Cognito (docs/16 §5.5)."""
+"""Profile name left on a person whose only school was offboarded (ADR-0029)."""
 
 
 def clear_sole_profiles(session: Session) -> int:
@@ -1996,7 +2021,15 @@ def clear_sole_profiles(session: Session) -> int:
     (name, email, phone, last sign-in) of each person whose ONLY membership is the current school
     (``core.user_membership_count``, ADR-0028). People who also work at another school keep their
     shared profile. Returns the number of profiles cleared. No audit here: the purge records
-    ``tenant.data_purged`` with this count in the same transaction."""
+    ``tenant.data_purged`` with this count in the same transaction.
+
+    Their sign-in account (password, authenticator, sessions, links; schema ``auth``, another role
+    and transaction) is deleted first (ADR-0080; FR-ACC-020). Idempotent: when the purge is rolled
+    back and tried again, the same people are found again."""
+    for subject in repo.sole_member_subjects(session, issuer=staff_issuer()):
+        account_id = accounts.subject_id(subject)
+        if account_id is not None:
+            accounts.delete_account(account_id, actor=accounts.SYSTEM)
     return repo.clear_sole_profiles(session, placeholder=FORMER_STAFF_DISPLAY_NAME)
 
 

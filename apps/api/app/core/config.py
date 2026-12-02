@@ -499,13 +499,6 @@ class Settings(BaseSettings):
     platform_razorpay_key_secret: SecretStr | None = None
     platform_razorpay_webhook_secret: SecretStr | None = None
 
-    # --- F12 Cognito sign-in events (ADR-0077; FR-IAM-019..030, SEC-055) ----------------------
-    # Shared HMAC-SHA256 key of the Cognito trigger Lambda that posts password-reset and lockout
-    # events to POST /api/v1/webhooks/cognito-auth-events (Secrets Manager; the same secret is
-    # given to the Lambda). Unset: the route answers 404 (fail closed). Staging/prod: at least 32
-    # characters, never a dev-only value.
-    cognito_auth_events_secret: SecretStr | None = None
-
     # Control plane / fleet (docs/16 §10, §12; ADR-0015). Supplier identity for GST invoices.
     billing_supplier_legal_name: str = DEV_SUPPLIER_NAME
     billing_supplier_gstin: str = DEV_SUPPLIER_GSTIN
@@ -979,18 +972,6 @@ class Settings(BaseSettings):
             if raw is None or "dev-only" in raw or len(raw) < 16:
                 raise ValueError(f"{name} must be the real secret in {self.env}")
 
-    def _guard_cognito_auth_events(self) -> None:
-        """F12 (SEC-055, ADR-0077): in staging/prod the Cognito event key, when set, is a real
-        secret (at least 32 characters, no dev-only value)."""
-        secret = self.cognito_auth_events_secret
-        if secret is None or not self.is_production_like:
-            return
-        raw = secret.get_secret_value()
-        if "dev-only" in raw or len(raw) < 32:
-            raise ValueError(
-                f"SOS_COGNITO_AUTH_EVENTS_SECRET must be the real secret in {self.env}"
-            )
-
     def _guard_postgres_tls(self) -> None:
         """Shared tier, staging/prod: the database is RDS across the VPC, so TLS must check the
         server's certificate and host name (audit 2026-10-05; Terraform writes
@@ -1030,7 +1011,6 @@ class Settings(BaseSettings):
         self._guard_messaging()
         self._guard_payments()
         self._guard_platform_payments()
-        self._guard_cognito_auth_events()
         if self.is_production_like:
             # Anti-automation is a production control (OWASP API4:2023, ASVS 2.2.1).
             if not self.rate_limit_enabled:

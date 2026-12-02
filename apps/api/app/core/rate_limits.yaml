@@ -412,7 +412,7 @@ routes:
 # API only sees a sign-in after the IdP accepted the password (and MFA where enrolled): an
 # outsider without the credentials cannot spend it. Its first locked failure is audited
 # (`auth.login.locked`); an office admin can clear it (`auth.login.unlocked`, FR-IAM-017).
-# Password guessing itself happens on the IdP's pages (Cognito's own lockout, ADR-0075).
+# Wrong passwords and codes on our own sign-in pages have their own counts below (ADR-0080).
 auth_failures:
   ip:
     {free_failures: 20, base_delay_s: 1, max_delay_s: 300, reset_after_s: 3600}

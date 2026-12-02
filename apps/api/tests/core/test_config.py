@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 from pydantic import SecretStr, ValidationError
@@ -363,28 +364,54 @@ def test_FR_DEMO_035_local_ports_are_launcher_variables_not_settings() -> None:
     assert names.isdisjoint(_ports_table())
 
 
-def test_FR_DEMO_035_default_issuers_match_the_default_stub_port(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    """Defaults unchanged: with no override, Settings and make dev-host name the same stub."""
-    for key in ("SOS_OIDC_ISSUER", "SOS_PLATFORM_OIDC_ISSUER", *LOCAL_PORTS):
-        monkeypatch.delenv(key, raising=False)
-    s = Settings()
-    port = LOCAL_PORTS["SOS_OIDC_PORT"]
-    assert s.oidc_issuer == f"http://localhost:{port}/schoolos"
-    assert s.platform_oidc_issuer == f"http://localhost:{port}/platform"
+# --- accounts and sign-in (ADR-0080; FR-ACC-002; SEC-056) -----------------------------------------
 
 
-def test_FR_DEMO_035_a_moved_stub_issuer_is_still_a_local_dev_issuer() -> None:
-    # make dev-host with SOS_OIDC_PORT=8180 hands these to the API; local accepts them and the
-    # production guards still refuse a loopback issuer (FR-IAM-001).
-    s = Settings(
-        env=Environment.LOCAL,
-        oidc_issuer="http://localhost:8180/schoolos",
-        platform_oidc_issuer="http://localhost:8180/platform",
-    )
-    assert s.oidc_issuer.endswith(":8180/schoolos")
+def test_FR_ACC_002_issuers_default_to_the_apps_own_address() -> None:
     from app.identity.tokens import is_dev_issuer
 
-    assert is_dev_issuer(s.oidc_issuer)
-    assert is_dev_issuer(s.platform_oidc_issuer)
+    local = Settings(env=Environment.LOCAL, email_app_url=None)
+    assert local.staff_issuer == "http://localhost:3000/auth/staff"
+    assert local.operator_issuer == "http://localhost:3000/auth/operator"
+    assert is_dev_issuer(local.staff_issuer)
+    own = Settings(env=Environment.LOCAL, email_app_url="https://app.example.test/")
+    assert own.staff_issuer == "https://app.example.test/auth/staff"
+    with pytest.raises(ValueError, match="SOS_AUTH_OPERATOR_ISSUER must differ"):
+        Settings(auth_staff_issuer="https://x.test/a", auth_operator_issuer="https://x.test/a/")
+
+
+def test_SEC_056_the_secret_ring_refuses_weak_repeated_and_dev_only_entries() -> None:
+    good, older = "n" * 40, "o" * 40
+    ring = Settings(auth_secret=SecretStr(f"{good}, {older}")).checked_auth_secret()
+    assert ring == (good, older)
+    for bad in ("short", f"{good},short", f"{good},{good}", "__SET_ME__"):
+        with pytest.raises(ValueError, match="SOS_AUTH_SECRET") as caught:
+            Settings(auth_secret=SecretStr(bad))
+        assert good not in str(caught.value)
+    production: dict[str, Any] = {
+        "env": Environment.PROD,
+        "key_wrapper": KeyWrapperKind.KMS,
+        "database_url": SecretStr("postgresql+psycopg://a:x@db/s?sslmode=verify-full"),
+        "platform_database_url": SecretStr("postgresql+psycopg://p:x@db/s?sslmode=verify-full"),
+        "service_token_key": SecretStr("k" * 48),
+    }
+    # A process that signs nobody in has none of them; it is refused where it would use one.
+    beat = Settings(**production)
+    for use in (
+        beat.checked_auth_secret,
+        beat.checked_auth_signing_keys,
+        beat.checked_auth_database_url,
+    ):
+        with pytest.raises(ValueError, match="SOS_AUTH_"):
+            use()
+    for change, message in (
+        ({"auth_secret": SecretStr("dev-only-" + "x" * 40)}, "SOS_AUTH_SECRET uses a dev-only"),
+        ({"auth_local_mfa": "assumed"}, "SOS_AUTH_LOCAL_MFA must be required"),
+        ({"auth_staff_issuer": "http://localhost:3000/auth/staff"}, "SOS_AUTH_STAFF_ISSUER must"),
+        (
+            {"auth_database_url": SecretStr("postgresql+psycopg://sos_auth:x@db/s")},
+            "SOS_AUTH_DATABASE_URL must set sslmode=verify-full",
+        ),
+    ):
+        with pytest.raises(ValueError, match=message):
+            Settings(**{**production, **change})

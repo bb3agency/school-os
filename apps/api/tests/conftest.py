@@ -249,7 +249,17 @@ def admin_engine(test_database: TestDatabase) -> Iterator[Engine]:
 
 
 @pytest.fixture(scope="session")
-def app_engine(test_database: TestDatabase) -> Iterator[Engine]:
+def auth_engine(test_database: TestDatabase) -> Iterator[Engine]:
+    """Role ``sos_auth``: schema ``auth`` only (ADR-0080)."""
+    engine = create_engine(test_database.auth_url, future=True, pool_size=5, max_overflow=20)
+    core_db.set_engine("auth", engine)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def app_engine(test_database: TestDatabase, auth_engine: Engine) -> Iterator[Engine]:
+    del auth_engine  # a person's sign-in account may be touched wherever the app's role is used
     engine = create_engine(test_database.app_url, future=True, pool_size=5)
     core_db.set_engine("app", engine)
     yield engine
@@ -260,15 +270,6 @@ def app_engine(test_database: TestDatabase) -> Iterator[Engine]:
 def platform_engine(test_database: TestDatabase) -> Iterator[Engine]:
     engine = create_engine(test_database.platform_url, future=True, pool_size=2)
     core_db.set_engine("platform", engine)
-    yield engine
-    engine.dispose()
-
-
-@pytest.fixture(scope="session")
-def auth_engine(test_database: TestDatabase) -> Iterator[Engine]:
-    """Role ``sos_auth``: schema ``auth`` only (ADR-0080)."""
-    engine = create_engine(test_database.auth_url, future=True, pool_size=5, max_overflow=20)
-    core_db.set_engine("auth", engine)
     yield engine
     engine.dispose()
 

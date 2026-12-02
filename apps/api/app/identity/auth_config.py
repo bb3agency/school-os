@@ -2,11 +2,18 @@
 
 from __future__ import annotations
 
+import datetime as dt
+import uuid
 from functools import lru_cache
 from importlib import resources
+from typing import Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
+
+# Where a lockout came from: refused sign-ins after the password (``schoolos``, ADR-0075) or wrong
+# passwords and codes on the sign-in pages (``password``, ADR-0080).
+LockoutSource = Literal["schoolos", "password"]
 
 
 class _Part(BaseModel):
@@ -74,6 +81,7 @@ class AuthConfig(_Part):
     sign_in: SignIn
     events: Events
     purge: Purge
+    lockout_notice_window_minutes: int = Field(ge=5, le=24 * 60)
 
 
 @lru_cache(maxsize=1)
@@ -82,4 +90,12 @@ def auth_config() -> AuthConfig:
     return AuthConfig.model_validate(yaml.safe_load(raw))
 
 
-__all__ = ["AuthConfig", "auth_config"]
+def lockout_notice_key(user_id: uuid.UUID, now: dt.datetime | None = None) -> str:
+    """Dedupe key of the lockout notices of one person in one notice window (FR-IAM-027): however
+    sign-in was paused, the person and the admins hear once per window. IDs and a number only."""
+    moment = now or dt.datetime.now(dt.UTC)
+    window = auth_config().lockout_notice_window_minutes * 60
+    return f"auth.sign_in_locked.{user_id}.{int(moment.timestamp()) // window}"
+
+
+__all__ = ["AuthConfig", "LockoutSource", "auth_config", "lockout_notice_key"]

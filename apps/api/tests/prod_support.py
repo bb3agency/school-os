@@ -2,7 +2,7 @@
 
 Tests that use this module run the classes staging and production run: the KMS key wrapper and
 signer, the S3 stores (virtual-hosted, SSE-KMS, multipart), Amazon SES, the clamd client, the
-Cognito token verifiers and the Valkey stores. Nothing is replaced inside the application. What
+own token verifiers (ADR-0080) and Valkey stores. Nothing is replaced inside the application. What
 is replaced is the other end of the wire:
 
 - :class:`FakeAws` answers the HTTP requests the real boto3 clients send, with the shapes AWS
@@ -10,7 +10,7 @@ is replaced is the other end of the wire:
   context, S3 version ids and XML errors, presigned POST policies that are really checked. boto3
   never opens a socket.
 - :class:`Clamd` speaks ``INSTREAM`` on a loopback port.
-- :func:`cognito_claims` are the claims of a Cognito user-pool access token.
+- :func:`access_token` signs what ``app/identity/sign_in.py`` signs, with the same key.
 
 Synthetic values only (invariant 11): account 111122223333 is AWS's documentation account.
 """
@@ -45,6 +45,9 @@ from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import Prehashed
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from jwt.algorithms import ECAlgorithm
+
+from app.identity.auth_keys import signing_keys
 
 ACCOUNT = "111122223333"
 REGION = "ap-south-1"
@@ -53,15 +56,20 @@ SIGNING_KEY_ARN = f"arn:aws:kms:{REGION}:{ACCOUNT}:key/mrk-1234567890ab4c1d9e0f1
 FILES_BUCKET = f"sos-prod-files-{ACCOUNT}"
 AUDIT_BUCKET = f"sos-prod-audit-archive-{ACCOUNT}"
 FILES_ORIGIN = f"https://{FILES_BUCKET}.s3.{REGION}.amazonaws.com"
-STAFF_ISSUER = f"https://cognito-idp.{REGION}.amazonaws.com/{REGION}_Ab1Cd2Ef3"
-OPERATOR_ISSUER = f"https://cognito-idp.{REGION}.amazonaws.com/{REGION}_Zy9Xw8Vu7"
-# Cognito app client ids are 26 lowercase letters and digits.
-STAFF_CLIENT = "4v5j1q2k3l6m7n8p9r0s1t2u3v"
-OPERATOR_CLIENT = "7h2k9m4p1q8r5s0t3u6v2w9x4y"
-SUPPORT_CLIENT = "1a3b5c7d9e2f4g6h8j0k1l3m5n"
 APP_ORIGIN = "https://app.schoolos-synthetic.in"
+STAFF_ISSUER = f"{APP_ORIGIN}/auth/staff"
+OPERATOR_ISSUER = f"{APP_ORIGIN}/auth/operator"
+SUPPORT_CLIENT = "1a3b5c7d9e2f4g6h8j0k1l3m5n"
 TLS = "?sslmode=verify-full&sslrootcert=/etc/ssl/rds/global-bundle.pem"
 RDS = f"sos-prod.c9akciq32rgf.{REGION}.rds.amazonaws.com:5432/schoolos{TLS}"
+
+
+def _signing_key_set() -> str:
+    key = ECAlgorithm.to_jwk(ec.generate_private_key(ec.SECP256R1()), as_dict=True)
+    return json.dumps({"keys": [{**key, "kid": "prod-1", "alg": "ES256", "use": "sig"}]})
+
+
+SIGNING_KEYS = _signing_key_set()
 
 
 def api_environment(**overrides: str | None) -> dict[str, str]:
@@ -88,12 +96,12 @@ def api_environment(**overrides: str | None) -> dict[str, str]:
         "SOS_KEY_WRAPPER": "kms",
         "SOS_KMS_DATA_KEY_ARN": DATA_KEY_ARN,
         "SOS_AUDIT_SIGNING_KEY_ARN": SIGNING_KEY_ARN,
-        "SOS_OIDC_ISSUER": STAFF_ISSUER,
-        "SOS_OIDC_AUDIENCE": STAFF_CLIENT,
-        "SOS_PLATFORM_OIDC_ISSUER": OPERATOR_ISSUER,
-        "SOS_PLATFORM_OIDC_AUDIENCE": OPERATOR_CLIENT,
+        "SOS_AUTH_DATABASE_URL": f"postgresql+psycopg://sos_auth:Vw9-synthetic-auth@{RDS}",
+        "SOS_AUTH_SECRET": "Jd6synthetic-sign-in-secret-of-48-characters-abc",
+        "SOS_AUTH_SIGNING_KEYS": SIGNING_KEYS,
+        "SOS_AUTH_STAFF_ISSUER": STAFF_ISSUER,
+        "SOS_AUTH_OPERATOR_ISSUER": OPERATOR_ISSUER,
         "SOS_SUPPORT_OIDC_AUDIENCE": SUPPORT_CLIENT,
-        "SOS_COGNITO_AUTH_EVENTS_SECRET": "synthetic-cognito-events-secret-0123456789",
         "SOS_BILLING_SUPPLIER_LEGAL_NAME": "Synthetic Supplier Private Limited",
         "SOS_BILLING_SUPPLIER_GSTIN": "37ABCDE1234F1Z5",
         "SOS_BILLING_SUPPLIER_STATE_CODE": "37",
@@ -597,32 +605,27 @@ class Clamd(socketserver.ThreadingTCPServer):
         return int(self.server_address[1])
 
 
-# --- Cognito --------------------------------------------------------------------------------
+# --- sign-in --------------------------------------------------------------------------------
 
 
-def cognito_claims(
-    issuer: str, client_id: str, subject: str, *, mfa: bool = True, auth_age: int = 30
-) -> dict[str, Any]:
-    """The claims of a Cognito user-pool access token (with the pre-token Lambda's ``sos:mfa``)."""
+def access_token(
+    issuer: str, audience: str, subject: str, *, mfa: bool = True, auth_age: int = 30
+) -> str:
+    """An access token of our own (ADR-0080)."""
     now = int(time.time())
-    claims: dict[str, Any] = {
-        "sub": subject,
-        "iss": issuer,
-        "version": 2,
-        "client_id": client_id,
-        "origin_jti": str(uuid.uuid4()),
-        "event_id": str(uuid.uuid4()),
-        "token_use": "access",
-        "scope": "openid profile email",
-        "auth_time": now - auth_age,
-        "exp": now + 900,
-        "iat": now,
-        "jti": str(uuid.uuid4()),
-        "username": subject,
-    }
-    if mfa:
-        claims["sos:mfa"] = "true"
-    return claims
+    return signing_keys().sign(
+        {
+            "iss": issuer,
+            "aud": audience,
+            "sub": subject,
+            "sid": str(uuid.uuid4()),
+            "auth_time": now - auth_age,
+            "iat": now,
+            "exp": now + 600,
+            "token_use": "access",
+            "sos:mfa": mfa,
+        }
+    )
 
 
 def digits(text: str) -> int:

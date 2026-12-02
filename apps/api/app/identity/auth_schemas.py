@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 Realm = Literal["staff", "operator"]
-# Longer than any password the screen accepts (password_screen.yaml max_length: 128), so a refused
+# Longer than any password the screen accepts (password_screen.yaml max_length: 256), so a refused
 # one still gets its reason; far below the body limit.
 Password = Annotated[SecretStr, Field(min_length=1, max_length=512)]
 Identifier = Annotated[str, Field(min_length=1, max_length=254)]

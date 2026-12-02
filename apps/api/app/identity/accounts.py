@@ -363,7 +363,7 @@ def reset_password_by_admin(account_id: uuid.UUID, *, actor: Actor) -> OneTimePa
     return issue_one_time_password(account_id, actor=actor)
 
 
-_LINK_LIFETIME: Final[Mapping[LinkPurpose, str]] = {
+_LINK_EVENTS: Final[Mapping[LinkPurpose, str]] = {
     "setup": "auth.password.setup_link_sent",
     "reset": "auth.password.reset_requested",
     "verify_email": "auth.email.confirmation_sent",
@@ -391,7 +391,7 @@ def add_link(
     link = repo.add_link(
         session, account.id, purpose, email=email, lifetime=link_lifetime(purpose), send=send
     )
-    record_event(session, account, _LINK_LIFETIME[purpose], actor, {"emailed": send})
+    record_event(session, account, _LINK_EVENTS[purpose], actor, {"emailed": send})
     return link
 
 
@@ -419,6 +419,12 @@ def make_setup_link(account_id: uuid.UUID, *, actor: Actor) -> tuple[str, dt.dat
         account = _locked(session, account_id)
         link = add_link(session, account, "setup", actor, email=None, send=False)
         return link_url(link), link.expires_at
+
+
+def purpose_of(link: Link) -> LinkPurpose:
+    if link.purpose == "setup":
+        return "setup"
+    return "reset" if link.purpose == "reset" else "verify_email"
 
 
 def link_url(link: Link) -> str:

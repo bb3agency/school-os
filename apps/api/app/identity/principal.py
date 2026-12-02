@@ -178,8 +178,8 @@ def require_recent_auth(
 ) -> None:
     """Step-up (SEC-005): MFA-backed sign-in within ``max_age`` or 428 ``step_up_required``.
 
-    The BFF reacts to 428 by sending the user back through the IdP with ``prompt=login``
-    (Cognito managed login supports it), which yields a fresh ``auth_time``.
+    The BFF reacts to 428 by asking for the password and code again (``POST /auth/step-up``,
+    ADR-0080), which yields a fresh ``auth_time``.
     """
     current = now or datetime.now(UTC)
     auth_time = principal.auth_time

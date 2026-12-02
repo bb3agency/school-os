@@ -694,16 +694,10 @@ def inspect_link(token: str) -> LinkInfo:
     """What a link is for, without using it (mail scanners open links)."""
     account, link = _live_link(token)
     return LinkInfo(
-        purpose=_purpose(link),
+        purpose=accounts.purpose_of(link),
         realm="staff" if account.realm == "staff" else "operator",
         sign_in_name=account.sign_in_name,
     )
-
-
-def _purpose(link: Link) -> LinkPurpose:
-    if link.purpose == "setup":
-        return "setup"
-    return "reset" if link.purpose == "reset" else "verify_email"
 
 
 def redeem_link(

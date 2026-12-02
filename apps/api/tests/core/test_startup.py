@@ -73,7 +73,7 @@ def test_NFR_PRD_006_shared_tier_tasks_pass_the_start_up_check(
 ) -> None:
     deployed = EC.terraform_container_env(module, env)
     deployed.update({k: v for k, v in REAL_SHAPES.items() if k in deployed})
-    check_start_up(EC.build_settings(monkeypatch, deployed))
+    check_start_up(EC.build_settings(monkeypatch, deployed), sign_in=module == "api")
 
 
 @pytest.mark.parametrize("service", ["api", "worker", "beat"])
@@ -82,7 +82,7 @@ def test_NFR_PRD_006_dedicated_containers_pass_the_start_up_check(
 ) -> None:
     settings = EC.build_settings(monkeypatch, _host_environment(service))
     assert settings.deployment_mode is DeploymentMode.DEDICATED
-    check_start_up(settings)
+    check_start_up(settings, sign_in=service == "api")
 
 
 def test_NFR_PRD_006_local_and_ci_are_not_checked() -> None:
@@ -104,11 +104,10 @@ WRONG: list[tuple[dict[str, str | None], str]] = [
     ({"SOS_S3_BUCKET_AUDIT": PS.FILES_BUCKET}, "SOS_S3_BUCKET_AUDIT must be a bucket of its own"),
     ({"SOS_S3_ENDPOINT_URL": "http://s3:8333"}, "SOS_S3_ENDPOINT_URL is for local"),
     ({"SOS_S3_PRESIGN_ENDPOINT_URL": "http://localhost:8333"}, "SOS_S3_PRESIGN_ENDPOINT_URL is"),
-    ({"SOS_OIDC_ISSUER": None}, "SOS_OIDC_ISSUER must be the public https address"),
-    ({"SOS_OIDC_AUDIENCE": None}, "SOS_OIDC_AUDIENCE must be the app client id"),
-    ({"SOS_OIDC_JWKS_URI": "http://oidc:8080/jwks"}, "SOS_OIDC_JWKS_URI must be a public https"),
-    ({"SOS_PLATFORM_OIDC_AUDIENCE": None}, "SOS_PLATFORM_OIDC_AUDIENCE must be the app client id"),
-    ({"SOS_PLATFORM_OIDC_AUDIENCE": PS.STAFF_CLIENT}, "must not be the staff app client"),
+    # ADR-0080 (FR-ACC-002): what signing people in needs.
+    ({"SOS_AUTH_DATABASE_URL": None}, "SOS_AUTH_DATABASE_URL must be set"),
+    ({"SOS_AUTH_SECRET": None}, "SOS_AUTH_SECRET must be set"),
+    ({"SOS_AUTH_SIGNING_KEYS": None}, "SOS_AUTH_SIGNING_KEYS must be set"),
     ({"SOS_SERVICE_TOKEN_KEY": "short-key"}, "SOS_SERVICE_TOKEN_KEY must be at least 32"),
     ({"SOS_VERSION": None}, "SOS_VERSION must be the release"),
     ({"SOS_BILLING_SUPPLIER_ADDRESS": None}, "SOS_BILLING_SUPPLIER_ADDRESS must be the registered"),
@@ -129,11 +128,9 @@ REFUSED_BY_SETTINGS: list[tuple[dict[str, str | None], str]] = [
     ({"SOS_KB_ENABLED": "true"}, "SOS_KB_ENABLED needs SOS_LLM_GCP_PROJECT"),
     ({"SOS_MESSAGING_ENABLED": "true"}, "SOS_META_APP_ID and SOS_META_APP_SECRET are required"),
     ({"SOS_PUBLIC_BASE_URL": PS.APP_ORIGIN}, "must not be the staff app's origin"),
-    ({"SOS_SUPPORT_OIDC_AUDIENCE": PS.STAFF_CLIENT}, "must be a dedicated app client"),
-    (
-        {"SOS_COGNITO_AUTH_EVENTS_SECRET": "short"},
-        "SOS_COGNITO_AUTH_EVENTS_SECRET must be the real",
-    ),
+    ({"SOS_SUPPORT_OIDC_AUDIENCE": "schoolos-staff"}, "must be a dedicated app client"),
+    ({"SOS_AUTH_SECRET": "short"}, "every entry of SOS_AUTH_SECRET"),
+    ({"SOS_AUTH_LOCAL_MFA": "assumed"}, "SOS_AUTH_LOCAL_MFA must be required"),
     ({"SOS_LLM_GCP_LOCATION": "us-central1"}, "SOS_LLM_GCP_LOCATION must be an India region"),
     ({"SOS_RAZORPAY_OAUTH_MODE": "test"}, "SOS_RAZORPAY_OAUTH_MODE must be live in prod"),
     ({"SOS_PLATFORM_PAYMENTS_ENABLED": "true"}, "SOS_PLATFORM_RAZORPAY_KEY_ID is required"),

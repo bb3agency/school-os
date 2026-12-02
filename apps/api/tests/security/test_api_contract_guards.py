@@ -809,9 +809,6 @@ IDEMPOTENCY_EXEMPT = {
     "bodies dropped by the guard and envelopes unique per route and body (FR-MSG-092)",
     ("POST", "/api/v1/fleet/whatsapp-relay/pull"): "machine route; nonce and timestamp make it "
     "replay-safe, and acknowledging an envelope twice deletes nothing more (FR-MSG-097)",
-    # F12 (ADR-0077): Cognito sign-in events from SchoolOS's own trigger Lambda.
-    ("POST", "/api/v1/webhooks/cognito-auth-events"): "machine route; signed, timestamped and "
-    "each nonce accepted once by the guard's replay store (SEC-055, FR-IAM-021)",
     # FA-13: the Razorpay webhook of SchoolOS's own account (SchoolOS invoices).
     ("POST", "/api/v1/webhooks/schoolos-billing"): "machine route; signed, event ids replay-"
     "checked and each payment recorded once by (provider, provider_payment_id) (FR-PAY-021)",

@@ -102,9 +102,12 @@ def before_password(request: Request, partition: str) -> None:
         limiter.block_key("password_address", f"{partition}:{ip}"),
         limiter.block_key("sign_in_address", ip),
     ]
+    # A known address has its own budget too: what others spend on this name is not taken from it.
+    budget = f"{partition}:{ip}"
     if not _is_known(partition, ip):
         blocks.append(limiter.block_key("password", partition))
-    bucket = Bucket(limiter.config.policy(ATTEMPTS), partition)
+        budget = partition
+    bucket = Bucket(limiter.config.policy(ATTEMPTS), budget)
     decision = limiter.check([bucket], blocks)
     if not decision.allowed:
         raise _refuse(request, decision.retry_after_s, "password_wait", ip)

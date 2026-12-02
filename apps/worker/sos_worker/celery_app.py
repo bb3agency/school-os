@@ -34,12 +34,14 @@ from app.fees.autopay_tasks import beat_schedule as fees_autopay_beat_schedule
 from app.fees.tasks import beat_schedule as fees_beat_schedule
 from app.fees.tasks_online import beat_schedule as payments_beat_schedule
 from app.fees.upi_tasks import beat_schedule as fees_upi_beat_schedule
+from app.identity.tasks import beat_schedule as identity_beat_schedule
 from app.imports.tasks import beat_schedule as imports_beat_schedule
 from app.insights.tasks import beat_schedule as insights_beat_schedule
 from app.knowledge.service import check_provider_agreements
 from app.knowledge.tasks import beat_schedule as knowledge_beat_schedule
 from app.messaging.relay_sync import beat_schedule as messaging_relay_beat_schedule
 from app.messaging.tasks import beat_schedule as messaging_beat_schedule
+from app.notifications.account_emails import beat_schedule as account_email_beat_schedule
 from app.notifications.quota_sync import beat_schedule as ai_quota_beat_schedule
 from app.notifications.support_sync import beat_schedule as support_reply_beat_schedule
 from app.notifications.tasks import beat_schedule as notifications_beat_schedule
@@ -123,6 +125,9 @@ TASK_MODULES: list[str] = [
     "app.audit.tasks",
     "app.ops.tasks",
     "app.notifications.tasks",
+    # I1 (ADR-0080): link e-mails of accounts; account events into the audit chains; housekeeping.
+    "app.notifications.account_emails",
+    "app.identity.tasks",
     # ADR-0038 follow-up (docs/16 §19 Q16): AI answer quota alerts pulled to owner and principal;
     # D57: plan-limit crossings too (notifications.plan_limit_sweep).
     "app.notifications.quota_sync",
@@ -328,6 +333,10 @@ def create_celery() -> Celery:
             **ops_beat_schedule(),
             # FR-NOT-001: purge read notifications after 90 days (both modes).
             **notifications_beat_schedule(),
+            # FR-ACC-017, FR-ACC-018 (ADR-0080): account events every 15 s, link e-mails every 10 s,
+            # expired sign-in state nightly (both modes).
+            **identity_beat_schedule(),
+            **account_email_beat_schedule(),
             # ADR-0038 follow-up: AI answer quota alerts to owner and principal (hourly, shared).
             **ai_quota_beat_schedule(),
             # FR-WALK-006: answers to support tickets (every 5 minutes, shared).

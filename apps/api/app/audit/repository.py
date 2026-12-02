@@ -167,6 +167,18 @@ def event_exists(
     return bool(session.execute(stmt).scalar_one())
 
 
+def platform_event_exists(session: Session, action: str, summary: Mapping[str, Any]) -> bool:
+    """Whether the control-plane chain has an ``action`` whose summary contains ``summary``."""
+    stmt = select(
+        select(platform_events.c.seq)
+        .where(
+            platform_events.c.action == action, platform_events.c.summary.contains(dict(summary))
+        )
+        .exists()
+    )
+    return bool(session.execute(stmt).scalar_one())
+
+
 def count_events_between(session: Session, tenant_id: uuid.UUID, after: int, upto: int) -> int:
     """How many events have ``after < seq <= upto`` (one statement: one snapshot; YP-01)."""
     stmt = select(func.count()).where(

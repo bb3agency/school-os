@@ -57,3 +57,8 @@ events:
 purge:
   # Expired tickets, links and sessions are kept this many days (why did it fail?), then deleted.
   keep_days: 7
+
+# Lockout notices (FR-IAM-026..028; lead decision D95, PO to confirm): one in-app notice to the
+# person and one to the school's user admins per person per window of this many minutes, however the
+# sign-in was paused. No e-mail.
+lockout_notice_window_minutes: 60
