@@ -387,11 +387,12 @@ def test_FR_EW_013_timeline_lists_every_kind_newest_first(
 
 
 def test_FR_EW_031_timeline_attendance_looks_back_by_date(
-    school: Any, monkeypatch: pytest.MonkeyPatch
+    world: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A2-1: the timeline's attendance indicator uses the marks of the last ``history_days``
     (120) calendar days, as the daily rules do, not the last 120 marks: absences of June are not
     a child's attendance "now" in November."""
+    school = S.insights_school(admin_engine, S.W.FIXED_YEAR)
     x1 = school.ids["x1"]
     june = [dt.date(2026, 6, d) for d in (8, 9, 10, 11, 12)]
     november = [dt.date(2026, 11, d) for d in (2, 3, 4, 5, 6)]
@@ -853,11 +854,12 @@ def test_FR_EW_018_full_export_masks_restricted_text_unless_included(school: Any
 
 
 def test_FR_EW_003_a_run_longer_than_the_history_window_keeps_its_first_day(
-    school: Any, admin_engine: Engine
+    world: Any, admin_engine: Engine
 ) -> None:
     """A child absent for longer than ``evaluation.history_days`` (a long-term absentee) keeps
     one basis per run: the run's real first day, not the first day of the sliding window. Else
     every daily evaluation after the flag is closed raises a new flag for the same run."""
+    school = S.insights_school(admin_engine, S.W.FIXED_YEAR)
     sid = S.SW.create(school, name="Synthetica Long Kumar", section_key=None, admission_no="SYN-L1")
     with tenant_session(school.tenant_id, school.people["owner"].user_id) as db:
         S.students.enrol(
@@ -866,7 +868,7 @@ def test_FR_EW_003_a_run_longer_than_the_history_window_keeps_its_first_day(
             sid,
             S.EnrollmentIn(section_id=school.ids["section_10a"], roll_no="9"),
         )
-    days = S.school_days(100)
+    days = S.school_days(100, end=dt.date(2026, 11, 27))
     last = days[-1]
     assert (last - days[0]).days > 125  # the run starts before the 120-day history window
     S.record(school, "section_10a", {sid: ["absent"] * len(days)}, days)

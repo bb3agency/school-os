@@ -702,7 +702,7 @@ def step_9_year_end_and_promotion(s: Any, api: Any) -> None:
             owner,
             "POST",
             "/api/v1/academic-years",
-            json={"label": "2027-28", "starts_on": "2027-06-01", "ends_on": "2028-03-31"},
+            json=W.next_year(),
         ),
         201,
     )

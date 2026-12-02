@@ -33,7 +33,8 @@ def _idem() -> dict[str, str]:
 
 
 def _today() -> dt.date:
-    return min(academics.today_ist(), dt.date(2027, 3, 1))
+    day: dt.date = min(academics.today_ist(), W.YEAR_ENDS - dt.timedelta(days=30))
+    return day
 
 
 def _body(school: Any, *, held_on: dt.date | None = None, **extra: Any) -> dict[str, Any]:

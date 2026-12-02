@@ -111,12 +111,14 @@ def school_days(count: int, *, end: dt.date | None = None) -> list[dt.date]:
     return sorted(out)
 
 
-def insights_school(admin: Engine) -> Any:
+def insights_school(
+    admin: Engine, year: tuple[dt.date, dt.date] = (W.YEAR_STARTS, W.YEAR_ENDS)
+) -> Any:
     install()
     s = W.School(W.provision_school())
     add = W.add_member
     s.people["owner"] = add(admin, s.tenant_id, ["owner"], display_name="Synthetic Owner Rao")
-    W.build_structure(s, s.people["owner"])
+    W.build_structure(s, s.people["owner"], year=year)
     s.people["principal"] = add(
         admin, s.tenant_id, ["principal"], display_name="Synthetic Principal Suresh"
     )
@@ -464,8 +466,8 @@ def b_calendar_entry(w: Any) -> uuid.UUID:
                 CalendarEntryIn(
                     kind="holiday",
                     name="Synthetic B holiday",
-                    starts_on=dt.date(2025, 12, 25),
-                    ends_on=dt.date(2025, 12, 25),
+                    starts_on=W.OLD_YEAR_STARTS + dt.timedelta(days=200),
+                    ends_on=W.OLD_YEAR_STARTS + dt.timedelta(days=200),
                 ),
             )
         w.b.ids["calendar_entry"] = out.id

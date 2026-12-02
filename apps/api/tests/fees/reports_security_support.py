@@ -9,13 +9,17 @@ object id in the path (BOLA has nothing to add; the other-school year is covered
 
 from __future__ import annotations
 
+import datetime as dt
 from collections.abc import Callable
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import Engine
 
+from app.fees.money import financial_year
+
 BASE = "/api/v1/fees/reports"
-FY = "2026-27"
+FY = financial_year(dt.datetime.now(ZoneInfo("Asia/Kolkata")).date())
 
 Request = tuple[str, dict[str, Any] | None, dict[str, str]]
 Builder = Callable[[Any, str, Engine], Request]

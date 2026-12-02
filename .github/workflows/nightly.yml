@@ -1,6 +1,7 @@
 # Nightly checks (docs/12 §9 release gates, docs/07 §15).
 #   - full test suite incl. security suites and migrations
 #   - the perf tier with the latency report, and the API fuzz suite at 60 examples (docs/12 §9.1)
+#   - once a week the Python suites with the clock 180 days ahead (tests that will expire)
 #   - the wide responsive e2e sweep (ten viewports; `make e2e` runs on every PR)
 #   - dependency/secret/IaC re-scan (new CVEs appear without code changes)
 #   - OWASP ZAP baseline against staging (placeholder: passive scan, report only)
@@ -102,6 +103,32 @@ jobs:
       - uses: ./.github/actions/setup-toolchain
       - name: make test-order
         run: make test-order
+
+  test-clock:
+    # Tests that will fail on a day to come (docs/12 "Dates"; NFR-MNT-010): the Python suites with
+    # Python and PostgreSQL moved 180 days ahead, once a week (Sunday's run) and on request.
+    # Reproduce with `make test-clock CLOCK=<the moment in the report header>`.
+    name: test clock (180 days ahead, weekly)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Once a week
+        id: cfg
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$(date -u +%u)" == 7 ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.cfg.outputs.run == 'true'
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+        if: steps.cfg.outputs.run == 'true'
+      - name: make test-clock
+        if: steps.cfg.outputs.run == 'true'
+        run: make test-clock
 
   e2e-audit:
     # The wide responsive sweep (docs/17 §5.1; NFR-A11Y-001, NFR-I18N-001): every screen at ten

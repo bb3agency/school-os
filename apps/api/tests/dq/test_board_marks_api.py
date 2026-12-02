@@ -9,6 +9,7 @@ class X its catalogue with board codes. Synthetic data only (invariant 11).
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import importlib.util
 import io
 import sys
@@ -62,7 +63,7 @@ def _record(school: Any, sid: uuid.UUID, key: str, value: str) -> None:
 
 @pytest.fixture(scope="module")
 def school(world: Any, admin_engine: Engine) -> Any:
-    s = S.insights_school(admin_engine)
+    s = S.insights_school(admin_engine, S.W.FIXED_YEAR)  # the profiles are those of 2027
     principal = S.principal_ctx(s)
     with tenant_session(s.tenant_id, principal.user_id) as db:
         out = catalogue.add_defaults(
@@ -78,7 +79,7 @@ def school(world: Any, admin_engine: Engine) -> Any:
         ("board_subjects", "041,086,087"),
     ):
         _record(s, s.ids["x1"], key, value)
-    day = S.school_days(1)[0]
+    day = dt.date(2026, 11, 27)
     s.ids["exam_ia"] = S.exam(s, "Synthetic internal assessment", day)
     S.marks(
         s,
@@ -306,7 +307,7 @@ def test_FR_EXP_038_check_sheet_is_a_draft_until_the_exam_is_locked(
 
 
 def test_FR_EXP_039_sheet_is_final_once_every_chosen_exam_is_locked(school: Any, api: Any) -> None:
-    exam = S.exam(school, f"Synthetic practical {uuid.uuid4().hex[:6]}", S.school_days(1)[0])
+    exam = S.exam(school, f"Synthetic practical {uuid.uuid4().hex[:6]}", dt.date(2026, 11, 27))
     res = api.call(
         school.people["exam"],
         "PUT",

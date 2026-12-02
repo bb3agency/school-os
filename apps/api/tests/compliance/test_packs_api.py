@@ -172,7 +172,7 @@ def test_FR_COMP_032_generate_freezes_states_and_audits(
     assert made["counts"]["left_out"] == 2
     assert made["registers"] == ["admission_register"]
     assert made["academic_year_id"] == str(school.ids["year"])  # the current year
-    assert made["academic_year_label"] == "2026-27"
+    assert made["academic_year_label"] == W.YEAR_LABEL
     assert made["verified"] is False
     assert made["generated_by_name"]
     # Frozen: a certificate recorded later does not change the pack.

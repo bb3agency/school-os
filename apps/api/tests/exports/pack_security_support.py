@@ -8,6 +8,8 @@ a random student, so a role that passes the guard gets 201 with that student ref
 
 from __future__ import annotations
 
+import datetime as dt
+import sys
 import uuid
 from collections.abc import Callable
 from typing import Any
@@ -22,11 +24,18 @@ Request = tuple[str, dict[str, Any] | None, dict[str, str]]
 Builder = Callable[[Any, str, Engine], Request]
 
 
+def _period() -> tuple[str, str]:
+    """A month inside the synthetic school year that has passed."""
+    first: dt.date = sys.modules["sos_test_api_world"].YEAR_STARTS
+    return first.isoformat(), (first + dt.timedelta(days=30)).isoformat()
+
+
 def _attendance(w: Any, suffix: str = "") -> str:
+    first, last = _period()
     section = w.a.ids["section_9a"]
     return (
         f"{SCHEMES}/attendance{suffix}?scheme_key=thalliki_vandanam&section_id={section}"
-        "&from_date=2026-07-01&to_date=2026-07-31"
+        f"&from_date={first}&to_date={last}"
     )
 
 
@@ -59,8 +68,8 @@ def matrix_specs() -> dict[tuple[str, str], Builder]:
             {
                 "scheme_key": "thalliki_vandanam",
                 "section_ids": [str(w.a.ids["section_9a"])],
-                "from_date": "2026-07-01",
-                "to_date": "2026-07-31",
+                "from_date": _period()[0],
+                "to_date": _period()[1],
             },
             {"Idempotency-Key": uuid.uuid4().hex},
         ),

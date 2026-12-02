@@ -12,6 +12,7 @@ when Docker is missing: DB tests fail loudly instead (never weaken tests).
 from __future__ import annotations
 
 import contextlib
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -31,6 +32,21 @@ from sqlalchemy.engine import make_url
 from app.core import db as core_db
 from app.core import ratelimit
 from app.core.config import get_settings
+
+# ``SOS_TEST_CLOCK=<ISO moment>``: run on another day (tests/clock.py; ``make test-clock``). Here,
+# before any test module works out its "today".
+TEST_CLOCK = os.environ.get("SOS_TEST_CLOCK", "")
+CLOCK_SHIFT = 0
+if TEST_CLOCK:
+    _spec = importlib.util.spec_from_file_location(
+        "sos_test_clock", Path(__file__).with_name("clock.py")
+    )
+    assert _spec is not None
+    assert _spec.loader is not None
+    clock = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(clock)
+    CLOCK_SHIFT = clock.seconds_to(TEST_CLOCK)
+    clock.move_python(CLOCK_SHIFT)
 
 # Synthetic supplier identity so tests that build staging/prod Settings pass the invoice guard
 # (FR-PLT-016). Tests of the guard itself pass the dev placeholders explicitly.
@@ -175,9 +191,25 @@ def upgrade_head(migrator_url: str) -> None:
     command.upgrade(alembic_config(migrator_url), "head")
 
 
+def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
+    """On another day the S3 container still lives today and refuses our signatures: its own tests
+    (and only those) have nothing to say about dates."""
+    if not TEST_CLOCK:
+        return
+    for item in items:
+        if item.path.name == "test_storage_s3.py":
+            item.add_marker(pytest.mark.skip(reason="the S3 container's clock is not moved"))
+
+
+def pytest_report_header() -> list[str]:
+    return [f"test clock: {TEST_CLOCK}"] if TEST_CLOCK else []
+
+
 @pytest.fixture(scope="session")
 def test_database() -> Iterator[TestDatabase]:
     external = os.environ.get("SOS_TEST_ADMIN_DATABASE_URL")
+    if external and TEST_CLOCK:
+        raise RuntimeError("SOS_TEST_CLOCK needs the test container: its own database moves too")
     if external:
         url = make_url(external)
         db = TestDatabase(external, url.host or "localhost", url.port or 5432)
@@ -191,6 +223,8 @@ def test_database() -> Iterator[TestDatabase]:
     container = PostgresContainer(
         PG_IMAGE, username="postgres", password="test-admin-pw", dbname=DB_NAME, driver="psycopg"
     )
+    if TEST_CLOCK:
+        clock.move_container(container, CLOCK_SHIFT)
     with container:
         host = container.get_container_host_ip()
         port = int(container.get_exposed_port(5432))

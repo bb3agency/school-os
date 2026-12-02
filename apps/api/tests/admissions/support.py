@@ -8,6 +8,7 @@ through the real service, and the request builders the security suites (authz ma
 from __future__ import annotations
 
 import contextlib
+import datetime as dt
 import importlib.util
 import sys
 import uuid
@@ -40,6 +41,7 @@ def _load(name: str, path: Path) -> ModuleType:
 
 
 W = _load("sos_test_api_world", TESTS / "api" / "world.py")
+ADMITTED: dt.date = W.YEAR_STARTS + dt.timedelta(days=9)
 SW = _load("sos_test_student_world", TESTS / "students" / "student_world.py")
 
 BASE = "/api/v1/admissions"
@@ -239,7 +241,7 @@ def matrix_specs() -> dict[tuple[str, str], Any]:
         return {
             "full_name": "Matrix Child",
             "admission_no": f"MX/{uuid.uuid4().hex[:8]}",
-            "admission_date": "2026-06-10",
+            "admission_date": ADMITTED.isoformat(),
         }
 
     def mark_duplicate(w: Any, r: str, a: Engine) -> Request:
@@ -329,7 +331,7 @@ BOLA_BODIES: dict[tuple[str, str], dict[str, Any] | None] = {
     ("POST", f"{BASE}/enquiries/{{enquiry_id}}:admit"): {
         "full_name": "Changed by A",
         "admission_no": "BOLA/1",
-        "admission_date": "2026-06-10",
+        "admission_date": ADMITTED.isoformat(),
     },
 }
 # The admit routes need admissions.admit: the principal calls them.

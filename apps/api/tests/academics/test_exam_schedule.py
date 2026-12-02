@@ -30,14 +30,14 @@ W = S.W
 
 DAY = dt.date(2027, 2, 8)  # a Monday inside the synthetic 2026-27 year
 HOLIDAY = dt.date(2027, 2, 9)
-AFTER_YEAR: dt.date = W.YEAR_ENDS + dt.timedelta(days=5)
+AFTER_YEAR: dt.date = W.FIXED_YEAR[1] + dt.timedelta(days=5)
 
 
 @pytest.fixture(scope="module")
 def xs(world: Any, admin_engine: Engine) -> Any:
     """A school of its own (rooms and subjects are school-wide) with English and Maths for
     classes IX and X, a calendar with a holiday, and one exam."""
-    s = S.insights_school(admin_engine)
+    s = S.insights_school(admin_engine, W.FIXED_YEAR)
     actor = S.principal_ctx(s)
     with tenant_session(s.tenant_id, actor.user_id) as db:
         for key, klass in (("ix", "class_ix"), ("x", "class_x")):

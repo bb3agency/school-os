@@ -8,7 +8,6 @@ connections in threads; synthetic data only.
 
 from __future__ import annotations
 
-import datetime as dt
 import sys
 import threading
 import time
@@ -57,7 +56,7 @@ def test_FR_FEE_282_admission_fee_never_deadlocks_with_the_counter(
     data = AdmitIn(
         full_name="Synthetica Lock Child",
         admission_no=f"LK/{uuid.uuid4().hex[:6]}",
-        admission_date=dt.date(2026, 6, 10),
+        admission_date=S.ADMITTED,
         section_id=school.ids["section_9a"],
         fee=AdmissionFeeIn(plan_id=setup.plan_id, amount=Decimal("100.00"), mode="cash"),
     )

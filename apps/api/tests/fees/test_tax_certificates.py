@@ -23,6 +23,7 @@ from sqlalchemy.exc import DBAPIError
 from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.fees import service as fees
 from app.fees import tax_config
+from app.fees.money import financial_year
 from app.fees.schemas import AllocationIn, DecisionIn, HeadCreate, HeadPatch, RefundCreate
 from app.fees.tax_schemas import TaxCertificateBulkIssue, TaxCertificateIssue
 
@@ -30,7 +31,8 @@ pytestmark = pytest.mark.db
 
 F: Any = __import__("sys").modules["sos_test_fees_support"]
 W = F.W
-FY = "2026-27"
+FY = financial_year(F.today())
+NEXT_FY = financial_year(F.today() + dt.timedelta(days=366))
 BASE = "/api/v1/fees/tax-certificates"
 
 
@@ -76,7 +78,7 @@ def test_FR_FEE_056_legal_wording_is_config_and_marked_unverified() -> None:
     assert "Schedule XV" in cfg.legal.section_reference
     assert "not tax advice" in cfg.legal.disclaimer
     assert "not eligibility" in cfg.legal.disclaimer
-    assert cfg.numbering.render(FY, 7) == "FTC/2026-27/00007"
+    assert cfg.numbering.render(FY, 7) == f"FTC/{FY}/00007"
 
 
 @pytest.mark.parametrize(
@@ -183,7 +185,7 @@ def test_FR_FEE_048_amount_is_tuition_of_issued_receipts_less_refunds(
     assert out.receipts[1].refunded == D("100.00")
     assert "Tuition fee" in out.head_names
     assert "Exam fee" not in out.head_names
-    assert out.serial_number.startswith("FTC/2026-27/")
+    assert out.serial_number.startswith(f"FTC/{FY}/")
     assert out.legal_verified is False
     assert out.pdf_status == "queued"
     # Audit in the same transaction, ids and amounts only (FR-FEE-025).
@@ -256,7 +258,10 @@ def test_FR_FEE_049_nothing_to_certify_and_unknown_students(school: Any) -> None
         _issue(school, uuid.uuid4())
 
 
-@pytest.mark.parametrize(("year", "code"), [("2027-28", "not_started"), ("2015-16", "too_old")])
+@pytest.mark.parametrize(
+    ("year", "code"),
+    [(NEXT_FY, "not_started"), ("2015-16", "too_old")],
+)
 def test_FR_FEE_048_financial_year_must_have_started_and_be_kept(
     school: Any, year: str, code: str
 ) -> None:

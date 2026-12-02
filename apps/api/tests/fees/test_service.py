@@ -167,7 +167,7 @@ def test_FR_FEE_003_due_dates_inside_the_year(school: Any) -> None:
                     InstalmentIn(
                         instalment_no=1,
                         label="T1",
-                        due_on=dt.date(2027, 6, 1),
+                        due_on=F.W.YEAR_ENDS + dt.timedelta(days=1),
                         amounts={setup.tui: D("1000.00")},
                     )
                 ],

@@ -96,7 +96,7 @@ def test_NFR_PERF_027_028_nightly_runs_the_report_and_the_deep_fuzz() -> None:
 MAKE_CALL = re.compile(r"\bmake\s+(\"\$TARGET\"|\$TARGET|[a-z][\w-]*)")
 TIER_JOBS = {
     "ci.yml": ("test", "perf", "authz-suite", "e2e", "migrations"),
-    "nightly.yml": ("full-tests", "perf-report", "fuzz-deep", "test-order"),
+    "nightly.yml": ("full-tests", "perf-report", "fuzz-deep", "test-order", "test-clock"),
 }
 
 

@@ -20,11 +20,11 @@ from typing import Any
 from sqlalchemy import Engine, text
 
 from app.fees import service as fees
+from app.fees.money import financial_year
 from app.fees.schemas import AllocationIn
 from app.fees.tax_schemas import TaxCertificateIssue
 
 _HERE = Path(__file__).resolve()
-FY = "2026-27"
 BASE = "/api/v1/fees/tax-certificates"
 
 
@@ -41,6 +41,7 @@ def _load(name: str, path: Path) -> ModuleType:
 
 F = _load("sos_test_fees_support", _HERE.with_name("support.py"))
 S = _load("sos_test_fees_security_support", _HERE.with_name("security_support.py"))
+FY = financial_year(F.today())
 
 Request = tuple[str, dict[str, Any] | None, dict[str, str]]
 Builder = Callable[[Any, str, Engine], Request]

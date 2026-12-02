@@ -67,7 +67,7 @@ def school(admin: Engine, *, boards: tuple[str, ...] = ()) -> Any:
     s = W.School(W.provision_school())
     owner = W.add_member(admin, s.tenant_id, ["owner"])
     s.people["owner"] = owner
-    W.build_structure(s, owner)
+    W.build_structure(s, owner, year=W.FIXED_YEAR)
     for role in ROLES:
         scopes: list[tuple[str, uuid.UUID | None]] = []
         if role == "class_teacher":

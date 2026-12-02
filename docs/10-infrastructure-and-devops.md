@@ -217,7 +217,7 @@ Code execution in the internet-facing BFF therefore cannot queue Celery tasks or
 | `images (api, worker, web)` | docker build, SPDX SBOM (syft), trivy image scan (HIGH/CRITICAL, fixable); nothing pushed |
 | `ci-ok` | The single required check: fails if any job failed or was cancelled |
 
-`nightly.yml` (02:47 IST) runs `make test`, `make test-security`, `make migration-check`, `make test-order`, `make e2e-audit` (the wide responsive sweep; `make e2e` itself runs on every PR), `make security`, a ZAP baseline against staging (skipped until staging is configured) and `make eval`. The RAG eval subset per PR and `terraform plan` comments arrive with the knowledge module and AWS accounts.
+`nightly.yml` (02:47 IST) runs `make test`, `make test-security`, `make migration-check`, `make test-order`, `make test-clock` (Sundays only: the suites 180 days ahead, docs/12 "Dates"), `make e2e-audit` (the wide responsive sweep; `make e2e` itself runs on every PR), `make security`, a ZAP baseline against staging (skipped until staging is configured) and `make eval`. The RAG eval subset per PR and `terraform plan` comments arrive with the knowledge module and AWS accounts.
 
 - Required check on `main`: `ci-ok` (branch protection not yet configured); squash merges; Conventional Commit titles.
 - Concurrency groups cancel superseded runs; caches for pip/npm.

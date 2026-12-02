@@ -297,13 +297,15 @@ def stored(export_id: uuid.UUID, fmt: str) -> bytes:
     return data
 
 
-def build_school(admin: Engine) -> Any:
+def build_school(
+    admin: Engine, year: tuple[dt.date, dt.date] = (W.YEAR_STARTS, W.YEAR_ENDS)
+) -> Any:
     """A separate synthetic school with the structure of tests/api/world.py and one member per
     role (so export contents are deterministic)."""
     install()
     s = W.School(W.provision_school())
     s.people["owner"] = W.add_member(admin, s.tenant_id, ["owner"])
-    W.build_structure(s, s.people["owner"])
+    W.build_structure(s, s.people["owner"], year=year)
     for role in (
         "principal",
         "office_admin",
