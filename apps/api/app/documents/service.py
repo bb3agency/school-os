@@ -1746,6 +1746,16 @@ def evidence_state(
     return "pending" if version.status in _EVIDENCE_PENDING else "unusable"
 
 
+def hold_ready_versions(
+    session: Session, document_ids: Sequence[uuid.UUID]
+) -> set[tuple[uuid.UUID, int]]:
+    """``(document_id, version_no)`` of the documents' ready versions, held until the caller's
+    transaction ends: a delete or a discarded version waits for it, so :data:`DELETED_HOOKS` and
+    :data:`VERSION_DISCARDED_HOOKS` see what it writes (knowledge: an answer stored while its
+    document is being deleted, docs/08 §7 erasure chain). No visibility filter: ids only."""
+    return repo.hold_ready_versions(session, document_ids) if document_ids else set()
+
+
 def is_visible(session: Session, ctx: UserContext, document_id: uuid.UUID) -> bool:
     """Whether the caller's ACL/scope reaches the document (for other modules' scoped reads)."""
     return repo.get_document(session, document_id, visibility=_visibility(session, ctx)) is not None
@@ -3061,6 +3071,7 @@ __all__ = [
     "get_document",
     "get_download_url",
     "get_sheet",
+    "hold_ready_versions",
     "is_visible",
     "iter_export_file",
     "list_documents",

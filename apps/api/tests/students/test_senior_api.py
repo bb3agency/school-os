@@ -239,6 +239,49 @@ def test_FR_SNR_018_save_and_read_the_subject_grid(
     assert one.json()["scheme"]["key"] == "cbse-senior-secondary"
 
 
+def test_FR_STU_037_the_last_subject_can_be_cleared_and_chosen_again(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    section_id, sid = SW.senior_section(world, admin_engine)
+    admin = world.person("office_admin")
+
+    def save(subjects: list[str], who: Any = admin) -> Any:
+        rows = [{"student_id": str(sid), "subjects": subjects}]
+        return api.call(who, "PUT", _grid(section_id), json={"rows": rows})
+
+    def subjects_of(res: Any) -> list[str]:
+        assert res.status_code == 200, res.text
+        row = next(r for r in res.json()["grid"]["rows"] if r["student_id"] == str(sid))
+        found: list[str] = row["subjects"]
+        return found
+
+    assert subjects_of(save(["301", "042"])) == ["301", "042"]
+    # Down to one: subject 2 goes (it used to stay).
+    assert subjects_of(save(["301"])) == ["301"]
+    # A person who may not change the record may not clear it either.
+    assert save([], world.person("teacher")).status_code == 403
+    cleared = save([])
+    assert subjects_of(cleared) == []
+    assert cleared.json()["recorded"] >= 1  # one per source that held the choice
+    again = save([])
+    assert (again.json()["recorded"], subjects_of(again)) == (0, [])
+    events = W.audit_events(admin_engine, world.a.tenant_id, "student.values.withdrawn")
+    mine = [e["summary"] for e in events if str(e["resource_id"]) == str(sid)]
+    assert [m["attribute_keys"] for m in mine] == [["board_subjects"], ["first_language"]]
+    assert {m["reason"] for m in mine} == {"choice_cleared"}
+    # History is kept, and the same subject can be chosen again.
+    assert subjects_of(save(["301"])) == ["301"]
+    with admin_engine.connect() as c:
+        kept: int = c.execute(
+            text(
+                "SELECT count(*) FROM sis.attribute_values WHERE student_id = :s "
+                "AND attribute_key = 'first_language'"
+            ),
+            {"s": sid},
+        ).scalar_one()
+    assert kept >= 2
+
+
 def test_FR_SNR_019_wrong_combinations_are_shown_not_corrected(
     world: Any, api: Any, admin_engine: Engine
 ) -> None:

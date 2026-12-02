@@ -23,9 +23,12 @@ prefix). Synthetic data only.
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import json
 import sys
+import threading
+import time
 import uuid
 from collections.abc import Iterator, Sequence
 from pathlib import Path
@@ -41,7 +44,7 @@ from app.documents import service as documents
 from app.knowledge import composition, tasks
 from app.knowledge.config.llm import load_llm_config
 from app.knowledge.embeddings import content_sha256
-from app.knowledge.gateway.fake import NOT_FOUND_EN
+from app.knowledge.gateway.fake import NOT_FOUND_EN, FakeTransport
 from app.knowledge.ingestion.documents_source import DocumentsServiceSource
 from app.knowledge.ingestion.pipeline import INDEXED_HOOKS, DocumentIngestionPipeline
 from app.knowledge.store import SqlChunkStore
@@ -313,6 +316,105 @@ def test_FR_DOC_007_a_person_deleting_a_document_erases_every_derivative(
     # Invariant 7: audited with the delete.
     deleted = W.audit_events(admin_engine, school.tenant_id, "document.deleted")
     assert [str(e["resource_id"]) for e in deleted] == [str(doc)]
+
+
+class _DeletesMeanwhile(FakeTransport):
+    """The model has read the passages and written its answer; then the document is deleted,
+    before the answer is stored."""
+
+    delete: Any = None
+
+    def send(self, request: Any) -> Any:
+        reply = super().send(request)
+        given = any(
+            isinstance(b, dict) and b.get("type") == "tool_result"
+            for m in request.body.get("messages") or ()
+            for b in (m.get("content") if isinstance(m.get("content"), list) else ())
+        )
+        if given and self.delete is not None:
+            delete, self.delete = self.delete, None
+            delete()
+        return reply
+
+
+@pytest.mark.parametrize("still_open", [False, True])
+def test_FR_KB_137_a_document_deleted_while_its_answer_is_written_is_not_stored(
+    admin_engine: Engine, api: Any, world: Any, still_open: bool
+) -> None:
+    """``still_open``: the delete has not committed yet when the answer is stored. Nothing the
+    document said may stay in the row (the answer, its citations, the follow-ups)."""
+    transport = _DeletesMeanwhile(record=True)
+    settings = get_settings().model_copy(update={"kb_enabled": True, "telugu_enabled": False})
+    composition.set_runtime(composition.build_runtime(settings, transport=transport))
+    K.SW.configure_keyring()
+    try:
+        s = W.School(W.provision_school())
+        owner = s.people["owner"] = W.add_member(admin_engine, s.tenant_id, ["owner"])
+        K.enable_ai(admin_engine, s.tenant_id)
+        doc, _ = _document(admin_engine, s)
+        deleting = threading.Event()
+
+        def delete() -> None:
+            with tenant_session(s.tenant_id) as session:
+                documents.delete_for_retention(session, doc, reason="records_sheet_read")
+                deleting.set()
+                if still_open:
+                    time.sleep(1)
+
+        worker = threading.Thread(target=delete)
+
+        def start() -> None:
+            worker.start()
+            assert deleting.wait(20)
+            if not still_open:
+                worker.join(20)
+
+        transport.delete = start
+        events = _ask(api, owner, QUESTION)
+        worker.join(20)
+        assert "09/01/2027" in _final(events)["text"]  # it was answered from the document
+        query_id = events[0][1]["query_id"]
+        with admin_engine.connect() as c:
+            row = c.execute(
+                text(
+                    "SELECT answer_ciphertext, citations_ciphertext, followups_ciphertext, "
+                    "status, cache_invalidated_at FROM kb.queries WHERE id = :i"
+                ),
+                {"i": query_id},
+            ).one()
+        assert tuple(row)[:3] == (None, None, None)
+        assert row.status == "answered"
+        assert row.cache_invalidated_at is not None
+        (done,) = W.audit_events(admin_engine, s.tenant_id, "kb.query.completed")
+        assert done["summary"]["source_deleted"] is True
+        history = api.call(
+            owner, "GET", f"/api/v1/knowledge/conversations/{events[0][1]['conversation_id']}"
+        )
+        assert history.status_code == 200, history.text
+        assert history.json()["messages"][0]["answer_withheld"] is True
+        assert "09/01/2027" not in history.text
+    finally:
+        composition.set_runtime(None)
+
+
+def test_FR_KB_137_a_question_stopped_after_its_document_went_keeps_no_text(
+    admin_engine: Engine, school: Any
+) -> None:
+    """The client went away (``end_stream_early``): the part shown so far is not kept either."""
+    from app.knowledge import visibility
+
+    doc, _ = _document(admin_engine, school)
+    page = f"sos://doc/{doc}/v1#p1"
+    verified = f"sos://verified/{_verified_citing(admin_engine, school, doc)}"
+    since = dt.datetime.now(dt.UTC)
+    with tenant_session(school.tenant_id) as s:
+        assert visibility.source_deleted(s, [page, verified], since=since) is False
+    with tenant_session(school.tenant_id) as s:
+        documents.delete_for_retention(s, doc, reason="records_sheet_read")
+    with tenant_session(school.tenant_id) as s:
+        assert visibility.source_deleted(s, [page], since=since) is True
+        assert visibility.source_deleted(s, [verified], since=since) is True
+        assert visibility.source_deleted(s, ["sos://count/" + str(doc)], since=since) is False
 
 
 def test_PRV_009_a_retention_deletion_erases_every_derivative(

@@ -40,6 +40,7 @@ Anything that does not parse is not visible (fail closed). Results are cached pe
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from collections.abc import Callable, Iterable
 from typing import TYPE_CHECKING, Final
@@ -246,4 +247,44 @@ class SourceVisibility:
         return self._tools
 
 
-__all__ = ["SourceVisibility"]
+def source_deleted(session: Session, found: Iterable[str], *, since: dt.datetime) -> bool:
+    """Whether a document (or the version) behind one of these sources was deleted while text
+    made from them was being written (``since``): directly, through a verified answer, or
+    through an earlier answer given again from the person's chats (the same reach as
+    ``lifecycle.erase_answers_quoting``). Whoever stores such text asks in the storing
+    transaction (FR-KB-137): the documents are held until it ends, so a delete either is seen
+    here or waits and then erases what was stored."""
+    pages: set[tuple[uuid.UUID, int]] = set()
+    todo, seen = list(found), set[str]()
+    while todo:
+        source = todo.pop()
+        if source in seen:
+            continue
+        seen.add(source)
+        try:
+            ref = sources.parse(source)
+        except ValueError:
+            continue
+        if ref.kind == "doc" and ref.version_no is not None:
+            pages.add((ref.object_id, ref.version_no))
+        elif ref.kind == "verified":
+            answer = repo.get_verified_answer(session, ref.object_id)
+            if answer is not None:
+                todo += [str(c.get("source", "")) for c in answer.citations]
+        elif ref.kind == "conversation" and ref.query_id is not None:
+            row = repo.query_by_id(session, ref.query_id)
+            if row is None:
+                continue
+            if row.answer_ciphertext is None:
+                # Erased meanwhile, or long ago (then only its question was given).
+                erased = row.cache_invalidated_at
+                if erased is not None and erased >= since:
+                    return True
+                continue
+            todo += [str(r.get("source", "")) for r in [*row.retrieved, *row.citations]]
+    if not pages:
+        return False
+    return not pages <= documents.hold_ready_versions(session, sorted({d for d, _ in pages}))
+
+
+__all__ = ["SourceVisibility", "source_deleted"]

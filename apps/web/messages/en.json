@@ -9568,6 +9568,8 @@
         "student_missing": "No admission or roll number.",
         "subject_too_long": "The subject name is longer than 60 characters.",
         "unknown_student": "Not a student of this section.",
+        "not_in_section_then": "Not on this section's list on this day.",
+        "roll_number_reused": "This roll number was another student's on some of these days. Use admission numbers in this sheet.",
         "before_enrolment": "Before the student joined this section.",
         "unknown_subject": "Not a subject of this class. Use the subject's name or code from the subject list.",
         "subject_not_allocated": "You don't teach this subject in this section, so this column was left out.",
@@ -17169,6 +17171,7 @@
       "leftOut": "Left out",
       "reasons": {
         "no_slot": "{count} students have no slot yet: make slots first",
+        "slot_passed": "{count} students whose time has already passed",
         "left_section": "{count} students left the section",
         "no_guardian": "{count} students have no parent on record",
         "no_optin": "{count} parents have not agreed to WhatsApp notices",
@@ -17255,6 +17258,10 @@
       "attendance_recorded": {
         "title": "Attendance is already ticked",
         "body": "Attendance was already ticked for this section, so its slots stay as they are."
+      },
+      "families_invited": {
+        "title": "Families of this section were invited",
+        "body": "They would not hear that their time is gone. Keep the section, or cancel the meeting and tell the invited families."
       },
       "ptm_cancelled": {
         "title": "Meeting cancelled",
@@ -19131,6 +19138,8 @@
       "startsAt": "Starts",
       "endsAt": "Ends",
       "warnings": "Warnings",
+      "retired": "Retired subject",
+      "retiredHint": "To remove this paper, clear its date and save.",
       "dateOf": "Date of {paper}",
       "sessionOf": "Session of {paper}",
       "startsOf": "Start time of {paper}",

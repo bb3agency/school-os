@@ -626,6 +626,8 @@ CREATE TABLE sis.attribute_values (
 -- Exactly one current value per (student, attribute, source)
 CREATE UNIQUE INDEX av_current ON sis.attribute_values(tenant_id, student_id, attribute_key, source) WHERE superseded_by IS NULL;
 CREATE INDEX av_student ON sis.attribute_values(tenant_id, student_id);
+-- 0143: the students of a document, and its deletion (NFR-PERF-035; also change_requests_evidence_idx)
+CREATE INDEX av_evidence ON sis.attribute_values(tenant_id, evidence_document_id) WHERE evidence_document_id IS NOT NULL;
 
 -- Denormalized projection for search and lists (C2 only), maintained in the same transaction
 CREATE TABLE sis.student_profiles (

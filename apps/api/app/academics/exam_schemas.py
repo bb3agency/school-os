@@ -55,8 +55,11 @@ class ScheduleEntryIn(_In):
 
 
 class ScheduleWrite(_In):
-    """The whole schedule of the exam: papers left out are removed."""
+    """The whole schedule of the exam: papers left out are removed. ``expected_schedule_version``:
+    the ``schedule_version`` it was made from, so a paper someone else added or removed since
+    is never undone by this save (412 ``schedule_changed``; FR-EXM-051)."""
 
+    expected_schedule_version: str | None = Field(default=None, max_length=64)
     entries: list[ScheduleEntryIn] = Field(max_length=400)
 
 
@@ -113,6 +116,10 @@ class ExamSubjectOut(BaseModel):
     id: uuid.UUID
     code: str
     name: str
+    retired: bool = Field(
+        default=False,
+        description="No longer a subject of the class; listed while this exam has a paper of it.",
+    )
 
 
 class ExamScheduleOut(BaseModel):
@@ -126,6 +133,10 @@ class ExamScheduleOut(BaseModel):
     )
     session_rules: list[SessionRuleOut]
     warnings: int = Field(description="Papers with at least one warning.")
+    schedule_version: str = Field(
+        description="Changes whenever a paper is added, changed or removed (send it back as "
+        "``expected_schedule_version``)."
+    )
     can_manage: bool
 
 

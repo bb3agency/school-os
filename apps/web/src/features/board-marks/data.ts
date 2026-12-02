@@ -169,7 +169,8 @@ export function secondDraftOf(row: SecondRow): SecondDraft {
   return { registered: row.registered ?? null, subjects: [...row.subjects] };
 }
 
-/** The changes of one row as an entry (null: nothing changed). */
+/** The changes of one row as an entry (null: nothing changed). Unticking the last subject
+ * clears the choice (FR-STU-037). */
 export function secondEntryFor(
   studentId: string,
   before: SecondDraft,
@@ -183,7 +184,7 @@ export function secondEntryFor(
   }
   const was = before.subjects.join(",");
   const now = after.subjects.join(",");
-  if (after.subjects.length > 0 && now !== was) {
+  if (now !== was) {
     entry.subjects = after.subjects;
     changed = true;
   }

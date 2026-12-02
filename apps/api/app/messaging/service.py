@@ -1741,6 +1741,27 @@ def _stale_url_origin(row: MessageTemplate, key: str, version: int | None) -> bo
     return row.url_origin != cat.url_origin(messaging_settings().public_base_url)
 
 
+def _note_number(session: Session, message: Message) -> None:
+    """FR-MSG-125: the delivery log names the number the message goes to, not the one the
+    guardian had when it was queued (blind index and last four digits only)."""
+    if message.guardian_id is None:
+        return
+    phone = students.guardian_phone_index(session, message.guardian_id)
+    if phone is None or (
+        message.phone_last4 == phone.last4
+        and message.phone_bidx is not None
+        and bytes(message.phone_bidx) == phone.digest
+    ):
+        return
+    repo.set_message_phone(
+        session,
+        message.id,
+        digest=phone.digest,
+        key_version=phone.key_version,
+        last4=phone.last4,
+    )
+
+
 def _prepare(
     session: Session,
     message: Message,
@@ -1799,6 +1820,8 @@ def _prepare(
     to = rules.whatsapp_number(phone)
     if account is None or to is None:  # pragma: no cover - skip_reason refused both
         return "messaging_not_connected" if account is None else "no_mobile_number"
+    if to_override is None:
+        _note_number(session, message)
     template: TemplateMessage | None = None
     if message.kind == "template" and template_row is not None and message.template_key:
         values = _values(session, message)

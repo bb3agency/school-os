@@ -54,7 +54,7 @@ import datetime as dt
 import uuid
 from collections import Counter
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Any, Final
 from zoneinfo import ZoneInfo
@@ -939,6 +939,40 @@ class _SheetSubjects:
         return ref.name, None, None
 
 
+def _left_students(session: Session, ctx: UserContext, sec: _Section) -> sheets.LeftStudents | None:
+    """FR-ATT-096: the students who left the section (or moved) this year, for an attendance
+    sheet of days they were in it: the days ``record_attendance`` takes (FR-ATT-089)."""
+    past = _past_members(session, ctx, sec)
+    if not past:
+        return None
+    marked = {
+        (m.student_id, m.on_date)
+        for m in repo.section_marks(
+            session, sec.section.id, sec.year.starts_on, today_ist(), student_ids=list(past)
+        )
+    }
+    admission: dict[str, uuid.UUID] = {}
+    for sid, values in students.canonical_values(session, list(past), ["admission_no"]).items():
+        value = values["admission_no"].value if "admission_no" in values else None
+        if value:
+            admission[sheets.normalise_key(value)] = sid
+    roll: dict[str, set[uuid.UUID]] = {}
+    for sid, rows in past.items():
+        for p in rows:
+            if p.roll_no:
+                roll.setdefault(sheets.normalise_key(p.roll_no), set()).add(sid)
+
+    def was_here(student_id: uuid.UUID, day: dt.date) -> bool:
+        return (
+            _past_member_on(past.get(student_id, ()), day, marked=(student_id, day) in marked)
+            is not None
+        )
+
+    return sheets.LeftStudents(
+        admission=admission, roll={k: frozenset(v) for k, v in roll.items()}, was_here=was_here
+    )
+
+
 def preview_attendance_sheet(
     ctx: UserContext, section_id: uuid.UUID, data: SheetIn
 ) -> AttendanceSheetOut:
@@ -947,7 +981,10 @@ def preview_attendance_sheet(
     with tenant_session(ctx.tenant_id, ctx.user_id) as session:
         sec = _section(session, ctx, section_id, ATTENDANCE_RECORD)
         members = _roster(session, ctx, sec.section, ATTENDANCE_RECORD)
-        roster = sheets.Roster.build((s.student_id, s.admission_no, s.roll_no) for s in members)
+        roster = replace(
+            sheets.Roster.build((s.student_id, s.admission_no, s.roll_no) for s in members),
+            left=_left_students(session, ctx, sec),
+        )
         starts = _explicit_starts(session, [s.student_id for s in members], sec.section.id)
         cal = cal_service.year_calendar(session, sec.year)
         closed = (

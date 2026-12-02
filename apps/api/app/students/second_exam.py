@@ -189,7 +189,7 @@ def _entry_values(
     out: list[tuple[str, str]] = []
     if entry.registered is not None:
         out.append((OPT_IN_KEY, "yes" if entry.registered else "no"))
-    if entry.subjects is not None:
+    if entry.subjects:
         stored = normalise_codes(entry.subjects)
         if not stored or any(c not in scheme.eligible for c in stored.split(",")):
             errors.append(error(f"rows.{index}.subjects", "not_in_scheme"))
@@ -239,6 +239,9 @@ def save_section(
                 unchanged += 1
             else:
                 recorded += 1
+    for entry in data.rows if scheme is not None else ():
+        if entry.subjects == []:  # the last subject was taken back (FR-STU-037)
+            recorded += svc.withdraw_values(session, ctx, entry.student_id, [CHOICE_KEY])
     svc._audit(
         session,
         action=SAVED_EVENT,

@@ -34,7 +34,7 @@ import datetime as dt
 import math
 import uuid
 from collections import defaultdict
-from collections.abc import Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final, cast
 from zoneinfo import ZoneInfo
@@ -436,6 +436,30 @@ def create_event(session: Session, ctx: UserContext, data: PtmEventWrite) -> Ptm
     return _one_out(session, ctx, row)
 
 
+SectionGuard = Callable[[Session, uuid.UUID, Sequence[uuid.UUID]], str | None]
+SECTION_REMOVAL_GUARDS: list[SectionGuard] = []
+"""``guard(session, ptm_id, slot_ids)`` returns an error code to keep a section in the meeting
+(messaging: its families were invited and would not hear that their time is gone, FR-PTM-042)."""
+
+
+def _removable(session: Session, event: PtmEvent, section: SectionOut) -> None:
+    slots = repo.slots_of(session, event.id, section.id)
+    if any(x.attended is not None for x in slots):
+        raise Conflict(
+            "Attendance was ticked for this section, so it stays in the meeting.",
+            code="attendance_recorded",
+        )
+    if event.held_on < today_ist():
+        return
+    for guard in SECTION_REMOVAL_GUARDS:
+        code = guard(session, event.id, [x.id for x in slots])
+        if code is not None:
+            raise Conflict(
+                "Families of this section were already invited, so it stays in the meeting.",
+                code=code,
+            )
+
+
 def _respread(
     session: Session, ctx: UserContext, event: PtmEvent, section: SectionOut, times: list[dt.time]
 ) -> int:
@@ -467,7 +491,9 @@ def update_event(
     """Change a meeting (``ptm.manage``; ``If-Match``; FR-PTM-004). A new window or slot length
     moves the slots onto the new times in the same order; removing a section deletes its slots.
     Errors: 409 ``attendance_recorded`` (a section with ticked attendance cannot be removed or
-    moved); 412 when changed by someone else; 422 as when planning. Audit ``ptm.event.updated``."""
+    moved), ``families_invited`` (a section whose families were invited on WhatsApp and not told
+    that it is off cannot be removed before the meeting day is over, FR-PTM-042); 412 when changed
+    by someone else; 422 as when planning. Audit ``ptm.event.updated``."""
     event = _event(session, ptm_id, lock=True)
     if event.version != expected_version:
         raise PreconditionFailed("The meeting was changed by someone else. Reload it.")
@@ -478,11 +504,7 @@ def update_event(
     removed = [s for i, s in before.items() if i not in wanted]
     added = [s for i, s in wanted.items() if i not in before]
     for s in removed:
-        if any(x.attended is not None for x in repo.slots_of(session, event.id, s.id)):
-            raise Conflict(
-                "Attendance was ticked for this section, so it stays in the meeting.",
-                code="attendance_recorded",
-            )
+        _removable(session, event, s)
         repo.delete_section(session, event.id, s.id)
     for s in added:
         repo.insert_section(

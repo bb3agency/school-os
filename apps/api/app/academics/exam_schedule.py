@@ -37,9 +37,10 @@ The school's own exams (``sis.exams``) only. A class timetable stays out of scop
 from __future__ import annotations
 
 import datetime as dt
+import hashlib
 import uuid
 from collections import defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final, cast
 from zoneinfo import ZoneInfo
@@ -272,6 +273,12 @@ def _warnings(
     return out
 
 
+def _schedule_version(entries: Iterable[Any]) -> str:
+    """A fingerprint of the exam's papers (ids and versions; FR-EXM-051)."""
+    papers = ",".join(sorted(f"{e.id}:{e.version}" for e in entries))
+    return hashlib.sha256(papers.encode("ascii")).hexdigest()[:32]
+
+
 def _schedule_out(session: Session, ctx: UserContext, exam: Exam) -> ExamScheduleOut:
     year = tenancy.get_academic_year(session, exam.academic_year_id)
     structure = _structure(session, year.id)
@@ -287,10 +294,14 @@ def _schedule_out(session: Session, ctx: UserContext, exam: Exam) -> ExamSchedul
     )
     catalogue = srepo.list_subjects(session, year.id, [c.id for c in classes])
     by_class: dict[uuid.UUID, list[ExamSubjectOut]] = defaultdict(list)
-    for s in catalogue:
-        if s.retired_at is None:
-            by_class[s.class_id].append(ExamSubjectOut(id=s.id, code=s.code, name=s.name))
     every = repo.entries_of_exam(session, exam.id)
+    with_paper = {(e.class_id, e.subject_id) for e in every}
+    for s in catalogue:
+        # A retired subject stays in the grid while it has a paper, so it can be removed.
+        if s.retired_at is None or (s.class_id, s.id) in with_paper:
+            by_class[s.class_id].append(
+                ExamSubjectOut(id=s.id, code=s.code, name=s.name, retired=s.retired_at is not None)
+            )
     calendar = calendar_service.year_calendar(session, year)
     warnings = _warnings(every, calendar, year.starts_on, year.ends_on)
     names = {
@@ -352,6 +363,7 @@ def _schedule_out(session: Session, ctx: UserContext, exam: Exam) -> ExamSchedul
             for k, v in rules().sessions.items()
         ],
         warnings=sum(1 for e in entries if e.warnings),
+        schedule_version=_schedule_version(every),
         can_manage=ctx.has(MANAGE) and ctx.scope_for(MANAGE).school_wide,
     )
 
@@ -373,7 +385,9 @@ def save_schedule(  # noqa: PLR0912, PLR0915 - one pass validates and diffs the 
 ) -> ExamScheduleOut:
     """Replace the exam's schedule (``exam.schedule.manage``; FR-EXM-003, FR-EXM-004): papers
     with an ``id`` are updated (``expected_version``, 412 when changed), papers without are
-    added, saved papers left out are removed. Clashes and holidays are warnings. Errors: 409
+    added, saved papers left out are removed. With ``expected_schedule_version`` a
+    paper someone else added or removed since is a 412 too (FR-EXM-051). Clashes and holidays
+    are warnings. Errors: 409
     ``seating_plan_locked`` (a paper of a session whose plan is printed changes); 412
     ``schedule_changed``; 422 ``class_not_found``, ``subject_not_in_catalogue``,
     ``duplicate_paper``, ``invalid_window``, ``entry_not_found``, ``class_changed``,
@@ -386,6 +400,10 @@ def save_schedule(  # noqa: PLR0912, PLR0915 - one pass validates and diffs the 
     with_sections = {s.class_id for s in structure.sections}
     subjects = srepo.subjects_by_id(session, {e.subject_id for e in data.entries})
     existing = {e.id: e for e in repo.entries_of_exam(session, exam.id)}
+    if data.expected_schedule_version not in (None, _schedule_version(existing.values())):
+        raise PreconditionFailed(
+            "The schedule was changed by someone else. Reload it.", code="schedule_changed"
+        )
     locked = _locked_sessions(session, exam.id)
     seen: set[tuple[uuid.UUID, uuid.UUID]] = set()
     errors: list[dict[str, str]] = []
@@ -401,11 +419,16 @@ def save_schedule(  # noqa: PLR0912, PLR0915 - one pass validates and diffs the 
         if item.class_id not in with_sections:
             errors.append(_error(f"{field}.class_id", "class_not_found"))
             continue
+        stored = existing.get(item.id) if item.id is not None else None
         if (
             subject is None
             or subject.class_id != item.class_id
             or subject.academic_year_id != exam.academic_year_id
-            or subject.retired_at is not None
+            # A paper already saved may stay when its subject is retired (FR-EXM-052).
+            or (
+                subject.retired_at is not None
+                and (stored is None or stored.subject_id != subject.id)
+            )
         ):
             errors.append(_error(f"{field}.subject_id", "subject_not_in_catalogue"))
             continue

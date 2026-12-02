@@ -339,6 +339,7 @@ def test_PRV_016_downgrade_refuses_while_redacted_pages_exist_and_round_trips_ot
         "0140_f14_demo",  # FR-DEMO-033 catalog repair: 0106's three permissions
         "0141_f14_ports",  # FR-DEMO-036 owner invite takes the identity issuer (ADR-0023)
         "0142_f16_edge",  # FR-TALLY-055 edge agent automatic-update switch (ADR-0079)
+        "0143_p1_findings",  # wave P1: FR-MSG-125 grant, NFR-PERF-035 evidence indexes
     }
     with pytest.raises(DBAPIError, match="irreversible: redacted register pages exist"):
         command.downgrade(cfg, "0017_exports")

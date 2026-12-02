@@ -5304,7 +5304,9 @@ export interface paths {
         /**
          * Save Schedule
          * @description Save the whole schedule (``exam.schedule.manage``): papers with an ``id`` are updated
-         *     (their ``expected_version``), new ones added, those left out removed. Clashes and holidays
+         *     (their ``expected_version``), new ones added, those left out removed. Send the
+         *     ``schedule_version`` read as ``expected_schedule_version``: then nobody's newer paper is lost
+         *     (412). Clashes and holidays
          *     are warnings. Errors: 409 ``seating_plan_locked``; 412 ``schedule_changed``; 422
          *     ``class_not_found``, ``subject_not_in_catalogue``, ``duplicate_paper``, ``invalid_window``,
          *     ``entry_not_found``, ``class_changed``, ``too_many``. Audited.
@@ -30205,6 +30207,11 @@ export interface components {
             exam_id: string;
             /** Exam Name */
             exam_name: string;
+            /**
+             * Schedule Version
+             * @description Changes whenever a paper is added, changed or removed (send it back as ``expected_schedule_version``).
+             */
+            schedule_version: string;
             /** Session Rules */
             session_rules: components["schemas"]["SessionRuleOut"][];
             /** Sessions */
@@ -30239,6 +30246,12 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /**
+             * Retired
+             * @description No longer a subject of the class; listed while this exam has a paper of it.
+             * @default false
+             */
+            retired: boolean;
         };
         /**
          * ExamUnlockIn
@@ -45056,11 +45069,15 @@ export interface components {
         };
         /**
          * ScheduleWrite
-         * @description The whole schedule of the exam: papers left out are removed.
+         * @description The whole schedule of the exam: papers left out are removed. ``expected_schedule_version``:
+         *     the ``schedule_version`` it was made from, so a paper someone else added or removed since
+         *     is never undone by this save (412 ``schedule_changed``; FR-EXM-051).
          */
         ScheduleWrite: {
             /** Entries */
             entries: components["schemas"]["ScheduleEntryIn"][];
+            /** Expected Schedule Version */
+            expected_schedule_version?: string | null;
         };
         /**
          * SchemeAttendanceListOut
@@ -45732,7 +45749,8 @@ export interface components {
         /**
          * SecondExamEntryIn
          * @description One student's registration; a field left out (null) is not changed. ``registered: false``
-         *     withdraws (the old choice stays as history and is not printed).
+         *     withdraws (the old choice stays as history and is not printed). ``subjects: []`` clears the
+         *     choice (FR-STU-037).
          */
         SecondExamEntryIn: {
             /** Registered */
@@ -46153,7 +46171,7 @@ export interface components {
         /**
          * SeniorEntryIn
          * @description One student's changes; a field left out (null) is not changed. Subjects are the whole
-         *     ordered list (the first five are the main subjects); values are never cleared.
+         *     ordered list (the first five are the main subjects); an empty list clears it (FR-STU-037).
          */
         SeniorEntryIn: {
             /** Exam Medium */

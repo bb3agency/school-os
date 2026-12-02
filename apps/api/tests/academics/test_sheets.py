@@ -5,6 +5,7 @@ Synthetic registers only: admission numbers like ``SYN-001``, no names are ever 
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import uuid
 from collections.abc import Sequence
@@ -83,6 +84,32 @@ def test_FR_ATT_004_every_problem_is_listed_with_row_and_column() -> None:
     assert (4, 1, "duplicate_student") in codes
     assert (5, 2, "formula_not_allowed") in codes
     assert out.issue_count == len(out.issues)
+
+
+def test_FR_ATT_096_a_roll_number_two_children_had_is_refused_not_guessed() -> None:
+    """C had roll 1 until 10 September, then it was given to A; D alone had roll 7."""
+    c, d = uuid.uuid4(), uuid.uuid4()
+    until = {c: dt.date(2026, 9, 10), d: dt.date(2026, 9, 10)}
+    left = sheets.LeftStudents(
+        admission={"syn-c": c},
+        roll={"1": frozenset({c}), "7": frozenset({d})},
+        was_here=lambda s, day: s in until and day <= until[s],
+    )
+    roster = dataclasses.replace(ROSTER, left=left)
+
+    def read(*rows: Sequence[CellValue]) -> sheets.AttendanceSheet:
+        return sheets.read_attendance(_rows(*rows), roster, first=FIRST, last=LAST, today=TODAY)
+
+    out = read(["Roll No", "09/09/2026", "15/09/2026"], ["1", "P", "P"], ["7", "A", ""])
+    assert [(i.row, i.column, i.code) for i in out.issues] == [(2, 1, "roll_number_reused")]
+    assert [(e.student_id, e.status) for e in out.entries] == [(d, "absent")]
+    # Once the first child had left, the number means the student who has it now.
+    later = read(["Roll No", "15/09/2026"], ["1", "P"])
+    assert later.issues == ()
+    assert [e.student_id for e in later.entries] == [A]
+    # The admission number always says who it is.
+    by_number = read(["Adm No", "09/09/2026", "15/09/2026"], ["SYN-C", "L", ""])
+    assert [(e.student_id, e.status) for e in by_number.entries] == [(c, "late")]
 
 
 def test_FR_ATT_004_student_column_is_required() -> None:

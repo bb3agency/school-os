@@ -15,13 +15,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Select } from "@/components/ui/Select";
 import { Link, useRouter } from "@/i18n/navigation";
 import { pollHeaders } from "@/lib/bff/poll";
-import {
-  ApiError,
-  newIdempotencyKey,
-  useApiMutation,
-  useApiQuery,
-  useBffClient,
-} from "@/lib/bff/query";
+import { newIdempotencyKey, useApiMutation, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatDate } from "@/lib/format";
 import {
   EXAM_KEYS,
@@ -207,12 +201,7 @@ function ScheduleGrid({
   const save = useApiMutation(
     async () => {
       onSaved(null);
-      // The save replaces the whole date sheet: a paper someone else added since this page was
-      // opened would be left out, and so deleted. Ask first what is stored now.
-      const known = new Set(schedule.entries.map((e) => e.id));
-      const now = await examApi.schedule(api, schedule.exam_id);
-      if (now.entries.some((e) => !known.has(e.id))) throw new ApiError(412, "schedule_changed");
-      return saveSchedule(api, schedule.exam_id, cells.values());
+      return saveSchedule(api, schedule.exam_id, schedule.schedule_version, cells.values());
     },
     {
       onSuccess: (out) => {
@@ -283,6 +272,16 @@ function ScheduleGrid({
                       <tr key={key} className="border-t border-border align-top">
                         <th scope="row" className="py-2 pr-3 text-left font-semibold">
                           {subject.name}
+                          {subject.retired ? (
+                            <span className="mt-1 block space-y-1 font-normal">
+                              <Pill variant="tag">{t("retired")}</Pill>
+                              {manage ? (
+                                <span className="block text-xs text-ink-muted">
+                                  {t("retiredHint")}
+                                </span>
+                              ) : null}
+                            </span>
+                          ) : null}
                         </th>
                         <td className="py-2 pr-3">
                           <Input

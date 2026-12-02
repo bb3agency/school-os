@@ -1146,6 +1146,44 @@ def record_value(  # noqa: PLR0917 - signature fixed by the M1 build contract
     )
 
 
+def withdraw_values(
+    session: Session, ctx: UserContext, student_id: uuid.UUID, attribute_keys: Collection[str]
+) -> int:
+    """Leave NON-identity attributes without a value (FR-STU-037): every current value of them,
+    whatever its source, is marked ``rejected`` (kept in history, never canonical, as when an
+    import is undone), and the next value recorded replaces it. For a choice that was taken back
+    (board subjects), under the same permission and scope as recording one
+    (``student.update_nonidentity``). Returns how many were withdrawn; none: nothing changes.
+    Audit: ``student.values.withdrawn`` (keys and counts)."""
+    student = _visible_student(
+        session, ctx, student_id, permission=UPDATE, structure=_structure(session), lock=True
+    )
+    defs = _definitions(session)
+    for key in attribute_keys:
+        if _definition_for(defs, key, "attribute_key").is_identity:
+            raise IdentityChangeRequired()
+    current = [
+        v.id
+        for v in repo.current_values(session, [student_id], attribute_keys)
+        if v.verification_status != "rejected"
+    ]
+    if not current:
+        return 0
+    with _db_errors():
+        gone = repo.reject_current_values(session, current, ctx.user_id)
+    _touch(session, student, defs)
+    keys = sorted({v.attribute_key for v in gone})
+    _values_changed(session, student_id, keys)
+    _audit(
+        session,
+        action="student.values.withdrawn",
+        resource_type="student",
+        resource_id=student_id,
+        summary={"attribute_keys": keys, "value_count": len(gone), "reason": "choice_cleared"},
+    )
+    return len(gone)
+
+
 def record_value_in(
     session: Session,
     ctx: UserContext,

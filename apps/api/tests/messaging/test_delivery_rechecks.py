@@ -22,6 +22,7 @@ from sqlalchemy import Engine, text
 from app.academics import service as academics
 from app.academics.schemas import AttendanceEntryIn, AttendanceWrite
 from app.core.db import tenant_session
+from app.core.errors import Conflict
 from app.fees import service as fees
 from app.messaging import service as messaging
 from app.messaging.providers.fake import STATE
@@ -34,6 +35,8 @@ from app.ptm.schemas import (
     PtmSlotsGenerateIn,
     PtmSlotsWrite,
 )
+from app.students import service as students
+from app.students.schemas import GuardianPatch
 
 pytestmark = pytest.mark.db
 S = sys.modules["sos_test_messaging_sends_support"]
@@ -84,7 +87,7 @@ def _meeting(school: Any) -> uuid.UUID:
     return out.id
 
 
-def _set_status(school: Any, ptm_id: uuid.UUID, status: str) -> None:
+def _set_status(school: Any, ptm_id: uuid.UUID, status: str, *sections: str) -> None:
     actor = S.ctx(school, "principal")
     with tenant_session(school.tenant_id, actor.user_id) as db:
         event = ptm.get_event(db, actor, ptm_id)
@@ -99,7 +102,7 @@ def _set_status(school: Any, ptm_id: uuid.UUID, status: str) -> None:
                 starts_at=event.starts_at,
                 ends_at=event.ends_at,
                 slot_minutes=event.slot_minutes,
-                section_ids=[school.ids["section_9a"]],
+                section_ids=[school.ids[k] for k in sections or ("section_9a",)],
                 status=status,
             ),
             expected_version=event.version,
@@ -207,6 +210,128 @@ def test_FR_PTM_040_a_moved_slot_gets_only_the_new_time(
     _send(api, school, _invites(ptm_id))
     sends.send_due(school.tenant_id, now=S.at(NOON, days=1))
     assert len(_to(mobile)) == 2
+
+
+def _sections(school: Any, ptm_id: uuid.UUID, *keys: str) -> None:
+    actor = S.ctx(school, "principal")
+    with tenant_session(school.tenant_id, actor.user_id) as db:
+        event = ptm.get_event(db, actor, ptm_id)
+        ptm.update_event(
+            db,
+            actor,
+            ptm_id,
+            PtmEventUpdate(
+                title=event.title,
+                period=event.period,
+                held_on=event.held_on,
+                starts_at=event.starts_at,
+                ends_at=event.ends_at,
+                slot_minutes=event.slot_minutes,
+                section_ids=[school.ids[k] for k in keys],
+                status=event.status,
+            ),
+            expected_version=event.version,
+        )
+
+
+def test_FR_PTM_041_no_invitation_after_the_familys_own_slot(
+    send_school: Any, api: Any, admin_engine: Engine, fake_state: Any
+) -> None:
+    """The meeting day itself: the window is still open, this family's time is over."""
+    school = send_school
+    student, guardian, mobile = S.opted_guardian(api, school, "notices")
+    ptm_id = _meeting(school)
+    _send(api, school, _invites(ptm_id))
+    slot = _slot_time(school, ptm_id, student)
+    # The sender's run in the minute the slot starts.
+    sends.send_due(school.tenant_id, now=S.at(slot.hour, slot.minute, days=5))
+    assert _outcome(admin_engine, guardian, "ptm_invitation") == ("skipped", "too_late")
+    assert _to(mobile) == []
+
+
+def test_FR_PTM_041_the_preview_leaves_out_times_that_passed(send_school: Any, api: Any) -> None:
+    from app.messaging.sends import recheck, rules
+
+    day, slot = S.today(), dt.time(10, 20)
+    before = dt.datetime.combine(day, dt.time(10, 19), tzinfo=rules.IST)
+    assert recheck.slot_passed(day, slot, before) is False
+    assert recheck.slot_passed(day, slot, before + dt.timedelta(minutes=1)) is True
+    school = send_school
+    S.opted_guardian(api, school, "notices")
+    ptm_id = _meeting(school)
+    actor = S.ctx(school, "principal")
+    with tenant_session(school.tenant_id, actor.user_id) as db:
+        db.execute(  # the meeting was planned for a day that is now yesterday
+            text("UPDATE sis.ptm_events SET held_on = :d WHERE id = :i"),
+            {"d": day - dt.timedelta(days=1), "i": ptm_id},
+        )
+    preview = _preview(api, school, _invites(ptm_id))
+    assert preview["recipients"] == 0
+    assert preview["skipped_students"]["slot_passed"] >= 1
+
+
+def test_FR_PTM_042_a_section_whose_families_were_invited_stays_until_they_are_told(
+    send_school: Any, api: Any, admin_engine: Engine, fake_state: Any
+) -> None:
+    school = send_school
+    sends.send_due(school.tenant_id, now=S.at(NOON, days=1))
+    _, guardian, mobile = S.opted_guardian(api, school, "notices")
+    ptm_id = _meeting(school)
+    _sections(school, ptm_id, "section_9a", "section_9c")
+    _send(api, school, _invites(ptm_id))
+    # Not sent yet: the section may go, and the waiting invitation is never sent (FR-PTM-039).
+    _sections(school, ptm_id, "section_9c")
+    sends.send_due(school.tenant_id, now=S.at(NOON, days=1))
+    assert _outcome(admin_engine, guardian, "ptm_invitation") == ("skipped", "ptm_slot_changed")
+
+    actor = S.ctx(school, "principal")
+    _sections(school, ptm_id, "section_9a", "section_9c")
+    with tenant_session(school.tenant_id, actor.user_id) as db:
+        ptm.generate_slots(db, actor, ptm_id, school.ids["section_9a"], PtmSlotsGenerateIn())
+    _send(api, school, _invites(ptm_id))
+    sends.send_due(school.tenant_id, now=S.at(NOON, days=1))
+    assert _outcome(admin_engine, guardian, "ptm_invitation") == ("sent", None)
+    with pytest.raises(Conflict) as refused:
+        _sections(school, ptm_id, "section_9c")
+    assert refused.value.code == "families_invited"
+    # Cancelled and told: nobody waits for a time that is gone.
+    _set_status(school, ptm_id, "cancelled", "section_9a", "section_9c")
+    with pytest.raises(Conflict):
+        _sections(school, ptm_id, "section_9c")
+    _send(api, school, _cancellations(ptm_id))
+    sends.send_due(school.tenant_id, now=S.at(NOON, days=1))
+    assert len(_to(mobile)) == 2
+    _sections(school, ptm_id, "section_9c")
+
+
+def test_FR_MSG_125_the_log_names_the_number_the_message_went_to(
+    send_school: Any, api: Any, admin_engine: Engine, fake_state: Any
+) -> None:
+    """The mobile changed (and the parent agreed again on it) while the message waited."""
+    school = send_school
+    student, guardian, mobile = S.opted_guardian(api, school, "notices")
+    ptm_id = _meeting(school)
+    _send(api, school, _invites(ptm_id))
+    new = M.synthetic_mobile()
+    while new[-4:] == mobile[-4:]:
+        new = M.synthetic_mobile()
+    admin = S.ctx(school, "office_admin")
+    with tenant_session(school.tenant_id, admin.user_id) as db:
+        version: int = db.execute(
+            text("SELECT version FROM sis.guardians WHERE id = :g"), {"g": guardian}
+        ).scalar_one()
+        students.update_guardian(
+            db, admin, student, guardian, GuardianPatch(phone=new), expected_version=version
+        )
+    assert M.opt_in(api, school.people["office_staff"], guardian, "notices").status_code == 201
+    sends.send_due(school.tenant_id, now=S.at(NOON, days=1))
+    assert (len(_to(mobile)), len(_to(new))) == (0, 1)
+    row = _rows(admin_engine, guardian, "ptm_invitation")[-1]
+    assert (row["status"], row["phone_last4"]) == ("sent", new[-4:])
+    with tenant_session(school.tenant_id, admin.user_id) as db:
+        found = students.guardian_phone_index(db, guardian)
+    assert found is not None
+    assert bytes(row["phone_bidx"]) == found.digest  # "numbers to check" looks at the new one
 
 
 def test_FR_PTM_039_an_invitation_in_flight_while_cancelling_counts_as_sent(

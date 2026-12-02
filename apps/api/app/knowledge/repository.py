@@ -544,6 +544,17 @@ def update_query(session: Session, query_id: uuid.UUID, values: Mapping[str, Any
     session.execute(update(Query).where(Query.id == query_id).values(**values))
 
 
+def set_followups(session: Session, query_id: uuid.UUID, blob: bytes) -> bool:
+    """Store a question's follow-ups while its answer is still stored. False when the answer
+    was erased since (its document was deleted): nothing that rests on it is stored."""
+    result = session.execute(
+        update(Query)
+        .where(Query.id == query_id, Query.answer_ciphertext.is_not(None))
+        .values(followups_ciphertext=blob)
+    )
+    return _rowcount(result) == 1
+
+
 def delete_queries_before(session: Session, cutoff: dt.datetime) -> int:
     """Delete the current school's questions asked before ``cutoff`` (retention; RLS and an
     explicit tenant filter). Returns the number of rows deleted."""
