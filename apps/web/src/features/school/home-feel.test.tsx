@@ -1,3 +1,4 @@
+import type { AnnouncementBrief } from "@schoolos/api-client";
 import { screen, within } from "@testing-library/react";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -147,6 +148,24 @@ describe("rows and shortcuts", () => {
 });
 
 describe("the announcement line", () => {
+  const NOTICE: AnnouncementBrief = {
+    id: "0192f3a4-0000-7000-8000-00000000aa02",
+    severity: "info",
+    title_en: "New guide",
+    title_te: "New guide",
+    body_en: "How to close the day.",
+    body_te: "How to close the day.",
+    starts_at: "2026-12-01T00:00:00Z",
+    ends_at: "2099-12-06T01:30:00Z",
+  };
+
+  it("is in the server's first HTML, so it never pushes the page down later", () => {
+    const { container } = renderWithIntl(<AnnouncementBanner initial={[NOTICE]} />);
+    // At once, without waiting for an answer, and nothing is asked again.
+    expect(container).toHaveTextContent("New guide How to close the day.");
+    expect(stub.callsTo("GET /bff/api/v1/announcements")).toHaveLength(0);
+  });
+
   let stub: BffStub;
   beforeEach(() => {
     stub = installBffStub("staff");

@@ -65,7 +65,12 @@ function rank(severity: string): number {
  * the school, so it is one quiet line on an office PC, never the loudest thing on the screen
  * (FR-UI-051).
  */
-export function AnnouncementBanner() {
+export function AnnouncementBanner({
+  initial = null,
+}: {
+  /** The list as the server read it for the first HTML; null: the browser asks for it. */
+  initial?: AnnouncementBrief[] | null;
+}) {
   const t = useTranslations("school.announcements");
   const locale = useLocale();
   const api = useBffClient("staff");
@@ -77,6 +82,7 @@ export function AnnouncementBanner() {
   const query = useQuery({
     queryKey: ["staff", "announcements"],
     queryFn: () => unwrap(api.GET("/api/v1/announcements")),
+    ...(Array.isArray(initial) ? { initialData: initial } : {}),
     staleTime: 5 * 60_000,
     retry: false,
   });
@@ -104,8 +110,9 @@ export function AnnouncementBanner() {
             )}
           >
             <Icon name={tone.icon} className="mt-1 size-4.5 shrink-0" />
-            {/* Two lines, so a long notice does not push the day's work off the screen. */}
-            <ExpandableText lines={2} label={title} className="min-w-0 flex-1 py-0.5">
+            {/* Three lines at most (a normal notice on a phone), so a long one does not push the
+                day's work off the screen. */}
+            <ExpandableText lines={3} label={title} className="min-w-0 flex-1 py-0.5">
               <span className="font-semibold">{title}</span>{" "}
               <span lang={locale} className="text-ink">
                 {body}
