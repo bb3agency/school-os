@@ -109,20 +109,53 @@ export function ProblemList({ error }: { error: unknown }) {
 }
 
 /**
- * Sections of the current year the user can see (class teachers: their own). One section is
- * chosen by itself once loaded; several are left to pick (FR-UX-SEL-001).
+ * The academic year whose marks or report cards are shown (FR-YEAR-010): after the promotion a
+ * late correction or last year's report card is still needed. Only for people who see the whole
+ * school; a teacher reaches the students of the current year only, and so sees no choice. "" is
+ * the current year.
+ */
+export function YearPicker({
+  value,
+  onChange,
+  wholeSchool,
+}: {
+  value: string;
+  onChange: (id: string) => void;
+  wholeSchool: boolean;
+}) {
+  const t = useTranslations("insights");
+  const { years } = useSectionOptions();
+  if (!wholeSchool || years.length < 2) return null;
+  return (
+    <SelectField
+      label={t("year")}
+      value={value || (years[0]?.id ?? "")}
+      onChange={(event) => onChange(event.target.value === years[0]?.id ? "" : event.target.value)}
+      options={years.map((year, i) => ({
+        value: year.id,
+        label: i === 0 ? t("yearCurrent", { label: year.label }) : year.label,
+      }))}
+    />
+  );
+}
+
+/**
+ * Sections of the current year (or `yearId`) the user can see (class teachers: their own). One
+ * section is chosen by itself once loaded; several are left to pick (FR-UX-SEL-001).
  */
 export function SectionPicker({
   value,
   onChange,
   label,
+  yearId = "",
 }: {
   value: string;
   onChange: (id: string) => void;
   label: string;
+  yearId?: string;
 }) {
   const t = useTranslations("insights");
-  const { sections, loading, failed } = useSectionOptions();
+  const { sections, loading, failed } = useSectionOptions(yearId);
   // Wait for GET /me too: a screen may swap this picker for another once it knows the role
   // (marks: a subject teacher's allocated sections), and nothing is chosen before that.
   const me = useStaffMeQuery();

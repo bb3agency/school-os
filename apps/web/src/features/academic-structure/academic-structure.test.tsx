@@ -7,6 +7,8 @@ import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import SchoolStructurePage from "@/app/[locale]/(school)/settings/structure/page";
 import { AcademicStructureScreen } from "./AcademicStructureScreen";
+import { accessGaps } from "./ClassTeacherAccess";
+import { YearTurnNote, yearThatHasBegun } from "./YearTurnNote";
 import {
   classCreateSchema,
   fetchAllPages,
@@ -876,5 +878,113 @@ describe("rows in use and invited staff (US-202, FR-TEN-010)", () => {
         .getAllByRole("option")
         .map((option) => option.textContent),
     ).toContain("Chandra Office (Office staff) (invited, has not signed in yet)");
+  });
+});
+
+describe("class teachers' access to their section (FR-YEAR-011, FR-TEN-014)", () => {
+  const ASSIGN = ["role.assign", "user.manage"];
+  const member = {
+    id: "0192f3a4-0000-7000-8000-0000000000b2",
+    membership_id: TEACHER_B.membership_id,
+    display_name: "Bhavani Teacher",
+    email: null,
+    preferred_language: "en",
+    status: "active",
+    expires_at: null,
+    roles: ["class_teacher"],
+    scopes: [{ type: "section", ref: SECTION_OLD.id }],
+    last_login_at: null,
+    created_at: STAMP.created_at,
+    version: 5,
+    profile_shared: false,
+    contact_hidden: false,
+  };
+  const withTeacher = { ...SECTION_A, class_teacher_membership_id: TEACHER_B.membership_id };
+
+  function newYear(permissions: string[]) {
+    structure([READ, MANAGE, ...permissions]);
+    staffDirectory();
+    stub.routes["GET /bff/api/v1/sections"] = (_r, url) =>
+      page(url.searchParams.get("academic_year_id") === YEAR_NOW.id ? [withTeacher] : []);
+  }
+
+  it("finds who still has last year's section only and gives the new one beside it", async () => {
+    newYear(ASSIGN);
+    let current: unknown = member;
+    stub.routes["GET /bff/api/v1/users"] = () => page([current]);
+    stub.routes[`PUT /bff/api/v1/users/${member.id}/scopes`] = (request) => {
+      void request;
+      current = {
+        ...member,
+        version: 6,
+        scopes: [...member.scopes, { type: "section", ref: SECTION_A.id }],
+      };
+      return Response.json(current);
+    };
+    renderWithIntl(<AcademicStructureScreen />);
+    const check = await screen.findByRole("button", { name: "Check class teachers' access" });
+    // The staff list needs a fresh sign-in: it is read only when asked for.
+    expect(stub.callsTo("GET /bff/api/v1/users")).toHaveLength(0);
+    await userEvent.click(check);
+    expect(await screen.findByText("Bhavani Teacher: Class 6 A")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Give 1 teacher their section" }));
+    expect(await screen.findByText("1 class teacher has their section now.")).toBeInTheDocument();
+    const [sent] = stub.callsTo(`PUT /bff/api/v1/users/${member.id}/scopes`);
+    expect(JSON.parse(sent?.body ?? "{}")).toEqual({
+      scopes: [
+        { type: "section", ref: SECTION_OLD.id },
+        { type: "section", ref: SECTION_A.id },
+      ],
+    });
+  });
+
+  it("someone who cannot give access is told who can", async () => {
+    newYear([]);
+    renderWithIntl(<AcademicStructureScreen />);
+    expect(
+      await screen.findByText(messages.en.academicStructure.teacherAccess.ask),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Check class teachers' access" })).toBeNull();
+  });
+
+  it("asks only for people whose role is tied to classes", () => {
+    const user = (over: object) => ({ ...member, ...over }) as Parameters<typeof accessGaps>[1][0];
+    const gaps = (over: object) => accessGaps([withTeacher as never], [user(over)]);
+    expect(gaps({})).toHaveLength(1);
+    expect(gaps({ scopes: [{ type: "class", ref: CLASS_6.id }] })).toEqual([]);
+    expect(gaps({ scopes: [{ type: "school", ref: null }] })).toEqual([]);
+    expect(gaps({ roles: ["principal"], scopes: [] })).toEqual([]);
+    // A subject teacher named class teacher misses the role, not only the section.
+    expect(gaps({ roles: ["teacher"] })[0]).toMatchObject({ hasRole: false });
+  });
+});
+
+describe("the new year has begun and is not the current one (FR-YEAR-011)", () => {
+  const years = (next: string, over: object = {}) =>
+    [YEAR_NOW, { ...YEAR_OLD, label: "2027-28", starts_on: next, ...over }] as Parameters<
+      typeof yearThatHasBegun
+    >[0];
+
+  it("only from its first day, and never for an earlier or archived year", () => {
+    expect(yearThatHasBegun(years("2027-06-14"), "2027-06-14")?.next.label).toBe("2027-28");
+    expect(yearThatHasBegun(years("2027-06-14"), "2027-06-13")).toBeNull();
+    expect(yearThatHasBegun([YEAR_NOW, YEAR_OLD] as never, "2030-01-01")).toBeNull();
+    const archived = years("2027-06-14", { archived_at: "2027-06-01T00:00:00Z" });
+    expect(yearThatHasBegun(archived, "2027-06-14")).toBeNull();
+  });
+
+  it("says so on the home, with the way to change it", async () => {
+    structure([MANAGE]);
+    stub.routes["GET /bff/api/v1/academic-years"] = () =>
+      page([
+        { ...YEAR_NOW, starts_on: "2001-06-01" },
+        { ...YEAR_OLD, label: "2002-03", starts_on: "2002-06-01" },
+      ]);
+    renderWithIntl(<YearTurnNote />);
+    expect(await screen.findByText("2002-03 has begun")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open school structure" })).toHaveAttribute(
+      "href",
+      "/settings/structure",
+    );
   });
 });

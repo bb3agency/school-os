@@ -5965,7 +5965,7 @@
       "colTeacher": "Class teacher",
       "fullName": "{className} {name}",
       "teacherField": "Class teacher",
-      "teacherHint": "Optional. The class teacher can see this section's students.",
+      "teacherHint": "Optional. This alone does not open the section for them: check their access under the list.",
       "noTeacher": "No class teacher",
       "teacherLoading": "Loading the staff list…",
       "teacherUnavailable": "The staff list can't be shown, so the class teacher can't be chosen here. You can still save the other details; the class teacher stays as it is.",
@@ -6022,7 +6022,7 @@
       },
       "promotion_has_dependents": {
         "title": "This promotion can't be undone",
-        "body": "Some of these students' enrolments or records were changed after the promotion. Correct those students one by one from their records instead."
+        "body": "All of these students were changed after the promotion. Correct them one by one from their records instead."
       },
       "no_promotion": {
         "title": "There is nothing to undo",
@@ -6076,6 +6076,22 @@
       },
       "inUse": "Students are enrolled, so it can't be archived"
     },
+    "yearTurn": {
+      "title": "{next} has begun",
+      "body": "SchoolOS still works in {current}, so attendance for today is refused and the lists show last year's classes. Make {next} the current year.",
+      "link": "Open school structure"
+    },
+    "teacherAccess": {
+      "check": "Check class teachers' access",
+      "hint": "Naming a class teacher does not open the section for them. Do this for every new year.",
+      "ask": "Class teachers can open a section only after the owner or principal has given them access to it.",
+      "allGood": "Every class teacher of this year can open their section.",
+      "given": "{count, plural, one {# class teacher has} other {# class teachers have}} their section now.",
+      "missingTitle": "{count, plural, one {# class teacher can't work in their section yet} other {# class teachers can't work in their sections yet}}",
+      "missingLine": "{name}: {sections}",
+      "noRole": "(Also needs the role Class teacher, under Users and roles.)",
+      "give": "{count, plural, one {Give # teacher their section} other {Give # teachers their sections}}"
+    },
     "promotions": {
       "titlePlain": "Promote students",
       "title": "Promote students of {label}",
@@ -6094,9 +6110,14 @@
       "undoExpired": "More than 24 hours have passed, so this promotion can't be undone. Correct students one by one from their records.",
       "undo": "Undo promotion",
       "undoTitle": "Undo this promotion?",
-      "undoBody": "Students go back to their classes and sections in {from}. Their new enrolments are removed and graduates get their earlier status back. This is recorded in the audit log.",
+      "undoBody": "Students go back to their classes and sections in {from}. Their new enrolments, with roll numbers typed since, are removed and graduates get their earlier status back. This is recorded in the audit log.",
       "undoConsequence": "The new enrolments from this promotion are removed.",
       "undoConfirm": "Undo promotion",
+      "undoKept": "{count, plural, one {# student was changed after this promotion (left the school or moved to another class) and stays as they are:} other {# students were changed after this promotion (left the school or moved to another class) and stay as they are:}}",
+      "undoKeptOne": "Open student {number}",
+      "nextTitle": "Next: start {to}",
+      "nextBody": "{from} is still the current year, so these students are shown without a class. Make {to} the current year on the school structure page when you are done with {from}. Then set its holidays and subjects, and give the class teachers their new sections.",
+      "nextLink": "Open school structure",
       "historyTitle": "Promotions of this year",
       "colStatus": "Status",
       "colTo": "Promoted into",
@@ -6108,7 +6129,7 @@
         "undone": "Undone"
       },
       "planTitle": "Plan the promotion",
-      "planDescription": "Each class goes to the next class by class order and the last class graduates. Students who left are skipped.",
+      "planDescription": "Each class goes to the next class by class order. The highest class that has sections graduates. Students who left are skipped.",
       "noTargetTitle": "Add the next academic year first",
       "noTargetBody": "There is no academic year that starts after {label}. Add it and its sections on the school structure page, then come back.",
       "openStructure": "Open school structure",
@@ -8400,7 +8421,7 @@
       "openOriginal": "Open the original",
       "cancelledTitle": "This certificate is cancelled",
       "cancelledBody": "It keeps its serial number and shows as cancelled in the register.",
-      "cancelledBodyTc": "It keeps its serial number and shows as cancelled in the register. The student was not re-admitted: do that separately if needed.",
+      "cancelledBodyTc": "It keeps its serial number and shows as cancelled in the register. The student still counts as left. If the child stays, open the student, change the status to Studying and put them in their section again from the date on this certificate.",
       "printedTitle": "What the certificate prints",
       "printedBody": "Frozen when it was issued. To correct a value, request a correction, cancel this certificate and issue a new one.",
       "requestedTitle": "Details asked for",
@@ -9446,6 +9467,8 @@
     "unnamed": "Name not recorded",
     "unassigned": "Not assigned",
     "someone": "A former staff member",
+    "year": "Academic year",
+    "yearCurrent": "{label} (current year)",
     "chooseSection": "Choose a section",
     "status": {
       "open": "Open",
@@ -16196,6 +16219,7 @@
       "not_taken": "Not taken",
       "not_started": "Not started",
       "missing": "Missing",
+      "not_taught": "Not for this class",
       "day_off": "No school",
       "no_students": "No students"
     },

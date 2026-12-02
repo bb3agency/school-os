@@ -42,6 +42,7 @@ export const RC_PERM = {
   approve: "report_card.approve",
   marksRead: "marks.read",
   examManage: "exam.manage",
+  structure: "tenant.structure.manage",
 } as const;
 
 export const RC_KEYS = {

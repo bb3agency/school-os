@@ -301,7 +301,7 @@ def test_L_02_undo_refused_when_a_graduates_pen_is_on_a_live_record(
     assert _status(admin_engine, graduate) == "graduated"
 
 
-def test_FR_TEN_011_undo_refused_when_an_enrolment_changed(
+def test_FR_YEAR_001_undo_takes_back_roll_numbers_typed_since(
     school: Any, api: Any, admin_engine: Engine
 ) -> None:
     pair = P.year_pair(school)
@@ -317,9 +317,104 @@ def test_FR_TEN_011_undo_refused_when_an_enrolment_changed(
     )
     assert patched.status_code == 200, patched.text
     res = _call(api, school, "undo", pair)
+    assert res.status_code == 200, res.text
+    assert res.json()["changed_student_ids"] == []
+    assert [e["status"] for e in _enrolments(admin_engine, sid)] == ["active"]
+
+
+def test_FR_YEAR_001_undo_leaves_only_the_students_changed_since(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """One child left the day after the promotion, one was moved to another class by hand: that
+    must not stop the school from taking back the other promotions (it answered 409)."""
+    pair = P.year_pair(school)
+    office = school.people["office_admin"]
+    ids = {
+        name: P.enrolled(school, pair.section("from", klass), name=f"Synthetica {name}")
+        for name, klass in (("stay", "IX"), ("leaver", "IX"), ("moved", "VIII"), ("ten", "X"))
+    }
+    assert _call(api, school, "commit", pair, json=P.body(pair)).status_code == 201
+    listing = f"/api/v1/academic-years/{pair.from_year}/promotions"
+    assert api.call(office, "GET", listing).json()[0]["changed_student_ids"] == []
+
+    record = api.call(office, "GET", f"/api/v1/students/{ids['leaver']}")
+    left = api.call(
+        office,
+        "PATCH",
+        f"/api/v1/students/{ids['leaver']}",
+        json={"status": "left"},
+        headers={"If-Match": record.headers["ETag"]},
+    )
+    assert left.status_code == 200, left.text
+    back = api.call(
+        office,
+        "POST",
+        f"/api/v1/students/{ids['moved']}/enrollments",
+        json={"section_id": str(pair.section("to", "VIII"))},
+    )
+    assert back.status_code == 201, back.text
+    expected = sorted(str(ids[k]) for k in ("leaver", "moved"))
+    assert api.call(office, "GET", listing).json()[0]["changed_student_ids"] == expected
+
+    res = _call(api, school, "undo", pair)
+    assert res.status_code == 200, res.text
+    assert res.json()["status"] == "undone"
+    assert res.json()["changed_student_ids"] == expected
+    assert [e["status"] for e in _enrolments(admin_engine, ids["stay"])] == ["active"]
+    assert _status(admin_engine, ids["ten"]) == "active"
+    assert _status(admin_engine, ids["leaver"]) == "left"
+    assert "active" not in {e["status"] for e in _enrolments(admin_engine, ids["leaver"])}
+    moved = [e for e in _enrolments(admin_engine, ids["moved"]) if e["status"] == "active"]
+    assert [e["section_id"] for e in moved] == [pair.section("to", "VIII")]
+    undone = W.audit_events(admin_engine, school.tenant_id, "promotion.undone")[-1]
+    assert undone["summary"]["students_left_unchanged"] == 2
+    # The year can be promoted again; the child already placed by hand is skipped.
+    again = _call(api, school, "commit", pair, json=P.body(pair))
+    assert again.status_code == 201, again.text
+    assert again.json()["counts"]["promoted"] == 1
+
+
+def test_FR_YEAR_001_undo_refused_when_every_student_changed(school: Any, api: Any) -> None:
+    pair = P.year_pair(school)
+    sid = P.enrolled(school, pair.section("from", "IX"))
+    assert _call(api, school, "commit", pair, json=P.body(pair)).status_code == 201
+    office = school.people["office_admin"]
+    record = api.call(office, "GET", f"/api/v1/students/{sid}")
+    api.call(
+        office,
+        "PATCH",
+        f"/api/v1/students/{sid}",
+        json={"status": "left"},
+        headers={"If-Match": record.headers["ETag"]},
+    )
+    res = _call(api, school, "undo", pair)
     assert res.status_code == 409
     assert res.json()["code"] == "promotion_has_dependents"
-    assert [e["status"] for e in _enrolments(admin_engine, sid)] == ["completed", "active"]
+
+
+def test_FR_YEAR_002_the_last_class_with_sections_graduates(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """The default class list ends at XII. A school up to Class IX had to archive the rest first,
+    or open a Class X section it does not have, before it could promote anybody."""
+    pair = P.year_pair(
+        school,
+        source={"VIII": ("A",), "IX": ("A",)},
+        target={"VIII": ("A",), "IX": ("A",)},
+    )
+    eight = P.enrolled(school, pair.section("from", "VIII"))
+    nine = P.enrolled(school, pair.section("from", "IX"))
+    preview = _call(api, school, "preview", pair, json=P.body(pair)).json()
+    assert preview["problems"] == []
+    assert {s["student_id"]: s["outcome"] for s in preview["students"]} == {
+        str(eight): "promoted",
+        str(nine): "graduated",
+    }
+    # A school that opens Class X next year promotes into it.
+    grows = P.year_pair(school, source={"IX": ("A",)}, target={"IX": ("A",), "X": ("A",)})
+    P.enrolled(school, grows.section("from", "IX"))
+    preview = _call(api, school, "preview", grows, json=P.body(grows)).json()
+    assert preview["counts"]["promoted"] == 1
 
 
 def test_FR_TEN_011_undo_refused_after_24_hours(
@@ -515,3 +610,23 @@ def test_FR_TEN_011_archived_classes_and_sections_are_not_targets(
     assert by_student[str(nine)]["outcome"] == "promoted"
     assert by_student[str(nine)]["to_section_id"] is None
     assert by_student[str(nine)]["reason"] == "no_target_section"
+
+
+def test_FR_YEAR_003_a_class_change_before_the_new_year_begins_keeps_its_first_day(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """In the holidays the office moves a promoted child to another class of the new year without
+    typing a date: "today" ended the promotion's enrolment before it began (422 on a date nobody
+    had typed)."""
+    pair = P.year_pair(school)  # years far ahead: both begin after today
+    sid = P.enrolled(school, pair.section("from", "VIII"))
+    assert _call(api, school, "commit", pair, json=P.body(pair)).status_code == 201
+    moved = api.call(
+        school.people["office_admin"],
+        "POST",
+        f"/api/v1/students/{sid}/enrollments",
+        json={"section_id": str(pair.section("to", "VIII"))},
+    )
+    assert moved.status_code == 201, moved.text
+    starts, _ends = _year_bounds(admin_engine, pair.to_year)
+    assert moved.json()["started_on"] == starts.isoformat()

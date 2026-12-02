@@ -337,11 +337,17 @@ export function useAttendanceMonth(
   return toLoadable(query);
 }
 
-export function useExams(enabled: boolean): Loadable<Exam[]> {
+/** Exams of the current year, or of `yearId` (a year that is over; FR-YEAR-010). */
+export function useExams(enabled: boolean, yearId = ""): Loadable<Exam[]> {
   const api = useBffClient("staff");
   const query = useQuery({
-    queryKey: KEYS.exams,
-    queryFn: () => unwrap(api.GET("/api/v1/exams")),
+    queryKey: yearId ? [...KEYS.exams, yearId] : KEYS.exams,
+    queryFn: () =>
+      unwrap(
+        yearId
+          ? api.GET("/api/v1/exams", { params: { query: { academic_year_id: yearId } } })
+          : api.GET("/api/v1/exams"),
+      ),
     enabled,
     retry,
   });

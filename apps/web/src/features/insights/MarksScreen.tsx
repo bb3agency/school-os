@@ -52,7 +52,7 @@ import {
   type MarksSheet,
 } from "./data";
 import { ExamLockPanel, MarksHistoryCard } from "./ExamLock";
-import { LoadFailed, LoadGate, ProblemList, SectionPicker } from "./parts";
+import { LoadFailed, LoadGate, ProblemList, SectionPicker, YearPicker } from "./parts";
 import { useSectionOptions } from "@/features/findings/data";
 import { SheetImport } from "./SheetImport";
 
@@ -724,17 +724,20 @@ function AllocatedSectionPicker({
 function PendingMarks({
   owner,
   current,
+  year,
   exams,
   onOpen,
 }: {
   owner: DraftOwner;
   /** `section.exam` of the grid open now (left out of the list). */
   current: string;
+  /** The year chosen on the page: sections and exams are that year's ("" is the current one). */
+  year: string;
   exams: readonly { id: string; name: string }[];
   onOpen: (section: string, exam: string) => void;
 }) {
   const t = useTranslations("marks.pending");
-  const { sections } = useSectionOptions();
+  const { sections } = useSectionOptions(year);
   const { tenant, member } = owner;
   const drafts = useMemo(
     () => listEntryDrafts(MARKS_DRAFT_SCREEN, { tenant, member }),
@@ -792,9 +795,10 @@ export function MarksScreen() {
   const canRead = can([PERM.marksRead, PERM.marksSubjectRead]);
   const canRecord = can([PERM.marksRecord, PERM.marksSubjectRecord]);
   const mine = useMyAllocations(subjectOnly);
+  const [year, setYear] = useState("");
   const [section, setSection] = useState("");
   const [exam, setExam] = useState("");
-  const exams = useExams(allowed);
+  const exams = useExams(allowed, year);
   const grid = useMarks(section, exam, canRead);
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
@@ -826,7 +830,23 @@ export function MarksScreen() {
                   mine={mine}
                 />
               ) : (
-                <SectionPicker label={t("section")} value={section} onChange={setSection} />
+                <>
+                  <YearPicker
+                    value={year}
+                    wholeSchool={can(PERM.examManage)}
+                    onChange={(id) => {
+                      setYear(id);
+                      setSection("");
+                      setExam("");
+                    }}
+                  />
+                  <SectionPicker
+                    yearId={year}
+                    label={t("section")}
+                    value={section}
+                    onChange={setSection}
+                  />
+                </>
               )}
               <SelectField
                 label={t("exam")}
@@ -848,6 +868,7 @@ export function MarksScreen() {
           {me && canRecord && exams.status === "ready" ? (
             <PendingMarks
               owner={{ tenant: me.tenant_id, member: me.membership_id }}
+              year={year}
               current={`${section}.${exam}`}
               exams={exams.data}
               onOpen={(nextSection, nextExam) => {

@@ -214,6 +214,36 @@ def student_ids_finishing_year(
     return list(session.scalars(stmt.distinct().order_by(Enrollment.student_id)))
 
 
+def class_list_enrollments(
+    session: Session, *, academic_year_id: uuid.UUID, section_ids: Collection[uuid.UUID]
+) -> list[Enrollment]:
+    """The active enrolments of these sections in that year, and the ones a promotion closed
+    (FR-YEAR-004); one per student and section, the active one first."""
+    if not section_ids:
+        return []
+    promoted = (
+        select(PromotionItem.student_id)
+        .where(
+            PromotionItem.tenant_id == Enrollment.tenant_id,
+            PromotionItem.from_enrollment_id == Enrollment.id,
+        )
+        .exists()
+    )
+    stmt = (
+        select(Enrollment)
+        .where(
+            Enrollment.academic_year_id == academic_year_id,
+            Enrollment.section_id.in_(list(section_ids)),
+            or_(Enrollment.status == "active", and_(Enrollment.status == "completed", promoted)),
+        )
+        .order_by(Enrollment.student_id, Enrollment.status, Enrollment.created_at.desc())
+    )
+    found: dict[tuple[uuid.UUID, uuid.UUID], Enrollment] = {}
+    for row in session.scalars(stmt):
+        found.setdefault((row.student_id, row.section_id), row)
+    return list(found.values())
+
+
 def all_student_ids(session: Session) -> list[uuid.UUID]:
     return list(session.scalars(select(Student.id).order_by(Student.id)))
 
