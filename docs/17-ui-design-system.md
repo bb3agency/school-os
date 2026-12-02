@@ -906,13 +906,18 @@ UI. The hero has no glows or grid: `.mk-grid` draws ruled register lines with a 
 ledger-green margin line that fade out downwards; "How it works" is a ruled register of the three
 steps (`.mk-ruled`) beside the office illustration; the dark band (`.mk-night`) is flat ledger
 ink `oklch(0.27 0.035 165)` (white 14.9:1, `--mk-night-muted` 9.8:1) with a white focus ring.
-`features/marketing/register-paper.test.ts` recomputes these pairs.
+`features/marketing/register-paper.test.ts` recomputes these pairs. The product stories lie on flat
+**desks** (`.mk-desk`, `-amber`, `-rose`, `-blue`, `-sand`: the illustrations' own fills; never
+text directly on them). `.mk-pen` is the blue-black pen of handwritten names, `.mk-stamp` the
+office's rubber stamp.
 
 **Type.** Headlines are Instrument Serif 400 (`.mk-display` h1, `.mk-title` h2; slight optical
 tracking, balanced wrapping); the home headline's accent phrase is the serif italic in ledger
 green (latin italic file loaded by `MarketingShell` only). Under `:lang(te)` headings switch to
-the sans, semibold, normal spacing and line height 1.5, and nothing is slanted. Body is PP Mori;
-eyebrows are the sentence-case `.eyebrow` over a hairline.
+the sans, semibold, normal spacing and line height 1.5, and nothing is slanted. Body is PP Mori with
+**SOS Marks** in front (FR-UI-065): the PP Mori files draw + ? ' ( ) - @ % © and quotes as
+hairlines in every weight, so `.mk` takes only those marks from Inter, the file the layout already
+loads. No small label above a heading: the heading says it (the eyebrows went in wave U1-4).
 
 **Calls to action (owner decisions).** "Talk to us" is a plain `mailto:` link, shown only when
 `SOS_PUBLIC_CONTACT_EMAIL` is set; there is no form and no lead data. "Sign in" goes to
@@ -959,20 +964,33 @@ presentation attributes only, 7-12 KB each), served as `<img>` from `'self'` by
 meaning), lazy unless `priority`. Decorative art is hidden under `forced-colors: active`
 (`.sos-illustration[alt=""]`, globals.css) and always prints. `EmptyState` takes
 `illustration` for first-use and session pages (keep the icon for no-results and in-table
-states). Used on the home page ("How it works"), the hero of /features, /pricing, /about and
+states). Used on the home page (the readers' section and the closing call), the hero of /features, /pricing, /about and
 /security (from lg), the not-found and no-access pages and `/dev/ui`. The Docker image copies
 `public/` into the standalone output. `components/ui/illustrations.test.ts` lints every file
 (registered in `ILLUSTRATIONS`, at most 30 KB, no script, style, class, handlers, `href`,
 `url()`, `<image>`/`<use>`/`<foreignObject>`, gradients or opacity; colours only from the
 illustration palette). The MengTo kit scripts were not run; their lint rules were ported.
 
-**Product mockups.** HTML, CSS and inline SVG only (`mockups.tsx`): crisp at any DPI, no image
-requests, no style attributes. Each carries a "Sample data" tag, uses made-up values ("Sample
-student A"), sits in a `<figure>` whose picture is `aria-hidden` and whose `figcaption` (sr-only)
-describes it, and keeps AA contrast like real UI. Mockups and the home tile vignettes are
-cropped on purpose (truncated lines, a fixed-height tile window): the responsive e2e skips
-its clipped-text check inside `aria-hidden` content only; page overflow and screen edges are
-still checked.
+**Product stories (wave U1-4; FR-UI-055..058).** The product explains itself with small live
+mock-ups (`mockups.tsx`) built from the app's own parts (Badge, Pill, Avatar, Icon, button classes)
+on the app's own tokens (`.mk-app`): HTML, CSS and inline SVG only, crisp at any DPI, no image
+requests, no style attributes. Each carries a "Sample data" tag and made-up people and numbers
+(kept in the file; labels are in `marketing.mock`), sits in a `<figure>` whose picture is
+`aria-hidden` and whose `figcaption` (sr-only) describes it, holds nothing focusable and keeps AA
+contrast like real UI. The hero is the school's admission register open beside the list typed for
+the board; the others are a teacher's phone, the fee counter and its receipt, a change request, an
+Ask answer, a notice on WhatsApp, the weekly brief, an import, a finding, a pre-check sheet, a
+certificate and the audit log. Draw a mock **finished**; then give its parts `.mk-step` and
+`.mk-at-1` to `-9` (350ms each) and wrap it in `Scene`. `.mk-before` in a `.mk-swap` is what a step
+replaces ("Waiting for the principal" → "Approved by the principal"). On phones the three "how it
+works" pictures are left out (the day tells the same with fewer screens). The responsive e2e skips
+its clipped-text check inside `aria-hidden` content only.
+
+**Page stories.** Home: the wrong spelling caught, then one school day by the clock, then each
+reader's own way in, who can open a child's record, plans with prices, questions. Features: ten
+sections in three groups. Security: who can see a child's record and who cannot. Pricing: every
+price on one page, with the first invoice worked out (`QuoteCalculator`, native radios, amounts
+from `catalogue.ts`). About: what SchoolOS holds to.
 
 **Lenis smooth scrolling (home page only, owner request 2026-10-18).** `SmoothScroll`
 (`features/marketing/SmoothScroll.tsx`, client) is mounted by `HomeView` only: never in the staff
@@ -998,9 +1016,10 @@ only, strong ease-out `cubic-bezier(0.23, 1, 0.32, 1)`):
 
 | Where                   | What                                                                                                                            | Why                        | How                                                                                                                    |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- | -------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| Hero illustration       | Three layers settle in once (700ms, 120ms apart); the mismatch row glows once                                                   | Explanation, first visit   | CSS keyframes (`.mk-settle`, `.mk-flag`); runs without JS and always ends visible; the headline and CTAs never animate |
+| Hero register           | Names are ticked, the wrong spelling is ringed, corrected, approved and stamped, once, in under 4 s                             | Explanation, first visit   | CSS keyframes (`data-play="load"` in the server markup); runs without JS, always ends finished; headline and CTAs never animate |
+| Product stories         | Their steps play once when the scene's top passes 70% of the viewport height; nothing loops, the whole story ends within 5 s     | Explanation                | `Scene` (client) writes `data-play` only: `wait` below the fold, `run` when seen; CSS does the rest (`.mk-step`, `-mark`, `-draw`, `-stamp`, `-print`) |
 | Sections below the fold | Fade + 16px rise once when their top passes 85% of the viewport (600ms, 60ms stagger); keyboard focus inside shows them at once | Orientation on a long page | `Reveal` (client): Web Animations API + IntersectionObserver with a root margin (`0px 0px -15% 0px`), no Motion import |
-| Phone menu              | Scales in from the button's corner (200ms), out in 150ms                                                                        | Spatial consistency        | Motion `LazyMotion` + `domAnimation` + `m` + `AnimatePresence`, `MotionConfig reducedMotion="user"`                    |
+| Phone menu              | Scales in from the button's corner (200ms), out in 150ms                                                                        | Spatial consistency        | CSS `.mk-menu`; kept mounted and `inert` for its exit. No Motion library on public pages (FR-UI-063)                   |
 | Buttons, tiles          | Press `scale(0.97)` (140ms); tiles lift 2px and arrows nudge on hover                                                           | Feedback                   | CSS; hover only under `(hover: hover) and (pointer: fine)`; nothing under reduced motion                               |
 | Header                  | White bar after scrolling (200ms colour)                                                                                        | State                      | CSS transition on `data-scrolled`                                                                                      |
 
@@ -1011,12 +1030,15 @@ content if the style never lands). So: never give a server-rendered Motion compo
 with a Web Animations API animation (no style attribute is written; cancelling it leaves the
 element visible), and only for content that is still below the fold, so nothing on screen
 blinks. Reveal on a root margin, never on a share of the block's own area (`amount`): a block
-taller than the viewport at 400% zoom would never reach it and stay hidden (WCAG 1.4.10). Components that exist only after a user action
-(the phone menu) may use `m` with `initial`/`exit`, because they are never server-rendered. Do
-not use `whileHover`/`whileTap` on non-interactive elements (Motion adds `tabindex="0"`). Under
+taller than the viewport at 400% zoom would never reach it and stay hidden (WCAG 1.4.10). Under
 reduced motion (also switched on while the page is open), without JavaScript, the Web Animations
 API or IntersectionObserver nothing is hidden; print resets revealed content (`marketing.css`). `app/marketing.test.tsx` renders every page to a
 string and fails on any `style=` attribute.
+
+**Weight (FR-UI-063).** The pages are server-rendered and send the browser only the header's texts
+(`marketingHeader` in `i18n/client-messages.ts`; `marketing` is what the server uses). Client
+components are the header, `Reveal`, `Scene`, `QuoteCalculator` (texts as props) and, on the home
+page, Lenis after hydration.
 
 **Pricing page: the published catalogue (owner decision 2026-11-02, replacing "never a price" of
 2026-10-01).** /pricing shows the ADR-0038 catalogue's starting prices **before GST**: Shared ₹4,999 a

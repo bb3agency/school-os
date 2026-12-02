@@ -45,7 +45,8 @@ export function SiteHeader({
    */
   whatsappNumber?: string | null;
 }) {
-  const t = useTranslations("marketing");
+  const t = useTranslations("marketing.nav");
+  const cta = useTranslations("marketing.cta");
   const [menu, setMenu] = useState<"closed" | "open" | "leaving">("closed");
   const open = menu === "open";
   const scrolled = useSyncExternalStore(subscribeScroll, scrolledSnapshot, serverSnapshot);
@@ -110,7 +111,7 @@ export function SiteHeader({
         current === page ? "text-ink" : "text-ink-muted hover:text-ink",
       )}
     >
-      {t(`nav.${page}`)}
+      {t(page)}
       {current === page ? (
         <span aria-hidden="true" className="ms-2 size-1.5 rounded-full bg-primary" />
       ) : null}
@@ -133,7 +134,7 @@ export function SiteHeader({
           <Wordmark size="lg" />
         </Link>
 
-        <nav aria-label={t("nav.label")} className="hidden lg:block" data-print="hide">
+        <nav aria-label={t("label")} className="hidden lg:block" data-print="hide">
           <ul className="flex items-center gap-1">
             {MARKETING_PAGES.map((page) => (
               <li key={page}>{navLink(page)}</li>
@@ -146,7 +147,7 @@ export function SiteHeader({
             href={SIGN_IN_HREF}
             className="mk-press hidden min-h-10 items-center rounded-md px-4 text-sm font-semibold text-ink hover:bg-surface-muted motion-safe:transition-colors sm:inline-flex"
           >
-            {t("cta.signIn")}
+            {cta("signIn")}
           </a>
           {whatsappNumber ? (
             <>
@@ -164,7 +165,7 @@ export function SiteHeader({
                 href={mailtoHref(contactEmail)}
                 className={cn(buttonClasses("primary", "md"), "mk-press")}
               >
-                {t("cta.talk")}
+                {cta("talk")}
               </a>
             </span>
           ) : null}
@@ -177,7 +178,7 @@ export function SiteHeader({
             onClick={() => (open ? close(true) : setMenu("open"))}
           >
             <Icon name={open ? "close" : "menu"} className="size-4.5" />
-            {open ? t("nav.closeMenu") : t("nav.menu")}
+            {open ? t("closeMenu") : t("menu")}
           </button>
         </div>
       </div>
@@ -191,7 +192,7 @@ export function SiteHeader({
           className="mk-menu px-page absolute inset-x-0 top-full origin-top-right pt-2 lg:hidden"
         >
           <div className="mx-auto max-w-7xl rounded-xl border border-border bg-surface p-3 shadow-popover">
-            <nav aria-label={t("nav.label")}>
+            <nav aria-label={t("label")}>
               <ul className="grid gap-0.5">
                 {MARKETING_PAGES.map((page) => (
                   <li key={page}>{navLink(page, true)}</li>
@@ -204,7 +205,7 @@ export function SiteHeader({
                   href={mailtoHref(contactEmail)}
                   className={cn(buttonClasses("primary", "lg"), "mk-press w-full")}
                 >
-                  {t("cta.talk")}
+                  {cta("talk")}
                 </a>
               ) : null}
               {whatsappNumber ? <WhatsAppLink number={whatsappNumber} className="w-full" /> : null}
@@ -212,7 +213,7 @@ export function SiteHeader({
                 href={SIGN_IN_HREF}
                 className={cn(buttonClasses("secondary", "lg"), "mk-press w-full")}
               >
-                {t("cta.signIn")}
+                {cta("signIn")}
               </a>
             </div>
           </div>
