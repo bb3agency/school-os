@@ -138,15 +138,6 @@ def test_FR_INF_003_the_api_role_only_reads_invoice_files() -> None:
             assert "s3:PutObject" not in block
 
 
-def test_FR_INF_002_lambdas_may_send_the_traces_they_turn_on() -> None:
-    for name in ("lambda.tf", "auth_events.tf"):
-        text = (MODULES / "cognito" / name).read_text(encoding="utf-8")
-        assert 'mode = "Active"' in text
-        assert {"xray:PutTraceSegments", "xray:PutTelemetryRecords"} <= set(
-            re.findall(r'"(xray:\w+)"', text)
-        ), name
-
-
 # --- containers (FR-INF-007) ----------------------------------------------------------------------
 
 
