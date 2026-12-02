@@ -54,6 +54,11 @@ consecutive whole groups inside a run, so:
    only by ``.`` ``/`` ``,`` ``_``. Refused by ``contains_full_aadhaar`` and
    ``contains_grouped_aadhaar``, masked like rule 1, located by ``find_aadhaar``. Over-masking
    is accepted, under-masking is not.
+5. Boxed Aadhaar (wave A2, lead decision D107): a table row that gives the number one digit per
+   cell, as printed forms do (``2 | 3 | 4 | ... | 4``), or in two cells of 4 and 8 digits. Only
+   when those are ALL the digit cells in a row, the number starts with 2-9 (no Aadhaar number
+   starts with 0 or 1) and passes Verhoeff, so rows of marks, counts and ticks stay readable.
+   Refused, masked and located like rule 1.
 
 Masking repeats until nothing changes, so ``redact(redact(x)) == redact(x)``.
 """
@@ -351,8 +356,29 @@ def _punctuated(view: str) -> list[tuple[int, int, str]]:
     return found
 
 
+# Rule 5. Possessive digits and the lookbehind try each digit block once, so the scan is linear.
+# Two-digit cells are never joined (six subjects of two-digit marks are 12 digits too).
+_CELL_GAP = rf"[\s{_INVISIBLE}]*\|[\s{_INVISIBLE}]*"
+_CELLS_RE = re.compile(rf"(?<!\d)\d++(?:{_CELL_GAP}\d++)+")
+_BOXED_SHAPES = frozenset({(1,) * 12, (4, 8), (8, 4)})
+
+
+def _boxed(view: str) -> list[tuple[int, int, str]]:
+    """``(start, end, digits)`` of every number written in boxes (rule 5)."""
+    found: list[tuple[int, int, str]] = []
+    for m in _CELLS_RE.finditer(view):
+        cells = re.findall(r"\d+", m.group())
+        if tuple(len(c) for c in cells) not in _BOXED_SHAPES:
+            continue
+        digits = "".join(str(unicodedata.digit(c)) for c in "".join(cells))
+        if digits[0] not in "01" and verhoeff_valid(digits):
+            found.append((m.start(), m.end(), digits))
+    return found
+
+
 def _mask_punctuated(text: str) -> tuple[str, bool]:
-    found = _punctuated(_scan_view(text))
+    view = _scan_view(text)
+    found = _punctuated(view) + _boxed(view)
     if not found:
         return text, False
     # Overlapping windows (``a.b.c.d`` with two valid windows) merge into one masked region that
@@ -536,7 +562,7 @@ def contains_grouped_aadhaar(text: str) -> bool:
 
 def _has_valid_window(text: str) -> bool:
     normalised = _scan_view(text)
-    if _punctuated(normalised):
+    if _punctuated(normalised) or _boxed(normalised):
         return True
     for run in _RUN_RE.finditer(normalised):
         groups = _groups(normalised, run)
@@ -576,7 +602,7 @@ def find_aadhaar(text: str) -> list[AadhaarMatch]:
     seen = {(m.start, m.end) for m in found}
     found.extend(
         AadhaarMatch(s, e, digits, True)
-        for s, e, digits in _punctuated(view)
+        for s, e, digits in _punctuated(view) + _boxed(view)
         if (s, e) not in seen  # a whitespace-grouped number matches both rules
     )
     return sorted(found, key=lambda m: (m.start, m.end))

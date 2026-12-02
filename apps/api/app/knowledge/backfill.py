@@ -148,7 +148,9 @@ def backfill_school(tenant_id: uuid.UUID, *, apply: bool) -> SchoolBackfill:
 def backfill_unindexed(tenant_id: uuid.UUID) -> int:
     """Queue ingestion for the school's indexable ready documents that have no passages yet
     (the demo seed, FR-DEMO-044): documents scanned while ``SOS_KB_ENABLED`` was off. Documents
-    already indexed are not queued again, so a re-run queues nothing new for them. One audit
+    already indexed are not queued again, so a re-run queues nothing new for them; one still
+    waiting for the worker is queued again, which is harmless (ingestion rewrites the same
+    passages from the cached vectors, and a circular is read once per version). One audit
     event ``kb.backfill.enqueued`` (system; the count only) when anything was queued. Does
     nothing while ``SOS_KB_ENABLED`` is off (the worker would refuse to ingest)."""
     if not get_settings().kb_enabled:
