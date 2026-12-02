@@ -2,7 +2,7 @@
 
 import type { components } from "@schoolos/api-client";
 import * as z from "@/lib/zod";
-import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import type { Loadable } from "@/lib/loadable";
 
 /**
@@ -74,7 +74,34 @@ export const MESSAGE_PURPOSES: readonly MessagePurpose[] = [
   "ptm_invitation",
   "ptm_cancelled",
   "attendance_letter",
+  "late_arrival",
+  "admission_appointment",
 ];
+
+export const LOG_PAGE_SIZE = 50;
+export const BROADCASTS_PAGE_SIZE = 20;
+
+/**
+ * POST /messages/search. A grant limited to some sections (a class teacher) may search one
+ * student or guardian at a time: the API refuses the whole log (422 `filter_required`), which
+ * is an answer for the screen to explain, not a failure.
+ */
+export async function searchOrScoped(
+  pending: Parameters<typeof unwrap<MessagePage>>[0],
+): Promise<MessagePage & { scoped?: true }> {
+  try {
+    return await unwrap(pending);
+  } catch (failure) {
+    if (
+      failure instanceof ApiError &&
+      failure.status === 422 &&
+      failure.problem.errors?.some((item) => item.code === "filter_required")
+    ) {
+      return { items: [], next_cursor: null, scoped: true };
+    }
+    throw failure;
+  }
+}
 
 export const KEYS = {
   all: ["staff", "messaging"] as const,

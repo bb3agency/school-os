@@ -1,3 +1,5 @@
+import { UUID_PATTERN } from "@/lib/validation";
+
 /**
  * The school audit log's filters (FR-AUD-005, US-1001): what users type in the filter bar
  * (kept in the URL) and the API query built from it. The viewer (`GET /audit/events`) and the
@@ -62,4 +64,19 @@ export function auditQuery(filters: AuditFilters): AuditQuery {
     ...(from ? { from } : {}),
     ...(to ? { to } : {}),
   };
+}
+
+/** As the API takes them: an action code ("auth.login") and a user's whole id. */
+const ACTION_CODE = /^[a-z_]+(\.[a-z_]+)+$/;
+
+/**
+ * Filters typed in a form the API refuses (422, shown as "could not be loaded"): the screen says
+ * what to type instead and asks nothing.
+ */
+export function auditFilterProblems(filters: AuditFilters): Array<"action" | "actor"> {
+  const { action, actor } = auditQuery(filters);
+  return [
+    ...(action && !(ACTION_CODE.test(action) && action.length <= 100) ? ["action" as const] : []),
+    ...(actor && !UUID_PATTERN.test(actor) ? ["actor" as const] : []),
+  ];
 }

@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
 import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
@@ -39,6 +40,8 @@ import {
   type MessagePurpose,
   type MessageStatus,
   type RevokeLinkOut,
+  LOG_PAGE_SIZE,
+  searchOrScoped,
 } from "./data";
 import { CLOSURE_SEND } from "./reach-data";
 
@@ -167,7 +170,8 @@ export function MessageHistory({
   const filtersId = useId();
   const [purpose, setPurpose] = useState<MessagePurpose | "">("");
   const [status, setStatus] = useState<MessageStatus | "">("");
-  const [cursor, setCursor] = useState<string | null>(null);
+  const pages = useCursorStack();
+  const cursor = pages.cursor ?? null;
   const [revoking, setRevoking] = useState<Message | null>(null);
   const filter = JSON.stringify({ purpose, status, studentId, guardianId, cursor });
   const allowed = can(READ);
@@ -175,7 +179,7 @@ export function MessageHistory({
   const page = useApiQuery(
     KEYS.messages(filter),
     () =>
-      unwrap(
+      searchOrScoped(
         api.POST("/api/v1/messages/search", {
           body: {
             ...(purpose ? { purpose } : {}),
@@ -183,7 +187,7 @@ export function MessageHistory({
             ...(studentId ? { student_id: studentId } : {}),
             ...(guardianId ? { guardian_id: guardianId } : {}),
             ...(cursor ? { cursor } : {}),
-            limit: 50,
+            limit: LOG_PAGE_SIZE,
           },
         }),
       ),
@@ -198,11 +202,11 @@ export function MessageHistory({
   const nextCursor = page.status === "ready" ? (page.data.next_cursor ?? null) : null;
 
   const choosePurpose = (value: MessagePurpose | "") => {
-    setCursor(null);
+    pages.reset();
     setPurpose(value);
   };
   const chooseStatus = (value: MessageStatus | "") => {
-    setCursor(null);
+    pages.reset();
     setStatus(value);
   };
   const chips: FilterChip[] = [
@@ -275,6 +279,10 @@ export function MessageHistory({
       : []),
   ];
 
+  if (page.status === "ready" && page.data.scoped) {
+    // A class teacher's grant covers the students of their sections, one student at a time.
+    return <EmptyState icon="users" title={t("scopedTitle")} body={t("scopedBody")} />;
+  }
   if (isUnavailable(page)) {
     // 404 module_unavailable: WhatsApp is not offered here; say so, not "could not load".
     return <MessagingGate data={page}>{() => null}</MessagingGate>;
@@ -315,7 +323,7 @@ export function MessageHistory({
         chips={chips}
         onRemoveChip={(id) => (id === "purpose" ? choosePurpose("") : chooseStatus(""))}
         onClearFilters={() => {
-          setCursor(null);
+          pages.reset();
           setPurpose("");
           setStatus("");
         }}
@@ -324,11 +332,14 @@ export function MessageHistory({
         noResultsTitle={tl("noResultsTitle")}
         onRetry={() => void queryClient.invalidateQueries({ queryKey: KEYS.messages(filter) })}
         footer={
-          nextCursor ? (
-            <Button variant="secondary" size="sm" onClick={() => setCursor(nextCursor)}>
-              {tl("more")}
-            </Button>
-          ) : undefined
+          <CursorPagination
+            label={t("logTitle")}
+            page={pages.page}
+            pageSize={LOG_PAGE_SIZE}
+            rowCount={rows.status === "ready" ? rows.data.length : 0}
+            onPrevious={pages.hasPrevious ? pages.previous : undefined}
+            onNext={nextCursor ? () => pages.next(nextCursor) : undefined}
+          />
         }
       />
       {canRevoke ? (

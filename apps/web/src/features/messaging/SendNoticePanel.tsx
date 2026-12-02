@@ -381,6 +381,8 @@ export function SendNoticePanel({ noticeId }: { noticeId: string }) {
                       type="checkbox"
                       className="size-5"
                       checked={chosen.has(section.value)}
+                      // The preview being made is for the sections ticked when it was asked for.
+                      disabled={pending}
                       onChange={(event) => toggle(section.value, event.target.checked)}
                     />
                     <label htmlFor={`send-section-${section.value}`}>{section.label}</label>

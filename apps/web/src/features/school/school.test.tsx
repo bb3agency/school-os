@@ -17,6 +17,7 @@ import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { AnnouncementBanner, resetDismissedAnnouncements } from "./AnnouncementBanner";
 import { BillingScreen } from "./BillingView";
 import { HomeScreen } from "./HomeView";
+import { AuditScreen } from "./screens";
 import { SupportScreen, SupportTicketScreen } from "./SupportScreens";
 import { duplicateLandmarks } from "@/test/landmarks";
 
@@ -874,5 +875,25 @@ describe("school picker (FR-IAM-013)", () => {
     renderWithIntl(<CheckInvitationsButton navigate={vi.fn()} />);
     await user.click(screen.getByRole("button", { name: messages.en.noAccess.checkAgain }));
     expect(await screen.findByText(messages.en.noAccess.stillNone)).toBeInTheDocument();
+  });
+});
+
+describe("home and support (web audit A2, FR-UX-AUD-010..FR-UX-AUD-012)", () => {
+  it("a subject teacher's home offers the marks of their subjects", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json({ ...me(["marks.subject.record", "marks.subject.read"]), roles: ["teacher"] });
+    renderWithIntl(<HomeScreen />);
+    expect(await screen.findByRole("link", { name: /Enter marks/ })).toHaveAttribute(
+      "href",
+      "/marks",
+    );
+  });
+});
+
+describe("audit filters the API would refuse (web audit A2, FR-UX-AUD-026)", () => {
+  it("says what to type and asks nothing", async () => {
+    renderWithIntl(<AuditScreen filters={{ action: "login", actor: "Synthetic Clerk" }} />);
+    expect(await screen.findByText(sm.audit.filterProblemTitle)).toBeInTheDocument();
+    expect(stub.callsTo("GET /bff/api/v1/audit/events")).toHaveLength(0);
   });
 });

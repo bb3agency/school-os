@@ -2,8 +2,8 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff-stub";
-import { intlErrors, renderWithIntl } from "@/test/render";
+import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import {
   changedAttendance,
@@ -295,5 +295,24 @@ describe("PTM screens (FR-PTM-030)", () => {
     const [sent] = stub.callsTo(`POST /bff/api/v1/ptm-events/${PTM}/cancellation-message`);
     expect(JSON.parse(String(sent?.body))).toEqual({ preview_token: "pc_" + "b".repeat(40) });
     expect(sent?.headers.get("idempotency-key")).toBeTruthy();
+  });
+});
+
+describe("PTM refusals are said in words (web audit A2, FR-UX-AUD-015)", () => {
+  it("slots changed by someone else: says so, reads them again and keeps the choice", async () => {
+    school(["ptm.read", "ptm.manage"]);
+    stub.routes[`PUT /bff/api/v1/ptm-events/${PTM}/sections/${SECTION}/slots`] = () =>
+      problem(412, "slots_changed");
+    const user = userEvent.setup();
+    renderWithIntl(<PtmMeetingScreen ptmId={PTM} />);
+    const slot = await screen.findByRole("combobox", { name: "Slot for Asha Synthetic" });
+    await user.selectOptions(slot, "10:10");
+    const reads = stub.calls.filter((call) => call.method === "GET").length;
+    await user.click(screen.getByRole("button", { name: messages.en.ptm.section.saveTimes }));
+    expect(await screen.findByText(messages.en.ptm.errors.slots_changed.title)).toBeInTheDocument();
+    await waitFor(() =>
+      expect(stub.calls.filter((call) => call.method === "GET").length).toBeGreaterThan(reads),
+    );
+    expect(screen.getByRole("combobox", { name: "Slot for Asha Synthetic" })).toHaveValue("10:10");
   });
 });

@@ -37,6 +37,7 @@ import {
   type Citation,
   type Reading,
   type Suggestion,
+  changedMeanwhile,
 } from "./data";
 import { AiNote, LoadGate, ReadingPill } from "./parts";
 
@@ -83,6 +84,7 @@ function ConfirmForm({
   const t = useTranslations("circulars.suggestion");
   const tv = useTranslations("validation");
   const api = useBffClient("staff");
+  const queryClient = useQueryClient();
   const dates = useDateInput();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>(undefined);
@@ -110,6 +112,9 @@ function ConfirmForm({
       onDone();
     } catch (failure) {
       setError(failure);
+      if (changedMeanwhile(failure)) {
+        void queryClient.invalidateQueries({ queryKey: KEYS.circulars });
+      }
     } finally {
       setPending(false);
     }
@@ -129,6 +134,9 @@ function ConfirmForm({
       onDone();
     } catch (failure) {
       setError(failure);
+      if (changedMeanwhile(failure)) {
+        void queryClient.invalidateQueries({ queryKey: KEYS.circulars });
+      }
     } finally {
       setPending(false);
     }

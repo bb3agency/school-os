@@ -25,6 +25,7 @@ import {
   type GuardianOptins,
   type MessagePage,
   type Settings,
+  MESSAGE_PURPOSES,
 } from "./data";
 import { parseSignupMessage } from "./embedded-signup";
 import { GuardianOptinsCard } from "./GuardianOptins";
@@ -617,5 +618,22 @@ describe("WhatsApp set-up steps", () => {
     await userEvent.click(screen.getByRole("button", { name: en.settings.discard }));
     expect(await screen.findByLabelText(new RegExp(en.settings.officePhone))).toHaveValue("");
     expect(stub.callsTo("PUT /bff/api/v1/messaging/settings")).toHaveLength(0);
+  });
+});
+
+describe("a class teacher's Messages page (web audit A2, FR-UX-AUD-009)", () => {
+  it("says messages are shown per student, not that the list failed to load", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["message.read"]));
+    stub.routes["POST /bff/api/v1/messages/search"] = () =>
+      problem(422, "validation_error", {
+        errors: [{ field: "student_id", code: "filter_required", message_key: "errors.x" }],
+      });
+    renderWithIntl(<MessagesScreen />);
+    expect(await screen.findByText(en.scopedTitle)).toBeInTheDocument();
+    expect(screen.queryByText(messages.en.common.loadErrorTitle)).not.toBeInTheDocument();
+  });
+
+  it("every message purpose has a name and can be filtered", () => {
+    expect([...MESSAGE_PURPOSES].sort()).toEqual(Object.keys(en.log.purposes).sort());
   });
 });

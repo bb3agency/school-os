@@ -55,7 +55,8 @@ export const HOME_PERM = {
   users: "user.manage",
   addStudent: "student.create",
   attendance: "attendance.record",
-  marks: "marks.record",
+  // A subject teacher enters the marks of their own subjects (ADR-0060).
+  marks: ["marks.record", "marks.subject.record"],
   feeCollect: "fee.collect",
   feeRead: "finance.read",
   feeApprove: ["fee.concession.approve", "fee.receipt.cancel", "fee.refund.approve"],
@@ -843,7 +844,7 @@ export function HomeScreen() {
   const checks = useApiQuery(
     ["staff", "home", "dq-summary"],
     () => unwrap(api.GET("/api/v1/dq/summary")),
-    { enabled: canChecks },
+    { enabled: canChecks, alwaysFresh: true },
   );
   const pending = useApiQuery(
     ["staff", "home", "pending-changes"],
@@ -855,14 +856,14 @@ export function HomeScreen() {
       );
       return { count: result.data.length, more: Boolean(result.next_cursor) };
     },
-    { enabled: canChanges },
+    { enabled: canChanges, alwaysFresh: true },
   );
   const imports = useApiQuery(
     ["staff", "home", "recent-imports"],
     async () =>
       (await unwrap(api.GET("/api/v1/imports", { params: { query: { limit: RECENT_IMPORTS } } })))
         .data,
-    { enabled: canImports },
+    { enabled: canImports, alwaysFresh: true },
   );
   // Fees: the same queries (and keys) as the fee screens: status gives "today", then the day book.
   const feeStatus = useApiQuery(FEE_KEYS.status, () => unwrap(api.GET("/api/v1/fees/status")), {
@@ -905,7 +906,7 @@ export function HomeScreen() {
       const out = await readinessApi.readiness(api);
       return { done: out.done, applicable: out.applicable };
     },
-    { enabled: canDpdp },
+    { enabled: canDpdp, alwaysFresh: true },
   );
 
   // Counted live: read again each time the home page opens (GOLIVE_FRESH).

@@ -54,7 +54,7 @@ export function AiDraftPanel({
   const [error, setError] = useState<unknown>(undefined);
   const [missing, setMissing] = useState<string | null>(null);
   const [draft, setDraft] = useState<AiDraft | null>(null);
-  const circulars = useCirculars(undefined, open && source === "circular");
+  const circulars = useCirculars(open && source === "circular");
   const briefPersonal = source === "brief" && looksPersonal(brief);
 
   async function submit(event: FormEvent<HTMLFormElement>) {

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -386,5 +386,17 @@ describe("FP-02 follow-up: order text and the school reopens (FR-MSG-056..064)",
     const table = await screen.findByRole("table", { name: en.closures.recentTitle });
     await waitFor(() => expect(within(table).getByText(/^Reopens /)).toBeInTheDocument());
     expect(screen.queryByRole("button", { name: en.closures.reopen.action })).toBeNull();
+  });
+});
+
+describe("closure dates (web audit A2, FR-UX-AUD-022)", () => {
+  it("a closure longer than a week is said at the field; nothing is sent", async () => {
+    signedIn([READ, CLOSURE_SEND], "principal");
+    stub.routes["GET /bff/api/v1/messaging/closures"] = () => Response.json(closurePage());
+    renderWithIntl(<ClosureScreen />);
+    const to = await screen.findByLabelText(/^Closed until/);
+    fireEvent.change(to, { target: { value: "2099-01-01" } });
+    expect(to).toHaveAttribute("aria-invalid", "true");
+    expect(screen.getByRole("button", { name: en.closures.check })).toBeDisabled();
   });
 });
