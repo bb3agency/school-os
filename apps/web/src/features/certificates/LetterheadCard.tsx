@@ -150,7 +150,7 @@ function LetterheadForm({
           <p className="text-sm text-ink-muted">{t("logoNote")}</p>
           <ApiErrorAlert error={form.error} />
           {saved ? (
-            <Alert tone="success" live>
+            <Alert tone="success" live focusOnMount>
               {t("saved")}
             </Alert>
           ) : null}

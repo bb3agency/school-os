@@ -11,12 +11,14 @@ import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/ui/Icon";
-import { TextAreaField, TextField } from "@/components/ui/Input";
+import { Field, TextAreaField, TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { KpiCard } from "@/components/ui/StatCard";
 import { Value } from "@/components/ui/Value";
+import { EVIDENCE_ACCEPT } from "@/features/change-requests/upload";
+import { useEvidenceUpload } from "@/features/change-requests/use-evidence-upload";
 import { useDocumentOptions } from "@/features/documents/data";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -189,6 +191,8 @@ function RecordDialog({
     "",
   );
   const name = student.student.full_name ?? student.student.admission_no ?? "";
+  const evidence = useEvidenceUpload(api);
+  const evidenceId = useId();
   return (
     <ActionDialog
       open
@@ -203,8 +207,22 @@ function RecordDialog({
       invalidate={[ELIGIBILITY_KEYS.all]}
       errorNamespace="attendanceEligibility"
       errorSummary
-      extra={() => ({ student_id: student.student.student_id })}
-      submit={(data, key) => recordCondonation(api, data, settings.reasons, key)}
+      extra={(form) => {
+        const input = form.elements.namedItem("evidence");
+        const file = input instanceof HTMLInputElement ? input.files?.[0] : undefined;
+        return {
+          student_id: student.student.student_id,
+          ...(file ? { evidence: file } : {}),
+        };
+      }}
+      submit={async ({ evidence: file, ...data }, key) => {
+        // FR-PHN-009: the scan goes up as evidence (Documents takes none), then the request
+        // names it. The title says what it is for, never the illness.
+        const documentId = file
+          ? await evidence.upload(file, t("documentTitle"), () => undefined)
+          : data.document_id;
+        return recordCondonation(api, { ...data, document_id: documentId }, settings.reasons, key);
+      }}
       onSuccess={onClose}
     >
       {(errors) => (
@@ -233,9 +251,27 @@ function RecordDialog({
               error={errors.note}
             />
           )}
-          <SelectField
+          <Field
+            id={evidenceId}
             label={t("document")}
-            hint={docs.problem ?? t("documentHint")}
+            hint={t("documentHint")}
+            error={errors.evidence}
+          >
+            {({ id, describedBy, invalid }) => (
+              <input
+                id={id}
+                name="evidence"
+                type="file"
+                accept={EVIDENCE_ACCEPT}
+                aria-describedby={describedBy}
+                aria-invalid={invalid || undefined}
+                className="block w-full text-sm file:mr-3 file:min-h-10 file:rounded-md file:border file:border-border-strong file:bg-surface file:px-3 file:py-2 file:font-semibold pointer-coarse:file:min-h-11"
+              />
+            )}
+          </Field>
+          <SelectField
+            label={t("documentKept")}
+            hint={docs.problem ?? t("documentKeptHint")}
             name="document_id"
             defaultValue=""
             placeholder={docs.ready ? t("noDocument") : t("loading")}

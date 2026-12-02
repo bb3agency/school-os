@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setStorageSendForTesting } from "@/features/change-requests/upload";
 import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { messages, renderWithIntl } from "@/test/render";
 import { SECTION, STUDENT, me, structureRoutes } from "@/test/school-fixtures";
@@ -377,5 +378,48 @@ describe("evidence for a condonation request (web audit A2, FR-UX-AUD-016)", () 
     expect(within(dialog).getByRole("option", { name: "Team sheet" })).toBeInTheDocument();
     const calls = stub.callsTo("GET /bff/api/v1/documents");
     expect(calls[0]?.url.searchParams.get("purpose")).toBe("evidence");
+  });
+});
+
+describe("the medical certificate of a condonation request (FR-PHN-009)", () => {
+  it("uploads the photo as evidence, names it on the request and never the illness", async () => {
+    signIn([...READ, "attendance_eligibility.manage"]);
+    stub.routes["GET /bff/api/v1/attendance-eligibility"] = () => Response.json(overview());
+    stub.routes[`GET /bff/api/v1/academic-years/${YEAR}/attendance-eligibility/settings`] = () =>
+      Response.json(settings());
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/attendance-eligibility`] = () =>
+      Response.json(section());
+    stub.routes["GET /bff/api/v1/documents"] = () => Response.json({ data: [], next_cursor: null });
+    stub.routes["POST /bff/api/v1/documents/uploads"] = () =>
+      Response.json({ upload_id: "up-1", url: "https://files.test/up", fields: { key: "k" } });
+    stub.routes["POST /bff/api/v1/documents"] = () => Response.json({ id: "doc-9" });
+    stub.routes["POST /bff/api/v1/attendance-condonations"] = () =>
+      Response.json({}, { status: 201 });
+    setStorageSendForTesting(() => Promise.resolve(new Response(null, { status: 204 })));
+    try {
+      renderWithIntl(<EligibilityScreen sectionId={SECTION} belowOnly={false} />);
+      await userEvent.click(await screen.findByRole("button", { name: /Record request/ }));
+      const dialog = await screen.findByRole("dialog");
+      await userEvent.selectOptions(
+        within(dialog).getByLabelText(new RegExp(`^${t.record.reason}`)),
+        "medical",
+      );
+      const photo = new File(["x"], "certificate.jpg", { type: "image/jpeg" });
+      await userEvent.upload(within(dialog).getByLabelText(t.record.document), photo);
+      await userEvent.click(within(dialog).getByRole("button", { name: t.record.save }));
+      await waitFor(() =>
+        expect(stub.callsTo("POST /bff/api/v1/attendance-condonations")).toHaveLength(1),
+      );
+    } finally {
+      setStorageSendForTesting(undefined);
+    }
+    const sent = (key: string) => JSON.parse(String(stub.callsTo(key)[0]?.body)) as unknown;
+    expect(sent("POST /bff/api/v1/documents/uploads")).toMatchObject({ purpose: "evidence" });
+    expect(sent("POST /bff/api/v1/documents")).toMatchObject({ title: t.record.documentTitle });
+    expect(sent("POST /bff/api/v1/attendance-condonations")).toMatchObject({
+      reason: "medical",
+      document_id: "doc-9",
+      note: null,
+    });
   });
 });
