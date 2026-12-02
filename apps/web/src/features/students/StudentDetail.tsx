@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type ReactNode } from "react";
+import { lazy, Suspense, useState, type ReactNode } from "react";
 import * as z from "@/lib/zod";
 import { Alert } from "@/components/ui/Alert";
 import { Avatar } from "@/components/ui/Avatar";
@@ -10,6 +10,7 @@ import { Badge, Pill } from "@/components/ui/Badge";
 import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon, type IconName } from "@/components/ui/Icon";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { Menu } from "@/components/ui/Menu";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -19,10 +20,8 @@ import { Table, TableScroll, TBody, THead, Th, Tr } from "@/components/ui/Table"
 import { Tabs } from "@/components/ui/Tabs";
 import { Value } from "@/components/ui/Value";
 import { StudentBoardCandidate } from "@/features/board-candidates/StudentBoardCandidate";
-import { StudentConsentsPanel } from "@/features/consents/StudentConsentsPanel";
 import type { AccountSummary } from "@/features/fees/data";
 import { StudentFeeAccountsCard, useStudentFeeAccounts } from "@/features/fees/StudentFeeAccounts";
-import { StudentInsights } from "@/features/insights/StudentInsights";
 import { GuardianOptinsCard } from "@/features/messaging/GuardianOptins";
 import { Link } from "@/i18n/navigation";
 import { asList, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
@@ -64,6 +63,26 @@ import {
   type Student,
   type ValueSource,
 } from "./types";
+
+/**
+ * The consents and timeline tabs (forms, charts) come after the record itself: most people open
+ * this page to read the details, and it is the page opened most (NFR-PERF-030).
+ */
+const StudentConsentsPanel = lazy(() =>
+  import("@/features/consents/StudentConsentsPanel").then((module) => ({
+    default: module.StudentConsentsPanel,
+  })),
+);
+const StudentInsights = lazy(() =>
+  import("@/features/insights/StudentInsights").then((module) => ({
+    default: module.StudentInsights,
+  })),
+);
+
+function Later({ children }: { children: ReactNode }) {
+  const tc = useTranslations("common");
+  return <Suspense fallback={<LoadingState label={tc("loading")} />}>{children}</Suspense>;
+}
 
 export const studentKey = (id: string) => ["staff", "students", id] as const;
 
@@ -1000,7 +1019,11 @@ export function StudentDetailView({
                 {
                   id: "consents",
                   label: t("tabConsents"),
-                  panel: <StudentConsentsPanel studentId={data.id} />,
+                  panel: (
+                    <Later>
+                      <StudentConsentsPanel studentId={data.id} />
+                    </Later>
+                  ),
                 },
               ]
             : []),
@@ -1010,7 +1033,11 @@ export function StudentDetailView({
                 {
                   id: "timeline",
                   label: t("tabTimeline"),
-                  panel: <StudentInsights studentId={data.id} />,
+                  panel: (
+                    <Later>
+                      <StudentInsights studentId={data.id} />
+                    </Later>
+                  ),
                 },
               ]
             : []),
