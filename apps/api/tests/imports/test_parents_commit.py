@@ -293,7 +293,8 @@ def test_FR_IMP_049_without_the_permission_the_columns_are_not_imported(
     # Even a job already queued for them adds nothing half: the row is refused as a whole.
     assert S.run_commit(world.a, batch_id, role="exam_coordinator") == "aborted"
     assert _parents(world.a, sid) == {}
-    assert S.rows(admin_engine, batch_id)[0]["errors"][0]["code"] == "sensitive_update_not_permitted"
+    errors = S.rows(admin_engine, batch_id)[0]["errors"]
+    assert [e["code"] for e in errors] == ["sensitive_update_not_permitted"]
 
 
 def test_SEC_015_parents_stay_within_the_importers_classes(

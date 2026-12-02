@@ -16,7 +16,7 @@ from sqlalchemy import Engine, text
 
 from app.core.db import tenant_session
 from app.core.errors import Conflict
-from app.imports import service
+from app.imports import repository, service
 from app.imports import tasks as import_tasks
 from app.imports.config import import_config
 from app.students import service as students
@@ -25,7 +25,7 @@ pytestmark = pytest.mark.db
 S = sys.modules["sos_test_imports_support"]
 
 
-def _limits(monkeypatch: pytest.MonkeyPatch, **changes: int) -> None:
+def _limits(monkeypatch: pytest.MonkeyPatch, **changes: Any) -> None:
     changed = dataclasses.replace(import_config(), **changes)
     monkeypatch.setattr(service, "import_config", lambda: changed)
 
@@ -72,7 +72,8 @@ def _notices(admin: Engine, batch_id: uuid.UUID) -> list[str]:
         sql = (
             "SELECT template_key FROM ops.notifications WHERE resource_id = :b ORDER BY created_at"
         )
-        return [str(k) for k in c.execute(text(sql), {"b": batch_id}).scalars()]
+        keys: list[str] = list(c.execute(text(sql), {"b": batch_id}).scalars())
+    return keys
 
 
 def _events(admin: Engine, batch_id: uuid.UUID) -> int:
@@ -162,7 +163,7 @@ def test_FR_IMP_055_a_failure_rolls_back_and_can_be_tried_again(
         def broken(*_: Any, **__: Any) -> None:
             raise RuntimeError("synthetic")
 
-        m.setattr(service.repo, "mark_rows_reverted", broken)  # after the students were deleted
+        m.setattr(repository, "mark_rows_reverted", broken)  # after the students were deleted
         assert _run(world.a, batch_id) == "refused"
     batch = S.batch(admin_engine, batch_id)
     assert (batch["status"], batch["error_code"]) == ("committed", "revert_failed")
