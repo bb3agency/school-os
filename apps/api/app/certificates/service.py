@@ -2264,9 +2264,10 @@ def download_url(session: Session, ctx: UserContext, certificate_id: uuid.UUID) 
 
 def retry_render(session: Session, ctx: UserContext, certificate_id: uuid.UUID) -> CertificateOut:
     """Queue the PDF again after it failed (permission ``certificate.issue``). Idempotent for a
-    PDF that is queued or ready."""
+    PDF that is queued or ready. 409 ``certificate_not_issued`` for a cancelled certificate or a
+    copy of one (FR-CERT-046): it is void, its print view stays marked CANCELLED."""
     row = _load(session, ctx, certificate_id, permissions=[ISSUE], lock=True)
-    if row.status not in ("issued", "cancelled"):
+    if row.status != "issued" or _void(session, row):
         raise CertificateNotIssued()
     if row.pdf_status == "failed":
         with _db_errors():

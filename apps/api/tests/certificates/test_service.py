@@ -840,6 +840,29 @@ def test_FR_CERT_010_failed_render_is_marked_and_can_be_retried(
     )
 
 
+@pytest.mark.parametrize("which", ["cancelled", "copy_of_cancelled"])
+def test_FR_CERT_046_the_pdf_of_a_cancelled_certificate_is_not_made_again(
+    school: Any, admin_engine: Engine, which: str
+) -> None:
+    """A cancelled certificate, or a copy of one (A-07), is void: no new PDF of it is made."""
+    original = C.issue(school, C.student(school), "bonafide")
+    cert = C.duplicate(school, original.id) if which == "copy_of_cancelled" else original
+    certificates.mark_pdf_failed(school.tenant_id, cert.id, "render_failed")
+    _cancel_by_principal(school, original.id)
+    before = C.outbox(admin_engine, school.tenant_id, cert.id)
+    with pytest.raises(Conflict) as err:
+        C.call(
+            school,
+            school.people["office_admin"],
+            "office_admin",
+            certificates.retry_render,
+            cert.id,
+        )
+    assert err.value.code == "certificate_not_issued"
+    assert C.row(admin_engine, cert.id)["pdf_status"] == "failed"
+    assert C.outbox(admin_engine, school.tenant_id, cert.id) == before
+
+
 def _changes_objects() -> Any:
     name = "sos_test_changes_objects"
     if name not in sys.modules:
