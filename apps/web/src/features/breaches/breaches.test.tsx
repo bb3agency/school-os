@@ -6,6 +6,7 @@ import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@
 import { me } from "@/test/records-fixtures";
 import { messages, renderWithIntl } from "@/test/render";
 import { notificationHref } from "@/features/notifications/data";
+import { NowField } from "./NowField";
 import { BreachDetailScreen } from "./BreachDetailScreen";
 import { BreachesScreen } from "./BreachesScreen";
 import { NewBreachScreen } from "./NewBreachScreen";
@@ -379,6 +380,19 @@ describe("worst case: duty clock chips wrap on a phone (T2-1, NFR-A11Y-001)", ()
       expect(chip?.className, locale).toContain("break-anywhere");
       expect(chip?.className, locale).not.toContain("whitespace-nowrap");
       unmount();
+    }
+  });
+});
+
+describe("the time a duty was done (web audit A2, FR-UX-AUD-029)", () => {
+  it("starts at the time the field appears", () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-21T10:00:00Z") });
+    try {
+      renderWithIntl(<NowField name="done_at" label="Done at" />);
+      expect(screen.getByLabelText("Done at")).toHaveValue("2026-10-21T15:30");
+      expect(screen.getByLabelText("Done at")).toHaveAttribute("max", "2026-10-21T15:30");
+    } finally {
+      vi.useRealTimers();
     }
   });
 });

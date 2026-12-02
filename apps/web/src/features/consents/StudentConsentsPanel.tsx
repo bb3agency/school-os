@@ -22,8 +22,8 @@ import {
   checkEvidence,
   EVIDENCE_ACCEPT,
   StorageUploadError,
-  uploadEvidence,
 } from "@/features/change-requests/upload";
+import { useEvidenceUpload } from "@/features/change-requests/use-evidence-upload";
 import { PdfJobButton } from "@/features/exports/PdfJobButton";
 import { containsFullAadhaar } from "@/features/students/aadhaar";
 import { useTeluguEnabled } from "@/i18n/LanguagesProvider";
@@ -463,11 +463,8 @@ function RecordDecision({
   // Checked before the request starts: a second Enter or click in the same frame does not see
   // `pending` yet (XP-05).
   const inFlight = useRef(false);
-  const keys = useRef({
-    upload: newIdempotencyKey(),
-    register: newIdempotencyKey(),
-    submit: newIdempotencyKey(),
-  });
+  const submitKey = useRef(newIdempotencyKey());
+  const upload = useEvidenceUpload(api);
   const guardians = useQuery({
     queryKey: ["staff", "students", studentId, "guardians"],
     queryFn: () =>
@@ -516,13 +513,7 @@ function RecordDecision({
     try {
       let documentId: string | null = null;
       if (file) {
-        documentId = await uploadEvidence(
-          api,
-          file,
-          t("formTitle"),
-          { upload: keys.current.upload, register: keys.current.register },
-          setStep,
-        );
+        documentId = await upload(file, t("formTitle"), setStep);
       }
       setStep("submit");
       const relationship = RELATIONSHIPS.find((value) => value === data.relationship) ?? null;
@@ -544,26 +535,17 @@ function RecordDecision({
       await unwrap(
         api.POST("/api/v1/students/{student_id}/consents", {
           params: { path: { student_id: studentId } },
-          headers: { "Idempotency-Key": keys.current.submit, "If-Match": ifMatch(version) },
+          headers: { "Idempotency-Key": submitKey.current, "If-Match": ifMatch(version) },
           body,
         }),
       );
-      keys.current = {
-        upload: newIdempotencyKey(),
-        register: newIdempotencyKey(),
-        submit: newIdempotencyKey(),
-      };
+      submitKey.current = newIdempotencyKey();
       form.reset();
       setChosen(null);
       setDone(true);
       await queryClient.invalidateQueries({ queryKey: CONSENT_KEYS.all });
     } catch (failure) {
       if (failure instanceof StorageUploadError) {
-        keys.current = {
-          ...keys.current,
-          upload: newIdempotencyKey(),
-          register: newIdempotencyKey(),
-        };
         setErrors({ evidence: clientMessage("uploadFailed") });
         setAttempt((value) => value + 1);
         return;
@@ -581,7 +563,7 @@ function RecordDecision({
       setErrors(mapped);
       if (Object.keys(mapped).length > 0) setAttempt((value) => value + 1);
       if (failure instanceof ApiError && failure.status < 500) {
-        keys.current = { ...keys.current, submit: newIdempotencyKey() };
+        submitKey.current = newIdempotencyKey();
       }
       if (unmapped) setError(failure);
     } finally {

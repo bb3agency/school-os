@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, type ReactNode } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
@@ -19,7 +19,7 @@ import { KpiCard } from "@/components/ui/StatCard";
 import { TabNav } from "@/components/ui/TabNav";
 import { Value } from "@/components/ui/Value";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
-import { useSectionOptions } from "@/features/findings/data";
+import { DQ_KEYS, useSectionOptions } from "@/features/findings/data";
 import { isRunFinished, RunProgress } from "@/features/findings/RunChecks";
 import type { DqRun } from "@/features/findings/types";
 import { ApaarBoardLine } from "@/features/apaar-board/ApaarBoardScreen";
@@ -73,10 +73,14 @@ function Block({
   );
 }
 
-/** Reloads the readiness screen once a check it started has finished. */
+/**
+ * Reloads the readiness screen once a check it started has finished. Reads the run that
+ * `RunProgress` polls (same key): the answer of the start call itself stays "queued".
+ */
 function RefreshWhenDone({ run, profile }: { run: DqRun; profile: string }) {
   const queryClient = useQueryClient();
-  const finished = isRunFinished(run.status);
+  const polled = useQuery<DqRun>({ queryKey: DQ_KEYS.run(run.id), enabled: false });
+  const finished = isRunFinished((polled.data ?? run).status);
   useEffect(() => {
     if (!finished) return;
     void queryClient.invalidateQueries({ queryKey: [...READINESS_KEYS.all, profile] });

@@ -793,11 +793,16 @@ function DraftEditor({
   draft,
   canPublish,
   live,
+  saved,
+  setSaved,
 }: {
   format: DisclosureFormat;
   draft: DisclosureDraft;
   canPublish: boolean;
   live: boolean;
+  /** Held by the page: a save raises the draft's version, which starts this editor again. */
+  saved: boolean;
+  setSaved: (saved: boolean) => void;
 }) {
   const t = useTranslations("disclosure");
   const tc = useTranslations("common");
@@ -813,7 +818,6 @@ function DraftEditor({
   const busy = useRef(false);
   const [error, setError] = useState<unknown>(undefined);
   const [attempt, setAttempt] = useState(0);
-  const [saved, setSaved] = useState(false);
   const known = useMemo(() => {
     const map = new Map<string, { title: string | null; publishable: boolean }>();
     for (const list of Object.values(draft.documents)) {
@@ -948,27 +952,31 @@ function DraftEditor({
       ) : null}
       <form noValidate onSubmit={(e) => void onSubmit(e)} className="space-y-5">
         <ErrorSummary errors={summary} attempt={attempt} />
-        <TeacherSourceCard
-          draft={draft}
-          value={teacherSource}
-          error={teacherSourceError(error) ? t("teacherSource.registerOffError") : undefined}
-          onChange={(next) => {
-            setTeacherSource(next);
-            setDirty(true);
-            setSaved(false);
-          }}
-        />
-        {format.sections.map((section) => (
-          <Card key={section.key} title={section.title}>
-            <ul className="divide-y divide-border">
-              {section.items.map((item) => (
-                <li key={item.key} id={`item-${item.key}`} className="py-4 scroll-mt-24">
-                  {itemBody(item)}
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ))}
+        {/* Not editable while saving: the saved draft replaces this form, so anything typed
+            meanwhile was lost. */}
+        <fieldset disabled={pending} className="contents">
+          <TeacherSourceCard
+            draft={draft}
+            value={teacherSource}
+            error={teacherSourceError(error) ? t("teacherSource.registerOffError") : undefined}
+            onChange={(next) => {
+              setTeacherSource(next);
+              setDirty(true);
+              setSaved(false);
+            }}
+          />
+          {format.sections.map((section) => (
+            <Card key={section.key} title={section.title}>
+              <ul className="divide-y divide-border">
+                {section.items.map((item) => (
+                  <li key={item.key} id={`item-${item.key}`} className="py-4 scroll-mt-24">
+                    {itemBody(item)}
+                  </li>
+                ))}
+              </ul>
+            </Card>
+          ))}
+        </fieldset>
         {stale ? (
           <Alert tone="warning" title={t("staleTitle")}>
             {t("staleBody")}
@@ -1025,6 +1033,7 @@ export function DisclosureScreen() {
   const draft = useDisclosureDraft(allowed);
   const snapshots = useDisclosureSnapshots(allowed);
   const link = useDisclosureLink(allowed);
+  const [saved, setSaved] = useState(false);
 
   let body: ReactNode;
   if (!meLoaded) body = <LoadingState label={tc("loading")} />;
@@ -1069,6 +1078,8 @@ export function DisclosureScreen() {
           draft={draft.data}
           canPublish={canPublish}
           live={live !== null}
+          saved={saved}
+          setSaved={setSaved}
         />
         <History snapshots={history} />
       </div>

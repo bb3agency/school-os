@@ -960,3 +960,28 @@ describe("privacy file and access report polls (XB-07, XO-08, FR-DPDP-003, FR-DP
     }
   });
 });
+
+describe("someone else changed the request (web audit A2, FR-UX-AUD-018)", () => {
+  it("Reload reads the stored version, so the next save is accepted", async () => {
+    staff(MANAGE);
+    let version = 2;
+    stub.routes[`GET /bff/api/v1/privacy/requests/${REQUEST}`] = () =>
+      Response.json(detail({ version }));
+    const PATCH = `PATCH /bff/api/v1/privacy/requests/${REQUEST}`;
+    stub.routes[PATCH] = () => {
+      version = 5;
+      return problem(412, "precondition_failed");
+    };
+    const user = userEvent.setup();
+    renderWithIntl(<RequestDetailScreen requestId={REQUEST} />);
+    await user.type(await screen.findByLabelText(pm.work.notes), "First note.");
+    await user.click(screen.getByRole("button", { name: pm.work.save }));
+    await user.click(await screen.findByRole("button", { name: pm.work.reload }));
+    await waitFor(() => expect(screen.getByLabelText(pm.work.notes)).toHaveValue(""));
+    stub.routes[PATCH] = () => Response.json(detail({ version: 6 }));
+    await user.type(screen.getByLabelText(pm.work.notes), "Second note.");
+    await user.click(screen.getByRole("button", { name: pm.work.save }));
+    await waitFor(() => expect(stub.callsTo(PATCH)).toHaveLength(2));
+    expect(stub.callsTo(PATCH)[1]?.headers.get("If-Match")).toBe('W/"5"');
+  });
+});

@@ -24,8 +24,9 @@ import { AffectedPicker } from "./AffectedPicker";
 import { PeopleCounts } from "./BreachesScreen";
 import { draftPrintHref } from "./DraftPrintScreen";
 import { CategoryChecklist, CountFields } from "./fields";
+import { NowField } from "./NowField";
 import { BreachStatusPill, DutyClockPill, OriginPill, useCategoryNames } from "./parts";
-import { breachFactsSchema, closeSchema, dutyDoneSchema, istLocalInput } from "./schema";
+import { breachFactsSchema, closeSchema, dutyDoneSchema } from "./schema";
 import {
   BREACH_KEYS,
   BREACH_MANAGE,
@@ -333,7 +334,6 @@ function MarkDoneDialog({
   const tm = useTranslations("breaches.methods");
   const tc = useTranslations("common");
   const api = useBffClient("staff");
-  const now = istLocalInput();
   return (
     <ActionDialog
       triggerLabel={t("markDone")}
@@ -361,14 +361,11 @@ function MarkDoneDialog({
     >
       {(errors) => (
         <>
-          <TextField
+          <NowField
             name="done_at"
-            type="datetime-local"
             label={t("doneAt")}
             hint={tc("istHint")}
             error={errors.done_at}
-            defaultValue={now}
-            max={now}
             className="max-w-xs"
           />
           <SelectField
