@@ -3239,6 +3239,48 @@ Findings the wave A1 audit listed for the control plane.
 
 *As built (2026-12-02):* `app/platform/{api,billing,flags,fleet,incidents,offboarding,support,tasks,usage,dashboard}.py`, `billing.yaml` `support.auto_close_days_after_resolved`, `infra/terraform/modules/observability` (`support_p1_ticket`); web `features/platform/{SubscriptionActions,InvoiceTable,OperationsViews,SchoolDetailView,LegalHolds,OperatorAccessError}.tsx`, `features/platform/incidents/`; tests `tests/platform/test_a2_operator_actions.py`, `test_offboarding.py`, `tests/deploy/test_config_paths_exist.py`, `test_security_log_events.py`, web `operator-access.test.tsx`, `incidents.test.tsx`, `legal-holds.test.tsx`, `actions.test.tsx`, `i18n/label-in-name.test.ts`. No migration. Support targets stay in calendar hours (docs/16 §15 now says so); school hours are the owner's choice.
 
+### 3.91 Office and money screens: deep web audit (FR-UX-OFF-001..033) (wave A2-9; lead decision D107)
+
+Wave A2-9 read every screen of students, imports, register photos, findings, corrections, documents, certificates, exports, fees, Tally, admissions and the home against its API contract, as an office clerk on a 1366x768 PC with patchy internet uses it. Web only: no API, permission or schema change.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-UX-OFF-001 | A list that has never loaded MUST say it could not be loaded (with "Try again"), never that it is empty. `toLoadable` treats TanStack's `isLoadingError` as an error even when the screen passes `[]` for its rows; a failed next page keeps the rows shown (findings, change requests). | T |
+| FR-UX-OFF-002 | A select whose options load from the API MUST show its starting value once the option exists, unless the person has chosen something, and MUST go back to it on a form reset (`components/ui/Select.tsx`). | T |
+| FR-UX-OFF-003 | "Next row to check" of a register photo batch MUST open the row the API names now, never a cached answer (it sent the clerk back to the row just saved). | T |
+| FR-UX-OFF-004 | Filter forms kept in the URL (findings, certificates) MUST show the filters that remain after a chip is removed, so "Apply" never brings a removed filter back. | T |
+| FR-UX-OFF-005 | A cell correction of an import sheet that was not saved MUST keep the cell open with the typed value. | T |
+| FR-UX-OFF-006 | "Make PDF" MUST belong to what was asked for: with another section, student or period chosen it starts again and never offers the earlier PDF. | T |
+| FR-UX-OFF-007 | Finding the student of a correction request MUST send the name in the request body (SEC-008; it was in the URL) and MUST say when the search failed; "Find" asks again. | T |
+| FR-UX-OFF-008 | After an evidence file was refused (for example it is already in SchoolOS) another file MUST upload with new Idempotency-Keys (the old ones were refused every time). | T |
+| FR-UX-OFF-009 | A roll number without a section MUST be asked about when adding a student or confirming a register row, never dropped. | T |
+| FR-UX-OFF-010 | An upload that ends after the person opened another page MUST NOT navigate them back (imports, register photos, new document). | T |
+| FR-UX-OFF-011 | The lists and the home MUST be read again after the work that changes them: a started or settled import, a new or reviewed register photo batch, a decided correction, finished checks. The home's counts live under the keys of the screens behind them. | T |
+| FR-UX-OFF-012 | After "Reload" under a version conflict, the choice boxes of the parent and enrolment dialogs MUST show the latest value, so an old one is not sent back over someone else's change. | T |
+| FR-UX-OFF-013 | The fee counter MUST show the saved receipt before the lists reload; a new payment form for the rest of the dues MUST NOT appear in between. | T |
+| FR-UX-OFF-014 | Ctrl+Enter at the counter saves the payment form only; inside the family payment or the year split it MUST NOT save the one student's payment. | T |
+| FR-UX-OFF-015 | The family and earlier years panels MUST start afresh for each student, and "another payment" MUST start with empty amounts. | T |
+| FR-UX-OFF-016 | Rupees typed with commas ("1,250") MUST reach the API as plain decimals in the concession, adjustment, refund and admission fee forms. | T |
+| FR-UX-OFF-017 | Fee settings, the sibling rule and the Tally ledger mapping MUST still say "Saved" once the saved version has loaded. | T |
+| FR-UX-OFF-018 | A second add-on fee MUST be a new request with its own Idempotency-Key, and a missing head or name MUST be said at its field. | T |
+| FR-UX-OFF-019 | A checked or done add-on result MUST go away when the add-on, the class, section, students, instalment or action changes. Putting students on or off refreshes every fee screen. | T |
+| FR-UX-OFF-020 | Matching a bank credit MUST offer every issued receipt of that amount and way of paying (all pages), read only when the dialog opens. Confirming, matching or dismissing a credit, depositing or returning a cheque and recording a financing settlement refresh every fee screen. | T |
+| FR-UX-OFF-021 | "Everyone in this list" on the dues list filtered to earlier years MUST name the accounts in the list; payment links are not offered there (FR-FEE-039). | T |
+| FR-UX-OFF-022 | A bank statement or settlement file that could not be read because the connection failed MUST stay chosen. | T |
+| FR-UX-OFF-023 | Taking the admission fee while admitting MUST need an amount and a section, and the cheque, bank or UPI details the fee counter asks for; refusals use the counter's own words. (An empty amount admitted the child without a receipt, and cheque, bank transfer and UPI were always refused.) | T |
+| FR-UX-OFF-024 | Editing an enquiry MUST keep its own year, class and person when they are no longer in the lists. | T |
+| FR-UX-OFF-025 | The admissions pipeline MUST list the year its stage counts are for. *(Lead decision D107, PO to confirm.)* | T |
+| FR-UX-OFF-026 | Saving the Tally ledger mapping MUST keep the names of blocks that are not shown (demand vouchers, sponsors) and MUST show a refused name at its own field. | T |
+| FR-UX-OFF-027 | The voucher file offered MUST be for the dates and choice that were checked. | T |
+| FR-UX-OFF-028 | The refusals `addon_in_use`, `addon_inactive`, `too_many_addons`, `cheque_already_returned`, `cheque_not_deposited`, `account_on_other_plan`, `statement_conflict`, `not_configured` and `nothing_to_export` MUST have their own words (they said "this changed while you were working"). | T |
+| FR-UX-OFF-029 | Opening another Tally ledger MUST start its own panel; closing the panel returns focus to the ledger's button. | T |
+| FR-UX-OFF-030 | Every list and record page that could not be loaded because of the connection or the server MUST offer "Try again" on the page; "no access" and "not found" do not. | T |
+| FR-UX-OFF-031 | A finished check (queued ones too), a decided finding and an approved correction MUST refresh the readiness figures and the certificate preview. | T |
+| FR-UX-OFF-032 | Fee reports with a cleared "from" or "to" date MUST ask for nothing and show the hint, never a spinner that does not end. | T |
+| FR-UX-OFF-033 | Dates a certificate was requested with MUST show in the school's date format (FR-TEN-012). | T |
+
+*As built (wave A2-9, 2026-12-02):* FR-UX-OFF-001..033 are built and tested in `apps/web/src` beside the screens; the money screens' tests are in `features/fees/office-audit.test.tsx`, the home's in `features/school/home-cache.test.tsx` and "Try again" in `lib/bff/retry-failed.test.tsx`.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

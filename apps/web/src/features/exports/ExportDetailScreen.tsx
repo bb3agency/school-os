@@ -18,6 +18,7 @@ import { attributeLabel } from "@/features/findings/data";
 import { useTeluguEnabled } from "@/i18n/LanguagesProvider";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import { RetryFailed } from "@/lib/bff/retry-failed";
 import { ApiError, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatBytes, formatCount, formatDateTime } from "@/lib/format";
@@ -254,6 +255,7 @@ export function ExportDetailScreen({ exportId }: { exportId: string }) {
           title={td(missing ? "notFoundTitle" : "loadErrorTitle")}
         >
           <p>{td(missing ? "notFoundBody" : "loadErrorBody")}</p>
+          {state.status === "error" && !state.reason ? <RetryFailed /> : null}
         </Alert>
         {back}
       </div>

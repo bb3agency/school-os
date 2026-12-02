@@ -30,7 +30,7 @@ import {
   progressOf,
   type GoLive,
 } from "@/features/golive/data";
-import { ImportStatusBadge, SourceName } from "@/features/imports/ImportsScreen";
+import { IMPORTS_LIST_KEY, ImportStatusBadge, SourceName } from "@/features/imports/ImportsScreen";
 import { readinessApi } from "@/features/privacy/readiness-api";
 import { READINESS_KEYS } from "@/features/readiness/data";
 import { DQ_KEYS } from "@/features/findings/data";
@@ -841,12 +841,13 @@ export function HomeScreen() {
   const canGoLive = has(HOME_PERM.goLive) && (role === "office" || role === "principal");
 
   const checks = useApiQuery(
-    ["staff", "home", "dq-summary"],
+    // Keys under the screens behind the numbers, so their writes refresh the home too.
+    [...DQ_KEYS.summary, "home"],
     () => unwrap(api.GET("/api/v1/dq/summary")),
     { enabled: canChecks },
   );
   const pending = useApiQuery(
-    ["staff", "home", "pending-changes"],
+    ["staff", "change-requests", "home-pending"],
     async (): Promise<PendingCount> => {
       const result = await unwrap(
         api.GET("/api/v1/change-requests", {
@@ -858,7 +859,7 @@ export function HomeScreen() {
     { enabled: canChanges },
   );
   const imports = useApiQuery(
-    ["staff", "home", "recent-imports"],
+    [...IMPORTS_LIST_KEY, "home"],
     async () =>
       (await unwrap(api.GET("/api/v1/imports", { params: { query: { limit: RECENT_IMPORTS } } })))
         .data,

@@ -136,7 +136,7 @@ export interface ActionDialogProps<TSchema extends z.ZodType, TResult> {
   onSuccess?: (result: TResult) => void;
   className?: string;
   /** Feature messages for problem codes (`<namespace>.errors.<code>`), see ApiErrorAlert. */
-  errorNamespace?: ErrorNamespace;
+  errorNamespace?: ErrorNamespace | readonly ErrorNamespace[];
   /**
    * Form dialogs (docs/17 §4.4): after a failed submit an `ErrorSummary` at the top of the
    * body takes focus and links to each field (by the field's id, found by its name).

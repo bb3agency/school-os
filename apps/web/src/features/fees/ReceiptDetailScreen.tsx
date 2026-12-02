@@ -30,6 +30,7 @@ import {
   printHref,
   toPaise,
   type Receipt,
+  exactAmount,
 } from "./data";
 import { ReceiptWhatsApp } from "@/features/messaging/ReceiptWhatsApp";
 import {
@@ -88,7 +89,8 @@ export function refundSchema(leftPaise: number) {
       .string()
       .trim()
       .refine((v) => (toPaise(v) ?? 0) > 0, { error: "invalidAmount" })
-      .refine((v) => (toPaise(v) ?? 0) <= leftPaise, { error: "refundAboveLeft" }),
+      .refine((v) => (toPaise(v) ?? 0) <= leftPaise, { error: "refundAboveLeft" })
+      .transform(exactAmount),
     mode: z.enum(["original_method", "cash", "cheque", "bank_transfer"]),
     reason,
   });

@@ -303,4 +303,98 @@ describe("Tally voucher export (FM-03)", () => {
       sponsor_ledgers: { [SPONSOR]: "Seva Trust (Scholarships)" },
     });
   });
+
+  it("keeps ledgers it does not show and still says saved once the new version loads (FR-UX-OFF-026)", async () => {
+    signedIn([CONFIGURE, REPORT]);
+    const SPONSOR = "0192f3a4-0000-7000-8000-00000000f901";
+    let current = settings({
+      // Both blocks are hidden, with names the accountant typed before.
+      include_demand: false,
+      heads: [
+        { head_id: HEAD, code: "TUI", name: "Tuition fee", active: true, ledger: "Tuition income" },
+      ],
+      other_income_ledger: "Other income",
+      sponsor_party: "student",
+      sponsors: [
+        {
+          sponsor_id: SPONSOR,
+          name: "Synthetic Seva Trust",
+          active: true,
+          ledger: "Seva Trust (Scholarships)",
+          default_ledger: "Synthetic Seva Trust",
+        },
+      ],
+    });
+    stub.routes[`GET ${BASE}/settings`] = () => Response.json(current);
+    let sent: unknown;
+    stub.routes[`PUT ${BASE}/settings`] = async (request) => {
+      sent = await request.json();
+      current = { ...current, company: "Synthetic School", version: 3 };
+      return Response.json(current);
+    };
+    renderWithIntl(<TallyVouchersScreen />);
+    await userEvent.type(await screen.findByLabelText(en.mapping.company), "Synthetic School");
+    await userEvent.click(screen.getByRole("button", { name: en.mapping.save }));
+    await waitFor(() => expect(stub.callsTo(`GET ${BASE}/settings`).length).toBeGreaterThan(1));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(screen.getByText(en.mapping.saved)).toBeInTheDocument();
+    expect(sent).toMatchObject({
+      company: "Synthetic School",
+      head_ledgers: { [HEAD]: "Tuition income" },
+      other_income_ledger: "Other income",
+      sponsor_ledgers: { [SPONSOR]: "Seva Trust (Scholarships)" },
+    });
+  });
+
+  it("shows a refused ledger at its own field (FR-UX-OFF-026)", async () => {
+    signedIn([CONFIGURE, REPORT]);
+    stub.routes[`PUT ${BASE}/settings`] = () =>
+      problem(422, "validation_error", {
+        errors: [
+          { field: "mode_ledgers.cheque", code: "too_long", message_key: "errors.too_long" },
+        ],
+      });
+    renderWithIntl(<TallyVouchersScreen />);
+    const cheque = await screen.findByLabelText(
+      en.mapping.modeLedger.replace("{mode}", en.modes.cheque),
+    );
+    await userEvent.type(cheque, "SBI");
+    await userEvent.click(screen.getByRole("button", { name: en.mapping.save }));
+    await waitFor(() => expect(cheque).toHaveAttribute("aria-invalid", "true"));
+  });
+
+  it("never offers a file for other dates than the ones checked (FR-UX-OFF-027)", async () => {
+    signedIn([CONFIGURE, REPORT]);
+    let answer: (response: Response) => void = () => undefined;
+    stub.routes[`GET ${BASE}/preview`] = () =>
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      });
+    renderWithIntl(<TallyVouchersScreen />);
+    const from = await screen.findByLabelText(en.export.from);
+    fireEvent.change(from, { target: { value: "2026-11-05" } });
+    await userEvent.click(screen.getByRole("button", { name: en.export.check }));
+    // Changed while the check was on its way.
+    fireEvent.change(from, { target: { value: "2026-11-01" } });
+    answer(Response.json(preview()));
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: en.export.check })).toBeEnabled(),
+    );
+    expect(screen.queryByRole("button", { name: en.export.download })).toBeNull();
+  });
+
+  it("says why there is nothing to download (FR-UX-OFF-028)", async () => {
+    signedIn([CONFIGURE, REPORT]);
+    stub.routes[`GET ${BASE}/preview`] = () => Response.json(preview());
+    stub.routes[`POST ${BASE}/export`] = () => problem(409, "nothing_to_export");
+    renderWithIntl(<TallyVouchersScreen />);
+    fireEvent.change(await screen.findByLabelText(en.export.from), {
+      target: { value: "2026-11-05" },
+    });
+    await userEvent.click(screen.getByRole("button", { name: en.export.check }));
+    await userEvent.click(await screen.findByRole("button", { name: en.export.download }));
+    expect(
+      await screen.findByText(messages.en.tally.errors.nothing_to_export.title),
+    ).toBeInTheDocument();
+  });
 });

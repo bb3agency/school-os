@@ -15,9 +15,11 @@ import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Ta
 import { saveText } from "@/features/fees/data";
 import { FeesGate } from "@/features/fees/parts";
 import type { Locale } from "@/i18n/routing";
+import { apiFieldErrors } from "@/lib/api-errors";
 import { useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
+import { translateOr } from "@/lib/i18n-dynamic";
 import { isConnectorOff } from "./data";
 import {
   CONFIGURE,
@@ -51,6 +53,8 @@ export function TallyVouchersScreen() {
   const me = useStaffMe();
   const allowed = can([CONFIGURE, REPORT]);
   const settings = useVoucherSettings(me !== undefined && allowed);
+  // Kept here: the mapping form starts again with each saved version.
+  const [saved, setSaved] = useState(false);
   return (
     <div className="space-y-5">
       <PageHeader
@@ -75,6 +79,8 @@ export function TallyVouchersScreen() {
                 key={`${value.version}-${value.heads.length}`}
                 settings={value}
                 editable={can(CONFIGURE)}
+                saved={saved}
+                onSaved={setSaved}
               />
               {can(REPORT) ? <ExportCard configured={value.configured} /> : null}
               <HistoryCard />
@@ -89,7 +95,17 @@ export function TallyVouchersScreen() {
 
 // --- mapping ------------------------------------------------------------------------------------
 
-function MappingCard({ settings, editable }: { settings: VoucherSettings; editable: boolean }) {
+function MappingCard({
+  settings,
+  editable,
+  saved,
+  onSaved: setSaved,
+}: {
+  settings: VoucherSettings;
+  editable: boolean;
+  saved: boolean;
+  onSaved: (saved: boolean) => void;
+}) {
   const t = useTranslations("tally.vouchers");
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
@@ -98,25 +114,35 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
   const [sponsorParty, setSponsorParty] = useState<SponsorParty>(settings.sponsor_party);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
-  const [saved, setSaved] = useState(false);
+  const tf = useTranslations("errors.field");
+  // `mode_ledgers.cash`, `head_ledgers.<id>` … → the message for that field.
+  const fields = new Map(apiFieldErrors(error).map((item) => [item.field, item.key]));
+  const fieldError = (path: string) => {
+    const key = fields.get(path);
+    return key === undefined ? undefined : translateOr(tf, key, "invalid");
+  };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const text = (name: string) => String(form.get(name) ?? "").trim();
+    // The whole mapping is replaced: a name whose block is not shown now (demand vouchers or
+    // sponsors switched off) is sent back as it was, never wiped.
+    const kept = (name: string, current: string | null) =>
+      form.has(name) ? text(name) : (current ?? "");
     const modeLedgers: Partial<Record<ReceiptMode, string>> = {};
     for (const m of settings.modes) {
-      const value = text(`mode-${m.mode}`);
+      const value = kept(`mode-${m.mode}`, m.ledger);
       if (value) modeLedgers[m.mode] = value;
     }
     const headLedgers: Record<string, string> = {};
     for (const h of settings.heads) {
-      const value = text(`head-${h.head_id}`);
+      const value = kept(`head-${h.head_id}`, h.ledger);
       if (value) headLedgers[h.head_id] = value;
     }
     const sponsorLedgers: Record<string, string> = {};
     for (const s of settings.sponsors) {
-      const value = text(`sponsor-${s.sponsor_id}`);
+      const value = kept(`sponsor-${s.sponsor_id}`, s.ledger);
       if (value) sponsorLedgers[s.sponsor_id] = value;
     }
     setPending(true);
@@ -129,7 +155,7 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
         receivable_ledger: text("receivable_ledger"),
         mode_ledgers: modeLedgers,
         head_ledgers: headLedgers,
-        other_income_ledger: text("other_income_ledger") || null,
+        other_income_ledger: kept("other_income_ledger", settings.other_income_ledger) || null,
         include_demand: includeDemand,
         company: text("company") || null,
         sponsor_party: sponsorParty,
@@ -147,7 +173,12 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
 
   return (
     <Card title={t("mapping.title")} description={t("mapping.description")}>
-      <form onSubmit={submit} className="space-y-4" aria-describedby="tally-voucher-mapping-hint">
+      <form
+        onSubmit={submit}
+        onChange={() => setSaved(false)}
+        className="space-y-4"
+        aria-describedby="tally-voucher-mapping-hint"
+      >
         <p id="tally-voucher-mapping-hint" className="text-sm text-ink-muted">
           {settings.configured ? t("mapping.exactNames") : t("mapping.notSaved")}
         </p>
@@ -174,6 +205,7 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
             label={t("mapping.receivable")}
             name="receivable_ledger"
             id={fieldId("receivable_ledger")}
+            error={fieldError("receivable_ledger")}
             defaultValue={settings.receivable_ledger}
             required
             maxLength={100}
@@ -185,6 +217,7 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
               label={t("mapping.modeLedger", { mode: t(`modes.${m.mode}`) })}
               name={`mode-${m.mode}`}
               id={fieldId(`mode_ledgers.${m.mode}`)}
+              error={fieldError(`mode_ledgers.${m.mode}`)}
               defaultValue={m.ledger ?? ""}
               maxLength={100}
               autoComplete="off"
@@ -195,6 +228,7 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
             hint={t("mapping.companyHint")}
             name="company"
             id={fieldId("company")}
+            error={fieldError("company")}
             defaultValue={settings.company ?? ""}
             maxLength={100}
             autoComplete="off"
@@ -221,6 +255,7 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
                   label={t("mapping.headLedger", { head: `${h.code} ${h.name}` })}
                   name={`head-${h.head_id}`}
                   id={fieldId(`head_ledgers.${h.head_id}`)}
+                  error={fieldError(`head_ledgers.${h.head_id}`)}
                   defaultValue={h.ledger ?? ""}
                   maxLength={100}
                   autoComplete="off"
@@ -230,6 +265,7 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
                 label={t("mapping.otherIncome")}
                 name="other_income_ledger"
                 id={fieldId("other_income_ledger")}
+                error={fieldError("other_income_ledger")}
                 defaultValue={settings.other_income_ledger ?? ""}
                 maxLength={100}
                 autoComplete="off"
@@ -264,6 +300,7 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
                     hint={t("sponsors.ledgerHint", { name: s.default_ledger })}
                     name={`sponsor-${s.sponsor_id}`}
                     id={fieldId(`sponsor_ledgers.${s.sponsor_id}`)}
+                    error={fieldError(`sponsor_ledgers.${s.sponsor_id}`)}
                     defaultValue={s.ledger ?? ""}
                     placeholder={s.default_ledger}
                     maxLength={100}
@@ -274,7 +311,7 @@ function MappingCard({ settings, editable }: { settings: VoucherSettings; editab
             ) : null}
           </fieldset>
         ) : null}
-        {error !== undefined ? <ApiErrorAlert error={error} /> : null}
+        {error !== undefined ? <ApiErrorAlert error={error} namespace="tally" /> : null}
         {saved ? (
           <p role="status" className="text-sm text-ink">
             {t("mapping.saved")}
@@ -302,11 +339,15 @@ function ExportCard({ configured }: { configured: boolean }) {
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [includeExported, setIncludeExported] = useState(false);
-  const [preview, setPreview] = useState<VoucherPreview | null>(null);
+  const [answer, setAnswer] = useState<{ for: string; preview: VoucherPreview } | null>(null);
   const [busy, setBusy] = useState<"preview" | "download" | null>(null);
   const [error, setError] = useState<unknown>(undefined);
   const [done, setDone] = useState(false);
   const request = { period_from: from, period_to: to || from, include_exported: includeExported };
+  // Only the check of the dates shown now: a slow answer for dates changed meanwhile would
+  // otherwise offer a file for days nobody checked.
+  const asked = JSON.stringify(request);
+  const preview = answer?.for === asked ? answer.preview : null;
 
   const check = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -314,7 +355,7 @@ function ExportCard({ configured }: { configured: boolean }) {
     setError(undefined);
     setDone(false);
     previewExport(api, request)
-      .then(setPreview)
+      .then((out) => setAnswer({ for: asked, preview: out }))
       .catch((failure: unknown) => setError(failure))
       .finally(() => setBusy(null));
   };
@@ -325,8 +366,12 @@ function ExportCard({ configured }: { configured: boolean }) {
       .then(async ({ name, text }) => {
         saveText(name, text, "application/xml;charset=utf-8");
         setDone(true);
-        setPreview(null);
-        await queryClient.invalidateQueries({ queryKey: VOUCHER_KEYS.exports });
+        setAnswer(null);
+        // The files list, and the ledger check (it counts vouchers not exported yet).
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: VOUCHER_KEYS.exports }),
+          queryClient.invalidateQueries({ queryKey: VOUCHER_KEYS.check }),
+        ]);
       })
       .catch((failure: unknown) => setError(failure))
       .finally(() => setBusy(null));
@@ -347,7 +392,6 @@ function ExportCard({ configured }: { configured: boolean }) {
           value={from}
           onChange={(e) => {
             setFrom(e.target.value);
-            setPreview(null);
           }}
           required
         />
@@ -358,7 +402,6 @@ function ExportCard({ configured }: { configured: boolean }) {
           min={from || undefined}
           onChange={(e) => {
             setTo(e.target.value);
-            setPreview(null);
           }}
         />
         <label className="flex items-center gap-2 pb-2">
@@ -368,7 +411,6 @@ function ExportCard({ configured }: { configured: boolean }) {
             checked={includeExported}
             onChange={(e) => {
               setIncludeExported(e.target.checked);
-              setPreview(null);
             }}
           />
           {t("export.includeExported")}
@@ -461,7 +503,9 @@ function ExportCard({ configured }: { configured: boolean }) {
           {t("export.done")}
         </p>
       ) : null}
-      {error !== undefined ? <ApiErrorAlert error={error} className="mt-4" /> : null}
+      {error !== undefined ? (
+        <ApiErrorAlert error={error} namespace="tally" className="mt-4" />
+      ) : null}
     </Card>
   );
 }

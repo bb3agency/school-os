@@ -1,6 +1,6 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import * as z from "@/lib/zod";
@@ -32,7 +32,7 @@ import { useSchoolStructure, useSectionOptions } from "@/features/students/Stude
 import { STUDENT_STATUSES, type Attribute } from "@/features/students/types";
 import { Link, useRouter } from "@/i18n/navigation";
 import { pollHeaders } from "@/lib/bff/poll";
-import { listAll, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { listAll, toLoadable, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { cn } from "@/lib/cn";
 import { useDateInput } from "@/lib/date-format";
 import { formatDateTime } from "@/lib/format";
@@ -40,7 +40,7 @@ import { useApiForm } from "@/lib/forms";
 import type { Loadable } from "@/lib/loadable";
 import type { AfterAction } from "./after";
 import { batchKey, itemsKey, ItemStatusBadge, pageNumber, ReviewProgress } from "./BatchScreen";
-import { EXTRACTION_KEY } from "./RegisterPhotosScreen";
+import { BATCHES_KEY, EXTRACTION_KEY } from "./RegisterPhotosScreen";
 import {
   DATE_FIELDS,
   REGISTER_FIELDS,
@@ -230,6 +230,10 @@ export function confirmSchema(editable: readonly string[]) {
       if (values.student_id === "" && editable.includes("full_name") && !values.full_name) {
         ctx.addIssue({ code: "custom", path: ["full_name"], message: "required" });
       }
+      // Without a section the roll number has nowhere to go: ask, never drop it.
+      if (values.student_id === "" && values.roll_no && !values.section_id) {
+        ctx.addIssue({ code: "custom", path: ["section_id"], message: "sectionForRollNo" });
+      }
       if (editable.every((key) => !values[key])) {
         ctx.addIssue({ code: "custom", path: [editable[0] ?? "full_name"], message: "required" });
       }
@@ -298,6 +302,7 @@ function ConfirmForm({
       itemKey(item.id),
       batchKey(item.batch_id),
       itemsKey(item.batch_id),
+      BATCHES_KEY,
       ["staff", "students"],
     ],
     submit: (data, key) =>
@@ -572,7 +577,7 @@ function RejectDialog({
       confirmVariant="danger"
       problems="extraction.errors"
       schema={rejectSchema}
-      invalidate={[itemKey(item.id), batchKey(item.batch_id), itemsKey(item.batch_id)]}
+      invalidate={[itemKey(item.id), batchKey(item.batch_id), itemsKey(item.batch_id), BATCHES_KEY]}
       onSuccess={() => onDone("rejected")}
       submit={(data) =>
         unwrap(
@@ -957,13 +962,22 @@ export function NextItemScreen({ batchId, after }: { batchId: string; after?: Af
   const t = useTranslations("extraction.review");
   const api = useBffClient("staff");
   const router = useRouter();
-  const next = useApiQuery([...itemsKey(batchId), "next"], () =>
-    unwrap(
-      api.GET("/api/v1/extraction-items", {
-        params: { query: { batch_id: batchId, status: "pending_review", limit: 1 } },
-      }),
-    ),
-  );
+  const query = useQuery({
+    queryKey: [...itemsKey(batchId), "next"],
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/extraction-items", {
+          params: { query: { batch_id: batchId, status: "pending_review", limit: 1 } },
+        }),
+      ),
+    refetchOnMount: "always",
+    retry: 1,
+  });
+  // Only an answer asked for now: a cached one can still name the row that was just saved, and
+  // the clerk was sent back to it (FR-UX-OFF-003).
+  const next: Loadable<NonNullable<typeof query.data>> = query.isFetchedAfterMount
+    ? toLoadable(query)
+    : { status: "loading" };
   const target =
     next.status === "ready"
       ? next.data.data[0]

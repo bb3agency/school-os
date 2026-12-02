@@ -17,7 +17,6 @@ import { useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
 import {
-  CHEQUE_KEYS,
   CHEQUE_READERS,
   CHEQUE_STATUSES,
   depositable,
@@ -63,7 +62,7 @@ function DepositDialog({
       consequence={t("depositConsequence")}
       confirmLabel={t("markDeposited", { count: chosen.length })}
       schema={z.object({ deposited_on: isoDate })}
-      invalidate={[CHEQUE_KEYS.all]}
+      invalidate={[["staff", "fees"]]}
       errorNamespace="fees"
       onSuccess={(out: DepositOut) =>
         onDone(t("depositDone", { count: out.deposited, skipped: out.skipped.length }))
@@ -111,7 +110,7 @@ function ReturnDialog({ cheque, today }: { cheque: Cheque; today: string }) {
           .min(1, { error: "required" })
           .max(REASON_MAX, { error: "tooLong" }),
       })}
-      invalidate={[CHEQUE_KEYS.all, ["staff", "fees", "receipt"], ["staff", "fees", "approvals"]]}
+      invalidate={[["staff", "fees"]]}
       errorNamespace="fees"
       submit={(input) => markReturned(api, cheque.receipt_id, input)}
     >

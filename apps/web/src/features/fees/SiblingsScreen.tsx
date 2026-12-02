@@ -378,7 +378,16 @@ function SuggestionsTab() {
 
 // --- the rule (FR-FEE-226, FR-FEE-227) -----------------------------------------------------------
 
-function RuleForm({ rule }: { rule: SiblingRule }) {
+function RuleForm({
+  rule,
+  saved,
+  onSaved: setSaved,
+}: {
+  rule: SiblingRule;
+  /** Kept by the tab: the form starts again with each saved version. */
+  saved: boolean;
+  onSaved: (saved: boolean) => void;
+}) {
   const t = useTranslations("fees.siblings");
   const can = useStaffCan();
   const api = useBffClient("staff");
@@ -390,7 +399,6 @@ function RuleForm({ rule }: { rule: SiblingRule }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [failure, setFailure] = useState<unknown>(undefined);
   const [pending, setPending] = useState(false);
-  const [saved, setSaved] = useState(false);
 
   function change(next: Partial<RuleDraft>) {
     setDraft((d) => ({ ...d, ...next }));
@@ -601,7 +609,12 @@ function RuleForm({ rule }: { rule: SiblingRule }) {
 
 function RuleTab() {
   const rule = useSiblingRule();
-  return <FeesGate data={rule}>{(r) => <RuleForm key={r.version ?? 0} rule={r} />}</FeesGate>;
+  const [saved, setSaved] = useState(false);
+  return (
+    <FeesGate data={rule}>
+      {(r) => <RuleForm key={r.version ?? 0} rule={r} saved={saved} onSaved={setSaved} />}
+    </FeesGate>
+  );
 }
 
 // --- report (FR-FEE-238) -------------------------------------------------------------------------

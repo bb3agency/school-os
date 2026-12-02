@@ -672,4 +672,25 @@ describe("US-701 AC5: document sheets", () => {
       { row_no: 4, column: 1, value: "b" },
     ]);
   });
+
+  it("keeps the typed value in the open cell when the save fails (FR-UX-OFF-005)", async () => {
+    importRoutes();
+    let answers = 0;
+    stub.routes[`PATCH /bff/api/v1/imports/${ID.import}/sheet/rows/2`] = () => {
+      answers += 1;
+      return problem(502, "bad_gateway");
+    };
+    const user = userEvent.setup();
+    renderWithIntl(<ImportSheetScreen importId={ID.import} />);
+    const grid = await screen.findByRole("grid");
+    (within(grid).getAllByRole("gridcell")[2] as HTMLElement).focus();
+    await user.keyboard("{Enter}");
+    await user.clear(screen.getByRole("textbox"));
+    await user.type(screen.getByRole("textbox"), "Synthetica Uno{Enter}");
+    expect(await screen.findByText(messages.en.errors.api.bad_gateway.title)).toBeInTheDocument();
+    // One Enter sends it again: nothing is typed twice on a patchy line.
+    expect(await screen.findByRole("textbox")).toHaveValue("Synthetica Uno");
+    await user.type(screen.getByRole("textbox"), "{Enter}");
+    await waitFor(() => expect(answers).toBe(2));
+  });
 });

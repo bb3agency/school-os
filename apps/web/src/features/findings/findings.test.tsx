@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   CSRF,
@@ -10,13 +11,13 @@ import {
   uninstallBffStub,
   type BffStub,
 } from "@/test/bff-stub";
-import { intlErrors, renderWithIntl } from "@/test/render";
+import { intlErrors, messages, renderWithIntl, testQueryClient } from "@/test/render";
 import { finding, me, SECTION, STUDENT, structureRoutes } from "@/test/school-fixtures";
 import { FindingDetailScreen } from "./FindingDetailScreen";
 import { FindingsScreen } from "./FindingsScreen";
 import { findingsHref, findingsQuery, parseFindingFilters } from "./filters";
 import { RulesScreen } from "./RulesScreen";
-import { RunChecksDialog, runPollDelay } from "./RunChecks";
+import { RunChecksDialog, RunProgress, runPollDelay } from "./RunChecks";
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();
@@ -443,5 +444,63 @@ describe("rules (FR-DQ-001)", () => {
     renderWithIntl(<RulesScreen />, "te");
     expect(await screen.findByText("పుట్టిన తేదీలు ఒకటే.")).toBeInTheDocument();
     expect(screen.getByText("పుట్టిన తేదీ")).toBeInTheDocument();
+  });
+});
+
+/** The page re-renders with new URL filters (a chip is a client navigation). */
+function Refiltered({ before, after }: { before: object; after: object }) {
+  const [params, setParams] = useState(before);
+  return (
+    <>
+      <button type="button" onClick={() => setParams(after)}>
+        new url
+      </button>
+      <FindingsScreen filters={parseFindingFilters({ ...params })} />
+    </>
+  );
+}
+
+describe("findings list on a bad connection and after a chip is removed", () => {
+  it("says the list could not be loaded, never that there is nothing to fix (FR-UX-OFF-001)", async () => {
+    common(READ);
+    stub.routes["GET /bff/api/v1/dq/findings"] = () => problem(503, "service_unavailable");
+    renderWithIntl(<FindingsScreen filters={parseFindingFilters({})} />);
+    expect(await screen.findByText(messages.en.common.loadErrorTitle)).toBeInTheDocument();
+    expect(screen.queryByText(messages.en.findings.emptyTitle)).not.toBeInTheDocument();
+  });
+
+  it("the filter form shows only the filters that remain (FR-UX-OFF-004)", async () => {
+    common(READ);
+    stub.routes["GET /bff/api/v1/dq/findings"] = () => page([]);
+    renderWithIntl(
+      <Refiltered
+        before={{ severity: "blocker", rule_id: "DQ-001" }}
+        after={{ severity: "blocker" }}
+      />,
+    );
+    const rule = () =>
+      screen.getByRole<HTMLSelectElement>("combobox", { name: messages.en.findings.filterRule });
+    expect(rule().value).toBe("DQ-001");
+    await userEvent.setup().click(screen.getByRole("button", { name: "new url" }));
+    expect(rule().value).toBe("");
+  });
+});
+
+describe("what finished checks and decided findings refresh (FR-UX-OFF-031)", () => {
+  const RUN = "0192f3a4-0000-7000-8000-00000000e501";
+
+  it("a queued check refreshes the readiness figures once it has finished", async () => {
+    stub.routes[`GET /bff/api/v1/dq/runs/${RUN}`] = () =>
+      Response.json({ id: RUN, status: "completed", stats: {}, finished_at: null });
+    const client = testQueryClient();
+    const spy = vi.spyOn(client, "invalidateQueries");
+    renderWithIntl(<RunProgress runId={RUN} />, "en", client);
+    await screen.findByText(messages.en.findings.run.completedTitle);
+    const refreshed = () => spy.mock.calls.map(([filter]) => JSON.stringify(filter?.queryKey));
+    await waitFor(() =>
+      expect(refreshed()).toContain(JSON.stringify(["staff", "dq", "readiness"])),
+    );
+    // A cleared blocker may unlock a certificate.
+    expect(refreshed()).toContain(JSON.stringify(["staff", "certificates", "preview"]));
   });
 });

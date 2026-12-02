@@ -29,6 +29,7 @@ import { StackedRows, type Column, type TableDensity } from "@/components/ui/Tab
 import { useDistinctRegionName } from "@/components/ui/TableScroll";
 import { useDensity } from "@/components/shell/density";
 import { cn } from "@/lib/cn";
+import { RetryFailed } from "@/lib/bff/retry-failed";
 import type { Loadable } from "@/lib/loadable";
 import { readPref, writePref } from "@/lib/ui-prefs";
 
@@ -71,7 +72,7 @@ export interface DataTableV2Props<T> {
    * lists whose chips are views rather than filters, or whose page explains the empty result.
    */
   noResultsState?: boolean;
-  /** Error state: a "Try again" button. */
+  /** Error state: what "Try again" reads (default: whatever failed on the page). */
   onRetry?: () => void;
   /**
    * Row selection with a bulk bar, only for tables that have bulk actions. `actions` gets the
@@ -282,7 +283,9 @@ export function DataTableV2<T>({
               <Icon name="refresh" className="size-4" />
               {tc("retry")}
             </Button>
-          ) : null}
+          ) : state.reason ? null : (
+            <RetryFailed />
+          )}
         </Alert>
       </div>
     );

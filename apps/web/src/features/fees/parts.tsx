@@ -9,6 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Menu, type MenuEntry } from "@/components/ui/Menu";
 import type { Locale } from "@/i18n/routing";
+import { RetryFailed } from "@/lib/bff/retry-failed";
 import { formatInr } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 import { isFeesOff, printHref } from "./data";
@@ -42,7 +43,8 @@ export function FeesGate<T>({
   if (data.status === "error") {
     return (
       <Alert tone="danger" title={tc("loadErrorTitle")}>
-        {data.reason ? te(`load.${data.reason}`) : tc("loadErrorBody")}
+        <p>{data.reason ? te(`load.${data.reason}`) : tc("loadErrorBody")}</p>
+        {data.reason ? null : <RetryFailed />}
       </Alert>
     );
   }

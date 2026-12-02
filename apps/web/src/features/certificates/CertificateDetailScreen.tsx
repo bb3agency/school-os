@@ -19,6 +19,7 @@ import { runPollDelay } from "@/lib/poll-delay";
 import { Link, useRouter } from "@/i18n/navigation";
 import { pollHeaders } from "@/lib/bff/poll";
 import { unwrap, useApiMutation, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { RetryFailed } from "@/lib/bff/retry-failed";
 import { useStaffMe } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
 import {
@@ -337,9 +338,12 @@ export function CertificateDetailScreen({ certificateId }: { certificateId: stri
       <div className="space-y-5">
         <PageHeader breadcrumb={crumbs(t("nav"))} title={t("nav")} />
         <Alert tone="danger" title={tc("loadErrorTitle")}>
-          {query.status === "error" && query.reason
-            ? te(`load.${query.reason}`)
-            : tc("loadErrorBody")}
+          <p>
+            {query.status === "error" && query.reason
+              ? te(`load.${query.reason}`)
+              : tc("loadErrorBody")}
+          </p>
+          {query.status === "error" && !query.reason ? <RetryFailed /> : null}
         </Alert>
       </div>
     );

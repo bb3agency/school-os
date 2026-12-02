@@ -24,6 +24,17 @@ export const DQ_KEYS = {
   structure: ["staff", "sections", "pickers"],
 } as const;
 
+/**
+ * What a decided finding, a finished check run or an approved correction changes: the findings,
+ * their counts, the readiness figures and what a certificate would print or be blocked by.
+ */
+export const DQ_WRITE_INVALIDATES = [
+  DQ_KEYS.findings,
+  DQ_KEYS.summary,
+  ["staff", "dq", "readiness"],
+  ["staff", "certificates", "preview"],
+] as const;
+
 const CATALOG_STALE_MS = 10 * 60_000;
 
 /** Rule catalog DQ-001..DQ-012, DQ-021, DQ-022, DQ-030..DQ-034 (texts from the API). */

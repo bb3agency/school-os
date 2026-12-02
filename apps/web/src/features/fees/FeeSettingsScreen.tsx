@@ -58,7 +58,16 @@ export function OffsetText({ offset }: { offset: number }) {
   );
 }
 
-function SettingsForm({ settings }: { settings: FeeSettings }) {
+function SettingsForm({
+  settings,
+  saved,
+  onSaved,
+}: {
+  settings: FeeSettings;
+  /** Kept by the screen: the form starts again with each saved version. */
+  saved: boolean;
+  onSaved: (saved: boolean) => void;
+}) {
   const t = useTranslations("fees.settings");
   const tc = useTranslations("common");
   const api = useBffClient("staff");
@@ -70,7 +79,6 @@ function SettingsForm({ settings }: { settings: FeeSettings }) {
   const [minimum, setMinimum] = useState(settings.min_reminder_amount);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [attempt, setAttempt] = useState(0);
-  const [saved, setSaved] = useState(false);
   const id = (name: string) => `${formId}-${name}`;
 
   const original = toRows(settings.reminder_offsets);
@@ -94,7 +102,7 @@ function SettingsForm({ settings }: { settings: FeeSettings }) {
           headers: { "If-Match": ifMatch(settings.version) },
         }),
       ),
-    { invalidate: [KEYS.settings], onSuccess: () => setSaved(true) },
+    { invalidate: [KEYS.settings], onSuccess: () => onSaved(true) },
   );
 
   function discard() {
@@ -107,7 +115,7 @@ function SettingsForm({ settings }: { settings: FeeSettings }) {
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setSaved(false);
+    onSaved(false);
     const next: Record<string, string> = {};
     const note = gstNote.trim();
     if (note.length < 1 || note.length > 200) next.gst = t("errors.gstNote");
@@ -152,7 +160,13 @@ function SettingsForm({ settings }: { settings: FeeSettings }) {
   ];
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label={t("title")} className="space-y-5">
+    <form
+      onSubmit={onSubmit}
+      onChange={() => onSaved(false)}
+      noValidate
+      aria-label={t("title")}
+      className="space-y-5"
+    >
       {summary.length > 0 ? <ErrorSummary errors={summary} attempt={attempt} /> : null}
       <Card title={t("receiptsTitle")}>
         <div className="mt-2 space-y-4">
@@ -340,6 +354,7 @@ export function FeeSettingsScreen() {
   const settings = useApiQuery(KEYS.settings, () => unwrap(api.GET("/api/v1/fees/settings")), {
     enabled: me !== undefined && allowed,
   });
+  const [saved, setSaved] = useState(false);
   const messaging = useMessagingSettings(me !== undefined && can("message.read"));
   const header = (
     <PageHeader
@@ -364,7 +379,11 @@ export function FeeSettingsScreen() {
       ) : null}
       <FeesGate data={settings}>
         {(s) =>
-          can(MANAGE) ? <SettingsForm key={s.version} settings={s} /> : <ReadOnly settings={s} />
+          can(MANAGE) ? (
+            <SettingsForm key={s.version} settings={s} saved={saved} onSaved={setSaved} />
+          ) : (
+            <ReadOnly settings={s} />
+          )
         }
       </FeesGate>
     </div>

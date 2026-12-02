@@ -3271,6 +3271,7 @@
     "emergencyReason": "Emergency access is only for a security incident or a legal obligation. Choose one of those, or untick Emergency.",
     "penInvalid": "Enter the 11-digit PEN, for example 21345678901.",
     "penRequiredForTransfer": "A child from another school needs the PEN from the transfer certificate.",
+    "sectionForRollNo": "Choose the section for this roll number, or clear the roll number.",
     "invalidHeadCode": "Use up to 20 letters, digits, - or _, starting with a letter or digit, for example TUI.",
     "invalidKeyId": "Enter the key id as Razorpay shows it: rzp_live_ or rzp_test_ and letters or digits.",
     "descriptionTooShort": "Write at least 10 characters.",
@@ -9492,6 +9493,14 @@
       "searchTitle": "Find a student to link"
     },
     "errors": {
+      "not_configured": {
+        "title": "Map the ledgers first",
+        "body": "Save your Tally ledger names above, then check the period again."
+      },
+      "nothing_to_export": {
+        "title": "Nothing new in this period",
+        "body": "Everything in this period is already in an earlier file. Tick \"Include vouchers already exported\" to download them again."
+      },
       "too_many_devices": {
         "title": "Too many agents",
         "body": "Revoke an agent you no longer use, then add the new one."
@@ -11417,6 +11426,34 @@
       "inUse": "In use"
     },
     "errors": {
+      "addon_in_use": {
+        "title": "Students are on this add-on",
+        "body": "Its amounts stay as charged. Make a new add-on with the new amounts and move the students to it."
+      },
+      "addon_inactive": {
+        "title": "This add-on is switched off",
+        "body": "Choose another add-on, or make a new one."
+      },
+      "too_many_addons": {
+        "title": "Too many add-ons this year",
+        "body": "This year already has the most add-on fees allowed. Use one of them."
+      },
+      "cheque_already_returned": {
+        "title": "Already marked as returned",
+        "body": "Someone marked this cheque as returned already. Open Fee approvals to see the request."
+      },
+      "cheque_not_deposited": {
+        "title": "Not deposited yet",
+        "body": "Mark the cheque as deposited first. Only a deposited cheque can be returned by the bank."
+      },
+      "account_on_other_plan": {
+        "title": "Already on another fee plan",
+        "body": "This student already has a fee account on another plan. Take the fee at the fee counter."
+      },
+      "statement_conflict": {
+        "title": "The statement was being matched",
+        "body": "Another change was being saved at the same time. Read the statement again."
+      },
       "module_hidden": {
         "title": "Fees are not switched on",
         "body": "The owner or principal turns fees on in school settings."

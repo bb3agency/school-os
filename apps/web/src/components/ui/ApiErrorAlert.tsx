@@ -85,8 +85,11 @@ export function ApiErrorAlert({
 }: {
   error: unknown;
   className?: string;
-  /** Look the problem code up in this feature's messages first. */
-  namespace?: ErrorNamespace | undefined;
+  /**
+   * Look the problem code up in this feature's messages first; with several, in order (e.g. an
+   * admission that takes a fee: the desk's codes, then the fee counter's).
+   */
+  namespace?: ErrorNamespace | readonly ErrorNamespace[] | undefined;
 }) {
   const t = useTranslations("errors.api");
   const root = useTranslations() as unknown as LooseTranslator;
@@ -101,11 +104,15 @@ export function ApiErrorAlert({
       </Link>
     </p>
   ) : null;
-  const own =
-    namespace && error instanceof ApiError && error.code
-      ? `${namespace}.errors.${error.code}`
-      : null;
-  if (own && error instanceof ApiError && root.has(`${own}.title`) && root.has(`${own}.body`)) {
+  const code = error instanceof ApiError ? error.code : undefined;
+  const namespaces: readonly ErrorNamespace[] =
+    namespace === undefined ? [] : typeof namespace === "string" ? [namespace] : namespace;
+  const own = code
+    ? namespaces
+        .map((item) => `${item}.errors.${code}`)
+        .find((key) => root.has(`${key}.title`) && root.has(`${key}.body`))
+    : undefined;
+  if (own && error instanceof ApiError) {
     const requestId = error.problem.request_id;
     return (
       <Alert tone="danger" live title={root(`${own}.title`)} className={className}>

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -184,6 +184,16 @@ describe("Fee reports (FR-FEE-061..074)", () => {
     expect(call?.url.searchParams.get("to")).toBe("2026-11-09");
     // No downloads without fee.report.
     expect(screen.queryByRole("button", { name: en.downloads })).toBeNull();
+  });
+
+  it("a cleared date asks for nothing and never spins for ever (FR-UX-OFF-032)", async () => {
+    signedIn(["finance.read"]);
+    stub.routes["GET /bff/api/v1/fees/reports/collections"] = () => Response.json(COLLECTIONS);
+    renderWithIntl(<FeeReportsScreen tab="collections" />);
+    await screen.findByText(en.byHead);
+    fireEvent.change(screen.getByLabelText(en.from), { target: { value: "" } });
+    expect(screen.queryByText(messages.en.common.loading)).toBeNull();
+    expect(screen.getByText(en.periodHint)).toBeInTheDocument();
   });
 
   it("explains who can see them, without calling the API", async () => {

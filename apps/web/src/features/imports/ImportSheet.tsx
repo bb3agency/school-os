@@ -153,7 +153,8 @@ export function ImportSheetScreen({ importId }: { importId: string }) {
     ),
   }));
 
-  async function commit(rowNo: number, column: number, value: string | null) {
+  /** False when the change was not saved: the grid opens the cell again with what was typed. */
+  async function commit(rowNo: number, column: number, value: string | null): Promise<boolean> {
     setFailure(undefined);
     setStatus({ kind: "saving", row: rowNo });
     setPending({ rowNo, column, value });
@@ -187,12 +188,14 @@ export function ImportSheetScreen({ importId }: { importId: string }) {
       setStatus({ kind: "saved", text: outcome + others });
       // Counts on the import page, other rows' checks and the edited-cell count.
       await queryClient.invalidateQueries({ queryKey: importKey(importId) });
+      return true;
     } catch (error) {
       setStatus(null);
       setFailure(sheetProblem(error));
       if (error instanceof ApiError && (error.status === 412 || error.status === 409)) {
         await queryClient.invalidateQueries({ queryKey: importKey(importId) });
       }
+      return false;
     } finally {
       setPending(null);
       setBusy(false);

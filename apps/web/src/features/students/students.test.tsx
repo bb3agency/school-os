@@ -342,6 +342,26 @@ describe("US-301 / US-303: add a student", () => {
     });
   });
 
+  it("a roll number without a section is asked about, never dropped (FR-UX-OFF-009)", () => {
+    const form = {
+      source: "admission_register",
+      admission_no: "",
+      full_name: "Venkata Sai K.",
+      dob: "",
+      gender: "",
+      father_name: "",
+      mother_name: "",
+      section_id: "",
+      roll_no: "12",
+      status: "active",
+    };
+    const parsed = createStudentSchema.safeParse(form);
+    expect(parsed.error?.issues.map((issue) => [issue.path[0], issue.message])).toEqual([
+      ["section_id", "sectionForRollNo"],
+    ]);
+    expect(createStudentSchema.safeParse({ ...form, roll_no: "" }).success).toBe(true);
+  });
+
   it("refuses a pasted full Aadhaar number with an explanation, and sends nothing", async () => {
     const user = userEvent.setup();
     renderWithIntl(<CreateStudentForm permissions={permissionsFrom(ALL_RECORD_PERMISSIONS)} />);

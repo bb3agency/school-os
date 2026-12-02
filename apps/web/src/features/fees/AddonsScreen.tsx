@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
@@ -12,14 +12,9 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { useSectionOptions } from "@/features/findings/data";
-import {
-  newIdempotencyKey,
-  unwrap,
-  useApiMutation,
-  useApiQuery,
-  useBffClient,
-} from "@/lib/bff/query";
+import { unwrap, useApiMutation, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
+import { useIntentKey } from "@/lib/forms";
 import {
   ADDON_HEAD_KINDS,
   ADDON_KEYS,
@@ -134,7 +129,13 @@ export function AddonsScreen() {
                 )}
               </Card>
               {current ? (
-                <AddonPanel addon={current} manager={manager} amountsShown={data.amounts_shown} />
+                <AddonPanel
+                  // Keyed: another add-on starts with an empty form and no earlier result.
+                  key={current.id}
+                  addon={current}
+                  manager={manager}
+                  amountsShown={data.amounts_shown}
+                />
               ) : null}
               {manager ? <CreateAddon /> : null}
             </>
@@ -148,6 +149,7 @@ export function AddonsScreen() {
 /** A new template: head, label and the amount per instalment (FR-FEE-081, FR-FEE-082). */
 function CreateAddon() {
   const t = useTranslations("fees.addons.create");
+  const tv = useTranslations("validation");
   const api = useBffClient("staff");
   const calls = useMemo(() => addonApi(api), [api]);
   const heads = useApiQuery(KEYS.heads, () => unwrap(api.GET("/api/v1/fees/heads")));
@@ -157,10 +159,23 @@ function CreateAddon() {
   const [headId, setHeadId] = useState("");
   const [label, setLabel] = useState("");
   const [values, setValues] = useState<string[]>(["", ""]);
-  const [invalid, setInvalid] = useState(false);
-  const [key] = useState(newIdempotencyKey);
+  const [errors, setErrors] = useState<{ head?: boolean; label?: boolean; amounts?: boolean }>({});
+  // One key per add-on: the same one tried again after a lost answer, a new one for the next.
+  const intent = useIntentKey();
+  const busyRef = useRef(false);
   const create = useApiMutation(
-    (body: Parameters<typeof calls.create>[0]) => calls.create(body, key),
+    async (body: Parameters<typeof calls.create>[0]) => {
+      try {
+        const out = await calls.create(body, intent.next(body));
+        intent.succeeded();
+        return out;
+      } catch (failure) {
+        intent.failed(failure);
+        throw failure;
+      } finally {
+        busyRef.current = false;
+      }
+    },
     {
       invalidate: [ADDON_KEYS.all],
       onSuccess: () => {
@@ -179,9 +194,11 @@ function CreateAddon() {
     years.status === "ready" ? (years.data.data.find((y) => y.is_current) ?? null) : null;
   function submit(event: FormEvent) {
     event.preventDefault();
+    if (busyRef.current) return;
     const amounts = amountsOf(values);
-    setInvalid(amounts === null);
+    setErrors({ head: !headId, label: !label.trim(), amounts: amounts === null });
     if (amounts === null || !year || !headId || !label.trim()) return;
+    busyRef.current = true;
     create.mutate({ academic_year_id: year.id, head_id: headId, label: label.trim(), amounts });
   }
   return (
@@ -191,6 +208,7 @@ function CreateAddon() {
           <SelectField
             label={t("head")}
             hint={t("headHint")}
+            error={errors.head ? tv("chooseOption") : undefined}
             placeholder={t("headPlaceholder")}
             options={options}
             value={headId}
@@ -200,6 +218,7 @@ function CreateAddon() {
           <TextField
             label={t("label")}
             hint={t("labelHint")}
+            error={errors.label ? tv("required") : undefined}
             value={label}
             maxLength={80}
             onChange={(event) => setLabel(event.target.value)}
@@ -223,7 +242,7 @@ function CreateAddon() {
               />
             ))}
           </div>
-          {invalid ? (
+          {errors.amounts ? (
             <p className="text-sm font-semibold text-danger" role="alert">
               {t("amountsInvalid")}
             </p>
@@ -239,7 +258,7 @@ function CreateAddon() {
             </Button>
           ) : null}
         </fieldset>
-        <ApiErrorAlert error={create.error} />
+        <ApiErrorAlert error={create.error} namespace="fees" />
         <Button type="submit" loading={create.isPending} disabled={!year}>
           {t("submit")}
         </Button>
@@ -349,6 +368,17 @@ function AssignForm({ addon }: { addon: Addon }) {
   const [replace, setReplace] = useState(false);
   const [reason, setReason] = useState("");
   const [result, setResult] = useState<AddonAssignResult | AddonUnassignResult | null>(null);
+  // A checked or done result belongs to what it was asked for: any change takes it away.
+  const asked = JSON.stringify([
+    action,
+    mode,
+    classId,
+    sectionId,
+    picked.map((p) => p.student_id),
+    instalment,
+    replace,
+  ]);
+  const [askedFor, setAskedFor] = useState("");
   const target = (): AddonTarget | null => {
     if (mode === "class") return classId ? { class_id: classId } : null;
     if (mode === "section") return sectionId ? { section_ids: [sectionId] } : null;
@@ -359,21 +389,27 @@ function AssignForm({ addon }: { addon: Addon }) {
       const whom = target();
       if (!whom) throw new Error("no target");
       const no = Number(instalment);
-      return action === "assign"
-        ? calls.assign(addon.id, {
-            ...whom,
-            start_instalment: no,
-            dry_run: dryRun,
-            ...(replace ? { replace: true, reason: reason.trim() } : {}),
-          })
-        : calls.unassign(addon.id, {
-            ...whom,
-            from_instalment: no,
-            reason: reason.trim(),
-            dry_run: dryRun,
-          });
+      const out =
+        action === "assign"
+          ? await calls.assign(addon.id, {
+              ...whom,
+              start_instalment: no,
+              dry_run: dryRun,
+              ...(replace ? { replace: true, reason: reason.trim() } : {}),
+            })
+          : await calls.unassign(addon.id, {
+              ...whom,
+              from_instalment: no,
+              reason: reason.trim(),
+              dry_run: dryRun,
+            });
+      // Here, not in onSuccess: that one sees the form as it is when the answer comes.
+      setResult(out);
+      setAskedFor(asked);
+      return out;
     },
-    { invalidate: [ADDON_KEYS.all, KEYS.approvals], onSuccess: setResult },
+    // Charges and credits change the students' accounts and every fee list (FR-FEE-084).
+    { invalidate: [KEYS.all] },
   );
   const needsReason = action === "unassign" || replace;
   const reasonOk = !needsReason || reason.trim().length >= REASON_MIN;
@@ -397,7 +433,6 @@ function AssignForm({ addon }: { addon: Addon }) {
           value={action}
           onChange={(event) => {
             setAction(event.target.value === "unassign" ? "unassign" : "assign");
-            setResult(null);
           }}
         />
         <SelectField
@@ -469,8 +504,8 @@ function AssignForm({ addon }: { addon: Addon }) {
           onChange={(event) => setReason(event.target.value)}
         />
       ) : null}
-      <ApiErrorAlert error={run.error} />
-      {result ? <ResultSummary result={result} /> : null}
+      <ApiErrorAlert error={run.error} namespace="fees" />
+      {result && askedFor === asked ? <ResultSummary result={result} /> : null}
       <div className="flex flex-wrap gap-3">
         <Button
           type="button"
@@ -555,7 +590,7 @@ function StudentPicker({
           {t("find")}
         </Button>
       </div>
-      <ApiErrorAlert error={search.error} />
+      <ApiErrorAlert error={search.error} namespace="fees" />
       {search.data ? (
         <ul className="space-y-1" aria-label={t("results")}>
           {search.data.map((row) => (

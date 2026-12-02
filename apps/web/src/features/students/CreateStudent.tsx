@@ -87,6 +87,11 @@ export const createStudentSchema = z
   .refine((data) => data.admission_kind !== "transfer_in" || data.udise_pen !== "", {
     path: ["udise_pen"],
     error: "penRequiredForTransfer",
+  })
+  // Without a section the roll number has nowhere to go: ask, never drop it (FR-UX-OFF-009).
+  .refine((data) => data.roll_no === "" || data.section_id !== "", {
+    path: ["section_id"],
+    error: "sectionForRollNo",
   });
 export type CreateStudentInput = z.output<typeof createStudentSchema>;
 

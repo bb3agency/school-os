@@ -77,6 +77,8 @@ export function EarlierYearsPanel({
       {(data) =>
         data.years.length > 1 ? (
           <YearsCard
+            // Keyed: the split starts from what this student owes now.
+            key={`${studentId}:${data.total_collectable}`}
             data={data}
             currentAccountId={currentAccountId}
             plan={plan !== null && plan.studentId === studentId ? plan : null}

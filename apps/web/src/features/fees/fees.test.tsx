@@ -487,6 +487,14 @@ describe("approvals inbox (D17: never one's own request)", () => {
 describe("fee problems the API returns have plain-language messages (FR-FEE-007..009)", () => {
   /** 409/422 problem codes of app/fees with no shared `errors.api.*` message. */
   const FEE_CODES = [
+    // Wave A2-9: these fell back to "This changed while you were working: reload the page".
+    "addon_in_use",
+    "addon_inactive",
+    "too_many_addons",
+    "cheque_already_returned",
+    "cheque_not_deposited",
+    "account_on_other_plan",
+    "statement_conflict",
     "above_late_fee",
     "refund_first",
     "voucher_not_ready",

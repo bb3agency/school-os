@@ -163,13 +163,19 @@ export function pollFailed(state: PollState): boolean {
 export function toLoadable<T>(query: {
   isPending: boolean;
   isError: boolean;
+  /**
+   * TanStack's "failed before any answer": there is nothing to keep on screen, whatever `data`
+   * says. Screens that pass their rows (`{ ...list, data: rows }`, rows = [] before the first
+   * answer) otherwise showed "nothing found" while offline (FR-UX-OFF-001).
+   */
+  isLoadingError?: boolean;
   error: unknown;
   data: T | undefined;
 }): Loadable<T> {
   if (query.isPending) return loading;
   if (query.isError) {
     // A background refetch or poll failed: keep what is shown (XO-07).
-    if (query.data !== undefined && isTransientError(query.error)) {
+    if (query.data !== undefined && !query.isLoadingError && isTransientError(query.error)) {
       return { status: "ready", data: query.data, refreshFailed: true };
     }
     if (query.error instanceof NotAvailableError) return unavailable;

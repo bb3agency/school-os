@@ -17,6 +17,7 @@ import { Value } from "@/components/ui/Value";
 import { useTeluguEnabled } from "@/i18n/LanguagesProvider";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import { RetryFailed } from "@/lib/bff/retry-failed";
 import { newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe, useStaffMeQuery } from "@/lib/bff/staff-me";
 import { formatBytes, formatDate, formatDateTime } from "@/lib/format";
@@ -509,6 +510,7 @@ export function DocumentDetailScreen({ documentId }: { documentId: string }) {
           title={td(missing ? "notFoundTitle" : "loadErrorTitle")}
         >
           <p>{td(missing ? "notFoundBody" : "loadErrorBody")}</p>
+          {state.status === "error" && !state.reason ? <RetryFailed /> : null}
         </Alert>
         {back}
       </div>

@@ -1,4 +1,5 @@
 import type { ApiClient, components } from "@schoolos/api-client";
+import { BANK_REFERENCE, CHEQUE_NUMBER, toPaise, UTR } from "@/features/fees/data";
 import { unwrap } from "@/lib/bff/query";
 import { checkbox, localDateTime, optionalText, text, uuid } from "@/lib/validation";
 import * as z from "@/lib/zod";
@@ -242,40 +243,69 @@ export const callSchema = z.object({
 });
 export type CallInput = z.output<typeof callSchema>;
 
-export const admitSchema = z.object({
-  full_name: text(120),
-  date_of_birth: optionalDate,
-  gender: z
-    .string()
-    .trim()
-    .transform((value) => (value === "" ? null : value)),
-  admission_no: z
-    .string()
-    .trim()
-    .min(1, { error: "required" })
-    .regex(/^[A-Za-z0-9][A-Za-z0-9/._-]{0,31}$/, { error: "invalidAdmissionNo" }),
-  admission_date: z.string().trim().min(1, { error: "required" }),
-  section_id: optionalUuid,
-  roll_no: optionalText(16),
-  relationship: z.enum(RELATIONSHIPS, { error: "chooseOption" }),
-  link_sibling_guardian: checkbox,
-  // FR-ENQ-041: the parents' names as in the register (optional), so the TC is not blocked.
-  father_name: optionalText(120),
-  mother_name: optionalText(120),
-  guardian_name: optionalText(120),
-  take_fee: checkbox,
-  plan_id: optionalUuid,
-  amount: z
-    .string()
-    .trim()
-    .refine((value) => value === "" || /^\d{1,12}(\.\d{1,2})?$/.test(value), {
-      error: "invalidAmount",
-    }),
-  mode: z
-    .string()
-    .trim()
-    .transform((value) => (value === "" ? "cash" : value)),
-});
+export const admitSchema = z
+  .object({
+    full_name: text(120),
+    date_of_birth: optionalDate,
+    gender: z
+      .string()
+      .trim()
+      .transform((value) => (value === "" ? null : value)),
+    admission_no: z
+      .string()
+      .trim()
+      .min(1, { error: "required" })
+      .regex(/^[A-Za-z0-9][A-Za-z0-9/._-]{0,31}$/, { error: "invalidAdmissionNo" }),
+    admission_date: z.string().trim().min(1, { error: "required" }),
+    section_id: optionalUuid,
+    roll_no: optionalText(16),
+    relationship: z.enum(RELATIONSHIPS, { error: "chooseOption" }),
+    link_sibling_guardian: checkbox,
+    // FR-ENQ-041: the parents' names as in the register (optional), so the TC is not blocked.
+    father_name: optionalText(120),
+    mother_name: optionalText(120),
+    guardian_name: optionalText(120),
+    take_fee: checkbox,
+    plan_id: optionalUuid,
+    // Commas as people write rupees (1,500); the API takes plain digits.
+    amount: z
+      .string()
+      .trim()
+      .transform((value) => value.replace(/,/g, ""))
+      .refine((value) => value === "" || /^\d{1,12}(\.\d{1,2})?$/.test(value), {
+        error: "invalidAmount",
+      }),
+    mode: z
+      .string()
+      .trim()
+      .transform((value) => (value === "" ? "cash" : value)),
+    // What the fee counter asks for with each way of paying (FR-FEE-010, FR-FEE-014).
+    cheque_number: z.string().trim().default(""),
+    bank_name: z.string().trim().default(""),
+    cheque_date: z.string().trim().default(""),
+    reference: z.string().trim().default(""),
+    utr: z.string().trim().default(""),
+  })
+  .superRefine((data, ctx) => {
+    // "Take the admission fee now" is a promise of a receipt: nothing is sent half filled, and an
+    // empty amount never admits the child without one.
+    if (!data.take_fee) return;
+    const need = (path: string, ok: boolean, message: string) => {
+      if (!ok) ctx.addIssue({ code: "custom", path: [path], message });
+    };
+    need("amount", (toPaise(data.amount) ?? 0) > 0, "invalidAmount");
+    need("section_id", data.section_id !== null, "chooseOption");
+    need("plan_id", data.plan_id !== null, "chooseOption");
+    if (data.mode === "cheque") {
+      need("cheque_number", CHEQUE_NUMBER.test(data.cheque_number), "invalid");
+      need("bank_name", data.bank_name !== "", "required");
+      need("cheque_date", data.cheque_date !== "", "required");
+    }
+    if (data.mode === "bank_transfer") {
+      need("reference", BANK_REFERENCE.test(data.reference), "invalid");
+    }
+    if (data.mode === "upi_qr") need("utr", UTR.test(data.utr), "invalid");
+  });
 export type AdmitInput = z.output<typeof admitSchema>;
 
 export function admitBody(input: AdmitInput): S["AdmitIn"] {
@@ -300,6 +330,18 @@ export function admitBody(input: AdmitInput): S["AdmitIn"] {
       amount: input.amount,
       mode: input.mode as (typeof COUNTER_MODES)[number],
       include_past_instalments: false,
+      ...(input.mode === "cheque"
+        ? {
+            mode_details: {
+              cheque_number: input.cheque_number,
+              bank_name: input.bank_name,
+              cheque_date: input.cheque_date,
+            },
+          }
+        : input.mode === "bank_transfer"
+          ? { mode_details: { reference: input.reference } }
+          : {}),
+      ...(input.mode === "upi_qr" ? { utr: input.utr } : {}),
     };
   }
   return body;

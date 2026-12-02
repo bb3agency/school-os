@@ -38,6 +38,7 @@ import type { Loadable } from "@/lib/loadable";
 import { checkbox } from "@/lib/validation";
 import {
   IMPORTS_KEY,
+  IMPORTS_LIST_KEY,
   ImportStatusBadge,
   ImportSteps,
   importStep,
@@ -595,7 +596,7 @@ function CommitDialog({ batch }: { batch: ImportBatch }) {
       confirmLabel={t("submit")}
       problems="imports.errors"
       schema={commitSchema}
-      invalidate={[importKey(batch.id), [...IMPORTS_KEY, "list"]]}
+      invalidate={[importKey(batch.id), IMPORTS_LIST_KEY]}
       submit={(data, idempotencyKey) =>
         unwrap(
           api.POST("/api/v1/imports/{import_id}/commit", {
@@ -640,7 +641,7 @@ function RevertDialog({ batch }: { batch: ImportBatch }) {
       confirmVariant="danger"
       problems="imports.errors"
       schema={emptySchema}
-      invalidate={[importKey(batch.id), [...IMPORTS_KEY, "list"], ["staff", "students"]]}
+      invalidate={[importKey(batch.id), IMPORTS_LIST_KEY, ["staff", "students"]]}
       submit={() =>
         unwrap(
           api.POST("/api/v1/imports/{import_id}/revert", {
@@ -835,6 +836,10 @@ function useRefreshStudentsWhenSettled(status: ImportBatch["status"] | null) {
   useEffect(() => {
     const before = previous.current;
     previous.current = status;
+    // The list shows each import's status and row counts (FR-UX-OFF-011).
+    if (before !== null && status !== null && before !== status) {
+      void queryClient.invalidateQueries({ queryKey: IMPORTS_LIST_KEY });
+    }
     const settled =
       (before === "committing" && status === "committed") ||
       (before === "reverting" && status === "reverted");

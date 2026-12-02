@@ -522,8 +522,10 @@ function PaymentForm({
             },
           }),
         );
-        await queryClient.invalidateQueries({ queryKey: KEYS.all });
+        // The receipt first: waiting for the lists to load again left the clerk on a spinner, or on
+        // a new form for the rest of the dues where one more Enter made a second receipt.
         onSaved(receipt);
+        void queryClient.invalidateQueries({ queryKey: KEYS.all });
       } catch (error) {
         setFailure(error);
         if (error instanceof ApiError && error.code === "utr_in_use") {
@@ -542,6 +544,10 @@ function PaymentForm({
   useEffect(() => {
     function onKey(event: globalThis.KeyboardEvent) {
       if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+        // The family payment and the year split are forms of their own: Ctrl+Enter there must
+        // not save this student's full amount.
+        const other = event.target instanceof Element ? event.target.closest("form") : null;
+        if (other && other !== formRef.current) return;
         event.preventDefault();
         void save();
       }
