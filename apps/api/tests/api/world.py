@@ -26,6 +26,7 @@ import itertools
 import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -172,6 +173,65 @@ def add_member(
                 {"t": tenant_id, "m": mid, "st": scope_type, "r": ref},
             )
     return Person(roles[0] if roles else None, uid, mid, subject, name)
+
+
+def subject_of(admin: Engine, user_id: uuid.UUID | str) -> str:
+    """The account a person signs in with: no answer of the API shows it."""
+    with admin.connect() as c:
+        return str(
+            c.execute(
+                text("SELECT idp_subject FROM core.users WHERE id = :u"), {"u": user_id}
+            ).scalar_one()
+        )
+
+
+def owner_subject(admin: Engine, tenant_id: uuid.UUID | str) -> str:
+    """The account of the owner a provisioned school was given."""
+    with admin.connect() as c:
+        return str(
+            c.execute(
+                text(
+                    "SELECT u.idp_subject FROM core.users u JOIN core.memberships m "
+                    "ON m.user_id = u.id JOIN core.membership_roles mr ON mr.membership_id = m.id "
+                    "JOIN core.roles r ON r.id = mr.role_id "
+                    "WHERE m.tenant_id = :t AND r.key = 'owner' ORDER BY m.created_at LIMIT 1"
+                ),
+                {"t": tenant_id},
+            ).scalar_one()
+        )
+
+
+@lru_cache(maxsize=1)
+def _a_password() -> Any:
+    from app.identity.hashing import hash_password
+
+    return hash_password("synthetic-password-nobody-types")
+
+
+def give_sign_in(admin: Engine, person: Person, *, own_password: bool = True) -> str:
+    """A sign-in account for a synthetic person, with a password they chose (a fixed stored value:
+    nobody signs in with it) or none. Returns the sign-in name."""
+    from app.core.db import auth_session
+    from app.identity import accounts
+    from app.identity import auth_repository as auth_repo
+
+    name = f"p{uuid.uuid4().hex[:10]}.synth"
+    info = accounts.create_account(
+        realm="staff",
+        display_name=person.display_name,
+        sign_in_name=name,
+        actor=accounts.SYSTEM,
+    )
+    if own_password:
+        with auth_session() as session:
+            auth_repo.set_credential(session, info.id, _a_password())
+    with admin.begin() as c:
+        c.execute(
+            text("UPDATE core.users SET idp_subject = :s WHERE id = :u"),
+            {"s": info.subject, "u": person.user_id},
+        )
+    person.subject = info.subject
+    return name
 
 
 def school_year(today: dt.date) -> tuple[dt.date, dt.date]:

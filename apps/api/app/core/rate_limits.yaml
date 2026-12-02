@@ -91,6 +91,12 @@ policies:
   # authorization like data_export; fails closed (per-process fallback) like invitations.
   school_invitations:
     {quota: 200, window_s: 86400, per: school, fail: closed, report: true, weighted: false}
+  # I1-4 (FR-ACC-064..069): batches of 10 new people, and new passwords, lost phones and sign-outs an
+  # admin does for others. 60 of each covers a school's first week; each costs an Argon2 computation.
+  people_batches:
+    {quota: 60, window_s: 3600, per: user, fail: closed, report: true, weighted: false}
+  account_resets:
+    {quota: 80, window_s: 3600, per: user, fail: closed, report: true, weighted: false}
   render:
     {quota: 60, window_s: 600, per: user, fail: open, report: true, weighted: false}
   # D89 (FR-KB-114): "Draft with AI" calls a model synchronously. Charged by the route guard on
@@ -225,8 +231,14 @@ routes:
   # invitations (create and resend)
   POST /api/v1/users: [invitations, school_invitations]
   POST /api/v1/users/{user_id}/invitation-email: [invitations, school_invitations]
+  POST /api/v1/users/batch: [people_batches]
+  POST /api/v1/users/sign-in-name-suggestion: [search]
+  POST /api/v1/users/{user_id}/password-reset: [account_resets]
+  POST /api/v1/users/{user_id}/mfa-reset: [account_resets]
+  POST /api/v1/users/{user_id}/sign-out: [account_resets]
   POST /api/v1/platform/operators: [invitations]
   POST /api/v1/platform/tenants/{tenant_id}/owner-invite:resend: [invitations]
+  POST /api/v1/platform/tenants/{tenant_id}/owner-password: [invitations]
   # rendering (Chromium PDF jobs and previews)
   POST /api/v1/certificates/{certificate_id}/render: [render]
   POST /api/v1/certificates/{certificate_id}/duplicates: [render]

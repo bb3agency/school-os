@@ -24,6 +24,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.identity.schemas import CredentialOut, SignInName
 from app.platform.meters import StoredFilesBreakdown, UsageMeter
 
 
@@ -826,9 +827,26 @@ class JobOut(Out):
 class OwnerIn(In):
     display_name: Text200
     email: EmailStr | None = None
-    # Sign-in subject created in the staff user pool by the provisioning runbook.
-    idp_subject: Annotated[str, StringConstraints(min_length=1, max_length=255, pattern=r"^\S+$")]
     language: Literal["en", "te"] = "en"
+    # FR-ACC-072: a new sign-in (left out: SchoolOS chooses the name), or the one they already use
+    # in another school.
+    sign_in_name: SignInName | None = Field(default=None, repr=False)
+    existing_sign_in_name: SignInName | None = Field(default=None, repr=False)
+    delivery: Literal["one_time_password", "email_link"] | None = Field(
+        default=None,
+        description="How a new owner gets their first password. Left out: a link when there is an "
+        "e-mail address and e-mail is on, otherwise a one-time password.",
+    )
+
+    @model_validator(mode="after")
+    def _one_way(self) -> Self:
+        if self.existing_sign_in_name is not None and (
+            self.sign_in_name is not None or self.delivery is not None
+        ):
+            raise ValueError("somebody who already has a sign-in keeps their name and password")
+        if self.delivery == "email_link" and self.email is None:
+            raise ValueError("a link needs an e-mail address")
+        return self
 
 
 class ProvisionIn(In):
@@ -870,6 +888,9 @@ class ProvisionOut(Out):
     tier: Tier
     tenant_status: TenantStatus
     owner_invite: Literal["created", "pending_role", "not_applicable", "existing"]
+    # How a new owner signs in, answered ONCE by the request that finished the provisioning
+    # (FR-ACC-072). Lost: POST /platform/tenants/{id}/owner-password.
+    owner_credential: CredentialOut | None = None
     # Dedicated tier only, returned ONCE at creation for the provisioning runbook (SSM).
     heartbeat_key_id: str | None = None
     heartbeat_key: str | None = None

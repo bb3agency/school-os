@@ -14251,6 +14251,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/tenants/{tenant_id}/owner-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Renew Owner Password
+         * @description A new one-time password for a school's first owner, answered **once** (FR-ACC-072). Only
+         *     while nobody of the school has ever signed in: 409 ``owner_signed_in`` after that, 409
+         *     ``invalid_state`` for a dedicated or offboarded school.
+         */
+        post: operations["renew_owner_password_api_v1_platform_tenants__tenant_id__owner_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/tenants/{tenant_id}/provisioning:resume": {
         parameters: {
             query?: never;
@@ -19187,13 +19209,18 @@ export interface paths {
         get: operations["list_users_api_v1_users_get"];
         put?: never;
         /**
-         * Invite User
-         * @description Invite a staff member with roles and scopes (permission ``user.manage``, step-up).
+         * Add Person
+         * @description Add a person with roles and scopes (permission ``user.manage``, step-up; FR-ACC-060..062).
          *
-         *     Roles carrying permissions the inviter lacks are refused (403 ``role_not_grantable``).
-         *     Accepts ``Idempotency-Key``.
+         *     A new sign-in is made with a one-time password (``credential``, answered **once**) or a link
+         *     by e-mail; ``existing_sign_in_name`` adds someone who has one: they accept it themselves.
+         *     Roles carrying permissions you lack: 403 ``role_not_grantable``. Others: 404
+         *     ``sign_in_not_found``; 409 ``sign_in_name_taken``, ``duplicate``, ``was_removed``,
+         *     ``sign_in_not_set_up``, ``email_disabled``, ``login_already_linked``; 422
+         *     ``sign_in_name_suffix``, ``sign_in_name_invalid``, ``email_missing``. Accepts
+         *     ``Idempotency-Key``; a repeated request answers without the password.
          */
-        post: operations["invite_user_api_v1_users_post"];
+        post: operations["add_person_api_v1_users_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -19253,6 +19280,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{user_id}/mfa-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Two Step
+         * @description Remove a lost phone from a person's two-step sign-in, after checking in person who they are
+         *     (permission ``user.manage``, step-up; FR-ACC-068). Every session ends. Same refusals, audit and
+         *     notices as a new password.
+         */
+        post: operations["reset_two_step_api_v1_users__user_id__mfa_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/password-reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description Give a person a new one-time password (answered **once**; the old password and every session
+         *     end) or send a link to their e-mail (permission ``user.manage``, step-up; FR-ACC-067). Only for
+         *     a person you may suspend and whose sign-in opens this school alone: 409 ``works_elsewhere``,
+         *     ``own_account``, ``invitation_needs_consent``, ``invalid_state``, ``breakglass_membership``,
+         *     ``no_sign_in``, ``account_disabled``; 403 ``role_not_grantable``. Audited; the person and the
+         *     owners get a notice.
+         */
+        post: operations["reset_password_api_v1_users__user_id__password_reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user_id}/roles": {
         parameters: {
             query?: never;
@@ -19299,6 +19373,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/users/{user_id}/sign-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sign In Status
+         * @description How a person of this school signs in, and whether you may change it or why not (permission
+         *     ``user.manage``; FR-ACC-066). Another school's member: 404.
+         */
+        get: operations["get_sign_in_status_api_v1_users__user_id__sign_in_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/users/{user_id}/sign-in-unlock": {
         parameters: {
             query?: never;
@@ -19318,6 +19413,70 @@ export interface paths {
          *     (FR-IAM-032).
          */
         post: operations["unlock_sign_in_api_v1_users__user_id__sign_in_unlock_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/{user_id}/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign Out Everywhere
+         * @description Sign a person out on every computer and phone (permission ``user.manage``, step-up;
+         *     FR-ACC-069). Same refusals as a new password.
+         */
+        post: operations["sign_out_everywhere_api_v1_users__user_id__sign_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/batch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add People
+         * @description Add up to 10 new people, each with a one-time password (permission ``user.manage``, step-up;
+         *     FR-ACC-064). One person's refusal does not stop the others: ``code`` says why. A name the school
+         *     already has is refused (``name_in_use``), so a list can be sent again after a lost answer.
+         */
+        post: operations["add_people_api_v1_users_batch_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/users/sign-in-name-suggestion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest Sign In Name
+         * @description A free sign-in name for a new person, and whether the school already has someone with that
+         *     name (permission ``user.manage``; FR-ACC-060). A POST: names never travel in an address.
+         */
+        post: operations["suggest_sign_in_name_api_v1_users_sign_in_name_suggestion_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -22760,6 +22919,19 @@ export interface components {
             status: "queued" | "processing" | "review" | "completed" | "failed";
             /** Version */
             version: number;
+        };
+        /** BatchRowOut */
+        BatchRowOut: {
+            /**
+             * Code
+             * @description Why not: e.g. ``name_in_use``, ``sign_in_name_taken``, ``role_not_grantable``.
+             */
+            code?: string | null;
+            credential?: components["schemas"]["CredentialOut"] | null;
+            /** Display Name */
+            display_name: string;
+            /** @description Null when this person was not added. */
+            user: components["schemas"]["UserOut"] | null;
         };
         /** BehaviourIndicatorOut */
         BehaviourIndicatorOut: {
@@ -27983,6 +28155,31 @@ export interface components {
              * @default 90
              */
             window_days: number;
+        };
+        /**
+         * CredentialOut
+         * @description How somebody signs in for the first time. Answered once and kept nowhere (ADR-0080 decision
+         *     7): a lost answer is solved by a new password.
+         */
+        CredentialOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             * @description Until when the password or the link works.
+             */
+            expires_at: string;
+            /**
+             * One Time Password
+             * @description Null when the person gets a link by e-mail to choose their password.
+             */
+            one_time_password?: string | null;
+            /** Sign In Name */
+            sign_in_name: string;
+            /**
+             * Sign In Url
+             * @description The school's sign-in page, for the slip.
+             */
+            sign_in_url: string;
         };
         /**
          * DailyReportOut
@@ -35483,29 +35680,6 @@ export interface components {
             /** Data */
             data: components["schemas"]["InvitationOut"][];
         };
-        /**
-         * InviteIn
-         * @description Invite a staff member. ``idp_subject`` is the identity provider's ``sub`` of the account
-         *     created for them (admin-created username; docs/07 §5.1).
-         */
-        InviteIn: {
-            /** Display Name */
-            display_name: string;
-            /** Email */
-            email?: string | null;
-            /** Idp Subject */
-            idp_subject: string;
-            /**
-             * Preferred Language
-             * @default en
-             * @enum {string}
-             */
-            preferred_language: "en" | "te";
-            /** Roles */
-            roles: string[];
-            /** Scopes */
-            scopes?: components["schemas"]["ScopeIn"][];
-        };
         /** InvoiceCreate */
         InvoiceCreate: {
             /**
@@ -37817,6 +37991,28 @@ export interface components {
              */
             student_id: string;
         };
+        /**
+         * NewPersonIn
+         * @description A new person with a new sign-in: one row of ``POST /users/batch``.
+         */
+        NewPersonIn: {
+            /** Display Name */
+            display_name: string;
+            /** Roles */
+            roles: string[];
+            /** Scopes */
+            scopes?: components["schemas"]["ScopeIn"][];
+            /**
+             * Sign In Name
+             * @description Ends in a dot and the school's code. Left out: SchoolOS chooses a free one.
+             */
+            sign_in_name?: string | null;
+            /**
+             * Staff Id
+             * @description The person's row in the staff register, which then shows this sign-in (needs ``staff.manage``).
+             */
+            staff_id?: string | null;
+        };
         /** NextDutyOut */
         NextDutyOut: {
             /** Due At */
@@ -38596,18 +38792,25 @@ export interface components {
         };
         /** OwnerIn */
         OwnerIn: {
+            /**
+             * Delivery
+             * @description How a new owner gets their first password. Left out: a link when there is an e-mail address and e-mail is on, otherwise a one-time password.
+             */
+            delivery?: ("one_time_password" | "email_link") | null;
             /** Display Name */
             display_name: string;
             /** Email */
             email?: string | null;
-            /** Idp Subject */
-            idp_subject: string;
+            /** Existing Sign In Name */
+            existing_sign_in_name?: string | null;
             /**
              * Language
              * @default en
              * @enum {string}
              */
             language: "en" | "te";
+            /** Sign In Name */
+            sign_in_name?: string | null;
         };
         /** OwnerOut */
         OwnerOut: {
@@ -39637,6 +39840,15 @@ export interface components {
              */
             new_password: string;
         };
+        /** PasswordResetIn */
+        PasswordResetIn: {
+            /**
+             * Delivery
+             * @default one_time_password
+             * @enum {string}
+             */
+            delivery: "one_time_password" | "email_link";
+        };
         /**
          * PaymentConnectionOut
          * @description The school's connection, never its secrets (FR-PAY-002/003).
@@ -39853,6 +40065,19 @@ export interface components {
             /** Tds Inr */
             tds_inr: string;
         };
+        /** PeopleBatchIn */
+        PeopleBatchIn: {
+            /** People */
+            people: components["schemas"]["NewPersonIn"][];
+        };
+        /**
+         * PeopleBatchOut
+         * @description One entry per person, in the order sent.
+         */
+        PeopleBatchOut: {
+            /** Results */
+            results: components["schemas"]["BatchRowOut"][];
+        };
         /**
          * PeriodCancellation
          * @description A receipt cancellation approved in the period (dated the day it was approved).
@@ -40011,6 +40236,110 @@ export interface components {
             sensitivity: string;
             /** Step Up */
             step_up: boolean;
+        };
+        /**
+         * PersonIn
+         * @description Add a person (``POST /users``; FR-ACC-060, FR-ACC-061). Either a new sign-in is made for
+         *     them, or ``existing_sign_in_name`` names the one they already use in another school.
+         */
+        PersonIn: {
+            /**
+             * Delivery
+             * @description Not used with ``existing_sign_in_name``: they keep their own password.
+             * @default one_time_password
+             * @enum {string}
+             */
+            delivery: "one_time_password" | "email_link";
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email?: string | null;
+            /** Existing Sign In Name */
+            existing_sign_in_name?: string | null;
+            /**
+             * Preferred Language
+             * @default en
+             * @enum {string}
+             */
+            preferred_language: "en" | "te";
+            /** Roles */
+            roles: string[];
+            /** Scopes */
+            scopes?: components["schemas"]["ScopeIn"][];
+            /**
+             * Sign In Name
+             * @description Ends in a dot and the school's code. Left out: SchoolOS chooses a free one.
+             */
+            sign_in_name?: string | null;
+            /**
+             * Staff Id
+             * @description The person's row in the staff register, which then shows this sign-in (needs ``staff.manage``).
+             */
+            staff_id?: string | null;
+        };
+        /**
+         * PersonOut
+         * @description The answer of ``POST /users``.
+         */
+        PersonOut: {
+            /**
+             * Contact Hidden
+             * @description The person also belongs to another school and has not accepted this school's invitation (or declined it, or was removed), so their email and last sign-in time are not shown (``email`` and ``last_login_at`` are null; audit DL-09). They appear once they accept.
+             * @default false
+             */
+            contact_hidden: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** @description Only in the first answer. Null for somebody who already has a sign-in, and when the same request is sent again. */
+            credential?: components["schemas"]["CredentialOut"] | null;
+            /** Display Name */
+            display_name: string;
+            /** Email */
+            email: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Membership Id
+             * Format: uuid
+             */
+            membership_id: string;
+            /**
+             * Preferred Language
+             * @enum {string}
+             */
+            preferred_language: "en" | "te";
+            /**
+             * Profile Shared
+             * @description The person also belongs to another school on SchoolOS, so their name, email and language are shared and cannot be edited here (PATCH answers 409 ``profile_shared``, ADR-0028). The other schools are never named.
+             * @default false
+             */
+            profile_shared: boolean;
+            /** Roles */
+            roles: string[];
+            /** Scopes */
+            scopes: components["schemas"]["ScopeOut"][];
+            /**
+             * Sign In Name
+             * @description The name the person signs in with, when this school made it (it ends in the school's code). Never one made by another school.
+             */
+            sign_in_name?: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "invited" | "active" | "suspended" | "removed";
+            /** Version */
+            version: number;
         };
         /**
          * PlanApplyIn
@@ -42038,6 +42367,7 @@ export interface components {
             heartbeat_key?: string | null;
             /** Heartbeat Key Id */
             heartbeat_key_id?: string | null;
+            owner_credential?: components["schemas"]["CredentialOut"] | null;
             /**
              * Owner Invite
              * @enum {string}
@@ -47945,6 +48275,11 @@ export interface components {
             /** Value */
             value: string;
         };
+        /** SignedOutOut */
+        SignedOutOut: {
+            /** Sessions Ended */
+            sessions_ended: number;
+        };
         /** SignInIn */
         SignInIn: {
             /**
@@ -47964,6 +48299,29 @@ export interface components {
             realm: "staff" | "operator";
         };
         /**
+         * SignInNameIn
+         * @description A name in a body, never in an address: staff names stay out of access logs.
+         */
+        SignInNameIn: {
+            /** Display Name */
+            display_name: string;
+        };
+        /** SignInNameOut */
+        SignInNameOut: {
+            /**
+             * Same Name
+             * @description Somebody with this name already has access to this school.
+             */
+            same_name: boolean;
+            /** Sign In Name */
+            sign_in_name: string;
+            /**
+             * Suffix
+             * @description How every sign-in name of this school ends.
+             */
+            suffix: string;
+        };
+        /**
          * SignInResult
          * @description `signed_in` has `tokens`; other steps have a `ticket` (10 minutes, one step, for the route
          *     of that step); `email_verified` has neither.
@@ -47977,6 +48335,33 @@ export interface components {
             /** Ticket */
             ticket?: string | null;
             tokens?: components["schemas"]["TokensOut"] | null;
+        };
+        /**
+         * SignInStatusOut
+         * @description How a person of this school signs in, and whether the caller may change it.
+         */
+        SignInStatusOut: {
+            /** Can Change */
+            can_change: boolean;
+            /**
+             * Email Link
+             * @description A link by e-mail is possible (address known, e-mail on).
+             */
+            email_link: boolean;
+            /** One Time Until */
+            one_time_until: string | null;
+            /**
+             * Password
+             * @description ``own``: one they chose; ``one_time``: the one-time password waits to be used; ``none``: they have a link or nothing yet. Null when ``can_change`` is false.
+             */
+            password: ("own" | "one_time" | "none") | null;
+            /**
+             * Reason
+             * @description Why not: ``own_account``, ``role_not_grantable``, ``works_elsewhere``, ``invitation_needs_consent``, ``invalid_state``, ``breakglass_membership``, ``no_sign_in`` or ``account_disabled``.
+             */
+            reason: string | null;
+            /** Two Step */
+            two_step: boolean | null;
         };
         /**
          * SignInUnlockOut
@@ -48786,6 +49171,12 @@ export interface components {
             active: boolean;
             /** Display Name */
             display_name: string | null;
+            /**
+             * Invited
+             * @description The sign-in was made but has not been used yet.
+             * @default false
+             */
+            invited: boolean;
             /**
              * Membership Id
              * Format: uuid
@@ -51934,6 +52325,11 @@ export interface components {
             /** Sessions Last Year */
             sessions_last_year: number;
         };
+        /** TwoStepResetOut */
+        TwoStepResetOut: {
+            /** Was On */
+            was_on: boolean;
+        };
         /** TypeTotal */
         TypeTotal: {
             /** Code */
@@ -52494,6 +52890,11 @@ export interface components {
             roles: string[];
             /** Scopes */
             scopes: components["schemas"]["ScopeOut"][];
+            /**
+             * Sign In Name
+             * @description The name the person signs in with, when this school made it (it ends in the school's code). Never one made by another school.
+             */
+            sign_in_name?: string | null;
             /**
              * Status
              * @enum {string}
@@ -86784,6 +87185,50 @@ export interface operations {
             };
         };
     };
+    renew_owner_password_api_v1_platform_tenants__tenant_id__owner_password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     resume_provisioning_api_v1_platform_tenants__tenant_id__provisioning_resume_post: {
         parameters: {
             query?: never;
@@ -98337,7 +98782,7 @@ export interface operations {
             };
         };
     };
-    invite_user_api_v1_users_post: {
+    add_person_api_v1_users_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -98346,7 +98791,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["InviteIn"];
+                "application/json": components["schemas"]["PersonIn"];
             };
         };
         responses: {
@@ -98356,7 +98801,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"];
+                    "application/json": components["schemas"]["PersonOut"];
                 };
             };
             /** @description Validation Error */
@@ -98519,6 +98964,98 @@ export interface operations {
             };
         };
     };
+    reset_two_step_api_v1_users__user_id__mfa_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoStepResetOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    reset_password_api_v1_users__user_id__password_reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PasswordResetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     replace_user_roles_api_v1_users__user_id__roles_put: {
         parameters: {
             query?: never;
@@ -98615,6 +99152,50 @@ export interface operations {
             };
         };
     };
+    get_sign_in_status_api_v1_users__user_id__sign_in_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInStatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     unlock_sign_in_api_v1_users__user_id__sign_in_unlock_post: {
         parameters: {
             query?: never;
@@ -98633,6 +99214,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SignInUnlockOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    sign_out_everywhere_api_v1_users__user_id__sign_out_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignedOutOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    add_people_api_v1_users_batch_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PeopleBatchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PeopleBatchOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    suggest_sign_in_name_api_v1_users_sign_in_name_suggestion_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SignInNameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SignInNameOut"];
                 };
             };
             /** @description Validation Error */

@@ -568,6 +568,14 @@ def _target(w: Any) -> Any:
     return w.a.people["target"]
 
 
+def _signs_in(w: Any, admin: Engine) -> uuid.UUID:
+    """A teacher with a sign-in account of their own (made for this request)."""
+    person = W.add_member(admin, w.a.tenant_id, ["teacher"])
+    W.give_sign_in(admin, person)
+    user_id: uuid.UUID = person.user_id
+    return user_id
+
+
 def _student(w: Any, role: str) -> uuid.UUID:
     """A student inside the role's scope: 9A for the class teacher, class X for the teacher."""
     ids = SW.ensure_students(w)
@@ -1399,7 +1407,6 @@ SPECS: dict[tuple[str, str], Builder] = {
     ("POST", "/api/v1/users"): lambda w, r, a: (
         "/api/v1/users",
         {
-            "idp_subject": f"sub-{uuid.uuid4().hex}",
             "display_name": "Synthetic Matrix Invitee",
             "roles": ["teacher"],
         },
@@ -1413,6 +1420,37 @@ SPECS: dict[tuple[str, str], Builder] = {
     # FR-IAM-017 (ADR-0075): clear a colleague's sign-in lockout (user.manage, step-up).
     ("POST", "/api/v1/users/{user_id}/sign-in-unlock"): lambda w, r, a: (
         f"/api/v1/users/{_target(w).user_id}/sign-in-unlock",
+        None,
+        {},
+    ),
+    # I1-4 (FR-ACC-060..070): adding people and changing how they sign in (user.manage, step-up).
+    ("POST", "/api/v1/users/batch"): lambda w, r, a: (
+        "/api/v1/users/batch",
+        {"people": [{"display_name": "Synthetic Matrix Batch", "roles": ["teacher"]}]},
+        {},
+    ),
+    ("POST", "/api/v1/users/sign-in-name-suggestion"): lambda w, r, a: (
+        "/api/v1/users/sign-in-name-suggestion",
+        {"display_name": "Synthetic Matrix Name"},
+        {},
+    ),
+    ("GET", "/api/v1/users/{user_id}/sign-in"): lambda w, r, a: (
+        f"/api/v1/users/{_target(w).user_id}/sign-in",
+        None,
+        {},
+    ),
+    ("POST", "/api/v1/users/{user_id}/password-reset"): lambda w, r, a: (
+        f"/api/v1/users/{_signs_in(w, a)}/password-reset",
+        {},
+        {},
+    ),
+    ("POST", "/api/v1/users/{user_id}/mfa-reset"): lambda w, r, a: (
+        f"/api/v1/users/{_signs_in(w, a)}/mfa-reset",
+        None,
+        {},
+    ),
+    ("POST", "/api/v1/users/{user_id}/sign-out"): lambda w, r, a: (
+        f"/api/v1/users/{_signs_in(w, a)}/sign-out",
         None,
         {},
     ),

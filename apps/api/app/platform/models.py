@@ -522,6 +522,8 @@ provisioning_runs = Table(
     Column("owner_display_name", Text),
     Column("owner_email", CITEXT),
     Column("owner_language", Text),
+    Column("owner_sign_in_name", Text),  # 0147: until the run completes; never a password
+    Column("owner_delivery", Text),
     Column("created_by", Uuid),
     Column("created_at", DateTime(timezone=True)),
     Column("updated_at", DateTime(timezone=True)),
