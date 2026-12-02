@@ -51,7 +51,7 @@ export async function openPublicPage(page: Page, target: PublicPage): Promise<vo
 
 /**
  * Follows the redirects of `path` without a browser, up to the BFF (whose login route would go
- * on to the IdP), and returns the path and query of every Location seen (at most 5 hops).
+ * on to the sign-in page), and returns the path and query of every Location seen (at most 5 hops).
  */
 export async function redirectChain(request: APIRequestContext, path: string): Promise<string[]> {
   const seen: string[] = [];

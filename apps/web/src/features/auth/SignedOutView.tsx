@@ -27,7 +27,6 @@ export function SignedOutView({
   idle,
   error,
   retryMinutes,
-  devSignIn = false,
 }: {
   operator: boolean;
   /** A SchoolOS support session (break-glass, ADR-0023) ended: back to the admin panel. */
@@ -36,12 +35,9 @@ export function SignedOutView({
   error: SignInError | undefined;
   /** "Try again in N minutes" after too many attempts (FR-IAM-015); whole minutes. */
   retryMinutes?: number | undefined;
-  /** Local development only (`isDevSignInEnabled()`): link to the dev sign-in helper. */
-  devSignIn?: boolean;
 }) {
   const t = useTranslations("auth");
-  const td = useTranslations("devSignIn");
-  const signIn = operator ? "/bff/auth/platform/login" : "/bff/auth/login";
+  const signIn = operator ? "/platform/sign-in" : "/sign-in";
   return (
     <MinimalShell
       headerActions={
@@ -76,18 +72,10 @@ export function SignedOutView({
             {t("signedOut.supportBack")}
           </Link>
         ) : (
-          /* Plain link: the BFF route starts the OIDC redirect (not a client navigation). */
-          <a href={signIn} className={buttonClasses("primary")}>
+          <Link href={signIn} className={buttonClasses("primary")}>
             {operator ? t("signedOut.platformSignIn") : t("signedOut.signIn")}
-          </a>
+          </Link>
         )}
-        {devSignIn && !support ? (
-          <p className="text-sm">
-            <Link href="/dev/sign-in" className="text-primary underline">
-              {td("link")}
-            </Link>
-          </p>
-        ) : null}
       </div>
     </MinimalShell>
   );

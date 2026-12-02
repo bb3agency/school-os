@@ -32,7 +32,9 @@ const PAIRS: readonly [string, Record<string, string>, string | { text: string }
   ["platform.fleet.openDeploymentOf", { school: "Sample School" }, "platform.fleet.openDeployment"],
   ["platform.invoices.openInvoice", { number: "SOS/26-27/000123" }, { text: "SOS/26-27/000123" }],
   ["tally.ledgers.linkLedger", { ledger: "Ledger A" }, "tally.ledgers.link"],
-  ["devSignIn.signInAs", { role: "Clerk", code: "SCH1" }, "devSignIn.signIn"],
+  ["common.password.showLabel", {}, "common.password.show"],
+  ["common.password.hideLabel", {}, "common.password.hide"],
+  ["account.places.endOne", { device: "Chrome on Windows" }, "account.places.end"],
 ];
 
 const normalize = (text: string) =>

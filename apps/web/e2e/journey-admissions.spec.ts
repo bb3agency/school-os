@@ -6,7 +6,7 @@ import { API_PORT } from "./support/stand-in";
 
 /**
  * Wave Q4-1 journey (lead decisions D103): admissions to leaving, driven the way the office
- * drives it, from the shell navigation, against the stand-in IdP and the canned API
+ * drives it, from the shell navigation, against the canned API
  * (e2e/support/admissions-journey-api.ts; synthetic data only).
  *
  * Steps (docs/02 and docs/03):
@@ -43,7 +43,7 @@ async function go(page: Page, label: string, path: string) {
   await expect(page.getByRole("heading", { name: "This page could not be shown" })).toHaveCount(0);
 }
 
-test.describe("wave Q4 journey: admissions to leaving (stand-in IdP)", () => {
+test.describe("wave Q4 journey: admissions to leaving (stand-in API)", () => {
   test.skip(!STAND_IN, "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
 
   test.beforeEach(async ({ page }) => {

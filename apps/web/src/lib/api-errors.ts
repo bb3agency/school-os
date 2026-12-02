@@ -53,6 +53,8 @@ export const KNOWN_API_CODES = [
   "service_unavailable",
   "tenant_not_available",
   "step_up_cancelled",
+  // Confirmed with a password only, and the action needs two-step sign-in (FR-ACC-036).
+  "two_step_needed",
   // School provisioning (FR-PLT-002, docs/16 §5.4): resume and go-live refusals.
   "provisioning_in_progress",
   "provisioning_incomplete",

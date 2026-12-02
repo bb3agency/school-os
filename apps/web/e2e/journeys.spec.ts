@@ -13,7 +13,7 @@ import { CHECKER, IDS, MAKER, STORAGE_PATH } from "./support/journey-api";
 import { API_PORT } from "./support/stand-in";
 
 /**
- * Signed-in M1 journeys through the stand-in IdP and canned API (E2E_STAND_IN=1; synthetic
+ * Signed-in M1 journeys through the stand-in API (E2E_STAND_IN=1; synthetic
  * data only): spreadsheet import (US-401, FR-IMP-001..005) → data-quality findings (US-501,
  * US-502, FR-DQ-006, FR-DQ-020) → change request by a maker, approved by a checker (US-601,
  * FR-CR-001..004) → board pre-check export and download (US-501 AC4, FR-EXP-001..004).

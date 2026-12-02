@@ -117,9 +117,4 @@ export async function expectFocusInsideOpenDialog(page: Page) {
     .toBe(true);
 }
 
-/** Sign in through the stand-in IdP's login form (plain HTML; not part of SchoolOS). */
-export async function signIn(page: Page, path: string, subject: string) {
-  await page.goto(path);
-  await page.getByLabel("Subject").fill(subject);
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
+export { signIn } from "./sign-in";

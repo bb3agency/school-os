@@ -28,6 +28,10 @@
       "measured": 180571,
       "budget": 198629
     },
+    "/[locale]/account": {
+      "measured": 271474,
+      "budget": 298622
+    },
     "/[locale]/admissions": {
       "measured": 299720,
       "budget": 329692
@@ -215,10 +219,6 @@
     "/[locale]/consents": {
       "measured": 308956,
       "budget": 339852
-    },
-    "/[locale]/dev/sign-in": {
-      "measured": 169663,
-      "budget": 186630
     },
     "/[locale]/dev/ui": {
       "measured": 266226,
@@ -444,6 +444,10 @@
       "measured": 287897,
       "budget": 316687
     },
+    "/[locale]/forgot-password": {
+      "measured": 199793,
+      "budget": 219773
+    },
     "/[locale]/go-live": {
       "measured": 251082,
       "budget": 276191
@@ -524,6 +528,10 @@
       "measured": 258782,
       "budget": 284661
     },
+    "/[locale]/platform/account": {
+      "measured": 231438,
+      "budget": 254582
+    },
     "/[locale]/platform/announcements": {
       "measured": 256496,
       "budget": 282146
@@ -603,6 +611,26 @@
     "/[locale]/platform/schools/[schoolId]": {
       "measured": 280561,
       "budget": 308618
+    },
+    "/[locale]/platform/sign-in": {
+      "measured": 201093,
+      "budget": 221203
+    },
+    "/[locale]/platform/sign-in/confirm": {
+      "measured": 201093,
+      "budget": 221203
+    },
+    "/[locale]/platform/sign-in/new-password": {
+      "measured": 201093,
+      "budget": 221203
+    },
+    "/[locale]/platform/sign-in/set-up-two-step": {
+      "measured": 201093,
+      "budget": 221203
+    },
+    "/[locale]/platform/sign-in/two-step": {
+      "measured": 201093,
+      "budget": 221203
     },
     "/[locale]/platform/subscriptions": {
       "measured": 269906,
@@ -720,6 +748,10 @@
       "measured": 182018,
       "budget": 200220
     },
+    "/[locale]/set-password": {
+      "measured": 201239,
+      "budget": 221363
+    },
     "/[locale]/settings/ai-data": {
       "measured": 250081,
       "budget": 275090
@@ -823,6 +855,26 @@
     "/[locale]/settings/whatsapp": {
       "measured": 299814,
       "budget": 329796
+    },
+    "/[locale]/sign-in": {
+      "measured": 201093,
+      "budget": 221203
+    },
+    "/[locale]/sign-in/confirm": {
+      "measured": 201093,
+      "budget": 221203
+    },
+    "/[locale]/sign-in/new-password": {
+      "measured": 201093,
+      "budget": 221203
+    },
+    "/[locale]/sign-in/set-up-two-step": {
+      "measured": 201093,
+      "budget": 221203
+    },
+    "/[locale]/sign-in/two-step": {
+      "measured": 201093,
+      "budget": 221203
     },
     "/[locale]/signed-out": {
       "measured": 167480,

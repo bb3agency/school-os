@@ -335,7 +335,7 @@ describe("finding detail (US-502, FR-DQ-020)", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Resolve" }));
     const dialog = screen.getByRole("dialog", { name: "Resolve this problem" });
     expect(within(dialog).getByText(/stops certificates and submissions/)).toBeInTheDocument();
-    expect(within(dialog).getByText(/you may be asked to sign in again/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/you may be asked for your password/)).toBeInTheDocument();
     expect(screen.queryByTestId("blocker-resolve-hint")).not.toBeInTheDocument();
   });
 
@@ -370,7 +370,7 @@ describe("finding detail (US-502, FR-DQ-020)", () => {
     renderWithIntl(<FindingDetailScreen findingId="0192f3a4-0000-7000-8000-00000000f001" />);
     await userEvent.click(await screen.findByRole("button", { name: "Accept as it is" }));
     const dialog = screen.getByRole("dialog", { name: "Accept this problem as it is" });
-    expect(within(dialog).getByText(/you may be asked to sign in again/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/you may be asked for your password/)).toBeInTheDocument();
     await userEvent.type(
       within(dialog).getByLabelText("Why is it right as it is?"),
       "Known spelling",

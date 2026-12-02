@@ -7,7 +7,7 @@ import {
   TENANT_SUSPENDED_EVENT,
 } from "./fetch";
 import { ACTIVITY_EVENT, forgetSessionInfo } from "./session-client";
-import { registerStepUpHandler, StepUpCancelledError, stepUpWindowUrl } from "./step-up";
+import { registerStepUpHandler, StepUpCancelledError, supportStepUpWindowUrl } from "./step-up";
 
 const CSRF = "c".repeat(43);
 
@@ -256,18 +256,18 @@ describe("step-up and retry (ADR-0018, SEC-005)", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("falls back to the full-page step-up when the retry still needs it", async () => {
+  it("FR-IAM-036, FR-ACC-036: confirmed and still refused: the action needs two-step, and the page stays", async () => {
     const { calls, navigate, bffFetch } = setup(() => stepUp());
     const unregister = registerStepUpHandler("staff", async () => true);
     try {
-      await expect(
-        bffFetch(new Request("http://localhost:3000/bff/api/v1/users")),
-      ).rejects.toBeInstanceOf(AuthRedirectError);
+      const response = await bffFetch(new Request("http://localhost:3000/bff/api/v1/users"));
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toMatchObject({ code: "two_step_needed" });
     } finally {
       unregister();
     }
     expect(calls).toHaveLength(2);
-    expect(navigate).toHaveBeenCalledWith("/bff/auth/step-up?next=%2Ffindings");
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("a handler registered for operators is not used for staff calls", async () => {
@@ -285,9 +285,8 @@ describe("step-up and retry (ADR-0018, SEC-005)", () => {
     expect(navigate).toHaveBeenCalledTimes(1);
   });
 
-  it("the step-up window returns to the completion page, never elsewhere", () => {
-    expect(stepUpWindowUrl()).toBe("/bff/auth/step-up?next=%2Fstep-up-complete");
-    expect(stepUpWindowUrl("support")).toBe("/bff/auth/support/step-up?next=%2Fstep-up-complete");
+  it("a support session's step-up window returns to the completion page, never elsewhere", () => {
+    expect(supportStepUpWindowUrl()).toBe("/bff/auth/support/step-up?next=%2Fstep-up-complete");
   });
 
   it("a SchoolOS support session keeps the BFF's support step-up URL (ADR-0023)", async () => {

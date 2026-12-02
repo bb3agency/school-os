@@ -13,7 +13,7 @@ import { STEP_UP_CHANNEL, STEP_UP_COMPLETE } from "@/lib/bff/step-up";
  * itself. If the browser keeps it open, it says so and offers a close button.
  */
 export function StepUpCompleteView() {
-  const t = useTranslations("errors.stepUp");
+  const t = useTranslations("errors.supportStepUp");
 
   useEffect(() => {
     if (typeof BroadcastChannel !== "undefined") {

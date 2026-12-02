@@ -20,7 +20,7 @@ type ExportOut = Schemas["ExportOut"];
 type Bilingual = Schemas["Bilingual"];
 
 const T1 = "0192f3a4-0000-7000-8000-000000000001";
-/** Subjects of the stand-in IdP used by the journeys (the a11y "clerk" keeps its own /me). */
+/** Stand-in sign-in names used by the journeys (the a11y "clerk" keeps its own /me). */
 export const MAKER = "maker";
 export const CHECKER = "checker";
 const MEMBERSHIP: Record<string, string> = {

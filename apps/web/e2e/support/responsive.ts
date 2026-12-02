@@ -8,6 +8,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { OPS_IDS } from "./ops-api";
 import { R3_IDS } from "./r3-api";
+import { signIn } from "./sign-in";
 
 /**
  * The viewports every screen must pass: the office PC, a phone, the smallest common Android
@@ -41,7 +42,7 @@ const ASK_CHAT = "0192f3a4-0000-7000-8000-00000000e9a1";
 const TICKET = "0192f3a4-0000-7000-8000-00000000cc01";
 
 export interface ScreenGroup {
-  /** Stand-in IdP subject to sign in as (null: public pages). */
+  /** Stand-in sign-in name to sign in as (null: public pages). */
   subject: string | null;
   /** Page that starts the sign-in. */
   signInPath: string;
@@ -66,6 +67,11 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
       "/about",
       "/signed-out",
       "/signed-out?error=signin_failed",
+      "/sign-in",
+      "/sign-in?error=too_many_attempts&retry=9",
+      "/platform/sign-in",
+      "/forgot-password",
+      "/set-password",
     ],
   },
   multi: { subject: "multi", signInPath: "/support", pages: ["/choose-school"] },
@@ -74,6 +80,7 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
     signInPath: "/support",
     pages: [
       "",
+      "/account",
       "/students",
       `/students/${STUDENT}`,
       "/students/new",
@@ -173,19 +180,18 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
       "/platform/drills",
       `/platform/drills/restore/${OPS_IDS.restoreDrill}`,
       "/platform/incidents",
+      "/platform/account",
       `/platform/incidents/${R3_IDS.incident}`,
     ],
   },
 };
 
 /**
- * Sign in through the stand-in IdP. A user of several schools ("multi") lands on the school
+ * Sign in through the sign-in page. A user of several schools ("multi") lands on the school
  * picker, which is the screen checked for them.
  */
 export async function signInAs(page: Page, path: string, subject: string): Promise<void> {
-  await page.goto(path);
-  await page.getByLabel("Subject").fill(subject, { timeout: 15_000 });
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await signIn(page, path, subject);
   await page.waitForLoadState("networkidle");
 }
 
@@ -330,8 +336,12 @@ export function detectLayout({ vw }: { vw: number }): LayoutReport {
             Array.from(el.children).every(
               (child) => child.getAttribute("aria-hidden") === "true",
             )));
+      // Third exception (docs/17 §4.4, CodeInput): the transparent input is wider than the six
+      // boxes behind it, so that the last digit never scrolls; only empty space is cut off.
+      const codeInput = el.classList.contains("code-input");
       if (
         !decorative &&
+        !codeInput &&
         /(hidden|clip)/.test(s.overflowX) &&
         el.scrollWidth > el.clientWidth + 1 &&
         !fullTextKept

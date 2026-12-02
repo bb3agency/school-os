@@ -1,15 +1,14 @@
 import "server-only";
 import { decodeJwt } from "jose";
 import * as client from "openid-client";
-import type { OidcClientConfig, SessionKind } from "@/server/config";
+import type { OidcClientConfig } from "@/server/config";
 import type { TokenSet } from "@/server/session/store";
+import { GrantRefusedError, TOKEN_TIMEOUT_SECONDS, type TokenClient } from "./token-client";
 
 /**
- * OIDC relying party for the BFF (openid-client v6): Authorization Code + PKCE (S256),
- * refresh, end session (FR-IAM-001, FR-IAM-004, SEC-005; ADR-0012, ADR-0018).
- *
- * Staff and operators use separate clients (and, in the reference setup, separate Cognito
- * user pools). Discovery results are cached per client and retried after a failure.
+ * OIDC relying party of break-glass support sign-in only (ADR-0023): Authorization Code + PKCE
+ * (S256), refresh, end session. Staff and operators sign in with SchoolOS's own accounts
+ * (ADR-0080, `auth-api.ts`); wave I1-5 removes this file with the support client.
  */
 
 export type CustomFetch = client.CustomFetch;
@@ -29,7 +28,6 @@ export interface AuthorizationRequest {
 }
 
 export interface OidcClient {
-  readonly kind: SessionKind;
   authorizationUrl(request: AuthorizationRequest): Promise<URL>;
   exchangeCode(
     callbackUrl: URL,
@@ -42,24 +40,31 @@ export interface OidcClient {
   revoke(refreshToken: string): Promise<void>;
 }
 
-/** The IdP refused a grant (expired/revoked refresh token, bad code): sign in again. */
-export class OidcGrantError extends Error {
-  constructor(readonly code: string) {
-    super(`OIDC grant refused: ${code}`);
-    this.name = "OidcGrantError";
-  }
-}
-
 /** `https://cognito-idp.<region>.amazonaws.com/<pool>`: the reference provider (ADR-0012). */
 const COGNITO_ISSUER_HOST = /^cognito-idp\.[a-z0-9-]+\.amazonaws\.com$/;
 const DEFAULT_ACCESS_TTL_MS = 5 * 60_000;
-/** Timeout of every IdP request (discovery, token, revocation) unless a client sets its own. */
-export const OIDC_TIMEOUT_SECONDS = 10;
 
 function toGrantError(error: unknown): unknown {
-  if (error instanceof client.ResponseBodyError) return new OidcGrantError(error.error);
-  if (error instanceof client.AuthorizationResponseError) return new OidcGrantError(error.error);
+  if (error instanceof client.ResponseBodyError) return new GrantRefusedError(error.error);
+  if (error instanceof client.AuthorizationResponseError) return new GrantRefusedError(error.error);
   return error;
+}
+
+/** The support client's refresh and revocation in the shape the refresher uses. */
+export function oidcTokenClient(oidc: OidcClient): TokenClient {
+  return {
+    async refresh(refreshToken) {
+      const tokens = await oidc.refresh(refreshToken);
+      const subject = tokens.idClaims?.sub;
+      return {
+        accessToken: tokens.accessToken,
+        refreshToken: tokens.refreshToken,
+        accessExpiresAt: tokens.accessExpiresAt,
+        subject: typeof subject === "string" ? subject : null,
+      };
+    },
+    revoke: (refreshToken) => oidc.revoke(refreshToken),
+  };
 }
 
 export function createOidcClient(
@@ -80,7 +85,7 @@ export function createOidcClient(
           client.ClientSecretPost(config.clientSecret),
           {
             execute,
-            timeout: options.timeoutSeconds ?? OIDC_TIMEOUT_SECONDS,
+            timeout: options.timeoutSeconds ?? TOKEN_TIMEOUT_SECONDS,
             ...(options.fetch ? { [client.customFetch]: options.fetch } : {}),
           },
         )
@@ -117,8 +122,6 @@ export function createOidcClient(
   }
 
   return {
-    kind: config.kind,
-
     async authorizationUrl(request) {
       const parameters: Record<string, string> = {
         redirect_uri: config.redirectUri,

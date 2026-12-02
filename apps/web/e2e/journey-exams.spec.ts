@@ -6,7 +6,7 @@ import { API_PORT } from "./support/stand-in";
 
 /**
  * Wave Q4 journey: exams to parents (lead decision D103), driven the way the principal and a
- * subject teacher drive it, from the shell navigation, against the stand-in IdP and the canned
+ * subject teacher drive it, from the shell navigation, against the canned
  * exams API (e2e/support/exams-api.ts on the Q3 academics school; synthetic data only).
  * Q3-3 (journey-academics.spec.ts) walked marks entry and the exam lock; this walks the rest.
  *
@@ -53,7 +53,7 @@ async function pickSection(page: Page) {
   await section.selectOption(ACADEMICS_IDS.section9A);
 }
 
-test.describe("wave Q4 journey: exams to parents (stand-in IdP)", () => {
+test.describe("wave Q4 journey: exams to parents (stand-in API)", () => {
   test.skip(!STAND_IN, "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
 
   test.beforeEach(async ({ page }) => {

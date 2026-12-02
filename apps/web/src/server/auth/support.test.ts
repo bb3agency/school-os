@@ -4,14 +4,8 @@ import { proxyToApi } from "@/server/bff/proxy";
 import { loadAuthConfig, ConfigError } from "@/server/config";
 import { createHarness, defaultApi, type Harness } from "@/test/bff-harness";
 import { testEnv } from "@/test/server-env";
-import {
-  handleCallback,
-  handleLogin,
-  handleLogout,
-  handleSessionInfo,
-  handleStepUp,
-  handleSupportLogin,
-} from "./handlers";
+import { handleLogin, handleLogout, handleSessionInfo } from "./handlers";
+import { handleSupportCallback, handleSupportLogin, handleSupportStepUp } from "./support";
 
 /**
  * Break-glass support sign-in (ADR-0023 option C; SEC-021, SEC-005, FR-IAM-001): the support
@@ -61,27 +55,25 @@ async function supportSignIn(
     await handleSupportLogin(h.request(`/bff/auth/support/login?${query}`), h.runtime),
   );
   const back = h.idp.support.authorize(login.headers.get("location") ?? "", user);
-  return h.absorb(await handleCallback(h.request(back.href), h.runtime, "support"));
+  return h.absorb(await handleSupportCallback(h.request(back.href), h.runtime));
 }
 
 describe("support sign-in configuration (ADR-0023)", () => {
   it("is off without SUPPORT_OIDC_CLIENT_ID and on in the operator pool when set", () => {
     const off = loadAuthConfig(testEnv({ SUPPORT_OIDC_CLIENT_ID: undefined }));
     expect(off.supportEnabled).toBe(false);
+    expect(off.support).toBeNull();
     const on = loadAuthConfig(testEnv());
     expect(on.supportEnabled).toBe(true);
-    expect(on.support.issuer.href).toBe(on.operator.issuer.href);
-    expect(on.support.clientId).toBe("support-client");
-    expect(on.support.redirectUri).toBe("https://office.school.example/bff/auth/support/callback");
+    expect(on.support?.clientId).toBe("support-client");
+    expect(on.support?.redirectUri).toBe("https://office.school.example/bff/auth/support/callback");
   });
 
   it.each([
-    [{ SUPPORT_OIDC_CLIENT_ID: "operator-client" }, "SUPPORT_OIDC_CLIENT_ID"],
-    [{ SUPPORT_OIDC_CLIENT_ID: "staff-client" }, "SUPPORT_OIDC_CLIENT_ID"],
-    [{ SUPPORT_OIDC_ISSUER: "https://idp.example/staff" }, "SUPPORT_OIDC_ISSUER"],
+    [{ SUPPORT_OIDC_ISSUER: undefined }, "SUPPORT_OIDC_ISSUER"],
     [{ SUPPORT_OIDC_CLIENT_SECRET: undefined }, "SUPPORT_OIDC_CLIENT_SECRET"],
     [{ SUPPORT_OIDC_ISSUER: "http://idp.example/operators" }, "SUPPORT_OIDC_ISSUER"],
-  ])("refuses a confusable or incomplete support client %#", (overrides, name) => {
+  ])("refuses an incomplete support client %#", (overrides, name) => {
     expect(() => loadAuthConfig(testEnv(overrides))).toThrow(ConfigError);
     try {
       loadAuthConfig(testEnv(overrides));
@@ -256,14 +248,14 @@ describe("support session in the school console", () => {
       touch: false,
     });
     const stepUp = h.absorb(
-      await handleStepUp(h.request("/bff/auth/support/step-up"), h.runtime, "support"),
+      await handleSupportStepUp(h.request("/bff/auth/support/step-up"), h.runtime),
     );
     const back = h.idp.support.authorize(stepUp.headers.get("location") ?? "", {
       sub: "op-sub-2",
       name: "Other Operator",
       mfa: true,
     });
-    const done = h.absorb(await handleCallback(h.request(back.href), h.runtime, "support"));
+    const done = h.absorb(await handleSupportCallback(h.request(back.href), h.runtime));
     expect(done.headers.get("location")).toContain("error=support_not_allowed");
     const after = await h.runtime.store.load(h.jar.get("__Host-sos_support_session"), {
       touch: false,

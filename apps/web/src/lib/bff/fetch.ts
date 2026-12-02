@@ -23,8 +23,9 @@ import { StepUpCancelledError, stepUpHandler } from "./step-up";
  * - Sends the UI language as Accept-Language.
  * - 401: the session has ended → go to sign-in and come back here afterwards.
  * - 428 step_up_required → the page's step-up handler (StepUpHost) confirms the user in a
- *   separate window and the request is sent once more (ADR-0018); without a handler, or if the
- *   API still answers 428, go to the problem's `step_up_url` (full-page re-authentication).
+ *   dialog on the page and the request is sent once more (FR-ACC-036). If the API still asks, the
+ *   action needs two-step sign-in, which this account does not have: the screen says so
+ *   (`two_step_needed`). Without a handler, go to the problem's `step_up_url` (the whole page).
  * - 403 tenant_suspended → tell the page (TENANT_SUSPENDED_EVENT) so the suspended-school
  *   banner can explain it, whatever screen made the call (BR-08).
  * - Passive calls (PASSIVE_HEADER, e.g. the notification bell's polling) do not count as
@@ -84,6 +85,14 @@ function safeStepUpUrl(value: unknown): string | null {
     : null;
 }
 
+/** Asking the same person for the same password again would never end (FR-IAM-036). */
+function twoStepNeeded(): Response {
+  return Response.json(
+    { status: 403, code: "two_step_needed", title: "Two-step sign-in is needed" },
+    { status: 403, headers: { "content-type": "application/problem+json" } },
+  );
+}
+
 /** Where the BFF sends a SchoolOS support session that has ended (ADR-0023). */
 const SUPPORT_SIGNED_OUT = "/signed-out?kind=support";
 
@@ -125,11 +134,14 @@ export function createBffFetch(options: BffFetchOptions): FetchLike {
         `${options.kind === "operator" ? "/bff/auth/platform/step-up" : "/bff/auth/step-up"}?next=${encodeURIComponent(currentPath())}`;
       const handler = stepUpHandler(options.kind);
       if (handler) {
-        // Confirm it's you in a separate window, then send the same request once more. The
-        // form on this page (and whatever was typed) stays as it is (ADR-0018).
+        // Confirm it's you, then send the same request once more. The form on this page (and
+        // whatever was typed) stays as it is.
         if (!(await handler(target))) throw new StepUpCancelledError();
         forgetSessionInfo(options.kind);
         response = await again();
+        if (response.status === 428 && !target.startsWith("/bff/auth/support/")) {
+          return twoStepNeeded();
+        }
       }
       if (response.status === 428) {
         navigate(target);

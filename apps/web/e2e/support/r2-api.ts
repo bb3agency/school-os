@@ -1,6 +1,6 @@
 /**
  * Canned API for the R2 journeys (e2e/fee-counter.spec.ts, e2e/parent-pages.spec.ts; roadmap
- * R2-3I): the fee counter (US-2102; FR-FEE-010, FR-FEE-022) for the stand-in IdP subject
+ * R2-3I): the fee counter (US-2102; FR-FEE-010, FR-FEE-022) for the stand-in sign-in name
  * `cashier`, and the public parent-link routes (`/api/v1/public/links/*`; ADR-0046, FR-PUB-010,
  * FR-PAY-005, FR-LANG-003) for three fixed synthetic link tokens.
  *
@@ -17,7 +17,7 @@ import type { components } from "@schoolos/api-client";
 type Schemas = components["schemas"];
 type Body = Record<string, unknown>;
 
-/** Stand-in IdP subject of the fee counter: a cashier with `fee.collect`. */
+/** Stand-in sign-in name of the fee counter: a cashier with `fee.collect`. */
 export const CASHIER = "cashier";
 
 const T1 = "0192f3a4-0000-7000-8000-000000000001";

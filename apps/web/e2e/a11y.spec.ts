@@ -18,7 +18,7 @@ import {
 /**
  * Accessibility (WCAG 2.2 AA via axe-core) and keyboard-only paths at 1366×768 (PRD §8,
  * CLAUDE.md §8, §10). The signed-out page is always checked; signed-in school and platform
- * pages need E2E_STAND_IN=1 (scripted IdP + canned API, e2e/support/stand-in.ts) and Valkey.
+ * pages need E2E_STAND_IN=1 (canned API, e2e/support/stand-in.ts) and Valkey.
  */
 
 /** Promotion screen of the stand-in's current year (e2e/support/stand-in.ts YEAR_ID). */
@@ -38,7 +38,7 @@ test.describe("accessibility: public pages", () => {
   }
 });
 
-test.describe("accessibility and keyboard: signed in (stand-in IdP)", () => {
+test.describe("accessibility and keyboard: signed in (stand-in API)", () => {
   test.skip(process.env.E2E_STAND_IN !== "1", "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
 
   test(`school pages: banner, permission-filtered menu, no axe violations ${TELUGU}`, async ({

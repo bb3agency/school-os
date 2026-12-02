@@ -48,10 +48,12 @@ export function appRoutes(): RouteEntry[] {
       const segments = relative(APP_DIR, file).split(sep).slice(0, -1);
       const isPublic = segments.includes("(public)");
       const isSchool = segments.includes("(school)");
+      const isSignIn = segments.includes("(sign-in)");
       const kept = segments.filter((s) => s !== "[locale]" && !/^\(.*\)$/.test(s));
       const pattern = `/${kept.join("/")}`;
       let area: Area;
       if (isPublic) area = "public";
+      else if (isSignIn) area = "marketing";
       else if (isSchool) area = "school";
       else if (pattern === "/platform" || pattern.startsWith("/platform/")) area = "platform";
       else if (["/choose-school", "/no-access", "/step-up-complete"].includes(pattern))
@@ -66,8 +68,15 @@ export function appRoutes(): RouteEntry[] {
  * Pages left out of the sweep, each with its reason. Everything else is checked.
  */
 export const SKIPPED: Record<string, string> = {
-  "/dev/sign-in": "local developer tool (404 outside next dev); not a product screen",
   "/dev/ui": "local component gallery (404 outside next dev); not a product screen",
+  ...Object.fromEntries(
+    ["/sign-in", "/platform/sign-in"].flatMap((base) =>
+      ["two-step", "set-up-two-step", "new-password", "confirm"].map((step) => [
+        `${base}/${step}`,
+        "a step of an unfinished sign-in (redirects without its ticket); checked in sign-in.spec.ts",
+      ]),
+    ),
+  ),
   "/[...rest]": "renders notFound(); the not-found page is checked through MARKETING_EXTRA",
   "/register-photos/[batchId]/next":
     "redirect-only: opens the next row to review (its target, the item page, is checked)",
