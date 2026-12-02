@@ -321,7 +321,7 @@ resource "aws_secretsmanager_secret_version" "operator" {
   secret_string_wo_version = 1
 }
 
-# Our own sign-in (ADR-0080, docs/10 §11.3): a secret of its own, never one of the generated ones, because
+# Our own sign-in (ADR-0080, docs/10 §11.4): a secret of its own, never one of the generated ones, because
 # bumping generated_secret_version would throw the password pepper away and lock the whole school out.
 # The values come from python -m app.identity.make_keys. SOS_SUPPORT_ASSERTION_KEYS holds the control
 # plane's PUBLIC assertion keys; empty (the default) = break-glass access cannot be used on this host.

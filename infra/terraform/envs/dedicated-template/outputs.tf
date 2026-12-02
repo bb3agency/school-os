@@ -28,7 +28,7 @@ output "operator_secret_arn" {
 }
 
 output "auth_secret_arn" {
-  description = "Set the sign-in secret here with the file python -m app.identity.make_keys dedicated writes (put-secret-value); keep the offline copy docs/10 §11.3 asks for."
+  description = "Set the sign-in secret here with the file python -m app.identity.make_keys dedicated writes (put-secret-value); keep the offline copy docs/10 §11.4 asks for."
   value       = module.host.auth_secret_arn
 }
 

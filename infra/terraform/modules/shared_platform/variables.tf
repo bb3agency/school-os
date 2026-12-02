@@ -282,7 +282,7 @@ variable "operator_secret_env" {
 }
 
 variable "auth_secrets_replica" {
-  description = "Second region (ap-south-2) and its CMK for a copy of the sign-in secrets, apart from the database and its backups (docs/10 §11.3). Null = no copy."
+  description = "Second region (ap-south-2) and its CMK for a copy of the sign-in secrets, apart from the database and its backups (docs/10 §11.4). Null = no copy."
   type = object({
     region      = string
     kms_key_arn = string

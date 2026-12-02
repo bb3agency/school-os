@@ -39,7 +39,7 @@ module "platform" {
   route53_zone_id = var.route53_zone_id
 
   # The sign-in secrets have a copy in Hyderabad under a key of their own: not with the database, not
-  # with its backups (ADR-0080, docs/10 §11.3).
+  # with its backups (ADR-0080, docs/10 §11.4).
   auth_secrets_replica = {
     region      = "ap-south-2"
     kms_key_arn = module.kms_dr.key_arns["secrets"]

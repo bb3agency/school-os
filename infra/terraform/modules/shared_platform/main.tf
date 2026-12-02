@@ -127,7 +127,7 @@ locals {
   # carries auth.events to the schools' audit chains and sends the set-up and reset links, whose tokens
   # are derived from the secret so that they are never stored or queued. web, beat, worker-pdf and
   # migrate get none of it.
-  # Values: python -m app.identity.make_keys (docs/10 §11.3), set with put-secret-value.
+  # Values: python -m app.identity.make_keys (docs/10 §11.4), set with put-secret-value.
   auth_operator_secrets = {
     auth_secret            = "Sign-in secret ring (SOS_AUTH_SECRET): password pepper, code, link and authenticator keys. Without it nobody can sign in"
     auth_signing_keys      = "ES256 keys that sign access tokens (SOS_AUTH_SIGNING_KEYS, JWK Set, the first one signs)"
