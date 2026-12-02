@@ -7,7 +7,7 @@
 - Auto-instrumentation: FastAPI (health checks excluded), httpx, Celery and Redis (commands
   sanitised to ``CMD ? ?``). SQL is traced by ``_instrument_sqlalchemy``: statements are recorded
   WITHOUT bind values and no sqlcommenter is added. (opentelemetry-instrumentation-sqlalchemy
-  0.66b0 supports SQLAlchemy < 2.1 only and imports ``sqlalchemy.ext.asyncio``, which needs
+  0.66b2 supports SQLAlchemy < 2.1 only and imports ``sqlalchemy.ext.asyncio``, which needs
   ``greenlet`` on 2.1; the engine-event listener below is the same mechanism, on the Engine class.)
 - ``TenantContextSpanProcessor`` tags every new span with ``sos.tenant_id``/``sos.job_id`` from the
   log context. ``SanitizingSpanExporter`` wraps every exporter: finished spans are immutable, so
