@@ -1,4 +1,4 @@
-/** Staff sign-in: a plain link, the BFF route starts the OIDC redirect (as SignedOutView). */
+/** Staff sign-in: a plain link; the BFF route leads to the sign-in page, or on when signed in. */
 export const SIGN_IN_HREF = "/bff/auth/login";
 
 /** The public pages, in header order. Paths are locale-free (`Link` from @/i18n/navigation). */

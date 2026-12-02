@@ -821,5 +821,6 @@ tenancy.register_data_owner(
 
 # F12 (ADR-0077) and F13 (FR-IAM-031): the lockout and invitation accepted notices live in
 # their own producer modules (each registers its identity hook on import and calls notify()).
+from app.notifications import account_notices as _account_notices  # noqa: E402, F401
 from app.notifications import invitations as _invitations  # noqa: E402, F401
 from app.notifications import lockouts as _lockouts  # noqa: E402, F401

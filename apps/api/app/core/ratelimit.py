@@ -100,7 +100,17 @@ _UNAVAILABLE_LOG_EVERY_S: Final = 10.0
 
 Per = Literal["ip", "user", "school", "operator", "handle"]
 FailMode = Literal["open", "closed"]
-FailureScope = Literal["ip", "subject_ip", "subject"]
+FailureScope = Literal[
+    "ip",
+    "subject_ip",
+    "subject",
+    # SchoolOS's own sign-in pages (ADR-0080; app/identity/throttle.py)
+    "password_address",
+    "password",
+    "sign_in_address",
+    "code",
+    "sign_in_overall",
+]
 
 
 # --- configuration --------------------------------------------------------------------------
@@ -142,6 +152,13 @@ class AuthFailures(BaseModel):
     # FR-IAM-015 (ADR-0075): one account across every address. Counted only on refusals after
     # the IdP accepted the credentials, so an outsider cannot lock someone else out.
     subject: Backoff
+    # FR-ACC-009 (ADR-0080): wrong passwords and codes on our own pages, counted before the person
+    # is known to be who they say (see rate_limits.yaml).
+    password_address: Backoff
+    password: Backoff
+    sign_in_address: Backoff
+    code: Backoff
+    sign_in_overall: Backoff
 
 
 class RateLimitConfig(BaseModel):

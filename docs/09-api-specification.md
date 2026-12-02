@@ -53,6 +53,7 @@ Budgets are versioned in `apps/api/app/core/rate_limits.yaml` (invariant 13); th
 - **429.** `application/problem+json`, `code: rate_limited`, `Retry-After: <seconds>` and the same number as `retry_after`, and the plain detail "Too many requests. Wait N seconds and try again." The web shows that sentence (`errors.api.rate_limited.bodyWait`). The BFF passes the 429 and all these headers through unchanged. The older limits keep their codes and now also send `Retry-After`: `ai_rate_limited` (Ask, per person, number in `models.yaml`, same GCRA limiter), the invitation e-mail cool-down, the fleet heartbeat (per deployment) and the Tally edge agent (per device).
 - **Failure mode.** Valkey unreachable: `fail: open` policies allow the request and the API logs `security.rate_limit.unavailable` (alarmed); `fail: closed` policies (sign-in, invitations, machine paths) and the sign-in backoff fall back to a per-process limiter with the same budget, so an outage cannot be used to brute-force.
 - **Sign-in backoff (soft lockout).** Rejected tokens count per client IP, refused sign-ins (`POST /me/login-event` denied, a non-operator at the control plane) per person + IP; after the free failures each attempt waits 1 s, doubling to 15 min, forgotten after an hour or cleared by a successful sign-in. The same refusals also count per person from any address (`auth_failures.subject`; FR-IAM-015, ADR-0075): after 10 the person waits 60 s, doubling to 30 min, whatever address they try from. This is safe as an account lockout because the API and the BFF only see a sign-in after the IdP accepted the password (and MFA where enrolled), so nobody can lock a colleague out without their credentials. Each failure logs `security.auth.failed` (IDs, reason, `ip_hash`); the failure that starts a lockout also logs `security.auth.locked` and, when the school is known, audits `auth.login.locked` with the denial in the same transaction (`scope`: `account` or `account_address`, `failures`, `retry_after_s`, `reason`). An office admin clears a lockout with `POST /users/{user_id}/sign-in-unlock` (audited `auth.login.unlocked`). The BFF limits its own sign-in, step-up and callback routes per IP (`signin_failed`, `step_up_failed`, `auth_rate_limited`; 300 starts per 5 minutes per IP) and refused callbacks of a known identity per account (`account_hash`, `auth_account_locked`); its numbers live in `apps/web/src/server/auth/login-protection.json`. The signed-out page says how many minutes to wait (`?error=too_many_attempts&retry=<minutes>`).
+- **Wrong passwords and codes** (I1, ADR-0080; `auth_failures` `password_address`, `password`, `sign_in_address`, `code`): counted per typed name and address, per typed name, per address and, for codes, per account; after the free failures the wait doubles up to 15 minutes (codes 30) and always ends by itself. Names that do not exist are counted alike. The wait per name does not apply to an address the person signed in from in the last 30 days. `429 too_many_attempts`.
 - **Exempt.** `/healthz`, `/readyz` and CORS preflight (`OPTIONS`). Every BFF call carries a user token, so there are no unlimited service-only calls; break-glass routes have a generous budget.
 
 | Policy | Budget | Partition | Fails | Applies to |
@@ -63,7 +64,11 @@ Budgets are versioned in `apps/api/app/core/rate_limits.yaml` (invariant 13); th
 | `operator` | 600 units / 60 s | operator | open | every `/api/v1/platform/*` route (layer 2) |
 | `school` | 6000 units / 60 s | school | open | every tenant route (layer 3) |
 | `login_event` | 10 / 60 s | person | closed | `POST /me/login-event` |
-| `sign_in` | 60 / 300 s | person | closed | `POST /me/accept-invitations`, `/me/invitations/{id}/accept`, `/decline`, `POST /me/active-tenant` |
+| `sign_in` | 60 / 300 s | person | closed | `POST /me/accept-invitations`, `/me/invitations/{id}/accept`, `/decline`, `POST /me/active-tenant`, the `/me/*` account changes, `POST /auth/step-up` |
+| `sign_in_surface` | 400 / 300 s | client IP | closed | the sign-in routes under `/auth/` except `refresh` and `revoke` (I1, ADR-0080) |
+| `sign_in_attempts` | 10 / 60 s | typed name or account | closed | password and code checks, taken before the check |
+| `account_emails` | 3 / 900 s | typed name or account | closed | reset and confirmation e-mails (over it "forgot password" stays silent) |
+| `account_emails_address` | 30 / 900 s | client IP | closed | `POST /auth/password/forgot` |
 | `exports` | 30 / 600 s | person | open | `POST /exports`, `/exports/student-list`, `/exports/readiness-slips`, `/exports/apaar-consent-forms`, `/exports/consent-forms`, `GET /audit/export`, sheet exports, privacy notice PDFs and access reports (`POST /privacy/templates/{key}/pdf`, `/privacy/requests/{id}/report`) and their download links |
 | `data_export` | 3 / 3600 s | school | open | `POST /admin/tenant-export`, charged after authorization |
 | `imports` | 60 / 600 s | person | open | import create, mapping, validate, commit, revert, import templates, sheet versions, attendance and marks sheet uploads |
@@ -130,6 +135,35 @@ Every `code` and `message_key` a person can meet has its text in the web (FR-UX-
 
 Every endpoint declares its permission; scope rules from 07 §6 apply. Rows marked **(built)** exist in M0 (`apps/api/openapi.json`); the others are the planned M1+ contract.
 
+### Sign-in and your account (I1; ADR-0080; FR-ACC-001..021; SEC-056)
+
+Called by the BFF only, with `X-Service-Token`. The first ten declare `require_sign_in_surface()` (pinned in `app/public/public_routes.yaml`): no user token; without a valid service token they answer `404`. The rest declare `require_own_account()`: a staff **or** operator access token, no school needed. Bodies carry secrets as write-only strings; nothing is cached (`no-store`).
+
+`SignInResult` = `{status, tokens, ticket}`: `signed_in` has `tokens` (`access_token`, `access_expires_at`, `refresh_token`, `subject`, `display_name`, `auth_time`, `mfa`); `mfa_required`, `mfa_setup_required` and `password_change_required` have a `ticket` (10 minutes, for the route of that step only); `email_verified` has neither.
+
+| Method | Path | Body → answer |
+|---|---|---|
+| POST | `/auth/sign-in` | `{realm: staff\|operator, identifier, password}` → `SignInResult`. `401 invalid_credentials`: one answer and one Argon2 check for an unknown name, a wrong password, a switched-off account and an expired one-time password. `429 too_many_attempts` (`retry_after_s`, `Retry-After`) |
+| POST | `/auth/mfa` | `{ticket, code}` (six digits or a recovery code) → `SignInResult`. `401 invalid_code` (the ticket still works, 10 times), `401 ticket_invalid` |
+| POST | `/auth/mfa/setup` | `{ticket}` → `{secret, otpauth_uri, qr_svg}`; a second call replaces the first |
+| POST | `/auth/mfa/setup/confirm` | `{ticket, code}` → `{recovery_codes[10], next: SignInResult}` |
+| POST | `/auth/password/first` | `{ticket, new_password}` → `SignInResult`; `422 password_not_allowed` with `reasons` (`too_short`, `too_long`, `common_password`, `context_word`, `low_variety`, `repeated_pattern`, `sequence`, `same_as_before`) leaves the ticket usable |
+| POST | `/auth/password/forgot` | `{realm, identifier}` → `202 {status: "accepted"}` always, before anything is looked up |
+| POST | `/auth/links/inspect` | `{token}` → `{purpose: setup\|reset\|verify_email, realm, sign_in_name}`; uses nothing; `404 link_invalid` |
+| POST | `/auth/links/redeem` | `{token, new_password?}` → `SignInResult`, once. Set-up and reset never skip two-step; a confirmation signs nobody in (`409 email_in_use` when another account confirmed the address) |
+| POST | `/auth/refresh` | `{refresh_token}` → tokens; `401 session_ended`. The token is replaced every time; the previous one within 10 s gets the current one again, anything older ends the session. No per-address budget |
+| POST | `/auth/revoke` | `{refresh_token}` → `204`, whatever it was. No per-address budget |
+| POST | `/auth/step-up` | `{password, code?}` → tokens of the same session with a fresh `auth_time`. `422 code_required` when two-step is on, `401 invalid_credentials`, `401 invalid_code` |
+| GET | `/me/security` | → `{realm, sign_in_name, email, email_verified, mfa_enabled, mfa_required, recovery_codes_left, password_changed_at}` |
+| POST | `/me/password` | `{current_password, new_password}` → `204`; the other sessions end. `401 invalid_credentials`, `422 password_not_allowed` |
+| POST | `/me/mfa/setup`, `/me/mfa/setup/confirm` | → set-up as above; `{code}` → `{recovery_codes[10]}`. Also for a new phone |
+| DELETE | `/me/mfa` | → `204`; `409 two_step_required` for roles that need it |
+| POST | `/me/mfa/recovery-codes` | → `{recovery_codes[10]}`; `409 two_step_off` |
+| POST | `/me/email/verify` | `{email}` → `202`; the account changes when the link is opened. `409 email_disabled` |
+| POST | `/me/sign-out-everywhere` | → `204`; this session too |
+
+The `/me/*` writes except the last answer `428 step_up_required` when the person confirmed it's them more than 5 minutes ago (or never with their authenticator). A token whose session ended is refused on the next request (`401 session_ended`, on every route); `503` while Valkey cannot say. Every password check may answer `503 busy` when too many run at once. The access token is an ES256 JWT (`typ: at+jwt`, 10 minutes): `iss`, `aud` (`schoolos-staff` or `schoolos-operator`), `sub` (account id), `sid`, `auth_time`, `iat`, `exp`, `token_use: access`, `sos:mfa`.
+
 ### Identity & session
 | Method | Path | Permission | Notes |
 |---|---|---|---|
@@ -140,6 +174,9 @@ Every endpoint declares its permission; scope rules from 07 §6 apply. Rows mark
 | POST | `/me/active-tenant` | authenticated, no active school needed | Checks the user may work in `tenant_id` and returns their context there; the BFF then sends `X-Active-Tenant` |
 | POST | `/me/login-event` | authenticated, no active school needed | Called once by the BFF after sign-in; writes `auth.login.succeeded` or `auth.login.denied` (with the reason) in the school's audit chain, plus `auth.login.locked` when that refusal starts a sign-in lockout (FR-IAM-016); rate-limited per user |
 | GET · DELETE | `/bff/auth/sessions` (BFF, not API) | session | List/revoke own sessions (sessions live in the BFF) |
+| POST | `/bff/auth/{sign-in, mfa, mfa/setup, mfa/setup/confirm, password/first, password/forgot, links/inspect, links/redeem}` (BFF) | same-origin post | Signing in (FR-ACC-030..038): JSON in, `{next}` out; refusals are problem+json (`invalid_credentials`, `too_many_attempts` with `retry_after_s`, `signin_expired`, `link_invalid`, …). The ticket and the link stay in sealed HttpOnly cookies |
+| POST | `/bff/auth/step-up`, `/bff/auth/platform/step-up` (BFF) | session + CSRF | "Confirm it's you" `{password, code?}` (FR-ACC-036); GET leads to the whole page |
+| GET · POST · DELETE | `/bff/auth/account/*?kind=` (BFF) | session + CSRF | "Your account" (FR-ACC-039..043): an allowlist of the API's `/me/security`, `/me/password`, `/me/mfa*`, `/me/email/verify` |
 
 The active school is sent by the BFF as `X-Active-Tenant`. A user with several memberships and no header gets `409 active_tenant_required`; a header naming a school the user has no active membership in gets `403 no_membership` (existence never revealed); a member of a suspended or offboarding school gets `403 tenant_suspended` on **every** tenant route (except `GET /me`, school choice, the sign-in event, Plan & billing and the full export routes for the owner and principal: the pinned allowlist of 16 §5.5); a school that is not active (e.g. still provisioning) gets `403 tenant_unavailable`; a privileged role (owner, principal, office_admin) or a membership flagged `mfa_required` without MFA gets `403 mfa_required` (ADR-0018), also on the four tenantless `/me/*` routes. Only those four routes work without a resolved school; the route-enumeration test pins that list.
 
@@ -1001,7 +1038,6 @@ Public (parent link kind `parent_report_card`; ADR-0046 amendment of 2026-11-15,
 |---|---|---|
 | POST | `/webhooks/razorpay/{route}` | `require_webhook_signature("razorpay")`: route handle → school → secret (current or previous) → `X-Razorpay-Signature` over the raw body; ≤ 256 KB; store then 200; duplicate `x-razorpay-event-id` 200; bad signature 401; unknown route 404. Rate limit `machine_ip` |
 | POST | `/webhooks/schoolos-billing` | FA-13, shared tier only: `require_webhook_signature("razorpay_schoolos")`: `X-Razorpay-Signature` with SchoolOS's own webhook secret over the raw body; ≤ 256 KB; `payment_link.paid` only, link and payment re-fetched before the invoice is marked paid; duplicate `x-razorpay-event-id` 200; bad signature 401; off 404; Razorpay unreachable 503 (retried). Rate limit `machine_ip` |
-| POST | `/webhooks/cognito-auth-events` | F12 (ADR-0077, SEC-055): `require_webhook_signature("cognito")`: `X-SOS-Auth-Event-Signature: v1=<hex HMAC-SHA256>` of the raw body under `SOS_COGNITO_AUTH_EVENTS_SECRET`; ≤ 4 KB; body exactly `{"v": 1, "kind", "sub", "ts", "nonce"}` (`kind`: `password_reset_requested`, `password_reset_completed`, `sign_in_locked`), `ts` within ±300 s; a repeated nonce is acknowledged without effect; 202 with an empty body for known and unknown subjects alike; bad signature, body or clock 401; off 404; replay store down 503. Audits in each school of the person; a lockout sends the in-app lockout notices (FR-IAM-019..030). Rate limit `machine_ip` |
 | GET | `/webhooks/meta` (`hub.mode`, `hub.challenge`, `hub.verify_token`) | `require_meta_verify_token()` → 200 with the challenge or 403 |
 | POST | `/webhooks/meta` | `require_webhook_signature("meta")`: `X-Hub-Signature-256` with the app secret over the raw body; ≤ 3 MB; each `entry` routed by WABA-id handle; store then 200. Rate limit `machine_ip` |
 

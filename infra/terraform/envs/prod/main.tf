@@ -1,5 +1,5 @@
 # Production shared tier (ap-south-1) + DR copies (ap-south-2).
-# Deletion protection is hard-wired on here (RDS, ALB, Cognito) and asserted by tests/prod.tftest.hcl.
+# Deletion protection is hard-wired on here (RDS, ALB) and asserted by tests/prod.tftest.hcl.
 
 module "platform" {
   source = "../../modules/shared_platform"
@@ -32,14 +32,18 @@ module "platform" {
   public_company_address = var.public_company_address
   public_whatsapp_number = var.public_whatsapp_number
 
-  app_domain             = var.app_domain
-  admin_domain           = var.admin_domain
-  public_domain          = var.public_domain
-  verify_domain          = var.verify_domain
-  route53_zone_id        = var.route53_zone_id
-  cognito_domain_prefix  = var.cognito_domain_prefix
-  ses_email_identity_arn = var.ses_email_identity_arn
-  from_email_address     = var.from_email_address
+  app_domain      = var.app_domain
+  admin_domain    = var.admin_domain
+  public_domain   = var.public_domain
+  verify_domain   = var.verify_domain
+  route53_zone_id = var.route53_zone_id
+
+  # The sign-in secrets have a copy in Hyderabad under a key of their own: not with the database, not
+  # with its backups (ADR-0080, docs/10 §11.4).
+  auth_secrets_replica = {
+    region      = "ap-south-2"
+    kms_key_arn = module.kms_dr.key_arns["secrets"]
+  }
 
   nat_mode            = var.nat_mode
   interface_endpoints = var.interface_endpoints
@@ -86,8 +90,9 @@ module "kms_dr" {
 
   name_prefix = "sos-prod-dr"
   keys = {
-    backup = { description = "SchoolOS prod: replicated RDS backups in ap-south-2" }
-    files  = { description = "SchoolOS prod: locked copy of the files bucket in ap-south-2" }
+    backup  = { description = "SchoolOS prod: replicated RDS backups in ap-south-2" }
+    files   = { description = "SchoolOS prod: locked copy of the files bucket in ap-south-2" }
+    secrets = { description = "SchoolOS prod: copy of the sign-in secrets in ap-south-2" }
   }
 }
 

@@ -198,6 +198,11 @@ def has_event(session: Session, action: str, summary: Mapping[str, Any]) -> bool
     return repository.event_exists(session, tenant_id, action, summary)
 
 
+def has_platform_event(session: Session, action: str, summary: Mapping[str, Any]) -> bool:
+    """:func:`has_event` for the control-plane chain (``platform_session``)."""
+    return repository.platform_event_exists(session, action, summary)
+
+
 def record_platform(
     session: Session,
     *,

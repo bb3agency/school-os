@@ -11,7 +11,7 @@ import { API_PORT } from "./support/stand-in";
 import { inTelugu, TELUGU } from "./support/telugu";
 
 /**
- * Signed-in R1 journeys through the stand-in IdP and canned API (E2E_STAND_IN=1; synthetic data
+ * Signed-in R1 journeys through the stand-in API (E2E_STAND_IN=1; synthetic data
  * only; e2e/support/r1-api.ts): board readiness and a student's differences (US-504..US-506,
  * ADR-0040) with the parent-slip PDF (FR-DQ-047); the APAAR consent register and a student's
  * consent (US-1901..US-1903, ADR-0039) with the consent-form PDF (FR-APC-007); the transfer-in

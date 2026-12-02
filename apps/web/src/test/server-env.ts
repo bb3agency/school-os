@@ -16,13 +16,8 @@ export function testEnv(overrides: Record<string, string | undefined> = {}) {
     REDIS_URL: "redis://valkey.test:6379/1",
     API_INTERNAL_URL: "http://api.internal:8000",
     FILES_ORIGIN: "https://sos-prod-files-111122223333.s3.ap-south-1.amazonaws.com",
-    OIDC_ISSUER: "https://idp.example/staff",
-    OIDC_CLIENT_ID: "staff-client",
-    OIDC_CLIENT_SECRET: randomBytes(16).toString("hex"),
-    PLATFORM_OIDC_ISSUER: "https://idp.example/operators",
-    PLATFORM_OIDC_CLIENT_ID: "operator-client",
-    PLATFORM_OIDC_CLIENT_SECRET: randomBytes(16).toString("hex"),
-    // Break-glass support client of the operator pool (ADR-0023); same issuer as operators.
+    // Break-glass support client (ADR-0023), until wave I1-5.
+    SUPPORT_OIDC_ISSUER: "https://idp.example/operators",
     SUPPORT_OIDC_CLIENT_ID: "support-client",
     SUPPORT_OIDC_CLIENT_SECRET: randomBytes(16).toString("hex"),
     ...overrides,

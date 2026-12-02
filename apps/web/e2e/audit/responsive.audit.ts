@@ -4,7 +4,7 @@
  * screenshots in AUDIT_OUT. It measures the same things as e2e/responsive.spec.ts (which
  * gates `make e2e` at 1366×768 and 375×812) and fails when a REQUIRED viewport has a
  * problem; the other viewports are reported only. Run it against a running app with the
- * stand-in IdP and API (see audit.config.ts).
+ * stand-in API (see audit.config.ts).
  *
  * Knobs: AUDIT_VP ("375x812,1366x768"), AUDIT_LOCALES ("en", or "en,te" when the run sets
  * SOS_TELUGU_ENABLED=true: ADR-0036; chosen by the NEXT_LOCALE cookie), AUDIT_ONLY (regex on

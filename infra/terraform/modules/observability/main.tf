@@ -57,7 +57,7 @@ locals {
       pattern   = "{ $.event = \"fleet.heartbeat.rejected\" }"
       metric    = "HeartbeatRejected"
     }
-    # A valid operator-pool token whose subject is not an active operator (FR-PLT-028).
+    # A valid operator token whose account is not an active operator (FR-PLT-028).
     operator_denied = {
       log_group = var.api_log_group_name
       pattern   = "{ $.event = \"platform.operator.denied\" }"
@@ -81,20 +81,20 @@ locals {
       pattern   = "{ $.event = \"security.rate_limit.unavailable\" }"
       metric    = "RateLimiterUnavailable"
     }
-    # Refused sign-in and step-up callbacks in the BFF (apps/web/src/server/auth/handlers.ts).
+    # Refused sign-ins and step-ups in the BFF (apps/web/src/server/auth/handlers.ts).
     sign_in_failed = {
       log_group = var.web_log_group_name
       pattern   = "{ ($.event = \"signin_failed\") || ($.event = \"step_up_failed\") }"
       metric    = "SignInFailures"
     }
-    # The BFF refused a sign-in start or callback for its per-IP limit or backoff.
+    # The BFF refused a sign-in for its per-IP limit or backoff.
     bff_auth_rate_limited = {
       log_group = var.web_log_group_name
       pattern   = "{ $.event = \"auth_rate_limited\" }"
       metric    = "BffAuthRateLimited"
     }
     # FR-IAM-016 (ADR-0075, SEC-054): a refused sign-in started a lockout (API: per person from
-    # one address or from any address; BFF: one identity's refused callbacks).
+    # one address or from any address; BFF: one identity's refused sign-ins).
     api_auth_locked = {
       log_group = var.api_log_group_name
       pattern   = "{ $.event = \"security.auth.locked\" }"
@@ -104,6 +104,26 @@ locals {
       log_group = var.web_log_group_name
       pattern   = "{ $.event = \"auth_account_locked\" }"
       metric    = "BffAccountLocked"
+    }
+    # Our own sign-in (ADR-0080, FR-ACC-055). A spent refresh token came back at the api, which ended
+    # that person's session family.
+    auth_refresh_reuse = {
+      log_group = var.api_log_group_name
+      pattern   = "{ $.event = \"security.auth.refresh_reuse\" }"
+      metric    = "AuthRefreshReuse"
+    }
+    # Wrong passwords summed over every account in an hour: guessing spread thinly over many people
+    # and addresses, which no per-person or per-address limit sees.
+    auth_failures_high = {
+      log_group = var.api_log_group_name
+      pattern   = "{ $.event = \"security.auth.sign_in_failures_high\" }"
+      metric    = "AuthFailuresHigh"
+    }
+    # An auth.events row did not reach the school's or the platform's audit chain (invariant 7).
+    auth_event_delivery_failed = {
+      log_group = var.worker_log_group_name
+      pattern   = "{ $.event = \"security.auth.event_delivery_failed\" }"
+      metric    = "AuthEventDeliveryFailures"
     }
     # SchoolOS incident clocks (D49 part 2, FR-DPDP-031, SEC-052; app/platform/incident_alerts.py):
     # one line per incident, clock (CERT-In T0 + 6 h, school notice confirmation + 24 h) and stage,
@@ -198,7 +218,7 @@ locals {
     }
     sign_in_failed = {
       name        = "sign-in-failures"
-      description = "SECURITY: a spike of refused sign-in or step-up callbacks in the BFF (P2-07)."
+      description = "SECURITY: a spike of refused sign-ins or step-ups in the BFF (P2-07)."
       period      = 300
       threshold   = var.sign_in_failures_per_5min
     }
@@ -220,9 +240,27 @@ locals {
       period      = 300
       threshold   = var.sign_in_lockouts_per_5min
     }
+    auth_refresh_reuse = {
+      name        = "auth-refresh-reuse"
+      description = "SECURITY: the api saw a spent refresh token again and ended that person's sessions (FR-ACC-055, ADR-0080). Possible session theft; runbook R16."
+      period      = 300
+      threshold   = 1
+    }
+    auth_failures_high = {
+      name        = "auth-failures-high"
+      description = "SECURITY: many wrong passwords over all accounts in an hour: password guessing spread over many people (FR-ACC-055, ADR-0080). Runbook R16."
+      period      = 300
+      threshold   = 1
+    }
+    auth_event_delivery_failed = {
+      name        = "auth-event-delivery-failed"
+      description = "SECURITY: sign-in and account events are not reaching the audit chains (FR-ACC-055, invariant 7). They wait in auth.events and are sent again; runbook R16."
+      period      = 900
+      threshold   = 1
+    }
     operator_denied = {
       name        = "operator-denied"
-      description = "SECURITY: an operator-pool sign-in that is not an active operator reached the control plane (FR-PLT-028)."
+      description = "SECURITY: an operator sign-in that is not an active operator reached the control plane (FR-PLT-028)."
       period      = 300
       threshold   = 1
     }

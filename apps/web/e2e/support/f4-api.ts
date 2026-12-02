@@ -4,7 +4,7 @@
  * and "Pay online" on the school billing page (FA-13), offline attendance drafts (FT-11) and the
  * flags list's "Review due" filter (FT-13 follow-up).
  *
- * Answered only for the stand-in IdP subjects below, so the other journeys and their /me stay
+ * Answered only for the stand-in sign-in names below, so the other journeys and their /me stay
  * as they were. Everything else these subjects ask for is answered by the R1 office stand-in
  * (students) and the shared stand-in (structure, insights summary, tenant billing), see
  * `isF4Subject` in stand-in.ts.

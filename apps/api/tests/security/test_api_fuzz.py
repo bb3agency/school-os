@@ -53,11 +53,16 @@ from hypothesis import strategies as st
 from sqlalchemy import Engine, text
 
 from app.authz.kv import InMemoryKV, set_kv_store
-from app.core.db import platform_session
+from app.core.config import get_settings
+from app.core.db import auth_session, platform_session
 from app.core.errors import PROBLEM_JSON
 from app.core.health import PUBLIC_PATHS
 from app.core.redaction import contains_full_aadhaar, verhoeff_check_digit
+from app.identity import accounts, auth_repository
+from app.identity.auth_guards import get_account_principal
+from app.identity.hashing import hash_password
 from app.identity.principal import Principal, get_operator_principal, get_principal
+from app.identity.service_token import SERVICE_TOKEN_HEADER, issue_service_token
 from app.main import create_app
 from app.platform import api as platform_api
 from app.platform import fleet
@@ -111,7 +116,9 @@ W = _load_world()
 class Operation:
     method: str
     path: str
-    kind: str  # "tenant" | "platform" | "open" (public, webhook, fleet-signed, edge agent)
+    kind: str
+    # "tenant" | "platform" | "open" (public, webhook, fleet-signed, edge agent) |
+    # "sign_in" (the service token of the BFF) | "account" (a person's own account)
     params: tuple[dict[str, Any], ...] = ()
     body: dict[str, Any] | None = None
     body_type: str | None = None  # "json" | "multipart" | "form"
@@ -127,6 +134,10 @@ def _guard_kind(route: APIRoute) -> str | None:
         call = dep.call
         if not hasattr(call, "sos_permission"):
             continue
+        if getattr(call, "sos_public_guard", "") == "sign_in_surface":
+            return "sign_in"
+        if getattr(call, "sos_own_account", False):
+            return "account"
         if (
             getattr(call, "sos_fleet_signature", False)
             or hasattr(call, "sos_edge_agent")
@@ -443,6 +454,38 @@ def _operator() -> str:
     return subject
 
 
+def _account_principal() -> Principal:
+    """A staff person with a real account, a password and an open, just confirmed session (made
+    again whenever a request ended it), so ``/me/*`` requests reach the service."""
+    if not _ACCOUNT:
+        created = accounts.create_account(
+            realm="staff",
+            display_name="Synthetic Fuzz",
+            sign_in_name=f"fuzz.{uuid.uuid4().hex[:10]}",
+            actor=accounts.SYSTEM,
+        )
+        _ACCOUNT.append(created.id)
+    moment = auth_repository.now()
+    with auth_session() as session:
+        if auth_repository.get_credential(session, _ACCOUNT[0]) is None:
+            auth_repository.set_credential(
+                session, _ACCOUNT[0], hash_password("fuzz person here 9")
+            )
+        row = auth_repository.add_session(session, _ACCOUNT[0], mfa=True, hours=1, moment=moment)
+    return Principal(
+        subject=str(_ACCOUNT[0]),
+        issuer=get_settings().staff_issuer,
+        kind="user",
+        auth_time=moment,
+        mfa=True,
+        session_id=str(row.id),
+        expires_at=moment + dt.timedelta(minutes=5),
+    )
+
+
+_ACCOUNT: list[uuid.UUID] = []
+
+
 @pytest.fixture(scope="module")
 def fuzz(admin_engine: Engine, app_engine: Engine, platform_engine: Engine) -> Iterator[Fuzz]:
     world = W.build_world(admin_engine)
@@ -460,6 +503,7 @@ def fuzz(admin_engine: Engine, app_engine: Engine, platform_engine: Engine) -> I
     app: FastAPI = create_app()
     app.dependency_overrides[get_principal] = W.fake_principal
     app.dependency_overrides[get_operator_principal] = _operator_principal
+    app.dependency_overrides[get_account_principal] = _account_principal
     # The CI key wrapper of the other suites (no SOS_LOCAL_DEV_MASTER_KEY in the test process).
     for wrapper_dependency in (
         platform_api.get_key_wrapper,
@@ -498,7 +542,9 @@ def _build(draw: Callable[..., Any], op: Operation, fuzz: Fuzz, *, signed_in: bo
     url = op.path
     query: list[str] = []
     headers: dict[str, Any] = {}
-    if signed_in and op.kind == "tenant":
+    if signed_in and op.kind == "sign_in":
+        headers[SERVICE_TOKEN_HEADER] = issue_service_token()
+    elif signed_in and op.kind == "tenant":
         headers.update(fuzz.tenant_headers)
     elif signed_in and op.kind == "platform":
         headers.update(fuzz.operator_headers)
@@ -626,7 +672,7 @@ def _run(op: Operation, fuzz: Fuzz, *, signed_in: bool) -> None:
 
 
 SIGNED = [op for op in OPERATIONS if op.kind != "open"]
-OPEN = [op for op in OPERATIONS if op.kind == "open"]
+OPEN = [op for op in OPERATIONS if op.kind in ("open", "sign_in")]
 
 
 @pytest.mark.parametrize("op", SIGNED, ids=lambda op: op.id)
@@ -646,6 +692,6 @@ def test_NFR_SEC_012_machine_and_public_routes_answer_4xx_without_credentials(
 def test_NFR_SEC_009_the_suite_covers_every_operation() -> None:
     """The walk is over the live document: every guarded operation is here, by kind."""
     kinds = {op.kind for op in OPERATIONS}
-    assert kinds == {"tenant", "platform", "open"}
+    assert kinds == {"tenant", "platform", "open", "sign_in", "account"}
     assert len(OPERATIONS) > 500
     assert len({op.id for op in OPERATIONS}) == len(OPERATIONS)

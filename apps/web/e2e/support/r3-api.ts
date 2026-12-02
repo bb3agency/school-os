@@ -5,7 +5,7 @@
  * page (FR-DISC-001..012, ADR-0051), the portal calendar (US-3101..US-3104, ADR-0053), consents
  * for optional purposes (FR-DPDP-020..024, ADR-0049) and SchoolOS incidents (platform).
  *
- * Answered only for the stand-in IdP subjects below, so the other journeys and their /me stay as
+ * Answered only for the stand-in sign-in names below, so the other journeys and their /me stay as
  * they were. The two school subjects are the maker and the checker of the privacy decisions
  * (the API refuses a decision by the person who logged the request; this stand-in does too).
  * Everything else these subjects ask for (readiness, students, guardians) is answered by the R1

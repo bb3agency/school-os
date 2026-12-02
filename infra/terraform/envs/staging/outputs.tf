@@ -33,11 +33,6 @@ output "ses" {
   value       = module.platform.ses
 }
 
-output "oidc" {
-  description = "OIDC settings (non-secret)."
-  value       = module.platform.oidc
-}
-
 output "secret_arns" {
   description = "Secret ARNs (never values)."
   value       = module.platform.secret_arns

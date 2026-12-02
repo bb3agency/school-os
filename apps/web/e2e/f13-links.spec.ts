@@ -4,7 +4,7 @@ import { F13_IDS, F13_OFFICE, F13_TEXT } from "./support/f13-links-api";
 import { settle } from "./support/responsive";
 
 /**
- * Browser acceptance of the wave F13 links (lead decision D99) against the stand-in IdP and the
+ * Browser acceptance of the wave F13 links (lead decision D99) against the stand-in and the
  * canned F13 API (e2e/support/f13-links-api.ts; synthetic data only), at 1366×768 with axe:
  *
  * - FR-FEE-281: the student record's "Fees" tab lists the fee account with the balance due and

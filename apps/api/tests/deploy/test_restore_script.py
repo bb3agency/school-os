@@ -57,6 +57,20 @@ def test_SEC_024_restore_drill_keeps_db_passwords_off_the_command_line() -> None
     assert not re.search(r"-e \"?SOS_[A-Z_]*URL=", run)
 
 
+def test_FR_ACC_057_restore_drill_checks_the_sign_in_secret_against_the_copy() -> None:
+    """No backup holds SOS_AUTH_SECRET (docs/10 §11.4): the drill proves that this host's secret is
+    the one the restored passwords were made with, on the copy and not on the live database."""
+    block = RESTORE[RESTORE.index("export SOS_AUTH_DATABASE_URL=") :]
+    url = "postgresql+psycopg://sos_auth:${SOS_AUTH_DB_PASSWORD}@db:5432/$db"
+    assert f'export SOS_AUTH_DATABASE_URL="{url}"' in block
+    run = block[block.index("sos_compose run") : block.index("sign_in_result=failed")]
+    assert re.search(r"-e SOS_AUTH_DATABASE_URL\s", run)
+    assert "python -m app.identity.make_keys status" in run
+    assert "PASSWORD" not in run
+    assert "[[ $sign_in_result == ok ]] || die" in block
+    assert "SOS_AUTH_SECRET" not in BACKUP  # the secret never travels with the database
+
+
 BACKUP = (REPO_ROOT / "deploy" / "dedicated" / "scripts" / "backup.sh").read_text("utf-8")
 
 

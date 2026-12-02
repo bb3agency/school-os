@@ -3,7 +3,7 @@
  * lead decisions D103): one office admin who works the admissions desk, the attendance register,
  * board attendance and its letters, the TC request log and the fees "left with dues" view.
  *
- * Answered only for the stand-in IdP subject `Q4_OFFICE`. It answers its own few paths (who I
+ * Answered only for the stand-in sign-in name `Q4_OFFICE`. It answers its own few paths (who I
  * am, the bell, the section's attendance day, which shows the admitted child once the academics
  * stand-in has admitted them) and hands every other path to the stand-ins that already hold
  * those screens, as their own subject: the admissions desk and the section from the academics

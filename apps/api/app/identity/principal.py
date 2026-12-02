@@ -29,6 +29,7 @@ from fastapi import Depends, Request
 
 from app.core import ratelimit
 from app.core.errors import Forbidden, StepUpRequired, Unauthenticated
+from app.identity.ended_sessions import refuse_ended
 from app.identity.service_token import (
     SERVICE_TOKEN_HEADER,
     ServiceTokenVerifier,
@@ -105,13 +106,16 @@ def _authenticate(
 
 def _failed(request: Request, refused: Unauthenticated) -> None:
     """A rejected service or access token (``security.auth.failed``; counted per client IP for
-    the backoff in the rate-limit middleware). An expired access token is routine (the BFF
-    refreshes it) and does not count."""
-    if refused.code != "token_expired":
+    the backoff in the rate-limit middleware). An expired access token and an ended session are
+    routine (the BFF refreshes or signs out) and do not count."""
+    if refused.code not in ("token_expired", "session_ended"):
         ratelimit.record_auth_failure(request, reason="token_rejected")
 
 
 def _principal(token: VerifiedToken, kind: PrincipalKind) -> Principal:
+    """The caller, unless their session ended since the token was signed (401 ``session_ended``;
+    503 while Valkey cannot say: ``ended_sessions.py``)."""
+    refuse_ended(token.session_id)
     return Principal(
         subject=token.subject,
         issuer=token.issuer,
@@ -178,8 +182,8 @@ def require_recent_auth(
 ) -> None:
     """Step-up (SEC-005): MFA-backed sign-in within ``max_age`` or 428 ``step_up_required``.
 
-    The BFF reacts to 428 by sending the user back through the IdP with ``prompt=login``
-    (Cognito managed login supports it), which yields a fresh ``auth_time``.
+    The BFF reacts to 428 by asking for the password and code again (``POST /auth/step-up``,
+    ADR-0080), which yields a fresh ``auth_time``.
     """
     current = now or datetime.now(UTC)
     auth_time = principal.auth_time

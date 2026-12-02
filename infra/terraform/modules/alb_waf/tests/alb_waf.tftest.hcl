@@ -107,6 +107,29 @@ run "waf_rules" {
     error_message = "The stricter auth rate limit covers the BFF sign-in routes (/bff/auth/*, apps/web)."
   }
 
+  # FR-ACC-054: passwords, codes and links are POSTs under /bff/auth/ and have their own per-IP limit.
+  assert {
+    condition = one([
+      for r in aws_wafv2_web_acl.this.rule : {
+        limit = one(one(r.statement).rate_based_statement).limit
+        parts = [for s in one(one(one(one(r.statement).rate_based_statement).scope_down_statement).and_statement).statement : one(s.byte_match_statement).search_string]
+      }
+      if r.name == "rate-limit-sign-in"
+    ]) == { limit = 150, parts = ["/bff/auth/", "POST"] }
+    error_message = "POSTs under /bff/auth/ have a per-IP limit of their own (ADR-0080)."
+  }
+
+  # FR-ACC-054, invariant 5: a password is never matched against the SQL and markup rules, whose matches
+  # are logged.
+  assert {
+    condition = alltrue([
+      for r in aws_wafv2_web_acl.this.rule :
+      one(one(one(one(one(one(r.statement).managed_rule_group_statement).scope_down_statement).not_statement).statement).byte_match_statement).search_string == "/bff/auth/"
+      if contains(["AWSManagedRulesCommonRuleSet", "AWSManagedRulesSQLiRuleSet"], r.name)
+    ])
+    error_message = "The body-inspecting groups skip the sign-in routes."
+  }
+
   # P2-07: rate rules answer 429 problem+json with Retry-After; the machine paths have their own rule.
   assert {
     condition = alltrue([
@@ -114,7 +137,7 @@ run "waf_rules" {
       one(one(one(r.action).block).custom_response).response_code == 429
       && one(one(one(one(r.action).block).custom_response).response_header).name == "Retry-After"
       if startswith(r.name, "rate-limit-")
-    ]) && length([for r in aws_wafv2_web_acl.this.rule : r if startswith(r.name, "rate-limit-")]) == 7
+    ]) && length([for r in aws_wafv2_web_acl.this.rule : r if startswith(r.name, "rate-limit-")]) == 8
     error_message = "Every WAF rate rule answers 429 with Retry-After (RFC 6585, RFC 9110)."
   }
 
@@ -264,7 +287,7 @@ run "tally_edge_exposes_only_its_path" {
 # ADR-0047 decision 4, ADR-0070, ADR-0072 (FR-DED-013..017; docs/10 §11.2): provider webhooks reach
 # the API only on /api/v1/webhooks/*, only with GET (Meta's challenge) and POST, behind the per-IP
 # webhook rate rule; the body-inspecting managed groups skip that prefix only while it is routed.
-# FR-DED-013 (not routed by default), FR-DED-015 (no scope-down without routed webhooks).
+# FR-DED-013 (not routed by default), FR-DED-015 (no webhook scope-down without routed webhooks).
 run "webhooks_not_routed_by_default" {
   command = plan
 
@@ -277,9 +300,9 @@ run "webhooks_not_routed_by_default" {
     condition = alltrue([
       for r in aws_wafv2_web_acl.this.rule :
       length(one(one(r.statement).managed_rule_group_statement).scope_down_statement) == 0
-      if startswith(r.name, "AWSManagedRules")
+      if startswith(r.name, "AWSManagedRules") && !contains(["AWSManagedRulesCommonRuleSet", "AWSManagedRulesSQLiRuleSet"], r.name)
     ])
-    error_message = "Without routed webhooks every managed rule group inspects every request."
+    error_message = "Without routed webhooks only the two body groups skip anything (the sign-in routes, see waf_rules)."
   }
 }
 
@@ -317,16 +340,16 @@ run "webhooks_expose_only_their_prefix" {
       for r in aws_wafv2_web_acl.this.rule : r.name
       if startswith(r.name, "AWSManagedRules") && length(one(one(r.statement).managed_rule_group_statement).scope_down_statement) == 1
     ]) == toset(["AWSManagedRulesCommonRuleSet", "AWSManagedRulesSQLiRuleSet"])
-    error_message = "Only the Common and SQLi groups (body rules) skip the webhook prefix; IP reputation, known bad inputs and Linux still run."
+    error_message = "Only the Common and SQLi groups (body rules) skip a prefix; IP reputation, known bad inputs and Linux still run."
   }
 
   assert {
     condition = alltrue([
       for r in aws_wafv2_web_acl.this.rule :
-      one(one(one(one(one(one(r.statement).managed_rule_group_statement).scope_down_statement).not_statement).statement).byte_match_statement).search_string == "/api/v1/webhooks/"
+      [for s in one(one(one(one(one(one(r.statement).managed_rule_group_statement).scope_down_statement).not_statement).statement).or_statement).statement : one(s.byte_match_statement).search_string] == ["/bff/auth/", "/api/v1/webhooks/"]
       if contains(["AWSManagedRulesCommonRuleSet", "AWSManagedRulesSQLiRuleSet"], r.name)
     ])
-    error_message = "The scope-down excludes exactly the webhook prefix."
+    error_message = "The scope-down excludes exactly the sign-in routes and the webhook prefix."
   }
 
   assert {

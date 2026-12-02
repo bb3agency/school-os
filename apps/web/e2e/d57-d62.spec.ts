@@ -11,7 +11,7 @@ import { API_PORT } from "./support/stand-in";
 
 /**
  * Browser journeys for the screens built in D56-D62 (roadmap D66; docs/13, NFR-A11Y-001),
- * against the stand-in IdP and the canned API (e2e/support/stand-in.ts, r3-api.ts; synthetic
+ * against the canned API (e2e/support/stand-in.ts, r3-api.ts; synthetic
  * data only), each with axe (WCAG 2.2 AA) and no sideways scroll at 1366×768:
  *
  * 1. Operator dashboard plan-limit tile and the usage page's plan-limit list (FR-PLT-021, D57).
@@ -65,7 +65,7 @@ async function lastWrite(page: Page, method: string, path: RegExp) {
   return body as unknown as Record<string, unknown>;
 }
 
-test.describe("D57-D62 screens (stand-in IdP)", () => {
+test.describe("D57-D62 screens (stand-in API)", () => {
   test.skip(!STAND_IN, STAND_IN_REASON);
 
   test.beforeEach(async ({ page }) => {

@@ -24,7 +24,7 @@ const IV_BYTES = 12;
 const TAG_BYTES = 16;
 const HKDF_SALT = "schoolos-web-bff-v1";
 
-export type KeyPurpose = "session-tokens" | "auth-transaction";
+export type KeyPurpose = "session-tokens" | "auth-transaction" | "sign-in-step";
 
 export class SealError extends Error {
   constructor() {

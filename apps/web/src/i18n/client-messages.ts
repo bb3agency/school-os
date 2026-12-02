@@ -21,7 +21,6 @@ export const CLIENT_NAMESPACES = {
     "auth",
     "chooseSchool",
     "common",
-    "devSignIn",
     "errors",
     "invitations",
     "language",
@@ -74,6 +73,8 @@ export const CLIENT_NAMESPACES = {
     "errors.api",
     "errors.field",
     "errors.stepUp",
+    // Until wave I1-5: a SchoolOS support session still confirms in a window.
+    "errors.supportStepUp",
     "exports.nav",
     "extraction.nav",
     "fees.nav",
@@ -122,6 +123,7 @@ export const CLIENT_NAMESPACES = {
   ...SCHOOL_AREAS,
   /** The operator console, app/[locale]/platform. */
   platform: [
+    "account",
     "auth",
     "breaches",
     "common",
@@ -155,11 +157,12 @@ export const CLIENT_NAMESPACES = {
   marketing: ["common", "marketing", "ui"],
   /** The marketing header (phone menu, scroll state): the only texts those pages send. */
   marketingHeader: ["common", "marketing.cta", "marketing.nav"],
-  /** Local development pages (dev sign-in, UI reference). */
+  /** Signing in, staff and operators (ADR-0080). */
+  signIn: ["common", "errors", "language", "signIn", "validation"],
+  /** Local development page (UI reference). */
   dev: [
     "ask",
     "common",
-    "devSignIn",
     "devUi",
     "documents",
     "errors",

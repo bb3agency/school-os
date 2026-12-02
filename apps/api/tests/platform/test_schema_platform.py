@@ -574,7 +574,7 @@ def test_FR_DEMO_036_invite_school_owner_passes_the_configured_issuer(
     from app.core.config import get_settings
     from app.platform import service as platform_service
 
-    moved = get_settings().model_copy(update={"oidc_issuer": OTHER_STUB_ISSUER})
+    moved = get_settings().model_copy(update={"auth_staff_issuer": OTHER_STUB_ISSUER})
     monkeypatch.setattr(platform_service, "get_settings", lambda: moved)
     with platform_session() as s:
         user_id, _m, _a = platform_service.invite_school_owner(

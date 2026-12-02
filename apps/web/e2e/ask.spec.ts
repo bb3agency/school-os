@@ -25,7 +25,7 @@ import {
  * BFF, keyboard only, with axe (WCAG 2.2 AA) and 1366×768 / 375×812 checks (NFR-A11Y-001).
  * Needs E2E_STAND_IN=1 and Valkey.
  */
-test.describe("Ask the school: chat, keyboard and axe (stand-in IdP)", () => {
+test.describe("Ask the school: chat, keyboard and axe (stand-in API)", () => {
   test.skip(process.env.E2E_STAND_IN !== "1", "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
   test.describe.configure({ mode: "serial" });
 

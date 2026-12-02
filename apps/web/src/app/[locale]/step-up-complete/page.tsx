@@ -2,7 +2,7 @@ import { MinimalShell } from "@/components/shell/MinimalShell";
 import { StepUpCompleteView } from "@/features/auth/StepUpCompleteView";
 import { pageMetadata } from "@/lib/metadata";
 
-export const generateMetadata = pageMetadata((t) => t("errors.stepUp.completeTitle"));
+export const generateMetadata = pageMetadata((t) => t("errors.supportStepUp.completeTitle"));
 
 /**
  * Return address of the step-up window (ADR-0018): the BFF step-up callback lands here after

@@ -34,6 +34,8 @@ variable "db_roles" {
     migrator = { username = "sos_migrator" }
     platform = { username = "sos_platform" }
     readonly = { username = "sos_readonly" }
+    # Passwords and sessions, schema auth only (ADR-0080): the api and the worker.
+    auth = { username = "sos_auth" }
   }
 }
 
@@ -55,6 +57,21 @@ variable "operator_secrets" {
   EOT
   type        = map(string)
   default     = {}
+}
+
+variable "replica" {
+  description = "Keeps a copy of the named operator secrets in a second region, under that region's CMK (null = none). Secrets Manager copies every new value there."
+  type = object({
+    region      = string
+    kms_key_arn = string
+    secrets     = set(string)
+  })
+  default = null
+
+  validation {
+    condition     = try(contains(["ap-south-1", "ap-south-2"], var.replica.region), true)
+    error_message = "Secrets stay in India (NFR-PRV-001): ap-south-1 or ap-south-2."
+  }
 }
 
 variable "recovery_window_in_days" {

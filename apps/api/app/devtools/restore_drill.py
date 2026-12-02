@@ -82,7 +82,8 @@ PG_IMAGE: Final = "pgvector/pgvector:0.8.7-pg16-bookworm"  # same as apps/api/te
 DB_NAME: Final = "schoolos"
 ADMIN_PASSWORD: Final = f"drill-{secrets.token_hex(12)}"  # throwaway container only
 
-APP_SCHEMAS: Final = ("core", "sis", "kb", "audit", "ops", "fin", "msg", "platform")
+APP_SCHEMAS: Final = ("core", "sis", "kb", "audit", "ops", "fin", "msg", "platform", "auth")
+AUTH_SCHEMA: Final = "auth"  # sos_auth only; no tenant_id column
 TENANT_SCHEMAS: Final = ("core", "sis", "kb", "audit", "ops", "fin", "msg")
 GLOBAL_RLS_TABLES: Final = ("core.tenants", "core.users")  # no tenant_id column, RLS by variant
 
@@ -153,6 +154,7 @@ _PW_KEY: Final = {
     "sos_migrator": "migrator_password",
     "sos_platform": "platform_password",
     "sos_readonly": "readonly_password",
+    "sos_auth": "auth_password",
 }
 
 
@@ -291,14 +293,22 @@ def snapshot(admin: Engine) -> dict[str, Any]:
     }
 
 
+def needs_rls(fq: str, facts: dict[str, Any]) -> bool:
+    """Tenant tables (a ``tenant_id`` column in a tenant schema), core.tenants, core.users and every
+    table of schema auth (passwords, authenticators, sessions; ADR-0080)."""
+    schema = fq.split(".", 1)[0]
+    return (
+        (schema in TENANT_SCHEMAS and facts["has_tenant"])
+        or fq in GLOBAL_RLS_TABLES
+        or schema == AUTH_SCHEMA
+    )
+
+
 def rls_problems(catalog: dict[str, dict[str, Any]]) -> list[str]:
-    """Tenant tables (a ``tenant_id`` column in a tenant schema, or core.tenants/core.users)
-    without ENABLE + FORCE RLS or without any policy."""
+    """Tables that need RLS without ENABLE + FORCE or without any policy."""
     problems: list[str] = []
     for fq, facts in catalog.items():
-        schema = fq.split(".", 1)[0]
-        tenant_table = (schema in TENANT_SCHEMAS and facts["has_tenant"]) or fq in GLOBAL_RLS_TABLES
-        if not tenant_table:
+        if not needs_rls(fq, facts):
             continue
         if not (facts["rls"] and facts["force"]):
             problems.append(f"{fq}: RLS not ENABLED+FORCED")
@@ -308,11 +318,7 @@ def rls_problems(catalog: dict[str, dict[str, Any]]) -> list[str]:
 
 
 def tenant_table_count(catalog: dict[str, dict[str, Any]]) -> int:
-    return sum(
-        1
-        for fq, f in catalog.items()
-        if (fq.split(".", 1)[0] in TENANT_SCHEMAS and f["has_tenant"]) or fq in GLOBAL_RLS_TABLES
-    )
+    return sum(1 for fq, facts in catalog.items() if needs_rls(fq, facts))
 
 
 def verify_chains(app: Engine, platform_engine: Engine) -> tuple[bool, int, int, list[str]]:

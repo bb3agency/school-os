@@ -49,8 +49,6 @@ webhook_providers:
   razorpay_schoolos: {max_body_bytes: 262144}
   # FP-12 (ADR-0070): Meta events of dedicated-tier schools, relayed sealed to their hosts.
   meta_relay: {max_body_bytes: 3145728}
-  # F12 (ADR-0077): Cognito sign-in events (password reset, lockout) from SchoolOS's own Lambda.
-  cognito: {max_body_bytes: 4096}
 replay_window_hours: 72
 
 # Where "Pay online" may send a parent (R2-3H; FR-PUB-010: Razorpay's hosted page is the only

@@ -4,7 +4,7 @@
  * repeat-safe marks save (`Idempotency-Key`: a repeat with the same key answers the first
  * result and stores nothing again).
  *
- * Answered only for the stand-in IdP subject below, so the other journeys and their /me stay as
+ * Answered only for the stand-in sign-in name below, so the other journeys and their /me stay as
  * they were; everything else this subject asks for is answered by the R1 office stand-in and
  * the shared stand-in (see `isF12Subject` in stand-in.ts). `resetF12()` (POST /__e2e/reset)
  * starts again; GET /__e2e/f12/last-write reads the saves back. Synthetic data only.

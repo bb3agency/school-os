@@ -217,8 +217,7 @@ export async function chooseSchool(tenantId: string): Promise<string | null> {
 }
 
 /**
- * Sign out on the server (revokes the session and, when the IdP supports it, ends the
- * IdP session), then leave the page. Used by "Lock now" and the idle timeout.
+ * Sign out on the server (the session and its tokens end), then leave the page. Used by "Lock now" and the idle timeout.
  */
 export async function signOut(kind: SessionKind, navigate: Navigate = defaultNavigate) {
   const response = await sendWithCsrf(kind, (token) =>
@@ -239,7 +238,7 @@ export async function signOut(kind: SessionKind, navigate: Navigate = defaultNav
 
 /**
  * "Sign out everywhere" (audit 2026-10-05 hardening): ends every session of this person and
- * kind on the server and at the IdP, then leaves the page like Sign out.
+ * kind, then leaves the page like Sign out.
  */
 export async function signOutEverywhere(kind: SessionKind, navigate: Navigate = defaultNavigate) {
   const response = await sendWithCsrf(kind, (token) =>

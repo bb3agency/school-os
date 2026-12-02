@@ -65,9 +65,8 @@ def test_FR_IAM_018_school_and_person_context_is_refused() -> None:
     assert ps.screen_password("raw ginger tea pot", context=["Ra", "Gi"]).accepted
 
 
-def test_FR_IAM_018_config_matches_the_cognito_policy_and_list_loads() -> None:
+def test_FR_IAM_018_at_least_12_characters_and_the_list_loads() -> None:
     config = ps.load_config()
-    # Equal to infra/terraform/modules/cognito/main.tf password_policy.minimum_length.
     assert config.min_length == 12
     bases = ps.common_bases()
     assert {"password", "qwerty", "123456", "schoolos", "krishna"} <= bases

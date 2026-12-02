@@ -23,7 +23,14 @@ from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
 from jwt.algorithms import RSAAlgorithm
 
-from app.core.config import DeploymentMode, Environment, KeyWrapperKind, Settings
+from app.core.config import (
+    OPERATOR_AUDIENCE,
+    STAFF_AUDIENCE,
+    DeploymentMode,
+    Environment,
+    KeyWrapperKind,
+    Settings,
+)
 from app.core.errors import install_error_handlers
 from app.identity.principal import Principal, get_operator_principal, get_principal
 from app.identity.service_token import (
@@ -272,10 +279,8 @@ def test_ADR_0023_unverified_issuer_of_junk_is_none(junk: str) -> None:
 def _settings(**overrides: Any) -> Settings:
     values: dict[str, Any] = {
         "env": Environment.LOCAL,
-        "oidc_issuer": STAFF_ISSUER,
-        "oidc_audience": STAFF_CLIENT,
-        "platform_oidc_issuer": OPS_ISSUER,
-        "platform_oidc_audience": ADMIN_CLIENT,
+        "auth_staff_issuer": STAFF_ISSUER,
+        "auth_operator_issuer": OPS_ISSUER,
     }
     values.update(overrides)
     return Settings(**values)
@@ -295,14 +300,14 @@ def test_ADR_0023_support_verifier_uses_operator_pool_and_support_client() -> No
     # The other clients are refused by every verifier.
     assert SUPPORT_CLIENT in build_platform_verifier(settings)._forbidden
     assert SUPPORT_CLIENT in build_tenant_verifier(settings)._forbidden
-    assert {STAFF_CLIENT, ADMIN_CLIENT} <= verifier._forbidden
+    assert {STAFF_AUDIENCE, OPERATOR_AUDIENCE} <= verifier._forbidden
 
 
 @pytest.mark.parametrize(
     ("overrides", "message"),
     [
-        ({"support_oidc_audience": ADMIN_CLIENT}, "dedicated app client"),
-        ({"support_oidc_audience": STAFF_CLIENT}, "dedicated app client"),
+        ({"support_oidc_audience": OPERATOR_AUDIENCE}, "dedicated app client"),
+        ({"support_oidc_audience": STAFF_AUDIENCE}, "dedicated app client"),
         (
             {"support_oidc_audience": SUPPORT_CLIENT, "support_oidc_issuer": STAFF_ISSUER},
             "must not be the staff issuer",
@@ -344,10 +349,8 @@ def test_ADR_0023_staging_refuses_dev_support_issuer(issuer: str) -> None:
             database_url="postgresql+psycopg://sos_app:x@db:5432/schoolos?sslmode=verify-full",
             platform_database_url="postgresql+psycopg://sos_platform:y@db:5432/schoolos?sslmode=verify-full",
             service_token_key="k" * 48,
-            oidc_issuer=STAFF_ISSUER,
-            oidc_audience=STAFF_CLIENT,
-            platform_oidc_issuer=OPS_ISSUER,
-            platform_oidc_audience=ADMIN_CLIENT,
+            auth_staff_issuer=STAFF_ISSUER,
+            auth_operator_issuer=OPS_ISSUER,
             support_oidc_audience=SUPPORT_CLIENT,
             support_oidc_issuer=issuer,
         )

@@ -109,6 +109,7 @@ Effective table privileges after migrations `0002`–`0007` (default privileges,
 | `sos_definer` | Only what its functions need (§3.4); NOLOGIN; only `sos_migrator` and the bootstrap admin can `SET ROLE` to it (never a runtime role) |
 | `sos_migrator` | Nothing directly (`INHERIT FALSE`); acts as `sos_owner` (and, inside migrations, `sos_definer`) via `SET ROLE` |
 | `sos_purger` | ADR-0029 (migration `0032_offboarding`). NOLOGIN, NOBYPASSRLS; granted to `sos_app` `WITH INHERIT FALSE, SET TRUE` (so `sos_app` gains nothing unless it runs `SET LOCAL ROLE sos_purger`, which only the offboarding purge does). `SELECT, DELETE` on the tables the purge deletes (`kb.document_chunks`, `kb.verified_answers`, `kb.queries`, `kb.llm_calls`, `kb.embedding_cache`, `kb.upload_intents`, `kb.documents`, `sis.extraction_*`, `sis.dq_findings`, `sis.dq_runs`, `sis.change_requests`, `sis.promotion_runs`, `sis.student_guardians`, `sis.guardians`, `sis.enrollments`, `sis.students`, `sis.attribute_definitions`, `sis.import_batches`, `sis.import_mapping_templates`, `ops.exports`, `ops.tenant_exports`, `ops.retention_settings`, `ops.notifications`, `ops.break_glass_grants`, `ops.job_runs`, `ops.idempotency_keys`, `ops.outbox`, `core.membership_scopes`, `core.membership_roles`, `core.memberships`, `core.role_permissions`, `core.roles`, `core.sections`, `core.classes`, `core.academic_years`, `core.tenant_keys`) and on `audit.events`/`audit.chain_heads`/`audit.chain_verifications` (0047); `SELECT (id, status)` on `core.tenants`. Nothing on `core.users`, `core.permissions` or `platform`. Each of those tables has the **restrictive** policy `offboarding_purge TO sos_purger USING (core.tenant_purge_allowed())` (audit tables: `core.tenant_audit_purge_allowed()`); `tenant_isolation` applies as well. `core.tenant_purge_allowed()`: `current_user` is `sos_purger` (migration `0044_purge_flag_role`: a setting is not a privilege, so the flag alone never lets `sos_app` past a row guard such as the students delete trigger), tenant context set, transaction flag `app.purge_tenant` = the tenant, school `offboarding`. `core.tenant_audit_purge_allowed()`: `current_user` is `sos_purger`, flag `app.purge_audit`, school `deleted`; `audit.block_mutation()` additionally requires the event to be older than 365 days. Both are plain SQL, SECURITY INVOKER, `search_path` pinned (docs/16 §5.5.1) |
+| `sos_auth` | (I1, ADR-0080, migration `0146_i1_auth`) LOGIN, NOBYPASSRLS. Schema `auth` only (accounts and sign-in); no other role, `sos_app`, `sos_platform`, `sos_readonly`, `sos_purger`, `sos_definer` and `sos_migrator` included, has any privilege there. `statement_timeout` 60 s, idle transactions 30 s |
 
 ### 3.2 Tenant context
 
@@ -1961,6 +1962,23 @@ All three: RLS ENABLE + FORCE `tenant_isolation`, `offboarding_purge` for `sos_p
 - **`sis.senior_student_streams`** (C2, not an identity field): one row per student (`student_id`, composite FK to `sis.students`), `stream_id`, who recorded and changed it, `version`. The XI-XII course is one composite course, so the stream carries into XII.
 - The **subject choice itself is not here**: it is the FO-10 attribute values `first_language` (subject 1) and `board_subjects` (subjects 2 onwards, in order; the first five are the main subjects), checked by DQ-032 with the scheme `cbse-senior-secondary`.
 - All three: RLS ENABLE + FORCE, composite FKs, column-level grants for `sos_app` (no DELETE on streams or students' streams, DELETE on stream subjects for the replace, never TRUNCATE), purged with the students module (before `sis.students`), full export. Record classes `senior_streams` and `student_identity` (the student's stream).
+
+### 16.16 Accounts and sign-in (`auth`; ADR-0080, FR-ACC-001..021; `0146_i1_auth`)
+
+Not a tenant schema: one person may work at several schools, and nothing here names one except the school an admin acted in. Role `sos_auth` through `core.db.auth_session()`; RLS ENABLE + FORCE with the one policy `sign_in_only` (TO `sos_auth`); owner `sos_owner`; no default privileges. `core.users` and `platform.operators` point here: `idp_issuer` = the realm's issuer, `idp_subject` = `auth.accounts.id`. C3 (secrets) unless noted.
+
+| Table | What it holds |
+|---|---|
+| `accounts` | `realm` (`staff`, `operator`), `sign_in_name` (staff, unique, `^[a-z0-9][a-z0-9.-]{1,62}[a-z0-9]$`), `email` (citext; unique among operators, and among **confirmed** staff addresses), `email_confirmed_at`, `display_name`, `status`, `last_sign_in_at`, `consecutive_failures` (100: FR-ACC-023) (C2) |
+| `credentials` | Argon2id PHC string, `key_id` (which `SOS_AUTH_SECRET` entry peppered it), `one_time` + `expires_at` |
+| `authenticators` | encrypted TOTP secret (AES-256-GCM, bound to account and row), `key_id`, `last_step` (a code is spent once), `setup_ref` (the ticket or session that may confirm it); at most one `active` and one `pending` per account |
+| `recovery_codes` | keyed digests, `used_at` |
+| `sessions` | one row per sign-in: `salt` and `generation` of the refresh token, `mfa`, `auth_time`, `expires_at` (12 h; a CHECK allows 24 at most), `ended_at` + `end_reason` |
+| `tickets` | state between two steps of a sign-in: `step`, `mfa_done`, `failures`, 10 minutes |
+| `links` | `purpose` (`setup`, `reset`, `verify_email`; `email_changed` is the notice to an old address, never redeemable), the address it went to, single use, and its e-mail's delivery state (the worker's queue) |
+| `events` | append-only: action, IDs and codes, who did it, delivery state. Trigger `events_append_only` (every role): only the delivery columns change, only delivered rows older than 180 days may be deleted, no TRUNCATE. No foreign key: events outlive a deleted account (C1) |
+
+Tickets, links and refresh tokens are not stored: each is an HMAC of its row (`id`, `generation`, `salt`) under a key derived from `SOS_AUTH_SECRET`. Retention: expired tickets, links and sessions 7 days; delivered events 400 days (their copies stay in the audit chains); an account goes when its only school is offboarded. `SOS_AUTH_SECRET` is needed with a restored database: without it nobody can sign in until passwords are reset.
 
 ### 16.7 Classification, export and offboarding (as built)
 

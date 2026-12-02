@@ -228,7 +228,7 @@ def test_FR_DED_017_webhook_routes_keep_their_guard_and_are_404_while_switched_o
 ) -> None:
     """Routing ``/api/v1/webhooks/*`` on the shared ALB (FR-DED-013) changes no route: each
     keeps the one guard ``public_routes.yaml`` names, and a delivery to a route whose switch is
-    off (no handle, payments off, relay server off, Cognito secret unset, messaging off) answers
+    off (no handle, payments off, relay server off, messaging off) answers
     404 before any signature check, like an unmounted route (ADR-0047)."""
     from app.core.config import get_settings
     from app.messaging import runtime
@@ -241,7 +241,6 @@ def test_FR_DED_017_webhook_routes_keep_their_guard_and_are_404_while_switched_o
         "/api/v1/webhooks/razorpay/{route}",
         "/api/v1/webhooks/schoolos-billing",
         "/api/v1/webhooks/meta-relay/{route}",
-        "/api/v1/webhooks/cognito-auth-events",
     }
     mounted: dict[str, list[Any]] = {}
     for rc in iter_route_contexts(public_client.app.routes):  # type: ignore[attr-defined]
@@ -261,7 +260,6 @@ def test_FR_DED_017_webhook_routes_keep_their_guard_and_are_404_while_switched_o
     s = get_settings()
     assert not payment_links.enabled()
     assert not s.whatsapp_relay_server_enabled
-    assert s.cognito_auth_events_secret is None
     json_header = {"Content-Type": "application/json"}
     saved = runtime.current_patch()
     runtime.patch_for_tests({**(saved or {}), "messaging_enabled": False})

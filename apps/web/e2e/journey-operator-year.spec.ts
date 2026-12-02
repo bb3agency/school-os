@@ -10,7 +10,7 @@ import { API_PORT } from "./support/stand-in";
  * overdue invoices, and a cancellation is taken back on the subscription's page. Synthetic
  * control-plane data only. Needs E2E_STAND_IN=1.
  */
-test.describe("operator's year (stand-in IdP)", () => {
+test.describe("operator's year (stand-in API)", () => {
   test.skip(process.env.E2E_STAND_IN !== "1", "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
 
   test.beforeEach(async ({ page }) => {

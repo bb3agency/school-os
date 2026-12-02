@@ -660,6 +660,11 @@ def test_FR_IAM_001_blank_audience_is_refused(audience: str) -> None:
         TokenVerifier(issuer=ISSUER, audience=audience, production_like=False)
 
 
+def _own_key_set() -> str:
+    key = ECAlgorithm.to_jwk(ec.generate_private_key(ec.SECP256R1()), as_dict=True)
+    return json.dumps({"keys": [{**key, "kid": "own-1", "alg": "ES256", "use": "sig"}]})
+
+
 def _prod_settings(**overrides: Any) -> Settings:
     values: dict[str, Any] = {
         "env": Environment.PROD,
@@ -671,10 +676,9 @@ def _prod_settings(**overrides: Any) -> Settings:
             "postgresql+psycopg://sos_platform:y@db:5432/schoolos?sslmode=verify-full"
         ),
         "service_token_key": SecretStr("k" * 48),
-        "oidc_issuer": ISSUER,
-        "oidc_audience": AUDIENCE,
-        "platform_oidc_issuer": ISSUER.replace("SYNTHETIC", "PLATFORM"),
-        "platform_oidc_audience": "synthplatform01",
+        "auth_staff_issuer": "https://app.schoolos-synthetic.in/auth/staff",
+        "auth_operator_issuer": "https://app.schoolos-synthetic.in/auth/operator",
+        "auth_signing_keys": SecretStr(_own_key_set()),
     }
     values.update(overrides)
     return Settings(**values)
@@ -684,24 +688,28 @@ def test_FR_IAM_001_settings_build_separate_tenant_and_platform_verifiers() -> N
     settings = _prod_settings()
     tenant = build_tenant_verifier(settings)
     platform = build_platform_verifier(settings)
-    assert (tenant.issuer, tenant.audience) == (ISSUER, AUDIENCE)
-    assert platform.issuer.endswith("PLATFORM")
-    assert platform.audience == "synthplatform01"
+    assert (tenant.issuer, tenant.audience) == (settings.staff_issuer, "schoolos-staff")
+    assert (platform.issuer, platform.audience) == (settings.operator_issuer, "schoolos-operator")
 
 
 @pytest.mark.parametrize(
     ("builder", "field_name"),
-    [(build_tenant_verifier, "oidc_issuer"), (build_platform_verifier, "platform_oidc_issuer")],
+    [
+        (build_tenant_verifier, "auth_staff_issuer"),
+        (build_platform_verifier, "auth_operator_issuer"),
+    ],
 )
 def test_FR_IAM_001_settings_with_dev_issuer_refused_in_production(
     builder: Callable[[Settings], TokenVerifier], field_name: str
 ) -> None:
-    settings = _prod_settings(**{field_name: "http://localhost:8080/schoolos"})
+    with pytest.raises(ValueError, match="public https"):
+        _prod_settings(**{field_name: "http://localhost:3000/auth/staff"})
+    settings = _prod_settings(**{field_name: None})  # nothing given: the local default
     with pytest.raises(ValueError, match="issuer"):
         builder(settings)
 
 
 def test_FR_IAM_001_local_settings_defaults_build() -> None:
     settings = Settings(env=Environment.LOCAL)
-    assert build_tenant_verifier(settings).issuer == settings.oidc_issuer
-    assert build_platform_verifier(settings).issuer == settings.platform_oidc_issuer
+    assert build_tenant_verifier(settings).issuer == settings.staff_issuer
+    assert build_platform_verifier(settings).issuer == settings.operator_issuer

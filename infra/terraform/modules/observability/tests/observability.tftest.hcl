@@ -84,6 +84,17 @@ run "security_events_alarm" {
     error_message = "Sign-in lockout alarms are missing or read the wrong log group (FR-IAM-016)."
   }
 
+  # FR-ACC-055 (ADR-0080): our own sign-in's reuse, spread-out guessing and undelivered audit events.
+  assert {
+    condition = (
+      length(setsubtract(["sos-test-auth-refresh-reuse", "sos-test-auth-failures-high", "sos-test-auth-event-delivery-failed"], output.alarm_names)) == 0
+      && aws_cloudwatch_log_metric_filter.security["auth_refresh_reuse"].log_group_name == var.api_log_group_name
+      && aws_cloudwatch_log_metric_filter.security["auth_failures_high"].log_group_name == var.api_log_group_name
+      && aws_cloudwatch_log_metric_filter.security["auth_event_delivery_failed"].log_group_name == var.worker_log_group_name
+    )
+    error_message = "The alarms of our own sign-in are missing or read the wrong log group (FR-ACC-055)."
+  }
+
   assert {
     condition = (
       aws_cloudwatch_log_metric_filter.security["sign_in_failed"].log_group_name == var.web_log_group_name

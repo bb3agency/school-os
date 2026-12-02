@@ -64,7 +64,7 @@ async function signInDirect(kind: SessionKind, activeTenantId: string | null) {
   const created = await h.runtime.store.create({
     kind,
     subject: `${kind}-${randomBytes(4).toString("hex")}`,
-    issuer: h.runtime.config[kind].issuer.href,
+    issuer: `schoolos:${kind}`,
     displayName: "Synthetic User",
     authTime: Math.floor(Date.now() / 1000),
     mfa: true,

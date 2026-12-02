@@ -42,7 +42,6 @@ variables {
   billing_supplier_gstin      = "37STAGE0000S1Z5"
   app_domain                  = "app.staging.example.test"
   admin_domain                = "admin.staging.example.test"
-  cognito_domain_prefix       = "sos-test-staging"
   alarm_emails                = ["dev@example.test"]
   state_bucket_arn            = "arn:aws:s3:::sos-tfstate-444455556666"
   state_kms_key_arn           = "arn:aws:kms:ap-south-1:444455556666:key/00000000-0000-0000-0000-000000000009"
@@ -139,9 +138,8 @@ run "files_locked_copy_with_the_dr_path" {
 }
 
 # Audit W3-04: staging's plan role reads no secret values. Audit 2026-10-05 P2-09 (owner decision
-# 2026-10-07): the role also reads the state (Cognito client secrets) and, through ReadOnlyAccess,
-# DescribeUserPoolClient, so no pull request may assume it without a reviewer: it trusts only the
-# staging-plan GitHub Environment.
+# 2026-10-07): the role also reads the state and, through ReadOnlyAccess, the account's settings, so
+# no pull request may assume it without a reviewer: it trusts only the staging-plan GitHub Environment.
 run "pr_plan_role_reads_no_secrets" {
   command = plan
 

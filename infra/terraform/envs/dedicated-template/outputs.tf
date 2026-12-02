@@ -27,6 +27,11 @@ output "operator_secret_arn" {
   value       = module.host.operator_secret_arn
 }
 
+output "auth_secret_arn" {
+  description = "Set the sign-in secret here with the file python -m app.identity.make_keys dedicated writes (put-secret-value); keep the offline copy docs/10 §11.4 asks for."
+  value       = module.host.auth_secret_arn
+}
+
 output "files_bucket" {
   description = "Per-school files bucket."
   value       = module.host.files_bucket
@@ -48,18 +53,6 @@ output "kms_key_arns" {
     data          = module.kms.key_arns["data"]
     backup        = module.kms_backup.key_arns["backup"]
     audit_signing = module.host.audit_signing_key_arn
-  }
-}
-
-output "oidc" {
-  description = "Per-school OIDC settings (non-secret)."
-  value = {
-    issuer        = module.cognito.tenant_issuer
-    client_id     = module.cognito.tenant_client_id
-    hosted_domain = module.cognito.tenant_hosted_domain
-    # Break-glass support client in the operator pool (null = support sign-in off).
-    support_issuer    = one(module.support[*].issuer)
-    support_client_id = one(module.support[*].client_id)
   }
 }
 
