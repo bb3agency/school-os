@@ -2,9 +2,12 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useState, type FormEvent } from "react";
 import * as z from "@/lib/zod";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { BarList } from "@/components/charts/BarList";
+import { DateField } from "@/components/form/DateField";
+import { FilterToolbar } from "@/components/form/FilterToolbar";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -12,11 +15,13 @@ import { Badge } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { FilterChip } from "@/components/ui/FilterChips";
-import { TextField } from "@/components/ui/Input";
+import { Icon } from "@/components/ui/Icon";
+import { SearchInput } from "@/components/ui/Input";
 import { Menu, type MenuEntry } from "@/components/ui/Menu";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { Pagination } from "@/components/ui/Pagination";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { FeeRemindersDialog, useCanSendFeeReminders } from "@/features/messaging/FeeReminders";
 import type { FeeReminderSelection } from "@/features/messaging/data";
@@ -24,8 +29,11 @@ import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
+import { addDays } from "@/lib/days";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
+import { useUrlFilters } from "@/lib/use-url-filters";
+import { UUID_PATTERN } from "@/lib/validation";
 import {
   FINANCE_READ,
   KEYS,
@@ -33,10 +41,18 @@ import {
   REPORT,
   isFeesOff,
   saveText,
+  toPaise,
   useFeeStatus,
   type DailyReport,
-  type Dues,
 } from "./data";
+import {
+  DUES_ORDERS,
+  FOLLOWUP_FILTERS,
+  isDuesOrder,
+  isFollowupFilter,
+  narrowDues,
+  type DuesRow,
+} from "./dues-list";
 import { Amount, FeesGate, ModeText, NoAccess, PrintLink, ReceiptStatusPill } from "./parts";
 import { FollowupDialog, promiseTone } from "./FollowupPanel";
 import { FOLLOWUP_RECORD } from "./followups";
@@ -145,6 +161,7 @@ export function DailyScreen() {
         name: t("columns.amount"),
         header: t("columns.amountInr"),
         numeric: true,
+        stack: "aside",
         cell: (x) => <Amount value={x.amount} />,
       },
     ],
@@ -248,18 +265,36 @@ export function DailyScreen() {
             <form
               role="search"
               aria-label={t("filterLabel")}
-              className="flex flex-wrap items-end gap-4"
+              className="flex flex-wrap items-end gap-2"
               onSubmit={(e) => e.preventDefault()}
             >
-              <TextField
-                type="date"
+              <DateField
                 name="date"
                 label={t("date")}
                 max={info.today}
                 value={day}
-                className="num"
-                onChange={(e) => setDate(e.target.value)}
+                className="w-44"
+                // A half-typed day keeps the one on the screen.
+                onValueChange={(next) => {
+                  if (next) setDate(next);
+                }}
+                required
               />
+              <Button variant="secondary" onClick={() => setDate(addDays(day, -1))}>
+                <Icon name="chevronLeft" className="size-4" />
+                {t("dayBefore")}
+              </Button>
+              {day < info.today ? (
+                <>
+                  <Button variant="secondary" onClick={() => setDate(addDays(day, 1))}>
+                    {t("dayAfter")}
+                    <Icon name="chevronRight" className="size-4" />
+                  </Button>
+                  <Button variant="ghost" onClick={() => setDate("")}>
+                    {t("today")}
+                  </Button>
+                </>
+              ) : null}
             </form>
             <FeesGate data={report}>
               {(r) => (
@@ -287,91 +322,65 @@ export function DailyScreen() {
                       </ul>
                     </Alert>
                   ) : null}
-                  <dl
-                    aria-label={t("totalsLabel")}
-                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-                  >
-                    <StatCard
-                      label={t("receipts")}
-                      value={formatInr(r.receipts_total, locale)}
-                      unavailableLabel={tc("notAvailable")}
-                      hint={t("count", { count: r.receipts.length })}
-                    />
-                    <StatCard
-                      label={t("net")}
-                      value={formatInr(r.net_total, locale)}
-                      unavailableLabel={tc("notAvailable")}
-                    />
-                    <StatCard
-                      label={t("cash")}
-                      value={formatInr(r.cash_to_hand_over, locale)}
-                      unavailableLabel={tc("notAvailable")}
-                      hint={r.cash_to_hand_over.startsWith("-") ? t("cashBelowZero") : undefined}
-                    />
-                    <StatCard
-                      label={t("cheques")}
-                      value={formatInr(r.cheque_to_hand_over, locale)}
-                      unavailableLabel={tc("notAvailable")}
-                    />
-                  </dl>
+                  {/* First what is counted by hand at the end of the day, then the books. */}
+                  <MetricRow
+                    label={t("totalsLabel")}
+                    unavailableLabel={tc("notAvailable")}
+                    items={[
+                      {
+                        id: "cash",
+                        label: t("cash"),
+                        value: formatInr(r.cash_to_hand_over, locale),
+                        hint: r.cash_to_hand_over.startsWith("-") ? t("cashBelowZero") : undefined,
+                      },
+                      {
+                        id: "cheques",
+                        label: t("cheques"),
+                        value: formatInr(r.cheque_to_hand_over, locale),
+                      },
+                      {
+                        id: "receipts",
+                        label: t("receipts"),
+                        value: formatInr(r.receipts_total, locale),
+                        hint: t("count", { count: r.receipts.length }),
+                      },
+                      { id: "net", label: t("net"), value: formatInr(r.net_total, locale) },
+                    ]}
+                  />
                   <div className="grid gap-4 lg:grid-cols-2">
                     <Card title={t("byMode")} className="min-w-0">
-                      {r.by_mode.length === 0 ? (
-                        <p>{t("none")}</p>
-                      ) : (
-                        <TableScroll label={t("byMode")}>
-                          <Table density="compact">
-                            <THead>
-                              <Tr>
-                                <Th>{t("columns.mode")}</Th>
-                                <Th numeric>{t("columns.count")}</Th>
-                                <Th numeric>{t("columns.amountInr")}</Th>
-                              </Tr>
-                            </THead>
-                            <TBody>
-                              {r.by_mode.map((m) => (
-                                <Tr key={m.mode}>
-                                  <Td>
-                                    <ModeText mode={m.mode} />
-                                  </Td>
-                                  <Td numeric>{formatCount(m.count, locale)}</Td>
-                                  <Td numeric>
-                                    <Amount value={m.total} />
-                                  </Td>
-                                </Tr>
-                              ))}
-                            </TBody>
-                          </Table>
-                        </TableScroll>
-                      )}
+                      <BarList
+                        caption={t("byMode")}
+                        nameHeader={t("columns.mode")}
+                        extraHeaders={[t("columns.count")]}
+                        valueHeader={t("columns.amountInr")}
+                        share
+                        empty={t("none")}
+                        rows={r.by_mode.map((m) => ({
+                          id: m.mode,
+                          name: <ModeText mode={m.mode} />,
+                          extra: [formatCount(m.count, locale)],
+                          value: toPaise(m.total),
+                          text: <Amount value={m.total} />,
+                        }))}
+                      />
                     </Card>
                     <Card title={t("byCollector")} className="min-w-0">
-                      {r.by_collector.length === 0 ? (
-                        <p>{t("none")}</p>
-                      ) : (
-                        <TableScroll label={t("byCollector")}>
-                          <Table density="compact">
-                            <THead>
-                              <Tr>
-                                <Th>{t("columns.collector")}</Th>
-                                <Th numeric>{t("columns.count")}</Th>
-                                <Th numeric>{t("columns.amountInr")}</Th>
-                              </Tr>
-                            </THead>
-                            <TBody>
-                              {r.by_collector.map((x) => (
-                                <Tr key={x.membership_id ?? "online"}>
-                                  <Td>{x.name ?? t("online")}</Td>
-                                  <Td numeric>{formatCount(x.count, locale)}</Td>
-                                  <Td numeric>
-                                    <Amount value={x.total} />
-                                  </Td>
-                                </Tr>
-                              ))}
-                            </TBody>
-                          </Table>
-                        </TableScroll>
-                      )}
+                      <BarList
+                        caption={t("byCollector")}
+                        nameHeader={t("columns.collector")}
+                        extraHeaders={[t("columns.count")]}
+                        valueHeader={t("columns.amountInr")}
+                        share
+                        empty={t("none")}
+                        rows={r.by_collector.map((x) => ({
+                          id: x.membership_id ?? "online",
+                          name: x.name ?? t("online"),
+                          extra: [formatCount(x.count, locale)],
+                          value: toPaise(x.total),
+                          text: <Amount value={x.total} />,
+                        }))}
+                      />
                     </Card>
                   </div>
                   <DataTableV2
@@ -441,7 +450,9 @@ export function DailyScreen() {
  * FM-01 (FR-FEE-031/032): every open account of the current and earlier years, one row per
  * account with its year (`academic_year_label`, `earlier_year`), and the arrears tiles.
  */
-type DuesRow = Dues["rows"][number];
+const DUES_PAGE = 50;
+const DUES_FILTERS = ["class", "years", "followup", "order"] as const;
+
 type DuesQuery = { class_id?: string; arrears_only?: boolean };
 
 /** This year's accounts of a selection: payment links never carry earlier years. */
@@ -467,8 +478,18 @@ export function DuesScreen() {
   const allowed = can(FINANCE_READ);
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
-  const [classId, setClassId] = useState("");
-  const [years, setYears] = useState<"" | "arrears">("");
+  // Class, years, follow-up and order are ids and fixed words: the address and saved views may
+  // hold them. The name typed into the search stays on this page (SEC-008).
+  const url = useUrlFilters(DUES_FILTERS);
+  const classId = UUID_PATTERN.test(url.values.class ?? "") ? (url.values.class ?? "") : "";
+  const years = url.values.years === "arrears" ? "arrears" : "";
+  const followup = isFollowupFilter(url.values.followup) ? url.values.followup : undefined;
+  const order = isDuesOrder(url.values.order) ? url.values.order : "oldest";
+  const [text, setText] = useState("");
+  const [pageState, setPage] = useState({ of: "", index: 0 });
+  function set(values: Partial<Record<(typeof DUES_FILTERS)[number], string>>) {
+    url.set({ ...url.values, ...values });
+  }
   const query: DuesQuery = {
     ...(classId ? { class_id: classId } : {}),
     ...(years === "arrears" ? { arrears_only: true } : {}),
@@ -501,6 +522,24 @@ export function DuesScreen() {
     duesKey,
     () => unwrap(api.GET("/api/v1/fees/dues", { params: { query } })),
     { enabled: me !== undefined && allowed },
+  );
+  const asOf = dues.status === "ready" ? dues.data.as_of : "";
+  const noContactDays = (dues.status === "ready" && dues.data.followups?.no_contact_days) || 0;
+  const all = dues.status === "ready" ? dues.data.rows : null;
+  const shown = useMemo(
+    () => (all ? narrowDues(all, { text, followup, order, asOf, noContactDays }) : []),
+    [all, text, followup, order, asOf, noContactDays],
+  );
+  /** Narrowed here, not by the API: "everyone in this list" then names the accounts. */
+  const narrowed = followup !== undefined || text.trim() !== "";
+  const pageOf = [classId, years, followup, order, text].join("|");
+  const page =
+    pageState.of === pageOf
+      ? Math.min(pageState.index, Math.max(0, Math.ceil(shown.length / DUES_PAGE) - 1))
+      : 0;
+  const pageRows = useMemo(
+    () => shown.slice(page * DUES_PAGE, (page + 1) * DUES_PAGE),
+    [shown, page],
   );
   const csv = useCsvDownload(async () => ({
     name: "fee-dues.csv",
@@ -536,19 +575,17 @@ export function DuesScreen() {
         key: "class",
         name: t("columns.class"),
         header: t("columns.class"),
+        className: "whitespace-nowrap",
         cell: (row) => row.class_section,
       },
       {
-        key: "year",
-        name: t("columns.year"),
-        header: t("columns.year"),
+        key: "overdue",
+        name: t("columns.overdue"),
+        header: t("columns.overdueInr"),
+        numeric: true,
+        stack: "aside",
         cell: (row) => (
-          <span className="whitespace-nowrap">
-            {row.academic_year_label ?? "—"}
-            {row.earlier_year ? (
-              <span className="block text-xs text-ink-muted">{t("earlierYear")}</span>
-            ) : null}
-          </span>
+          <Amount value={row.overdue} className="num font-semibold whitespace-nowrap" />
         ),
       },
       {
@@ -558,21 +595,6 @@ export function DuesScreen() {
         cell: (row) => (
           <span className="num whitespace-nowrap">{formatDate(row.oldest_due_on)}</span>
         ),
-      },
-      {
-        key: "lastPayment",
-        name: t("columns.lastPayment"),
-        header: t("columns.lastPayment"),
-        cell: (row) => (
-          <span className="num whitespace-nowrap">{formatDate(row.last_payment_on) ?? "—"}</span>
-        ),
-      },
-      {
-        key: "overdue",
-        name: t("columns.overdue"),
-        header: t("columns.overdueInr"),
-        numeric: true,
-        cell: (row) => <Amount value={row.overdue} />,
       },
       {
         // FM-09 (FR-FEE-257): the follow-up log's status of the row (dates and codes only).
@@ -598,6 +620,27 @@ export function DuesScreen() {
                 ? tfu("contacted", { date: formatDate(row.last_contact_on) ?? "" })
                 : tfu("noContact")}
             </span>
+          </span>
+        ),
+      },
+      {
+        key: "lastPayment",
+        name: t("columns.lastPayment"),
+        header: t("columns.lastPayment"),
+        cell: (row) => (
+          <span className="num whitespace-nowrap">{formatDate(row.last_payment_on) ?? "—"}</span>
+        ),
+      },
+      {
+        key: "year",
+        name: t("columns.year"),
+        header: t("columns.year"),
+        cell: (row) => (
+          <span className="whitespace-nowrap">
+            {row.academic_year_label ?? "—"}
+            {row.earlier_year ? (
+              <span className="block text-xs text-ink-muted">{t("earlierYear")}</span>
+            ) : null}
           </span>
         ),
       },
@@ -668,18 +711,19 @@ export function DuesScreen() {
       onSelect: csv.run,
     });
   }
-  if (allowed && canRemind && dues.status === "ready" && dues.data.rows.length > 0) {
+  if (allowed && canRemind && dues.status === "ready" && shown.length > 0) {
     moreEntries.push({
       id: "remind-all",
       label: t("remindAll"),
       icon: "megaphone",
       onSelect: () =>
         openReminders(
-          // The API's "everyone matching" knows the class, not "earlier years only": with that
-          // filter on, the accounts in the list are named, so nobody else gets a message.
-          years === "arrears"
+          // The API's "everyone matching" knows the class and nothing else of this page: with
+          // any other filter on, the accounts in the list are named, so nobody else gets a
+          // message.
+          years === "arrears" || narrowed
             ? {
-                account_ids: dues.data.rows.map((row) => row.account_id),
+                account_ids: shown.map((row) => row.account_id),
                 all_matching: false,
                 kind: "reminder",
               }
@@ -695,18 +739,22 @@ export function DuesScreen() {
     canRemind &&
     years !== "arrears" &&
     dues.status === "ready" &&
-    dues.data.rows.length > 0
+    thisYear(shown).length > 0
   ) {
     moreEntries.push({
       id: "pay-link-all",
       label: t("paymentLinkAll"),
       icon: "creditCard",
       onSelect: () =>
-        openReminders({
-          all_matching: true,
-          kind: "payment_link",
-          ...(classId ? { class_id: classId } : {}),
-        }),
+        openReminders(
+          narrowed
+            ? { account_ids: thisYear(shown), all_matching: false, kind: "payment_link" }
+            : {
+                all_matching: true,
+                kind: "payment_link",
+                ...(classId ? { class_id: classId } : {}),
+              },
+        ),
     });
   }
   const header = (
@@ -715,15 +763,20 @@ export function DuesScreen() {
       description={t("description")}
       breadcrumb={[{ label: tn("home"), href: "/" }, { label: t("title") }]}
       actions={
-        moreEntries.length > 0 ? (
-          <Menu
-            label={tu("moreActions")}
-            variant="button"
-            trigger={tu("more")}
-            align="end"
-            entries={moreEntries}
-          />
-        ) : null
+        <>
+          <ButtonLink href="/fees/promises" variant="secondary">
+            {tfu("openPromises")}
+          </ButtonLink>
+          {moreEntries.length > 0 ? (
+            <Menu
+              label={tu("moreActions")}
+              variant="button"
+              trigger={tu("more")}
+              align="end"
+              entries={moreEntries}
+            />
+          ) : null}
+        </>
       }
     />
   );
@@ -742,6 +795,8 @@ export function DuesScreen() {
           label: k.display_en,
         }))
       : [];
+  const followupName = (one: (typeof FOLLOWUP_FILTERS)[number]) =>
+    t(`followupFilters.${one}`, { days: noContactDays });
   const chips: FilterChip[] = [
     ...(classId
       ? [
@@ -753,7 +808,15 @@ export function DuesScreen() {
         ]
       : []),
     ...(years ? [{ id: "years", label: t("years"), value: t("arrearsOnly") }] : []),
+    ...(followup
+      ? [{ id: "followup", label: t("columns.followup"), value: followupName(followup) }]
+      : []),
+    ...(text.trim() ? [{ id: "text", label: t("find"), value: text.trim() }] : []),
   ];
+  function clearAll() {
+    url.set({ order: url.values.order ?? "" });
+    setText("");
+  }
   return (
     <div className="space-y-5">
       {header}
@@ -763,86 +826,147 @@ export function DuesScreen() {
       ) : (
         <>
           {dues.status === "ready" ? (
-            <dl aria-label={t("totalsLabel")} className="grid gap-3 sm:grid-cols-3">
-              <StatCard
-                label={t("students")}
-                value={formatCount(dues.data.students, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("total")}
-                value={formatInr(dues.data.total_overdue, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("arrearsTotal")}
-                value={formatInr(dues.data.arrears_total, locale)}
-                unavailableLabel={tc("notAvailable")}
-                hint={t("arrearsStudents", { count: dues.data.arrears_students })}
-              />
-            </dl>
-          ) : null}
-          {dues.status === "ready" && dues.data.followups ? (
-            <section
-              aria-label={tfu("countsLabel")}
-              className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border border-border bg-surface px-4 py-3"
-            >
-              <span>{tfu("countPaused", { count: dues.data.followups.paused })}</span>
-              <span>
-                {tfu("countDue", {
-                  count: dues.data.followups.promises_due,
-                  soon: dues.data.followups.promises_due_soon,
-                })}
-              </span>
-              <span>{tfu("countBroken", { count: dues.data.followups.promises_broken })}</span>
-              <span>
-                {tfu("countNoContact", {
-                  count: dues.data.followups.no_contact,
-                  days: dues.data.followups.no_contact_days,
-                })}
-              </span>
-              <ButtonLink href="/fees/promises" variant="secondary" size="sm">
-                {tfu("openPromises")}
-              </ButtonLink>
-            </section>
+            <MetricRow
+              label={t("totalsLabel")}
+              unavailableLabel={tc("notAvailable")}
+              items={[
+                {
+                  id: "total",
+                  label: t("total"),
+                  value: formatInr(dues.data.total_overdue, locale),
+                  hint: t("studentsOwing", { count: dues.data.students }),
+                },
+                {
+                  id: "arrears",
+                  label: t("arrearsTotal"),
+                  value: formatInr(dues.data.arrears_total, locale),
+                  hint: t("arrearsStudents", { count: dues.data.arrears_students }),
+                  href: "/fees/dues?years=arrears",
+                },
+                ...(dues.data.followups
+                  ? [
+                      {
+                        id: "broken",
+                        label: t("followupFilters.broken"),
+                        value: formatCount(dues.data.followups.promises_broken, locale),
+                        hint: tfu("countDue", {
+                          count: dues.data.followups.promises_due,
+                          soon: dues.data.followups.promises_due_soon,
+                        }),
+                        href: "/fees/dues?followup=broken",
+                      },
+                      {
+                        id: "none",
+                        label: t("followupFilters.none", {
+                          days: dues.data.followups.no_contact_days,
+                        }),
+                        value: formatCount(dues.data.followups.no_contact, locale),
+                        hint: tfu("countPaused", { count: dues.data.followups.paused }),
+                        href: "/fees/dues?followup=none",
+                      },
+                    ]
+                  : []),
+              ]}
+            />
           ) : null}
           <DataTableV2
             id="fees-dues"
             caption={t("listTitle")}
             columns={columns}
-            state={mapLoadable(dues, (d) => d.rows)}
+            captionHidden
+            state={mapLoadable(dues, () => pageRows)}
             rowKey={(row) => row.account_id}
             toolbar={
-              <form
-                role="search"
-                aria-label={t("filterLabel")}
-                className="flex flex-wrap items-end gap-3"
-                onSubmit={(e) => e.preventDefault()}
-              >
-                <SelectField
-                  name="class_id"
-                  label={t("class")}
-                  placeholder={t("allClasses")}
-                  value={classId}
-                  onChange={(e) => setClassId(e.target.value)}
-                  options={classOptions}
-                />
-                <SelectField
-                  name="years"
-                  label={t("years")}
-                  placeholder={t("allYears")}
-                  value={years}
-                  onChange={(e) => setYears(e.target.value === "arrears" ? "arrears" : "")}
-                  options={[{ value: "arrears", label: t("arrearsOnly") }]}
-                />
-              </form>
+              <FilterToolbar
+                label={t("filterLabel")}
+                onSubmit={(event: FormEvent) => event.preventDefault()}
+                search={
+                  <SearchInput
+                    label={t("find")}
+                    labelVisible
+                    name="find"
+                    autoComplete="off"
+                    maxLength={100}
+                    value={text}
+                    onChange={(event) => setText(event.target.value)}
+                    onClear={() => setText("")}
+                    clearLabel={t("findClear")}
+                  />
+                }
+                filters={
+                  <>
+                    <SelectField
+                      name="class_id"
+                      label={t("class")}
+                      placeholder={t("allClasses")}
+                      value={classId}
+                      onChange={(e) => set({ class: e.target.value })}
+                      options={classOptions}
+                    />
+                    <SelectField
+                      name="followup"
+                      label={t("columns.followup")}
+                      placeholder={t("allFollowups")}
+                      value={followup ?? ""}
+                      onChange={(e) => set({ followup: e.target.value })}
+                      options={FOLLOWUP_FILTERS.map((one) => ({
+                        value: one,
+                        label: followupName(one),
+                      }))}
+                    />
+                    <SelectField
+                      name="order"
+                      label={t("order")}
+                      value={order}
+                      onChange={(e) => set({ order: e.target.value })}
+                      options={DUES_ORDERS.map((one) => ({
+                        value: one,
+                        label: t(`orders.${one}`),
+                      }))}
+                    />
+                  </>
+                }
+                more={
+                  <SelectField
+                    name="years"
+                    label={t("years")}
+                    placeholder={t("allYears")}
+                    value={years}
+                    onChange={(e) => set({ years: e.target.value })}
+                    options={[{ value: "arrears", label: t("arrearsOnly") }]}
+                  />
+                }
+                moreOpen={years !== ""}
+                actions={null}
+                activeCount={[classId, years, followup].filter(Boolean).length}
+                views={{
+                  listId: "fees.dues",
+                  values: Object.fromEntries(
+                    Object.entries({ class: classId, years, followup, order }).filter(
+                      (entry): entry is [string, string] => Boolean(entry[1]),
+                    ),
+                  ),
+                  onApply: (values) => url.set(values),
+                }}
+              />
             }
             chips={chips}
-            onRemoveChip={(id) => (id === "years" ? setYears("") : setClassId(""))}
-            onClearFilters={() => {
-              setClassId("");
-              setYears("");
-            }}
+            onRemoveChip={(id) => (id === "text" ? setText("") : set({ [id]: "" }))}
+            onClearFilters={clearAll}
+            footer={
+              shown.length > DUES_PAGE ? (
+                <Pagination
+                  label={t("pages")}
+                  from={page * DUES_PAGE + 1}
+                  to={page * DUES_PAGE + pageRows.length}
+                  total={shown.length}
+                  hasPrevious={page > 0}
+                  hasNext={(page + 1) * DUES_PAGE < shown.length}
+                  onPrevious={() => setPage({ of: pageOf, index: page - 1 })}
+                  onNext={() => setPage({ of: pageOf, index: page + 1 })}
+                />
+              ) : undefined
+            }
             emptyTitle={t("emptyTitle")}
             emptyBody={t("emptyBody")}
             noResultsTitle={t("noResultsTitle")}

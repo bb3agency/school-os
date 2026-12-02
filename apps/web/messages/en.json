@@ -11879,7 +11879,7 @@
       "description": "Find the student, check what is due, take the payment and print the receipt.",
       "findTitle": "Find the student",
       "searchLabel": "Student name or admission number",
-      "searchHint": "Type at least 2 letters, then use the arrow keys and Enter. Press / or F2 to come back here.",
+      "searchHint": "Type at least 2 letters, then use the arrow keys and Enter.",
       "searching": "Searching…",
       "noMatches": "No student with a fee account matches. Check the spelling or the admission number.",
       "matchesLabel": "Matching students",
@@ -11908,9 +11908,9 @@
       "shortcutsLabel": "Keyboard shortcuts",
       "openAccount": "Open the fee account",
       "amount": "Amount (₹)",
-      "amountHint": "Filled with everything left to pay, also instalments that are not due yet; type a smaller amount for a part payment. Advances are not taken.",
+      "amountHint": "Type less for a part payment. Up and Down: one instalment more or less.",
       "mode": "Paid by",
-      "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI.",
+      "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI, here or while typing the amount.",
       "chequeNumber": "Cheque number",
       "bankName": "Bank name",
       "chequeDate": "Cheque date",
@@ -11923,7 +11923,6 @@
       "useOldestFirst": "Use oldest due first",
       "changeAllocation": "Change allocation",
       "save": "Save and print",
-      "todayNote": "The receipt is dated today, {date}.",
       "dayClosedTitle": "Today's collection is closed",
       "dayClosedBody": "No more receipts can be dated today. Ask the accountant; collection opens again tomorrow.",
       "savedTitle": "Receipt saved",
@@ -11933,7 +11932,7 @@
       "openReceipt": "Open the receipt",
       "errors": {
         "amount": "Enter an amount in rupees greater than zero, like 2500 or 2500.50.",
-        "amountAboveDue": "The amount is more than what is due now. Lower it to the total due or less.",
+        "amountAboveDue": "The amount is more than what is due now, and advances are not taken. Lower it to the total due or less.",
         "chequeNumber": "Enter the 6-digit cheque number.",
         "required": "Fill in this field.",
         "reference": "Enter the bank reference: 12 to 22 letters or digits.",
@@ -11985,7 +11984,7 @@
       "family": {
         "title": "Family",
         "formLabel": "One payment for the family",
-        "description": "Brothers and sisters linked to the same parent or guardian on their student records. Enter what the parent pays for each child: one receipt is saved for each child, all together.",
+        "description": "Brothers and sisters linked to the same parent or guardian on their student records. Change what the parent pays for each child, or empty it: one receipt is saved for each child, all together.",
         "columns": {
           "student": "Student",
           "year": "Year",
@@ -12019,9 +12018,32 @@
           "upi_one_receipt_per_utr": "UPI cannot be used for a family payment. Take each child's UPI payment with its own receipt.",
           "not_in_family": "One of the accounts is not of this family any more. Reload the counter and try again.",
           "duplicate": "The same account is listed twice. Reload the counter and try again."
-        }
+        },
+        "open": "One payment for the family",
+        "close": "Close",
+        "summary": "{count, plural, one {# account with fees due} other {# accounts with fees due}}, {amount} together.",
+        "clear": "Empty the amounts"
       },
-      "overdueNow": "Overdue now:"
+      "overdueNow": "Overdue now:",
+      "receiptNote": "Receipt for {amount}, {mode}, dated today, {date}.",
+      "placed": "{placed} of {amount} placed.",
+      "lastReceipt": "Last receipt:",
+      "printAgain": "Print it again",
+      "quick": {
+        "label": "Amounts to choose",
+        "overdue": "Overdue",
+        "all": "Everything"
+      },
+      "modeShort": {
+        "bank_transfer": "Bank",
+        "upi_qr": "UPI"
+      },
+      "cash": {
+        "given": "Cash given (optional, ₹)",
+        "return": "Give back",
+        "short": "Still missing",
+        "exact": "Exact amount"
+      }
     },
     "receipts": {
       "title": "Receipts",
@@ -12044,7 +12066,8 @@
       },
       "cancelledOn": "Cancelled on {date}",
       "cancellationPending": "Cancellation waiting for approval",
-      "firstUseBody": "Receipts appear here once a payment is recorded at the counter."
+      "firstUseBody": "Receipts appear here once a payment is recorded at the counter.",
+      "today": "Today"
     },
     "receipt": {
       "title": "Receipt {number}",
@@ -12221,15 +12244,17 @@
       "totalsLabel": "Totals of the day",
       "reversalsTitle": "Cancellations and refunds of the day",
       "cancelled": "Receipt {number} cancelled",
-      "refunded": "Voucher {voucher} for receipt {number}"
+      "refunded": "Voucher {voucher} for receipt {number}",
+      "dayBefore": "Day before",
+      "dayAfter": "Next day",
+      "today": "Today"
     },
     "dues": {
       "title": "Fee dues",
-      "description": "Students with overdue fees, oldest due first.",
+      "description": "Students with overdue fees.",
       "class": "Class",
       "allClasses": "All classes",
       "csv": "Download dues (CSV)",
-      "students": "Students with overdue fees",
       "total": "Total overdue",
       "listTitle": "Overdue fees",
       "emptyTitle": "No overdue fees",
@@ -12253,14 +12278,31 @@
       "arrearsTotal": "Overdue from earlier years",
       "filterLabel": "Filter dues",
       "totalsLabel": "Totals of overdue fees",
-      "noResultsTitle": "No student in this class has an overdue fee",
+      "noResultsTitle": "No overdue fee matches",
       "selectRow": "Select {name}",
       "sendReminder": "Send reminder",
       "remindAll": "Send reminders to everyone in this list",
       "sendPaymentLink": "Send payment link",
       "paymentLinkAll": "Send payment links to everyone in this list",
       "rowActions": "Actions for {name}",
-      "arrearsStudents": "{count, plural, one {# student} other {# students}}"
+      "arrearsStudents": "{count, plural, one {# student} other {# students}}",
+      "studentsOwing": "{count, plural, one {# student owes} other {# students owe}}",
+      "find": "Find in this list",
+      "findClear": "Clear the search",
+      "allFollowups": "Any",
+      "followupFilters": {
+        "broken": "Promises broken",
+        "due": "Promises due",
+        "none": "No contact in {days} days",
+        "paused": "Reminders paused"
+      },
+      "order": "Order",
+      "orders": {
+        "oldest": "Oldest due first",
+        "largest": "Largest amount first",
+        "class": "By class"
+      },
+      "pages": "Pages of dues"
     },
     "setup": {
       "title": "Fee setup",
