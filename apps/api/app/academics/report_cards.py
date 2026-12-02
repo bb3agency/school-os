@@ -355,7 +355,7 @@ def save_remarks(  # noqa: PLR0912 - one branch per entry outcome reads best
     sec = _section(session, ctx, section_id, (REMARK,))
     scheme, _ = _scheme(session, sec)
     _period(scheme, data.period)
-    # Locked, as ``hpc.save_entries``: an approval cannot commit between this check and the save.
+    # Locked (FR-RC-053), as ``hpc.save_entries``: no approval commits between check and save.
     batch = rrepo.batch_for(session, sec.year.id, sec.section.id, data.period, lock=True)
     if batch is not None and batch.status == "approved":
         raise Conflict(
@@ -669,7 +669,7 @@ def _build(
 def _ranks(overall: Mapping[uuid.UUID, tuple[Decimal | None, str | None]]) -> dict[uuid.UUID, int]:
     """Competition ranking (1, 2, 2, 4) by overall percentage as the card prints it (one
     decimal), so two cards with the same percentage never show different ranks; no rank without
-    a result (FR-RC-004)."""
+    a result (FR-RC-004, FR-RC-052)."""
     scored = sorted(
         ((_printed(v[0]), k) for k, v in overall.items() if v[0] is not None), reverse=True
     )

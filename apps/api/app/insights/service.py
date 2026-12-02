@@ -1313,7 +1313,7 @@ def _recent_marks(
     marks: Sequence[academics.DayMark], since: dt.date
 ) -> Sequence[academics.DayMark]:
     """The marks from ``since`` on, as :func:`evaluate` reads them; the whole history when they
-    are all absences, because the run may have started before the window (FR-EW-003)."""
+    are all absences, because the run may have started before the window (FR-EW-003, FR-EW-031)."""
     recent = [m for m in marks if m.on_date >= since]
     if recent and all(m.status == "absent" for m in recent):
         return marks

@@ -445,6 +445,12 @@ function DayForm({
                     <ReplyChip reply={replies[id]} />
                   </span>
                 ) : null}
+                {row.left_on ? (
+                  // FR-ATT-089: left or moved since; listed so this day can still be corrected.
+                  <span className="ps-11 text-sm text-ink-muted">
+                    {t("leftOn", { date: formatDate(row.left_on) ?? row.left_on })}
+                  </span>
+                ) : null}
                 {theirs ? (
                   <span className="ps-11 text-sm text-ink-muted">
                     {td("savedNow", { status: t(`status.${theirs}`) })}

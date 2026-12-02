@@ -21195,6 +21195,11 @@ export interface components {
         /** AttendanceDayStudent */
         AttendanceDayStudent: {
             /**
+             * Left On
+             * @description The student's last day in this section when they are no longer in it: they are listed only for the days they were enrolled here, so past attendance can still be corrected (FR-ATT-089). None for a current student.
+             */
+            left_on?: string | null;
+            /**
              * Status
              * @description None: not marked that day
              */

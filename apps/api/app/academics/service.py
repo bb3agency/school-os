@@ -5,7 +5,8 @@ reachable with the route's permission (class teachers: their sections; 404 other
 403, so existence is not revealed). A section's roster is the students actively enrolled in it
 in the current academic year whom the caller may read (``student.read_basic``) AND reach with
 the permission (``students.list_students_in_scope``); a write naming any other student is
-refused as a whole (422).
+refused as a whole (422). Attendance alone also accepts students who left or moved since, on the
+days they were enrolled in the section (FR-ATT-089).
 
 **Records.** Attendance is one status per student and IST date inside the section's academic
 year and not after today; marks are per exam, student and subject with the maximum marks, or
@@ -322,6 +323,66 @@ def _explicit_starts(
     return out
 
 
+def _past_members(
+    session: Session, ctx: UserContext, sec: _Section
+) -> dict[uuid.UUID, list[students.PastEnrolment]]:
+    """FR-ATT-089: students who left the section (or moved) this year, with their days in it.
+    The caller already reached the section with the attendance permission; ``student.read_basic``
+    must reach it too, as for the roster, and only the current year has a roster."""
+    if not sec.year.is_current or not section_visible(ctx, students.READ, sec.section):
+        return {}
+    out: dict[uuid.UUID, list[students.PastEnrolment]] = {}
+    for past in students.past_enrolments(
+        session, academic_year_id=sec.year.id, section_id=sec.section.id
+    ):
+        out.setdefault(past.student_id, []).append(past)
+    return out
+
+
+def _past_member_on(
+    past: Iterable[students.PastEnrolment], day: dt.date, *, marked: bool
+) -> students.PastEnrolment | None:
+    """The past enrolment that covers ``day``. Before an implicit start (a date nobody gave,
+    FR-ATT-014) only a day already marked in the section counts."""
+    for p in past:
+        if day > p.last_day:
+            continue
+        if p.started_on is None or day >= p.started_on or (marked and not p.started_on_explicit):
+            return p
+    return None
+
+
+def _past_rows(
+    session: Session,
+    past: Mapping[uuid.UUID, Sequence[students.PastEnrolment]],
+    day: dt.date,
+    marked: Collection[uuid.UUID],
+) -> list[tuple[RosterStudentOut, dt.date]]:
+    """The students of ``past`` who were in the section on ``day``, with their last day in it."""
+    found = {
+        sid: p
+        for sid, rows in past.items()
+        if (p := _past_member_on(rows, day, marked=sid in marked)) is not None
+    }
+    values = students.canonical_values(session, list(found), ["full_name", "admission_no"])
+    out: list[tuple[RosterStudentOut, dt.date]] = []
+    for sid, p in found.items():
+        name = values.get(sid, {}).get("full_name")
+        adm = values.get(sid, {}).get("admission_no")
+        out.append(
+            (
+                RosterStudentOut(
+                    student_id=sid,
+                    full_name=name.value if name else None,
+                    admission_no=adm.value if adm else None,
+                    roll_no=p.roll_no,
+                ),
+                p.last_day,
+            )
+        )
+    return out
+
+
 def _check_dates(
     errors: list[dict[str, str]], field: str, day: dt.date, year: AcademicYearOut, today: dt.date
 ) -> None:
@@ -342,12 +403,35 @@ def _counts(statuses: Iterable[str]) -> dict[str, int]:
 def attendance_day(
     session: Session, ctx: UserContext, section_id: uuid.UUID, on_date: dt.date
 ) -> AttendanceDayOut:
-    """One day of a section's register (``attendance.read``; FR-ATT-003)."""
+    """One day of a section's register (``attendance.read``; FR-ATT-003): the students who were
+    in the section that day. Someone who left or moved since is listed up to their last day
+    (``left_on``; FR-ATT-089); someone whose explicit start is later is not (FR-ATT-091)."""
     sec = _section(session, ctx, section_id, ATTENDANCE_READ)
-    roster = _roster(session, ctx, sec.section, ATTENDANCE_READ)
+    members = _roster(session, ctx, sec.section, ATTENDANCE_READ)
     rows = repo.section_marks(session, sec.section.id, on_date, on_date)
     by_student = {r.student_id: r.status for r in rows}
     versions = {r.student_id: r.version for r in rows}
+    starts = _explicit_starts(session, [s.student_id for s in members], sec.section.id)
+    roster = [
+        s
+        for s in members
+        if s.student_id in by_student or starts.get(s.student_id, on_date) <= on_date
+    ]
+    listed = {s.student_id for s in roster}
+    # Someone who leaves today is off today's register unless already marked.
+    past = {
+        k: v
+        for k, v in _past_members(session, ctx, sec).items()
+        if k not in listed and (k in by_student or on_date < today_ist())
+    }
+    left_on: dict[uuid.UUID, dt.date] = {}
+    if past:
+        current = {s.student_id for s in members}
+        for student, last_day in _past_rows(session, past, on_date, by_student.keys()):
+            roster.append(student)
+            if student.student_id not in current:
+                left_on[student.student_id] = last_day
+        roster.sort(key=lambda s: (_roll_key(s.roll_no), (s.full_name or "").casefold()))
     shown = {s.student_id for s in roster}
     cal = cal_service.year_calendar(session, sec.year)
     return AttendanceDayOut(
@@ -362,6 +446,7 @@ def attendance_day(
                 student=s,
                 status=by_student.get(s.student_id),
                 version=versions.get(s.student_id, 0),
+                left_on=left_on.get(s.student_id),
             )
             for s in roster
         ],
@@ -508,11 +593,37 @@ def _days_off(
     }
 
 
+def _enrolled_then(
+    session: Session,
+    ctx: UserContext,
+    sec: _Section,
+    asked: set[tuple[uuid.UUID, dt.date]],
+) -> set[tuple[uuid.UUID, dt.date]]:
+    """FR-ATT-089: the (student, date) pairs of ``asked`` (outside a current enrolment) that a
+    past enrolment in the section covers. Nothing is read when there are none."""
+    past = _past_members(session, ctx, sec) if asked else {}
+    asked = {(sid, day) for sid, day in asked if sid in past}
+    if not asked:
+        return set()
+    days = {day for _, day in asked}
+    marked = {
+        (m.student_id, m.on_date)
+        for m in repo.section_marks(session, sec.section.id, min(days), max(days))
+    }
+    return {
+        (sid, day)
+        for sid, day in asked
+        if _past_member_on(past[sid], day, marked=(sid, day) in marked) is not None
+    }
+
+
 def record_attendance(
     session: Session, ctx: UserContext, section_id: uuid.UUID, data: AttendanceWrite
 ) -> WriteResultOut:
     """Store a section's statuses for one or more dates, all or nothing (``attendance.record``;
-    FR-ATT-002). 422 when a student is not in the section's roster, a date is in the future or
+    FR-ATT-002). A student who left or moved can still be corrected on the days they were
+    enrolled in the section (FR-ATT-089). 422 when a student was not in the section that day
+    (``not_in_section``), a date is in the future or
     outside the section's academic year or before the student's explicit enrolment start
     (``before_enrolment``, FR-ATT-012) or not a working day in the school calendar
     (``holiday``, FR-CAL-007), or an entry repeats; and, for a scoped recorder, when
@@ -525,16 +636,27 @@ def record_attendance(
         _refuse([_error("entries", "too_many_entries")])
     roster = {s.student_id for s in _roster(session, ctx, sec.section, ATTENDANCE_RECORD)}
     starts = _explicit_starts(session, roster, sec.section.id)
+    then = _enrolled_then(
+        session,
+        ctx,
+        sec,
+        {
+            (e.student_id, e.on_date)
+            for e in data.entries
+            if e.student_id not in roster or e.on_date < starts.get(e.student_id, e.on_date)
+        },
+    )
     closed = _days_off(session, sec, data.entries)
     today = today_ist()
     errors: list[dict[str, str]] = []
     seen: set[tuple[uuid.UUID, dt.date]] = set()
     for i, entry in enumerate(data.entries):
-        if entry.student_id not in roster:
+        was_here = (entry.student_id, entry.on_date) in then
+        if entry.student_id not in roster and not was_here:
             errors.append(_error(f"entries.{i}.student_id", "not_in_section"))
         _check_dates(errors, f"entries.{i}.on_date", entry.on_date, sec.year, today)
         start = starts.get(entry.student_id)
-        if start is not None and entry.on_date < start:
+        if start is not None and entry.on_date < start and not was_here:
             errors.append(_error(f"entries.{i}.on_date", BEFORE_ENROLMENT_CODE))
         if entry.on_date in closed:
             errors.append(_error(f"entries.{i}.on_date", HOLIDAY_CODE))
@@ -546,7 +668,7 @@ def record_attendance(
     if not ctx.scope_for(ATTENDANCE_RECORD).school_wide:
         dates = [e.on_date for e in data.entries]
         elsewhere = repo.marks_in_other_sections(
-            session, sec.section.id, roster, min(dates), max(dates)
+            session, sec.section.id, {e.student_id for e in data.entries}, min(dates), max(dates)
         )
         for i, entry in enumerate(data.entries):
             if (entry.student_id, entry.on_date) in elsewhere:

@@ -13,6 +13,7 @@ from typing import Any
 import pytest
 from sqlalchemy import Engine, text
 
+from app.academics import service as academics
 from app.core.db import tenant_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
 from app.core.redaction import verhoeff_check_digit
@@ -385,7 +386,7 @@ def test_FR_EW_013_timeline_lists_every_kind_newest_first(
     assert viewed["resource_id"] == school.ids["a2"]
 
 
-def test_FR_EW_013_timeline_attendance_looks_back_by_date(
+def test_FR_EW_031_timeline_attendance_looks_back_by_date(
     school: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A2-1: the timeline's attendance indicator uses the marks of the last ``history_days``
@@ -405,18 +406,16 @@ def test_FR_EW_013_timeline_attendance_looks_back_by_date(
     assert {i.on.month for i in out.items if i.kind == "attendance_month"} >= {6, 11}
 
 
-def test_FR_EW_013_timeline_shows_the_whole_run_of_absences(
+def test_FR_EW_031_timeline_shows_the_whole_run_of_absences(
     school: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A run of absences that fills the window is shown from its real first day, as in the
     rules (FR-EW-003)."""
     x1 = school.ids["x1"]
     days = [dt.date(2026, 7, 1), dt.date(2026, 8, 20), dt.date(2026, 9, 1)]
-    marks = [insights.academics.DayMark(d, "absent") for d in days]
+    marks = [academics.DayMark(d, "absent") for d in days]
     monkeypatch.setattr(insights, "today_ist", lambda: dt.date(2026, 11, 30))
-    monkeypatch.setattr(
-        insights.academics, "attendance_history", lambda db, ids, since=None: {x1: marks}
-    )
+    monkeypatch.setattr(academics, "attendance_history", lambda db, ids, since=None: {x1: marks})
     principal = S.principal_ctx(school)
     with tenant_session(school.tenant_id, principal.user_id) as db:
         found = insights.timeline(db, principal, x1).indicators.attendance

@@ -402,7 +402,7 @@ def test_FR_MRK_033_history_shows_only_allocated_subjects(own: Any) -> None:
     assert [c.subject for c in history.changes] == ["Mathematics"]
 
 
-def test_FR_MRK_033_history_limit_counts_the_teachers_own_subjects(
+def test_FR_MRK_068_history_limit_counts_the_teachers_own_subjects(
     own: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A2-1: the newest ``HISTORY_LIMIT`` changes are taken among the subject teacher's papers;
