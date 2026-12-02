@@ -385,6 +385,45 @@ def test_FR_EW_013_timeline_lists_every_kind_newest_first(
     assert viewed["resource_id"] == school.ids["a2"]
 
 
+def test_FR_EW_013_timeline_attendance_looks_back_by_date(
+    school: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A2-1: the timeline's attendance indicator uses the marks of the last ``history_days``
+    (120) calendar days, as the daily rules do, not the last 120 marks: absences of June are not
+    a child's attendance "now" in November."""
+    x1 = school.ids["x1"]
+    june = [dt.date(2026, 6, d) for d in (8, 9, 10, 11, 12)]
+    november = [dt.date(2026, 11, d) for d in (2, 3, 4, 5, 6)]
+    S.record(school, "section_10a", {x1: ["absent"] * 5 + ["present"] * 5}, june + november)
+    monkeypatch.setattr(insights, "today_ist", lambda: dt.date(2026, 11, 30))
+    principal = S.principal_ctx(school)
+    with tenant_session(school.tenant_id, principal.user_id) as db:
+        out = insights.timeline(db, principal, x1)
+    assert out.indicators.attendance is not None
+    assert (out.indicators.attendance.days, out.indicators.attendance.rate) == (5, 100.0)
+    # The monthly summaries still show the whole period.
+    assert {i.on.month for i in out.items if i.kind == "attendance_month"} >= {6, 11}
+
+
+def test_FR_EW_013_timeline_shows_the_whole_run_of_absences(
+    school: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A run of absences that fills the window is shown from its real first day, as in the
+    rules (FR-EW-003)."""
+    x1 = school.ids["x1"]
+    days = [dt.date(2026, 7, 1), dt.date(2026, 8, 20), dt.date(2026, 9, 1)]
+    marks = [insights.academics.DayMark(d, "absent") for d in days]
+    monkeypatch.setattr(insights, "today_ist", lambda: dt.date(2026, 11, 30))
+    monkeypatch.setattr(
+        insights.academics, "attendance_history", lambda db, ids, since=None: {x1: marks}
+    )
+    principal = S.principal_ctx(school)
+    with tenant_session(school.tenant_id, principal.user_id) as db:
+        found = insights.timeline(db, principal, x1).indicators.attendance
+    assert found is not None
+    assert found.streak == 3
+
+
 def _timeline_with_attendance_and_marks(school: Any) -> None:
     S.record(school, "section_9a", {school.ids["a2"]: ["present", "absent"]}, S.school_days(2))
     exam_id = S.exam(school, f"Synthetic T {uuid.uuid4().hex[:5]}", S.school_days(1)[0])
