@@ -17,6 +17,7 @@ export default async function PlatformInvoicesPage({ searchParams }: Props) {
         ...(first(params.status) ? { status: first(params.status) as string } : {}),
         ...(first(params.fy) ? { financialYear: first(params.fy) as string } : {}),
         ...(first(params.school) ? { tenantId: first(params.school) as string } : {}),
+        ...(first(params.overdue) === "true" ? { overdue: true } : {}),
       }}
     />
   );

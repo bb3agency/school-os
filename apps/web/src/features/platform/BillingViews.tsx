@@ -926,6 +926,7 @@ export interface InvoiceFilters {
   status?: string;
   financialYear?: string;
   tenantId?: string;
+  overdue?: boolean;
 }
 
 const FY = /^[0-9]{4}-[0-9]{2}$/;
@@ -946,6 +947,7 @@ export function InvoicesScreen({ filters = {} }: { filters?: InvoiceFilters }) {
       ? { financial_year: filters.financialYear }
       : {}),
     ...(filters.tenantId ? { tenant_id: filters.tenantId } : {}),
+    ...(filters.overdue ? { overdue: true } : {}),
   };
   const { rows: invoices, pager } = usePagedList([...PK.invoices, "list", query], (cursor) =>
     unwrap(
@@ -1017,7 +1019,7 @@ export function InvoicesScreen({ filters = {} }: { filters?: InvoiceFilters }) {
           <FilterCard
             bare
             clearHref={
-              filters.status || filters.financialYear || filters.tenantId
+              filters.status || filters.financialYear || filters.tenantId || filters.overdue
                 ? "/platform/invoices"
                 : undefined
             }
@@ -1040,6 +1042,12 @@ export function InvoicesScreen({ filters = {} }: { filters?: InvoiceFilters }) {
                 raw: filters.tenantId ?? "",
                 label: t("colSchool"),
                 value: nameOf(filters.tenantId),
+              },
+              filters.overdue && {
+                param: "overdue",
+                raw: "true",
+                label: t("filterOverdue"),
+                value: tc("yes"),
               },
             ])}
           >
@@ -1070,6 +1078,16 @@ export function InvoicesScreen({ filters = {} }: { filters?: InvoiceFilters }) {
               }))}
               className="w-72"
             />
+            <label className="flex min-h-10 items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                name="overdue"
+                value="true"
+                defaultChecked={filters.overdue ?? false}
+                className="size-4 accent-primary"
+              />
+              {t("filterOverdue")}
+            </label>
           </FilterCard>
         }
         invoices={invoices}
