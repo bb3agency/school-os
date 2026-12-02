@@ -153,6 +153,10 @@ def test_FR_ATT_057_information_only_no_other_module_reads_eligibility() -> None
             source = source.replace(
                 '("sis.attendance_condonations", "document_id", "student_id"),', "", 1
             )
+            # ... and who made such a link (LINK_AUTHORS of the same catalog, FR-IAM-038).
+            source = source.replace(
+                '"sis.attendance_condonations": ("created_by", "updated_by"),', "", 1
+            )
         if (
             "academics.eligibility" in source
             or "attendance_condonations" in source

@@ -4,7 +4,7 @@
 |---|---|
 | Purpose | One list of every lead decision still marked "PO to confirm", so the product owner can go through them in one sitting |
 | Sources | The D84-D101 rows of [docs/14](14-roadmap.md) (R4, "Lead decisions after the 2026-11-03 audit") and the `*(Lead decision Dnn, PO to confirm.)*` markers in [docs/03](03-TRD.md) (and, for D101's data lifecycle defaults, docs/05 §13 and docs/08 §29) |
-| Status | Compiled 2026-11-21 (wave T1, up to D99); D100 and D101 added 2026-11-22 (wave T2), with the open product questions that have no default built. Nothing here is confirmed yet |
+| Status | Compiled 2026-11-21 (wave T1, up to D99); D100 and D101 added 2026-11-22 (wave T2), with the open product questions that have no default built; D107 added 2026-12-02 in a section of its own. Nothing here is confirmed yet |
 
 ## How to use this list
 
@@ -178,6 +178,21 @@ not repeated here.
 | D101 | Marketing site: every status from one typed source; certificates shown as available although the M3 stories are still "proposed" and the AP TC format is not yet checked (no format named); photo reading removed; AI described as running in Google Cloud's Mumbai region | docs/03 §3.77 (FR-MKT-001..005 and the "As built" note) |
 | D101 | The API builds its route table during start-up, so the first request after a start is not slow | docs/03 §3.79 (NFR-PERF-033..034) |
 
+## Wave A2 (D107, 2026-12-02)
+
+| D-number | What was chosen | Where |
+|---|---|---|
+| D107 | Report card ranks use the printed percentage, so equal printed percentages share a rank; cards already made keep theirs | docs/03 §3.83 |
+| D107 | A past day's attendance of a child who left can be corrected up to the leaving date; the month register shows them, marked | docs/03 §3.83, §3.94 |
+| D107 | Adding students by import or admission needs `student.create` for the whole school; transfer certificate lists never add students and match only by this school's number or the PEN | docs/03 §3.85, §3.94 |
+| D107 | Nobody unlocks, suspends or grants beyond their own reach; SchoolOS support cannot mark notifications read or confirm a policy; school-level records need a school-wide role | docs/03 §3.86 |
+| D107 | A restricted file opens for a class teacher only when all its students are in their classes, or when the school shared it with their class by name | docs/03 §3.93 |
+| D107 | A legal hold on a child keeps that child's rows when a parent's own data is erased; the 24 hours to download an access report start at its release; counts under 5 are hidden in the weekly brief | docs/03 §3.87 |
+| D107 | A message is skipped, with the reason in the log, when what it says is no longer true; a STOP binds the number until that person asks again, and its newest STOP is kept as a blind index | docs/03 §3.88 |
+| D107 | Late fees carry the day they are added; payment links are closed when a concession or sponsorship lowers the amount | docs/03 §3.89 |
+| D107 | Solved support tickets close after 7 days; support targets count calendar hours; an answer is reused only on the same day | docs/03 §3.84, §3.90 |
+| D107 | The admissions board lists the enquiries of the year its counts are for | docs/03 §3.91 |
+
 ## Open product questions (no default built)
 
 Wave F14 listed these and the lead built nothing for them, because each needs your decision.
@@ -192,6 +207,12 @@ For each, say which way to go; until then SchoolOS stays as described.
 | Should a student's Class XI-XII stream appear in their access report? | `students/senior.stream_names_of` exists but nothing calls it: wire it into the access report, or remove it | docs/08 §29 (lead decision D100 list) |
 | May the test suite use pytest-xdist to run in parallel? | Not added: it is a new dependency; the full API suite takes about an hour | docs/14 D100 |
 | May the newer dev sign-in stub image be downloaded? | `docker-compose.yml` names `mock-oauth2-server:6.1.4`, which is not on the development machine (only 6.0.3); fetching it is a download that needs your yes | `docker-compose.yml` (profile `dev`) |
+| Should the grade follow the printed percentage? | The written rule rounds the exact percentage: a card can print 90.5 and carry the grade for 90 | FR-MRK-044, docs/03 §3.83 |
+| Should archiving a document take it off the published CBSE disclosure? | The published version stays public until the disclosure is published again | docs/03 §3.89 |
+| How is the period billed in which a suspended school came back? | It is not billed by itself | docs/03 §3.90 |
+| After a cancelled receipt, does the late fee also cover the days the instalment counted as paid? | Yes | docs/03 §3.89 |
+| May a reviewer's edit of a verified answer go live without a second person? | Yes | docs/03 §3.84 |
+| Should a role limited to some classes list all staff with e-mail addresses (`GET /users`)? | Yes, with `user.manage` | docs/03 §3.86 |
 
 ## Older proposals without a D-number
 
