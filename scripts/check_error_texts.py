@@ -125,6 +125,7 @@ _MACHINE = "a dedicated host's own request; no person sees the answer"
 # Places whose code is worked out at run time: the codes they can give, or why no screen shows
 # them as an error.
 RUN_TIME: dict[str, list[str] | str] = {
+    "app.ptm.service:_removable (code)": ["problem:families_invited"],
     "app.academics.scheme_service:set_class_scheme (c)": [
         "field:unknown_component",
         "field:weight_missing",

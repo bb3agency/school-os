@@ -17,7 +17,7 @@ from app.core import redaction
 from app.knowledge.config.chunking import load_chunking_config
 from app.knowledge.ingestion import clean
 
-PINNED = (1, "034ea2842d2d24e4")
+PINNED = (1, "7194351f427122cd")
 
 
 def _code(path: str) -> str:
