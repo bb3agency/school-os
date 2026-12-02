@@ -9,12 +9,13 @@ import { ParentLanguageCard } from "./ParentLanguageCard";
 import { messages, renderWithIntl } from "@/test/render";
 import { BoardsCard, boardsPatch } from "./BoardsCard";
 
+const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();
   return {
     ...actual,
     usePathname: () => "/settings/school",
-    useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh, prefetch: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
     useParams: () => ({ locale: "en" }),
   };
@@ -142,5 +143,26 @@ describe("one PATCH per submit or click (XP-05, FR-TEN-020, FR-LANG-001)", () =>
     const [button] = screen.getAllByRole("button", { name: /Switch to/ });
     fireTwice(button!, "click");
     await expectOneCall(stub, "PATCH /bff/api/v1/tenant");
+  });
+});
+
+describe("the sidebar follows the boards (web audit A2, FR-UX-AUD-014)", () => {
+  it("the page is worked out again on the server after a save, not after a refusal", async () => {
+    refresh.mockClear();
+    stub.routes["PATCH /bff/api/v1/tenant"] = () =>
+      Response.json({ code: "precondition_failed", status: 412 }, { status: 412 });
+    const user = userEvent.setup();
+    renderWithIntl(<BoardsCard tenant={TENANT} manage tenantKey={KEY} />);
+    await user.click(screen.getByRole("checkbox", { name: en.names.BSEAP }));
+    await user.click(screen.getByRole("button", { name: en.save }));
+    await waitFor(() => expect(stub.callsTo("PATCH /bff/api/v1/tenant")).toHaveLength(1));
+    expect(
+      await screen.findByText(messages.en.errors.api.precondition_failed.title),
+    ).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
+    stub.routes["PATCH /bff/api/v1/tenant"] = () => Response.json({ ...TENANT, version: 8 });
+    await user.click(screen.getByRole("button", { name: en.save }));
+    expect(await screen.findByText(en.saved)).toBeInTheDocument();
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 });

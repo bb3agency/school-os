@@ -660,3 +660,68 @@ describe("a class teacher's Messages page (web audit A2, FR-UX-AUD-009)", () => 
     expect([...MESSAGE_PURPOSES].sort()).toEqual(Object.keys(en.log.purposes).sort());
   });
 });
+
+describe("templates and the log's pages (web audit A2, FR-UX-AUD-009)", () => {
+  it("every template key in the table has a name in words", async () => {
+    signedIn([CONFIGURE, READ]);
+    const [first] = connected().templates ?? [];
+    stub.routes["GET /bff/api/v1/messaging/account"] = () =>
+      Response.json(
+        connected({
+          templates: MESSAGE_PURPOSES.map((key) => ({ ...first!, template_key: key })),
+        }),
+      );
+    stub.routes["GET /bff/api/v1/messaging/settings"] = () => Response.json(settings());
+    renderWithIntl(<WhatsAppSettingsPage />);
+    const names = within(await screen.findByRole("region", { name: en.templates.title }))
+      .getAllByRole("row")
+      .slice(1)
+      .map((row) => within(row).getAllByRole("cell")[0]?.textContent ?? "");
+    expect(names).toHaveLength(MESSAGE_PURPOSES.length);
+    for (const name of names) expect(name).not.toMatch(/_|messaging\./);
+  });
+
+  it("the delivery log goes to the next page and back", async () => {
+    signedIn([READ]);
+    const row = (id: string, last4: string) => ({
+      id,
+      purpose: "school_notice",
+      kind: "template",
+      template_key: "school_notice",
+      template_version: 1,
+      language: "en",
+      language_fallback: false,
+      guardian_id: GUARDIAN,
+      student_id: null,
+      phone_last4: last4,
+      status: "delivered",
+      skip_reason: null,
+      error_code: null,
+      error_reason: null,
+      attempts: 1,
+      has_link: false,
+      queued_at: "2026-10-17T05:30:00Z",
+      sent_at: null,
+      delivered_at: null,
+      read_at: null,
+      failed_at: null,
+    });
+    stub.routes["POST /bff/api/v1/messages/search"] = async (request) =>
+      ((await request.json()) as { cursor?: string }).cursor === "c2"
+        ? Response.json({ items: [row("m2", "2222")], next_cursor: null })
+        : Response.json({ items: [row("m1", "1111")], next_cursor: "c2" });
+    const user = userEvent.setup();
+    renderWithIntl(<MessagesScreen guardianId={GUARDIAN} />);
+    const ending = (last4: string) => en.log.phoneEnding.replace("{last4}", last4);
+    expect(await screen.findByText(ending("1111"))).toBeInTheDocument();
+    const pages = screen.getByRole("navigation", { name: en.logTitle });
+    await user.click(within(pages).getByRole("button", { name: /next/i }));
+    expect(await screen.findByText(ending("2222"))).toBeInTheDocument();
+    await user.click(
+      within(screen.getByRole("navigation", { name: en.logTitle })).getByRole("button", {
+        name: /previous/i,
+      }),
+    );
+    expect(await screen.findByText(ending("1111"))).toBeInTheDocument();
+  });
+});

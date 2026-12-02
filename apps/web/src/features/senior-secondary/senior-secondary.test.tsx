@@ -358,3 +358,27 @@ describe("Class XI and XII pre-check", () => {
     expect(screen.getByText(/cbse-loc-2027/)).toBeInTheDocument();
   });
 });
+
+describe("a student on a retired stream (web audit A2, FR-UX-AUD-002)", () => {
+  it("their stream is named as retired, and saving other fields leaves it alone", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["student.read_basic", "student.update_nonidentity"]));
+    const OLD = "0192f3a4-0000-7000-8000-00000000c0ff";
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/senior-subjects`] = () =>
+      Response.json({ ...GRID, rows: GRID.rows.map((row) => ({ ...row, stream_id: OLD })) });
+    const user = userEvent.setup();
+    renderWithIntl(<SeniorSubjectsScreen />);
+    await user.selectOptions(
+      await screen.findByRole("combobox", { name: sm.section }),
+      await screen.findByRole("option", { name: /Class XI/ }),
+    );
+    const stream = await screen.findByRole("combobox", { name: "Stream: Synthetica Senior" });
+    expect(stream).toHaveValue(OLD);
+    expect(within(stream).getByRole("option", { name: sm.grid.retiredStream })).toHaveProperty(
+      "selected",
+      true,
+    );
+    await user.selectOptions(stream, STREAM_ID);
+    expect(within(stream).queryByRole("option", { name: sm.grid.retiredStream })).toBeNull();
+  });
+});
