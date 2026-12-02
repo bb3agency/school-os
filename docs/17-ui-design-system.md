@@ -449,6 +449,78 @@ last parts only) use `features/sheets/EntryRecovery.tsx` with `lib/use-entry-dra
   this page anyway?".
 - The device copy holds ids and codes only and goes on sign-out (ADR-0078; docs/08 §28).
 
+### 4.6 Charts (`@/components/charts`)
+
+One small set on one core, drawn as SVG without a chart library (no style attributes, SEC-010).
+Import each chart from its own file; a page that draws none loads none of it. Adapted from Arc
+(MIT, `LICENSE-arc`). FR-UI-020..023.
+
+| Component | Use it for | Not for |
+| --- | --- | --- |
+| `BarChart` | Amounts and counts per day, month or class, up to four series side by side. Values below zero hang under the line | Parts of one whole, long lists of names, rates over time |
+| `LineChart` | A rate or a count followed over time (marks exam by exam); `range={[0, 100]}` for percentages. A missing reading breaks the line | Amounts that add up |
+| `YearCalendar` | A year laid out like the paper register (one row a month, one box a day): a child's attendance, or a class's share present (`step1` to `step4`) | Anything that is not one thing a day |
+| `BarList` | Parts of one whole or a ranked list, as bars in a real table, with shares | Time; more than about 20 rows |
+| `Sparkline`, `ProgressRing`, `UsageMeter` (§4) | A trend beside a number; one share; use against a limit | Anything with an axis |
+
+**No donut, no gauge.** Angles compare badly, the names end up in a key and a black-and-white
+printer loses the parts: `BarList` says the same with lengths. A gauge is a `ProgressRing`.
+
+**Every chart has** (`ChartFrame`): a `title` (names the figure and its table), a `summary` (one
+sentence with the point, always visible), the drawing (`aria-hidden`, no tab stop), a key when
+there are two series or more, and the same numbers as a table. "Show as table" opens it
+(`tableOpen` starts with it open, for a report people copy from), screen readers always read it
+and paper always prints it. The readout on hover or tap only repeats the table; Escape or a tap
+elsewhere closes it. `loading` keeps the room, `empty` says what is missing.
+
+**Colour.** `chart-1` to `chart-4` in that order, by the series' place and never by its rank; at
+most four. The set passes the dataviz validator (lightness band, chroma, colour-blind separation
+of at least 8, 3:1 on white; wave U1 moved `chart-3` to `oklch(0.57 0.103 178)` for it).
+Colour never stands alone: lines differ by dash, calendar days by shape and lightness, and a
+second bar series is hatched in print (`.chart-print`). Text stays in the ink tokens.
+
+**Suppressed counts stay suppressed.** Pass `null` as the value and the API's words ("Fewer than
+5") as the text. Nothing is drawn, and `BarList` shows no shares at all when one row is
+suppressed, because the rest would give it away. Never fill a gap with zero, and never draw
+something the viewer's own request did not return.
+
+**Axis numbers** are in K, L and Cr (`axisNumber`); readouts and tables show the exact amount.
+
+Adopters: fee reports, collections (`CollectionsSummary`), the student's timeline
+(`StudentYear`). Cost: about 4 KB gzip for the core and one chart, under 2 KB for each more;
+`BarList` alone is under 1 KB.
+
+### 4.7 Data display and feedback
+
+FR-UI-024..034. Import from the file, not the index.
+
+| Component | Use it for | Not for |
+| --- | --- | --- |
+| `MetricRow` | Three to about twelve numbers in one card parted by hairlines, each with an optional `change` in words ("12% more than …"), `hint`, `aside` and `href`. The change comes from two numbers the API returned (`changeSince`); an arrow says up or down and no colour says good or bad | The one number that matters (`HeroFigure`); a number with its own drawing (`KpiCard`) |
+| `ToastProvider`, `useToast()` | Results of background work, and `action: { label: "Undo", onSelect }` where the API can take the step back. Three at once (one on a phone), the rest wait their turn; 6 s, 12 s with an action, held by hover, focus and a hidden tab; `id` says the new thing in the same place. F8 moves the keyboard to the newest and Escape closes it | Form errors, a result the button already shows, anything that must be decided. The same undo must also be on the screen |
+| `JobProgress` | A job on our servers: `waiting`, `running`, `done`, `stopped`. With `done` and `total` it shows how far; without them the bar only moves and invents no percentage. Put `Steps` above it for the whole job | Saving a form (`Button loading`) |
+| `LoadMore` | "Show more" under a list without a total, with how many are shown; a failed page keeps the rows | Tables people go back and forth in (`Pagination`). It never loads by itself while scrolling |
+| `NewItemsPill` | "Show 3 new" over a list being read; rows never move by themselves | A card nobody is reading: just refetch |
+| `SwipeActions` | A row's actions also under a swipe on touch. The same actions are always beside the row (one button, or a "⋯" menu); a swipe only shows them | The only way to do something |
+| `SheetHandle` | Inside `Dialog` and `ActionDialog`: on a phone, pull the sheet down to close it. It springs back when something was typed or is being sent | Screens (the dialogs already have it) |
+| `CopyButton` | Copy a link, a number or a draft; `label` names it, `icon` for dense rows. The text must also be on the screen | A secret shown once (`SecretOnce`) |
+| `ExpandableText` | Long words someone wrote, cut to 2, 3, 4 or 6 lines with "Show all" only when they overflow; prints in full | A record's fields, errors, text with links |
+| `EmptyState` | + `plain` (inside a card), drawings `quiet-bell` and `all-done` for first-use and all-done states | No results in a table: keep the icon |
+| `Alert` | + `aside` (a small control beside the title, "Hide" on an announcement) | |
+
+**Skeletons** (`LoadingState`, chart `loading`) show after 200 ms (`.load-delay`), so a quick
+answer never flashes one; their room is kept from the start. `LoadFade` fades the content in.
+
+**Notifications** (`features/notifications`): the bell's panel and the page share
+`NotificationDays`: days as headings, a topic word and icon for what each is about, "Mark as
+read" without opening, "Mark all as read", a skeleton, an error with "Try again" and an empty
+state that says what will come. A new `resource_type` needs a screen and a topic (both tested).
+
+**Not taken** from the Calevate kit, on purpose: donut, gauge, ridgeline and brush charts; hover
+cards (no hover on a phone; use `Popover`); a second accordion (`<details>` does it); blur and
+spring effects; loading while scrolling; typed-out text. The Ask answer progress (§5.3) already
+says what it is doing.
+
 ## 5. Page recipe (for the page-redesign agents)
 
 Redesign a page **inside** the shell; never add chrome. The shell already gives the sidebar,
@@ -1185,7 +1257,8 @@ globals.css): full width, bottom edge, at most the screen minus 2.5rem (`dvh` af
 fallback), top corners rounded, one scrolling box with the footer stuck to its bottom
 (`.dialog-footer`, also on desktop) clear of the home indicator. They rise on the drawer
 curve (260ms) and leave downwards (150ms, `lib/dialog-motion.ts`); instant under reduced
-motion. No swipe to dismiss: Escape, the close button and Cancel close them.
+motion. On touch, the grab strip at the top (`SheetHandle`, §4.7) pulls the sheet down to close
+it, unless something was typed; Escape, the close button and Cancel always close it.
 
 **Forms.** One column below `sm`, labels above fields, errors under the field (`Field`).
 Every text input, select and textarea is 16px (`text-base`, no iOS zoom on focus); type and
@@ -1496,7 +1569,7 @@ their rows are kept so older components stay covered.
 | `success` #287c42 | `surface` #ffffff | 5.18:1 | 3:1 | switch on, timeline check |
 | `chart-1` #2f62ac | `surface` #ffffff | 6.06:1 | 3:1 | chart series 1 |
 | `chart-2` #be7100 | `surface` #ffffff | 3.78:1 | 3:1 | chart series 2 (amber) |
-| `chart-3` #1b8278 | `surface` #ffffff | 4.66:1 | 3:1 | chart series 3 (teal) |
+| `chart-3` #0a8b77 | `surface` #ffffff | 4.22:1 | 3:1 | chart series 3 (teal) |
 | `chart-4` #6b4cae | `surface` #ffffff | 6.42:1 | 3:1 | chart series 4 (violet) |
 | `ink` #1c1a17 | `canvas` #fbfaf9 | 16.65:1 | 4.5:1 | text on the flat canvas |
 | `ink-muted` #575550 | `canvas` #fbfaf9 | 7.14:1 | 4.5:1 | secondary text on the flat canvas |

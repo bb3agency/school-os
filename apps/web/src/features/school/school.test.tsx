@@ -616,6 +616,31 @@ describe("announcements banner (FR-PLT-026)", () => {
     expect(screen.queryByText("Maintenance on Sunday")).toBeNull();
   });
 
+  it("FR-UI-029: the most serious announcement comes first; each can be hidden by name", async () => {
+    resetDismissedAnnouncements();
+    stub.routes["GET /bff/api/v1/announcements"] = () =>
+      Response.json([
+        {
+          ...item,
+          id: "0192f3a4-0000-7000-8000-00000000a502",
+          severity: "info",
+          title_en: "New guide",
+        },
+        {
+          ...item,
+          id: "0192f3a4-0000-7000-8000-00000000a503",
+          severity: "critical",
+          title_en: "Exports are paused",
+        },
+      ]);
+    renderWithIntl(<AnnouncementBanner />);
+    await screen.findByText("Exports are paused");
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Hide: Exports are paused",
+      "Hide: New guide",
+    ]);
+  });
+
   it("stays silent when the API fails (banners never block work)", async () => {
     stub.routes["GET /bff/api/v1/announcements"] = () => problem(500, "internal_error");
     const { container } = renderWithIntl(<AnnouncementBanner />);

@@ -345,7 +345,7 @@ export function DataTableV2<T>({
         // WA-03: a distinct name when the card around it already has the caption's name.
         {...(regionName ? { "aria-label": regionName } : { "aria-labelledby": captionId })}
         tabIndex={0}
-        className="table-scroll max-h-[70vh] overflow-y-auto max-h-[70dvh] focus-visible:outline-offset-[-3px]"
+        className="table-scroll max-h-[70vh] overflow-y-auto max-h-[70dvh] print:max-h-none focus-visible:outline-offset-[-3px]"
       >
         <table
           data-density={density}

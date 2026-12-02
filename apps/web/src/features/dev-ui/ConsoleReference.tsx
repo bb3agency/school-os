@@ -22,6 +22,7 @@ import { Steps } from "@/components/ui/Steps";
 import { ToastProvider, useToast } from "@/components/ui/Toaster";
 import { cn } from "@/lib/cn";
 import type { Loadable } from "@/lib/loadable";
+import { ChartsReference } from "./ChartsReference";
 import { WorstCaseReference } from "./WorstCaseReference";
 
 // Its own chunk: the reference page stays inside its first-load budget (NFR-PERF-030).
@@ -232,6 +233,10 @@ export function ConsoleReference() {
 
         <Block label="Worst case: the same components under hostile data">
           <WorstCaseReference />
+        </Block>
+
+        <Block label="Charts, data display and feedback (docs/17 §4.6, §4.7)">
+          <ChartsReference />
         </Block>
       </div>
     </ToastProvider>

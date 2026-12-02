@@ -12,6 +12,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
+import { useToast } from "@/components/ui/Toaster";
 import { todayInIndia } from "@/features/change-requests/dates";
 import { useCirculars } from "@/features/circulars/data";
 import { ReadyBar } from "@/features/readiness/parts";
@@ -240,9 +241,54 @@ function ConfirmFields({ event, errors }: { event: CalendarEvent; errors: FieldE
   );
 }
 
+/**
+ * "Undo" on the toast after a first confirmation (FR-UI-026): the same DELETE as "Undo
+ * confirmation" in the row, for the version this save made, so it can never take back someone
+ * else's later change (412, explained in the toast). Changed dates have no undo: the old ones
+ * would have to be typed back over the owner's new task.
+ */
+function useConfirmedToast() {
+  const t = useTranslations("portalCalendar.toast");
+  const api = useBffClient("staff");
+  const queryClient = useQueryClient();
+  const toast = useToast();
+  return (saved: CalendarEvent) => {
+    const version = saved.version;
+    if (version === null) return;
+    const id = `calendar-${saved.event_key}`;
+    toast.show({
+      id,
+      title: t("title"),
+      body: saved.label_en,
+      action: {
+        label: t("undo"),
+        onSelect: async () => {
+          try {
+            await unwrap(
+              api.DELETE("/api/v1/dq/calendar/{event_key}", {
+                params: {
+                  path: { event_key: saved.event_key },
+                  query: { academic_year_id: saved.academic_year_id },
+                },
+                headers: { "If-Match": ifMatch(version) },
+              }),
+            );
+            toast.show({ id, title: t("undone"), body: saved.label_en, tone: "info" });
+          } catch {
+            toast.show({ id, title: t("failed"), body: t("failedBody"), tone: "warning" });
+          }
+          void queryClient.invalidateQueries({ queryKey: CALENDAR_KEYS.all });
+          void queryClient.invalidateQueries({ queryKey: ["staff", "dq", "readiness"] });
+        },
+      },
+    });
+  };
+}
+
 /** "Confirm dates" for one event (US-3102, PUT /dq/calendar/{event_key}, If-Match). */
 function ConfirmDatesDialog({ event }: { event: CalendarEvent }) {
   const t = useTranslations("portalCalendar.confirm");
+  const confirmed = useConfirmedToast();
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
   return (
@@ -280,6 +326,9 @@ function ConfirmDatesDialog({ event }: { event: CalendarEvent }) {
           }
           throw failure;
         }
+      }}
+      onSuccess={(saved) => {
+        if (!event.confirmed) confirmed(saved);
       }}
     >
       {(errors) => <ConfirmFields event={event} errors={errors} />}

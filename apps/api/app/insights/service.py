@@ -78,6 +78,7 @@ from app.insights.schemas import (
     ActionIn,
     ActionOut,
     AssignIn,
+    AttendanceDayEvent,
     AttendanceIndicatorOut,
     AttendanceMonthEvent,
     BehaviourIndicatorOut,
@@ -1270,6 +1271,7 @@ def _attendance_months(marks: Sequence[academics.DayMark], months: int) -> list[
                     late=found.get("late", 0),
                     absent=found.get("absent", 0),
                     leave=found.get("leave", 0),
+                    marks=[AttendanceDayEvent(on=m.on_date, status=m.status) for m in days],
                 ),
             )
         )

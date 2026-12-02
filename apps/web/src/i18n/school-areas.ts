@@ -306,7 +306,7 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
-  notifications: ["common", "errors.api", "errors.field", "notifications"],
+  notifications: ["common", "errors.api", "errors.field", "notifications", "ui"],
   privacy: [
     "breaches",
     "common",

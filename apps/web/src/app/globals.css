@@ -173,7 +173,7 @@
   /* Chart series (graphics: 3:1 against white, WCAG 1.4.11) */
   --color-chart-1: oklch(0.5 0.13 258); /* accent, 6.1:1 */
   --color-chart-2: oklch(0.62 0.14 65); /* amber, 3.8:1 */
-  --color-chart-3: oklch(0.55 0.09 185); /* teal, 4.7:1 */
+  --color-chart-3: oklch(0.57 0.103 178); /* teal, 4.2:1 */
   --color-chart-4: oklch(0.5 0.15 295); /* violet, 6.4:1 */
   --color-chart-track: oklch(0.92 0.004 85); /* decorative (the value carries the meaning) */
 
@@ -557,7 +557,7 @@
   .toast-region {
     position: fixed;
     z-index: 60;
-    inset-block-end: max(1rem, env(safe-area-inset-bottom));
+    inset-block-end: calc(var(--dock-offset) + max(1rem, var(--dock-safe)));
     inset-inline-end: max(1rem, env(safe-area-inset-right));
     display: flex;
     flex-direction: column;
@@ -568,6 +568,18 @@
 
   .toast-region > * {
     pointer-events: auto;
+  }
+
+  /* A SaveBar, bulk bar or the Ask composer is docked at the bottom: toasts stand on it, so
+     they never cover Save (docs/17 §4.7). */
+  html:has([data-dock]) .toast-region {
+    inset-block-end: calc(var(--dock-offset) + 5rem);
+  }
+
+  /* Hatching that tells a chart's second series from its first on a black-and-white printer
+     (components/charts); colours do it on screen. */
+  .chart-print {
+    display: none;
   }
 
   /* Phone bottom bar (teachers, principals): above the home indicator. */
@@ -1025,6 +1037,27 @@
   .bar-in {
     animation: bar-in var(--duration-quick) var(--ease-out);
   }
+
+  /* JobProgress without a count: a short bar travels along the track (its own units: the bar is
+     30 of 100 wide). Still under reduced motion, where the words say it is working. */
+  .job-moving {
+    animation: job-moving 1.4s var(--ease-in-out) infinite;
+  }
+}
+
+/* A skeleton waits 200ms before it shows, so a quick answer never flashes one (docs/17 §5.5).
+   The room is kept from the start; not a movement, so also under reduced motion. */
+.load-delay {
+  animation: fade-in 1ms linear 200ms both;
+}
+
+@keyframes job-moving {
+  from {
+    transform: translateX(-30px);
+  }
+  to {
+    transform: translateX(100px);
+  }
 }
 
 @keyframes palette-in {
@@ -1231,6 +1264,10 @@
   ::after {
     box-shadow: none !important;
     text-shadow: none !important;
+  }
+
+  .chart-print {
+    display: inline !important;
   }
 
   .quote-gradient {

@@ -573,7 +573,7 @@ All **built** (modules `app/academics` and `app/insights`, docs/05 §5.8, purpos
 | GET | `/students/{student_id}/behaviour-notes` | `insights.read`; newest first; audited (FR-EW-010, FR-EW-012) |
 | POST | `/students/{student_id}/behaviour-notes` (`Idempotency-Key`; `category`, `noted_on`, `text` ≤ 500) | `insights.note`; 201; encrypted; 422 `aadhaar_full_number_rejected`, `future_date`, `too_old`, `not_enrolled` (FR-EW-010) |
 | POST | `/behaviour-notes/{note_id}/erase` (`reason`) | `insights.manage` (school, step-up) (FR-EW-014) |
-| GET | `/students/{student_id}/timeline` | `insights.read`; `indicators` (attendance, behaviour, course) and `items` newest first (`kind` `enrolment`, `attendance_month` only with `attendance.read` for the student, `exam` only with `marks.read`, `note`, `flag` with its log, `certificate` only with `certificate.read`); audited (FR-EW-013) |
+| GET | `/students/{student_id}/timeline` | `insights.read`; `indicators` (attendance, behaviour, course) and `items` newest first (`kind` `enrolment`, `attendance_month` (counts and the marked days, `attendance.marks`) only with `attendance.read` for the student, `exam` only with `marks.read`, `note`, `flag` with its log, `certificate` only with `certificate.read`); audited (FR-EW-013) |
 ### Parent-teacher meetings (wave F7; US-1711, FR-PTM-001..030; lead defaults, PO to confirm)
 
 Staff assign every slot; parents never book (ADR-0046: no parent writes). A parent who replies to the invitation is answered by the office, who moves the slot here.
