@@ -75418,6 +75418,18 @@
             "title": "Instalment No",
             "type": "integer"
           },
+          "late_fee_for": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Late Fee For"
+          },
           "reason_code": {
             "anyOf": [
               {
@@ -94519,7 +94531,7 @@
     },
     "/api/v1/certificates/{certificate_id}/render": {
       "post": {
-        "description": "Make the PDF again after it failed (permission ``certificate.issue``).",
+        "description": "Make the PDF again after it failed (permission ``certificate.issue``). 409\n``certificate_not_issued`` for a cancelled certificate or a copy of one.",
         "operationId": "retry_certificate_pdf_api_v1_certificates__certificate_id__render_post",
         "parameters": [
           {

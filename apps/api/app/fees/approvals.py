@@ -26,7 +26,7 @@ from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.ids import new_id
 from app.documents import service as documents
 from app.fees import _common as c
-from app.fees import financing_hooks, ledger, receipts, refund_hooks, templates
+from app.fees import financing_hooks, ledger, links, receipts, refund_hooks, templates
 from app.fees import repository as repo
 from app.fees import sponsor_repository as srepo
 from app.fees.models import Adjustment, Concession, Receipt, ReceiptCancellation, Refund
@@ -342,6 +342,7 @@ def approve_concession(
                 if part > 0
             ],
         )
+    links.close_too_large(session, account, cancelled_by=ctx.membership_id)  # FR-FEE-285
     c.record(
         session,
         action="fee.concession.approved",
@@ -610,6 +611,8 @@ def approve_adjustment(
                 }
             ],
         )
+    if row.amount < 0:
+        links.close_too_large(session, account, cancelled_by=ctx.membership_id)  # FR-FEE-285
     c.record(
         session,
         action="fee.adjustment.approved",

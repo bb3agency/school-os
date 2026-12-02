@@ -11104,6 +11104,7 @@
       "tabStatement": "Statement",
       "tabRequests": "Concessions and adjustments",
       "statementTitle": "Statement",
+      "lateFeeFor": "For {date}",
       "columns": {
         "date": "Date",
         "kind": "Entry",

@@ -8,6 +8,11 @@ whose fee lines (not the late fee itself, so never compounding) are still due af
 - ``per_day``: one entry per overdue day keyed ``day:<instalment>:<YYYYMMDD>``, until the late
   fees of the instalment reach ``cap`` (the last one is trimmed to the cap).
 
+Every entry is dated the day it is posted, also when the run catches up missed nights
+(FR-FEE-283): a past day may be closed and its fee demand already in a Tally file, and neither
+may change afterwards. The day an entry is for stays in its key (the statement shows it). When
+today is already closed nothing is posted; the next run catches up, dated the next open day.
+
 Keys are unique per account (index ``ledger_entries_one_late_fee``), so running the job again,
 or two workers at once, posts nothing twice. A new plan version does not post the same late fee
 again (the key has no plan version). Waivers are adjustments (FR-FEE-007). Each account is locked
@@ -36,7 +41,7 @@ def _posts_for(
     today: dt.date,
     keys: set[str],
     max_days: int,
-) -> list[tuple[int, str, Decimal, dt.date]]:
+) -> list[tuple[int, str, Decimal]]:
     kind = rule.get("kind")
     if kind not in ("flat_per_instalment", "per_day"):
         return []
@@ -53,7 +58,7 @@ def _posts_for(
         elif line.collectable:
             # FM-11 (FR-FEE-207): the family's part only; a sponsor's share never earns a late fee.
             principal[bucket.instalment_no] = principal.get(bucket.instalment_no, ZERO) + line.due
-    out: list[tuple[int, str, Decimal, dt.date]] = []
+    out: list[tuple[int, str, Decimal]] = []
     for inst_no, owed in sorted(principal.items()):
         start = due_on.get(inst_no)
         if owed <= 0 or start is None:
@@ -64,7 +69,7 @@ def _posts_for(
         if kind == "flat_per_instalment":
             key = f"flat:{inst_no}"
             if key not in keys:
-                out.append((inst_no, key, amount, today))
+                out.append((inst_no, key, amount))
             continue
         cap = Decimal(str(rule["cap"]))
         posted = late.get(inst_no, ZERO)
@@ -73,7 +78,7 @@ def _posts_for(
             key = f"day:{inst_no}:{day:%Y%m%d}"
             if key not in keys:
                 part = min(amount, cap - posted)
-                out.append((inst_no, key, part, day))
+                out.append((inst_no, key, part))
                 posted += part
             day += dt.timedelta(days=1)
     return out
@@ -87,14 +92,20 @@ def post_for_school(session: Session, *, today: dt.date | None = None) -> dict[s
     ids = [a.id for pid in plans for a in repo.accounts_on_plan(session, pid) if a.status == "open"]
     # YF-05: lock the accounts (id order, so two runs or a counter never deadlock) and read
     # their dues after the lock: a payment in flight commits first and is seen here.
-    accounts = [a for a in repo.lock_accounts(session, ids) if a.status == "open"]
+    accounts = [
+        a for a in repo.lock_accounts(session, ids) if a.status == "open" and a.plan_id in plans
+    ]
+    try:
+        c.ensure_day_open(session, day)  # after the accounts, as everywhere (FR-FEE-282)
+    except c.DayClosed:
+        return {"accounts": len(accounts), "posted": 0}
     dues = ledger.dues_of(session, accounts, day)
     max_days = c.settings().late_fees.max_catch_up_days
     rows: list[dict[str, Any]] = []
     touched: set[uuid.UUID] = set()
     for account in accounts:
         keys = repo.late_fee_keys(session, account.id)
-        for inst_no, key, amount, entry_date in _posts_for(
+        for inst_no, key, amount in _posts_for(
             dues[account.id], plans[account.plan_id].late_fee_rule, day, keys, max_days
         ):
             touched.add(account.id)
@@ -107,7 +118,7 @@ def post_for_school(session: Session, *, today: dt.date | None = None) -> dict[s
                     "amount": amount,
                     "instalment_no": inst_no,
                     "head_id": None,
-                    "entry_date": entry_date,
+                    "entry_date": day,
                     "late_fee_key": key,
                     "posted_by": None,
                 }

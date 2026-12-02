@@ -44,6 +44,7 @@ from app.core.logging import get_logger
 from app.documents import service as documents
 from app.fees import _common as c
 from app.fees import approvals, ledger, receipts, sponsor_shares, templates
+from app.fees import links as payment_links
 from app.fees import repository as repo
 from app.fees import sponsor_repository as srepo
 from app.fees.models import StudentFeeAccount
@@ -723,6 +724,9 @@ def approve_sponsorship(
                 ],
             },
         )
+    payment_links.close_too_large(
+        session, account, cancelled_by=ctx.membership_id
+    )  # FR-FEE-285: the family now owes less than an open link may ask
     c.record(
         session,
         action="fee.sponsorship.approved",
