@@ -281,7 +281,7 @@ def invite_school_owner(
         display_name=display_name,
         email=email,
         language=language,
-        issuer=get_settings().oidc_issuer,
+        issuer=get_settings().staff_issuer,
     )
     return (
         uuid.UUID(str(row["user_id"])),

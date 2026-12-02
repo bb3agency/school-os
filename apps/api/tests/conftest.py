@@ -73,6 +73,7 @@ PASSWORDS = {
     "migrator_password": "test-migrator-pw",
     "platform_password": "test-platform-pw",
     "readonly_password": "test-readonly-pw",
+    "auth_password": "test-auth-pw",
 }
 
 
@@ -143,6 +144,10 @@ class TestDatabase:
     @property
     def platform_url(self) -> str:
         return self.url_for("sos_platform", PASSWORDS["platform_password"])
+
+    @property
+    def auth_url(self) -> str:
+        return self.url_for("sos_auth", PASSWORDS["auth_password"])
 
     @property
     def migrator_url(self) -> str:
@@ -255,6 +260,15 @@ def app_engine(test_database: TestDatabase) -> Iterator[Engine]:
 def platform_engine(test_database: TestDatabase) -> Iterator[Engine]:
     engine = create_engine(test_database.platform_url, future=True, pool_size=2)
     core_db.set_engine("platform", engine)
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def auth_engine(test_database: TestDatabase) -> Iterator[Engine]:
+    """Role ``sos_auth``: schema ``auth`` only (ADR-0080)."""
+    engine = create_engine(test_database.auth_url, future=True, pool_size=5, max_overflow=20)
+    core_db.set_engine("auth", engine)
     yield engine
     engine.dispose()
 

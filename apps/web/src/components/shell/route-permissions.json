@@ -536,6 +536,12 @@
       ],
       "school_wide": false
     },
+    "DELETE /api/v1/me/mfa": {
+      "any_of": [
+        "session.authenticated"
+      ],
+      "school_wide": false
+    },
     "DELETE /api/v1/messaging/account": {
       "any_of": [
         "messaging.configure"
@@ -2454,6 +2460,12 @@
       ],
       "school_wide": false
     },
+    "GET /api/v1/me/security": {
+      "any_of": [
+        "session.authenticated"
+      ],
+      "school_wide": false
+    },
     "GET /api/v1/messaging/account": {
       "any_of": [
         "messaging.configure",
@@ -4004,6 +4016,12 @@
       ],
       "school_wide": true
     },
+    "POST /api/v1/auth/step-up": {
+      "any_of": [
+        "session.authenticated"
+      ],
+      "school_wide": false
+    },
     "POST /api/v1/behaviour-notes/{note_id}/erase": {
       "any_of": [
         "insights.manage"
@@ -5079,6 +5097,12 @@
       ],
       "school_wide": false
     },
+    "POST /api/v1/me/email/verify": {
+      "any_of": [
+        "session.authenticated"
+      ],
+      "school_wide": false
+    },
     "POST /api/v1/me/invitations/{membership_id}/accept": {
       "any_of": [
         "session.authenticated"
@@ -5092,6 +5116,36 @@
       "school_wide": false
     },
     "POST /api/v1/me/login-event": {
+      "any_of": [
+        "session.authenticated"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/me/mfa/recovery-codes": {
+      "any_of": [
+        "session.authenticated"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/me/mfa/setup": {
+      "any_of": [
+        "session.authenticated"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/me/mfa/setup/confirm": {
+      "any_of": [
+        "session.authenticated"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/me/password": {
+      "any_of": [
+        "session.authenticated"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/me/sign-out-everywhere": {
       "any_of": [
         "session.authenticated"
       ],

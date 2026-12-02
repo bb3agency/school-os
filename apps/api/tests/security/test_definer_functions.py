@@ -43,7 +43,7 @@ REMOVED = (
     "core.find_user_id_by_subject(text)",
 )
 ROLES = ("sos_app", "sos_platform", "sos_readonly", "sos_owner", "sos_migrator")
-STAFF = get_settings().oidc_issuer
+STAFF = get_settings().staff_issuer
 OPERATOR = "https://idp.synthetic.test/operator-pool"
 DEFINER_TABLES_NEEDED = {
     "core.tenants",

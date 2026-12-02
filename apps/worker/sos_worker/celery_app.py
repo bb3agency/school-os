@@ -184,7 +184,9 @@ def create_celery() -> Celery:
     settings = get_settings()
     # Claude safety lock (docs/10 §11): the worker refuses to start like the API does.
     check_provider_agreements(settings)
-    check_start_up(settings)  # staging/production: nothing this process needs is missing
+    check_start_up(
+        settings, sign_in=False
+    )  # staging/production: nothing this process needs is missing
     broker = settings.redis_url.get_secret_value()
     app = Celery("schoolos", broker=broker, backend=broker, include=TASK_MODULES)
     app.conf.update(

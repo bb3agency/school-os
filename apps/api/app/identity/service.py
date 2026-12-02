@@ -462,15 +462,50 @@ def _guard_last_owner(session: Session, membership: Membership) -> None:
 
 
 def staff_issuer() -> str:
-    """Issuer of school staff identities (``SOS_OIDC_ISSUER``; the tenant token verifier
-    accepts only this issuer for staff tokens)."""
-    return get_settings().oidc_issuer
+    """Issuer of school staff identities (``SOS_AUTH_STAFF_ISSUER``; the tenant token verifier
+    accepts only this issuer for staff tokens). ``core.users`` = (this, the account's id)."""
+    return get_settings().staff_issuer
 
 
 def operator_issuer() -> str:
     """Issuer of SchoolOS operator identities: the operator pool, whose support app client signs
     operators in to a school during break-glass (ADR-0023)."""
     return get_settings().resolved_support_issuer
+
+
+def needs_two_step(subject: str) -> bool:
+    """FR-IAM-002 at sign-in (ADR-0080): whether one of the person's schools will ask for two-step.
+    The same rule as the resolver (a privileged system role, or the membership's flag), plus open
+    invitations to a privileged role: the person must be able to set it up before they can accept.
+    No audit, IDs in and a yes or no out."""
+    privileged = mfa_roles()
+    with context_free_session() as session:
+        active = repo.resolve_login(session, subject, issuer=staff_issuer())
+        if any(
+            privileged.intersection(i.role_keys)
+            for i in repo.pending_invitations(session, subject, issuer=staff_issuer())
+        ):
+            return True
+    for member in active:
+        access = membership_access(member.tenant_id, member.user_id, member.membership_id)
+        if access.mfa_required or any(r.is_system and r.key in privileged for r in access.roles):
+            return True
+    return False
+
+
+def school_names_of(subject: str) -> list[str]:
+    """Names and codes of the person's schools and of those that invited them, as words a new
+    password may not contain (ADR-0075; never shown or logged)."""
+    with context_free_session() as session:
+        active = repo.resolve_login(session, subject, issuer=staff_issuer())
+        names = [
+            i.school_name for i in repo.pending_invitations(session, subject, issuer=staff_issuer())
+        ]
+    for member in active:
+        with tenant_session(member.tenant_id, member.user_id) as session:
+            tenant = tenancy.get_tenant(session)
+            names += [tenant.name, tenant.code]
+    return names
 
 
 def login_memberships(subject: str, *, support: bool = False) -> list[LoginChoice]:

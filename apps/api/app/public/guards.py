@@ -1,7 +1,7 @@
 """Route guards for requests without a signed-in member (ADR-0047 decision 4; FR-PUB-003,
 FR-PUB-011; SEC-034, SEC-036; CLAUDE.md invariant 2).
 
-Three dependencies, each carrying ``sos_permission`` (a pseudo-permission no role can hold:
+Four dependencies, each carrying ``sos_permission`` (a pseudo-permission no role can hold:
 it is not in the catalog) and ``sos_public_guard``, so the route-enumeration test accepts exactly
 them on exactly the routes listed in ``public_routes.yaml``:
 
@@ -25,6 +25,9 @@ them on exactly the routes listed in ``public_routes.yaml``:
 - :func:`require_meta_verify_token` (Meta's subscription challenge, ``GET``): ``hub.mode`` =
   ``subscribe`` and ``hub.verify_token`` equal (constant time) to ``SOS_META_WEBHOOK_VERIFY_TOKEN``
   (403 otherwise, and always while the setting is unset); returns ``hub.challenge``.
+
+- :func:`require_sign_in_surface` (SchoolOS's own sign-in, called by the BFF; ADR-0080): the
+  service token and no user token (404 otherwise) and a per-address budget.
 
 Log lines carry kinds, reason codes and ``ip_hash`` only: never a key, token, signature, header
 or body (invariant 5; docs/07 §11.2 "no token in any log line").
@@ -80,6 +83,7 @@ PUBLIC_TOKEN_HEADER: Final = "X-SOS-Public-Token"  # noqa: S105 (a header name)
 PSEUDO_HANDLE: Final = "public.handle"
 PSEUDO_WEBHOOK: Final = "public.webhook"
 PSEUDO_META_VERIFY: Final = "public.meta_verify"
+PSEUDO_SIGN_IN: Final = "public.sign_in"
 """Pseudo-permissions: not in the catalog, no role can hold them (like ``tally.agent``)."""
 LOOKUP_FAILURE_COST: Final = 2
 _REPLAY_PREFIX: Final = "sos:webhook:seen:"
@@ -325,6 +329,44 @@ def require_webhook_signature(provider: WebhookProvider) -> RequireWebhookSignat
     return RequireWebhookSignature(provider)
 
 
+class RequireSignInSurface:
+    """Dependency of the sign-in routes under ``/api/v1/auth/`` (ADR-0080; FR-ACC-006).
+
+    The BFF's service token and no person: without a valid one the route does not exist (404, the
+    generic body), so nobody else on the network can even tell there is a sign-in here. With
+    ``per_address`` each call spends the per-address budget ``sign_in_surface`` (429); ``refresh``
+    and ``revoke`` come from the web server itself, without a browser's address, and leave it out
+    (their tokens are 256-bit). The per-name and per-account waits are in
+    ``app/identity/throttle.py``."""
+
+    sos_permission = PSEUDO_SIGN_IN
+    sos_public_guard = "sign_in_surface"
+    sos_step_up = False
+    sos_scope = None
+
+    def __init__(self, *, per_address: bool = True) -> None:
+        self.sos_per_address = per_address
+
+    def __repr__(self) -> str:
+        return f"require_sign_in_surface(per_address={self.sos_per_address})"
+
+    def __call__(
+        self,
+        request: Request,
+        verifier: Annotated[ServiceTokenVerifier, Depends(get_service_token_verifier)],
+    ) -> None:
+        try:
+            _service_only(request, verifier)
+        except Unauthenticated:
+            raise NotFound() from None
+        if self.sos_per_address:
+            ratelimit.charge(request, "sign_in_surface", _ip_hash(request))
+
+
+def require_sign_in_surface(*, per_address: bool = True) -> RequireSignInSurface:
+    return RequireSignInSurface(per_address=per_address)
+
+
 class RequireMetaVerifyToken:
     """Dependency of ``GET /api/v1/webhooks/meta`` (Meta's subscription challenge)."""
 
@@ -367,6 +409,7 @@ __all__ = [
     "LOOKUP_FAILURE_COST",
     "PSEUDO_HANDLE",
     "PSEUDO_META_VERIFY",
+    "PSEUDO_SIGN_IN",
     "PSEUDO_WEBHOOK",
     "PUBLIC_TOKEN_HEADER",
     "PayloadTooLarge",
@@ -374,10 +417,12 @@ __all__ = [
     "PublicNotFound",
     "RequireMetaVerifyToken",
     "RequirePublicHandle",
+    "RequireSignInSurface",
     "RequireWebhookSignature",
     "WebhookCaller",
     "forget_event",
     "require_meta_verify_token",
     "require_public_handle",
+    "require_sign_in_surface",
     "require_webhook_signature",
 ]

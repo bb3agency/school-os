@@ -8,6 +8,7 @@
 --        -c '\getenv migrator_password SOS_MIGRATOR_DB_PASSWORD' \
 --        -c '\getenv platform_password SOS_PLATFORM_DB_PASSWORD' \
 --        -c '\getenv readonly_password SOS_READONLY_DB_PASSWORD' \
+--        -c '\getenv auth_password SOS_AUTH_DB_PASSWORD' \
 --        -d schoolos -f infra/db/bootstrap.sql
 --
 -- (deployments read the passwords from the environment with \getenv so they never appear on a
@@ -35,6 +36,11 @@ SELECT 'CREATE ROLE sos_readonly LOGIN'
 SELECT 'CREATE ROLE sos_purger NOLOGIN'
  WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sos_purger') \gexec
 
+-- ADR-0080: SchoolOS's own accounts (schema auth: password hashes, authenticators, sessions).
+-- Only the sign-in code connects as it; it reaches no other schema, and no other role reaches auth.
+SELECT 'CREATE ROLE sos_auth LOGIN'
+ WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sos_auth') \gexec
+
 -- Enforce attributes every run (fail closed even if a role pre-existed with other attributes).
 -- Only a superuser may name SUPERUSER, BYPASSRLS or REPLICATION in ALTER ROLE, even to take them
 -- away, and the RDS master user is not one: so those three are removed only from a role that has
@@ -42,7 +48,7 @@ SELECT 'CREATE ROLE sos_purger NOLOGIN'
 SELECT format('ALTER ROLE %I NOSUPERUSER NOBYPASSRLS NOREPLICATION', rolname)
   FROM pg_roles
  WHERE rolname IN ('sos_owner', 'sos_definer', 'sos_migrator', 'sos_app', 'sos_platform',
-                   'sos_readonly', 'sos_purger')
+                   'sos_readonly', 'sos_purger', 'sos_auth')
    AND (rolsuper OR rolbypassrls OR rolreplication) \gexec
 ALTER ROLE sos_owner    NOLOGIN NOCREATEDB NOCREATEROLE;
 ALTER ROLE sos_definer  NOLOGIN NOCREATEDB NOCREATEROLE;
@@ -51,6 +57,7 @@ ALTER ROLE sos_app      LOGIN NOCREATEDB NOCREATEROLE PASSWORD :'app_password';
 ALTER ROLE sos_platform LOGIN NOCREATEDB NOCREATEROLE PASSWORD :'platform_password';
 ALTER ROLE sos_readonly LOGIN NOCREATEDB NOCREATEROLE PASSWORD :'readonly_password';
 ALTER ROLE sos_purger   NOLOGIN NOCREATEDB NOCREATEROLE;
+ALTER ROLE sos_auth     LOGIN NOCREATEDB NOCREATEROLE PASSWORD :'auth_password';
 
 -- The admin running this script must be able to act as sos_owner (needed on RDS).
 GRANT sos_owner TO CURRENT_USER;
@@ -70,14 +77,17 @@ GRANT sos_purger  TO sos_app WITH INHERIT FALSE, SET TRUE;
 ALTER ROLE sos_app      SET search_path = pg_catalog, public;
 ALTER ROLE sos_platform SET search_path = pg_catalog, public;
 ALTER ROLE sos_readonly SET search_path = pg_catalog, public;
+ALTER ROLE sos_auth     SET search_path = pg_catalog, public;
 ALTER ROLE sos_app      SET idle_in_transaction_session_timeout = '30s';
 ALTER ROLE sos_platform SET idle_in_transaction_session_timeout = '30s';
+ALTER ROLE sos_auth     SET idle_in_transaction_session_timeout = '30s';
 -- Role timeouts (audit 2026-10-05 hardening; SEC-002). The app sets statement_timeout per
 -- transaction (core.db); the role default is the backstop for anything outside that path.
 -- sos_readonly (people, reporting tools) gets short limits and read-only transactions.
 -- sos_migrator is exempt from the dedicated host's server-wide statement_timeout (index builds).
 ALTER ROLE sos_app      SET statement_timeout = '5min';
 ALTER ROLE sos_platform SET statement_timeout = '5min';
+ALTER ROLE sos_auth     SET statement_timeout = '60s';
 ALTER ROLE sos_readonly SET statement_timeout = '60s';
 ALTER ROLE sos_readonly SET idle_in_transaction_session_timeout = '60s';
 ALTER ROLE sos_readonly SET idle_session_timeout = '30min';
@@ -103,14 +113,18 @@ CREATE SCHEMA IF NOT EXISTS platform AUTHORIZATION sos_owner;
 -- msg = WhatsApp messaging. Same grants pattern as sis; their tables arrive with the R2 waves.
 CREATE SCHEMA IF NOT EXISTS fin      AUTHORIZATION sos_owner;
 CREATE SCHEMA IF NOT EXISTS msg      AUTHORIZATION sos_owner;
+-- Accounts and sign-in (ADR-0080): sos_auth only. No default privileges: the migration grants
+-- each table, and nothing in this file gives any other login role USAGE.
+CREATE SCHEMA IF NOT EXISTS auth     AUTHORIZATION sos_owner;
 
-REVOKE ALL ON SCHEMA core, sis, kb, audit, ops, fin, msg, platform FROM PUBLIC;
+REVOKE ALL ON SCHEMA core, sis, kb, audit, ops, fin, msg, platform, auth FROM PUBLIC;
 GRANT USAGE ON SCHEMA core, sis, kb, audit, ops, fin, msg TO sos_app, sos_readonly, sos_definer;
 -- sos_app needs USAGE on platform only to read platform.feature_flags and call definer functions.
 GRANT USAGE ON SCHEMA platform TO sos_app, sos_platform, sos_definer;
 -- sos_platform gets USAGE on core only to call allowlisted definer functions (no table grants).
 GRANT USAGE ON SCHEMA core TO sos_platform;
-GRANT USAGE, CREATE ON SCHEMA core, sis, kb, audit, ops, fin, msg, platform TO sos_owner;
+GRANT USAGE, CREATE ON SCHEMA core, sis, kb, audit, ops, fin, msg, platform, auth TO sos_owner;
+GRANT USAGE ON SCHEMA auth TO sos_auth;
 -- ADR-0029: table grants for sos_purger are made per table in migration 0032.
 GRANT USAGE ON SCHEMA core, sis, kb, audit, ops, fin, msg TO sos_purger;
 
