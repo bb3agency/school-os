@@ -234,7 +234,40 @@ describe("POST /p/optin (FR-LANG-003)", () => {
   });
 });
 
+/** The link is alive but has no file: the document is a 404 and the exchange still answers. */
+function noFile(request: Request): Response {
+  return new URL(request.url).pathname.endsWith("/exchange")
+    ? json({ kind: "parent_notice", expires_at: "2026-10-24T10:00:00+00:00" })
+    : json({ code: "not_found" }, 404);
+}
+
 describe("GET /p/document and the payment status", () => {
+  it("sends a PDF link that expired since the page was opened to the expired page (FR-PUB-010)", async () => {
+    const rt = runtime();
+    answer = () => json({ code: "not_found" }, 404); // the document and the exchange alike
+    for (const [path, open] of [
+      ["/p/document", documentRedirect],
+      ["/p/tax-certificate", taxCertificateRedirect],
+    ] as const) {
+      const request = new Request(`${PUBLIC}${path}`, {
+        headers: { cookie: `__Host-sos_parent=${TOKEN}` },
+      });
+      const gone = await open(rt, request);
+      expect(gone.status).toBe(303);
+      expect(gone.headers.get("location")).toBe("/p/expired");
+      expect(gone.headers.get("set-cookie")).toContain("Max-Age=0");
+    }
+    // A busy API is not a dead link: back to the page.
+    answer = (request) =>
+      new URL(request.url).pathname.endsWith("/exchange")
+        ? json({ code: "rate_limited" }, 429)
+        : json({ code: "not_found" }, 404);
+    const request = new Request(`${PUBLIC}/p/document`, {
+      headers: { cookie: `__Host-sos_parent=${TOKEN}` },
+    });
+    expect((await documentRedirect(rt, request)).headers.get("location")).toBe("/p/view?pdf=0");
+  });
+
   it("redirects to the presigned PDF or back to the page", async () => {
     const rt = runtime();
     const request = new Request(`${PUBLIC}/p/document`, {
@@ -244,7 +277,7 @@ describe("GET /p/document and the payment status", () => {
     expect((await documentRedirect(rt, request)).headers.get("location")).toBe(
       "https://files.example/x.pdf?sig=1",
     );
-    answer = () => json({ code: "not_found" }, 404);
+    answer = noFile;
     expect((await documentRedirect(rt, request)).headers.get("location")).toBe("/p/view?pdf=0");
     // D71: an expired notice PDF is being made again by the worker (202 + Retry-After).
     answer = () =>
@@ -303,7 +336,7 @@ describe("GET /p/document and the payment status", () => {
     expect(new URL(calls.at(-1)!.url).pathname).toBe(
       "/api/v1/public/links/current/tax-certificate",
     );
-    answer = () => json({ code: "not_found" }, 404);
+    answer = noFile;
     expect((await taxCertificateRedirect(rt, request)).headers.get("location")).toBe(
       "/p/view?tax=0",
     );

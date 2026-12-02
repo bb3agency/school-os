@@ -1,4 +1,5 @@
 import "server-only";
+import { teluguEnabled } from "@/i18n/languages";
 import {
   PARENT_TOKEN,
   parentCookieName,
@@ -44,13 +45,56 @@ function plain(status: number, text: string, extra: Record<string, string> = {})
   });
 }
 
-/** Too many tries (the API's 429, ADR-0046 decision 7); English and Telugu, no school named. */
-export const BUSY_TEXT =
-  "Too many tries from this connection. Wait a few minutes and try again.\n" +
+/**
+ * Answers for a parent whose link (so whose school and language) is not known yet: English, and
+ * Telugu under it only while Telugu is switched on (ADR-0036; the pages of a known link follow the
+ * parent language instead, ADR-0044). No school is named.
+ */
+const BUSY_EN = "Too many tries from this connection. Wait a few minutes and try again.";
+const BUSY_TE =
   "ఈ కనెక్షన్ నుండి చాలా ప్రయత్నాలు జరిగాయి. కొన్ని నిమిషాలు ఆగి మళ్ళీ ప్రయత్నించండి.";
-export const UNAVAILABLE_TEXT =
-  "This page is not available right now. Try again in a few minutes.\n" +
+const UNAVAILABLE_EN = "This page is not available right now. Try again in a few minutes.";
+const UNAVAILABLE_TE =
   "ఈ పేజీ ఇప్పుడు అందుబాటులో లేదు. కొన్ని నిమిషాల తర్వాత మళ్ళీ ప్రయత్నించండి.";
+
+/** Too many tries (the API's 429, ADR-0046 decision 7). */
+export function busyText(): string {
+  return teluguEnabled() ? `${BUSY_EN}\n${BUSY_TE}` : BUSY_EN;
+}
+
+/** The API did not answer. */
+export function unavailableText(): string {
+  return teluguEnabled() ? `${UNAVAILABLE_EN}\n${UNAVAILABLE_TE}` : UNAVAILABLE_EN;
+}
+
+/**
+ * Whether the API says the link is dead (404 on the exchange, which never counts as a view).
+ * Anything else, an unreachable API included, is "not known to be dead".
+ */
+export async function linkIsDead(
+  runtime: PublicRuntime,
+  headers: Headers,
+  token: string,
+): Promise<boolean> {
+  try {
+    const upstream = await callPublicApi(runtime, {
+      method: "POST",
+      path: EXCHANGE_PATH,
+      body: { token },
+      incomingHeaders: headers,
+    });
+    await upstream.body?.cancel();
+    return upstream.status === 404;
+  } catch {
+    return false;
+  }
+}
+
+/** 303 to the expired page, forgetting the dead link's cookie. */
+export function expiredRedirect(): Response {
+  const secure = publicOrigins()?.secure ?? true;
+  return redirect(PUBLIC_EXPIRED_PATH, clearCookie(parentCookieName(secure), secure));
+}
 
 interface ExchangeAnswer {
   kind: string;
@@ -70,8 +114,7 @@ export async function exchangeParentLink(
   const origins = publicOrigins();
   const secure = origins?.secure ?? true;
   const name = parentCookieName(secure);
-  const dead = () => redirect(PUBLIC_EXPIRED_PATH, clearCookie(name, secure));
-  if (!PARENT_TOKEN.test(token)) return dead();
+  if (!PARENT_TOKEN.test(token)) return expiredRedirect();
 
   let upstream: Response;
   try {
@@ -83,25 +126,25 @@ export async function exchangeParentLink(
     });
   } catch {
     logEvent("public_api_unreachable_exchange", {}, "error");
-    return plain(503, UNAVAILABLE_TEXT, { "Retry-After": "60" });
+    return plain(503, unavailableText(), { "Retry-After": "60" });
   }
   if (upstream.status === 404) {
     await upstream.body?.cancel();
-    return dead();
+    return expiredRedirect();
   }
   if (upstream.status === 429) {
     await upstream.body?.cancel();
     const retry = upstream.headers.get("retry-after");
-    return plain(429, BUSY_TEXT, retry && /^\d{1,6}$/.test(retry) ? { "Retry-After": retry } : {});
+    return plain(429, busyText(), retry && /^\d{1,6}$/.test(retry) ? { "Retry-After": retry } : {});
   }
   if (upstream.status !== 200) {
     await upstream.body?.cancel();
     logEvent("public_exchange_failed", { status: upstream.status }, "error");
-    return plain(503, UNAVAILABLE_TEXT, { "Retry-After": "60" });
+    return plain(503, unavailableText(), { "Retry-After": "60" });
   }
   const answer: unknown = await upstream.json().catch(() => null);
   const expires = isAnswer(answer) ? Date.parse(answer.expires_at) : Number.NaN;
   const maxAge = Math.floor((expires - runtime.now()) / 1000);
-  if (!Number.isFinite(maxAge) || maxAge <= 0) return dead();
+  if (!Number.isFinite(maxAge) || maxAge <= 0) return expiredRedirect();
   return redirect(PUBLIC_VIEW_PATH, serializeCookie(name, token, { secure, maxAge }));
 }
