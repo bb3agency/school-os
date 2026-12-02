@@ -29,6 +29,18 @@ export function formatDateTime(
   return formatDisplayDateTime(value, format);
 }
 
+/** "Thursday, 3 December 2026" in India, in the reader's language (the home's first line). */
+export function todayInWords(locale: Locale, now = new Date()): string {
+  return new Intl.DateTimeFormat(NUMBER_LOCALE[locale], {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    numberingSystem: "latn",
+    timeZone: "Asia/Kolkata",
+  }).format(now);
+}
+
 /** `2026-11` → `November 2026` in the reader's language. */
 export function formatMonth(value: string, locale: Locale): string {
   return new Intl.DateTimeFormat(NUMBER_LOCALE[locale], {

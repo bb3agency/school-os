@@ -453,7 +453,16 @@
       "gettingStartedTitle": "Getting started",
       "gettingStartedBody": "Two steps to bring your records in. Each one opens the screen where you do it.",
       "eyebrow": "Today at your school",
-      "greeting": "Hello, {name}. Here is the work waiting for you.",
+      "hello": {
+        "morning": "Good morning, {name}",
+        "afternoon": "Good afternoon, {name}",
+        "evening": "Good evening, {name}"
+      },
+      "summary": {
+        "plain": "Here is the work waiting for you.",
+        "count": "{count, plural, =0 {Nothing is waiting for you.} one {1 thing is waiting for you.} other {# things are waiting for you.}}"
+      },
+      "shortcuts": "Start something",
       "askAction": "Ask the school",
       "kpi": {
         "label": "Key numbers",
@@ -1087,6 +1096,7 @@
       "title": "Platform dashboard",
       "description": "Revenue, schools and fleet health across SchoolOS. Counts only, never student data.",
       "kpisLabel": "Key numbers",
+      "otherNumbers": "More numbers",
       "mrr": "Monthly recurring revenue",
       "arr": "Annual recurring revenue",
       "activeSchools": "Active schools",

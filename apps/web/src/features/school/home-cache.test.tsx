@@ -75,7 +75,7 @@ describe("the home's counts after work done on other screens", () => {
       defaultOptions: { queries: { retry: false, staleTime: 30_000 } },
     });
     renderWithIntl(<HomeScreen />, "en", client);
-    await screen.findByText(/Hello/);
+    await screen.findByText(/^Good (morning|afternoon|evening)/);
     await waitFor(() => expect(stub.callsTo(route)).toHaveLength(1));
     await client.invalidateQueries({ queryKey: key });
     await waitFor(() => expect(stub.callsTo(route)).toHaveLength(2));

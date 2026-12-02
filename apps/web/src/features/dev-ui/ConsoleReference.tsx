@@ -22,11 +22,16 @@ import { Steps } from "@/components/ui/Steps";
 import { ToastProvider, useToast } from "@/components/ui/Toaster";
 import { cn } from "@/lib/cn";
 import type { Loadable } from "@/lib/loadable";
-import { ChartsReference } from "./ChartsReference";
 import { WorstCaseReference } from "./WorstCaseReference";
 
-// Its own chunk: the reference page stays inside its first-load budget (NFR-PERF-030).
+// Chunks of their own: the reference page stays inside its first-load budget (NFR-PERF-030).
 const FormReference = dynamic(() => import("./FormReference").then((part) => part.FormReference));
+const ChartsReference = dynamic(() =>
+  import("./ChartsReference").then((part) => part.ChartsReference),
+);
+export const FeelReference = dynamic(() =>
+  import("./FeelReference").then((part) => part.FeelReference),
+);
 
 /*
  * The v1.0 console components and the two visual directions, live (docs/17 §4, §5.6;

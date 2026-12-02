@@ -62,17 +62,9 @@ function publicTokens(): Map<string, [number, number, number]> {
 const WHITE: [number, number, number] = [1, 1, 1];
 
 describe("public type and story rules (marketing.css)", () => {
-  it("punctuation is drawn at the weight of the letters, letters stay PP Mori (FR-UI-065)", () => {
-    const face = /@font-face \{[^}]*"SOS Marks"[^}]*\}/.exec(marketingCss)?.[0] ?? "";
-    const ranges = [...face.matchAll(/U\+([0-9A-F]+)(?:-([0-9A-F]+))?/g)].map((m) => [
-      parseInt(m[1]!, 16),
-      parseInt(m[2] ?? m[1]!, 16),
-    ]);
-    const covered = (char: string) =>
-      ranges.some(([from, to]) => char.codePointAt(0)! >= from! && char.codePointAt(0)! <= to!);
-    for (const mark of "+?'()-@%©“”’–!/[]\"") expect(covered(mark), mark).toBe(true);
-    for (const letter of "aZ09₹.,:") expect(covered(letter), letter).toBe(false);
-    expect(marketingCss).toMatch(/\.mk \{\s*--font-sans:\s*"SOS Marks", "SOS Rupee", "PP Mori"/);
+  it("the public pages write in the app's own PP Mori, marks and all (FR-UI-065)", () => {
+    // Why the marks looked like hairlines, and what keeps them whole: app/fonts.test.ts.
+    expect(marketingCss).toMatch(/\.mk \{\s*--font-sans:\s*"SOS Rupee", "PP Mori"/);
   });
 
   it("stories move only transform and opacity, once, and only when motion is welcome (FR-UI-058)", () => {

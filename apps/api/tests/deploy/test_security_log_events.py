@@ -76,12 +76,12 @@ def test_SEC_007_audit_chain_alarms_match_the_worker_log_lines(lines: io.StringI
         ("security.auth.locked", API / "app" / "core" / "ratelimit.py"),
         (
             "auth_account_locked",
-            ROOT / "apps" / "web" / "src" / "server" / "auth" / "handlers.ts",
+            ROOT / "apps" / "web" / "src" / "server" / "auth" / "sign-in.ts",
         ),
         ("security.rate_limit.unavailable", API / "app" / "core" / "ratelimit.py"),
-        ("signin_failed", ROOT / "apps" / "web" / "src" / "server" / "auth" / "handlers.ts"),
-        ("step_up_failed", ROOT / "apps" / "web" / "src" / "server" / "auth" / "handlers.ts"),
-        ("auth_rate_limited", ROOT / "apps" / "web" / "src" / "server" / "auth" / "handlers.ts"),
+        ("signin_failed", ROOT / "apps" / "web" / "src" / "server" / "auth" / "sign-in.ts"),
+        ("step_up_failed", ROOT / "apps" / "web" / "src" / "server" / "auth" / "sign-in.ts"),
+        ("auth_rate_limited", ROOT / "apps" / "web" / "src" / "server" / "auth" / "flow.ts"),
         # D49 part 2 (FR-DPDP-031, SEC-052): incident clock alerts from the control plane.
         (
             "platform.incident.clock_due_soon",
