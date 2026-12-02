@@ -225,7 +225,7 @@ List with filters by status; each row shows the plan (and its one-time fee, "on 
 *Permission:* read `platform.invoices.read`; actions `platform.invoices.manage`.
 - **Invoice list:** number, school, period, issue date, due date, total, paid, status; filters by status, financial year, school.
 - **Invoice detail:** supplier and recipient blocks (legal names, GSTINs, addresses, place of supply), lines (description, SAC, quantity, unit price, amount), taxable value, CGST/SGST or IGST, total, payments, balance due.
-- **Actions:** edit draft lines; discard draft; **issue** (assigns the next number, freezes the invoice); **void** (issued, unpaid; reason required; number is kept); record payment and reverse a payment (§5.9); **download PDF** of any numbered invoice (§5.8.1).
+- **Actions:** edit draft lines; discard draft; **create a draft for one period by hand** on the subscription's page (§5.7; FR-UX-ERR-005: days, plan and price shown first, a covered period refused, `If-Match`), e.g. for days in which a suspended school came back; **issue** (assigns the next number, freezes the invoice); **void** (issued, unpaid; reason required; number is kept); record payment and reverse a payment (§5.9); **download PDF** of any numbered invoice (§5.8.1).
 - **Billing account** (edit with `platform.subscriptions.manage`, ᴿ): legal name, GSTIN (validated format; its first two digits must match the state code), PAN (optional), billing email, billing contact name and phone, address, district, PIN code, state code, PO reference. Changes apply to future invoices only; issued invoices keep their snapshot.
 
 ### 5.8.1 Invoice PDFs (M1)
