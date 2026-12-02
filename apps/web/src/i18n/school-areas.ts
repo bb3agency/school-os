@@ -15,6 +15,7 @@
  */
 export const SCHOOL_AREAS = {
   home: [
+    "academicStructure.yearTurn", // FR-YEAR-011: the new year has begun and is not current
     "common",
     "errors",
     "extraction.errors",
@@ -380,8 +381,7 @@ export const SCHOOL_AREAS = {
     "errors",
     "school.nav",
     "school.structure",
-    "school.users.errors",
-    "school.users.roles",
+    "school.users",
     "schoolCalendar",
     "subjects",
     "ui",
