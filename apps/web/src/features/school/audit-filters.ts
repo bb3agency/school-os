@@ -1,5 +1,3 @@
-import { UUID_PATTERN } from "@/lib/validation";
-
 /**
  * The school audit log's filters (FR-AUD-005, US-1001): what users type in the filter bar
  * (kept in the URL) and the API query built from it. The viewer (`GET /audit/events`) and the
@@ -67,6 +65,8 @@ export function auditQuery(filters: AuditFilters): AuditQuery {
 }
 
 /** As the API takes them: an action code ("auth.login") and a user's whole id. */
+/** Not from lib/validation: that brings the form library into this page (NFR-PERF-030). */
+const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ACTION_CODE = /^[a-z_]+(\.[a-z_]+)+$/;
 
 /**
@@ -77,6 +77,6 @@ export function auditFilterProblems(filters: AuditFilters): Array<"action" | "ac
   const { action, actor } = auditQuery(filters);
   return [
     ...(action && !(ACTION_CODE.test(action) && action.length <= 100) ? ["action" as const] : []),
-    ...(actor && !UUID_PATTERN.test(actor) ? ["actor" as const] : []),
+    ...(actor && !USER_ID.test(actor) ? ["actor" as const] : []),
   ];
 }
