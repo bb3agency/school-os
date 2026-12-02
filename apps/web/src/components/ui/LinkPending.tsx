@@ -1,5 +1,7 @@
 "use client";
 
+// Only the status hook: links themselves come from "@/i18n/navigation", which renders this Link.
+// eslint-disable-next-line no-restricted-imports
 import { useLinkStatus } from "next/link";
 import { cn } from "@/lib/cn";
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { usedPointer, watchInput } from "./input-modality";
-import { EASE_IN_OUT, play, prefersReducedMotion } from "./motion";
+import { play, prefersReducedMotion } from "./motion";
 
 /*
  * The small motions every screen shares (docs/17 §5.5, FR-UI-040..054). Each hook runs on
@@ -94,7 +94,7 @@ const between = (from: Box, to: Box, at: number): Box => ({
 
 /**
  * The white thumb of a segmented control or tab list slides from the old choice to the new one
- * (200ms) after a pointer press. The selected item holds one `[data-thumb]` element; `track` is
+ * (150ms) after a pointer press. The selected item holds one `[data-thumb]` element; `track` is
  * the element around all items. Pressed again half way, it goes on from where it is.
  */
 export function useSlidingThumb(track: RefObject<HTMLElement | null>, selected: string): void {
@@ -137,8 +137,7 @@ export function useSlidingThumb(track: RefObject<HTMLElement | null>, selected: 
         },
         { transform: "none" },
       ],
-      "enter",
-      { easing: EASE_IN_OUT },
+      "quick",
     );
     run.current = animation ? { animation, from, to } : null;
   }, [track, selected]);

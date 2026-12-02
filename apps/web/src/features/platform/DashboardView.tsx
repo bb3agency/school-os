@@ -85,7 +85,6 @@ export function DashboardView({
 
   add(kpis?.mrr_inr != null, {
     key: "mrr",
-    aside: <IconTile icon="chart" size="sm" className="-mt-1 -me-1" />,
     label: t("mrr"),
     value: formatInr(kpis?.mrr_inr, locale),
   });
@@ -97,7 +96,6 @@ export function DashboardView({
   add(schools != null, {
     key: "active",
     href: "/platform/schools?status=active",
-    aside: <IconTile icon="building" size="sm" className="-mt-1 -me-1" />,
     label: t("activeSchools"),
     value: count(schools ? (schools.active ?? 0) : null),
     ...(schools
@@ -135,7 +133,7 @@ export function DashboardView({
         tone={
           kpis?.past_due_count == null ? "neutral" : kpis.past_due_count > 0 ? "warning" : "success"
         }
-        className="-mt-1 -me-1"
+        className="-my-1.5 -me-1"
       />
     ),
     label: t("pastDue"),
@@ -187,6 +185,7 @@ export function DashboardView({
                     label={t("fleetHealthyShare")}
                     size="sm"
                     color={3}
+                    className="-my-2.5"
                   />
                 ),
               }
@@ -328,7 +327,8 @@ export function DashboardView({
             {lead.length > 0 ? (
               <div
                 className={cn(
-                  "grid gap-4 sm:grid-cols-2",
+                  // Phones: counts side by side, the revenue on a line of its own.
+                  "flex flex-wrap gap-3 *:grow max-sm:*:basis-2/5 max-sm:*:first:basis-full sm:grid sm:grid-cols-2 sm:gap-4",
                   lead.length === 3 ? "xl:grid-cols-3" : lead.length > 3 ? "xl:grid-cols-4" : "",
                 )}
               >
@@ -350,13 +350,16 @@ export function DashboardView({
               <dl
                 className={cn(
                   cardClasses({ padding: "none" }),
-                  "grid grid-cols-2 overflow-hidden sm:grid-cols-3 xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none",
+                  "grid grid-cols-2 overflow-hidden sm:grid-cols-3",
+                  // One line of them on an office PC, however many the operator may read.
+                  "xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none xl:grid-rows-[repeat(3,auto)]",
                 )}
               >
                 {others.map((card) => (
                   <div
                     key={card.key}
-                    className="min-w-0 space-y-0.5 border-border p-4 shadow-[-1px_-1px_0_var(--color-border)]"
+                    // Subgrid: label, number and note each share a line across the strip.
+                    className="row-span-3 grid min-w-0 grid-rows-subgrid gap-y-0.5 p-4 shadow-[-1px_-1px_0_var(--color-border)]"
                   >
                     <dt className="text-sm text-ink-muted">
                       {card.href ? (

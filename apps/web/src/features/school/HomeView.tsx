@@ -196,7 +196,7 @@ function WorkCard({
   return (
     <li className="flex flex-wrap items-start gap-x-4 gap-y-3 px-4 py-4 sm:px-5">
       <IconTile icon={icon} tone={tone} />
-      <div className="min-w-0 flex-[1_1_16rem] space-y-1.5 text-sm text-ink-muted">
+      <div className="min-w-0 flex-[1_1_14rem] space-y-1.5 text-sm text-ink-muted">
         <h3 className="text-base font-semibold text-ink">{title}</h3>
         <LoadFade loading={loading} className="space-y-1.5">
           {children}
@@ -292,11 +292,12 @@ export function HomeView({ data }: { data: HomeData }) {
       : null;
 
   // ---- KPI cards (at most four, in the role's order) ----
-  // The whole card opens the list behind its number; its corner says how it stands. The colour
-  // never says more than the number: zero is all clear, a number is work, unknown is neutral.
-  const corner = (icon: IconName, tone: IconTileTone, className?: string) => ({
-    className: cn("card-link", className),
-    aside: <IconTile icon={icon} tone={tone} size="sm" className="-mt-1 -me-1 max-sm:hidden" />,
+  // The whole card opens the list behind its number; the corner of a count says how it
+  // stands. The colour never says more than the number: zero is all clear, a number is work,
+  // unknown is neutral. Amounts have no state, so no tile.
+  const corner = (icon: IconName, tone: IconTileTone) => ({
+    className: "card-link max-sm:basis-2/5",
+    aside: <IconTile icon={icon} tone={tone} size="sm" className="-my-1.5 -me-1 max-sm:hidden" />,
   });
   const tally = (value: number | null, waiting: IconTileTone): IconTileTone =>
     value === null ? "neutral" : value === 0 ? "success" : waiting;
@@ -353,7 +354,7 @@ export function HomeView({ data }: { data: HomeData }) {
     kpi.feesNet = (
       <KpiCard
         key="feesNet"
-        {...corner("receipt", "neutral", "max-sm:col-span-2")}
+        className="card-link max-sm:basis-full"
         href="/fees/daily"
         label={t("kpi.feesToday")}
         value={fees ? formatInr(fees.netTotal, locale) : null}
@@ -366,7 +367,7 @@ export function HomeView({ data }: { data: HomeData }) {
     kpi.feesCash = (
       <KpiCard
         key="feesCash"
-        {...corner("creditCard", "neutral", "max-sm:col-span-2")}
+        className="card-link max-sm:basis-full"
         href="/fees/daily"
         label={t("kpi.cashToHandOver")}
         value={fees ? formatInr(fees.cashToHandOver, locale) : null}
@@ -414,6 +415,7 @@ export function HomeView({ data }: { data: HomeData }) {
                   label={t("kpi.readiness")}
                   size="sm"
                   showValue={false}
+                  className="-my-2.5"
                 />
               ),
             })}
@@ -433,7 +435,7 @@ export function HomeView({ data }: { data: HomeData }) {
     kpi.dpdp = (
       <KpiCard
         key="dpdp"
-        {...corner("lock", "neutral")}
+        className="card-link"
         href="/privacy/readiness"
         label={t("kpi.dpdp")}
         value={dpdp ? t("kpi.dpdpValue", { done: dpdp.done, applicable: dpdp.applicable }) : null}
@@ -644,7 +646,7 @@ export function HomeView({ data }: { data: HomeData }) {
       <WorkCard
         key="compliance"
         title={t("work.complianceTitle")}
-        icon="shieldCheck"
+        icon="building"
         tone={
           certificates === null
             ? "neutral"
@@ -872,8 +874,9 @@ export function HomeView({ data }: { data: HomeData }) {
         <section aria-label={t("kpi.label")}>
           <div
             className={cn(
-              "grid grid-cols-2 gap-3 lg:gap-4",
-              kpis.length === 3 ? "lg:grid-cols-3" : kpis.length > 3 ? "xl:grid-cols-4" : "",
+              // Phones: two counts side by side, an amount on a line of its own, no holes.
+              "flex flex-wrap gap-3 *:grow sm:grid sm:grid-cols-2 lg:gap-4",
+              kpis.length === 3 ? "sm:grid-cols-3" : kpis.length > 3 ? "xl:grid-cols-4" : "",
             )}
           >
             {kpis}

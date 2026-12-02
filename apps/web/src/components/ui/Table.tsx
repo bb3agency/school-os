@@ -37,6 +37,8 @@ export interface TableProps extends ComponentProps<"table"> {
 const reflowRows =
   "max-sm:block max-sm:[&_tbody]:block max-sm:[&_tr]:block max-sm:[&_tr]:py-2 " +
   "max-sm:[&_td]:block max-sm:[&_td]:py-1 max-sm:[&_tbody_th]:block max-sm:[&_tbody_th]:py-1 " +
+  // A long value wraps inside its line instead of widening the block past the phone.
+  "max-sm:[&_td]:break-anywhere max-sm:[&_td_*]:min-w-0 max-sm:[&_td_*]:max-w-full " +
   "max-sm:[&_thead]:sr-only max-sm:[&_tr>:first-child]:static max-sm:[&_tr>:first-child]:shadow-none";
 
 /** Sticky first column below md: header cell on the header tint, body cells on white. */
