@@ -27769,6 +27769,11 @@
             "title": "Exam Name",
             "type": "string"
           },
+          "schedule_version": {
+            "description": "Changes whenever a paper is added, changed or removed (send it back as ``expected_schedule_version``).",
+            "title": "Schedule Version",
+            "type": "string"
+          },
           "session_rules": {
             "items": {
               "$ref": "#/components/schemas/SessionRuleOut"
@@ -27798,6 +27803,7 @@
           "classes",
           "session_rules",
           "warnings",
+          "schedule_version",
           "can_manage"
         ],
         "title": "ExamScheduleOut",
@@ -27837,6 +27843,12 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "retired": {
+            "default": false,
+            "description": "No longer a subject of the class; listed while this exam has a paper of it.",
+            "title": "Retired",
+            "type": "boolean"
           }
         },
         "required": [
@@ -66255,7 +66267,7 @@
       },
       "ScheduleWrite": {
         "additionalProperties": false,
-        "description": "The whole schedule of the exam: papers left out are removed.",
+        "description": "The whole schedule of the exam: papers left out are removed. ``expected_schedule_version``:\nthe ``schedule_version`` it was made from, so a paper someone else added or removed since\nis never undone by this save (412 ``schedule_changed``; FR-EXM-051).",
         "properties": {
           "entries": {
             "items": {
@@ -66264,6 +66276,18 @@
             "maxItems": 400,
             "title": "Entries",
             "type": "array"
+          },
+          "expected_schedule_version": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Schedule Version"
           }
         },
         "required": [
@@ -67970,7 +67994,7 @@
       },
       "SecondExamEntryIn": {
         "additionalProperties": false,
-        "description": "One student's registration; a field left out (null) is not changed. ``registered: false``\nwithdraws (the old choice stays as history and is not printed).",
+        "description": "One student's registration; a field left out (null) is not changed. ``registered: false``\nwithdraws (the old choice stays as history and is not printed). ``subjects: []`` clears the\nchoice (FR-STU-037).",
         "properties": {
           "registered": {
             "anyOf": [
@@ -67997,7 +68021,6 @@
                   "type": "string"
                 },
                 "maxItems": 5,
-                "minItems": 1,
                 "type": "array"
               },
               {
@@ -69004,7 +69027,7 @@
       },
       "SeniorEntryIn": {
         "additionalProperties": false,
-        "description": "One student's changes; a field left out (null) is not changed. Subjects are the whole\nordered list (the first five are the main subjects); values are never cleared.",
+        "description": "One student's changes; a field left out (null) is not changed. Subjects are the whole\nordered list (the first five are the main subjects); an empty list clears it (FR-STU-037).",
         "properties": {
           "exam_medium": {
             "anyOf": [
@@ -69054,7 +69077,6 @@
                   "type": "string"
                 },
                 "maxItems": 10,
-                "minItems": 1,
                 "type": "array"
               },
               {
@@ -106696,7 +106718,7 @@
         ]
       },
       "put": {
-        "description": "Save the whole schedule (``exam.schedule.manage``): papers with an ``id`` are updated\n(their ``expected_version``), new ones added, those left out removed. Clashes and holidays\nare warnings. Errors: 409 ``seating_plan_locked``; 412 ``schedule_changed``; 422\n``class_not_found``, ``subject_not_in_catalogue``, ``duplicate_paper``, ``invalid_window``,\n``entry_not_found``, ``class_changed``, ``too_many``. Audited.",
+        "description": "Save the whole schedule (``exam.schedule.manage``): papers with an ``id`` are updated\n(their ``expected_version``), new ones added, those left out removed. Send the\n``schedule_version`` read as ``expected_schedule_version``: then nobody's newer paper is lost\n(412). Clashes and holidays\nare warnings. Errors: 409 ``seating_plan_locked``; 412 ``schedule_changed``; 422\n``class_not_found``, ``subject_not_in_catalogue``, ``duplicate_paper``, ``invalid_window``,\n``entry_not_found``, ``class_changed``, ``too_many``. Audited.",
         "operationId": "save_schedule_api_v1_exams__exam_id__schedule_put",
         "parameters": [
           {

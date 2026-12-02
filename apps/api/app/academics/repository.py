@@ -135,19 +135,21 @@ def marks_in_other_sections(
 
 
 def section_marks(
-    session: Session, section_id: uuid.UUID, first: dt.date, last: dt.date
+    session: Session,
+    section_id: uuid.UUID,
+    first: dt.date,
+    last: dt.date,
+    *,
+    student_ids: Collection[uuid.UUID] | None = None,
 ) -> list[AttendanceMark]:
-    return list(
-        session.scalars(
-            select(AttendanceMark)
-            .where(
-                AttendanceMark.section_id == section_id,
-                AttendanceMark.on_date >= first,
-                AttendanceMark.on_date <= last,
-            )
-            .order_by(AttendanceMark.on_date, AttendanceMark.student_id)
-        )
+    stmt = select(AttendanceMark).where(
+        AttendanceMark.section_id == section_id,
+        AttendanceMark.on_date >= first,
+        AttendanceMark.on_date <= last,
     )
+    if student_ids is not None:
+        stmt = stmt.where(AttendanceMark.student_id.in_(student_ids))
+    return list(session.scalars(stmt.order_by(AttendanceMark.on_date, AttendanceMark.student_id)))
 
 
 def student_marks(

@@ -18,7 +18,7 @@ from sqlalchemy import Engine, text
 
 from app.academics import calendar_service, subject_catalogue
 from app.academics.schemas import CalendarEntryIn, CalendarPatternIn
-from app.academics.subject_schemas import SubjectCreate
+from app.academics.subject_schemas import SubjectCreate, SubjectUpdate
 from app.core.db import tenant_session
 
 pytestmark = pytest.mark.db
@@ -174,6 +174,91 @@ def test_FR_EXM_004_subject_must_be_in_the_class_catalogue(xs: Any, api: Any) ->
         [{**_entry(xs, "class_ix", "ix_eng", DAY), "starts_at": "12:00", "ends_at": "11:00"}],
     )
     assert window.json()["errors"][0]["code"] == "invalid_window"
+
+
+def test_FR_EXM_051_a_paper_someone_else_added_is_never_lost(xs: Any, api: Any) -> None:
+    """The save replaces the whole date sheet, so the server compares what it was made from."""
+    exam = S.exam(xs, f"Synthetic Unit {uuid.uuid4().hex[:4]}", DAY)
+    url = f"/api/v1/exams/{exam}/schedule"
+    who = xs.people["principal"]
+
+    def put(version: str | None, *entries: dict[str, Any]) -> Any:
+        body: dict[str, Any] = {"entries": list(entries)}
+        if version is not None:
+            body["expected_schedule_version"] = version
+        return api.call(who, "PUT", url, json=body)
+
+    opened = api.call(who, "GET", url).json()["schedule_version"]  # two people open the empty sheet
+    first = put(opened, _entry(xs, "class_ix", "ix_eng", DAY))
+    assert first.status_code == 200, first.text
+    second = put(opened, _entry(xs, "class_x", "x_eng", DAY))
+    assert (second.status_code, second.json()["code"]) == (412, "schedule_changed")
+    stored = api.call(who, "GET", url).json()
+    assert [e["subject_name"] for e in stored["entries"]] == ["English"]
+    assert stored["schedule_version"] == first.json()["schedule_version"] != opened
+    # Someone removed the paper meanwhile: also a 412, not "entry_not_found".
+    assert put(stored["schedule_version"]).status_code == 200
+    gone = put(
+        stored["schedule_version"],
+        {
+            **_entry(xs, "class_ix", "ix_eng", DAY),
+            "id": stored["entries"][0]["id"],
+            "expected_version": stored["entries"][0]["version"],
+        },
+    )
+    assert gone.status_code == 412
+    # An older client sends no version and works as before.
+    assert put(None, _entry(xs, "class_x", "x_eng", DAY)).status_code == 200
+
+
+def test_FR_EXM_052_a_paper_of_a_retired_subject_is_shown_and_can_be_removed(
+    xs: Any, api: Any
+) -> None:
+    owner = S.ctx(xs, "owner")
+    with tenant_session(xs.tenant_id, owner.user_id) as db:
+        art = subject_catalogue.add_subject(
+            db,
+            owner,
+            xs.ids["year"],
+            SubjectCreate(class_id=xs.ids["class_ix"], code="ART", name="Synthetic Art"),
+        )
+    xs.ids["ix_art"] = art.id
+    exam = S.exam(xs, f"Synthetic Term {uuid.uuid4().hex[:4]}", DAY)
+    url = f"/api/v1/exams/{exam}/schedule"
+    who = xs.people["principal"]
+
+    def subjects(out: dict[str, Any]) -> dict[str, bool]:
+        ix = next(c for c in out["classes"] if c["class_id"] == str(xs.ids["class_ix"]))
+        return {s["name"]: s["retired"] for s in ix["subjects"]}
+
+    body = {"entries": [_entry(xs, "class_ix", "ix_art", DAY)]}
+    paper = api.call(who, "PUT", url, json=body).json()["entries"][0]
+    with tenant_session(xs.tenant_id, owner.user_id) as db:
+        subject_catalogue.update_subject(
+            db, owner, art.id, SubjectUpdate(retired=True), expected_version=None
+        )
+    shown = api.call(who, "GET", url).json()
+    assert subjects(shown)["Synthetic Art"] is True
+    assert subjects(shown)["English"] is False
+    # Saving something else keeps the paper (it was refused before), and so does its own change.
+    kept = {
+        **_entry(xs, "class_ix", "ix_art", DAY, "AN"),
+        "id": paper["id"],
+        "expected_version": paper["version"],
+    }
+    both = api.call(
+        who, "PUT", url, json={"entries": [kept, _entry(xs, "class_ix", "ix_eng", DAY)]}
+    )
+    assert both.status_code == 200, both.text
+    assert len(both.json()["entries"]) == 2
+    # Removed: the retired subject is no longer offered, and a new paper of it is refused.
+    eng = next(e for e in both.json()["entries"] if e["subject_name"] == "English")
+    rest = {**_entry(xs, "class_ix", "ix_eng", DAY), "id": eng["id"]}
+    out = api.call(who, "PUT", url, json={"entries": [rest]})
+    assert out.status_code == 200, out.text
+    assert "Synthetic Art" not in subjects(out.json())
+    again = api.call(who, "PUT", url, json={"entries": [rest, body["entries"][0]]})
+    assert again.json()["errors"][0]["code"] == "subject_not_in_catalogue"
 
 
 def test_FR_EXM_002_class_teacher_sees_only_their_class(xs: Any, api: Any) -> None:
