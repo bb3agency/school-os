@@ -168,7 +168,7 @@ function SetUpDialog({
           </div>
           <SelectField
             label={t("listDocument")}
-            hint={t("listDocumentHint")}
+            hint={docs.problem ?? t("listDocumentHint")}
             name="list_document_id"
             defaultValue=""
             placeholder={docs.ready ? t("noDocument") : t("loading")}

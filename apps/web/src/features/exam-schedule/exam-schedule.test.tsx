@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { QueryClient } from "@tanstack/react-query";
@@ -308,8 +308,13 @@ describe("the date sheet and seating plans do not lose work (web audit A2, FR-UX
     const saved = { ...SCHEDULE, entries: [{ ...SCHEDULE.entries[0]!, version: 3 }], warnings: 1 };
     stub.routes[`PUT /bff/api/v1/exams/${EXAM}/schedule`] = () => Response.json(saved);
     renderWithIntl(<ScheduleScreen examId={EXAM} />);
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Save date sheet" }));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Save date sheet" }));
     expect(await screen.findByText(/^Saved/)).toBeInTheDocument();
+    // Not any more once a paper is changed again.
+    const [date] = document.querySelectorAll<HTMLInputElement>('input[type="date"]');
+    fireEvent.change(date!, { target: { value: "2026-10-21" } });
+    expect(screen.queryByText(/^Saved/)).toBeNull();
   });
 
   it("never deletes a paper someone else added since the page was opened (FR-EXM-051)", async () => {

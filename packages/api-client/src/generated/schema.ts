@@ -70116,6 +70116,8 @@ export interface operations {
         parameters: {
             query?: {
                 account_id?: string | null;
+                /** @description Receipts of exactly this amount (matching a bank credit by hand, FR-FEE-128). */
+                amount?: number | string | null;
                 collected_by?: string | null;
                 /** @description Opaque cursor from next_cursor. */
                 cursor?: string | null;

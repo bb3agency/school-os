@@ -12,6 +12,7 @@
     "notAvailable": "Not available",
     "loadErrorTitle": "We couldn't load this information",
     "loadErrorBody": "Check your internet connection and try again. If it keeps happening, contact support.",
+    "documentsNotLoaded": "The list of documents could not be loaded. Check your internet connection, then open this again.",
     "retry": "Try again",
     "cancel": "Cancel",
     "close": "Close",
@@ -2721,7 +2722,8 @@
         "column_not_exportable": "One of these columns can't be exported (for example Aadhaar details as printed). Untick it and try again."
       },
       "dq": {
-        "unknown_profile": "This format no longer exists. Reload the page and choose again."
+        "unknown_profile": "This format no longer exists. Reload the page and choose again.",
+        "no_profile_classes": "Your school has none of the classes this check is for, so there is nothing to check."
       },
       "upload_failed": "The file could not be uploaded. Check your internet connection and upload it again.",
       "acl_required_for_scoped_upload": "Choose your own classes or sections under \"Only some staff\".",
@@ -3298,7 +3300,7 @@
       },
       "unsupported_file_type": {
         "title": "This type of file is not accepted",
-        "body": "Upload a PDF, JPG, PNG, Word (DOCX) or Excel (XLSX) file. Check that the name ends with the right extension, for example .pdf."
+        "body": "Choose a file of the type this screen asks for, and check that its name ends with the right extension, for example .pdf or .xlsx."
       },
       "document_not_ready": {
         "title": "The file can't be opened yet",
@@ -3386,11 +3388,11 @@
       },
       "no_scheme": {
         "title": "Choose the class's assessment scheme first",
-        "body": "Open Exams, then Assessment schemes, and choose the scheme for this class."
+        "body": "It is chosen on Report cards, under Assessment schemes. If you don't see that button, ask the exam coordinator or the principal."
       },
       "remark_drafts_off": {
         "title": "Remark drafts are switched off",
-        "body": "The principal can switch them on in the report card settings. You can still type remarks yourself."
+        "body": "The principal can switch them on in School settings, under Draft remarks on report cards. You can still type remarks yourself."
       },
       "report_cards_approved": {
         "title": "These report cards are approved",
@@ -3861,6 +3863,7 @@
       "certificatesLink": "Certificates of this student",
       "tabTimeline": "Timeline",
       "apaarConsentLink": "APAAR consent",
+      "messagesLink": "Messages to the family",
       "metaClass": "Class",
       "goTo": "Go to",
       "tabConsents": "Consents",
@@ -9907,7 +9910,7 @@
       },
       "days_not_closed": {
         "title": "Close the days first",
-        "body": "Every day with receipts in this period must be closed. Close them in the daily collection report, then export."
+        "body": "Every day with receipts in this period must be closed. Close them on Daily collection, then export."
       }
     },
     "vouchers": {
@@ -11144,7 +11147,7 @@
       "done": "Done"
     },
     "scopedTitle": "Messages are shown per student",
-    "scopedBody": "Open a student of your section and choose Messages to see what was sent to the family."
+    "scopedBody": "Open a student of your section, then choose Go to and Messages to the family."
   },
   "fees": {
     "addons": {
@@ -14806,7 +14809,7 @@
       },
       "certificate_expired": {
         "title": "A certificate has expired",
-        "body": "Record the renewed certificate on the Certificates page, or remove it here, before you publish."
+        "body": "Record the renewed certificate on Compliance certificates, or remove it here, before you publish."
       }
     },
     "certificates": {

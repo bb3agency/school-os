@@ -210,13 +210,15 @@ function ScheduleGrid({
       },
     },
   );
-  const edit = (key: string, change: Partial<Cell>) =>
+  const edit = (key: string, change: Partial<Cell>) => {
+    onSaved(null);
     setCells((now) => {
       const next = new Map(now);
       const cell = next.get(key);
       if (cell) next.set(key, { ...cell, ...change });
       return next;
     });
+  };
   const manage = schedule.can_manage;
   const sessionOptions = schedule.session_rules.map((r) => ({
     value: r.session,

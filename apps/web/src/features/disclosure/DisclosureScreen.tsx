@@ -16,7 +16,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SaveBar } from "@/components/ui/SaveBar";
 import { Select, SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
-import { useDocumentList } from "@/features/documents/data";
+import { useDocumentOptions } from "@/features/documents/data";
 import {
   ExpiredWarning,
   RegisterNote,
@@ -54,7 +54,6 @@ import {
   type TableValue,
 } from "./data";
 
-const PUBLISHABLE_PURPOSES = new Set(["circular", "policy", "other"]);
 const REASON_MIN = 10;
 const REASON_MAX = 500;
 
@@ -289,13 +288,9 @@ function DocumentPicker({
   const t = useTranslations("disclosure.documents");
   const id = useId();
   const [pick, setPick] = useState("");
-  const list = useDocumentList({ purpose: null, docType: null, status: "active" }, undefined, true);
-  const options =
-    list.status === "ready"
-      ? list.data.data
-          .filter((d) => PUBLISHABLE_PURPOSES.has(d.purpose) && !chosen.includes(d.id))
-          .map((d) => ({ value: d.id, label: d.title }))
-      : [];
+  // The general documents: what may be published (circulars, policies and others).
+  const list = useDocumentOptions({ purpose: null, docType: null, status: "active" }, null, "");
+  const options = list.options.filter((option) => !chosen.includes(option.value));
   return (
     <div className="space-y-2">
       <p className="font-semibold text-ink" id={`${id}-label`}>
@@ -329,10 +324,10 @@ function DocumentPicker({
           label={t("add")}
           className="min-w-0 max-w-md flex-1"
           value={pick}
-          placeholder={list.status === "ready" ? t("choose") : t("loading")}
+          placeholder={list.ready ? t("choose") : t("loading")}
           options={options}
           onChange={(e) => setPick(e.target.value)}
-          hint={t("hint")}
+          hint={list.problem ?? t("hint")}
         />
         <Button
           variant="secondary"
@@ -954,7 +949,7 @@ function DraftEditor({
         <ErrorSummary errors={summary} attempt={attempt} />
         {/* Not editable while saving: the saved draft replaces this form, so anything typed
             meanwhile was lost. */}
-        <fieldset disabled={pending} className="contents">
+        <fieldset disabled={pending} className="min-w-0 space-y-5">
           <TeacherSourceCard
             draft={draft}
             value={teacherSource}

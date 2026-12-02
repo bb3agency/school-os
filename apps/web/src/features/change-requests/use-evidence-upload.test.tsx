@@ -35,15 +35,23 @@ afterEach(() => {
 describe("useEvidenceUpload", () => {
   it("uploads the same scan once for a second answer", async () => {
     const { result } = renderHook(() => useEvidenceUpload(api));
-    expect(await result.current(file("scan.pdf"), "Form", () => {})).toBe(DOC);
-    expect(await result.current(file("scan.pdf"), "Form", () => {})).toBe(DOC);
+    expect(await result.current.upload(file("scan.pdf"), "Form", () => {})).toBe(DOC);
+    expect(await result.current.upload(file("scan.pdf"), "Form", () => {})).toBe(DOC);
     expect(stub.callsTo(UPLOADS)).toHaveLength(1);
+  });
+
+  it("uploads it again after an answer was refused because of the form", async () => {
+    const { result } = renderHook(() => useEvidenceUpload(api));
+    await result.current.upload(file("scan.pdf"), "Form", () => {});
+    result.current.forget();
+    await result.current.upload(file("scan.pdf"), "Form", () => {});
+    expect(stub.callsTo(UPLOADS)).toHaveLength(2);
   });
 
   it("another file is sent with new keys", async () => {
     const { result } = renderHook(() => useEvidenceUpload(api));
-    await result.current(file("scan.pdf"), "Form", () => {});
-    await result.current(file("better.pdf"), "Form", () => {});
+    await result.current.upload(file("scan.pdf"), "Form", () => {});
+    await result.current.upload(file("better.pdf"), "Form", () => {});
     const keys = stub.callsTo(UPLOADS).map((call) => call.headers.get("Idempotency-Key"));
     expect(new Set(keys).size).toBe(2);
   });
@@ -53,15 +61,15 @@ describe("useEvidenceUpload", () => {
     stub.routes[REGISTER] = () =>
       problem(409, "duplicate_document", { existing_document_id: existing });
     const { result } = renderHook(() => useEvidenceUpload(api));
-    expect(await result.current(file("scan.pdf"), "Form", () => {})).toBe(existing);
+    expect(await result.current.upload(file("scan.pdf"), "Form", () => {})).toBe(existing);
   });
 
   it("after a refused upload the next try starts with new keys", async () => {
     stub.routes[REGISTER] = () => problem(422, "validation_error");
     const { result } = renderHook(() => useEvidenceUpload(api));
-    await expect(result.current(file("scan.pdf"), "Form", () => {})).rejects.toThrow();
+    await expect(result.current.upload(file("scan.pdf"), "Form", () => {})).rejects.toThrow();
     stub.routes[REGISTER] = () => Response.json({ id: DOC }, { status: 202 });
-    expect(await result.current(file("scan.pdf"), "Form", () => {})).toBe(DOC);
+    expect(await result.current.upload(file("scan.pdf"), "Form", () => {})).toBe(DOC);
     const keys = stub.callsTo(REGISTER).map((call) => call.headers.get("Idempotency-Key"));
     expect(new Set(keys).size).toBe(2);
   });

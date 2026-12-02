@@ -827,6 +827,7 @@ def list_receipts(
     collected_by: uuid.UUID | None = None,
     status: str | None = None,
     account_id: uuid.UUID | None = None,
+    amount: Decimal | None = None,
     after: tuple[dt.datetime, uuid.UUID] | None = None,
     limit: int = 50,
 ) -> list[Receipt]:
@@ -841,6 +842,8 @@ def list_receipts(
         stmt = stmt.where(Receipt.status == status)
     if account_id is not None:
         stmt = stmt.where(Receipt.account_id == account_id)
+    if amount is not None:
+        stmt = stmt.where(Receipt.amount == amount)
     if after is not None:
         at, last = after
         stmt = stmt.where(

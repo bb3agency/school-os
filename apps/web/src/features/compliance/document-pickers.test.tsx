@@ -59,6 +59,22 @@ describe("document pickers", () => {
     const dialog = within(await screen.findByRole("dialog"));
     expect(await dialog.findByRole("option", { name: "Fire NOC 2024" })).toBeInTheDocument();
     expect(dialog.getByRole("option", { name: "Newest scan" })).toBeInTheDocument();
+    // Never "everything": the PDFs of fee receipts and report cards are documents too, thousands
+    // of them, newer than the school's own certificates.
+    const purposes = stub.callsTo(DOCS).map((call) => call.url.searchParams.get("purpose"));
+    expect(new Set(purposes)).toEqual(new Set(["circular", "policy", "other"]));
+  });
+
+  it("says that the list could not be loaded instead of showing no document", async () => {
+    stub.routes[DOCS] = () => Response.json({ status: 403, code: "forbidden" }, { status: 403 });
+    renderWithIntl(
+      <PolicyDialog
+        library={{ roles: [], review_months: 12 }}
+        policy={null}
+        onClose={() => undefined}
+      />,
+    );
+    expect(await screen.findByText(messages.en.common.documentsNotLoaded)).toBeInTheDocument();
   });
 
   it("editing a policy keeps its linked document when the list does not have it", async () => {
