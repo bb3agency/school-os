@@ -196,7 +196,7 @@ describe("Add-on fees (FR-FEE-095, FR-FEE-100)", () => {
       await screen.findByRole("combobox", { name: en.assign.modes.section }),
       "s9a",
     );
-    const start = screen.getByRole("spinbutton", { name: new RegExp(en.assign.startInstalment) });
+    const start = screen.getByRole("textbox", { name: new RegExp(en.assign.startInstalment) });
     await user.clear(start);
     await user.type(start, "2");
     await user.click(screen.getByRole("button", { name: en.assign.submitAssign }));

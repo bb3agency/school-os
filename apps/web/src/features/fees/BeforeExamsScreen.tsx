@@ -6,9 +6,9 @@ import { useMemo, useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { useCanSendFeeReminders } from "@/features/messaging/FeeReminders";
 import { ExamWaveDialog } from "@/features/messaging/ExamWave";
 import type { Locale } from "@/i18n/routing";
@@ -206,38 +206,39 @@ export function BeforeExamsScreen() {
                   className="max-w-xl"
                 />
                 {dues.status === "ready" ? (
-                  <dl
-                    aria-label={t("totalsLabel")}
-                    className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-                  >
-                    <StatCard
-                      label={t("studentsWithDues")}
-                      value={t("ofStudents", {
-                        count: formatCount(dues.data.students_with_dues, locale) ?? "0",
-                        total: formatCount(dues.data.students, locale) ?? "0",
-                      })}
-                      unavailableLabel={tc("notAvailable")}
-                    />
-                    <StatCard
-                      label={t("familiesWithDues")}
-                      value={formatCount(dues.data.families_with_dues, locale)}
-                      unavailableLabel={tc("notAvailable")}
-                      hint={t("familyHint")}
-                    />
-                    <StatCard
-                      label={t("overdueTotal")}
-                      value={formatInr(dues.data.overdue_total, locale)}
-                      unavailableLabel={tc("notAvailable")}
-                    />
-                    <StatCard
-                      label={t("beforeExamTotal")}
-                      value={formatInr(dues.data.due_before_exam_total, locale)}
-                      unavailableLabel={tc("notAvailable")}
-                      hint={t("earlierHint", {
-                        amount: formatInr(dues.data.earlier_years_total, locale) ?? "₹0.00",
-                      })}
-                    />
-                  </dl>
+                  <MetricRow
+                    label={t("totalsLabel")}
+                    unavailableLabel={tc("notAvailable")}
+                    items={[
+                      {
+                        id: "studentsWithDues",
+                        label: t("studentsWithDues"),
+                        value: t("ofStudents", {
+                          count: formatCount(dues.data.students_with_dues, locale) ?? "0",
+                          total: formatCount(dues.data.students, locale) ?? "0",
+                        }),
+                      },
+                      {
+                        id: "familiesWithDues",
+                        label: t("familiesWithDues"),
+                        value: formatCount(dues.data.families_with_dues, locale),
+                        hint: t("familyHint"),
+                      },
+                      {
+                        id: "overdueTotal",
+                        label: t("overdueTotal"),
+                        value: formatInr(dues.data.overdue_total, locale),
+                      },
+                      {
+                        id: "beforeExamTotal",
+                        label: t("beforeExamTotal"),
+                        value: formatInr(dues.data.due_before_exam_total, locale),
+                        hint: t("earlierHint", {
+                          amount: formatInr(dues.data.earlier_years_total, locale) ?? "₹0.00",
+                        }),
+                      },
+                    ]}
+                  />
                 ) : null}
                 <DataTableV2
                   id="fees-before-exams"

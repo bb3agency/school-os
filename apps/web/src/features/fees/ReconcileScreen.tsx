@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, useRef, useState, type FormEvent } from "react";
 import * as z from "@/lib/zod";
+import { FileField } from "@/components/form/FileField";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
@@ -11,11 +12,10 @@ import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { Label } from "@/components/ui/Label";
 import { Menu } from "@/components/ui/Menu";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Tabs } from "@/components/ui/Tabs";
 import {
@@ -52,6 +52,12 @@ const STATUS_PILL: Record<string, PillVariant> = {
   confirmed: "done",
   ignored: "sample",
 };
+
+/** Said as soon as the file is chosen, and again before it is sent. */
+function statementFileProblem(file: File): "fileType" | "fileTooLarge" | null {
+  if (!["xlsx", "csv"].includes(extensionOf(file.name))) return "fileType";
+  return file.size > STATEMENT_MAX_BYTES ? "fileTooLarge" : null;
+}
 
 function LineStatus({ line }: { line: StatementLine }) {
   const t = useTranslations("fees.reconcile.status");
@@ -422,7 +428,6 @@ function StatementUpload({ onImported }: { onImported: (id: string) => void }) {
   const api = useBffClient("staff");
   const me = useStaffMe();
   const fileRef = useRef<HTMLInputElement>(null);
-  const inputId = useId();
   const presets = useApiQuery(UPI_KEYS.presets, () =>
     unwrap(api.GET("/api/v1/fees/bank-statement-presets")),
   );
@@ -447,8 +452,8 @@ function StatementUpload({ onImported }: { onImported: (id: string) => void }) {
     setProblem(null);
     setError(undefined);
     if (!file) return setProblem("fileRequired");
-    if (!["xlsx", "csv"].includes(extensionOf(file.name))) return setProblem("fileType");
-    if (file.size > STATEMENT_MAX_BYTES) return setProblem("fileTooLarge");
+    const unfit = statementFileProblem(file);
+    if (unfit) return setProblem(unfit);
     try {
       const documentId = await uploadDocument(api, file, "import_file", {
         onProgress: setProgress,
@@ -476,6 +481,19 @@ function StatementUpload({ onImported }: { onImported: (id: string) => void }) {
     <Card title={t("uploadTitle")} description={t("uploadBody")}>
       <form onSubmit={(e) => void onSubmit(e)} noValidate className="space-y-3">
         <Alert tone="info">{t("deletedNote")}</Alert>
+        <FileField
+          name="file"
+          inputRef={fileRef}
+          label={t("file")}
+          title={t("fileTitle")}
+          accept=".xlsx,.csv"
+          icon="upload"
+          check={(files) => {
+            const found = files[0] ? statementFileProblem(files[0]) : null;
+            return found ? translateOr(ts, `fileProblem.${found}`, "fileProblem.fileType") : null;
+          }}
+          onFiles={() => setProblem(null)}
+        />
         <SelectField
           name="preset"
           label={t("bank")}
@@ -489,16 +507,6 @@ function StatementUpload({ onImported }: { onImported: (id: string) => void }) {
               : []),
           ]}
         />
-        <div className="space-y-1">
-          <Label htmlFor={inputId}>{t("file")}</Label>
-          <input
-            id={inputId}
-            ref={fileRef}
-            type="file"
-            accept=".xlsx,.csv"
-            className="block w-full text-sm text-ink file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-surface-muted file:px-3 file:text-ink"
-          />
-        </div>
         <Button type="submit" disabled={progress !== null || importStatement.isPending}>
           {t("read")}
         </Button>
@@ -681,30 +689,34 @@ function ExceptionsTab() {
     <div className="space-y-4">
       <FeesGate data={report}>
         {(r) => (
-          <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              label={t("reportConfirmed")}
-              value={formatCount(r.confirmed_count, locale)}
-              unavailableLabel={tc("notAvailable")}
-              hint={<span className="num">{formatInr(r.confirmed_total, locale)}</span>}
-            />
-            <StatCard
-              label={t("reportUnconfirmed")}
-              value={formatCount(r.unconfirmed_count, locale)}
-              unavailableLabel={tc("notAvailable")}
-              hint={<span className="num">{formatInr(r.unconfirmed_total, locale)}</span>}
-            />
-            <StatCard
-              label={t("reportOverdue")}
-              value={formatCount(r.overdue_count, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <StatCard
-              label={t("reportPeriod")}
-              value={`${formatDate(r.date_from) ?? ""} – ${formatDate(r.date_to) ?? ""}`}
-              unavailableLabel={tc("notAvailable")}
-            />
-          </dl>
+          <MetricRow
+            label={tc("keyNumbers")}
+            unavailableLabel={tc("notAvailable")}
+            items={[
+              {
+                id: "reportConfirmed",
+                label: t("reportConfirmed"),
+                value: formatCount(r.confirmed_count, locale),
+                hint: <span className="num">{formatInr(r.confirmed_total, locale)}</span>,
+              },
+              {
+                id: "reportUnconfirmed",
+                label: t("reportUnconfirmed"),
+                value: formatCount(r.unconfirmed_count, locale),
+                hint: <span className="num">{formatInr(r.unconfirmed_total, locale)}</span>,
+              },
+              {
+                id: "reportOverdue",
+                label: t("reportOverdue"),
+                value: formatCount(r.overdue_count, locale),
+              },
+              {
+                id: "reportPeriod",
+                label: t("reportPeriod"),
+                value: `${formatDate(r.date_from) ?? ""} – ${formatDate(r.date_to) ?? ""}`,
+              },
+            ]}
+          />
         )}
       </FeesGate>
       <FeesGate data={exceptions}>

@@ -1,15 +1,16 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { TextAreaField, TextField } from "@/components/ui/Input";
+import { TextAreaField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { SelectField } from "@/components/ui/Select";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
@@ -29,7 +30,7 @@ import {
   type ChequeStatus,
   type DepositOut,
 } from "./cheques";
-import { REASON_MAX } from "./data";
+import { fromPaise, REASON_MAX, toPaise } from "./data";
 import { FeesGate, NoAccess, PrintLink } from "./parts";
 
 const STATUS_PILL: Record<ChequeStatus, PillVariant> = {
@@ -76,9 +77,8 @@ function DepositDialog({
       }
     >
       {(errors) => (
-        <TextField
+        <DateField
           name="deposited_on"
-          type="date"
           label={t("depositedOn")}
           defaultValue={today}
           max={today}
@@ -116,9 +116,8 @@ function ReturnDialog({ cheque, today }: { cheque: Cheque; today: string }) {
     >
       {(errors) => (
         <>
-          <TextField
+          <DateField
             name="returned_on"
-            type="date"
             label={t("returnedOn")}
             defaultValue={today}
             max={today}
@@ -143,17 +142,26 @@ function ChequesTable({
   items,
   selected,
   onToggle,
+  onToggleAll,
   canReturn,
   today,
 }: {
   items: readonly Cheque[];
   selected: ReadonlySet<string>;
   onToggle: (id: string) => void;
+  /** Every cheque at the school at once: the whole day's cheques go to the bank together. */
+  onToggleAll: () => void;
   canReturn: boolean;
   today: string;
 }) {
   const t = useTranslations("fees.cheques");
   const locale = useLocale() as Locale;
+  const waiting = depositable(items);
+  const ticked = waiting.filter((c) => selected.has(c.receipt_id)).length;
+  const all = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    if (all.current) all.current.indeterminate = ticked > 0 && ticked < waiting.length;
+  }, [ticked, waiting.length]);
   return (
     <TableScroll label={t("tableLabel")}>
       <Table>
@@ -161,13 +169,24 @@ function ChequesTable({
         <THead>
           <Tr>
             <Th>
-              <span className="sr-only">{t("select")}</span>
+              {waiting.length > 1 ? (
+                <input
+                  ref={all}
+                  type="checkbox"
+                  className="size-5 align-middle"
+                  checked={ticked === waiting.length}
+                  onChange={onToggleAll}
+                  aria-label={t("selectAll", { count: waiting.length })}
+                />
+              ) : (
+                <span className="sr-only">{t("select")}</span>
+              )}
             </Th>
             <Th>{t("chequeNo")}</Th>
+            <Th numeric>{t("amount")}</Th>
             <Th>{t("bank")}</Th>
             <Th>{t("receipt")}</Th>
             <Th>{t("student")}</Th>
-            <Th numeric>{t("amount")}</Th>
             <Th>{t("status")}</Th>
             <Th>
               <span className="sr-only">{t("actions")}</span>
@@ -191,6 +210,7 @@ function ChequesTable({
                   ) : null}
                 </Td>
                 <Td className="num">{c.cheque_number}</Td>
+                <Td numeric>{formatInr(c.amount, locale)}</Td>
                 <Td>{c.bank_name}</Td>
                 <Td>
                   <Link href={`/fees/receipts/${c.receipt_id}`}>{c.receipt_number}</Link>
@@ -200,7 +220,6 @@ function ChequesTable({
                   {c.student_name}
                   <span className="block text-sm text-ink-muted">{c.class_section}</span>
                 </Td>
-                <Td numeric>{formatInr(c.amount, locale)}</Td>
                 <Td>
                   <Pill variant={STATUS_PILL[c.cheque_status]}>
                     {t(`statuses.${c.cheque_status}`)}
@@ -294,12 +313,7 @@ export function ChequesScreen() {
               from: formatDate(list.date_from) ?? "",
               to: formatDate(list.date_to) ?? "",
             })}
-            description={t("listBody", {
-              received: formatCount(list.counts.received ?? 0, locale) ?? "0",
-              deposited: formatCount(list.counts.deposited ?? 0, locale) ?? "0",
-              cleared: formatCount(list.counts.cleared ?? 0, locale) ?? "0",
-              returned: formatCount(list.counts.returned ?? 0, locale) ?? "0",
-            })}
+            description={t("clearedNote")}
             actions={
               <div className="flex flex-wrap gap-2">
                 {can("fee.collect") ? (
@@ -322,20 +336,36 @@ export function ChequesScreen() {
                   {notice}
                 </Alert>
               ) : null}
-              <Alert tone="info">{t("clearedNote")}</Alert>
-              <SelectField
-                name="status"
-                label={t("filter")}
-                value={status}
-                onChange={(e) => {
-                  setStatus(e.target.value as ChequeStatus | "");
+              <SegmentedControl
+                legend={t("filter")}
+                value={status === "" ? "all" : status}
+                onValueChange={(value) => {
+                  setStatus(CHEQUE_STATUSES.find((s) => s === value) ?? "");
                   setSelected(new Set());
                 }}
                 options={[
-                  { value: "", label: t("allStatuses") },
-                  ...CHEQUE_STATUSES.map((s) => ({ value: s, label: t(`statuses.${s}`) })),
+                  { value: "all", label: t("allStatuses") },
+                  ...CHEQUE_STATUSES.map((s) => ({
+                    value: s,
+                    label: t("statusCount", {
+                      status: t(`statuses.${s}`),
+                      count: formatCount(list.counts[s] ?? 0, locale) ?? "0",
+                    }),
+                  })),
                 ]}
               />
+              {chosen.length > 0 ? (
+                <p role="status" className="num text-sm font-semibold text-ink">
+                  {t("chosenTotal", {
+                    count: chosen.length,
+                    amount:
+                      formatInr(
+                        fromPaise(chosen.reduce((sum, c) => sum + (toPaise(c.amount) ?? 0), 0)),
+                        locale,
+                      ) ?? "",
+                  })}
+                </p>
+              ) : null}
               {list.truncated ? <Alert tone="warning">{t("truncated")}</Alert> : null}
               {list.items.length === 0 ? (
                 <p>{t("empty")}</p>
@@ -344,6 +374,10 @@ export function ChequesScreen() {
                   items={list.items}
                   selected={selected}
                   onToggle={toggle}
+                  onToggleAll={() => {
+                    const waiting = depositable(list.items).map((c) => c.receipt_id);
+                    setSelected(chosen.length === waiting.length ? new Set() : new Set(waiting));
+                  }}
                   canReturn={can("fee.reconcile")}
                   today={list.as_of}
                 />

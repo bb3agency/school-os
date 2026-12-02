@@ -4,6 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, useRef, useState } from "react";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
+import { MoneyField } from "@/components/form/MoneyField";
+import { NumberField } from "@/components/form/NumberField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -18,9 +21,11 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SaveBar } from "@/components/ui/SaveBar";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { useSchoolDays } from "@/features/school-calendar/days";
 import type { Locale } from "@/i18n/routing";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
+import { addMonths } from "@/lib/days";
 import { formatDate, formatInr } from "@/lib/format";
 import { useIntentKey } from "@/lib/forms";
 import {
@@ -235,6 +240,8 @@ function PlanEditor({
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
   const intent = useIntentKey();
+  /** Holidays in the due dates' calendars: nobody pays at the counter on one. */
+  const schoolDays = useSchoolDays();
   /** Synchronous guard: React state is too late for a second Enter in the same frame (WD-06). */
   const busyRef = useRef(false);
   const formId = useId();
@@ -429,38 +436,101 @@ function PlanEditor({
             onChange={(e) => setCategory(e.target.value.toLowerCase())}
           />
         </div>
+        <fieldset className="mt-4 min-w-0 space-y-3 border-t border-border pt-4">
+          <legend className="sr-only">{t("instalments")}</legend>
+          <ol className="grid gap-3 lg:grid-cols-2">
+            {columns.map((c, i) => (
+              <li key={i} className="grid grid-cols-2 items-end gap-2">
+                <TextField
+                  id={fieldId(`label-${i}`)}
+                  label={t("instalmentLabel", { no: i + 1 })}
+                  error={
+                    invalid(`label-${i}`) ? t("check.instalmentName", { no: i + 1 }) : undefined
+                  }
+                  className="min-w-0"
+                  value={c.label}
+                  maxLength={40}
+                  onChange={(e) =>
+                    setColumns((all) =>
+                      all.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
+                    )
+                  }
+                />
+                <DateField
+                  id={fieldId(`due-${i}`)}
+                  label={t("instalmentDue", { no: i + 1 })}
+                  error={invalid(`due-${i}`) ? t("check.instalmentDue", { no: i + 1 }) : undefined}
+                  className="min-w-0"
+                  value={c.due_on}
+                  onValueChange={(day) =>
+                    setColumns((all) => all.map((x, j) => (j === i ? { ...x, due_on: day } : x)))
+                  }
+                  {...schoolDays}
+                />
+              </li>
+            ))}
+          </ol>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={columns.length >= 24}
+              onClick={() =>
+                setColumns((all) => [
+                  ...all,
+                  { label: t("term", { no: all.length + 1 }), due_on: "" },
+                ])
+              }
+            >
+              {t("addInstalment")}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={columns.length <= 1}
+              onClick={() => {
+                // Its amounts go with it: a bad one left behind was an error on no field.
+                const last = columns.length - 1;
+                setCells((all) =>
+                  Object.fromEntries(
+                    Object.entries(all).filter(([key]) => !key.endsWith(`:${last}`)),
+                  ),
+                );
+                setColumns((all) => all.slice(0, -1));
+              }}
+            >
+              {t("removeInstalment")}
+            </Button>
+            {columns.length > 1 && columns[0]?.due_on
+              ? ([1, 3] as const).map((months) => (
+                  <Button
+                    key={months}
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setColumns((all) =>
+                        all.map((x, i) => ({
+                          ...x,
+                          due_on: i === 0 ? x.due_on : addMonths(all[0]?.due_on ?? "", i * months),
+                        })),
+                      )
+                    }
+                  >
+                    {t("everyMonths", { months })}
+                  </Button>
+                ))
+              : null}
+          </div>
+        </fieldset>
         <TableScroll label={t("gridLabel")} className="mt-4">
           <Table density="compact">
             <THead>
               <Tr>
                 <Th>{t("head")}</Th>
                 {columns.map((c, i) => (
-                  <Th key={i}>
-                    <Input
-                      id={fieldId(`label-${i}`)}
-                      aria-label={t("instalmentLabel", { no: i + 1 })}
-                      aria-invalid={invalid(`label-${i}`) || undefined}
-                      value={c.label}
-                      maxLength={40}
-                      onChange={(e) =>
-                        setColumns((all) =>
-                          all.map((x, j) => (j === i ? { ...x, label: e.target.value } : x)),
-                        )
-                      }
-                    />
-                    <Input
-                      id={fieldId(`due-${i}`)}
-                      type="date"
-                      className="num mt-1"
-                      aria-label={t("instalmentDue", { no: i + 1 })}
-                      aria-invalid={invalid(`due-${i}`) || undefined}
-                      value={c.due_on}
-                      onChange={(e) =>
-                        setColumns((all) =>
-                          all.map((x, j) => (j === i ? { ...x, due_on: e.target.value } : x)),
-                        )
-                      }
-                    />
+                  <Th key={i} numeric>
+                    {c.label || t("instalmentNo", { no: i + 1 })}
+                    <span className="num block font-normal">{formatDate(c.due_on) ?? "—"}</span>
                   </Th>
                 ))}
                 <Th numeric>{t("annual")}</Th>
@@ -472,6 +542,24 @@ function PlanEditor({
                   <Td>
                     {h.name} <span className="font-mono text-xs text-ink-muted">{h.code}</span>
                     {!h.gst_exempt ? <span className="block text-xs">{t("taxable")}</span> : null}
+                    {columns.length > 1 && cell(h.id, 0) !== "" ? (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="-ms-3"
+                        onClick={() =>
+                          setCells((all) => ({
+                            ...all,
+                            ...Object.fromEntries(
+                              columns.map((_, i) => [`${h.id}:${i}`, cell(h.id, 0)]),
+                            ),
+                          }))
+                        }
+                      >
+                        {t("sameInEach")}
+                        <span className="sr-only"> {h.name}</span>
+                      </Button>
+                    ) : null}
                   </Td>
                   {columns.map((_, i) => (
                     <Td key={i}>
@@ -507,38 +595,6 @@ function PlanEditor({
             </TBody>
           </Table>
         </TableScroll>
-        <div className="mt-2 flex gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={columns.length >= 24}
-            onClick={() =>
-              setColumns((all) => [
-                ...all,
-                { label: t("term", { no: all.length + 1 }), due_on: "" },
-              ])
-            }
-          >
-            {t("addInstalment")}
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={columns.length <= 1}
-            onClick={() => {
-              // Its amounts go with it: a bad one left behind was an error on no field.
-              const last = columns.length - 1;
-              setCells((all) =>
-                Object.fromEntries(
-                  Object.entries(all).filter(([key]) => !key.endsWith(`:${last}`)),
-                ),
-              );
-              setColumns((all) => all.slice(0, -1));
-            }}
-          >
-            {t("removeInstalment")}
-          </Button>
-        </div>
         <div className="mt-4 grid gap-4 md:grid-cols-4">
           <SelectField
             name="late_kind"
@@ -553,35 +609,33 @@ function PlanEditor({
           />
           {lateKind !== "none" ? (
             <>
-              <TextField
+              <MoneyField
                 id={fieldId("late-amount")}
                 name="late_amount"
                 label={t("lateAmount")}
-                inputMode="decimal"
                 error={invalid("late-amount") ? t("check.lateAmount") : undefined}
                 value={lateAmount}
-                onChange={(e) => setLateAmount(e.target.value)}
+                onValueChange={setLateAmount}
               />
-              <TextField
+              <NumberField
                 id={fieldId("late-grace")}
                 name="late_grace"
                 label={t("lateGrace")}
-                inputMode="numeric"
                 error={invalid("late-grace") ? t("check.lateGrace") : undefined}
                 value={lateGrace}
-                onChange={(e) => setLateGrace(e.target.value)}
+                onValueChange={setLateGrace}
+                unit={t("daysUnit")}
               />
             </>
           ) : null}
           {lateKind === "per_day" ? (
-            <TextField
+            <MoneyField
               id={fieldId("late-cap")}
               name="late_cap"
               label={t("lateCap")}
-              inputMode="decimal"
               error={invalid("late-cap") ? t("check.lateCap") : undefined}
               value={lateCap}
-              onChange={(e) => setLateCap(e.target.value)}
+              onValueChange={setLateCap}
             />
           ) : null}
         </div>

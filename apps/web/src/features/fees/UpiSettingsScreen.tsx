@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
+import { NumberField } from "@/components/form/NumberField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
@@ -117,19 +118,18 @@ function SettingsForm({ settings }: { settings: UpiSettings }) {
         value={vpa}
         onChange={(event) => setVpa(event.target.value)}
       />
-      <TextField
+      <NumberField
         id={ids.days}
         name="confirm_within_days"
-        type="number"
-        className="max-w-40"
+        className="max-w-xl [&_input]:max-w-28"
         label={t("days")}
         hint={t("daysHint")}
         error={errors.days}
         min={1}
         max={30}
-        inputMode="numeric"
         value={days}
-        onChange={(event) => setDays(event.target.value)}
+        onValueChange={setDays}
+        unit={t("daysUnit")}
       />
       {saved ? (
         <Alert tone="success" live>

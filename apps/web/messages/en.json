@@ -51,7 +51,8 @@
       "stored": "I have stored this key safely"
     },
     "dateHintFormat": "Use {format}, for example {example}.",
-    "breadcrumb": "You are here"
+    "breadcrumb": "You are here",
+    "keyNumbers": "Key numbers"
   },
   "shell": {
     "menu": "Menu",
@@ -10502,7 +10503,8 @@
         "download": "Download Tally file",
         "importHint": "In Tally: Gateway of Tally > Import > Vouchers, then choose this file.",
         "done": "File downloaded. Import it in Tally, then check the vouchers there.",
-        "onSponsor": "{count, plural, one {# voucher goes} other {# vouchers go}} to a sponsor's ledger."
+        "onSponsor": "{count, plural, one {# voucher goes} other {# vouchers go}} to a sponsor's ledger.",
+        "period": "Receipts of"
       },
       "history": {
         "title": "Earlier files",
@@ -12113,7 +12115,8 @@
       "refundOnlineBody": "Razorpay returns the money to the payer's card, bank or UPI after a second person approves. The refund voucher is written when Razorpay confirms the refund.",
       "bankSeen": "Seen in the bank statement on {date}",
       "bankNotSeen": "Not yet seen in a bank statement",
-      "previewLabel": "Receipt preview"
+      "previewLabel": "Receipt preview",
+      "refundUpTo": "Up to {amount} is left on this receipt."
     },
     "account": {
       "title": "Fee account",
@@ -12403,7 +12406,12 @@
       "editTitle": "Change the draft {name}",
       "stopEditing": "Close without saving",
       "lateFlatRule": "Late fee: {amount} for each overdue instalment, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}.",
-      "latePerDayRule": "Late fee: {amount} a day, up to {cap}, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}."
+      "latePerDayRule": "Late fee: {amount} a day, up to {cap}, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}.",
+      "daysUnit": "days",
+      "instalments": "Instalments and due dates",
+      "instalmentNo": "Instalment {no}",
+      "sameInEach": "Same in each instalment",
+      "everyMonths": "{months, plural, one {Due every month after the first} other {Due every # months after the first}}"
     },
     "errors": {
       "addon_in_use": {
@@ -12763,7 +12771,8 @@
         "payee": "Enter the payee name (2 to 60 characters).",
         "vpa": "Enter a UPI ID like schoolname@bank.",
         "days": "Enter a whole number of days from 1 to 30."
-      }
+      },
+      "daysUnit": "days"
     },
     "reconcile": {
       "title": "Reconcile UPI",
@@ -12873,7 +12882,8 @@
       "noStatementsBody": "Download the account statement from the bank's website as Excel or CSV and read it above. Matches are proposed for you to confirm.",
       "chequeNo": "Cheque {number}",
       "transferRef": "Ref {ref}",
-      "chequesLink": "Cheques: deposit list and returned cheques"
+      "chequesLink": "Cheques: deposit list and returned cheques",
+      "fileTitle": "Choose the bank's statement, or drag it here"
     },
     "settings": {
       "title": "Fee settings",
@@ -13159,7 +13169,9 @@
         "last": "Last number",
         "used": "Used",
         "cancelledCount": "Cancelled",
-        "missing": "Missing numbers"
+        "missing": "Missing numbers",
+        "class": "Class",
+        "age": "How late"
       },
       "year": "School year",
       "currentYear": "Current school year",
@@ -13183,7 +13195,6 @@
       "noName": "Name not shown",
       "bucketOver": "Over {days} days",
       "bucketRange": "{from} to {to} days",
-      "ageingNote": "Overdue as of {date}. Not yet due: {notDue}.",
       "byClass": "By class",
       "noClass": "No current class",
       "byStudent": "By student",
@@ -13201,7 +13212,14 @@
       },
       "netChange": "{direction, select, up {{percent}% more than} down {{percent}% less than} other {About the same as}} {from} to {to}",
       "byDaySummary": "Highest {by, select, month {in} other {on}} {when}: {amount}. {quiet, plural, =0 {Money came in every {by, select, month {month} other {day}}.} other {Nothing on # of {total} {by, select, month {months} other {days}}.}}",
-      "byDayNothing": "Nothing was collected after cancellations and refunds."
+      "byDayNothing": "Nothing was collected after cancellations and refunds.",
+      "owedByClass": "Who still owes, by class",
+      "owedByClassHint": "The largest balance first, all sections of a class together.",
+      "overdueTotal": "Overdue",
+      "notYetDue": "Not yet due",
+      "asOf": "On {date}",
+      "byAge": "By how late it is",
+      "collectedShare": "{percent}% collected"
     },
     "structureNotice": {
       "title": "Fee structure notice",
@@ -13245,7 +13263,6 @@
       "title": "Cheques",
       "description": "Cheques taken at the counter: mark them deposited, print the list for the bank's pay-in slip and record a cheque the bank returned.",
       "listTitle": "Cheque receipts from {from} to {to}",
-      "listBody": "{received} at school, {deposited} deposited, {cleared} cleared, {returned} returned.",
       "clearedNote": "A cheque shows as cleared once a person confirms it from an imported bank statement (Reconcile UPI and bank).",
       "filter": "Show",
       "allStatuses": "All cheques",
@@ -13288,7 +13305,10 @@
       "returnReasonHint": "What the bank said, for example \"funds insufficient\". Do not write account numbers.",
       "returnReasonDefault": "Cheque returned by the bank",
       "truncated": "Only the first 500 cheques are shown. Choose a shorter period.",
-      "empty": "No cheque receipts in this period."
+      "empty": "No cheque receipts in this period.",
+      "selectAll": "Choose all {count} cheques at school",
+      "statusCount": "{status} ({count})",
+      "chosenTotal": "{count, plural, one {# cheque chosen} other {# cheques chosen}}, {amount}"
     },
     "beforeExams": {
       "title": "Fees before exams",
@@ -13592,7 +13612,8 @@
         "active": "In use",
         "inactive": "Switched off",
         "unverified": "Not yet confirmed with the partner"
-      }
+      },
+      "fileTitle": "Choose the partner's report, or drag it here"
     },
     "sponsors": {
       "title": "Sponsors",
@@ -13910,7 +13931,10 @@
       "countDue": "{count, plural, one {# promise due} other {# promises due}} ({soon} this week)",
       "countBroken": "{count, plural, one {# promise broken} other {# promises broken}}",
       "countNoContact": "{count, plural, one {# account} other {# accounts}} with no contact in {days} days",
-      "openPromises": "Promises to pay"
+      "openPromises": "Promises to pay",
+      "moreFields": "Another day, or pause the reminders",
+      "promiseQuick": "Days to choose",
+      "inDays": "In {days} days"
     },
     "promises": {
       "title": "Promises to pay",
@@ -14735,13 +14759,15 @@
       "expected": "Expected dates, not yet confirmed"
     },
     "fees": {
-      "title": "Fees",
-      "collected": "{amount} collected in the week, {receipts, plural, one {# receipt} other {# receipts}}",
+      "title": "More about fees",
       "cancelled": "({n} cancelled)",
-      "collectedFew": "{amount} collected in the week, fewer than {n} receipts",
-      "due": "Still due this year: {balance} ({overdue} overdue); students with a balance: {students}",
       "earlierYears": "Still due from earlier years: {amount}; students: {students}",
-      "followupCounts": "Fee follow-ups logged in the week: {logged}; accounts with reminders paused: {paused}; promises due this week: {due}; broken promises: {broken}"
+      "followupCounts": "Fee follow-ups logged in the week: {logged}; accounts with reminders paused: {paused}; promises due this week: {due}; broken promises: {broken}",
+      "collectedLabel": "Fees collected in the week",
+      "receiptsFew": "Fewer than {n} receipts",
+      "overdueLabel": "Fees overdue now",
+      "balanceHint": "{balance} still due this year; students with a balance: {students}",
+      "receiptsCount": "{receipts, plural, one {# receipt} other {# receipts}}"
     },
     "ask": {
       "title": "AI answers this month",
