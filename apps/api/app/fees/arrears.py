@@ -165,6 +165,18 @@ def earlier_years_due(
     return dict(out)
 
 
+def earlier_years_overdue(session: Session) -> tuple[int, Decimal]:
+    """(students, amount) still due from the years before the current one: the dues list's
+    "arrears" figures (FR-FEE-031). Totals only; the caller checks who may read them."""
+    years = years_in_view(session)
+    if years is None:
+        return 0, ZERO
+    accounts = [a for a in accounts_of(session, years) if years.earlier(a.academic_year_id)]
+    dues = ledger.figures_of(session, accounts, c.today(session))
+    owing = [a for a in accounts if dues[a.id].overdue > 0]
+    return len({a.student_id for a in owing}), total(dues[a.id].overdue for a in owing)
+
+
 def live_student_ids(session: Session, student_ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
     """Students still at the school (``active`` or ``provisional``); automatic reminders skip
     the others (FR-FEE-034)."""
@@ -315,6 +327,7 @@ __all__ = [
     "accounts_of",
     "dues_accounts",
     "earlier_years_due",
+    "earlier_years_overdue",
     "left_with_dues",
     "left_with_dues_report",
     "live_student_ids",

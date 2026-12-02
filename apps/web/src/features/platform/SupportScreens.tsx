@@ -432,7 +432,7 @@ export function PlatformTicketScreen({ ticketId }: { ticketId: string }) {
       ? t("unassigned")
       : data.assigned_to === me?.operator_id
         ? t("assignedMe")
-        : data.assigned_to.slice(0, 8);
+        : (data.assigned_to_name ?? data.assigned_to.slice(0, 8));
 
   return (
     <div className="space-y-6">

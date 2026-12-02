@@ -27,7 +27,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections import Counter, defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from typing import Final
 from zoneinfo import ZoneInfo
 
@@ -35,6 +35,7 @@ from sqlalchemy.orm import Session
 
 from app.academics import calendar_service as cal_service
 from app.academics import repository as repo
+from app.academics import subject_catalogue as catalogue_svc
 from app.academics.completeness_schemas import (
     AttendanceCompletenessOut,
     AttendanceCompletenessRow,
@@ -119,13 +120,15 @@ def _roster(
     year_id: uuid.UUID,
     sections: Sequence[TenancySection],
     on_date: dt.date | None = None,
+    *,
+    promoted: bool = False,
 ) -> dict[uuid.UUID, set[uuid.UUID]]:
     """Section -> students actively enrolled (and, when ``on_date`` is given, not explicitly
     starting after it: an implicit start, the day the record was keyed in, is not a fact and
     the register accepts marks before it; FT-09, FR-ATT-012)."""
     out: dict[uuid.UUID, set[uuid.UUID]] = defaultdict(set)
     for e in students.enrolled_in_sections(
-        session, academic_year_id=year_id, section_ids=[s.id for s in sections]
+        session, academic_year_id=year_id, section_ids=[s.id for s in sections], promoted=promoted
     ):
         if (
             on_date is None
@@ -205,20 +208,23 @@ def attendance_completeness(
     )
 
 
-def _cell_status(students_n: int, entered: int) -> MarksCellStatus:
+def _cell_status(students_n: int, entered: int, *, expected: bool) -> MarksCellStatus:
     if students_n == 0:
         return "no_students"
     if entered == 0:
-        return "missing"
+        return "missing" if expected else "not_taught"
     return "complete" if entered >= students_n else "partial"
 
 
-def _section_status(students_n: int, cells: Sequence[MarksCompletenessCell]) -> MarksSectionStatus:
+def _section_status(
+    students_n: int, cells: Sequence[MarksCompletenessCell], optional: Collection[str]
+) -> MarksSectionStatus:
     if students_n == 0:
         return "no_students"
-    if not cells or all(c.status == "missing" for c in cells):
+    if all(c.entered == 0 for c in cells):
         return "not_started"
-    return "complete" if all(c.status == "complete" for c in cells) else "partial"
+    waiting = [c for c in cells if c.status in ("missing", "partial") and c.subject not in optional]
+    return "partial" if waiting else "complete"
 
 
 def marks_completeness(
@@ -226,7 +232,11 @@ def marks_completeness(
 ) -> MarksCompletenessOut:
     """Per section of the exam's year (optionally one class) and subject entered for the exam:
     students and students with a mark or absent (``completeness.read``; FR-MRK-016..019). 404
-    for an exam of another school; 422 ``unknown_class``."""
+    for an exam of another school; 422 ``unknown_class``.
+
+    A whole-school exam has subjects of every class: a section waits only for the subjects its
+    own class has (with a subject list; optional ones never hold it back), and only for the
+    students who were there on the day (FR-YEAR-005)."""
     del ctx  # school-wide by the route guard (counts only)
     exam = repo.get_exam(session, exam_id)
     if exam is None:
@@ -235,7 +245,8 @@ def marks_completeness(
     if class_id is not None and class_id not in classes:
         raise ValidationFailed([_error("class_id", "unknown_class")])
     sections = _sections(session, exam.academic_year_id, class_id)
-    roster = _roster(session, exam.academic_year_id, sections)
+    everyone = _roster(session, exam.academic_year_id, sections, promoted=True)
+    roster = _roster(session, exam.academic_year_id, sections, exam.held_on, promoted=True)
     keys = repo.exam_mark_keys(session, exam.id, [s.id for s in sections])
     order = {
         subject.casefold(): i for i, subject in enumerate(repo.exam_subjects(session, exam.id))
@@ -245,18 +256,29 @@ def marks_completeness(
     for section_id, subject, student_id in keys:
         key = subject.casefold()
         display.setdefault(key, subject)
-        if student_id in roster.get(section_id, set()):
+        if student_id in everyone.get(section_id, set()):
+            roster[section_id].add(student_id)  # a mark was typed for a later admission too
             entered[(section_id, key)].add(student_id)
     subject_keys = sorted(display, key=lambda k: (order.get(k, len(order)), k))
     teachers = _teachers(session, sections)
+    catalogues = catalogue_svc.class_catalogues(
+        session, {s.class_id for s in sections}, exam.academic_year_id
+    )
     rows: list[MarksCompletenessRow] = []
     for s in sections:
         n = len(roster.get(s.id, set()))
+        catalogue = catalogues[s.class_id]
+        refs = {k: catalogue.match(display[k]) for k in subject_keys}
+        optional = {display[k] for k, ref in refs.items() if ref is not None and ref.optional}
         cells = [
             MarksCompletenessCell(
                 subject=display[k],
                 entered=len(entered.get((s.id, k), set())),
-                status=_cell_status(n, len(entered.get((s.id, k), set()))),
+                status=_cell_status(
+                    n,
+                    len(entered.get((s.id, k), set())),
+                    expected=not catalogue or (refs[k] is not None and display[k] not in optional),
+                ),
             )
             for k in subject_keys
         ]
@@ -266,7 +288,7 @@ def marks_completeness(
                 class_id=s.class_id,
                 label=f"{classes.get(s.class_id, '?')}-{s.name}",
                 students=n,
-                status=_section_status(n, cells),
+                status=_section_status(n, cells, optional),
                 subjects=cells,
                 class_teacher=teachers.get(s.id),
             )

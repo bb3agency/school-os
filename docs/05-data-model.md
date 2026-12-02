@@ -764,7 +764,7 @@ The students module owns promotions (owner decision 2026-09-27; enrolments live 
 
 - **`sis.promotion_runs`**: one row per committed promotion: `from_academic_year_id`, `to_academic_year_id` (composite FKs to `core.academic_years`, CHECK they differ), `status` (`committed` | `undone`, CHECK `undone_at` iff `undone`), counts (`promoted_count`, `held_back_count`, `graduated_count`, `skipped_count`), `plan_fingerprint` (SHA-256 of the plan), `committed_by`/`undone_by` (→ `core.users`, `ON DELETE SET NULL`), `committed_at`, `undone_at`, `version`. Partial unique index `promotion_runs_one_committed (tenant_id, from_academic_year_id) WHERE status = 'committed'`: a year is promoted once until that promotion is undone. `sos_app` may INSERT and UPDATE only `status`, `undone_by`, `undone_at`, `version`, `updated_at`; no DELETE.
 - **`sis.promotion_items`**: PK `(tenant_id, run_id, student_id)`; `outcome` (`promoted`, `held_back`, `graduated`), `from_enrollment_id` + `from_enrollment_version` (the enrolment closed and the version it was left at), `to_enrollment_id` + `to_enrollment_version` (the enrolment opened; none for graduates, CHECK), `previous_student_status`. `to_enrollment_id` is `ON DELETE SET NULL (to_enrollment_id)` (an undo removes that enrolment); the student and closed-enrolment FKs block deletes, so an import revert of a promoted student answers `409 import_has_dependents`. `sos_app` may only INSERT.
-- **Commit** (one transaction): active enrolments of the source year are locked; each promoted or held-back student's enrolment becomes `completed` with `ended_on` = the source year's `ends_on` (never before its start) and a new `active` enrolment starts on the target year's `starts_on` (no roll number); graduates (last class by `core.classes.sort_order`) get record status `graduated` and no new enrolment; students whose record status is `left`/`graduated`, or who are already active in the target year, are skipped and untouched.
+- **Commit** (one transaction): active enrolments of the source year are locked; each promoted or held-back student's enrolment becomes `completed` with `ended_on` = the source year's `ends_on` (never before its start) and a new `active` enrolment starts on the target year's `starts_on` (no roll number); graduates (the last class by `core.classes.sort_order` that has a section in either year) get record status `graduated` and no new enrolment; students whose record status is `left`/`graduated`, or who are already active in the target year, are skipped and untouched.
 - **Undo** (within 24 h of `committed_at`): refused while any closed enrolment is not `completed` at its recorded version, any opened enrolment is not `active` at its recorded version, a graduate's status is no longer `graduated`, or a student is active again in the source year. Otherwise the opened enrolments are deleted, the closed ones become `active` again (`ended_on` NULL), graduates get `previous_student_status` back and the run becomes `undone`. Downgrade drops both tables; the enrolments stay.
 
 ### 5.2 As built: spreadsheet imports (migration `0012_imports`, US-401)
@@ -1180,6 +1180,9 @@ CREATE TABLE audit.chain_heads (
 REVOKE ALL ON audit.chain_heads FROM PUBLIC, sos_app, sos_readonly, sos_definer;
 GRANT SELECT, INSERT, UPDATE ON audit.chain_heads TO sos_app;   -- own tenant's head only (RLS)
 GRANT SELECT ON audit.chain_heads TO sos_readonly;
+-- 0144: audit.append_events(jsonb), SECURITY INVOKER, EXECUTE for sos_app only: the events of one
+-- bulk action in one statement, each with its step of the head. The guards of 0046 check each one;
+-- the hashes come from the application (audit.record_many; NFR-PERF-038).
 GRANT SELECT, INSERT ON audit.chain_heads TO sos_definer;
 
 -- Latest stored verification and checkpoint per school (0047_security_decisions; audit
@@ -1290,9 +1293,14 @@ CREATE TABLE ops.outbox (
   payload        jsonb NOT NULL CHECK (jsonb_typeof(payload) = 'object'),
   created_at     timestamptz NOT NULL DEFAULT now(),
   dispatched_at  timestamptz,
+  consumed_at    timestamptz,             -- 0082; since 0144 every consumer stamps it when it is done
+  redeliveries   smallint DEFAULT 0,      -- 0144 (FR-OPS-030); NULL on rows older than 0144
+  seen_at        timestamptz,             -- 0144: a worker had it in hand / plans its next attempt
   CONSTRAINT outbox_tenant_id_id_key UNIQUE (tenant_id, id)
 );
 CREATE INDEX outbox_pending ON ops.outbox (created_at) WHERE dispatched_at IS NULL;
+CREATE INDEX outbox_unfinished ON ops.outbox (tenant_id, dispatched_at)
+  WHERE consumed_at IS NULL AND redeliveries IS NOT NULL;
 
 CREATE TABLE ops.idempotency_keys (
   tenant_id        uuid NOT NULL REFERENCES core.tenants (id),
@@ -1373,10 +1381,12 @@ CREATE INDEX outbox_dispatched ON ops.outbox (tenant_id, dispatched_at) WHERE di
 CREATE POLICY outbox_delete_dispatched ON ops.outbox AS RESTRICTIVE FOR DELETE TO sos_app
   USING (dispatched_at IS NOT NULL);
 GRANT DELETE ON ops.outbox TO sos_app;
+-- 0082 and 0144: sos_app records the end of an event, never its type, payload or dispatched_at
+GRANT UPDATE (consumed_at, redeliveries, seen_at) ON ops.outbox TO sos_app;
 -- updated_at triggers on ops.job_runs and ops.break_glass_grants
 ```
 
-- **Outbox:** domain events are written in the same transaction as the change; payloads carry IDs only. The dispatcher (beat `ops.dispatch_outbox`, every 5 s) is the only cross-tenant consumer: it calls `ops.claim_outbox(batch)` (§3.4), then workers open a normal `tenant_session(tenant_id)` per event. **Retention (lead decision D51):** delivered (dispatched) events are deleted 30 days after delivery (`outbox.delivered_retention_days` in `app/ops/config.yaml`) by the nightly ops purge (beat `ops.purge_idempotency_keys`, 02:40 IST), one `tenant_session` per active, suspended or offboarding school; a failing school is logged and retried next run. Undelivered events are kept until relayed.
+- **Outbox:** domain events are written in the same transaction as the change; payloads carry IDs only. The dispatcher (beat `ops.dispatch_outbox`, every 5 s) is the only cross-tenant consumer: it calls `ops.claim_outbox(batch)` (§3.4), then workers open a normal `tenant_session(tenant_id)` per event. **Retention (lead decision D51):** delivered (dispatched) events are deleted 30 days after delivery (`outbox.delivered_retention_days` in `app/ops/config.yaml`) by the nightly ops purge (beat `ops.purge_idempotency_keys`, 02:40 IST), one `tenant_session` per active, suspended or offboarding school; a failing school is logged and retried next run. Undelivered events are kept until relayed. **Lost messages (FR-OPS-030):** an event that was relayed and that no consumer finished is relayed again after 30 minutes, 2, 8 and 32 hours (beat `ops.redeliver_unfinished`, every 5 minutes, one `tenant_session` per school; docs/04 §6.1).
 - **Idempotency keys** (09 §2): same key + same request hash → replay status and `Location` (the resource is re-read under the caller's current permissions; no response body is stored); same key + different hash → `422 idempotency_key_reused`; key still `in_progress` → `409`. Purged daily after expiry (beat `ops.purge_idempotency_keys`, 02:40 IST). Control-plane routes cannot use this table (`sos_platform` has no `ops` privileges); they keep idempotency records in Valkey (16 §8).
 - **Break-glass grants:** at most 8 hours (`break_glass_grants_max_8h`), a window is required once `approved`/`active`, `revoked_at` iff `revoked`. The workflow ships in M1 (07 §6.4).
 
@@ -1560,8 +1570,19 @@ A school's owner or principal (`tenant.settings.manage`, step-up) changes the pe
 - `make migration-check` (`apps/api/tests/migrations/`) runs upgrade → downgrade → upgrade on a fresh database (`test_migrations.py`) and walks every revision down and back up on a **populated** synthetic database (`test_migrations_populated.py`: one synthetic school with staff, roles, structure and audit events, seeded through the real services); CI job `migrations`.
 - Data migrations must downgrade on a populated database. Example: `0004_authz_seed`'s downgrade deletes catalog keys one at a time, each in a savepoint, and keeps any key still referenced by `core.role_permissions`: FORCE RLS hides those rows from the migrator (table owner), but FK checks bypass RLS, so the delete fails and is rolled back to the savepoint. Re-upgrading upserts the same rows, and `0003`'s downgrade drops the table.
 - Backfills run as idempotent jobs with progress, never in the migration transaction for large tables.
-- `CREATE INDEX CONCURRENTLY` for large tables (outside transaction blocks).
-- Index notes (wave F12-D, NFR-PERF-019/020; docs/perf/large-school.md): indexes on tenant tables lead with `tenant_id` (RLS adds `tenant_id = core.current_tenant()` to every query, and pg_trgm operators are not leakproof, so name search reaches profiles through `sp_tenant_name`, not the trigram indexes). `apps/api/tests/perf/test_hot_path_plans.py` re-plans every SELECT of the hot screens on a 2,500-student synthetic school and fails on a sequential scan of a table of 50,000 rows or more, or on a growing tenant table no index can serve; in F12-D every hot query had an index path, so no index migration was added. A new index on an existing table is an expand-only migration with a downgrade: plain `CREATE INDEX IF NOT EXISTS` in the migration transaction while the table is pilot-sized, `CONCURRENTLY` in an `op.get_context().autocommit_block()` once it holds millions of rows in production. *(Lead decision D95, PO to confirm.)*
+- **Transactions (NFR-MNT-009, lead decision D110, PO to confirm).** An upgrade commits **each migration** on its own (`migrations/env.py`): a lock is held for its own migration only, and a release that fails in the middle keeps the migrations that finished. That is safe because each one is expand-only, so the running release works on every step; fix the cause and run the migrations again, they go on from there. A downgrade of several steps stays **one transaction**: one that a migration refuses changes nothing. A migration is therefore written so that it is complete by itself: nothing it needs is left to the next one of the same release.
+- **New index on an existing table: the one rule.** While the table holds fewer than a million rows in the largest production database, a plain `CREATE INDEX IF NOT EXISTS` in the migration: it blocks writes to that table (not reads) while it is built, about a second, and it is listed with its reason in `INDEXED_SINCE_OLD` of `tests/migrations/test_release_upgrade.py`. From a million rows, `CONCURRENTLY`, alone in its own migration, because it cannot run in a transaction and leaves an invalid index when it fails:
+
+  ```python
+  with op.get_context().autocommit_block():
+      op.execute("SET lock_timeout = 0")  # it waits for running transactions, blocking nobody
+      op.execute("DROP INDEX CONCURRENTLY IF EXISTS sis.example_idx")  # what a failed run left
+      op.execute("CREATE INDEX CONCURRENTLY example_idx ON sis.example (tenant_id, x)")
+      op.execute("SET lock_timeout = '5s'")
+  ```
+
+  An index on a table created in the same migration is always plain. *(Lead decisions D95 and D110, PO to confirm.)*
+- Index notes (wave F12-D, NFR-PERF-019/020; docs/perf/large-school.md): indexes on tenant tables lead with `tenant_id` (RLS adds `tenant_id = core.current_tenant()` to every query, and pg_trgm operators are not leakproof, so name search reaches profiles through `sp_tenant_name`, not the trigram indexes). `apps/api/tests/perf/test_hot_path_plans.py` re-plans every SELECT of the hot screens on a 2,500-student synthetic school and fails on a sequential scan of a table of 50,000 rows or more, or on a growing tenant table no index can serve; in F12-D every hot query had an index path, so no index migration was added. How a new index is built: the rule above.
 
 ## 15. R2 as built: fees, payments, messaging, public handles, verification
 

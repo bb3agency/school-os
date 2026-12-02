@@ -6911,7 +6911,7 @@ export interface paths {
         put?: never;
         /**
          * Close Fee Day
-         * @description Close a day (``fee.manage``): nothing more can be dated that day; today or up to 31 days
+         * @description Close a day (``fee.manage``): nothing more can be dated that day; today or up to a year
          *     back. 409 ``day_closed`` when it is closed already.
          */
         post: operations["close_fee_day_api_v1_fees_day_closes_post"];
@@ -12700,7 +12700,8 @@ export interface paths {
         };
         /**
          * List Invoices
-         * @description Invoices, newest first. ``group_id``: a school group's consolidated invoices only.
+         * @description Invoices, newest first. ``group_id``: a school group's consolidated invoices only;
+         *     ``overdue``: issued and past the due date, whatever became of the school.
          */
         get: operations["list_invoices_api_v1_platform_invoices_get"];
         put?: never;
@@ -13355,6 +13356,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/subscriptions/{sub_id}/keep": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Keep Subscription
+         * @description Take back a cancellation at period end before it happens (409 ``invalid_state`` when none
+         *     is pending).
+         */
+        post: operations["keep_subscription_api_v1_platform_subscriptions__sub_id__keep_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/subscriptions/{sub_id}/price-override": {
         parameters: {
             query?: never;
@@ -13482,7 +13504,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List Tenants */
+        /**
+         * List Tenants
+         * @description Schools, newest first. ``trial_ending``: the trial ends in the next 14 days;
+         *     ``trial_ended``: it has ended and nobody decided yet; ``no_subscription``: still served but
+         *     without a live subscription.
+         */
         get: operations["list_tenants_api_v1_platform_tenants_get"];
         put?: never;
         /**
@@ -13863,6 +13890,28 @@ export interface paths {
         put?: never;
         /** Reactivate Tenant */
         post: operations["reactivate_tenant_api_v1_platform_tenants__tenant_id__reactivate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenant_id}/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Subscription
+         * @description Start a new subscription for a school that has none any more (its trial was ended or its
+         *     plan cancelled). 409 ``subscription_exists``, ``overdue_invoices``, ``tier_change`` or
+         *     ``invalid_state`` (the school is closing). A billing suspension is lifted.
+         */
+        post: operations["start_subscription_api_v1_platform_tenants__tenant_id__subscription_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -19300,7 +19349,8 @@ export interface components {
          * AccountSearch
          * @description Find a student's fee account by part of a name or the admission number (in the body,
          *     never the URL), optionally in one section or class, for the current academic year unless
-         *     ``academic_year_id`` is given.
+         *     ``academic_year_id`` is given. A student found by ``query`` without an account of the current
+         *     year who still owes fees of an earlier one comes with that account (``earlier_year``).
          */
         AccountSearch: {
             /** Academic Year Id */
@@ -19324,6 +19374,8 @@ export interface components {
              * Format: uuid
              */
             academic_year_id: string;
+            /** Academic Year Label */
+            academic_year_label?: string | null;
             /**
              * Account Id
              * Format: uuid
@@ -19337,6 +19389,11 @@ export interface components {
             class_section: string | null;
             /** Display Name */
             display_name: string | null;
+            /**
+             * Earlier Year
+             * @default false
+             */
+            earlier_year: boolean;
             /**
              * Earlier Years Due
              * @default 0.00
@@ -27548,6 +27605,11 @@ export interface components {
             date: string;
             /** Net Total */
             net_total: string;
+            /**
+             * Open Days
+             * @description Earlier days with receipts, cancellations or refunds that nobody closed, newest first (only for a school that closes its days; at most ``open_days_shown``).
+             */
+            open_days?: string[];
             /** Receipts */
             receipts: components["schemas"]["DayReceipt"][];
             /** Receipts Total */
@@ -27617,8 +27679,18 @@ export interface components {
             schools_by_tier?: {
                 [key: string]: number;
             } | null;
+            /**
+             * Schools Without Subscription
+             * @description Schools that are still served (not offboarding or deleted) but have no live subscription, so nobody bills them (FR-PYR-007).
+             */
+            schools_without_subscription?: number | null;
             /** Tickets Sla Breached */
             tickets_sla_breached?: number | null;
+            /**
+             * Trials Ended
+             * @description Trials whose end has passed: each waits for an operator to start the paid plan, extend the trial or cancel it (docs/16 §9.2).
+             */
+            trials_ended?: number | null;
             /** Trials Ending 14D */
             trials_ending_14d?: number | null;
             /** Trials Running */
@@ -27833,6 +27905,16 @@ export interface components {
              * Format: date
              */
             as_of: string;
+            /**
+             * Credit Accounts
+             * @default 0
+             */
+            credit_accounts: number;
+            /**
+             * Credit Total
+             * @default 0.00
+             */
+            credit_total: string;
             /** Earlier Years */
             earlier_years: components["schemas"]["EarlierYearBalance"][];
             /** Earlier Years Balance */
@@ -31316,6 +31398,16 @@ export interface components {
              * @description Net collected over the week (rupees).
              */
             collected: string;
+            /**
+             * Earlier Years Due
+             * @description Still due from earlier academic years, apart from ``balance``; null in older briefs.
+             */
+            earlier_years_due?: string | null;
+            /**
+             * Earlier Years Students
+             * @description Null when fewer than ``small_cell_min`` and in older briefs.
+             */
+            earlier_years_students?: number | null;
             /** @description Fee follow-up log counts (FM-09); null in older briefs. */
             followups?: components["schemas"]["FeeFollowupsOut"] | null;
             /** Overdue */
@@ -36235,9 +36327,10 @@ export interface components {
             entered: number;
             /**
              * Status
+             * @description `not_taught`: the class's subject list does not have the subject, or has it as optional, and nothing is entered
              * @enum {string}
              */
-            status: "complete" | "partial" | "missing" | "no_students";
+            status: "complete" | "partial" | "missing" | "not_taught" | "no_students";
             /** Subject */
             subject: string;
         };
@@ -36299,7 +36392,7 @@ export interface components {
             status: "complete" | "partial" | "not_started" | "no_students";
             /**
              * Students
-             * @description Students actively enrolled in the section
+             * @description Students of the section on the day of the exam
              */
             students: number;
             /**
@@ -41265,6 +41358,11 @@ export interface components {
              * @description Committed and still within 24 hours of the commit.
              */
             can_undo: boolean;
+            /**
+             * Changed Student Ids
+             * @description While it can be undone: the students somebody dealt with after the promotion (left, moved to another class), whom an undo leaves as they are; in the answer to an undo: the ones it left. Empty otherwise (FR-YEAR-001).
+             */
+            changed_student_ids?: string[];
             /**
              * Committed At
              * Format: date-time
@@ -49706,6 +49804,23 @@ export interface components {
             version: number;
         };
         /**
+         * SubscriptionStartIn
+         * @description A new subscription for a school whose last one ended (FR-PYR-006).
+         */
+        SubscriptionStartIn: {
+            /**
+             * Plan Id
+             * Format: uuid
+             */
+            plan_id: string;
+            /**
+             * Start As
+             * @default active
+             * @enum {string}
+             */
+            start_as: "trial" | "active";
+        };
+        /**
          * SuggestionConfirmIn
          * @description Turn a suggestion into a task. An unset due date keeps the suggestion's; an unset title
          *     is a neutral one ("Follow up circular") and unset details stay empty: the AI summary is never
@@ -51070,6 +51185,11 @@ export interface components {
         TicketOut: {
             /** Assigned To */
             assigned_to: string | null;
+            /**
+             * Assigned To Name
+             * @description The assigned operator's name; operators only.
+             */
+            assigned_to_name?: string | null;
             /** Category */
             category: string;
             /** Channel */
@@ -81909,6 +82029,7 @@ export interface operations {
                 financial_year?: string | null;
                 group_id?: string | null;
                 limit?: number;
+                overdue?: boolean;
                 status?: string | null;
                 tenant_id?: string | null;
             };
@@ -83860,6 +83981,50 @@ export interface operations {
             };
         };
     };
+    keep_subscription_api_v1_platform_subscriptions__sub_id__keep_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                sub_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     set_price_override_api_v1_platform_subscriptions__sub_id__price_override_put: {
         parameters: {
             query?: never;
@@ -84294,11 +84459,13 @@ export interface operations {
             query?: {
                 cursor?: string | null;
                 limit?: number;
+                no_subscription?: boolean;
                 past_due?: boolean;
                 plan?: string | null;
                 q?: string | null;
                 status?: string | null;
                 tier?: string | null;
+                trial_ended?: boolean;
                 trial_ending?: boolean;
             };
             header?: never;
@@ -85226,6 +85393,56 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TenantDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    start_subscription_api_v1_platform_tenants__tenant_id__subscription_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
                 };
             };
             /** @description Validation Error */

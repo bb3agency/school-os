@@ -262,7 +262,7 @@ function RetentionForm({
           ) : null}
           <ApiErrorAlert error={form.error ?? resetError} namespace="admin" />
           {outcome ? (
-            <Alert tone={outcome === "unchanged" ? "info" : "success"} live>
+            <Alert tone={outcome === "unchanged" ? "info" : "success"} live focusOnMount>
               {t(`outcome.${outcome}`)}
             </Alert>
           ) : null}

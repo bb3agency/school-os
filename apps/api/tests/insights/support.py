@@ -54,7 +54,6 @@ from app.tenancy import service as tenancy
 from app.tenancy.schemas import SectionUpdate
 
 TESTS = Path(__file__).resolve().parents[1]
-YEAR_END = dt.date(2027, 3, 31)
 
 
 def _load(name: str, path: Path) -> ModuleType:
@@ -70,6 +69,7 @@ def _load(name: str, path: Path) -> ModuleType:
 
 SW = _load("sos_test_student_world", TESTS / "students" / "student_world.py")
 W = SW.W
+YEAR_END: dt.date = W.YEAR_ENDS
 D = _load("sos_test_documents_support", TESTS / "documents" / "support.py")
 
 
@@ -111,12 +111,14 @@ def school_days(count: int, *, end: dt.date | None = None) -> list[dt.date]:
     return sorted(out)
 
 
-def insights_school(admin: Engine) -> Any:
+def insights_school(
+    admin: Engine, year: tuple[dt.date, dt.date] = (W.YEAR_STARTS, W.YEAR_ENDS)
+) -> Any:
     install()
     s = W.School(W.provision_school())
     add = W.add_member
     s.people["owner"] = add(admin, s.tenant_id, ["owner"], display_name="Synthetic Owner Rao")
-    W.build_structure(s, s.people["owner"])
+    W.build_structure(s, s.people["owner"], year=year)
     s.people["principal"] = add(
         admin, s.tenant_id, ["principal"], display_name="Synthetic Principal Suresh"
     )
@@ -432,7 +434,8 @@ _CALENDAR_DAYS: list[int] = [0]
 def world_calendar_day() -> str:
     """A fresh 2025-26 date per call (single-day entries never overlap)."""
     _CALENDAR_DAYS[0] += 1
-    return (dt.date(2025, 6, 1) + dt.timedelta(days=_CALENDAR_DAYS[0])).isoformat()
+    day: dt.date = W.OLD_YEAR_STARTS + dt.timedelta(days=_CALENDAR_DAYS[0])
+    return day.isoformat()
 
 
 def world_calendar_entry(w: Any) -> uuid.UUID:
@@ -463,8 +466,8 @@ def b_calendar_entry(w: Any) -> uuid.UUID:
                 CalendarEntryIn(
                     kind="holiday",
                     name="Synthetic B holiday",
-                    starts_on=dt.date(2025, 12, 25),
-                    ends_on=dt.date(2025, 12, 25),
+                    starts_on=W.OLD_YEAR_STARTS + dt.timedelta(days=200),
+                    ends_on=W.OLD_YEAR_STARTS + dt.timedelta(days=200),
                 ),
             )
         w.b.ids["calendar_entry"] = out.id

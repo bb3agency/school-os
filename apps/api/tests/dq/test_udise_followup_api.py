@@ -236,7 +236,7 @@ def test_FR_UDI_029_follow_up_authz_scope_and_tenant(
 def fresh_school(admin: Engine) -> Any:
     s = W.School(W.provision_school())
     s.people["owner"] = W.add_member(admin, s.tenant_id, ["owner"])
-    W.build_structure(s, s.people["owner"])
+    W.build_structure(s, s.people["owner"], year=W.FIXED_YEAR)
     for role in ("office_admin", "accountant"):
         s.people[role] = W.add_member(admin, s.tenant_id, [role])
     s.people["class_teacher"] = W.add_member(

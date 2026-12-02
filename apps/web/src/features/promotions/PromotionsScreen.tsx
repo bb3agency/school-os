@@ -42,6 +42,7 @@ import {
   undoPromotion,
   usePromotionRuns,
   useSectionStudents,
+  useStudentBrief,
   useSourceYear,
   type PromotionOutcome,
   type PromotionPlan,
@@ -284,11 +285,29 @@ function StatusCard({
                 <p className="num text-sm">
                   {t("undoUntil", { when: formatDateTime(current.undo_until) ?? "" })}
                 </p>
-                <UndoDialog from={from} />
+                <UndoDialog from={from} changed={current.changed_student_ids ?? []} />
               </div>
             ) : (
               <Alert tone="info">{t("undoExpired")}</Alert>
             )}
+            {from.is_current ? (
+              <Alert
+                tone="info"
+                title={t("nextTitle", {
+                  to: yearLabel(years, current.to_academic_year_id) ?? tc("notAvailable"),
+                })}
+              >
+                <p>
+                  {t("nextBody", {
+                    from: from.label,
+                    to: yearLabel(years, current.to_academic_year_id) ?? tc("notAvailable"),
+                  })}
+                </p>
+                <ButtonLink href={STRUCTURE_HREF} variant="secondary" className="mt-3">
+                  {t("nextLink")}
+                </ButtonLink>
+              </Alert>
+            ) : null}
           </>
         ) : (
           <p className="text-sm text-ink-muted">{t("notYet")}</p>
@@ -307,7 +326,7 @@ function StatusCard({
   );
 }
 
-function UndoDialog({ from }: { from: AcademicYear }) {
+function UndoDialog({ from, changed }: { from: AcademicYear; changed: readonly string[] }) {
   const t = useTranslations("academicStructure.promotions");
   const api = useBffClient("staff");
   return (
@@ -323,7 +342,34 @@ function UndoDialog({ from }: { from: AcademicYear }) {
       invalidate={AFTER_PROMOTION_KEYS}
       errorNamespace="academicStructure"
       submit={() => undoPromotion(api, from.id)}
-    />
+    >
+      {() =>
+        changed.length > 0 ? (
+          <Alert tone="warning">
+            <p>{t("undoKept", { count: changed.length })}</p>
+            <ul className="mt-2 max-h-40 list-disc space-y-1 overflow-y-auto pl-5">
+              {changed.map((id, i) => (
+                <ChangedStudent key={id} id={id} number={i + 1} />
+              ))}
+            </ul>
+          </Alert>
+        ) : null
+      }
+    </ActionDialog>
+  );
+}
+
+/** The plan and the undo speak in ids; the name comes from the record the person may read. */
+function ChangedStudent({ id, number }: { id: string; number: number }) {
+  const t = useTranslations("academicStructure.promotions");
+  const student = useStudentBrief(id, useStaffCan()(STUDENT_READ));
+  const name = student.status === "ready" ? student.data : null;
+  return (
+    <li>
+      <ButtonLink href={`/students/${id}`} variant="ghost" size="sm">
+        {name ?? t("undoKeptOne", { number })}
+      </ButtonLink>
+    </li>
   );
 }
 

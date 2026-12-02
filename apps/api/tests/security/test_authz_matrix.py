@@ -1288,9 +1288,8 @@ def _todo_student(w: Any) -> uuid.UUID:
     """FO-03: a fresh admission in 9A (admission date in the current year's window)."""
     from app.students.schemas import ValueIn
 
-    extra = [
-        ValueIn(attribute_key="admission_date", source="admission_register", value="2026-10-30")
-    ]
+    admitted = (dt.datetime.now(dt.UTC).date() - dt.timedelta(days=14)).isoformat()
+    extra = [ValueIn(attribute_key="admission_date", source="admission_register", value=admitted)]
     name = f"Kommineni Todo {uuid.uuid4().hex[:8].capitalize()}"
     sid: uuid.UUID = SW.create(w.a, name=name, section_key="section_9a", extra=extra)
     return sid

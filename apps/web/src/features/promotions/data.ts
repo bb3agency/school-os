@@ -26,6 +26,7 @@ export const STUDENT_READ = "student.read_basic";
 export const PROMOTION_KEYS = {
   year: (yearId: string) => ["staff", "academic-years", "one", yearId] as const,
   runs: (yearId: string) => ["staff", "promotions", yearId] as const,
+  brief: (studentId: string) => ["staff", "students", "promotion-brief", studentId] as const,
   names: (sectionId: string) => ["staff", "students", "promotion-names", sectionId] as const,
 };
 
@@ -219,6 +220,22 @@ export function useSectionStudents(
         ),
       ),
     { enabled: enabled && sectionId !== null },
+  );
+}
+
+/** "Asha Test (A-101)" of one student, for the few an undo leaves as they are. */
+export function useStudentBrief(id: string, enabled: boolean): Loadable<string | null> {
+  const api = useBffClient("staff");
+  return useApiQuery(
+    PROMOTION_KEYS.brief(id),
+    async () => {
+      const student = await unwrap(
+        api.GET("/api/v1/students/{student_id}", { params: { path: { student_id: id } } }),
+      );
+      const name = student.canonical.full_name?.value ?? null;
+      return name && student.admission_no ? `${name} (${student.admission_no})` : name;
+    },
+    { enabled },
   );
 }
 

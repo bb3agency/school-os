@@ -891,11 +891,17 @@ def _marks_section(
     )
 
 
-def _section_roster(session: Session, section: TenancySection) -> list[RosterStudentOut]:
+def _section_roster(
+    session: Session, section: TenancySection, *, promoted: bool = False
+) -> list[RosterStudentOut]:
     """A subject teacher's roster (ADR-0060): the students actively enrolled in the section in
-    its year, in roll-number order (the allocation is the need to know; no membership scope)."""
+    its year, in roll-number order (the allocation is the need to know; no membership scope).
+    ``promoted``: also the ones a promotion moved on since (whole-school callers; FR-YEAR-004)."""
     enrolments = students.enrolled_in_sections(
-        session, academic_year_id=section.academic_year_id, section_ids=[section.id]
+        session,
+        academic_year_id=section.academic_year_id,
+        section_ids=[section.id],
+        promoted=promoted,
     )
     ids = [e.student_id for e in enrolments]
     values = students.canonical_values(session, ids, ["full_name", "admission_no"])
@@ -915,11 +921,23 @@ def _section_roster(session: Session, section: TenancySection) -> list[RosterStu
     return sorted(out, key=lambda s: (_roll_key(s.roll_no), (s.full_name or "").casefold()))
 
 
+def _year_roster(
+    session: Session, ctx: UserContext, section: TenancySection, permission: str
+) -> list[RosterStudentOut]:
+    """The class list marks and results are about. Whole-school holders keep the list of a year
+    that is over, with the students its promotion moved on: a late correction and last year's
+    report card were impossible from the moment of the promotion (FR-YEAR-004). A scoped holder
+    keeps the current class only (SEC-015, owner decision 2026-10-09)."""
+    if all(ctx.has_school_wide(p) for p in (students.READ, permission)):
+        return _section_roster(session, section, promoted=True)
+    return _roster(session, ctx, section, permission)
+
+
 def _marks_roster(
     session: Session, ctx: UserContext, ms: _MarksSection, permission: str
 ) -> list[RosterStudentOut]:
     if ms.reach.full:
-        return _roster(session, ctx, ms.sec.section, permission)
+        return _year_roster(session, ctx, ms.sec.section, permission)
     return _section_roster(session, ms.sec.section)
 
 
@@ -1142,7 +1160,7 @@ def results_of_section(
     permission = (
         MARKS_READ if section_visible(ctx, MARKS_READ, section) else scheme_svc.REPORT_CARD_READ
     )
-    roster = _roster(session, ctx, section, permission)
+    roster = _year_roster(session, ctx, section, permission)
     return scheme_svc.section_results(
         session,
         ctx,

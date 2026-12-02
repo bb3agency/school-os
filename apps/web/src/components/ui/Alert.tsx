@@ -27,13 +27,32 @@ export interface AlertProps {
    * (e.g. a form result). Leave false for alerts present on page load.
    */
   live?: boolean;
+  /**
+   * Take focus when the alert appears: for a save whose form starts again (the pressed button
+   * is gone, and focus would fall back to the top of the page).
+   */
+  focusOnMount?: boolean;
 }
 
-export function Alert({ tone = "info", title, children, className, live = false }: AlertProps) {
+/** Only when nothing has focus: never takes it from a field the person went on to. */
+function takeFocus(element: HTMLDivElement | null): void {
+  const active = document.activeElement;
+  if (element && (active === null || active === document.body)) element.focus();
+}
+
+export function Alert({
+  tone = "info",
+  title,
+  children,
+  className,
+  live = false,
+  focusOnMount = false,
+}: AlertProps) {
   const role = live ? (tone === "danger" ? "alert" : "status") : undefined;
   return (
     <div
       role={role}
+      {...(focusOnMount ? { ref: takeFocus, tabIndex: -1 } : {})}
       className={cn(
         "flex gap-3 rounded-lg border border-l-4 p-4 print:border-black print:bg-white print:text-black",
         // A result that appears after an action rises in (200ms; still under reduced motion).

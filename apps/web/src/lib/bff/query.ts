@@ -262,5 +262,12 @@ export function useApiMutation<TInput, TResult>(
         (options.invalidate ?? []).map((queryKey) => queryClient.invalidateQueries({ queryKey })),
       );
     },
+    onError: (failure) => {
+      // FR-PHN-004: the answer may have been lost after the school saved: read again.
+      if (!isTransientError(failure)) return;
+      for (const queryKey of options.invalidate ?? []) {
+        void queryClient.invalidateQueries({ queryKey });
+      }
+    },
   });
 }

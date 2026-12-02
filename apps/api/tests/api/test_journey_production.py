@@ -297,16 +297,15 @@ def test_NFR_PRD_003_one_school_lives_its_whole_life_on_production_settings(  # 
     office.ok("POST", "/api/v1/me/accept-invitations")
 
     # 3. A class list: presigned POST to S3, scan by clamd, import (field encryption with KMS keys).
-    today = dt.datetime.now(dt.UTC).date()
-    start = today.year if today.month >= 6 else today.year - 1
+    start, end = IMP.SW.W.YEAR_STARTS, IMP.SW.W.YEAR_ENDS
     year = office.ok(
         "POST",
         "/api/v1/academic-years",
         status=201,
         json={
-            "label": f"{start}-{str(start + 1)[2:]}",
-            "starts_on": f"{start}-06-01",
-            "ends_on": f"{start + 1}-04-30",
+            "label": IMP.SW.W.year_label(start),
+            "starts_on": start.isoformat(),
+            "ends_on": end.isoformat(),
             "is_current": True,
         },
     )
@@ -396,7 +395,8 @@ def test_NFR_PRD_003_one_school_lives_its_whole_life_on_production_settings(  # 
         assert list(versions) == [1, 2]
     with tenant_session(tid) as db:
         assert set(rotation.census(db)) == {2}  # every stored value is under the new key
-    assert len(office.ok("GET", guardians)) == 2  # the father in the file and the one added by hand
+    # The father the class list named (FR-IMP-043) and the one the office added by hand.
+    assert len(office.ok("GET", guardians)) == 2
 
     # 8. The audit archive: Object Lock, signed by the asymmetric KMS key, checked against it.
     from app.audit import archive as audit_archive

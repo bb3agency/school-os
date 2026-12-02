@@ -50,6 +50,42 @@ or more; an index path exists on every growing tenant table).
 | Certificates: issue a bonafide certificate (FR-CERT-014; added 2026-11-22, wave F14) | `POST /students/{id}/certificates` | 57 (60) | ok | 80 | 99 |
 | Certificate issue register (print) | `GET /registers/certificates` | 13 (16) | ok | 102 | 328 |
 | Documents list | `GET /documents` | 7 (10) | ok | 24 | 26 |
+| Attendance: the month's register, with leavers (2026-12-02, wave R1) | `GET /sections/{id}/attendance/month` | 19 (22) | ok | | |
+| Documents list: restricted files of a class teacher (2026-12-02, wave R1) | `GET /documents?purpose=evidence` | 16 (19) | ok | | |
+| Parent link: what is due (2026-12-02, wave R1) | `GET /public/links/current` | 36 (39) | ok | | |
+
+Work per item (`test_job_budgets.py`): a notice costs 35 statements per message to send (49 before
+wave B1; a run takes 300 messages and a run starts every minute); a release check of a school with
+nothing to do at most 12. Before wave R1 every message read the school's whole message history
+(62,500 rows here) for the daily cap.
+
+### One request for the whole school (wave B1, 2026-12-02; NFR-PERF-038)
+
+2,500 families, measured in the request (no network between the app and the database) on the
+development PC while other suites ran:
+
+| Action | Statements | Seconds | Before |
+|---|---|---|---|
+| Notice: who will get it | 28 | 0.8 | 7,585 statements, 6.0 s |
+| Notice: send | 53 | 2.5 | 50,092 statements, 42.6 s |
+| Closure: who will get it / send | 28 / 49 | 0.8 / 2.2 | the same path |
+| Fee reminders to everyone who owes: check / send | 30 / 57 | 1.1 / 3.0 | the same path |
+| Reminders before an exam: check / send | 48 / 70 | 2.0 / 3.3 | the same path |
+| Parent-teacher meeting, 60 sections: check / send invitations | 377 / 404 (6 per section) | 1.6 / 3.0 | the same path |
+| Parent-teacher meeting cancelled: check / send | 375 / 401 (6 per section) | 1.4 / 2.5 | the same path |
+| Notice withdrawn, 2,500 links stopped | 25 | 0.6 | 4 statements per link |
+| Delivery report of the notice | 13 | 0.2 | |
+| Opt-in coverage of the school | 16 | 1.4 | 3 statements per family |
+| Promotion of the whole school: check / commit / undo | 8 / 25 / 23 | 0.1 / 2.2 / 0.5 | unchanged |
+| Add-on fee for 40 sections (1,679 students) | 1,696 | 3.3 | unchanged, one insert per student |
+| Fee plan applied to a class (210 students) | one insert per new account | 0.4 to 0.9 | unchanged |
+| Audit events of one action: 2,500 / 10,000 | 9 / 24 | 0.4 / 3.2 | 2 statements per event |
+
+None of these passes 10 s. Not measured here because they are limited by the API or made in a
+worker: report cards, progress cards, hall tickets and attendance letters (one section), tax
+certificates (300 students), join slips (one section), exports, packs and consent forms (worker).
+Writing the audit events grows faster than their number, because each one moves the same row of
+the chain: a single action should stay under about 10,000 events.
 
 ## Findings
 

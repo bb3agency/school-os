@@ -13,6 +13,7 @@ import re
 import sys
 import uuid
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import Engine, text
@@ -23,6 +24,7 @@ from app.students.schemas import ValueIn
 
 pytestmark = pytest.mark.db
 DS = sys.modules["sos_test_dq_support"]
+SENT = dt.datetime.now(ZoneInfo("Asia/Kolkata")).date() - dt.timedelta(days=14)
 SSC = "bseap-ssc-2027"
 BASE = "/api/v1/dq/udise-corrections"
 
@@ -193,7 +195,7 @@ def test_FR_UDI_003_to_008_prepare_print_send_and_follow_up(  # noqa: PLR0915 - 
         office,
         "POST",
         f"{BASE}/{request_id}/sent",
-        json={"sent_on": "2026-11-05", "sent_to": "Mr Synthetic"},
+        json={"sent_on": SENT.isoformat(), "sent_to": "Mr Synthetic"},
         headers={"If-Match": etag},
     )
     assert bad.status_code == 422
@@ -201,7 +203,7 @@ def test_FR_UDI_003_to_008_prepare_print_send_and_follow_up(  # noqa: PLR0915 - 
         office,
         "POST",
         f"{BASE}/{request_id}/sent",
-        json={"sent_on": "2026-11-05", "sent_to": "meo"},
+        json={"sent_on": SENT.isoformat(), "sent_to": "meo"},
         headers={"If-Match": etag},
     )
     assert sent.status_code == 200, sent.text
@@ -218,14 +220,12 @@ def test_FR_UDI_003_to_008_prepare_print_send_and_follow_up(  # noqa: PLR0915 - 
             ),
             {"s": sid, "p": SSC},
         ).all()
-    assert [tuple(r) for r in steps] == [
-        ("school_udise", "request_sent", "letter", dt.date(2026, 11, 5))
-    ]
+    assert [tuple(r) for r in steps] == [("school_udise", "request_sent", "letter", SENT)]
     stale = api.call(
         office,
         "POST",
         f"{BASE}/{request_id}/sent",
-        json={"sent_on": "2026-11-05", "sent_to": "meo"},
+        json={"sent_on": SENT.isoformat(), "sent_to": "meo"},
         headers={"If-Match": etag},
     )
     assert stale.status_code == 412
@@ -290,7 +290,7 @@ def test_FR_UDI_020_logs_and_audit_carry_no_names_dates_of_birth_or_pens(
         office,
         "POST",
         f"{BASE}/{request_id}/sent",
-        json={"sent_on": "2026-11-05", "sent_to": "meo"},
+        json={"sent_on": SENT.isoformat(), "sent_to": "meo"},
         headers={"If-Match": got.headers["ETag"]},
     )
     assert sent.status_code == 200, sent.text
@@ -363,7 +363,7 @@ def test_FR_IAM_037_class_limited_holder_records_only_requests_about_their_own_s
     assert made.status_code == 201, made.text
     path = f"{BASE}/{made.json()['id']}"
     steps: tuple[tuple[str, dict[str, str]], ...] = (
-        ("sent", {"sent_on": "2026-11-05", "sent_to": "meo"}),
+        ("sent", {"sent_on": SENT.isoformat(), "sent_to": "meo"}),
         ("close", {"outcome": "done"}),
     )
     for step, body in steps:

@@ -36,7 +36,7 @@ import re
 import uuid
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Final
 from zoneinfo import ZoneInfo
 
@@ -548,18 +548,20 @@ class _Record:
     print_restricted: bool
     # The admission register's date, for what the certificate may say about the first class.
     admitted_on: dt.date | None = None
+    # The day the last class is about: today, or the leaving date of a TC (FR-YEAR-007).
+    as_of: dt.date = dt.date.max
 
     @property
     def current_enrolment(self) -> EnrollmentOut | None:
+        """The student's class of the current year; between the promotion and the new year, the
+        class they have just finished."""
         year = self.structure.current
-        return next(
-            (
-                e
-                for e in reversed(self.enrolments)
-                if e.status == LIVE_ENROLMENT and year is not None and e.academic_year_id == year.id
-            ),
-            None,
-        )
+        mine = [e for e in self.enrolments if year is not None and e.academic_year_id == year.id]
+        live = [e for e in mine if e.status == LIVE_ENROLMENT]
+        if live:
+            return live[-1]
+        promoted = [e for e in mine if e.status == "completed"]
+        return promoted[-1] if promoted and self.active_enrolments else None
 
     @property
     def active_enrolments(self) -> list[EnrollmentOut]:
@@ -567,10 +569,9 @@ class _Record:
 
     @property
     def last_enrolment(self) -> EnrollmentOut | None:
-        active = self.active_enrolments
-        if active:
-            return active[-1]
-        return self.enrolments[-1] if self.enrolments else None
+        seen = students.attended_enrolments(self.enrolments, self.as_of)
+        active = [e for e in seen if e.status == LIVE_ENROLMENT]
+        return active[-1] if active else (seen[-1] if seen else None)
 
 
 def _identifiers(
@@ -694,6 +695,7 @@ def _record(
         restricted=restricted,
         print_restricted=print_restricted,
         admitted_on=_iso_date(joined.value if joined is not None else None),
+        as_of=_today(session),
     )
     if structure.current is None:
         blockers.append(Blocker(code="no_current_year"))
@@ -764,8 +766,15 @@ def _format_preview(record: _Record, *, sensitive: bool) -> list[PrintedField]:
     return out
 
 
+def _class_shown(record: _Record) -> EnrollmentOut | None:
+    """The class a certificate names: where a leaver last studied, else the current class."""
+    if record.spec.ends_enrolment:
+        return record.last_enrolment
+    return record.current_enrolment or record.last_enrolment
+
+
 def _preview_out(record: _Record, *, sensitive: bool) -> CertificatePreview:
-    current = record.current_enrolment or record.last_enrolment
+    current = _class_shown(record)
     label = record.structure.class_labels(current.section_id)[0] if current else None
     year = record.structure.current
     layout = record.layout
@@ -965,12 +974,15 @@ def _input_suggestions(
     choices it accepts; the person may change them, and nothing is filled in silently."""
     inputs = record.layout.inputs
     today = _today(session)
+    # FO-09 (FR-CERT-028, FR-CERT-029): the open TC request and the latest conduct certificate.
+    asked = tc_request_hooks.suggestions(session, student_id, today)
+    # The result and the days are of the year the child left in (FR-YEAR-007).
+    leaving = next((_iso_date(value) for key, value, _ in asked if key == "leaving_date"), None)
     found_all: list[tuple[str, str, str]] = [
         (f.key, f.value, f.source)
-        for f in academics.tc_suggestions(session, student_id, today=today)
+        for f in academics.tc_suggestions(session, student_id, today=leaving or today)
     ]
-    # FO-09 (FR-CERT-028, FR-CERT-029): the open TC request and the latest conduct certificate.
-    found_all.extend(tc_request_hooks.suggestions(session, student_id, today))
+    found_all.extend(asked)
     out: list[TcInputSuggestion] = []
     for key, value, source in found_all:
         spec = inputs.get(key)
@@ -992,7 +1004,7 @@ def _fee_note(session: Session, ctx: UserContext, student_id: uuid.UUID) -> TcFe
         return None
     if not fees.enabled(session, ctx.tenant_id):
         return None
-    found = fees.account_summary(session, [student_id]).get(student_id)
+    found = fees.student_position(session, student_id)  # every year (FR-FYR-006)
     if found is None or found.balance <= 0:
         return None
     return TcFeeNote(
@@ -1065,10 +1077,9 @@ def _clean_inputs(
     if leaving is not None:
         day = dt.date.fromisoformat(leaving)
         admitted = record.raw.get("admission_date")
-        starts = [e.started_on for e in record.active_enrolments if e.started_on is not None]
-        if (admitted is not None and day < dt.date.fromisoformat(admitted)) or any(
-            day < s for s in starts
-        ):
+        if (
+            admitted is not None and day < dt.date.fromisoformat(admitted)
+        ) or students.left_before_joining(record.enrolments, day, today=today):
             errors.append(_error("inputs.leaving_date", "leaving_date_before_enrolment"))
     worked, attended = clean.get("working_days"), clean.get("days_attended")
     if worked is not None and attended is not None and int(attended) > int(worked):
@@ -1148,7 +1159,7 @@ def _details(
         )
 
     first = record.enrolments[0] if record.enrolments else None
-    last = record.last_enrolment
+    last = _class_shown(record)
     first_en, first_te = _class_and_year(record, first)
     last_en, last_te = _class_and_year(record, last)
     if record.certificate_type == "transfer":
@@ -1163,7 +1174,8 @@ def _details(
             add(key, _both(choice.en, choice.te))
         add("remarks", inputs.get("remarks") or "—")
         return lines
-    studying = last is not None and last.status == LIVE_ENROLMENT
+    # Promoted and waiting for the new year: still studying here.
+    studying = last is not None and bool(record.active_enrolments)
     if _admitted_before_records(record) and record.admitted_on is not None:
         # From the admission date of the register, not from the first class SchoolOS knows.
         first_en = first_te = templates.format_date(record.admitted_on)
@@ -1283,7 +1295,10 @@ def _build_content(
     cfg = settings()
     spec = record.spec
     fmt = record.layout.fmt
-    current = record.current_enrolment or record.last_enrolment
+    leaving = _iso_date(inputs.get("leaving_date")) if spec.ends_enrolment else None
+    if leaving is not None:
+        record = replace(record, as_of=min(leaving, record.as_of))
+    current = _class_shown(record)
     class_en, class_te = (
         record.structure.class_labels(current.section_id) if current else (None, None)
     )
@@ -2654,6 +2669,7 @@ def admission_register_page(
     _too_many(len(in_year))
     values = students.canonical_values(session, in_year, REGISTER_KEYS)
     tcs = repo.transfer_certificates_of(session, in_year)
+    today = _today(session)
     head = _letterhead(session)
 
     def value(sid: uuid.UUID, key: str) -> str:
@@ -2679,10 +2695,13 @@ def admission_register_page(
         if _before_first_year(structure, first, _iso_date(joined.value if joined else None)):
             first = None  # left blank, to copy from the paper register (FR-LIVE-014)
         tc = tcs.get(sid)
-        ended = [e for e in hist if e.status != LIVE_ENROLMENT and e.ended_on is not None]
-        last_left = (
-            ended[-1] if ended and not any(e.status == LIVE_ENROLMENT for e in hist) else None
-        )
+        live = [e for e in hist if e.status == LIVE_ENROLMENT]
+        ended = [
+            e
+            for e in students.attended_enrolments(hist, today)
+            if e.status != LIVE_ENROLMENT and e.ended_on is not None
+        ]
+        last_left = ended[-1] if ended and (tc is not None or not live) else None
         tc_inputs = (tc.inputs or {}) if tc is not None else {}
         leaving = (
             templates.format_date(dt.date.fromisoformat(str(tc_inputs["leaving_date"])))
@@ -2690,6 +2709,10 @@ def admission_register_page(
             else templates.format_date(last_left.ended_on if last_left else None)
         )
         tc_content = _content_of(tc) if tc is not None else None
+        reason = _choice_en(str(tc_inputs.get("leaving_reason", ""))) if tc else ""
+        if tc is not None and live and live[-1].started_on is not None:
+            # A child who left with a TC and studies here again (FR-YEAR-008).
+            reason = f"{reason}. Came back on {templates.format_date(live[-1].started_on)}"
         lines.append(
             [
                 value(sid, "admission_no"),
@@ -2702,7 +2725,7 @@ def admission_register_page(
                 leaving,
                 class_of(last_left) if last_left else "",
                 tc_content.serial if tc_content is not None else "",
-                _choice_en(str(tc_inputs.get("leaving_reason", ""))) if tc else "",
+                reason,
             ]
         )
     page = templates.RegisterPage(
@@ -2770,6 +2793,10 @@ def issued_transfer_certificates(
         )
         for sid, row in rows.items()
     }
+
+
+# A graduate who already has a transfer certificate stays a leaver when a promotion is undone.
+students.register_leaver_check(issued_transfer_certificates)
 
 
 # --- full data export and offboarding ------------------------------------------------------------

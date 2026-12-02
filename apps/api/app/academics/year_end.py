@@ -695,8 +695,11 @@ def tc_suggestions(
     """FR-YRE-014..FR-YRE-016: TC inputs SchoolOS can suggest for ``student_id`` (a student the
     caller already reached with ``certificate.issue``): "qualified for promotion" from the
     confirmed result of the student's current (else last) year, and working days and days
-    attended in that year up to ``today``. Empty when the records say nothing."""
-    rows = students.enrolment_histories(session, [student_id]).get(student_id, [])
+    attended in that year up to ``today``. Empty when the records say nothing. In the holidays
+    that is the year just finished, not the one the promotion opened (FR-YEAR-007)."""
+    rows = students.attended_enrolments(
+        students.enrolment_histories(session, [student_id]).get(student_id, []), today
+    )
     active = [e for e in rows if e.status == "active"]
     chosen = active[-1] if active else (rows[-1] if rows else None)
     if chosen is None:

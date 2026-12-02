@@ -1,6 +1,7 @@
 """School calendar: working days and holidays (FT-06; lead decision D85; FR-CAL-001..FR-CAL-020;
 invariants 1, 2, 7, 13). Synthetic school from ``tests/insights/support.py``, built for this
-module so the shared school keeps no calendar (its attendance tests mark any weekday).
+module so the shared school keeps no calendar (its attendance tests mark any weekday), in the fixed
+year 2026-27 whose weekdays the tests count.
 """
 
 from __future__ import annotations
@@ -39,7 +40,7 @@ S = _support()
 
 @pytest.fixture(scope="module")
 def own(world: Any, admin_engine: Engine) -> Any:
-    return S.insights_school(admin_engine)
+    return S.insights_school(admin_engine, S.W.FIXED_YEAR)
 
 
 def _admin(school: Any) -> Any:
@@ -95,8 +96,8 @@ def _events(admin: Engine, tenant_id: uuid.UUID, action: str) -> list[dict[str, 
 
 
 def _weekday(back: int) -> dt.date:
-    """A Monday-Friday date ``back`` weekdays before today (inside the 2026-27 year)."""
-    day: dt.date = S.school_days(back + 1)[0]
+    """A Monday-Friday date ``back`` weekdays before 27 November 2026."""
+    day: dt.date = S.school_days(back + 1, end=dt.date(2026, 11, 27))[0]
     return day
 
 
@@ -168,8 +169,9 @@ def test_FR_CAL_006_entries_validate_and_never_overlap(own: Any, set_up: Any) ->
     with pytest.raises(Conflict) as conflict:
         _add(own, kind="holiday", starts_on=dt.date(2026, 12, 25), ends_on=dt.date(2026, 12, 25))
     assert conflict.value.code == "calendar_overlap"
+    after: dt.date = S.W.FIXED_YEAR[1] + dt.timedelta(days=1)
     with pytest.raises(ValidationFailed) as err:
-        _add(own, kind="holiday", starts_on=dt.date(2027, 5, 1), ends_on=dt.date(2027, 5, 1))
+        _add(own, kind="holiday", starts_on=after, ends_on=after)
     assert [e["code"] for e in err.value.errors] == ["date_out_of_range"]
     with pytest.raises(ValidationFailed) as err:
         _add(own, kind="holiday", starts_on=dt.date(2027, 1, 5), ends_on=dt.date(2027, 1, 4))

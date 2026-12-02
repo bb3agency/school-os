@@ -44,7 +44,8 @@ function splitErrorCode(error: unknown): string | null {
  * the API how much of one payment goes to each year (nothing is written); the clerk then issues
  * each part through the normal receipt form, one at a time. Nothing crosses accounts unless the
  * clerk asks, and nothing is saved without the clerk saving each receipt.
- * Shown only when the student has more than one open account (otherwise there is no choice).
+ * Shown only when the student has more than one open account (otherwise there is no choice);
+ * one open account of an earlier year is named, so nobody takes it for this year's fee.
  */
 export function EarlierYearsPanel({
   studentId,
@@ -75,7 +76,10 @@ export function EarlierYearsPanel({
   return (
     <FeesGate data={years}>
       {(data) =>
-        data.years.length > 1 ? (
+        data.years.length === 1 && data.years[0]?.earlier_year ? (
+          // FR-FYR-005: the only open account is of an earlier year; the clerk sees which.
+          <OneEarlierYear label={data.years[0].academic_year_label} />
+        ) : data.years.length > 1 ? (
           <YearsCard
             // Keyed: the split starts from what this student owes now.
             key={`${studentId}:${data.total_collectable}`}
@@ -89,6 +93,17 @@ export function EarlierYearsPanel({
         ) : null
       }
     </FeesGate>
+  );
+}
+
+function OneEarlierYear({ label }: { label: string | null }) {
+  const t = useTranslations("fees.counter.years");
+  return (
+    <Card padding="sm" title={t("title")}>
+      <p className="mt-2 text-sm text-ink-muted">
+        {t("onlyEarlier", { year: label ?? t("noYear") })}
+      </p>
+    </Card>
   );
 }
 

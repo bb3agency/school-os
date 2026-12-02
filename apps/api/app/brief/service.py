@@ -185,6 +185,9 @@ def gather(session: Session, *, week_start: dt.date, as_of: dt.date) -> dict[str
             "balance": str(owing.balance),
             "overdue": str(owing.overdue),
             "students_owing": owing.students_owing,
+            # FR-FYR-007: in June "this year" is the new year; last year's dues stay in sight.
+            "earlier_years_due": str(owing.earlier_years_due),
+            "earlier_years_students": owing.earlier_years_students,
             # FM-09 (FR-FEE-258): follow-up log counts only (ADR-0073).
             "followups": fees.followup_counts_between(session, start, end),
         }
@@ -324,6 +327,12 @@ def render(
                 balance=Decimal(fee["balance"]),
                 overdue=Decimal(fee["overdue"]),
                 students_owing=suppress_one(int(fee["students_owing"]), minimum),
+                earlier_years_due=(
+                    Decimal(fee["earlier_years_due"]) if "earlier_years_due" in fee else None
+                ),
+                earlier_years_students=suppress_one(
+                    int(fee.get("earlier_years_students", 0)), minimum
+                ),
                 followups=_followups(fee.get("followups"), minimum),
             )
             if fee is not None and _may(ctx, "fees")

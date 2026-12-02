@@ -59,7 +59,7 @@ from app.messaging.sends.service import (
     PreviewStale,
     SendingBlocked,
     _cost,
-    _guardian_reason,
+    guardian_optins,
 )
 from app.ops import service as ops
 from app.ptm import service as ptm
@@ -138,7 +138,7 @@ def _plan(session: Session, ctx: UserContext, ptm_id: uuid.UUID, data: PtmInvite
     for brief in briefs:
         by_student[brief.student_id][brief.guardian_id] = brief.has_phone
     names = students.first_names(session, student_ids)
-    current = mrepo.current_optins(session, sorted({b.guardian_id for b in briefs}))
+    optins = guardian_optins(session, {b.guardian_id for b in briefs}, "notices")
     sent = _already_invited(session, plan)
     now = mrepo.now(session)
     for item in audience.items:
@@ -152,9 +152,7 @@ def _plan(session: Session, ctx: UserContext, ptm_id: uuid.UUID, data: PtmInvite
             continue
         key = dedupe_key(item, audience.held_on)
         for guardian_id, has_phone in sorted(guardians.items()):
-            reason = _guardian_reason(
-                session, guardian_id, has_phone, current.get((guardian_id, "notices"))
-            )
+            reason = optins.reason(guardian_id, has_phone=has_phone)
             if reason is None and (item.slot_id, guardian_id, key) in sent:
                 reason = "already_invited"
             if reason is not None:
@@ -247,25 +245,29 @@ def send(
         raise PreviewStale("Who would get an invitation has changed. Preview again.")
     names = students.first_names(session, sorted({i.student_id for i, _ in plan.items}))
     school = tenancy.school_display_name(session)[:60]
-    queued = 0
-    for item, guardian_id in plan.items:
-        out = messaging.queue_message(
+    queued = len(
+        messaging.queue_messages(
             session,
             purpose=PURPOSE,
-            guardian_id=guardian_id,
-            student_id=item.student_id,
             source_type=SOURCE_TYPE,
-            source_id=item.slot_id,
-            dedupe_key=plan.key(item, guardian_id),
-            variables={
-                "school_name": school,
-                "child_first_name": names[item.student_id][:40],
-                "date": _date(plan.audience.held_on),
-                "time": _time(item.starts_at),
-            },
+            items=[
+                messaging.MessageItem(
+                    guardian_id,
+                    item.student_id,
+                    item.slot_id,
+                    plan.key(item, guardian_id),
+                    {
+                        "school_name": school,
+                        "child_first_name": names[item.student_id][:40],
+                        "date": _date(plan.audience.held_on),
+                        "time": _time(item.starts_at),
+                    },
+                )
+                for item, guardian_id in plan.items
+            ],
             created_by=ctx.user_id,
         )
-        queued += int(out is not None)
+    )
     result = PtmInviteOut(
         students=plan.students,
         recipients=len(plan.items),

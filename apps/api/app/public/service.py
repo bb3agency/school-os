@@ -359,19 +359,31 @@ def record_view(session: Session, handle: HandleView) -> None:
 # --- revoke -----------------------------------------------------------------------------------
 
 
+_REVOKE_BATCH: Final = 5000
+
+
 def _revoke_rows(session: Session, rows: list[PublicHandle], reason: str, *, by_user: bool) -> int:
     _check_code("reason", reason)
     if not rows:
         return 0
     changed = repo.mark_revoked(session, [r.id for r in rows], reason)
-    for row in rows:
-        _audit(
-            session,
-            action=f"{_family(row.kind)}.revoked",
-            handle_id=row.id,
-            summary={"kind": row.kind, "reason": reason},
-            system=not by_user,
-        )
+    # One event per link, written together: a withdrawn notice has one for every family
+    # (NFR-PERF-038).
+    request_id = _request_id()
+    audit.record_many(
+        session,
+        [
+            audit.AuditEventInput(
+                action=f"{_family(row.kind)}.revoked",
+                resource_type="public_handle",
+                resource_id=row.id,
+                summary={"kind": row.kind, "reason": reason},
+                actor_type="user" if by_user else "system",
+                request_id=request_id,
+            )
+            for row in rows
+        ],
+    )
     return changed
 
 
@@ -383,6 +395,19 @@ def revoke(session: Session, handle_id: uuid.UUID, *, reason: str, by_user: bool
     if row is None or row.revoked_at is not None:
         return False
     return _revoke_rows(session, [row], reason, by_user=by_user) == 1
+
+
+def revoke_many(
+    session: Session, handle_ids: Collection[uuid.UUID], *, reason: str, by_user: bool = True
+) -> int:
+    """:func:`revoke` for many handles (WhatsApp disconnected: every link that messages carried).
+    Returns how many were revoked."""
+    ids = list(dict.fromkeys(handle_ids))
+    batches = [ids[i : i + _REVOKE_BATCH] for i in range(0, len(ids), _REVOKE_BATCH)]
+    return sum(
+        _revoke_rows(session, repo.open_by_ids(session, batch), reason, by_user=by_user)
+        for batch in batches
+    )
 
 
 def revoke_for_guardian(
@@ -511,6 +536,7 @@ __all__ = [
     "revoke_for_guardian",
     "revoke_for_target",
     "revoke_kind",
+    "revoke_many",
     "subject_report",
     "target_link_stats",
     "tenant_data_counts",

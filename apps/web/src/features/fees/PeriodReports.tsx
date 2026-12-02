@@ -439,9 +439,12 @@ function DcbReport({ canDownload }: { canDownload: boolean }) {
       formatCount(r.accounts, locale),
       <Amount key="d" value={r.demand} />,
       <Amount key="c" value={r.concessions} />,
+      <Amount key="l" value={r.late_fees} />,
+      <Amount key="a" value={r.adjustments} />,
       <Amount key="w" value={r.written_off} />,
       <Amount key="n" value={r.net_demand} />,
       <Amount key="p" value={r.collected} />,
+      <Amount key="r" value={r.refunded} />,
       <Amount key="b" value={r.balance} />,
     ],
   });
@@ -487,6 +490,15 @@ function DcbReport({ canDownload }: { canDownload: boolean }) {
                 unavailableLabel={tc("notAvailable")}
               />
             </dl>
+            {r.credit_accounts ? (
+              // FR-FYR-008: why the balance is lower than the dues list and the counter.
+              <Alert tone="info" title={t("creditTitle")}>
+                {t("creditBody", {
+                  count: r.credit_accounts,
+                  amount: formatInr(r.credit_total, locale) ?? "",
+                })}
+              </Alert>
+            ) : null}
             <Card title={t("dcbTitle", { year: r.academic_year_label })} className="min-w-0">
               <SimpleTable
                 caption={t("dcbTitle", { year: r.academic_year_label })}
@@ -495,12 +507,15 @@ function DcbReport({ canDownload }: { canDownload: boolean }) {
                   t("columns.accounts"),
                   t("columns.demandInr"),
                   t("columns.concessionsInr"),
+                  t("columns.lateFeesInr"),
+                  t("columns.adjustmentsInr"),
                   t("columns.writtenOffInr"),
                   t("columns.netDemandInr"),
                   t("columns.collectedInr"),
+                  t("columns.refundedInr"),
                   t("columns.balanceInr"),
                 ]}
-                numeric={[1, 2, 3, 4, 5, 6, 7]}
+                numeric={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
                 rows={[
                   ...r.rows.map((row) =>
                     line(

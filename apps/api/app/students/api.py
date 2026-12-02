@@ -65,12 +65,20 @@ Revealer = Annotated[UserContext, Depends(require(students.SENSITIVE))]
 Promoter = Annotated[UserContext, Depends(require(students.PROMOTE, scope="school"))]
 
 
+async def _json_body(request: Request) -> object:
+    """The JSON body, or ``None`` when it is not JSON (FastAPI's own validation answers 422). One
+    nested too deeply to read is refused here: it can't be checked for an Aadhaar number."""
+    try:
+        return await request.json()
+    except (ValueError, UnicodeDecodeError):
+        return None
+    except RecursionError:
+        raise ValidationFailed([{"field": "body", "code": "invalid"}]) from None
+
+
 async def reject_full_aadhaar_body(request: Request) -> None:
     """SEC-013 / FR-STU-012: refuse any JSON body containing a full Aadhaar number."""
-    try:
-        payload = await request.json()
-    except (ValueError, UnicodeDecodeError):
-        return  # malformed JSON: FastAPI's own validation answers 422
+    payload = await _json_body(request)
     # FR-STU-015 (ADR-0037): only the value of a typed APAAR ID entry is exempt.
     paths = find_full_aadhaar(payload, typed_keys=typed_digits12_keys())
     if paths:
@@ -85,10 +93,7 @@ async def reject_full_aadhaar_search(request: Request) -> None:
     top-level ``apaar_id`` when it is exactly 12 digits (FR-STU-016, ADR-0037): the one search
     field that names the typed APAAR ID. ``query``, ``admission_no`` and every other field still
     refuse a full Aadhaar number."""
-    try:
-        payload = await request.json()
-    except (ValueError, UnicodeDecodeError):
-        return
+    payload = await _json_body(request)
     if isinstance(payload, dict):
         apaar = payload.get(students.APAAR_SEARCH_FIELD)
         if isinstance(apaar, str) and digits12_value(apaar) is not None:

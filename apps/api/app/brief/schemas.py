@@ -80,6 +80,14 @@ class FeesOut(BaseModel):
     balance: Decimal = Field(description="Balance due on the current year's accounts.")
     overdue: Decimal
     students_owing: int | None
+    earlier_years_due: Decimal | None = Field(
+        default=None,
+        description="Still due from earlier academic years, apart from ``balance``; null in older "
+        "briefs.",
+    )
+    earlier_years_students: int | None = Field(
+        default=None, description="Null when fewer than ``small_cell_min`` and in older briefs."
+    )
     followups: FeeFollowupsOut | None = Field(
         default=None, description="Fee follow-up log counts (FM-09); null in older briefs."
     )

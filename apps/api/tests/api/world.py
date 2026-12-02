@@ -6,7 +6,7 @@ Loaded by ``tests/api/conftest.py`` and the security suites with :func:`load` (p
 Two schools are provisioned through the real path (``tenancy.provision_tenant`` -> system-role
 cloning hook -> activation). School A has one active member per system role plus:
 
-    academic year 2026-27 (current), 2025-26
+    the academic year of today (current) and the one before
     class IX: sections 9A, 9C          class X: section 10A
     class_teacher  -> section scope 9A
     teacher        -> class scope X
@@ -27,6 +27,7 @@ import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -173,21 +174,73 @@ def add_member(
     return Person(roles[0] if roles else None, uid, mid, subject, name)
 
 
-def build_structure(school: School, actor: Person, *, sections: bool = True) -> None:
+def school_year(today: dt.date) -> tuple[dt.date, dt.date]:
+    """First and last day of the synthetic school year that holds ``today``, with about two months
+    of it behind and ahead on every day of the calendar. Tests record attendance, dues and exams
+    "today", in the weeks before and for the weeks after, so a fixed year fails once it has ended,
+    and 1 June to 31 March fails in its first and last weeks (waves R1 and B1).
+
+    September to January: 1 June to 31 March. February to May: the same year, to 31 July. June to
+    August: 1 April to 31 March."""
+    if today.month >= 9 or today.month == 1:
+        first = today.year if today.month >= 9 else today.year - 1
+        return dt.date(first, 6, 1), dt.date(first + 1, 3, 31)
+    if today.month <= 5:
+        return dt.date(today.year - 1, 6, 1), dt.date(today.year, 7, 31)
+    return dt.date(today.year, 4, 1), dt.date(today.year + 1, 3, 31)
+
+
+def year_label(starts_on: dt.date) -> str:
+    return f"{starts_on.year}-{(starts_on.year + 1) % 100:02d}"
+
+
+YEAR_STARTS, YEAR_ENDS = school_year(dt.datetime.now(ZoneInfo("Asia/Kolkata")).date())
+OLD_YEAR_STARTS = YEAR_STARTS.replace(year=YEAR_STARTS.year - 1)
+OLD_YEAR_ENDS = dt.date(YEAR_STARTS.year, 3, 31)
+YEAR_LABEL, OLD_YEAR_LABEL = year_label(YEAR_STARTS), year_label(OLD_YEAR_STARTS)
+
+
+def next_year() -> dict[str, str]:
+    """The body of the academic year after the synthetic one."""
+    starts = YEAR_ENDS + dt.timedelta(days=1)
+    ends = starts + dt.timedelta(days=300)
+    return {
+        "label": year_label(starts),
+        "starts_on": starts.isoformat(),
+        "ends_on": ends.isoformat(),
+    }
+
+
+FIXED_YEAR = (dt.date(2026, 6, 1), dt.date(2027, 3, 31))
+"""For a module about known calendar days (the Sundays of November 2026, a portal's dates): its own
+school is built in this year, and the module also sets the product's "today" inside it."""
+
+
+def build_structure(
+    school: School,
+    actor: Person,
+    *,
+    sections: bool = True,
+    year: tuple[dt.date, dt.date] = (YEAR_STARTS, YEAR_ENDS),
+) -> None:
+    starts, ends = year
+    old_starts = starts.replace(year=starts.year - 1)
     with tenant_session(school.tenant_id, actor.user_id) as db:
         cur = tenancy.create_academic_year(
             db,
             AcademicYearCreate(
-                label="2026-27",
-                starts_on=dt.date(2026, 6, 1),
-                ends_on=dt.date(2027, 3, 31),
+                label=year_label(starts),
+                starts_on=starts,
+                ends_on=ends,
                 is_current=True,
             ),
         )
         old = tenancy.create_academic_year(
             db,
             AcademicYearCreate(
-                label="2025-26", starts_on=dt.date(2025, 6, 1), ends_on=dt.date(2026, 3, 31)
+                label=year_label(old_starts),
+                starts_on=old_starts,
+                ends_on=dt.date(starts.year, 3, 31),
             ),
         )
         ix = tenancy.create_class(

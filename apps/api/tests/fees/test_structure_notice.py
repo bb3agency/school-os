@@ -54,7 +54,7 @@ def notice_school(world: Any, admin_engine: Engine) -> Any:
         FeePlanCreate(
             academic_year_id=s.ids["old_year"],
             class_id=s.ids["class_ix"],
-            name="Class IX 2025-26",
+            name=f"Class IX {W.OLD_YEAR_LABEL}",
             lines=[
                 PlanLineIn(head_id=setup.tui, annual_amount=D("5000.00")),
                 PlanLineIn(head_id=setup.exm, annual_amount=D("1000.00")),
@@ -64,7 +64,7 @@ def notice_school(world: Any, admin_engine: Engine) -> Any:
                 InstalmentIn(
                     instalment_no=1,
                     label="Year",
-                    due_on=F.dt.date(2025, 7, 15),
+                    due_on=W.OLD_YEAR_STARTS + F.dt.timedelta(days=44),
                     amounts={setup.tui: D("5000.00"), setup.exm: D("1000.00"), lib: D("500.00")},
                 )
             ],
@@ -79,13 +79,13 @@ def notice_school(world: Any, admin_engine: Engine) -> Any:
         FeePlanCreate(
             academic_year_id=s.ids["year"],
             class_id=s.ids["class_x"],
-            name="Class X 2026-27",
+            name=f"Class X {W.YEAR_LABEL}",
             lines=[PlanLineIn(head_id=setup.tui, annual_amount=D("7000.00"))],
             instalments=[
                 InstalmentIn(
                     instalment_no=1,
                     label="Year",
-                    due_on=F.dt.date(2026, 7, 15),
+                    due_on=W.YEAR_STARTS + F.dt.timedelta(days=44),
                     amounts={setup.tui: D("7000.00")},
                 )
             ],

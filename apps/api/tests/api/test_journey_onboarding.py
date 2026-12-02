@@ -21,7 +21,6 @@ Synthetic data only (invariant 11).
 
 from __future__ import annotations
 
-import datetime as dt
 import importlib.util
 import sys
 import uuid
@@ -277,9 +276,8 @@ def test_FR_ONB_001_onboarding_journey_from_provisioning_to_go_live(  # noqa: PL
     assert office.ok("POST", "/api/v1/me/accept-invitations")["accepted"] == [tid]
 
     # 3. Academic year, classes, sections (the office admin from here on).
-    today = dt.datetime.now(dt.UTC).date()
-    start = dt.date(today.year if today.month >= 6 else today.year - 1, 6, 1)
-    label = f"{start.year}-{str(start.year + 1)[2:]}"
+    start, end = IMP.SW.W.YEAR_STARTS, IMP.SW.W.YEAR_ENDS
+    label = IMP.SW.W.year_label(start)
     year = office.ok(
         "POST",
         "/api/v1/academic-years",
@@ -287,7 +285,7 @@ def test_FR_ONB_001_onboarding_journey_from_provisioning_to_go_live(  # noqa: PL
         json={
             "label": label,
             "starts_on": start.isoformat(),
-            "ends_on": dt.date(start.year + 1, 4, 30).isoformat(),
+            "ends_on": end.isoformat(),
             "is_current": True,
         },
     )

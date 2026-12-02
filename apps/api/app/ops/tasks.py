@@ -9,6 +9,7 @@ from celery.schedules import crontab
 
 from app.core.logging import get_logger
 from app.ops import service
+from app.ops.config import load_config
 
 log = get_logger(__name__)
 
@@ -33,6 +34,13 @@ def dispatch_outbox(batch: int = 100) -> dict[str, int]:
     return {"claimed": total, "sent": sent, "unrouted": unrouted}
 
 
+@shared_task(name="ops.redeliver_unfinished", acks_late=True, ignore_result=True)
+def redeliver_unfinished() -> dict[str, int]:
+    """Relay again the events whose message was lost or whose worker died (FR-OPS-030)."""
+    result = service.redeliver_unfinished(_send)
+    return {"sent": result.sent, "gave_up": result.gave_up, "failed": result.failed}
+
+
 @shared_task(name="ops.purge_idempotency_keys", acks_late=True)
 def purge_idempotency_keys() -> dict[str, int]:
     """The nightly ops retention run: expired idempotency keys, then delivered outbox events
@@ -55,6 +63,10 @@ def beat_schedule() -> dict[str, dict[str, Any]]:
     """Beat entries for ops (both deployment modes)."""
     return {
         "ops-dispatch-outbox": {"task": "ops.dispatch_outbox", "schedule": 5.0},
+        "ops-redeliver-unfinished": {
+            "task": "ops.redeliver_unfinished",
+            "schedule": float(load_config().redelivery_sweep_seconds),
+        },
         "ops-purge-idempotency": {
             "task": "ops.purge_idempotency_keys",
             "schedule": crontab(minute=10, hour=21),  # 02:40 IST

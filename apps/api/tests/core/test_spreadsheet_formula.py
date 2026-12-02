@@ -3,9 +3,20 @@
 
 from __future__ import annotations
 
-import pytest
+import io
+from decimal import Decimal
 
-from app.core.spreadsheet import looks_like_formula, neutralise_formula, safe_cell, starts_formula
+import pytest
+from openpyxl import load_workbook
+
+from app.core.spreadsheet import (
+    looks_like_formula,
+    neutralise_formula,
+    safe_cell,
+    starts_formula,
+    write_csv,
+    write_xlsx,
+)
 
 HIDDEN_FORMULAS = [
     " =1+1",
@@ -54,3 +65,17 @@ def test_DL_hardening_4_reading_flags_hidden_formulas(value: str) -> None:
 def test_DL_hardening_4_ordinary_values_are_unchanged(value: str) -> None:
     assert not starts_formula(value)
     assert neutralise_formula(value) == value
+
+
+def test_FR_FYR_001_an_amount_is_a_number_also_below_zero_and_text_stays_neutral() -> None:
+    assert safe_cell(Decimal("-4250.50")) == "-4250.50"
+    assert safe_cell(Decimal("0.00")) == "0.00"
+    assert safe_cell("-4250.50") == "'-4250.50"  # typed text is never trusted (SEC-017)
+    assert safe_cell(Decimal("NaN")) == "NaN"
+    rows: list[list[object]] = [["RCT/1", Decimal("-4250.50")], ["RCT/2", "=1+1"]]
+    assert b"RCT/1,-4250.50\r\nRCT/2,'=1+1" in write_csv(["number", "amount"], rows)
+    sheet = load_workbook(io.BytesIO(write_xlsx(["number", "amount"], rows, title="x"))).active
+    assert sheet is not None
+    amount, text = sheet["B2"], sheet["B3"]
+    assert (amount.data_type, amount.value) == ("n", -4250.5)
+    assert (text.data_type, text.value) == ("s", "'=1+1")

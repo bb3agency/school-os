@@ -25,7 +25,7 @@ from __future__ import annotations
 import calendar as stdcal
 import datetime as dt
 import uuid
-from collections.abc import Collection, Mapping
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 from zoneinfo import ZoneInfo
@@ -427,6 +427,50 @@ class AttendanceSummary:
     marks_on_days_off: int
 
 
+@dataclass(frozen=True, slots=True)
+class Stay:
+    """One enrolment of a student in a year: the days they belonged to a section."""
+
+    first_day: dt.date
+    last_day: dt.date
+    section_id: uuid.UUID | None
+
+    def covers(self, day: dt.date) -> bool:
+        return self.first_day <= day <= self.last_day
+
+
+def enrolled_on(stays: Sequence[Stay] | None, day: dt.date) -> bool:
+    """Whether a student with these stays belonged to a section that day (no stays: the caller
+    has no enrolment to go by, so every day counts)."""
+    return not stays or any(s.covers(day) for s in stays)
+
+
+def stays_in_year(
+    session: Session, student_ids: Collection[uuid.UUID], year: AcademicYearOut
+) -> dict[uuid.UUID, list[Stay]]:
+    """Student -> their stays in the year, oldest first (none: no enrolment in it). A child who
+    changed section, or left and came back, has several, and every day of them counts
+    (FR-YEAR-006). An implicit start is nobody's date (FR-ATT-011): the year's first day, or the
+    day after the stay before it. An open stay runs to the year's last day. System read: the
+    caller reached the students."""
+    out: dict[uuid.UUID, list[Stay]] = {}
+    for sid, rows in students.enrolment_histories(session, student_ids).items():
+        stays: list[Stay] = []
+        for e in rows:
+            if e.academic_year_id != year.id:
+                continue
+            first = year.starts_on
+            if e.started_on is not None and (e.started_on_explicit or stays):
+                first = max(first, e.started_on)
+            last = year.ends_on
+            if e.status != "active" and e.ended_on is not None:
+                last = min(last, e.ended_on)
+            stays.append(Stay(first, last, e.section_id))
+        if stays:
+            out[sid] = stays
+    return out
+
+
 def attendance_summary(
     session: Session,
     student_ids: Collection[uuid.UUID],
@@ -437,15 +481,16 @@ def attendance_summary(
 ) -> dict[uuid.UUID, AttendanceSummary]:
     """Working days, days per status and unmarked working days per student in a year, from the
     year start (or the student's explicit enrolment start in that year) to the earliest of
-    ``until``, today (IST) and the year end. The class is the one of the student's active
-    enrolment in that year (whole-school calendar otherwise). System read: ``student_ids`` MUST
-    be students the caller already reached (same contract as ``attendance_history``)."""
+    ``until``, today (IST) and the year end; only the days the student was enrolled, in whatever
+    section (:func:`stays_in_year`). The class of a day is the one of that enrolment (the
+    whole-school calendar for a student with none). System read: ``student_ids`` MUST be students
+    the caller already reached (same contract as ``attendance_history``)."""
     year = tenancy.get_academic_year(session, academic_year_id)
     now = today or dt.datetime.now(dt.UTC).astimezone(IST).date()
     last = min(year.ends_on, until or year.ends_on, now)
     cal = year_calendar(session, year)
     sections = {s.id: s.class_id for s in tenancy.list_sections(session, academic_year_id=year.id)}
-    enrolments = students.active_enrolments(session, student_ids)
+    enrolled = stays_in_year(session, student_ids, year)
     marks: dict[uuid.UUID, dict[dt.date, str]] = {sid: {} for sid in student_ids}
     for sid, on_date, status in repo.student_marks(session, student_ids, since=year.starts_on):
         if on_date <= last:
@@ -453,28 +498,27 @@ def attendance_summary(
     cache: dict[uuid.UUID | None, dict[dt.date, bool]] = {}
     out: dict[uuid.UUID, AttendanceSummary] = {}
     for sid in student_ids:
-        enrolment = next(
-            (e for e in enrolments.get(sid, []) if e.academic_year_id == year.id), None
-        )
-        class_id = sections.get(enrolment.section_id) if enrolment else None
-        first = year.starts_on
-        if enrolment and enrolment.started_on_explicit and enrolment.started_on:
-            first = max(first, enrolment.started_on)
+        stays = enrolled.get(sid)
+        first = min(s.first_day for s in stays) if stays else year.starts_on
         own = marks.get(sid, {})
         if cal is None:
-            counted = {d: s for d, s in own.items() if first <= d <= last}
+            counted = {d: s for d, s in own.items() if d <= last and enrolled_on(stays, d)}
             working: int | None = None
             not_marked: int | None = None
             off = 0
         else:
-            if class_id not in cache:
-                cache[class_id] = {
-                    d.on_date: d.working for d in cal.days(year.starts_on, year.ends_on, class_id)
-                }
-            open_days = cache[class_id]
-            days = [d for d, ok in open_days.items() if ok and first <= d <= last]
-            counted = {d: s for d, s in own.items() if open_days.get(d, False) and d >= first}
-            off = sum(1 for d in own if not open_days.get(d, False))
+            open_days: dict[dt.date, bool] = {}
+            for stay in stays or [Stay(year.starts_on, year.ends_on, None)]:
+                class_id = sections.get(stay.section_id) if stay.section_id else None
+                if class_id not in cache:
+                    cache[class_id] = {
+                        d.on_date: d.working
+                        for d in cal.days(year.starts_on, year.ends_on, class_id)
+                    }
+                open_days.update((d, ok) for d, ok in cache[class_id].items() if stay.covers(d))
+            days = [d for d, ok in open_days.items() if ok and d <= last]
+            counted = {d: s for d, s in own.items() if open_days.get(d, False)}
+            off = sum(1 for d in own if not open_days.get(d, True))
             working = len(days)
             not_marked = sum(1 for d in days if d not in own)
         values = list(counted.values())
@@ -497,14 +541,17 @@ __all__ = [
     "CALENDAR_READ",
     "HOLIDAY_CODE",
     "AttendanceSummary",
+    "Stay",
     "add_entry",
     "attendance_summary",
     "calendar_month",
     "day_out",
+    "enrolled_on",
     "get_calendar",
     "month_bounds",
     "remove_entry",
     "set_pattern",
+    "stays_in_year",
     "suggestions",
     "year_calendar",
 ]

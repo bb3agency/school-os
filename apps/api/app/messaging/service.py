@@ -35,6 +35,7 @@ and :func:`deliver`.
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import hashlib
 import json
@@ -42,9 +43,9 @@ import re
 import secrets
 import uuid
 from collections import Counter
-from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any, Final
 from zoneinfo import ZoneInfo
 
@@ -254,6 +255,17 @@ def _request_id() -> str | None:
     return value if isinstance(value, str) else None
 
 
+# The audit log refuses a key with the word "mobile" or "phone" in it, also where it is the reason
+# code of a count (FR-MSG-127: one opted-in parent whose number was removed stopped the whole send).
+_AUDITED_CODES: Final = {"no_mobile_number": "no_number"}
+
+
+def _audited(value: Any) -> Any:
+    if not isinstance(value, Mapping):
+        return value
+    return {_AUDITED_CODES.get(code, code): count for code, count in value.items()}
+
+
 def _audit(
     session: Session,
     *,
@@ -268,7 +280,7 @@ def _audit(
         action=action,
         resource_type=resource_type,
         resource_id=resource_id,
-        summary=summary,
+        summary={key: _audited(value) for key, value in summary.items()},
         actor_type="system" if system else "user",
         request_id=_request_id(),
     )
@@ -607,9 +619,9 @@ def disconnect(session: Session, ctx: UserContext, *, expected_version: int | No
         revoked += int(
             public.revoke(session, account.waba_handle_id, reason="whatsapp_disconnected")
         )
-    links = 0
-    for handle_id in dict.fromkeys(repo.open_handle_ids(session)):
-        links += int(public.revoke(session, handle_id, reason="whatsapp_disconnected"))
+    links = public.revoke_many(
+        session, repo.open_handle_ids(session), reason="whatsapp_disconnected"
+    )
     _audit(
         session,
         action="messaging.disconnected",
@@ -1432,13 +1444,13 @@ def _unreached(
     briefs = students.guardians_of_students(session, student_ids)
     current = repo.current_optins(session, sorted({b.guardian_id for b in briefs}))
     reached: set[tuple[uuid.UUID, str]] = set()
-    for brief in briefs:
-        if not brief.has_phone:
-            continue
-        for category in categories:
-            row = current.get((brief.guardian_id, category))
-            if _for_current_number(session, brief.guardian_id, row):
-                reached.add((brief.student_id, category))
+    for category in categories:
+        opted = optins_for_current_number(
+            session, [row for (_, of), row in current.items() if of == category]
+        )
+        reached |= {
+            (b.student_id, category) for b in briefs if b.has_phone and b.guardian_id in opted
+        }
     return [s for s in student_ids if any((s, c) not in reached for c in categories)]
 
 
@@ -1534,6 +1546,190 @@ class QueuedMessage:
     created: bool
 
 
+@dataclass(frozen=True, slots=True)
+class MessageItem:
+    """One message of a send (:func:`queue_messages`)."""
+
+    guardian_id: uuid.UUID | None
+    student_id: uuid.UUID | None
+    source_id: uuid.UUID
+    dedupe_key: str
+    variables: Mapping[str, str] | None = None
+
+
+@dataclass(slots=True)
+class _Wording:
+    """Language, template version and variables of the messages of one send. What does not depend
+    on the guardian (the school's language, the account, the templates, the switches) is asked
+    once, however many messages there are."""
+
+    session: Session
+    purpose: str
+    text_key: cat.TextKey | None
+    version: int | None
+    by_language: Mapping[str, Mapping[str, str]] | None
+    school_language: Language = "en"
+    _telugu: bool | None = None
+    _same_for_all: dict[str, list[str]] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        self.school_language = tenancy.parent_language(self.session)
+        if self.text_key is not None:
+            self.version = None
+            return
+        if self.version is None:
+            self.version = replies.sending_version(self.session, self.purpose)
+        self.version = cat.template(self.purpose, self.version).version
+
+    def _telugu_ok(self) -> bool:
+        """Whether this may go out in Telugu: the school's Telugu template is usable and, while
+        Telugu is switched on, its text is reviewed (FP-10 go-live guard, FR-LANG-011)."""
+        if self._telugu is None:
+            if self.text_key is not None:
+                self._telugu = not telugu_blocked([f"messaging.text.{self.text_key}"])
+            else:
+                account = repo.live_account(self.session)
+                usable = True
+                if account is not None:
+                    row = repo.template_for(
+                        self.session, account.id, self.purpose, self.version or 1, "te"
+                    )
+                    usable = rules.template_usable(
+                        rules.TemplateState(row.status, row.provider_category, row.paused_by_sos)
+                        if row
+                        else None
+                    )
+                self._telugu = usable and not telugu_blocked([f"messaging.template.{self.purpose}"])
+        return self._telugu
+
+    def language(self, own: Language | None) -> tuple[Language, bool]:
+        """The message's language and whether English stands in for Telugu (FR-LANG-004)."""
+        language: Language = parent_language(self.school_language, own)
+        if language == "te" and not self._telugu_ok():
+            return "en", True
+        if self.by_language is not None and language not in self.by_language:
+            return "en", True
+        return language, False
+
+    def values(self, language: Language, variables: Mapping[str, str] | None) -> list[str]:
+        if self.text_key is not None:
+            return []
+        if self.by_language is None:
+            return cat.check_variables(self.purpose, variables or {}, self.version)
+        if language not in self._same_for_all:
+            self._same_for_all[language] = cat.check_variables(
+                self.purpose, self.by_language[language], self.version
+            )
+        return self._same_for_all[language]
+
+
+def queue_messages(
+    session: Session,
+    *,
+    purpose: str,
+    source_type: str,
+    items: Sequence[MessageItem],
+    text_key: cat.TextKey | None = None,
+    created_by: uuid.UUID | None = None,
+    variables_by_language: Mapping[str, Mapping[str, str]] | None = None,
+    broadcast_id: uuid.UUID | None = None,
+    next_attempt_at: dt.datetime | None = None,
+    audit_each: bool = True,
+    template_version: int | None = None,
+) -> list[uuid.UUID]:
+    """Queue one message per item (the one path of every send, from a receipt to a closure for the
+    whole school; NFR-PERF-038) and return the ids of the new ones in the items' order: a message
+    that exists already (same purpose, source, guardian and dedupe key) is left as it is.
+
+    Everything is asked and written in batches, in the caller's transaction: 2,500 families cost
+    about as many statements as one. Template purposes take the catalogue variables (encrypted on
+    the row, never logged); ``optin_stopped`` is a free-form text. Language: the guardian's, else
+    the school's parent language; Telugu falls back to English when the Telugu template is not
+    usable (``language_fallback``, FR-LANG-004) or, while Telugu is switched on, its Telugu text is
+    not reviewed (FR-LANG-011). ``variables_by_language`` (R2-3G): the variables per language when
+    they differ (a notice title); a language missing there falls back to English.
+    ``broadcast_id`` / ``next_attempt_at``: the notice broadcast and the earliest send time.
+    ``template_version``: the catalogue version to send; by default the one
+    :func:`app.messaging.replies.sending_version` picks (FP-09: ``absence_alert`` version 3 with
+    quick replies only for schools that turned replies on).
+
+    Audit ``messaging.message.queued`` per message (``audit_each``), last, because the school's
+    audit chain is locked from then until the transaction ends."""
+    if not items:
+        return []
+    wording = _Wording(session, purpose, text_key, template_version, variables_by_language)
+    contacts = students.guardian_contacts(
+        session, {i.guardian_id for i in items if i.guardian_id is not None}
+    )
+    tenant_id = crypto.current_tenant(session)
+    rows: list[dict[str, Any]] = []
+    for item in items:
+        contact = contacts.get(item.guardian_id) if item.guardian_id is not None else None
+        phone = contact.phone if contact is not None else None
+        language, fallback = wording.language(contact.language if contact is not None else None)
+        values = wording.values(language, item.variables)
+        message_id = new_id()
+        rows.append(
+            {
+                "id": message_id,
+                "purpose": purpose,
+                "kind": "template" if text_key is None else "text",
+                "template_key": purpose if text_key is None else None,
+                "template_version": wording.version,
+                "language": language,
+                "language_fallback": fallback,
+                "guardian_id": item.guardian_id,
+                "student_id": item.student_id,
+                "source_type": source_type,
+                "source_id": item.source_id,
+                "dedupe_key": item.dedupe_key,
+                "phone_bidx": phone.digest if phone else None,
+                "phone_key_version": phone.key_version if phone else None,
+                "phone_last4": phone.last4 if phone else None,
+                "vars_ciphertext": (
+                    crypto.encrypt_value(
+                        session,
+                        json.dumps(values, ensure_ascii=False),
+                        table=MESSAGES_TABLE,
+                        column="vars_ciphertext",
+                        row_id=message_id,
+                        tenant_id=tenant_id,
+                    )[0]
+                    if values
+                    else None
+                ),
+                "created_by": created_by,
+                "broadcast_id": broadcast_id,
+                "next_attempt_at": next_attempt_at,
+            }
+        )
+    new = repo.insert_messages(session, rows)
+    queued = [row for row in rows if row["id"] in new]
+    if audit_each:
+        request_id = _request_id()
+        audit.record_many(
+            session,
+            [
+                audit.AuditEventInput(
+                    action="messaging.message.queued",
+                    resource_type="message",
+                    resource_id=row["id"],
+                    summary={
+                        "purpose": purpose,
+                        "template_key": row["template_key"],
+                        "language": row["language"],
+                        "language_fallback": row["language_fallback"],
+                        "guardian_id": row["guardian_id"],
+                    },
+                    actor_type="system" if created_by is None else "user",
+                    request_id=request_id,
+                )
+                for row in queued
+            ],
+        )
+    return [row["id"] for row in queued]
+
+
 def queue_message(
     session: Session,
     *,
@@ -1546,109 +1742,24 @@ def queue_message(
     variables: Mapping[str, str] | None = None,
     text_key: cat.TextKey | None = None,
     created_by: uuid.UUID | None = None,
-    variables_by_language: Mapping[str, Mapping[str, str]] | None = None,
-    broadcast_id: uuid.UUID | None = None,
     next_attempt_at: dt.datetime | None = None,
     audit_each: bool = True,
     template_version: int | None = None,
 ) -> QueuedMessage | None:
-    """Queue one message to a guardian (idempotent per purpose, source, guardian and dedupe
-    key; ``None`` when it exists). Template purposes take the catalogue variables (encrypted on
-    the row, never logged); ``optin_stopped`` is a free-form text. Language: the guardian's,
-    else the school's parent language; Telugu falls back to English when the Telugu template is
-    not usable (``language_fallback``, FR-LANG-004) or, while Telugu is switched on, its Telugu
-    text is not reviewed (FR-LANG-011). ``variables_by_language`` (R2-3G): the
-    variables per language when they differ (a notice title); a language missing there falls
-    back to English. ``broadcast_id`` / ``next_attempt_at``: the notice broadcast and the
-    earliest send time. ``template_version``: the catalogue version to send; by default the one
-    :func:`app.messaging.replies.sending_version` picks (FP-09: ``absence_alert`` version 3 with
-    quick replies only for schools that turned replies on). Audit ``messaging.message.queued``
-    (``audit_each``)."""
-    own = students.guardian_language(session, guardian_id) if guardian_id else None
-    language: Language = parent_language(tenancy.parent_language(session), own)
-    fallback = False
-    template_key: str | None = None
-    if text_key is None:
-        if template_version is None:
-            template_version = replies.sending_version(session, purpose)
-        item = cat.template(purpose, template_version)
-        template_key, template_version = purpose, item.version
-        account = repo.live_account(session)
-        if language == "te" and account is not None:
-            te = repo.template_for(session, account.id, purpose, item.version, "te")
-            state = (
-                rules.TemplateState(te.status, te.provider_category, te.paused_by_sos)
-                if te
-                else None
-            )
-            if not rules.template_usable(state):
-                language, fallback = "en", True
-        if language == "te" and telugu_blocked([f"messaging.template.{purpose}"]):
-            language, fallback = "en", True  # FP-10 go-live guard (FR-LANG-011)
-        if variables_by_language is not None:
-            if language not in variables_by_language:
-                language, fallback = "en", True
-            variables = variables_by_language[language]
-        values = cat.check_variables(purpose, variables or {}, template_version)
-    else:
-        template_version = None
-        values = []
-        if language == "te" and telugu_blocked([f"messaging.text.{text_key}"]):
-            language, fallback = "en", True  # FP-10 go-live guard (FR-LANG-011)
-    phone = students.guardian_phone_index(session, guardian_id) if guardian_id else None
-    message_id = new_id()
-    vars_blob = (
-        crypto.encrypt_value(
-            session,
-            json.dumps(values, ensure_ascii=False),
-            table=MESSAGES_TABLE,
-            column="vars_ciphertext",
-            row_id=message_id,
-        )[0]
-        if values
-        else None
-    )
-    row = repo.insert_message(
+    """Queue one message (:func:`queue_messages`); ``None`` when it exists already."""
+    item = MessageItem(guardian_id, student_id, source_id, dedupe_key, variables)
+    queued = queue_messages(
         session,
-        id=message_id,
         purpose=purpose,
-        kind="template" if text_key is None else "text",
-        template_key=template_key,
-        template_version=template_version,
-        language=language,
-        language_fallback=fallback,
-        guardian_id=guardian_id,
-        student_id=student_id,
         source_type=source_type,
-        source_id=source_id,
-        dedupe_key=dedupe_key,
-        phone_bidx=phone.digest if phone else None,
-        phone_key_version=phone.key_version if phone else None,
-        phone_last4=phone.last4 if phone else None,
-        vars_ciphertext=vars_blob,
+        items=[item],
+        text_key=text_key,
         created_by=created_by,
-        broadcast_id=broadcast_id,
         next_attempt_at=next_attempt_at,
+        audit_each=audit_each,
+        template_version=template_version,
     )
-    if row is None:
-        return None
-    if not audit_each:
-        return QueuedMessage(row.id, True)
-    _audit(
-        session,
-        action="messaging.message.queued",
-        resource_type="message",
-        resource_id=row.id,
-        summary={
-            "purpose": purpose,
-            "template_key": template_key,
-            "language": language,
-            "language_fallback": fallback,
-            "guardian_id": guardian_id,
-        },
-        system=created_by is None,
-    )
-    return QueuedMessage(row.id, True)
+    return QueuedMessage(queued[0], True) if queued else None
 
 
 def _values(session: Session, message: Message) -> list[str]:
@@ -1661,6 +1772,7 @@ def _values(session: Session, message: Message) -> list[str]:
             table=MESSAGES_TABLE,
             column="vars_ciphertext",
             row_id=message.id,
+            tenant_id=message.tenant_id,
         )
     )
     return values
@@ -1707,28 +1819,26 @@ class _Prepared:
 
 
 def _optin_state(
-    session: Session, guardian_id: uuid.UUID | None, category: str | None
+    session: Session,
+    message: Message,
+    category: str | None,
+    history: Sequence[Optin],
+    phone: str | None,
 ) -> rules.OptinState | None:
-    if guardian_id is None or category is None:
+    """The guardian's newest decision for ``category`` and whether it was for ``phone``, the number
+    they have now."""
+    own = [row for row in history if row.category == category]
+    if not own:
         return None
-    row = repo.current_optins(session, [guardian_id]).get((guardian_id, category))
-    if row is None:
-        return None
-    return rules.OptinState(row.status, _for_current_number(session, guardian_id, row))
-
-
-def _number_stopped(session: Session, guardian_id: uuid.UUID | None, phone: str | None) -> bool:
-    """FR-MSG-120: the person behind the number this message would go to sent STOP and has not
-    opted in again. Checked for every template message at the moment it is sent, also those that
-    need no opt-in of a guardian (an admission appointment)."""
-    if guardian_id is None:
-        return number_stops.stopped_at(session, phone) is not None
-    return (
-        number_stops.guardian_stopped_at(
-            session, guardian_id, repo.optin_history(session, guardian_id)
-        )
-        is not None
-    )
+    row = max(own, key=lambda r: r.seq)
+    same = False
+    if phone is not None and row.status == "opted_in" and row.phone_bidx is not None:
+        with contextlib.suppress(crypto.KeyMaterialMissing):
+            index = students.phone_index(
+                session, phone, key_version=row.phone_key_version, tenant_id=message.tenant_id
+            )
+            same = index.digest == bytes(row.phone_bidx)
+    return rules.OptinState(row.status, same)
 
 
 def _stale_url_origin(row: MessageTemplate, key: str, version: int | None) -> bool:
@@ -1741,13 +1851,13 @@ def _stale_url_origin(row: MessageTemplate, key: str, version: int | None) -> bo
     return row.url_origin != cat.url_origin(messaging_settings().public_base_url)
 
 
-def _note_number(session: Session, message: Message) -> None:
+def _note_number(session: Session, message: Message, mobile: str) -> None:
     """FR-MSG-125: the delivery log names the number the message goes to, not the one the
     guardian had when it was queued (blind index and last four digits only)."""
     if message.guardian_id is None:
         return
-    phone = students.guardian_phone_index(session, message.guardian_id)
-    if phone is None or (
+    phone = students.phone_index(session, mobile, tenant_id=message.tenant_id)
+    if (
         message.phone_last4 == phone.last4
         and message.phone_bidx is not None
         and bytes(message.phone_bidx) == phone.digest
@@ -1794,18 +1904,30 @@ def _prepare(
         to_override
         if to_override is not None
         else (
-            students.guardian_phone_for_sending(session, message.guardian_id)
+            students.guardian_phone_for_sending(
+                session, message.guardian_id, tenant_id=message.tenant_id
+            )
             if message.guardian_id is not None
             else None
         )
     )
-    if message.kind == "template" and _number_stopped(session, message.guardian_id, phone):
-        return "opted_out"
+    # The guardian's number and decisions are read once for all the checks below, in this
+    # transaction, which ends just before the provider is called (NFR-PERF-036).
+    history: Sequence[Optin] = ()
+    if message.kind == "template":
+        if message.guardian_id is not None:
+            history = repo.optin_history(session, message.guardian_id)
+        # FR-MSG-120: the person behind the number this message would go to sent STOP and has not
+        # opted in again. Checked for every template message at the moment it is sent, also those
+        # that need no opt-in of a guardian (an admission appointment).
+        stop = number_stops.mobile_stopped_at(session, phone, history, tenant_id=message.tenant_id)
+        if stop is not None:
+            return "opted_out"
     reason = rules.skip_reason(
         account=account_state,
         template=template_state,
         needs_template=message.kind == "template",
-        optin=_optin_state(session, message.guardian_id, category),
+        optin=_optin_state(session, message, category, history, phone),
         needs_optin=category is not None,
         phone=phone,
         today=_today(session),
@@ -1820,8 +1942,8 @@ def _prepare(
     to = rules.whatsapp_number(phone)
     if account is None or to is None:  # pragma: no cover - skip_reason refused both
         return "messaging_not_connected" if account is None else "no_mobile_number"
-    if to_override is None:
-        _note_number(session, message)
+    if to_override is None and phone is not None:
+        _note_number(session, message, phone)
     template: TemplateMessage | None = None
     if message.kind == "template" and template_row is not None and message.template_key:
         values = _values(session, message)
@@ -2830,7 +2952,22 @@ def live_tenant_ids() -> list[uuid.UUID]:
 # --- helpers for the sending wave (app.messaging.sends; R2-3G) --------------------------------
 
 record_audit = _audit
-optin_for_current_number = _for_current_number
+
+
+def optins_for_current_number(session: Session, rows: Iterable[Optin]) -> set[uuid.UUID]:
+    """The guardians among the decisions ``rows`` whose opt-in was given for the number they have
+    now (:func:`_for_current_number` for many, in one query; NFR-PERF-038)."""
+    given = {
+        row.guardian_id: row
+        for row in rows
+        if row.status == "opted_in" and row.phone_bidx is not None
+    }
+    now = students.guardian_phone_indexes(
+        session, {guardian_id: row.phone_key_version for guardian_id, row in given.items()}
+    )
+    return {g for g, index in now.items() if index.digest == bytes(given[g].phone_bidx or b"")}
+
+
 error_reason = _error_reason
 ist_today = _today
 
@@ -3101,7 +3238,11 @@ def optin_share(session: Session) -> OptinShare:
     guardian_ids = students.live_guardians_with_phone(session)
     current = repo.current_optins(session, guardian_ids)
     # Opted in on the guardian's current mobile number (a new number needs a new opt-in).
-    opted = {g for (g, _category), row in current.items() if _for_current_number(session, g, row)}
+    opted: set[uuid.UUID] = set()
+    for category in OPTIN_CATEGORIES:
+        opted |= optins_for_current_number(
+            session, [row for (_, of), row in current.items() if of == category]
+        )
     return OptinShare(
         available=True,
         connected=repo.live_account(session) is not None,
@@ -3115,6 +3256,7 @@ __all__ = [
     "READ",
     "RECORD",
     "ClosurePage",
+    "MessageItem",
     "OptinShare",
     "ParentCategoryState",
     "QueuedMessage",
@@ -3138,12 +3280,14 @@ __all__ = [
     "office_phone",
     "optin_share",
     "optin_states",
+    "optins_for_current_number",
     "parent_optin_state",
     "process_inbox",
     "provision_templates",
     "purge_expired",
     "purge_tenant_data",
     "queue_message",
+    "queue_messages",
     "record_optin",
     "relay_callback",
     "request_template_sync",

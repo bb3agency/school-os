@@ -748,6 +748,8 @@ IDEMPOTENCY_EXEMPT = {
     "provisioning",
     ("POST", "/api/v1/platform/tenants/{tenant_id}/offboarding:approve"): "a state transition",
     ("POST", "/api/v1/platform/tenants/{tenant_id}/offboarding:withdraw"): "a state transition",
+    ("POST", "/api/v1/platform/subscriptions/{sub_id}/keep"): "a state transition: a repeat finds "
+    "no pending cancellation (409)",
     ("POST", "/api/v1/platform/tenants/{tenant_id}/offboarding:confirm-export"): "a state "
     "transition",
     ("POST", "/api/v1/platform/tenants/{tenant_id}/offboarding:confirm-teardown"): "a state "

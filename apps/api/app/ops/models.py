@@ -2,7 +2,17 @@
 
 from __future__ import annotations
 
-from sqlalchemy import Column, DateTime, Integer, LargeBinary, MetaData, Table, Text, Uuid
+from sqlalchemy import (
+    Column,
+    DateTime,
+    Integer,
+    LargeBinary,
+    MetaData,
+    SmallInteger,
+    Table,
+    Text,
+    Uuid,
+)
 from sqlalchemy.dialects.postgresql import JSONB
 
 metadata = MetaData(schema="ops")
@@ -35,6 +45,9 @@ outbox = Table(
     Column("created_at", DateTime(timezone=True)),
     Column("dispatched_at", DateTime(timezone=True)),
     Column("consumed_at", DateTime(timezone=True)),
+    # FR-OPS-030 (0144): NULL on rows older than the migration; the database defaults to 0.
+    Column("redeliveries", SmallInteger),
+    Column("seen_at", DateTime(timezone=True)),
 )
 
 idempotency_keys = Table(

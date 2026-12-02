@@ -25,18 +25,18 @@ dependencies = [
   "defusedxml==0.7.1",
   "filetype==1.2.0",
   "rapidfuzz==3.14.6",
-  "opentelemetry-api==1.45.0",
-  "opentelemetry-sdk==1.45.0",
-  "opentelemetry-exporter-otlp-proto-http==1.45.0",
-  "opentelemetry-instrumentation-fastapi==0.66b0",
-  "opentelemetry-instrumentation-sqlalchemy==0.66b0",
-  "opentelemetry-instrumentation-httpx==0.66b0",
-  "opentelemetry-instrumentation-celery==0.66b0",
-  "opentelemetry-instrumentation-redis==0.66b0",
+  "opentelemetry-api==1.45.2",
+  "opentelemetry-sdk==1.45.2",
+  "opentelemetry-exporter-otlp-proto-http==1.45.2",
+  "opentelemetry-instrumentation-fastapi==0.66b2",
+  "opentelemetry-instrumentation-sqlalchemy==0.66b2",
+  "opentelemetry-instrumentation-httpx==0.66b2",
+  "opentelemetry-instrumentation-celery==0.66b2",
+  "opentelemetry-instrumentation-redis==0.66b2",
   "playwright==1.56.0",
   # Image redaction of register photos (PRV-016, ADR-0007): decode, black out, re-encode without
-  # metadata. Licence MIT-CMU (HPND); no known vulnerabilities for 12.3.0 (PyPI/pip-audit).
-  "pillow==12.3.0",
+  # metadata. Licence MIT-CMU (HPND); no known vulnerabilities for 13.0.0 (PyPI/pip-audit).
+  "pillow==13.0.0",
   # Anthropic Messages API client, imported ONLY under app/knowledge/gateway (ADR-0005, CLAUDE.md
   # §11; semgrep sos-llm-sdk-outside-gateway). Licence MIT; runtime deps anyio, distro (Apache-2.0),
   # docstring-parser, httpx (already pinned), jiter, pydantic, sniffio, typing-extensions: no AGPL;

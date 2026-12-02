@@ -213,3 +213,21 @@ def test_FR_BRF_014_config_is_versioned_and_email_is_opt_in() -> None:
 def test_FR_BRF_010_weeks_start_on_monday() -> None:
     assert service.week_start_of(dt.date(2026, 11, 9)) == dt.date(2026, 11, 9)
     assert service.week_start_of(dt.date(2026, 11, 15)) == dt.date(2026, 11, 9)
+
+
+@pytest.mark.parametrize(("students", "shown"), [(3, None), (12, 12)])
+def test_FR_FYR_007_earlier_years_dues_are_shown_apart(students: int, shown: int | None) -> None:
+    def fees(**extra: object) -> Any:
+        out = service.render(
+            _ctx(*ALL),
+            _counts(fees={**_counts()["fees"], **extra}),
+            week_start=dt.date(2026, 6, 22),
+            row=None,
+            previous=None,
+        )
+        return out.fees
+
+    new = fees(earlier_years_due="162762.75", earlier_years_students=students)
+    assert (str(new.earlier_years_due), new.earlier_years_students) == ("162762.75", shown)
+    old = fees()  # a brief stored before
+    assert old.earlier_years_due is None

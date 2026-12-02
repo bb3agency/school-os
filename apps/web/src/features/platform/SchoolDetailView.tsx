@@ -48,7 +48,7 @@ import { MonoTime, SchoolStatusPill, TierTag } from "./pills";
 import { TicketTable } from "./SupportScreens";
 import { SCHOOL_TAB_PERMISSION, SCHOOL_TABS, type SchoolTab } from "./school-tabs";
 import { ShowMore } from "./ShowMore";
-import { ReasonField, SubscriptionActions } from "./SubscriptionActions";
+import { ReasonField, StartSubscription, SubscriptionActions } from "./SubscriptionActions";
 import { AiAnswersMeter } from "./AiAnswersMeter";
 import { PlanUsageMeters } from "./PlanUsageMeters";
 import { UsageTable } from "./UsageTable";
@@ -621,7 +621,21 @@ function SubscriptionTab({ school }: { school: TenantDetail }) {
   const me = useOperatorMe();
   const canReadSubscriptions = Boolean(me?.permissions.includes("platform.subscriptions.read"));
   const sub = school.subscription;
-  if (!sub) return <p className="text-sm text-ink-muted">{t("none")}</p>;
+  if (!sub) {
+    const closing = school.tenant_status === "offboarding" || school.tenant_status === "deleted";
+    return (
+      <div className="space-y-4">
+        <p className="text-sm text-ink-muted">{closing ? t("none") : t("noneStart")}</p>
+        {closing ? null : (
+          <StartSubscription
+            schoolId={school.tenant_id}
+            schoolName={school.school_name}
+            tier={school.tier}
+          />
+        )}
+      </div>
+    );
+  }
   // GET /plans needs subscriptions.read or plans.manage; without it the current plan is named
   // by the code the school detail carries, never by a cut-off id.
   const nameOf = (planId: string) =>

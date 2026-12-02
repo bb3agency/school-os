@@ -523,7 +523,7 @@ function SettingsForm({
           </Button>
         ) : null}
         {outcome === "saved" ? (
-          <Alert tone="success" live>
+          <Alert tone="success" live focusOnMount>
             {t("form.saved")}
           </Alert>
         ) : null}

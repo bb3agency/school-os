@@ -125,11 +125,11 @@ def test_FR_ATT_014_implicit_starts_are_not_checked(own: Any) -> None:
 
     onboarded = _create(own, "ONB", admitted=None, onboarding=True, section="section_10a")
     enrolment = _enrolment(own, onboarded)
-    assert (enrolment.started_on, enrolment.started_on_explicit) == (dt.date(2026, 6, 1), False)
+    assert (enrolment.started_on, enrolment.started_on_explicit) == (S.W.YEAR_STARTS, False)
 
     old = _create(own, "OLD", admitted=dt.date(2019, 6, 12), onboarding=True, section="section_10a")
     enrolment = _enrolment(own, old)
-    assert (enrolment.started_on, enrolment.started_on_explicit) == (dt.date(2026, 6, 1), False)
+    assert (enrolment.started_on, enrolment.started_on_explicit) == (S.W.YEAR_STARTS, False)
     assert _mark(own, "section_10a", old, early).written == 1
 
 

@@ -107,7 +107,7 @@ def purge_objects(
                 resource_type="document",
                 resource_id=document_id,
             )
-            return 0
+            raise  # the files must go: the sweep asks again later (FR-OPS-030)
         raise self.retry(exc=exc, countdown=min(30 * 2**self.request.retries, 3600)) from exc
 
 
@@ -164,7 +164,7 @@ def discard_unused_object(
         if self.request.retries >= DISCARD_MAX_RETRIES:
             # A staging object is removed by the daily purge_expired_uploads anyway.
             log.error("documents.discard_unused.failed", error_code="storage_unavailable")
-            return False
+            raise  # unfinished: the sweep asks again later (FR-OPS-030)
         raise self.retry(exc=exc, countdown=min(30 * 2**self.request.retries, 3600)) from exc
 
 

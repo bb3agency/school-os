@@ -106,14 +106,25 @@ describe("platform dashboard: needs-attention list (FR-PLT-001)", () => {
           past_due_amount_inr: "9998.00",
           tickets_sla_breached: 0,
           trials_ending_14d: null,
+          trials_ended: 1,
+          schools_without_subscription: 2,
         }}
       />,
     );
     const card = screen.getByRole("region", { name: pm.dashboard.attention.title });
     const items = within(card).getAllByRole("listitem");
-    expect(items).toHaveLength(3);
+    expect(items).toHaveLength(5);
     expect(within(card).getByText("1 deployment is degraded or unreachable")).toBeVisible();
-    expect(within(card).getByText("2 subscriptions are past due")).toBeVisible();
+    // FR-PYR-007: each link opens the list its number counts, not a near relative of it.
+    const hrefOf = (text: RegExp) => {
+      const item = items.find((li) => text.test(li.textContent));
+      return item && within(item).getByRole("link").getAttribute("href");
+    };
+    expect(hrefOf(/2 invoices are overdue/)).toBe("/platform/invoices?overdue=true");
+    expect(hrefOf(/1 trial has ended/)).toBe("/platform/schools?trial_ended=true");
+    expect(hrefOf(/2 schools use SchoolOS without a subscription/)).toBe(
+      "/platform/schools?no_subscription=true",
+    );
     expect(within(card).getByText("1 school is still being set up")).toBeVisible();
     expect(
       within(card).getByRole("link", { name: pm.dashboard.attention.openFleet }),

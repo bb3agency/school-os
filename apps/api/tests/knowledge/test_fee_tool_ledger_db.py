@@ -24,6 +24,7 @@ import pytest
 from sqlalchemy import Engine, text
 
 from app.core.db import tenant_session
+from app.fees import service as fees
 from app.knowledge import sources
 from app.knowledge.config.tools import load_tools_config
 from app.knowledge.tools import registry
@@ -184,3 +185,35 @@ def test_FR_KB_044_fees_off_falls_back_to_tally(school: Any, admin_engine: Engin
         assert "Tally" in said
     finally:
         F.enable(admin_engine, school.tenant_id)
+
+
+def test_FR_FYR_007_dues_of_earlier_years_are_named_apart() -> None:
+    """In June a student may have no account of the new year and still owe last year's fees."""
+
+    def said(*, has_account: bool, before: str) -> str:
+        found = fees.AskStudentFees(
+            student_id=uuid.uuid4(),
+            display_name="Synthetica Pupil",
+            admission_no="F/1",
+            class_section=None,
+            year_label="2026-27",
+            has_account=has_account,
+            balance=Decimal("9000.00") if has_account else Decimal("0.00"),
+            overdue=Decimal("0.00"),
+            oldest_due_on=None,
+            last_payment_on=None,
+            instalments=(),
+            as_of=F.today(),
+            earlier_years_due=Decimal(before),
+        )
+        return str(_tool()._ledger_student(uuid.uuid4(), found, "0" * 16).text)
+
+    missing = said(has_account=False, before="4800.35")
+    assert (
+        "has no fee account for 2026-27 in SchoolOS. ₹4,800.35 is still due from earlier" in missing
+    )
+    assert "no fee figure" not in missing
+    both = said(has_account=True, before="4800.35")
+    assert "₹9,000.00" in both
+    assert "₹4,800.35 is still due from earlier years." in both
+    assert "earlier years" not in said(has_account=True, before="0.00")

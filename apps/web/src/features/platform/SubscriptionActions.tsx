@@ -29,6 +29,10 @@ const version = requiredInt(1, 2_147_483_647);
 const versionSchema = z.object({ version });
 const changePlanSchema = z.object({ plan_id: uuid, version });
 const bundleSchema = z.object({ ai_bundle_id: uuid, version });
+const startSchema = z.object({
+  plan_id: uuid,
+  start_as: z.enum(["active", "trial"], { error: "chooseOption" }),
+});
 const extendSchema = z.object({ trial_ends_at: localDateTime });
 /**
  * Negotiated price (FR-PLT-013, docs/16 §5.7): rupees before GST for each billing period, two
@@ -382,6 +386,29 @@ export function SubscriptionActions({
           }
         />
       ) : null}
+      {status !== "cancelled" && subscription.cancel_at_period_end ? (
+        <ActionDialog
+          errorSummary
+          triggerLabel={t("keep")}
+          triggerSize="sm"
+          triggerDescription={label}
+          title={t("keepTitle")}
+          description={t("keepBody", {
+            date: formatDate(subscription.current_period_end) ?? "",
+          })}
+          confirmLabel={t("keep")}
+          stepUp
+          schema={z.object({})}
+          invalidate={INVALIDATE}
+          submit={() =>
+            unwrap(
+              api.POST("/api/v1/platform/subscriptions/{sub_id}/keep", {
+                params: { path },
+              }),
+            )
+          }
+        />
+      ) : null}
       {status !== "cancelled" && !subscription.cancel_at_period_end ? (
         <ActionDialog
           errorSummary
@@ -409,6 +436,75 @@ export function SubscriptionActions({
         </ActionDialog>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * FR-PYR-006: a new subscription for a school that has none any more (the trial was ended or the
+ * plan cancelled), so a school that stays or comes back can be billed again.
+ */
+export function StartSubscription({
+  schoolId,
+  schoolName,
+  tier,
+}: {
+  schoolId: string;
+  schoolName: string;
+  tier: string;
+}) {
+  const t = useTranslations("platform.subscriptions");
+  const tv = useTranslations("common");
+  const api = useBffClient("operator");
+  const can = useCan();
+  const { plans } = usePlanDirectory();
+  if (!can("platform.subscriptions.manage")) return null;
+  const choices = plans.filter((plan) => plan.status === "published" && plan.tier === tier);
+  return (
+    <ActionDialog
+      errorSummary
+      triggerLabel={t("start")}
+      triggerVariant="primary"
+      triggerSize="sm"
+      triggerDescription={schoolName}
+      title={t("startTitle")}
+      description={t("startBody")}
+      confirmLabel={t("start")}
+      stepUp
+      schema={startSchema}
+      invalidate={INVALIDATE}
+      submit={(body, key) =>
+        unwrap(
+          api.POST("/api/v1/platform/tenants/{tenant_id}/subscription", {
+            params: { path: { tenant_id: schoolId }, header: { "Idempotency-Key": key } },
+            body,
+          }),
+        )
+      }
+    >
+      {(errors) => (
+        <>
+          <SelectField
+            name="plan_id"
+            label={t("colPlan")}
+            placeholder={tv("chooseOne")}
+            error={errors.plan_id}
+            hint={choices.length === 0 ? t("noPublishedPlans") : undefined}
+            defaultValue=""
+            options={choices.map((plan) => ({ value: plan.id, label: planLabel(plan) }))}
+          />
+          <SelectField
+            name="start_as"
+            label={t("startAs")}
+            error={errors.start_as}
+            defaultValue="active"
+            options={[
+              { value: "active", label: t("startAsActive") },
+              { value: "trial", label: t("startAsTrial") },
+            ]}
+          />
+        </>
+      )}
+    </ActionDialog>
   );
 }
 

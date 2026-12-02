@@ -59,7 +59,9 @@ export function SchoolsScreen({ filters = {} }: { filters?: SchoolFilters }) {
     ...(filters.status ? { status: filters.status } : {}),
     ...(filters.tier ? { tier: filters.tier } : {}),
     ...(filters.trialEnding ? { trial_ending: true } : {}),
+    ...(filters.trialEnded ? { trial_ended: true } : {}),
     ...(filters.pastDue ? { past_due: true } : {}),
+    ...(filters.noSubscription ? { no_subscription: true } : {}),
   };
   const t = useTranslations("platform.schools");
   const { rows: schools, pager } = usePagedList([...PK.tenants, "list", query], (cursor) =>

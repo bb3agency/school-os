@@ -151,9 +151,12 @@ class _Sec:
     year: AcademicYearOut
     out: RecordSectionOut
     class_label: str
+    # The caller holds a whole-school grant: the list keeps the students a promotion moved on
+    # (FR-YEAR-004); a class teacher's does not (SEC-015).
+    whole_school: bool = False
 
 
-def _sec(session: Session, section: SectionOut) -> _Sec:
+def _sec(session: Session, section: SectionOut, *, whole_school: bool = False) -> _Sec:
     klass = tenancy.get_class(session, section.class_id)
     year = tenancy.get_academic_year(session, section.academic_year_id)
     out = RecordSectionOut(
@@ -162,7 +165,7 @@ def _sec(session: Session, section: SectionOut) -> _Sec:
         academic_year_id=section.academic_year_id,
         label=f"{klass.code}-{section.name}",
     )
-    return _Sec(section, year, out, f"{klass.display_en} {section.name}")
+    return _Sec(section, year, out, f"{klass.display_en} {section.name}", whole_school)
 
 
 def _section(
@@ -175,7 +178,11 @@ def _section(
         raise NotFound("Section not found") from None
     if not any(section_visible(ctx, p, section) for p in permissions):
         raise NotFound("Section not found")
-    return _sec(session, section)
+    return _sec(session, section, whole_school=_whole_school(ctx, permissions))
+
+
+def _whole_school(ctx: UserContext, permissions: Sequence[str]) -> bool:
+    return any(ctx.has_school_wide(p) for p in permissions)
 
 
 def _roll_key(roll: str | None) -> tuple[int, int, str]:
@@ -185,28 +192,59 @@ def _roll_key(roll: str | None) -> tuple[int, int, str]:
     return (0, int(digits), digits) if digits.isdecimal() else (1, 0, digits.casefold())
 
 
-def _roster(session: Session, section: SectionOut) -> list[RosterStudentOut]:
+def _roster(session: Session, sec: _Sec) -> list[RosterStudentOut]:
     """Students actively enrolled in the section in its year, in roll-number order (the caller
-    reached the section with a report-card permission)."""
+    reached the section with a report-card permission), and for whole-school callers the ones a
+    promotion moved on since."""
+    section = sec.section
     enrolments = students.enrolled_in_sections(
-        session, academic_year_id=section.academic_year_id, section_ids=[section.id]
+        session,
+        academic_year_id=section.academic_year_id,
+        section_ids=[section.id],
+        promoted=sec.whole_school,
     )
-    ids = [e.student_id for e in enrolments]
-    values = students.canonical_values(session, ids, ["full_name", "admission_no"])
+    return _class_list(session, {e.student_id: e.roll_no for e in enrolments})
+
+
+def _class_list(session: Session, rolls: Mapping[uuid.UUID, str | None]) -> list[RosterStudentOut]:
+    values = students.canonical_values(session, list(rolls), ["full_name", "admission_no"])
     out: list[RosterStudentOut] = []
-    for e in enrolments:
-        vals = values.get(e.student_id, {})
+    for sid, roll_no in rolls.items():
+        vals = values.get(sid, {})
         name = vals.get("full_name")
         adm = vals.get("admission_no")
         out.append(
             RosterStudentOut(
-                student_id=e.student_id,
+                student_id=sid,
                 full_name=name.value if name else None,
                 admission_no=adm.value if adm else None,
-                roll_no=e.roll_no,
+                roll_no=roll_no,
             )
         )
     return sorted(out, key=lambda s: (_roll_key(s.roll_no), (s.full_name or "").casefold()))
+
+
+def _with_leavers(
+    session: Session, sec: _Sec, roster: list[RosterStudentOut], period: str
+) -> list[RosterStudentOut]:
+    """The class list for generating again, with the students who have a card of this period here
+    and left the school from this section since (FR-YEAR-009): without them one corrected mark
+    took the card of every child who had left away. A student who moved to another section gets
+    the card there."""
+    batch = rrepo.batch_for(session, sec.year.id, sec.section.id, period)
+    if batch is None:
+        return roster
+    listed = {s.student_id for s in roster}
+    gone = [c.student_id for c in rrepo.cards_of(session, batch.id) if c.student_id not in listed]
+    rolls: dict[uuid.UUID, str | None] = {}
+    for sid, rows in students.enrolment_histories(session, gone).items():
+        here = [e for e in rows if e.academic_year_id == sec.year.id]
+        if here and here[-1].section_id == sec.section.id:
+            rolls[sid] = here[-1].roll_no
+    if not rolls:
+        return roster
+    both = [*roster, *_class_list(session, rolls)]
+    return sorted(both, key=lambda s: (_roll_key(s.roll_no), (s.full_name or "").casefold()))
 
 
 def _scheme(session: Session, sec: _Sec) -> tuple[Scheme, dict[str, int]]:
@@ -323,7 +361,7 @@ def remarks(session: Session, ctx: UserContext, section_id: uuid.UUID, period: s
     sec = _section(session, ctx, section_id, (REMARK, READ))
     scheme, _ = _scheme(session, sec)
     _period(scheme, period)
-    roster = _roster(session, sec.section)
+    roster = _roster(session, sec)
     found = {
         r.student_id: r
         for r in rrepo.remarks_for(session, sec.year.id, [s.student_id for s in roster], period)
@@ -363,7 +401,7 @@ def save_remarks(  # noqa: PLR0912 - one branch per entry outcome reads best
             code="report_cards_approved",
         )
     limit = load_config().report_cards.max_remark_chars
-    roster = {s.student_id for s in _roster(session, sec.section)}
+    roster = {s.student_id for s in _roster(session, sec)}
     errors: list[dict[str, str]] = []
     seen: set[uuid.UUID] = set()
     for i, e in enumerate(data.entries):
@@ -699,10 +737,10 @@ def report_card_data(
         section = tenancy.get_section(session, section_id)
     except NotFound:
         return None
-    sec = _sec(session, section)
+    sec = _sec(session, section, whole_school=True)
     if scheme_svc.class_scheme_of(session, sec.year.id, section.class_id) is None:
         return None
-    roster = [s for s in _roster(session, section) if s.student_id == student_id]
+    roster = [s for s in _roster(session, sec) if s.student_id == student_id]
     if not roster:
         return None
     frame = _frame(session, sec, period, print_rank=False, generation=1)
@@ -740,7 +778,7 @@ def readiness(
     prompt), exam types with no exam yet, and how many remarks are written."""
     sec = _section(session, ctx, section_id, (GENERATE, READ, APPROVE))
     found = scheme_svc.class_scheme_of(session, sec.year.id, sec.section.class_id)
-    roster = _roster(session, sec.section)
+    roster = _roster(session, sec)
     ids = [s.student_id for s in roster]
     batch = rrepo.batch_for(session, sec.year.id, sec.section.id, period)
     if found is None:
@@ -857,7 +895,7 @@ def generate(
     card is frozen; the batch waits for the principal's approval (a regeneration puts an approved
     batch back). Audit ``report_card.generated``."""
     sec = _section(session, ctx, section_id, (GENERATE,))
-    roster = _roster(session, sec.section)
+    roster = _with_leavers(session, sec, _roster(session, sec), period)
     if len(roster) > load_config().report_cards.max_students_per_batch:
         _refuse([_error("section_id", "too_many_students")])
     ids = [s.student_id for s in roster]

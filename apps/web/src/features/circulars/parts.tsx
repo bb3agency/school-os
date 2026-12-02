@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { RetryFailed } from "@/lib/bff/retry-failed";
 import type { Loadable } from "@/lib/loadable";
 import type { DueState, NoticeStatus, ReadingStatus, TaskStatus } from "./data";
 
@@ -92,7 +93,8 @@ export function LoadGate<T>({
   if (data.status === "error") {
     return (
       <Alert tone="danger" title={tc("loadErrorTitle")}>
-        {data.reason ? te(`load.${data.reason}`) : tc("loadErrorBody")}
+        <p>{data.reason ? te(`load.${data.reason}`) : tc("loadErrorBody")}</p>
+        {data.reason ? null : <RetryFailed />}
       </Alert>
     );
   }

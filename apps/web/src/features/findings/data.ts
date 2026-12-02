@@ -115,9 +115,13 @@ const page = (cursor: string | undefined) => (cursor ? { ...PAGE, cursor } : PAG
  * Sections of the current academic year with their class names, for filters and the "run
  * checks" scope. Scoped staff (class teachers) get only their own sections from the API.
  */
-export function useSectionOptions(): {
+export function useSectionOptions(yearId = ""): {
   sections: readonly SectionOption[];
+  /** The current year and the ones before it, newest first (last year's records). */
+  years: readonly AcademicYear[];
   loading: boolean;
+  /** The lists could not be read (no connection, server trouble): not "no sections". */
+  failed: boolean;
 } {
   const api = useBffClient("staff");
   const locale = useLocale();
@@ -141,10 +145,24 @@ export function useSectionOptions(): {
     retry: false,
   });
   const sections = useMemo(
-    () => (query.data ? sectionOptions(query.data, locale) : []),
-    [query.data, locale],
+    () => (query.data ? sectionOptions(query.data, locale, yearId) : []),
+    [query.data, locale, yearId],
   );
-  return { sections, loading: query.isPending };
+  const years = useMemo(() => yearsSoFar(query.data?.years ?? []), [query.data]);
+  return {
+    sections,
+    years,
+    loading: query.isPending,
+    failed: query.isError && !query.data,
+  };
+}
+
+export function yearsSoFar(years: readonly AcademicYear[]): AcademicYear[] {
+  const current = years.find((year) => year.is_current);
+  if (!current) return [];
+  return years
+    .filter((year) => year.starts_on <= current.starts_on)
+    .sort((a, b) => b.starts_on.localeCompare(a.starts_on));
 }
 
 export function sectionOptions(
@@ -154,8 +172,9 @@ export function sectionOptions(
     sections: readonly Section[];
   },
   locale: string,
+  yearId = "",
 ): SectionOption[] {
-  const current = data.years.find((year) => year.is_current)?.id;
+  const current = yearId || data.years.find((year) => year.is_current)?.id;
   const classes = new Map(data.classes.map((item) => [item.id, item]));
   return data.sections
     .filter((section) => !current || section.academic_year_id === current)

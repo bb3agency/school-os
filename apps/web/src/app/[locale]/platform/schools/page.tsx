@@ -18,6 +18,8 @@ export default async function PlatformSchoolsPage({ searchParams }: Props) {
         ...(first(params.status) ? { status: first(params.status) as string } : {}),
         ...(first(params.tier) ? { tier: first(params.tier) as string } : {}),
         trialEnding: first(params.trial_ending) === "true",
+        trialEnded: first(params.trial_ended) === "true",
+        noSubscription: first(params.no_subscription) === "true",
         pastDue: first(params.past_due) === "true",
       }}
     />

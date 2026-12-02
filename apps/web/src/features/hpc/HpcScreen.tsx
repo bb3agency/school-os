@@ -13,7 +13,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Tabs } from "@/components/ui/Tabs";
-import { LoadGate, SectionPicker } from "@/features/insights/parts";
+import { LoadGate, SectionPicker, YearPicker } from "@/features/insights/parts";
 import { newIdempotencyKey, useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
@@ -49,6 +49,7 @@ import {
 export function HpcScreen() {
   const t = useTranslations("hpc");
   const can = useStaffCan();
+  const [year, setYear] = useState("");
   const [section, setSection] = useState("");
   const [term, setTerm] = useState("T1");
   const allowed = can([...HPC_ANY]);
@@ -92,7 +93,18 @@ export function HpcScreen() {
               return (
                 <div className="space-y-6">
                   <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
+                    <YearPicker
+                      value={year}
+                      wholeSchool={can(HPC_PERM.setup)}
+                      onChange={(id) =>
+                        leave(() => {
+                          setYear(id);
+                          setSection("");
+                        })
+                      }
+                    />
                     <SectionPicker
+                      yearId={year}
                       value={section}
                       onChange={(id) => leave(() => setSection(id))}
                       label={t("section")}

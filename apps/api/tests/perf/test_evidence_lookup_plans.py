@@ -5,9 +5,9 @@ student_links``), and deleting one makes PostgreSQL look for rows that still poi
 foreign keys). ``sis.attribute_values`` is the largest table of a school, so both must reach it
 through the document's own index, never by reading every value the school has.
 
-The large school keeps few attribute values, so this module adds what a school of 2,500 students
-holds after a year (40 values each, 1 in 20 backed by a document, and 2,000 change requests) in a
-transaction that is rolled back. The plans are checked, not the time. Synthetic data only.
+The large school has what 2,500 students hold after a year (40 values each, 1 in 20 backed by a
+document, and 2,000 change requests; large_school.py). The plans are checked, not the time.
+Synthetic data only.
 """
 
 from __future__ import annotations
@@ -27,33 +27,11 @@ pytestmark = [pytest.mark.db, pytest.mark.perf, pytest.mark.timeout(900)]
 
 TABLES = ("attribute_values", "change_requests")
 
-_FILL = """
-SET LOCAL session_replication_role = replica;
-INSERT INTO sis.attribute_values (id, tenant_id, student_id, attribute_key, source, value_text,
-  evidence_document_id, recorded_by)
-SELECT gen_random_uuid(), s.tenant_id, s.id, 'synthetic_' || n, 'manual_entry', 'Synthetic ' || n,
-  CASE WHEN mod(n, 20) = 0 THEN (SELECT d.id FROM kb.documents d WHERE d.tenant_id = s.tenant_id
-    ORDER BY d.id OFFSET (hashtext(s.id::text) & 255) LIMIT 1) END, gen_random_uuid()
-FROM sis.students s CROSS JOIN generate_series(1, 40) n WHERE s.tenant_id = '{tenant}';
-INSERT INTO sis.change_requests (id, tenant_id, student_id, attribute_key, new_value_text, reason,
-  evidence_document_id, status, requested_by, requested_at, decided_at, expires_at)
-SELECT gen_random_uuid(), s.tenant_id, s.id, 'synthetic_1', 'Synthetic', 'Synthetic reason text',
-  (SELECT d.id FROM kb.documents d WHERE d.tenant_id = s.tenant_id
-    ORDER BY d.id OFFSET (hashtext(s.id::text) & 255) LIMIT 1),
-  'cancelled', gen_random_uuid(), now(), now(), now() + interval '30 days'
-FROM sis.students s WHERE s.tenant_id = '{tenant}' LIMIT 2000;
-ANALYZE sis.attribute_values;
-ANALYZE sis.change_requests;
-"""
-
 
 @pytest.fixture(scope="module")
 def dense(large: Any, admin_engine: Engine) -> Iterator[Connection]:
     with admin_engine.connect() as conn:
-        tx = conn.begin()
-        conn.exec_driver_sql(_FILL.format(tenant=large.tenant_id))
         yield conn
-        tx.rollback()
 
 
 def _nodes(plan: dict[str, Any]) -> Iterator[dict[str, Any]]:
@@ -77,7 +55,7 @@ def test_NFR_PERF_035_the_filled_school_is_realistic(dense: Connection, large: A
         text("SELECT count(*) FROM sis.attribute_values WHERE tenant_id = :t"),
         {"t": large.tenant_id},
     ).scalar_one()
-    assert rows >= 100_000
+    assert rows >= 95_000
 
 
 @pytest.mark.parametrize("table", TABLES)

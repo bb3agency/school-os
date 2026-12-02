@@ -15,6 +15,7 @@ import { Link } from "@/i18n/navigation";
 import { pollHeaders } from "@/lib/bff/poll";
 import { newIdempotencyKey, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
+import { untilAnswered } from "@/lib/bff/until-answered";
 import { formatCount, formatDateTime, formatInr } from "@/lib/format";
 import {
   KEYS,
@@ -42,6 +43,8 @@ export function DeliveryProgress({ broadcast }: { broadcast: Broadcast }) {
   const labelId = useId();
   const counts = broadcast.counts;
   const delivered = deliveredCount(counts);
+  // Everything that no longer waits: handed to WhatsApp, or left out with its reason.
+  const handled = Object.entries(counts).reduce((n, [s, c]) => (s === "queued" ? n : n + c), 0);
   const total = Math.max(broadcast.queued, 1);
   const count = (n: number) => formatCount(n, locale) ?? "0";
   return (
@@ -51,7 +54,12 @@ export function DeliveryProgress({ broadcast }: { broadcast: Broadcast }) {
           {t("deliveredOf", { delivered: count(delivered), total: count(broadcast.queued) })}
         </span>
         <span className="text-ink-muted">
-          {broadcast.status === "done" ? t("finished") : t("stillSending")}
+          {broadcast.status === "done"
+            ? t("finished")
+            : t("sendingOf", {
+                done: count(handled),
+                total: count(broadcast.queued),
+              })}
         </span>
       </div>
       <progress aria-labelledby={labelId} className="w-full" max={total} value={delivered}>
@@ -106,12 +114,15 @@ function PreviewCard({
   preview,
   resend,
   pending,
+  sending,
   onResend,
   onConfirm,
 }: {
   preview: BroadcastPreview;
   resend: boolean;
   pending: boolean;
+  /** The confirmation is on its way (not the preview being made again). */
+  sending: boolean;
   onResend: (on: boolean) => void;
   onConfirm: (reason: string | null) => void;
 }) {
@@ -237,6 +248,9 @@ function PreviewCard({
           >
             {t("confirm", { count: count(preview.recipients) })}
           </Button>
+          <p role="status" className="text-sm text-ink-muted">
+            {sending ? t("preparing", { count: count(preview.recipients) }) : null}
+          </p>
         </div>
       ) : !blocked ? (
         <p className="text-sm text-ink-muted">{t("nobody")}</p>
@@ -299,6 +313,7 @@ export function SendNoticePanel({ noticeId }: { noticeId: string }) {
   const [resend, setResend] = useState(false);
   const [sentId, setSentId] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [sending, setSending] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
   // One key per preview: a retried confirmation is answered once (docs/09 §2).
   const confirmKey = useMemo(() => (preview ? newIdempotencyKey() : ""), [preview]);
@@ -338,18 +353,21 @@ export function SendNoticePanel({ noticeId }: { noticeId: string }) {
   async function confirm(reason: string | null) {
     if (!preview) return;
     setPending(true);
+    setSending(true);
     setError(undefined);
     try {
-      const out = await unwrap(
-        api.POST("/api/v1/notices/{notice_id}/broadcasts", {
-          params: { path: { notice_id: noticeId } },
-          headers: { "Idempotency-Key": confirmKey },
-          body: {
-            preview_token: preview.preview_token,
-            section_ids: preview.section_ids,
-            ...(reason ? { resend_reason: reason } : {}),
-          },
-        }),
+      const out = await untilAnswered(() =>
+        unwrap(
+          api.POST("/api/v1/notices/{notice_id}/broadcasts", {
+            params: { path: { notice_id: noticeId } },
+            headers: { "Idempotency-Key": confirmKey },
+            body: {
+              preview_token: preview.preview_token,
+              section_ids: preview.section_ids,
+              ...(reason ? { resend_reason: reason } : {}),
+            },
+          }),
+        ),
       );
       setSentId(out.id);
       setPreview(null);
@@ -358,6 +376,7 @@ export function SendNoticePanel({ noticeId }: { noticeId: string }) {
     } catch (failure) {
       setError(failure);
     } finally {
+      setSending(false);
       setPending(false);
     }
   }
@@ -427,6 +446,7 @@ export function SendNoticePanel({ noticeId }: { noticeId: string }) {
               preview={preview}
               resend={resend}
               pending={pending}
+              sending={sending}
               onResend={(on) => void check(on)}
               onConfirm={(reason) => void confirm(reason)}
             />

@@ -465,6 +465,35 @@ describe("promotions screen (FR-TEN-011, US-202 AC2)", () => {
     await waitFor(() => expect(stub.callsTo(`POST ${PROMOTIONS}:undo`)).toHaveLength(1));
   });
 
+  it("FR-YEAR-001: names the students an undo leaves as they are, before it is confirmed", async () => {
+    school([READ, MANAGE], [{ ...RUN, changed_student_ids: [ASHA.id] }]);
+    stub.routes[`GET /bff/api/v1/students/${ASHA.id}`] = () =>
+      Response.json({
+        id: ASHA.id,
+        status: "left",
+        admission_no: "A-101",
+        canonical: { full_name: { value: "Asha Test" } },
+      });
+    renderWithIntl(<PromotionsScreen yearId={FROM.id} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Undo promotion" }));
+    const dialog = screen.getByRole("dialog", { name: "Undo this promotion?" });
+    expect(within(dialog).getByText(/1 student was changed after this promotion/)).toBeVisible();
+    expect(await within(dialog).findByRole("link", { name: "Asha Test (A-101)" })).toHaveAttribute(
+      "href",
+      `/students/${ASHA.id}`,
+    );
+  });
+
+  it("FR-YEAR-011: after the promotion it says what starts the new year", async () => {
+    school([READ, MANAGE], [RUN]);
+    renderWithIntl(<PromotionsScreen yearId={FROM.id} />);
+    expect(await screen.findByText("Next: start 2027-28")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Open school structure" })).toHaveAttribute(
+      "href",
+      "/settings/structure",
+    );
+  });
+
   it.each(["promotion_has_dependents", "promotion_undo_expired", "no_promotion"] as const)(
     "explains %s when undoing",
     async (code) => {

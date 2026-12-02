@@ -11,13 +11,16 @@ and the letter of a request whose lines are not open is 409 ``nothing_to_print``
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
 from collections.abc import Callable
 from typing import Any
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import Engine, text
 
 BASE = "/api/v1/dq/udise-corrections"
+SENT = dt.datetime.now(ZoneInfo("Asia/Kolkata")).date() - dt.timedelta(days=14)
 PROFILE = "bseap-ssc-2027"
 
 Request = tuple[str, dict[str, Any] | None, dict[str, str]]
@@ -50,7 +53,7 @@ def insert_request(admin: Engine, school: Any, *, status: str = "prepared") -> u
                 "p": PROFILE,
                 "s": status,
                 "u": user,
-                "on": "2026-11-01" if sent else None,
+                "on": SENT if sent else None,
                 "to": "meo" if sent else None,
                 "by": user if sent else None,
             },
@@ -97,7 +100,7 @@ def matrix_specs() -> dict[tuple[str, str], Builder]:
         ),
         ("POST", f"{BASE}/{{correction_id}}/sent"): lambda w, r, a: (
             f"{BASE}/{insert_request(a, w.a)}/sent",
-            {"sent_on": "2026-11-02", "sent_to": "meo"},
+            {"sent_on": SENT.isoformat(), "sent_to": "meo"},
             _if_match(1),
         ),
         ("POST", f"{BASE}/{{correction_id}}/close"): lambda w, r, a: (
@@ -132,6 +135,6 @@ def b_request(admin: Engine, w: Any) -> uuid.UUID:
 
 
 BOLA_BODIES: dict[tuple[str, str], dict[str, Any] | None] = {
-    ("POST", f"{BASE}/{{correction_id}}/sent"): {"sent_on": "2026-11-02", "sent_to": "meo"},
+    ("POST", f"{BASE}/{{correction_id}}/sent"): {"sent_on": SENT.isoformat(), "sent_to": "meo"},
     ("POST", f"{BASE}/{{correction_id}}/close"): {"outcome": "done"},
 }

@@ -593,16 +593,19 @@ function StudentPicker({
       <ApiErrorAlert error={search.error} namespace="fees" />
       {search.data ? (
         <ul className="space-y-1" aria-label={t("results")}>
-          {search.data.map((row) => (
-            <li key={row.account_id} className="flex items-center gap-3 text-sm">
-              <span>
-                {row.display_name} · {row.admission_no} · {row.class_section}
-              </span>
-              <Button type="button" variant="ghost" size="sm" onClick={() => onPick(row)}>
-                {t("add", { name: row.display_name ?? row.admission_no ?? "" })}
-              </Button>
-            </li>
-          ))}
+          {/* An add-on goes on this year's account (an earlier year's is for paying only). */}
+          {search.data
+            .filter((row) => !row.earlier_year)
+            .map((row) => (
+              <li key={row.account_id} className="flex items-center gap-3 text-sm">
+                <span>
+                  {row.display_name} · {row.admission_no} · {row.class_section}
+                </span>
+                <Button type="button" variant="ghost" size="sm" onClick={() => onPick(row)}>
+                  {t("add", { name: row.display_name ?? row.admission_no ?? "" })}
+                </Button>
+              </li>
+            ))}
         </ul>
       ) : null}
       {picked.length ? (

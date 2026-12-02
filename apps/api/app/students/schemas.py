@@ -377,6 +377,12 @@ class PromotionRunOut(_Out):
         default=None, description="Display name of who undid it (no contact details)."
     )
     undone_at: dt.datetime | None
+    changed_student_ids: list[uuid.UUID] = Field(
+        default_factory=list,
+        description="While it can be undone: the students somebody dealt with after the "
+        "promotion (left, moved to another class), whom an undo leaves as they are; in the "
+        "answer to an undo: the ones it left. Empty otherwise (FR-YEAR-001).",
+    )
     version: int
 
 

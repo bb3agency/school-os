@@ -34,7 +34,9 @@ from app.dq import calendar as portal_calendar
 from app.students import service as students
 from app.students.schemas import EnrollmentIn
 
-pytestmark = pytest.mark.db
+# One school's story told in order (each test goes on from the last): `make test-order` moves the
+# module, not its tests.
+pytestmark = [pytest.mark.db, pytest.mark.random_order(disabled=True)]
 
 S = sys.modules["sos_test_insights_support"]
 APP = Path(eligibility.__file__).resolve().parents[1]
@@ -204,7 +206,7 @@ def _today(monkeypatch: pytest.MonkeyPatch) -> None:
 def cbse(world: Any, admin_engine: Engine) -> Any:
     """A CBSE school with a calendar (Saturday and Sunday off), a window of 2..27 November and
     four Class X students with 10, 7, 2 and 0 attended days of the 10 counted."""
-    s = S.insights_school(admin_engine)
+    s = S.insights_school(admin_engine, S.W.FIXED_YEAR)
     _boards(admin_engine, s.tenant_id, ["CBSE"])
     principal = S.principal_ctx(s)
     with tenant_session(s.tenant_id, principal.user_id) as db:
@@ -235,7 +237,7 @@ def cbse(world: Any, admin_engine: Engine) -> Any:
 @pytest.fixture(scope="module")
 def plain(world: Any, admin_engine: Engine) -> Any:
     """A CBSE school without a calendar (the register's marked days are counted)."""
-    s = S.insights_school(admin_engine)
+    s = S.insights_school(admin_engine, S.W.FIXED_YEAR)
     _boards(admin_engine, s.tenant_id, ["CBSE"])
     S.record(
         s, "section_10a", {s.ids["x1"]: ["present", "absent", "absent", "absent"]}, COUNTED[:4]
@@ -382,7 +384,7 @@ def test_FR_ATT_039_overview_counts_the_board_classes_only(cbse: Any) -> None:
 def test_FR_ATT_039_a_school_without_a_cbse_class_sees_nothing_applied(
     admin_engine: Engine,
 ) -> None:
-    s = S.insights_school(admin_engine)  # no board declared
+    s = S.insights_school(admin_engine, S.W.FIXED_YEAR)  # no board declared
     actor = S.principal_ctx(s)
     with tenant_session(s.tenant_id, actor.user_id) as db:
         got = eligibility.overview(db, actor)
@@ -394,7 +396,7 @@ def test_FR_ATT_039_a_school_without_a_cbse_class_sees_nothing_applied(
 
 
 def test_FR_ATT_039_optional_classes_follow_the_same_rule(admin_engine: Engine) -> None:
-    s = S.insights_school(admin_engine)
+    s = S.insights_school(admin_engine, S.W.FIXED_YEAR)
     _boards(admin_engine, s.tenant_id, ["CBSE"])
     actor = S.principal_ctx(s)
     with tenant_session(s.tenant_id, actor.user_id) as db:

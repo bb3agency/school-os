@@ -25,6 +25,7 @@ from app.students.schemas import ValueIn
 
 pytestmark = pytest.mark.db
 C = sys.modules["sos_test_certificates_support"]
+YEAR: str = C.W.YEAR_LABEL
 
 
 def _dq() -> Any:
@@ -58,7 +59,7 @@ def test_FR_CERT_006_bonafide_issued_at_once_with_the_next_serial(
     second = C.issue(school, C.student(school), "bonafide")
     assert first.status == "issued"
     assert first.serial is not None
-    assert first.serial.startswith("BC/2026-27/")
+    assert first.serial.startswith(f"BC/{YEAR}/")
     n1, n2 = (int(c.serial.rsplit("/", 1)[1]) for c in (first, second))
     assert n2 == n1 + 1, "consecutive numbers per school, type and year"
     row = C.row(admin_engine, first.id)
@@ -130,7 +131,7 @@ def test_US_1101_preview_shows_values_sources_and_provisional_warnings(school: A
     assert by_key["full_name"].provisional
     assert {w.attribute_key for w in preview.warnings} >= {"full_name", "dob"}
     assert preview.class_label == "Class IX A"
-    assert preview.academic_year_label == "2026-27"
+    assert preview.academic_year_label == YEAR
 
 
 def test_FR_CERT_002_open_blocker_finding_on_a_printed_field_refuses(
@@ -265,7 +266,7 @@ def test_FR_CERT_005_approval_issues_tc_ends_enrolment_and_student_leaves(
     issued = C.approve(school, tc)
     assert issued.status == "issued"
     assert issued.serial
-    assert issued.serial.startswith("TC/2026-27/")
+    assert issued.serial.startswith(f"TC/{YEAR}/")
     assert issued.decided_by == school.people["principal"].membership_id
     enrolments = C.enrolments(admin_engine, sid)
     assert [e["status"] for e in enrolments] == ["transferred"]
@@ -281,7 +282,7 @@ def test_FR_CERT_005_approval_issues_tc_ends_enrolment_and_student_leaves(
     assert issued.content is not None
     details = {d.key: d.value for d in issued.content.details}
     assert details["dob_in_words"] == "Fourteenth March Two Thousand Twelve"
-    assert details["class_at_leaving"] == "Class IX A (2026-27) / 9వ తరగతి A (2026-27)"
+    assert details["class_at_leaving"] == f"Class IX A ({YEAR}) / 9వ తరగతి A ({YEAR})"
     assert len(issued.content.blanks) >= 1, "TODO(official format) lines printed blank"
 
 
@@ -674,7 +675,7 @@ def test_ADR_0036_tc_content_print_page_and_catalog_are_english_while_telugu_is_
     assert issued.content.title_te == ""
     assert not any(d.key.endswith("_te") for d in issued.content.details)
     details = {d.key: d.value for d in issued.content.details}
-    assert details["class_at_leaving"] == "Class IX A (2026-27)"
+    assert details["class_at_leaving"] == f"Class IX A ({YEAR})"
     with tenant_session(school.tenant_id) as db:
         catalog = certificates.types_catalog(db)
     assert all(t.label_te == "" for t in catalog)
@@ -712,7 +713,7 @@ def test_FR_CERT_011_download_url_after_scan_and_audited(school: Any, admin_engi
     doc_id = C.row(admin_engine, cert.id)["document_id"]
     C.mark_document_ready(admin_engine, doc_id)
     out = C.call(school, reader, "office_staff", certificates.download_url, cert.id)
-    assert out.filename.startswith("bonafide-BC-2026-27-")
+    assert out.filename.startswith(f"bonafide-BC-{YEAR}-")
     assert out.filename.endswith(".pdf")
     assert "certificate.downloaded" in C.actions(admin_engine, school.tenant_id, cert.id)
 

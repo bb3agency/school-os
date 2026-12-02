@@ -30,7 +30,9 @@ from app.devtools import seeder
 from app.extraction import service
 from app.extraction.schemas import BatchCreate, ItemConfirm
 
-pytestmark = pytest.mark.db
+# One school's story told in order (each test goes on from the last): `make test-order` moves the
+# module, not its tests.
+pytestmark = [pytest.mark.db, pytest.mark.random_order(disabled=True)]
 X = sys.modules["sos_test_extraction_support"]
 DB = "schoolos_extraction_migration"
 TABLES = ("sis.extraction_batches", "sis.extraction_pages", "sis.extraction_items")
@@ -340,6 +342,8 @@ def test_PRV_016_downgrade_refuses_while_redacted_pages_exist_and_round_trips_ot
         "0141_f14_ports",  # FR-DEMO-036 owner invite takes the identity issuer (ADR-0023)
         "0142_f16_edge",  # FR-TALLY-055 edge agent automatic-update switch (ADR-0079)
         "0143_p1_findings",  # wave P1: FR-MSG-125 grant, NFR-PERF-035 evidence indexes
+        "0144_b1_sends",  # NFR-PERF-038 audit events of a bulk action in one statement (D110)
+        "0145_b1_jobs",  # wave B1: FR-OPS-030 events nobody finished are sent again
     }
     with pytest.raises(DBAPIError, match="irreversible: redacted register pages exist"):
         command.downgrade(cfg, "0017_exports")

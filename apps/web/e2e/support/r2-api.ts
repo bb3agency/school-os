@@ -195,6 +195,7 @@ const OTHER_ACCOUNT: Schemas["AccountSummary"] = {
   balance: "3000.00",
   overdue: "0.00",
   earlier_years_due: "0.00",
+  earlier_year: false,
   status: "open",
 };
 
@@ -209,6 +210,7 @@ function summary(account: Schemas["AccountOut"]): Schemas["AccountSummary"] {
     balance: account.totals.balance,
     overdue: account.totals.overdue,
     earlier_years_due: "0.00",
+    earlier_year: false,
     status: account.status,
   };
 }
@@ -1053,6 +1055,8 @@ function feeScreenAnswer(path: string, url: URL): unknown {
         as_of: AS_OF,
         earlier_years: [],
         earlier_years_balance: ZERO,
+        credit_accounts: 0,
+        credit_total: ZERO,
         rows: [],
         totals,
       } satisfies Schemas["DcbOut"];

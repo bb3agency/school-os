@@ -174,3 +174,21 @@ inbox code as decision 6. Sends go from the host straight to Meta (decision 1 un
 `SOS_WHATSAPP_RELAY_ENABLED`, which refuses `SOS_META_APP_SECRET` there; dedicated hosts
 connect with the manual-token mode (Embedded Signup needs the app secret). All switches are off
 by default (FR-MSG-089..FR-MSG-110).
+
+## Follow-up (2026-12-02): a send to the whole school (wave B1-1; lead decision D110, PO to confirm)
+
+Confirming a send to 2,500 families took about 43 s. Two ways were considered: expanding a
+confirmed broadcast in a worker, or queueing in batches inside the request. The second was built.
+It keeps the decisions above as they are: the audience and the cost are fixed in the transaction
+that confirms, the messages exist or they do not, and an urgent closure starts at once. A worker
+would have added a "preparing" state, a resume after a crash, a cancellation during it, and the
+wait of a queue, on every deployment including dedicated hosts, for an act that now takes 1 to 3 s.
+
+- `messaging.service.queue_messages` is the only way a message is queued. 2,500 families cost
+  about 50 statements instead of 50,000 (NFR-PERF-038).
+- `messaging.message.queued` is still one audit event per message, in the same hash chain and
+  transaction. They are written last, so the school's chain is locked for a second, not for the
+  whole send.
+- A message handed to Meta is checked exactly as before (FR-MSG-120..125), with 35 statements
+  instead of 49. One run still takes 300 messages, so 2,500 go out in about 9 minutes; a
+  second run starts every minute even while the first is busy.

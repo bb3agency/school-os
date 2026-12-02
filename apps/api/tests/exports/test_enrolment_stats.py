@@ -131,7 +131,7 @@ def test_FR_EXP_009_build_tables_counts_per_class() -> None:
 @pytest.fixture(scope="module")
 def stats_school(world: Any, admin_engine: Engine) -> Any:
     """A fresh school: Class IX (9A, 9C) and Class X (10A) of 2026-27."""
-    s = EX.build_school(admin_engine)
+    s = EX.build_school(admin_engine, EX.W.FIXED_YEAR)
     # 9A: a girl (SC, Muslim, CWSN), a boy (no category); 10A: a girl admitted in the year.
     EX.student(
         s,

@@ -244,6 +244,29 @@ describe("day close confirms the totals it closes (XF-02, FR-FEE-019)", () => {
     expect(await within(dialog).findByText(/1 receipt, net ₹6,100\.00/)).toBeInTheDocument();
     expect(calls).toBe(2);
   });
+
+  it("FR-FYR-004: a forgotten day is named and opened from today's report", async () => {
+    signedIn([FINANCE_READ, MANAGE]);
+    stub.routes["GET /bff/api/v1/fees/status"] = () => Response.json(STATUS);
+    stub.routes["GET /bff/api/v1/fees/reports/daily"] = (_request, url) => {
+      const date = url.searchParams.get("date") ?? "";
+      return Response.json(
+        report({ date, open_days: ["2026-06-19"], cash_to_hand_over: "-25.00" }),
+      );
+    };
+    const user = userEvent.setup();
+    renderWithIntl(<DailyScreen />);
+    expect(await screen.findByText(en.daily.openDaysTitle)).toBeInTheDocument();
+    expect(screen.getByText(en.daily.cashBelowZero)).toBeInTheDocument(); // FR-FYR-002
+    await user.click(screen.getByRole("button", { name: "19/06/2026" }));
+    await waitFor(() =>
+      expect(
+        stub
+          .callsTo("GET /bff/api/v1/fees/reports/daily")
+          .some((call) => call.url.searchParams.get("date") === "2026-06-19"),
+      ).toBe(true),
+    );
+  });
 });
 
 describe("own allocation at the counter stays within each line (XF-04, FR-FEE-010)", () => {

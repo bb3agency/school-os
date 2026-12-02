@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query";
 import { act, fireEvent, renderHook, screen, waitFor } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import * as z from "@/lib/zod";
@@ -121,5 +122,39 @@ describe("useIntentKey (WD-02, docs/09 §2)", () => {
     expect(afterRefusal).not.toBe(changed);
     intent.succeeded();
     expect(intent.next({ title: "Fee report for October" })).not.toBe(afterRefusal);
+  });
+});
+
+describe("an answer lost after the school saved (FR-PHN-004)", () => {
+  function ListAndForm({ read, submit }: { read: () => string; submit: () => Promise<unknown> }) {
+    const list = useQuery({ queryKey: ["list"], queryFn: () => Promise.resolve(read()) });
+    const form = useApiForm({ schema, submit, invalidate: [["list"]] });
+    return (
+      <form onSubmit={form.onSubmit} aria-label="Name form">
+        <input name="name" defaultValue="Ravi" aria-label="Name" />
+        <p>{list.data}</p>
+      </form>
+    );
+  }
+
+  it("reads the page again after a lost answer, not after a refusal", async () => {
+    let state = "waiting";
+    const read = vi.fn(() => state);
+    const submit = vi
+      .fn<() => Promise<unknown>>()
+      .mockRejectedValueOnce(new ApiError(409, "request_not_pending"))
+      .mockImplementationOnce(() => {
+        state = "approved";
+        return Promise.reject(new TypeError("Failed to fetch"));
+      });
+    renderWithIntl(<ListAndForm read={read} submit={submit} />);
+    const form = screen.getByRole("form", { name: "Name form" });
+    expect(await screen.findByText("waiting")).toBeInTheDocument();
+    fireEvent.submit(form);
+    await settle();
+    expect(read).toHaveBeenCalledTimes(1);
+    fireEvent.submit(form);
+    expect(await screen.findByText("approved")).toBeInTheDocument();
+    expect(submit).toHaveBeenCalledTimes(2);
   });
 });

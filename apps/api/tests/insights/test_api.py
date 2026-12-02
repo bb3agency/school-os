@@ -47,7 +47,7 @@ def test_FR_EW_016_no_route_exports_or_downloads_insights() -> None:
 def test_FR_ATT_004_class_teacher_previews_then_commits_a_sheet(
     school: Any, api: Any, admin_engine: Engine
 ) -> None:
-    days = S.school_days(2, end=S.school_days(50)[0])
+    days = S.school_days(2, end=S.school_days(38)[0])
     header = ",".join(d.strftime("%d/%m/%Y") for d in days)
     doc = S.sheet_document(
         admin_engine, school, f"Roll No,{header}\n1,P,A\n2,A,A\n".encode(), kind="csv"

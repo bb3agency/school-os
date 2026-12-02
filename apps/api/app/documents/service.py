@@ -1756,6 +1756,15 @@ def hold_ready_versions(
     return repo.hold_ready_versions(session, document_ids) if document_ids else set()
 
 
+def purposes_and_sensitivities(
+    session: Session, document_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, tuple[str, str]]:
+    """``id -> (purpose, sensitivity)`` of every document among the ids that still exists, in one
+    query: what decides whether a document may be indexed, for ``knowledge`` jobs over a whole
+    school. No visibility filter: no title, no content."""
+    return repo.purposes_and_sensitivities(session, document_ids) if document_ids else {}
+
+
 def is_visible(session: Session, ctx: UserContext, document_id: uuid.UUID) -> bool:
     """Whether the caller's ACL/scope reaches the document (for other modules' scoped reads)."""
     return repo.get_document(session, document_id, visibility=_visibility(session, ctx)) is not None

@@ -58,7 +58,7 @@ from app.messaging.sends.schemas import (
     OptinCategoryName,
     SectionCoverageOut,
 )
-from app.messaging.sends.service import READ, _guardian_reason, _section_labels
+from app.messaging.sends.service import READ, _section_labels, guardian_optins
 from app.public import service as public
 from app.students import service as students
 from app.tenancy import service as tenancy
@@ -105,12 +105,9 @@ def _guardian_reasons(
     for brief in briefs:
         per_student[brief.student_id].append(brief)
     guardian_ids = sorted({b.guardian_id for b in briefs})
-    current = mrepo.current_optins(session, guardian_ids)
+    optins = guardian_optins(session, guardian_ids, category)
     has_phone = {b.guardian_id: b.has_phone for b in briefs}
-    reasons = {
-        gid: _guardian_reason(session, gid, has_phone[gid], current.get((gid, category)))
-        for gid in guardian_ids
-    }
+    reasons = {gid: optins.reason(gid, has_phone=has_phone[gid]) for gid in guardian_ids}
     return dict(per_student), reasons
 
 

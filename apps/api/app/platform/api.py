@@ -116,6 +116,7 @@ from app.platform.schemas import (
     SchoolGroupOut,
     SchoolGroupPatch,
     SubscriptionOut,
+    SubscriptionStartIn,
     SuspendSubscriptionIn,
     TenantAiAnswersOut,
     TenantDetailOut,
@@ -273,17 +274,24 @@ def list_tenants(
     plan: Filter = None,
     q: Annotated[str | None, Query(max_length=100)] = None,
     trial_ending: bool = False,
+    trial_ended: bool = False,
     past_due: bool = False,
+    no_subscription: bool = False,
     limit: Limit = 50,
     cursor: Cursor = None,
 ) -> Page[TenantSummaryOut]:
+    """Schools, newest first. ``trial_ending``: the trial ends in the next 14 days;
+    ``trial_ended``: it has ended and nobody decided yet; ``no_subscription``: still served but
+    without a live subscription."""
     items, nxt = tenants.list_tenants(
         status=status,
         tier=tier,
         plan=plan,
         q=q,
         trial_ending=trial_ending,
+        trial_ended=trial_ended,
         past_due=past_due,
+        no_subscription=no_subscription,
         limit=limit,
         cursor=cursor,
     )
@@ -836,6 +844,46 @@ def cancel_subscription(
     return billing.cancel_subscription(_actor(ctx), sub_id, data.reason)
 
 
+@router.post("/subscriptions/{sub_id}/keep", response_model=SubscriptionOut)
+def keep_subscription(*, sub_id: uuid.UUID, ctx: Annotated[Ctx, SubManage]) -> SubscriptionOut:
+    """Take back a cancellation at period end before it happens (409 ``invalid_state`` when none
+    is pending)."""
+    return billing.keep_subscription(_actor(ctx), sub_id)
+
+
+@router.post("/tenants/{tenant_id}/subscription", response_model=SubscriptionOut, status_code=201)
+def start_subscription(
+    *,
+    tenant_id: uuid.UUID,
+    request: Request,
+    response: Response,
+    data: SubscriptionStartIn,
+    ctx: Annotated[Ctx, SubManage],
+    store: Store,
+    idempotency_key: IdemKey = None,
+) -> Any:
+    """Start a new subscription for a school that has none any more (its trial was ended or its
+    plan cancelled). 409 ``subscription_exists``, ``overdue_invoices``, ``tier_change`` or
+    ``invalid_state`` (the school is closing). A billing suspension is lifted."""
+
+    def run() -> tuple[uuid.UUID, BaseModel]:
+        out = billing.start_subscription(_actor(ctx), tenant_id, data)
+        return out.id, out
+
+    return _idempotent(
+        ctx=ctx,
+        request=request,
+        response=response,
+        store=store,
+        key=idempotency_key,
+        body=data,
+        run=run,
+        replay=billing.get_subscription,
+        resource_type="subscription",
+        location=lambda i: f"/api/v1/platform/subscriptions/{i}",
+    )
+
+
 def _sub_etag(response: Response, out: SubscriptionOut) -> SubscriptionOut:
     _etag(response, out.version)
     return out
@@ -944,15 +992,18 @@ def list_invoices(
     financial_year: Annotated[str | None, Query(pattern=r"^[0-9]{4}-[0-9]{2}$")] = None,
     tenant_id: uuid.UUID | None = None,
     group_id: uuid.UUID | None = None,
+    overdue: bool = False,
     limit: Limit = 50,
     cursor: Cursor = None,
 ) -> Page[InvoiceOut]:
-    """Invoices, newest first. ``group_id``: a school group's consolidated invoices only."""
+    """Invoices, newest first. ``group_id``: a school group's consolidated invoices only;
+    ``overdue``: issued and past the due date, whatever became of the school."""
     items, nxt = billing.list_invoices(
         status=status,
         fy=financial_year,
         tenant_id=tenant_id,
         group_id=group_id,
+        overdue=overdue,
         limit=limit,
         cursor=cursor,
     )

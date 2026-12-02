@@ -50,7 +50,7 @@ import datetime as dt
 import hashlib
 import uuid
 from collections import Counter, defaultdict
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal
 
@@ -69,7 +69,7 @@ from app.fees import service as fees
 from app.messaging import repository as mrepo
 from app.messaging import service as messaging
 from app.messaging.config import load_config
-from app.messaging.models import Message, MessagingSettings
+from app.messaging.models import Message, MessagingSettings, Optin
 from app.messaging.sends import recheck, rules
 from app.messaging.sends import repository as repo
 from app.messaging.sends.models import Broadcast
@@ -230,6 +230,37 @@ def _switch_on(row: MessagingSettings | None, purpose: str) -> bool:
 # --- audience (broadcast preview and confirm) ---------------------------------------------------
 
 
+@dataclass(frozen=True, slots=True)
+class GuardianOptins:
+    """The guardians' newest decision for one category, and whose opt-in was given for the number
+    they have now. Read once for everybody (NFR-PERF-038)."""
+
+    rows: Mapping[uuid.UUID, Optin]
+    this_number: Collection[uuid.UUID]
+
+    def reason(self, guardian_id: uuid.UUID, *, has_phone: bool) -> str | None:
+        """Why the guardian gets nothing, or ``None``. The sender checks all of it again."""
+        optin = self.rows.get(guardian_id)
+        if optin is None:
+            return "no_optin"
+        if optin.status != "opted_in":
+            return "opted_out"
+        if not has_phone:
+            return "no_mobile_number"
+        return None if guardian_id in self.this_number else "optin_for_other_number"
+
+
+def guardian_optins(
+    session: Session, guardian_ids: Collection[uuid.UUID], category: str
+) -> GuardianOptins:
+    rows = {
+        guardian_id: row
+        for (guardian_id, of), row in mrepo.current_optins(session, guardian_ids).items()
+        if of == category
+    }
+    return GuardianOptins(rows, messaging.optins_for_current_number(session, rows.values()))
+
+
 @dataclass
 class _Plan:
     guardians: int = 0
@@ -247,13 +278,15 @@ def _sections(
     if year is None:
         raise ValidationFailed([_error("section_ids", "no_current_year")])
     wanted = list(dict.fromkeys(section_ids))
+    this_year = {s.id for s in tenancy.list_sections(session, academic_year_id=year.id)}
     for section_id in wanted:
+        if section_id in this_year:
+            continue
         try:
-            section = tenancy.get_section(session, section_id)
+            tenancy.get_section(session, section_id)
         except NotFound:
             raise ValidationFailed([_error("section_ids", "not_found")]) from None
-        if section.academic_year_id != year.id:
-            raise ValidationFailed([_error("section_ids", "not_current_year")])
+        raise ValidationFailed([_error("section_ids", "not_current_year")])
     return year.id, wanted
 
 
@@ -293,25 +326,18 @@ def _plan(
         first_child.setdefault(brief.guardian_id, brief)
     plan = _Plan(guardians=len(first_child))
     guardian_ids = list(first_child)
-    current = mrepo.current_optins(session, guardian_ids)
+    optins = guardian_optins(session, guardian_ids, "notices")
     already = (
         set() if resend else repo.guardians_sent_notice(session, notice.notice_id, guardian_ids)
     )
     school_language = tenancy.parent_language(session)
     te_ok = messaging.telugu_usable(session, "school_notice") and _telugu_title(notice) is not None
     for guardian_id, brief in first_child.items():
-        row = current.get((guardian_id, "notices"))
-        reason: str | None = None
-        if guardian_id in already:
-            reason = "already_sent"
-        elif row is None:
-            reason = "no_optin"
-        elif row.status != "opted_in":
-            reason = "opted_out"
-        elif not brief.has_phone:
-            reason = "no_mobile_number"
-        elif not messaging.optin_for_current_number(session, guardian_id, row):
-            reason = "optin_for_other_number"
+        reason = (
+            "already_sent"
+            if guardian_id in already
+            else optins.reason(guardian_id, has_phone=brief.has_phone)
+        )
         if reason is not None:
             plan.skipped[reason] += 1
             if reason == "already_sent":
@@ -442,21 +468,20 @@ def confirm_broadcast(
     if te_title is not None:
         by_language["te"] = {"school_name": school, "notice_title": te_title}
     dedupe = f"resend:{row.id.hex}" if row.resend else "notice"
-    queued = 0
-    for guardian_id, student_id, _, _ in plan.recipients:
-        out = messaging.queue_message(
+    queued = len(
+        messaging.queue_messages(
             session,
             purpose="school_notice",
-            guardian_id=guardian_id,
-            student_id=student_id,
             source_type="parent_notice",
-            source_id=notice.notice_id,
-            dedupe_key=dedupe,
+            items=[
+                messaging.MessageItem(guardian_id, student_id, notice.notice_id, dedupe)
+                for guardian_id, student_id, _, _ in plan.recipients
+            ],
             variables_by_language=by_language,
             created_by=ctx.user_id,
             broadcast_id=row.id,
         )
-        queued += int(out is not None)
+    )
     now = mrepo.now(session)
     repo.update_broadcast(
         session,
@@ -785,6 +810,35 @@ def _finish_run(
         ops.enqueue_event(session, SEND_EVENT, {"run_id": str(run_id)})
 
 
+def _queue_marks(
+    session: Session, purpose: str, student_ids: Sequence[uuid.UUID], today: dt.date
+) -> int:
+    """One message per marked student and guardian opted in for attendance: the child's first
+    name and the date only."""
+    briefs = students.guardians_of_students(session, student_ids)
+    opted = _optins(session, sorted({b.guardian_id for b in briefs}), "attendance")
+    names = students.first_names(session, student_ids)
+    school = tenancy.school_display_name(session)
+    items = [
+        messaging.MessageItem(
+            brief.guardian_id,
+            brief.student_id,
+            brief.student_id,
+            today.isoformat(),
+            {
+                "school_name": school,
+                "child_first_name": names[brief.student_id],
+                "date": rules.parent_date(today),
+            },
+        )
+        for brief in briefs
+        if brief.guardian_id in opted and brief.student_id in names
+    ]
+    return len(
+        messaging.queue_messages(session, purpose=purpose, source_type="student", items=items)
+    )
+
+
 def run_absence_alerts(tenant_id: uuid.UUID, now: dt.datetime) -> dict[str, int]:
     """Absence alerts for today's ``absent`` marks (FR-MSG-013, US-2207): one per student and
     opted-in guardian, with the child's first name and the date only. Runs once per IST day at
@@ -797,29 +851,7 @@ def run_absence_alerts(tenant_id: uuid.UUID, now: dt.datetime) -> dict[str, int]
             return {"ran": 0}
         today = rules.ist_today(now)
         absent = academics.absent_students(session, today)
-        briefs = students.guardians_of_students(session, absent)
-        opted = _optins(session, sorted({b.guardian_id for b in briefs}), "attendance")
-        names = students.first_names(session, absent)
-        school = tenancy.school_display_name(session)
-        queued = 0
-        for brief in briefs:
-            if brief.guardian_id not in opted or brief.student_id not in names:
-                continue
-            out = messaging.queue_message(
-                session,
-                purpose="absence_alert",
-                guardian_id=brief.guardian_id,
-                student_id=brief.student_id,
-                source_type="student",
-                source_id=brief.student_id,
-                dedupe_key=today.isoformat(),
-                variables={
-                    "school_name": school,
-                    "child_first_name": names[brief.student_id],
-                    "date": rules.parent_date(today),
-                },
-            )
-            queued += int(out is not None)
+        queued = _queue_marks(session, "absence_alert", absent, today)
         _finish_run(session, run_id, "absence_alerts", considered=len(absent), queued=queued)
     return {"ran": 1, "queued": queued}
 
@@ -837,29 +869,7 @@ def run_late_alerts(tenant_id: uuid.UUID, now: dt.datetime) -> dict[str, int]:
             return {"ran": 0}
         today = rules.ist_today(now)
         late = academics.late_students(session, today)
-        briefs = students.guardians_of_students(session, late)
-        opted = _optins(session, sorted({b.guardian_id for b in briefs}), "attendance")
-        names = students.first_names(session, late)
-        school = tenancy.school_display_name(session)
-        queued = 0
-        for brief in briefs:
-            if brief.guardian_id not in opted or brief.student_id not in names:
-                continue
-            out = messaging.queue_message(
-                session,
-                purpose="late_arrival",
-                guardian_id=brief.guardian_id,
-                student_id=brief.student_id,
-                source_type="student",
-                source_id=brief.student_id,
-                dedupe_key=today.isoformat(),
-                variables={
-                    "school_name": school,
-                    "child_first_name": names[brief.student_id],
-                    "date": rules.parent_date(today),
-                },
-            )
-            queued += int(out is not None)
+        queued = _queue_marks(session, "late_arrival", late, today)
         _finish_run(session, run_id, "late_alerts", considered=len(late), queued=queued)
     return {"ran": 1, "queued": queued}
 
@@ -888,29 +898,29 @@ def run_fee_reminders(tenant_id: uuid.UUID, now: dt.datetime) -> dict[str, int]:
         opted = _optins(session, sorted({b.guardian_id for b in briefs}), "fees")
         names = students.first_names(session, student_ids)
         school = tenancy.school_display_name(session)
-        queued = 0
-        for due in dues:
-            if due.student_id not in names:
-                continue
-            for guardian_id in by_student.get(due.student_id, []):
-                if guardian_id not in opted:
-                    continue
-                out = messaging.queue_message(
-                    session,
-                    purpose="fee_reminder",
-                    guardian_id=guardian_id,
-                    student_id=due.student_id,
-                    source_type="fee_account",
-                    source_id=due.account_id,
-                    dedupe_key=f"i{due.instalment_no}:o{due.offset_days}",
-                    variables={
-                        "school_name": school,
-                        "amount": rules.parent_amount(due.amount),
-                        "child_first_name": names[due.student_id],
-                        "due_date": rules.parent_date(due.due_on),
-                    },
-                )
-                queued += int(out is not None)
+        items = [
+            messaging.MessageItem(
+                guardian_id,
+                due.student_id,
+                due.account_id,
+                f"i{due.instalment_no}:o{due.offset_days}",
+                {
+                    "school_name": school,
+                    "amount": rules.parent_amount(due.amount),
+                    "child_first_name": names[due.student_id],
+                    "due_date": rules.parent_date(due.due_on),
+                },
+            )
+            for due in dues
+            if due.student_id in names
+            for guardian_id in by_student.get(due.student_id, [])
+            if guardian_id in opted
+        ]
+        queued = len(
+            messaging.queue_messages(
+                session, purpose="fee_reminder", source_type="fee_account", items=items
+            )
+        )
         _finish_run(
             session,
             run_id,
@@ -935,27 +945,27 @@ def _queue_receipt(
     if name is None:
         return 0
     school = tenancy.school_display_name(session)
-    queued = 0
-    for guardian_id in guardian_ids:
-        out = messaging.queue_message(
+    variables = {
+        "school_name": school,
+        "amount": rules.parent_amount(receipt.amount),
+        "child_first_name": name,
+        "receipt_number": receipt.receipt_number,
+        "date": rules.parent_date(receipt.receipt_date),
+    }
+    return len(
+        messaging.queue_messages(
             session,
             purpose="fee_receipt",
-            guardian_id=guardian_id,
-            student_id=receipt.student_id,
             source_type="fee_receipt",
-            source_id=receipt.receipt_id,
-            dedupe_key="receipt",
-            variables={
-                "school_name": school,
-                "amount": rules.parent_amount(receipt.amount),
-                "child_first_name": name,
-                "receipt_number": receipt.receipt_number,
-                "date": rules.parent_date(receipt.receipt_date),
-            },
+            items=[
+                messaging.MessageItem(
+                    g, receipt.student_id, receipt.receipt_id, "receipt", variables
+                )
+                for g in guardian_ids
+            ],
             created_by=created_by,
         )
-        queued += int(out is not None)
-    return queued
+    )
 
 
 def _receipt_guardians(session: Session, receipt: fees.ReceiptForMessage) -> list[uuid.UUID]:
@@ -1140,20 +1150,6 @@ def _fee_block(session: Session, kind: str) -> str | None:
     return blocked
 
 
-def _guardian_reason(
-    session: Session, guardian_id: uuid.UUID, has_phone: bool, optin: Any
-) -> str | None:
-    if optin is None:
-        return "no_optin"
-    if optin.status != "opted_in":
-        return "opted_out"
-    if not has_phone:
-        return "no_mobile_number"
-    if not messaging.optin_for_current_number(session, guardian_id, optin):
-        return "optin_for_other_number"
-    return None
-
-
 def _reminder_plan(
     session: Session, ctx: UserContext, data: FeeReminderSelectionIn
 ) -> _ReminderPlan:
@@ -1190,7 +1186,7 @@ def _reminder_plan(
     for brief in briefs:
         by_student[brief.student_id][brief.guardian_id] = brief.has_phone
     names = students.first_names(session, student_ids)
-    current = mrepo.current_optins(session, sorted({b.guardian_id for b in briefs}))
+    optins = guardian_optins(session, {b.guardian_id for b in briefs}, "fees")
     already = repo.reminded(
         session, [a.account_id for a in due], _reminder_dedupe(plan.day, plan.kind)
     )
@@ -1203,9 +1199,7 @@ def _reminder_plan(
             reason = (
                 "already_sent"
                 if (account.account_id, guardian_id) in already
-                else _guardian_reason(
-                    session, guardian_id, has_phone, current.get((guardian_id, "fees"))
-                )
+                else optins.reason(guardian_id, has_phone=has_phone)
             )
             if reason is not None:
                 plan.skipped_guardians[reason] += 1
@@ -1257,26 +1251,30 @@ def confirm_fee_reminders(
     dedupe = _reminder_dedupe(plan.day, data.kind)
     names = students.first_names(session, sorted({a.student_id for a, _ in plan.items}))
     school = tenancy.school_display_name(session)
-    queued = 0
-    for account, guardian_id in plan.items:
-        due_on = account.oldest_due_on or plan.day  # never None here (nothing_due otherwise)
-        out = messaging.queue_message(
+    queued = len(
+        messaging.queue_messages(
             session,
             purpose="fee_reminder",
-            guardian_id=guardian_id,
-            student_id=account.student_id,
             source_type="fee_account",
-            source_id=account.account_id,
-            dedupe_key=dedupe,
-            variables={
-                "school_name": school,
-                "amount": rules.parent_amount(account.overdue),
-                "child_first_name": names[account.student_id],
-                "due_date": rules.parent_date(due_on),
-            },
+            items=[
+                messaging.MessageItem(
+                    guardian_id,
+                    account.student_id,
+                    account.account_id,
+                    dedupe,
+                    {
+                        "school_name": school,
+                        "amount": rules.parent_amount(account.overdue),
+                        "child_first_name": names[account.student_id],
+                        # never None here (nothing_due otherwise)
+                        "due_date": rules.parent_date(account.oldest_due_on or plan.day),
+                    },
+                )
+                for account, guardian_id in plan.items
+            ],
             created_by=ctx.user_id,
         )
-        queued += int(out is not None)
+    )
     counts = plan.counts()
     messaging.record_audit(
         session,
@@ -1488,8 +1486,12 @@ def _claim(  # noqa: PLR0911, PLR0912 - one return per outcome
     # BL-05: the cap counts sent AND claimed messages, checked and claimed under the school's
     # cap lock, so two runs at once cannot both pass it with a message in flight.
     repo.lock_cap(session)
+    midnight = rules.ist_midnight(now)
+    # Older ones were skipped (``too_late`` above); an hour more for a run that was under way.
+    queued_after = midnight - dt.timedelta(hours=cfg.max_queue_hours + 1)
     if rules.cap_reached(
-        repo.sent_since(session, rules.ist_midnight(now)) + repo.claimed_count(session, now),
+        repo.sent_since(session, midnight, queued_after=queued_after)
+        + repo.claimed_count(session, now),
         _cap(session, settings),
     ):
         repo.set_message(

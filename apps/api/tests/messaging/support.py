@@ -18,6 +18,7 @@ import uuid
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 from fastapi.testclient import TestClient
@@ -168,7 +169,7 @@ def opt_in(api: Any, who: Any, guardian_id: uuid.UUID, category: str = "notices"
         "category": category,
         "status": "opted_in",
         "method": "in_person",
-        "decided_on": time.strftime("%Y-%m-%d"),
+        "decided_on": dt.datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat(),
         **kw,
     }
     return api.call(who, "POST", f"/api/v1/guardians/{guardian_id}/optins", json=body)

@@ -13,6 +13,7 @@ from sqlalchemy import Engine, text
 from app.core.db import tenant_session
 from app.core.errors import Conflict, Forbidden, NotFound, ValidationFailed
 from app.fees import service as fees
+from app.fees.money import financial_year
 from app.fees.schemas import (
     AccountSearch,
     AdjustmentCreate,
@@ -166,7 +167,7 @@ def test_FR_FEE_003_due_dates_inside_the_year(school: Any) -> None:
                     InstalmentIn(
                         instalment_no=1,
                         label="T1",
-                        due_on=dt.date(2027, 6, 1),
+                        due_on=F.W.YEAR_ENDS + dt.timedelta(days=1),
                         amounts={setup.tui: D("1000.00")},
                     )
                 ],
@@ -402,7 +403,7 @@ def test_US_2102_AC3_receipt_number_ledger_and_frozen_content(
     before = _account(school, account_id)
     assert before.totals.collectable == D("7000.00")  # BUS is taxable: never collected
     r = F.issue(school, account_id, "3500.00")
-    assert r.receipt_number.startswith("RCT/2026-27/")
+    assert r.receipt_number.startswith(f"RCT/{financial_year(F.today())}/")
     assert r.receipt_date == F.today()
     assert sum((x.amount for x in r.lines), D(0)) == D("3500.00")
     # Oldest due first: Term 1 tuition and exam.
@@ -1479,7 +1480,7 @@ def test_US_2106_cash_refund_voucher_on_approval(school: Any) -> None:
     )
     assert out.status == "processed"
     assert out.voucher_number
-    assert out.voucher_number.startswith("RFD/2026-27/")
+    assert out.voucher_number.startswith(f"RFD/{financial_year(F.today())}/")
     got = F.call(school, "accountant", fees.get_receipt, r.id)
     assert got.refunded == D("300.00")
     with pytest.raises(Conflict) as err:

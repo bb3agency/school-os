@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me, SECTION, structureRoutes } from "@/test/school-fixtures";
+import { ANSWER_RETRY_MS } from "@/lib/bff/until-answered";
 import { BroadcastReportScreen } from "./BroadcastScreens";
 import { expectPollStops, expectPollsThroughTransient, failSecondRead } from "@/test/poll";
 import {
@@ -180,6 +181,44 @@ describe("Send on WhatsApp (US-2204)", () => {
       ),
     ).toBeInTheDocument();
   });
+
+  it("asks again when the answer is lost, with the same key, and says how far it is (FR-MSG-126)", async () => {
+    signedIn([SEND, READ]);
+    stub.routes[`POST /bff/api/v1/notices/${NOTICE}/broadcasts/preview`] = () =>
+      Response.json(preview());
+    let lost = true;
+    stub.routes[`POST /bff/api/v1/notices/${NOTICE}/broadcasts`] = () =>
+      lost
+        ? Response.json({ code: "bad_gateway" }, { status: 502 })
+        : Response.json(broadcast(), { status: 202 });
+    stub.routes[`GET /bff/api/v1/messaging/broadcasts/${BROADCAST}`] = () =>
+      Response.json(
+        report({ broadcast: broadcast({ status: "sending", counts: { queued: 112, sent: 300 } }) }),
+      );
+    const user = userEvent.setup();
+    renderWithIntl(<SendNoticePanel noticeId={NOTICE} />);
+    await user.click(await screen.findByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: en.send.check }));
+    const confirm = await screen.findByRole("button", {
+      name: en.send.confirm.replace("{count}", "412"),
+    });
+    const path = `POST /bff/api/v1/notices/${NOTICE}/broadcasts`;
+    await user.click(confirm);
+    expect(await screen.findByText(en.send.preparing.replace("{count}", "412"))).toBeVisible();
+    await waitFor(() => expect(stub.callsTo(path).length).toBeGreaterThan(0));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(confirm).toBeDisabled();
+    lost = false;
+    expect(
+      await screen.findByText(en.send.queued, undefined, { timeout: ANSWER_RETRY_MS + 4000 }),
+    ).toBeInTheDocument();
+    expect(new Set(stub.callsTo(path).map((c) => c.headers.get("Idempotency-Key"))).size).toBe(1);
+    expect(
+      await screen.findByText(
+        en.broadcasts.sendingOf.replace("{done}", "300").replace("{total}", "412"),
+      ),
+    ).toBeInTheDocument();
+  }, 20_000);
 
   it("the sections are locked while the preview is made (web audit A2, FR-UX-AUD-022)", async () => {
     signedIn([SEND, READ]);

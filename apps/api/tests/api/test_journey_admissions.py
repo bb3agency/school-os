@@ -75,6 +75,7 @@ S = _load("sos_test_messaging_sends_support", TESTS / "messaging" / "sends_suppo
 M = sys.modules["sos_test_messaging_support"]
 F = sys.modules["sos_test_fees_support"]
 SW = sys.modules["sos_test_student_world"]
+W = SW.W
 A = _load("sos_test_admissions_support", TESTS / "admissions" / "support.py")
 D = _load("sos_test_documents_support", TESTS / "documents" / "support.py")
 
@@ -392,8 +393,8 @@ def _journey(school: Any, api: Any, admin_engine: Engine) -> None:  # noqa: PLR0
         "PUT",
         f"/api/v1/academic-years/{year}/attendance-eligibility/settings",
         json={
-            "starts_on": "2026-06-01",
-            "ends_on": min(today + dt.timedelta(days=40), dt.date(2027, 3, 31)).isoformat(),
+            "starts_on": W.YEAR_STARTS.isoformat(),
+            "ends_on": min(today + dt.timedelta(days=40), W.YEAR_ENDS).isoformat(),
             "class_codes": ["X", "XII", "IX"],
         },
         headers=_ifm(0),
@@ -445,7 +446,7 @@ def _journey(school: Any, api: Any, admin_engine: Engine) -> None:  # noqa: PLR0
         headers=_key(),
     )
     assert queued.status_code == 202, queued.text
-    sends.send_due(tid, now=S.at(12))
+    sends.send_due(tid, now=S.at(12, days=1))
     letters = [
         m for m in STATE.sent if m["to"] == "91" + phone and "attendance_letter" in m["name"]
     ]

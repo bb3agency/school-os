@@ -6,12 +6,13 @@ paging, error bodies) over ``httpx.MockTransport``. Synthetic values only."""
 
 from __future__ import annotations
 
+import datetime as dt
 import json
 import sys
-import time
 import uuid
 from collections.abc import Iterator
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -159,7 +160,7 @@ def _queue(school: Any, api: Any, owner: Any) -> tuple[uuid.UUID, str]:
             student_id=student,
             source_type="attendance_day",
             source_id=uuid.uuid4(),
-            dedupe_key=time.strftime("%Y-%m-%d"),
+            dedupe_key=dt.datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat(),
             variables={
                 "school_name": "Synthetic Model School",
                 "child_first_name": "Synthetica",

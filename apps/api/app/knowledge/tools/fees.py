@@ -180,10 +180,18 @@ class GetFeeDuesTool:
             tenant_id, f"ledger|{found.student_id}", found.as_of, found.has_account, scope
         )
         title = f"Fee account · {name}"
+        before = (
+            f" {inr(found.earlier_years_due)} is still due from earlier years."
+            if found.earlier_years_due > 0
+            else ""
+        )
         if not found.has_account:
             text = (
-                f"{who} has no fee account{year} in SchoolOS, so there is no fee figure for this "
-                "student. The accountant applies the class fee plan on the fee screens."
+                f"{who} has no fee account{year} in SchoolOS.{before} "
+                "The accountant applies the class fee plan on the fee screens."
+                if before
+                else f"{who} has no fee account{year} in SchoolOS, so there is no fee figure for "
+                "this student. The accountant applies the class fee plan on the fee screens."
             )
             return SearchResultBlock(source=source, title=title, text=text)
         parts = [
@@ -201,6 +209,7 @@ class GetFeeDuesTool:
             text += f" Due by instalment: {'; '.join(parts)}."
         if found.last_payment_on is not None:
             text += f" Last payment on {_date(found.last_payment_on)}."
+        text += before
         text += f" From the SchoolOS fee ledger as of {_date(found.as_of)}."
         return SearchResultBlock(source=source, title=title, text=text)
 
@@ -215,6 +224,12 @@ class GetFeeDuesTool:
             f"{'s' if n != 1 else ''} with a balance, {inr(found.balance)} in total, "
             f"{inr(found.overdue)} of it overdue."
         )
+        if found.earlier_years_due > 0:
+            m = found.earlier_years_students
+            text += (
+                f" From earlier years {inr(found.earlier_years_due)} is still due from {m} "
+                f"student{'s' if m != 1 else ''}."
+            )
         if found.classes:
             rows = [
                 f"{k.class_name}: {k.students_owing} student{'s' if k.students_owing != 1 else ''}"

@@ -344,7 +344,7 @@ function BoardsForm({
           {/* No "schoolSettings" texts: their 412 names a button only the settings form has. */}
           <ApiErrorAlert error={error} />
           {outcome === "saved" ? (
-            <Alert tone="success" live>
+            <Alert tone="success" live focusOnMount>
               {t("saved")}
             </Alert>
           ) : null}

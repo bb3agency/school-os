@@ -6,6 +6,7 @@ import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff
 import { intlErrors, renderWithIntl, testQueryClient } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import {
+  RC_PERM,
   changedRemarks,
   resultPercent,
   setBatchPollDelayForTesting,
@@ -793,5 +794,50 @@ describe("report cards keep to one section and keep what is on screen (web audit
     expect(JSON.parse(String(stub.callsTo(path)[1]?.body)).entries).toEqual([
       { student_id: ASHA.student_id, remark: "Works steadily. Kind.", expected_version: 1 },
     ]);
+  });
+});
+
+describe("last year's report cards (FR-YEAR-010)", () => {
+  const LAST = {
+    ...YEAR,
+    id: id("a0"),
+    label: "Last year",
+    starts_on: "2020-06-01",
+    ends_on: "2021-03-31",
+    is_current: false,
+  };
+  const NEXT = { ...LAST, id: id("a9"), label: "Next year", starts_on: "2099-06-01" };
+  const OLD = { ...SECTION, id: id("s8"), academic_year_id: LAST.id, name: "Old" };
+
+  function twoYears(permissions: string[]) {
+    school(permissions);
+    stub.routes["GET /bff/api/v1/academic-years"] = () => page([NEXT, YEAR, LAST]);
+    stub.routes["GET /bff/api/v1/sections"] = () => page([SECTION, OLD]);
+    stub.routes[`GET /bff/api/v1/sections/${OLD.id}/results`] = () => Response.json(RESULTS);
+  }
+
+  it("the office chooses a year that is over and gets its sections", async () => {
+    twoYears([RC_PERM.read, RC_PERM.structure]);
+    renderWithIntl(<ReportCardsScreen />);
+    const user = userEvent.setup();
+    const years = await screen.findByRole("combobox", { name: "Academic year" });
+    expect(
+      within(years)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual([`${YEAR.label} (current year)`, "Last year"]);
+    await user.selectOptions(years, LAST.id);
+    const section = screen.getByRole("combobox", { name: "Section" });
+    await waitFor(() =>
+      expect(within(section).getByRole("option", { name: /Old/ })).toBeInTheDocument(),
+    );
+    expect(within(section).queryByRole("option", { name: / A$/ })).toBeNull();
+  });
+
+  it("a class teacher, who reaches this year's students only, sees no year", async () => {
+    twoYears([RC_PERM.read, RC_PERM.remark]);
+    renderWithIntl(<ReportCardsScreen />);
+    await screen.findByRole("combobox", { name: "Section" });
+    expect(screen.queryByRole("combobox", { name: "Academic year" })).toBeNull();
   });
 });

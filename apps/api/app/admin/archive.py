@@ -18,6 +18,7 @@ import unicodedata
 import uuid
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Any, Final, cast
 
 from app.core.languages import telugu_enabled
@@ -61,6 +62,8 @@ def json_value(value: object) -> Any:
 
 
 def _csv_value(value: object) -> object:
+    if isinstance(value, Decimal):
+        return value  # an amount is a number in the sheet, also below zero (FR-FYR-001)
     plain = json_value(value)
     if isinstance(plain, dict | list):
         return json.dumps(plain, ensure_ascii=False, sort_keys=True, separators=(",", ":"))

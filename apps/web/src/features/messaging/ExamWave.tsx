@@ -11,6 +11,7 @@ import { Value } from "@/components/ui/Value";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { unwrap, useBffClient } from "@/lib/bff/query";
+import { untilAnswered } from "@/lib/bff/until-answered";
 import { formatCount, formatDateTime, formatInr } from "@/lib/format";
 import {
   WAVE_GUARDIAN_REASONS,
@@ -186,11 +187,13 @@ export function ExamWaveDialog({
       errorNamespace="messaging"
       submit={(_, idempotencyKey) => {
         if (!exam || !preview) throw new Error("no preview");
-        return unwrap(
-          api.POST("/api/v1/fees/before-exams/reminders", {
-            headers: { "Idempotency-Key": idempotencyKey },
-            body: { exam: exam.key, preview_token: preview.preview_token },
-          }),
+        return untilAnswered(() =>
+          unwrap(
+            api.POST("/api/v1/fees/before-exams/reminders", {
+              headers: { "Idempotency-Key": idempotencyKey },
+              body: { exam: exam.key, preview_token: preview.preview_token },
+            }),
+          ),
         );
       }}
       renderResult={(result: ExamWaveSent, close) => (

@@ -31,7 +31,9 @@ from app.exports import hall_tickets
 
 Request = tuple[str, dict[str, Any] | None, dict[str, str]]
 
-DAY = dt.date(2027, 2, 8)
+# A Monday about seven weeks before the synthetic year ends.
+DAY: dt.date = sys.modules["sos_test_api_world"].YEAR_ENDS - dt.timedelta(days=45)
+DAY -= dt.timedelta(days=DAY.weekday())
 SCHEDULE = "/api/v1/exams/{exam_id}/schedule"
 PLANS = "/api/v1/exams/{exam_id}/seating-plans"
 ROOMS = "/api/v1/exam-rooms"

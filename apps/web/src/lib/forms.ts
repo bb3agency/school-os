@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
 import type * as z from "@/lib/zod";
 import { apiFieldErrors } from "@/lib/api-errors";
-import { ApiError, newIdempotencyKey } from "@/lib/bff/query";
+import { ApiError, isTransientError, newIdempotencyKey } from "@/lib/bff/query";
 import { translateOr } from "@/lib/i18n-dynamic";
 
 /**
@@ -224,6 +224,13 @@ export function useApiForm<TSchema extends z.ZodType, TResult>(
           sentRef.current = null;
         }
         setError(unmapped || !(failure instanceof ApiError) ? failure : undefined);
+        // FR-PHN-004: the answer may have been lost after the school saved. Read again, so
+        // the page behind the form shows what the school has (a request already approved).
+        if (isTransientError(failure)) {
+          for (const queryKey of opts.invalidate ?? []) {
+            void queryClient.invalidateQueries({ queryKey });
+          }
+        }
       })
       .finally(() => {
         busyRef.current = false;

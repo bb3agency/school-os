@@ -40,6 +40,9 @@ DRILL_ARGS ?=
 # test-order: ORDER_SEED (random by default; the run prints it) and ORDER_BUCKET (module, global).
 ORDER_SEED   ?=
 ORDER_BUCKET ?= module
+# test-clock: CLOCK (default 180 days ahead) and CLOCK_PATHS (default: every Python test).
+CLOCK       ?=
+CLOCK_PATHS ?=
 # e2e: extra Playwright flags (CI shards with E2E_ARGS="--shard=1/2").
 E2E_ARGS ?=
 # e2e-audit: report and screenshot directory, relative to apps/web.
@@ -47,7 +50,7 @@ AUDIT_OUT ?= audit-out
 
 .PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset dev-restamp-issuer restore-drill release-check release-apply sync-system-roles telugu-review test test-api test-web test-security test-perf test-fuzz web-budgets eval-live eval-embeddings eval-embeddings-live \
         migration-check e2e e2e-audit lint format typecheck security eval check db-shell openapi route-permissions tf-validate \
-        test-order test-edge-agent eval-live-preflight synthetic-check
+        test-order test-clock test-edge-agent eval-live-preflight synthetic-check
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-21s %s\n",$$1,$$2}'
@@ -144,6 +147,10 @@ test-fuzz: ## API fuzz suite only (marker fuzz); SOS_FUZZ_EXAMPLES per operation
 
 test-order: ## Python tests in a shuffled order (pytest-random-order); reproduce with ORDER_SEED=<printed seed>
 	$(UV) run pytest -q -p no:cacheprovider --random-order-bucket=$(ORDER_BUCKET) $(if $(ORDER_SEED),--random-order-seed=$(ORDER_SEED),)
+
+test-clock: ## Python tests on another day (tests/clock.py): CLOCK=<ISO moment>, default 180 days ahead at 00:02 IST
+	SOS_TEST_CLOCK="$(or $(CLOCK),$$($(UV) run python -c 'import datetime as d; print((d.datetime.now(d.UTC) + d.timedelta(days=180)).strftime("%Y-%m-%dT18:32:00+00:00"))'))" \
+	  $(UV) run pytest -q -p no:cacheprovider -m "not perf and not fuzz" $(CLOCK_PATHS)
 
 test-edge-agent: ## Tally edge agent unit tests (synthetic Tally XML; ADR-0032)
 	$(UV) run pytest apps/edge-agent/tests -q

@@ -119,12 +119,19 @@ def _report(session: Session, day: dt.date) -> DailyReportOut:
     cancelled_total = total(x.amount for x in day_cancellations)
     refunded_total = total(x.amount for x in day_refunds)
 
-    def hand_over(mode: str) -> Decimal:
-        return (
-            total(r.amount for r in rows if r.mode == mode)
-            - total(x.amount for x in day_cancellations if x.mode == mode)
-            - total(x.amount for x in day_refunds if x.mode == mode)
-        )
+    # What lies in the drawer (FR-FYR-002). Cash paid back comes out of it. A cheque the bank
+    # returned was handed over before, and a refund by cheque is the school's own cheque: neither
+    # takes anything from the cheques received today.
+    cash = (
+        total(r.amount for r in rows if r.mode == "cash")
+        - total(x.amount for x in day_cancellations if x.mode == "cash")
+        - total(x.amount for x in day_refunds if x.mode == "cash")
+    )
+    cheques = total(r.amount for r in rows if r.mode == "cheque") - total(
+        x.amount
+        for x in day_cancellations
+        if x.mode == "cheque" and (x.reason_code != "cheque_dishonoured" or x.receipt_date == day)
+    )
 
     return DailyReportOut(
         date=day,
@@ -149,8 +156,8 @@ def _report(session: Session, day: dt.date) -> DailyReportOut:
         cancelled_total=cancelled_total,
         refunded_total=refunded_total,
         net_total=receipts_total - cancelled_total - refunded_total,
-        cash_to_hand_over=hand_over("cash"),
-        cheque_to_hand_over=hand_over("cheque"),
+        cash_to_hand_over=cash,
+        cheque_to_hand_over=cheques,
         closed=_close_out(session, repo.get_day_close(session, day)),
         sponsor_count=len(sponsor_of),
         sponsor_total=total(r.amount for r in rows if r.id in sponsor_of),
@@ -161,9 +168,20 @@ def daily_report(session: Session, ctx: UserContext, day: dt.date | None) -> Dai
     """FR-FEE-018 (``finance.read``)."""
     c.require_on(session, ctx)
     c.require_school_wide(ctx, c.READ)
-    when = day or c.today(session)
+    today = c.today(session)
+    when = day or today
     _check_day(session, when)
-    return _report(session, when)
+    rule = c.settings().day_close
+    return _report(session, when).model_copy(
+        update={
+            "open_days": repo.open_days(
+                session,
+                since=today - dt.timedelta(days=rule.max_days_back),
+                before=today,
+                limit=rule.open_days_shown,
+            )
+        }
+    )
 
 
 def daily_print(session: Session, ctx: UserContext, day: dt.date | None) -> str:
@@ -254,18 +272,18 @@ def daily_csv(session: Session, ctx: UserContext, day: dt.date | None) -> tuple[
             r.student_name,
             r.class_section,
             r.mode,
-            f"{r.amount:.2f}",
+            r.amount,
             r.status,
             r.collected_by_name or "",
         ]
         for r in report.receipts
     ]
     rows += [
-        [x.receipt_number, when.isoformat(), "", "", x.mode, f"-{x.amount:.2f}", "cancellation", ""]
+        [x.receipt_number, when.isoformat(), "", "", x.mode, -x.amount, "cancellation", ""]
         for x in report.cancellations
     ]
     rows += [
-        [x.voucher_number, when.isoformat(), "", "", x.mode, f"-{x.amount:.2f}", "refund", ""]
+        [x.voucher_number, when.isoformat(), "", "", x.mode, -x.amount, "refund", ""]
         for x in report.refunds
     ]
     text = _csv(
@@ -573,9 +591,9 @@ def dues_csv(
                 r.admission_no or "",
                 r.class_section or "",
                 r.academic_year_label or "",
-                f"{r.overdue:.2f}",
+                r.overdue,
                 r.oldest_due_on.isoformat() if r.oldest_due_on else "",
-                f"{r.balance:.2f}",
+                r.balance,
                 r.last_payment_on.isoformat() if r.last_payment_on else "",
             ]
             for r in out.rows
@@ -621,10 +639,10 @@ def left_with_dues_csv(session: Session, ctx: UserContext) -> tuple[str, str]:
                 r.admission_no or "",
                 r.status,
                 str(r.accounts),
-                f"{r.balance:.2f}",
+                r.balance,
                 r.oldest_due_on.isoformat() if r.oldest_due_on else "",
                 r.last_payment_on.isoformat() if r.last_payment_on else "",
-                f"{r.written_off:.2f}",
+                r.written_off,
             ]
             for r in out.rows
         ],

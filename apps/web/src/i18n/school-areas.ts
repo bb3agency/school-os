@@ -15,6 +15,7 @@
  */
 export const SCHOOL_AREAS = {
   home: [
+    "academicStructure.yearTurn", // FR-YEAR-011: the new year has begun and is not current
     "common",
     "errors",
     "extraction.errors",
@@ -296,6 +297,7 @@ export const SCHOOL_AREAS = {
   // FT-03 / FT-04 (D89): results, remarks, report cards and assessment schemes.
   "report-cards": [
     "common",
+    "entryRecovery",
     "errors",
     "insights",
     "messaging.log.reasons",
@@ -307,7 +309,7 @@ export const SCHOOL_AREAS = {
   // ADR-0066 holistic progress cards: the section picker comes from insights.
   hpc: ["common", "entryRecovery", "errors", "hpc", "insights", "school.nav", "ui", "validation"],
   // Wave F7 (FR-PTM-030): parent-teacher meetings.
-  ptm: ["common", "errors", "findings", "ptm", "school.nav", "ui", "validation"],
+  ptm: ["common", "entryRecovery", "errors", "findings", "ptm", "school.nav", "ui", "validation"],
   // ADR-0067 (FR-STF-039): the staff register; trainings pick a policy from the library.
   "staff-register": ["common", "errors", "school.nav", "staffRegister", "ui", "validation"],
   "register-photos": [
@@ -379,7 +381,7 @@ export const SCHOOL_AREAS = {
     "errors",
     "school.nav",
     "school.structure",
-    "school.users.roles",
+    "school.users",
     "schoolCalendar",
     "subjects",
     "ui",

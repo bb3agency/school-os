@@ -10,6 +10,7 @@ from __future__ import annotations
 import importlib.util
 import sys
 import uuid
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType, SimpleNamespace
 from typing import Any
@@ -46,6 +47,7 @@ def _school_runs(monkeypatch: pytest.MonkeyPatch) -> None:
     test had pointed the engine at the test database, and otherwise waited for a connection to
     localhost:5432 and failed with ``OperationalError``."""
     monkeypatch.setattr(ops, "school_work_decision", lambda tenant_id, task_name: "run")
+    monkeypatch.setattr(ops, "_event_step", lambda tenant_id, event_id, step: None)
 
 
 @pytest.fixture
@@ -55,6 +57,14 @@ def enqueued(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, str, dict[str, 
         ops, "enqueue_event", lambda s, event, payload: calls.append((s, event, dict(payload)))
     )
     return calls
+
+
+@pytest.fixture(autouse=True)
+def _process_wide_pipeline() -> Iterator[None]:
+    """These tests clear the pipeline of the process; later tests (the Ask journey) need it back."""
+    before = runtime._factory
+    yield
+    runtime.configure(before)
 
 
 @pytest.fixture
@@ -145,7 +155,9 @@ def test_unwired_pipeline_fails_loudly() -> None:
         )
 
 
-def test_transient_failures_retry_then_give_up(monkeypatch: pytest.MonkeyPatch, wired: Any) -> None:
+def test_FR_OPS_031_transient_failures_retry_then_leave_the_event_unfinished(
+    monkeypatch: pytest.MonkeyPatch, wired: Any
+) -> None:
     def broken(*_: Any) -> str:
         raise ConnectionError("embeddings provider unavailable")
 
@@ -159,7 +171,10 @@ def test_transient_failures_retry_then_give_up(monkeypatch: pytest.MonkeyPatch, 
     with pytest.raises(ConnectionError):
         tasks.ingest_version(**kwargs)
     last = tasks.ingest_version.apply(kwargs=kwargs, retries=tasks.MAX_RETRIES)
-    assert last.get() == "failed"
+    # It ends with the error, so the event stays unfinished: the document is indexed when the
+    # provider is back hours later (the sweep, FR-OPS-030).
+    with pytest.raises(ConnectionError):
+        last.get()
 
 
 def test_tasks_route_to_the_ingest_queue() -> None:
