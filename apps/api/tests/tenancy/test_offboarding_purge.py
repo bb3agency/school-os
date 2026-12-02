@@ -27,7 +27,7 @@ from sqlalchemy.exc import DBAPIError, ProgrammingError
 
 import app.main  # noqa: F401  registers every module's purge owner (as the worker does)
 from app.core.config import Environment, KeyWrapperKind, Settings
-from app.core.crypto import LocalDevKeyWrapper, generate_tenant_keys
+from app.core.crypto import LocalDevKeyWrapper, generate_tenant_keys, key_reference
 from app.core.db import tenant_session
 from app.core.errors import Conflict
 from app.documents import storage
@@ -386,7 +386,7 @@ def test_FR_PLT_005_keys_destroyed_and_decryption_impossible(
             ),
             {"t": a.tenant_id},
         ).scalar_one()
-    assert summary == {"key_versions": [1], "key_id": wrapper.key_id}
+    assert summary == {"key_versions": [1], "key_id": key_reference(wrapper.key_id)}
 
 
 def _old_event(admin_engine: Engine, tenant_id: uuid.UUID, occurred_at: dt.datetime) -> None:

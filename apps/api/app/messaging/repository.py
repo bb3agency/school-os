@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any, Final
 
-from sqlalchemy import Date, and_, cast, delete, func, or_, select, text, update
+from sqlalchemy import ColumnElement, Date, and_, cast, delete, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
@@ -669,26 +669,48 @@ def messages_about(
     return list(rows), total
 
 
+def _not_about(student_ids: Collection[uuid.UUID]) -> ColumnElement[bool]:
+    return or_(Message.student_id.is_(None), Message.student_id.not_in(list(student_ids)))
+
+
 def count_vars_about(
-    session: Session, *, guardian_id: uuid.UUID | None = None, student_id: uuid.UUID | None = None
+    session: Session,
+    *,
+    guardian_id: uuid.UUID | None = None,
+    student_id: uuid.UUID | None = None,
+    keep_students: Collection[uuid.UUID] = (),
 ) -> int:
-    """Messages to a guardian (or about a student) that still hold encrypted variables."""
+    """Messages to a guardian (or about a student) that still hold encrypted variables, without
+    those about ``keep_students``."""
     value = session.scalar(
         select(func.count())
         .select_from(Message)
-        .where(_about(guardian_id, student_id), Message.vars_ciphertext.is_not(None))
+        .where(
+            _about(guardian_id, student_id),
+            Message.vars_ciphertext.is_not(None),
+            _not_about(keep_students),
+        )
     )
     return int(value or 0)
 
 
 def erase_vars_about(
-    session: Session, *, guardian_id: uuid.UUID | None = None, student_id: uuid.UUID | None = None
+    session: Session,
+    *,
+    guardian_id: uuid.UUID | None = None,
+    student_id: uuid.UUID | None = None,
+    keep_students: Collection[uuid.UUID] = (),
 ) -> int:
     """Erase the encrypted variables of the messages to a guardian (or about a student), like
-    the 180-day retention job does. Returns how many rows changed."""
+    the 180-day retention job does, keeping those about ``keep_students``. Returns how many rows
+    changed."""
     result = session.execute(
         update(Message)
-        .where(_about(guardian_id, student_id), Message.vars_ciphertext.is_not(None))
+        .where(
+            _about(guardian_id, student_id),
+            Message.vars_ciphertext.is_not(None),
+            _not_about(keep_students),
+        )
         .values(vars_ciphertext=None)
         .execution_options(synchronize_session=False)
     )

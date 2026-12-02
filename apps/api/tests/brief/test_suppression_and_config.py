@@ -8,6 +8,8 @@ import datetime as dt
 import uuid
 from typing import Any
 
+import pytest
+
 from app.authz.context import Scopes, UserContext
 from app.brief import service
 from app.brief.config import load_config
@@ -125,12 +127,34 @@ def test_FR_BRF_003_render_shows_change_and_hides_small_cells() -> None:
     assert line.blocked == 0
     assert out.findings is not None
     assert out.findings.students_with_blockers is None
-    assert out.findings.blockers == 7  # work counts are not hidden
+    assert out.findings.blockers is None  # 7 blockers of 3 students (D107)
+    assert out.findings.warnings == 12  # other work counts are shown
     assert out.fees is not None
     assert out.fees.students_owing is None
+    assert out.fees.receipts is None  # 4 < 5 (D107)
     assert out.week_end == dt.date(2026, 11, 8)
     assert out.stored is False
     assert out.id is None
+
+
+@pytest.mark.parametrize(
+    ("blockers", "students", "shown"),
+    [(0, 0, 0), (7, 3, None), (3, 3, None), (7, 5, 7), (40, 12, 40)],
+)
+def test_FR_BRF_016_blockers_are_hidden_with_the_students_they_describe(
+    blockers: int, students: int, shown: int | None
+) -> None:
+    out = service.render(
+        _ctx(*ALL),
+        _counts(
+            findings={"blockers": blockers, "warnings": 2, "students_with_blockers": students},
+        ),
+        week_start=dt.date(2026, 11, 2),
+        row=None,
+        previous=None,
+    )
+    assert out.findings is not None
+    assert out.findings.blockers == shown
 
 
 def test_FR_BRF_002_sections_follow_the_readers_other_permissions() -> None:

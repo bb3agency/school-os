@@ -3,8 +3,9 @@
 - ``public.purge_handles`` (daily): for each school, delete the parent link handles that expired
   more than ``purge_after_days`` ago (the database refuses anything sooner). Each school runs in
   its own transactions (``core.list_tenant_ids`` then one ``tenant_session`` per school); one
-  failing school does not stop the others. Offboarding schools are left to the offboarding
-  purge (ADR-0029).
+  failing school does not stop the others. Active, suspended and offboarding schools, as every
+  other retention purge (docs/16 §5.5): offboarding can take weeks, and its own purge (ADR-0029)
+  comes at the end.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from app.public import service
 from app.tenancy import service as tenancy
 
 log = get_logger(__name__)
-TENANT_STATUSES = ("active", "suspended")
+TENANT_STATUSES = ("active", "suspended", "offboarding")
 
 
 def purge_all() -> dict[str, int]:

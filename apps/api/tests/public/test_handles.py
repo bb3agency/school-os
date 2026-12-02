@@ -446,3 +446,33 @@ def test_ADR_0029_offboarding_inventory_counts_handles(world: Any) -> None:
     with tenant_session(world.a.tenant_id) as db:
         counts = service.tenant_data_counts(db)
     assert counts["core.public_handles"] >= 1
+
+
+def test_FR_PUB_006_the_purge_covers_suspended_and_offboarding_schools(
+    world: Any, admin_engine: Engine
+) -> None:
+    """Retention runs while a school is suspended or leaving (docs/16 §5.5), as every other
+    purge (D107)."""
+    school = W.School(W.provision_school())
+    kept = []
+    try:
+        for status in ("suspended", "offboarding"):
+            old = P.insert_raw(
+                admin_engine,
+                school.tenant_id,
+                kind="parent_dues",
+                key=tokens.new_parent_token(),
+                created_at=NOW - dt.timedelta(days=60),
+                expires_at=NOW - dt.timedelta(days=31),
+            )
+            P.set_tenant_status(admin_engine, school.tenant_id, status)
+            assert tasks.purge_all()["failed"] == 0
+            with admin_engine.connect() as c:
+                found: int = c.execute(
+                    text("SELECT count(*) FROM core.public_handles WHERE id = :i"), {"i": old}
+                ).scalar_one()
+            if found:
+                kept.append(status)
+    finally:
+        P.set_tenant_status(admin_engine, school.tenant_id, "active")
+    assert kept == []

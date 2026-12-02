@@ -58,6 +58,7 @@ STATES: Final[tuple[State, ...]] = ("expected", "confirmed", "open", "closed")
 EVENT_KEY_PATTERN: Final = r"^[a-z][a-z0-9_]{2,63}$"
 ANY_KEY_PATTERN: Final = r"^([a-z][a-z0-9_]{2,63}|school:[a-z0-9][a-z0-9-]{1,47})$"
 OWN_PREFIX: Final = "school:"
+MIN_NUMBER_DIGITS: Final = 10  # a mobile number; an Aadhaar number has 12
 YEAR_PATTERN: Final = r"^(20[0-9]{2})-([0-9]{2})$"
 CLASS_PATTERN: Final = r"^[A-Z0-9]{1,8}$"
 MAX_LEAD_DAY: Final = 120
@@ -324,10 +325,15 @@ def is_own_key(event_key: str) -> bool:
 
 def own_event_key(label: str, *, salt: uuid.UUID) -> str:
     """``school:<slug>-<6 hex>`` for a school's own event: readable, unique enough per school and
-    year (a clash answers 409), never personal (the label is the school's own words)."""
+    year (a clash answers 409), never personal (the label is the school's own words). Digits of
+    the label are dropped when they and the suffix could together read as a mobile or Aadhaar
+    number ("SSC list 2026-27" and a suffix of six digits), which the audit summary refuses."""
     ascii_label = unicodedata.normalize("NFKD", label).encode("ascii", "ignore").decode()
     slug = re.sub(r"[^a-z0-9]+", "-", ascii_label.lower()).strip("-")[:40].strip("-")
-    return f"{OWN_PREFIX}{slug or 'event'}-{salt.hex[-6:]}"
+    suffix = salt.hex[-6:]
+    if sum(c.isdigit() for c in slug + suffix) >= MIN_NUMBER_DIGITS:
+        slug = re.sub(r"[^a-z]+", "-", slug).strip("-")
+    return f"{OWN_PREFIX}{slug or 'event'}-{suffix}"
 
 
 __all__ = [

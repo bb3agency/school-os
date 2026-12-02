@@ -30763,8 +30763,16 @@
             "type": "string"
           },
           "receipts": {
-            "title": "Receipts",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Receipts of the week; null when fewer than ``small_cell_min``.",
+            "title": "Receipts"
           },
           "students_owing": {
             "anyOf": [
@@ -31770,11 +31778,18 @@
         "type": "object"
       },
       "FindingsOut": {
-        "description": "Open data-check findings of the whole school (work counts, not hidden).",
+        "description": "Open data-check findings of the whole school. ``blockers`` is hidden with the count of\nstudents it describes: null when ``students_with_blockers`` is, or when it is small itself.",
         "properties": {
           "blockers": {
-            "title": "Blockers",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blockers"
           },
           "students_with_blockers": {
             "anyOf": [
@@ -143629,7 +143644,7 @@
     },
     "/api/v1/privacy/requests/{request_id}/report/release": {
       "post": {
-        "description": "Release the ready access report (FR-DPDP-010; permission ``privacy.request.decide``,\nstep-up; not the person who logged the request: 403 ``self_approval_forbidden``; 409\n``not_verified``, ``report_not_ready``). It can be downloaded for 24 hours.",
+        "description": "Release the ready access report (FR-DPDP-010; permission ``privacy.request.decide``,\nstep-up; not the person who logged the request: 403 ``self_approval_forbidden``; 409\n``not_verified``, ``report_not_ready``, ``report_already_released``, ``report_expired``\n(the file is deleted 24 hours after it was built: build the report again)). It can be\ndownloaded for 24 hours from the release.",
         "operationId": "release_report_api_v1_privacy_requests__request_id__report_release_post",
         "parameters": [
           {

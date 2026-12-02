@@ -18,7 +18,9 @@ contributor nor declared ``no_personal_data`` fails ``tests/privacy/test_registr
   erased and change nothing; otherwise erase it in the caller's transaction (derived AI data
   follows its source, docs/08 §7) and return the counts. Anything the module cannot erase by
   itself is returned as a plain-English manual step. Never erases official records: the
-  privacy service only passes class keys whose rule allows erasure.
+  privacy service only passes class keys whose rule allows erasure. A guardian's rows can be
+  about one student: an eraser that deletes such rows asks ``app.core.holds.check`` (job
+  ``privacy.erasure``) and keeps those of a student under a legal hold (``held``).
 
 Pure value types (no database, no feature-module imports): ``core`` is the bottom layer.
 """
@@ -72,14 +74,17 @@ class ReportSection:
 
 @dataclass(frozen=True, slots=True)
 class ErasureOutcome:
-    """What a module erased (or, in a dry run, would erase) for one record class."""
+    """What a module erased (or, in a dry run, would erase) for one record class. ``held``: rows
+    it found but keeps because they are about a student under a legal hold (a guardian's
+    erasure while their child is held; ADR-0059)."""
 
     class_key: str
     count: int
     manual_steps: tuple[str, ...] = field(default=())
+    held: int = 0
 
     def __post_init__(self) -> None:
-        if self.count < 0:
+        if self.count < 0 or self.held < 0:
             raise ValueError("count must not be negative")
 
 

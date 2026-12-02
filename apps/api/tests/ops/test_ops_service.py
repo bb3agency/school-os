@@ -11,9 +11,8 @@ from sqlalchemy import Engine, text
 from app.audit.schemas import SummaryError
 from app.authz.kv import InMemoryKV
 from app.core.db import context_free_session, tenant_session
-from app.core.errors import Conflict, ValidationFailed
 from app.ops import service
-from app.ops.idempotency import KVIdempotencyStore, request_hash
+from app.ops.idempotency import KVIdempotencyStore
 from app.ops.tasks import beat_schedule
 
 pytestmark = pytest.mark.db
@@ -118,74 +117,6 @@ def test_FR_OPS_004_job_runs_resume_and_die(admin_engine: Engine, engines: None)
         assert service.start_job(
             s, task_name="exports.board", idempotency_key="exports:2026-09"
         ).created
-
-
-def test_FR_OPS_004_tenant_idempotency_keys(admin_engine: Engine, engines: None) -> None:
-    tid, uid = _tenant(admin_engine), uuid.uuid4()
-    digest = request_hash("POST", "/api/v1/exports", b'{"a":1}')
-    with tenant_session(tid) as s:
-        assert (
-            service.begin_idempotent(
-                s,
-                user_id=uid,
-                key="key-000001",
-                method="POST",
-                route="POST /api/v1/exports",
-                request_sha256=digest,
-            )
-            is None
-        )
-    with pytest.raises(Conflict, match="still running"), tenant_session(tid) as s:
-        service.begin_idempotent(
-            s,
-            user_id=uid,
-            key="key-000001",
-            method="POST",
-            route="POST /api/v1/exports",
-            request_sha256=digest,
-        )
-    rid = uuid.uuid4()
-    with tenant_session(tid) as s:
-        service.complete_idempotent(
-            s,
-            user_id=uid,
-            key="key-000001",
-            status_code=202,
-            resource_type="job",
-            resource_id=rid,
-            location=f"/api/v1/jobs/{rid}",
-        )
-    with tenant_session(tid) as s:
-        record = service.begin_idempotent(
-            s,
-            user_id=uid,
-            key="key-000001",
-            method="POST",
-            route="POST /api/v1/exports",
-            request_sha256=digest,
-        )
-    assert record is not None
-    assert (record.status_code, record.resource_id) == (202, str(rid))
-    other = request_hash("POST", "/api/v1/exports", b'{"a":2}')
-    with pytest.raises(ValidationFailed), tenant_session(tid) as s:
-        service.begin_idempotent(
-            s,
-            user_id=uid,
-            key="key-000001",
-            method="POST",
-            route="POST /api/v1/exports",
-            request_sha256=other,
-        )
-    with pytest.raises(ValidationFailed), tenant_session(tid) as s:
-        service.begin_idempotent(
-            s,
-            user_id=uid,
-            key="short",
-            method="POST",
-            route="POST /api/v1/exports",
-            request_sha256=digest,
-        )
-    assert service.purge_idempotency_keys() >= 0
 
 
 def test_FR_OPS_004_kv_idempotency_store_for_the_control_plane() -> None:

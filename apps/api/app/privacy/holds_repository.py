@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Mapping
 from typing import Any, Final
 
-from sqlalchemy import func, or_, select, text, update
+from sqlalchemy import and_, func, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.record_tables import dump_table
@@ -126,17 +126,28 @@ def update_hold(
 def due_for_reminder(
     session: Session, today: dt.date, *, before_days: int, every_days: int
 ) -> list[LegalHold]:
-    """Effective holds whose review date is within ``before_days`` and that were not reminded
-    in the last ``every_days`` days."""
+    """Effective holds due a review reminder today (ADR-0059 decision 8): once when the review
+    date is at most ``before_days`` away, then on the first day after it and every
+    ``every_days`` days while it is overdue. A missed night is made up on the next one."""
+    last = LegalHold.last_reminded_on
+    before = and_(
+        LegalHold.review_on >= today,
+        LegalHold.review_on <= today + dt.timedelta(days=before_days),
+        or_(last.is_(None), last < LegalHold.review_on - dt.timedelta(days=before_days)),
+    )
+    overdue = and_(
+        LegalHold.review_on < today,
+        or_(
+            last.is_(None),
+            last <= LegalHold.review_on,
+            last <= today - dt.timedelta(days=every_days),
+        ),
+    )
     stmt = (
         select(LegalHold)
         .where(
             LegalHold.status.in_(EFFECTIVE),
-            LegalHold.review_on <= today + dt.timedelta(days=before_days),
-            or_(
-                LegalHold.last_reminded_on.is_(None),
-                LegalHold.last_reminded_on <= today - dt.timedelta(days=every_days),
-            ),
+            or_(before, overdue),
         )
         .order_by(LegalHold.review_on, LegalHold.id)
         .with_for_update(skip_locked=True)

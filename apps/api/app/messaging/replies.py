@@ -24,7 +24,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 
@@ -363,23 +363,37 @@ def replies_about(
 
 
 def count_about(
-    session: Session, *, guardian_id: uuid.UUID | None = None, student_id: uuid.UUID | None = None
+    session: Session,
+    *,
+    guardian_id: uuid.UUID | None = None,
+    student_id: uuid.UUID | None = None,
+    keep_students: Collection[uuid.UUID] = (),
 ) -> int:
     value: int = session.execute(
         select(func.count())
         .select_from(AbsenceReply)
-        .where(_about(guardian_id=guardian_id, student_id=student_id))
+        .where(
+            _about(guardian_id=guardian_id, student_id=student_id),
+            AbsenceReply.student_id.not_in(list(keep_students)),
+        )
     ).scalar_one()
     return value
 
 
 def erase_about(
-    session: Session, *, guardian_id: uuid.UUID | None = None, student_id: uuid.UUID | None = None
+    session: Session,
+    *,
+    guardian_id: uuid.UUID | None = None,
+    student_id: uuid.UUID | None = None,
+    keep_students: Collection[uuid.UUID] = (),
 ) -> int:
-    """Delete a guardian's or a student's replies (erasure of ``message_replies``); their
-    tasks stay (the school's own to-dos)."""
+    """Delete a guardian's or a student's replies (erasure of ``message_replies``), keeping those
+    about ``keep_students``; their tasks stay (the school's own to-dos)."""
     result = session.execute(
-        delete(AbsenceReply).where(_about(guardian_id=guardian_id, student_id=student_id))
+        delete(AbsenceReply).where(
+            _about(guardian_id=guardian_id, student_id=student_id),
+            AbsenceReply.student_id.not_in(list(keep_students)),
+        )
     )
     return int(getattr(result, "rowcount", 0) or 0)
 

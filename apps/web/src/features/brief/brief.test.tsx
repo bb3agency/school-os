@@ -36,7 +36,7 @@ const BRIEF = {
       ready_change: 18,
     },
   ],
-  findings: { blockers: 7, warnings: 12, students_with_blockers: null },
+  findings: { blockers: null, warnings: 12, students_with_blockers: null },
   changes_waiting: 2,
   certificates_issued: 1,
   deadlines: [],

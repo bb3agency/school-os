@@ -227,7 +227,9 @@ def build_report(ctx: Manager, db: TenantDB, request_id: uuid.UUID) -> PrivacyRe
 def release_report(ctx: Decider, db: TenantDB, request_id: uuid.UUID) -> PrivacyRequestOut:
     """Release the ready access report (FR-DPDP-010; permission ``privacy.request.decide``,
     step-up; not the person who logged the request: 403 ``self_approval_forbidden``; 409
-    ``not_verified``, ``report_not_ready``). It can be downloaded for 24 hours."""
+    ``not_verified``, ``report_not_ready``, ``report_already_released``, ``report_expired``
+    (the file is deleted 24 hours after it was built: build the report again)). It can be
+    downloaded for 24 hours from the release."""
     return service.release_report(db, ctx, request_id)
 
 

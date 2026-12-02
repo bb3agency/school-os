@@ -59,6 +59,7 @@ from starlette.types import Scope
 from app.core.config import Settings, get_settings
 from app.core.errors import RateLimited
 from app.core.logging import get_logger
+from app.core.redaction import hex_as_letters
 
 __all__ = [
     "CLIENT_IP_STATE",
@@ -584,9 +585,10 @@ class RateLimiter:
         return ":".join((self.config.key_prefix, *parts))
 
     def ip_hash(self, ip: str) -> str:
-        return hmac.new(
-            self._hash_key, f"sos-ip-hash-v1|{ip}".encode(), hashlib.sha256
-        ).hexdigest()[:16]
+        """Keyed hash of an address, 16 letters: it goes into audit summaries and logs, which
+        refuse or mask values that read as a number."""
+        digest = hmac.new(self._hash_key, f"sos-ip-hash-v1|{ip}".encode(), hashlib.sha256)
+        return hex_as_letters(digest.hexdigest()[:16])
 
     def _spec(self, bucket: Bucket) -> BucketSpec:
         return BucketSpec(

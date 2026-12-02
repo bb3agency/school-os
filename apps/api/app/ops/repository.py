@@ -146,48 +146,6 @@ def get_job(session: Session, job_id: uuid.UUID) -> RowMapping | None:
     )
 
 
-def idem_claim(session: Session, values: Mapping[str, Any]) -> bool:
-    row = session.execute(
-        pg_insert(m.idempotency_keys)
-        .values(**values)
-        .on_conflict_do_nothing(index_elements=["tenant_id", "user_id", "key"])
-        .returning(m.idempotency_keys.c.key)
-    ).first()
-    return row is not None
-
-
-def idem_get(
-    session: Session, tenant_id: uuid.UUID, user_id: uuid.UUID, key: str
-) -> RowMapping | None:
-    return (
-        session.execute(
-            select(m.idempotency_keys)
-            .where(
-                m.idempotency_keys.c.tenant_id == tenant_id,
-                m.idempotency_keys.c.user_id == user_id,
-                m.idempotency_keys.c.key == key,
-            )
-            .with_for_update()
-        )
-        .mappings()
-        .one_or_none()
-    )
-
-
-def idem_update(
-    session: Session, tenant_id: uuid.UUID, user_id: uuid.UUID, key: str, values: Mapping[str, Any]
-) -> None:
-    session.execute(
-        update(m.idempotency_keys)
-        .where(
-            m.idempotency_keys.c.tenant_id == tenant_id,
-            m.idempotency_keys.c.user_id == user_id,
-            m.idempotency_keys.c.key == key,
-        )
-        .values(**values)
-    )
-
-
 def idem_purge_expired(session: Session) -> int:
     result = session.execute(
         delete(m.idempotency_keys)

@@ -38,6 +38,7 @@ from app.core.db import platform_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
 from app.core.ids import new_id
 from app.core.logging import get_logger
+from app.core.redaction import hex_as_letters
 from app.platform import meters, tenant_audit
 from app.platform import models as m
 from app.platform import repository as repo
@@ -597,10 +598,7 @@ def _reason_digest(reason: str | None) -> str | None:
     if reason is None:
         return None
     raw = hashlib.sha256(unicodedata.normalize("NFC", reason).encode()).hexdigest()
-    return raw.translate(_HEX_AS_LETTERS)
-
-
-_HEX_AS_LETTERS = str.maketrans("0123456789abcdef", "abcdefghijklmnop")
+    return hex_as_letters(raw)
 
 
 def list_ai_bundles(status: str | None = None) -> list[AiBundleOut]:

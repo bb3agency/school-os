@@ -141,6 +141,8 @@ ERASURE_OUTCOME: Final[Mapping[str, str]] = {
 LEGAL_HOLD_REASON: Final = (
     "Held for legal reasons: the school must keep these records while a legal hold applies."
 )
+# Added to the rule of a class a guardian's erasure only partly covers (D107).
+HELD_WARD_REASON: Final = "Kept for now: {count} about a student under a legal hold."
 LEGAL_HOLD_LETTER: Final = "held for legal reasons"
 TEXT_COLUMNS: Final = (
     "requester_name_ciphertext",
@@ -1194,6 +1196,11 @@ def letter_html(
             )
             or "none"
         )
+        # Rows about a child under a legal hold, of classes that were erased otherwise.
+        partly = [k for k in erased.get("held_rows", {}) if k in classes]
+        if partly:
+            some = "; ".join(f"some {classes[k].label} ({LEGAL_HOLD_LETTER})" for k in partly)
+            refusal_lines = some if refusal_lines == "none" else f"{refusal_lines}; {some}"
     response = _decrypt(session, row, "response_ciphertext")
     nominee = (_decrypt(session, row, "nominee_ciphertext") or "").split("\n")
     contact = _contact(session)
@@ -1432,22 +1439,26 @@ def _decider(ctx: UserContext, row: PrivacyRequest) -> None:
 
 def release_report(session: Session, ctx: UserContext, request_id: uuid.UUID) -> PrivacyRequestOut:
     """Release a ready access report (FR-DPDP-010; ``privacy.request.decide``, step-up, not the
-    person who logged it; verification recorded). 409 ``report_expired`` when the file has
-    expired (build it again). Audit ``privacy.report.released``."""
+    person who logged it; verification recorded). The file is kept for 24 hours from now. 409
+    ``report_expired`` when it has expired (build it again). Audit
+    ``privacy.report.released``."""
     row = _load(session, ctx, request_id, lock=True)
     _decider(ctx, row)
     _open(row)
     if row.verification_method is None:
         raise NotVerified()
     state = _report_state(session, row)
-    if state is None or state.status != "ready":
+    if state is None or row.report_export_id is None or state.status != "ready":
         raise Conflict("Build the report and wait until it is ready.", code="report_not_ready")
     if row.report_released_at is not None:
         raise Conflict("This report was already released.", code="report_already_released")
     now = repo.now(session)
-    if state.expires_at is not None and state.expires_at <= now:
-        # The file is gone (or due to go): releasing would decide the request with nothing to
-        # hand over, and a decided request can no longer be rebuilt (A1-8).
+    # The 24 hours to download start now, not when the file was built. The file may be gone (or
+    # due to go): releasing would decide the request with nothing to hand over, and a decided
+    # request can no longer be rebuilt (A1-8).
+    if not exports.keep_module_document(
+        session, row.report_export_id, kind=exports.SUBJECT_REPORT, until=now + REPORT_KEEP
+    ):
         raise Conflict(
             "This report file has expired. Build the report again, then release it.",
             code="report_expired",
@@ -1507,6 +1518,25 @@ def report_download(
 # --- erasure (FR-DPDP-012..014) ---------------------------------------------------------------
 
 
+def _hold_outcome(
+    code: str, reason: str, found: ErasureOutcome | None, *, held: bool
+) -> tuple[str, str, int | None]:
+    """The plan's outcome, reason and count of one class once legal holds are applied (FC-12;
+    ADR-0059, FR-DPDP-045): nothing held is erased, and the hold's own reason is never shown
+    (C3), only that the school must keep these records for a legal reason. A guardian's erasure
+    while their child is held keeps the rows about the child and erases the others
+    (FR-DPDP-081, D107)."""
+    count = found.count if found is not None else None
+    if code not in ("erasable", "retention_running"):
+        return code, reason, count
+    kept = found.held if found is not None and code == "erasable" else 0
+    if held or (kept and not count):
+        return "legal_hold", LEGAL_HOLD_REASON, None if count is None else count + kept
+    if kept:
+        reason = f"{reason} {HELD_WARD_REASON.format(count=kept)}"
+    return code, reason, count
+
+
 def _plan(
     session: Session, subject: Subject
 ) -> tuple[list[PrivacyErasurePlanRowOut], dict[str, _Contributor]]:
@@ -1543,18 +1573,16 @@ def _plan(
         reason = cls.basis
         if code == "retention_running":
             reason = f"Kept until its retention ends ({cls.retention.replace('**', '')}). {reason}"
-        if code in ("erasable", "retention_running") and (held_student or key in held_classes):
-            # FC-12 (ADR-0059, FR-DPDP-045): nothing held is erased; the reason itself is never
-            # shown (C3), only that the school must keep these records for a legal reason.
-            code = "legal_hold"
-            reason = LEGAL_HOLD_REASON
+        code, reason, count = _hold_outcome(
+            code, reason, found, held=held_student or key in held_classes
+        )
         rows.append(
             PrivacyErasurePlanRowOut(
                 class_key=key,
                 label=cls.label,
                 outcome=cast(Any, code),
                 reason=reason,
-                count=found.count if found is not None else None,
+                count=count,
                 manual_steps=list(found.manual_steps) if found is not None else [],
             )
         )
@@ -1606,6 +1634,7 @@ def execute_erasure(
     classes = cfg.record_classes().classes
     counts: dict[str, int] = {}
     steps: dict[str, list[str]] = {}
+    held_rows: dict[str, int] = {}
     for module, contributor in owners.items():
         mine = [k for k in wanted if classes[k].owner == module]
         if not mine or contributor.eraser is None:
@@ -1614,6 +1643,8 @@ def execute_erasure(
             if outcome.class_key not in mine:
                 continue
             counts[outcome.class_key] = counts.get(outcome.class_key, 0) + outcome.count
+            if outcome.held:
+                held_rows[outcome.class_key] = held_rows.get(outcome.class_key, 0) + outcome.held
             if outcome.manual_steps:
                 steps.setdefault(outcome.class_key, []).extend(outcome.manual_steps)
     if "early_warning" in wanted:
@@ -1637,6 +1668,7 @@ def execute_erasure(
         "counts": counts,
         "refused": kept,
         "held": held,
+        "held_rows": held_rows,
         "manual_steps": sum(len(v) for v in steps.values()),
     }
     _event(session, ctx, row, "erasure_executed", detail)

@@ -55,7 +55,7 @@ from app.brief.schemas import (
     WeeklyBriefOut,
 )
 from app.brief.subjects import erase_for_subject, subject_report
-from app.brief.suppression import suppress_group, suppress_one
+from app.brief.suppression import suppress_group, suppress_one, suppress_with
 from app.certificates import service as certificates
 from app.changes import service as changes
 from app.core import purge as purging
@@ -282,7 +282,9 @@ def render(
         ),
         findings=(
             FindingsOut(
-                blockers=int(findings["blockers"]),
+                blockers=suppress_with(
+                    int(findings["blockers"]), int(findings["students_with_blockers"]), minimum
+                ),
                 warnings=int(findings["warnings"]),
                 students_with_blockers=suppress_one(
                     int(findings["students_with_blockers"]), minimum
@@ -313,7 +315,7 @@ def render(
         deadline_days=config.deadline_days,
         fees=(
             FeesOut(
-                receipts=int(fee["receipts"]),
+                receipts=suppress_one(int(fee["receipts"]), minimum),
                 collected=Decimal(fee["collected"]),
                 balance=Decimal(fee["balance"]),
                 overdue=Decimal(fee["overdue"]),

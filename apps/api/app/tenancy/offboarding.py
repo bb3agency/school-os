@@ -37,6 +37,7 @@ from app.audit import service as audit
 from app.core import holds
 from app.core import purge as purging
 from app.core.config import get_settings
+from app.core.crypto import key_reference
 from app.core.db import tenant_session
 from app.core.errors import Conflict, NotFound
 from app.core.logging import get_logger
@@ -244,7 +245,7 @@ def destroy_keys(tenant_id: uuid.UUID, *, engine: Engine | None = None) -> Tenan
                 resource_id=tenant_id,
                 summary={
                     "key_versions": [k.key_version for k in keys],
-                    "key_id": keys[-1].kms_key_arn,
+                    "key_id": key_reference(keys[-1].kms_key_arn),
                 },
                 actor_type="system",
             )

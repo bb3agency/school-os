@@ -15,6 +15,7 @@ import pytest
 import yaml
 from sqlalchemy import Engine
 
+from app.core import holds
 from app.core.db import tenant_session
 from app.core.ids import new_id
 from app.core.subjects import ErasureOutcome, ReportSection, Subject
@@ -414,3 +415,38 @@ def test_FR_DPDP_043_messaging_purge_keeps_held_join_slips_and_contact_changes(
     monkeypatch.setattr(core_holds, "check", lambda _s, **_kw: core_holds.HoldScope())
     service.purge_expired(world.a.tenant_id)
     assert _codes_left(admin_engine, guardian) == 0
+
+
+def test_FR_DPDP_081_a_guardians_erasure_keeps_messages_about_a_held_child(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    """A hold on one child keeps that child's message variables and absence answers when the
+    guardian's own data is erased; the rows about the other child go (ADR-0059, D107)."""
+    held, guardian, about_held = _seed(world, api)
+    free, _, _ = M.guardian(world.a)
+    about_free = _queue(world.a, free, guardian)
+    _reply(world.a, about_held, held, guardian)
+    _reply(world.a, about_free, free, guardian)
+    subject = Subject("guardian", guardian)
+    keys = {"messages", "message_replies"}
+    expected = {"messages": (1, 1), "message_replies": (1, 1)}
+    before = holds.provider()
+    scope = holds.HoldScope(student_ids=frozenset({held}))
+    holds.register_provider(lambda _session, _class: scope)
+    try:
+        dry = _erase(world.a, subject, keys, dry_run=True)
+        done = _erase(world.a, subject, keys, dry_run=False)
+    finally:
+        holds.unregister_provider()
+        if before is not None:
+            holds.register_provider(before)
+    assert {o.class_key: (o.count, o.held) for o in dry} == expected
+    assert {o.class_key: (o.count, o.held) for o in done} == expected
+    assert _vars_held(admin_engine, about_held)
+    assert not _vars_held(admin_engine, about_free)
+    left = M.rows(
+        admin_engine,
+        "SELECT student_id FROM msg.absence_replies WHERE guardian_id = :g",
+        g=guardian,
+    )
+    assert [r["student_id"] for r in left] == [held]
