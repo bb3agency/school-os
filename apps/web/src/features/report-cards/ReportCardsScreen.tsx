@@ -1,7 +1,8 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
@@ -17,10 +18,13 @@ import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Ta
 import { Tabs } from "@/components/ui/Tabs";
 import { KEYS as INSIGHT_KEYS } from "@/features/insights/data";
 import { LoadGate, SectionPicker } from "@/features/insights/parts";
-import { newIdempotencyKey, useApiMutation, useBffClient } from "@/lib/bff/query";
+import { isUnreachedSave, OfflineNotice, SaveFailedAlert } from "@/features/sheets/EntryRecovery";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
+import { ApiError, newIdempotencyKey, useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import { openFileUrl } from "@/lib/open-file-url";
+import { NARROW_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import {
   RC_KEYS,
   RC_PERM,
@@ -64,6 +68,14 @@ export function ReportCardsScreen() {
   const [period, setPeriod] = useState("");
   const allowed = can([RC_PERM.read, RC_PERM.remark, RC_PERM.generate, RC_PERM.marksRead]);
   const results = useResults(allowed ? section : "", period);
+  // FR-PHN-002: remarks are only on this screen (ADR-0078: never text about a child on the
+  // device), so another section or term asks first; the pickers are not links or Back.
+  const tr = useTranslations("entryRecovery");
+  const [unsaved, setUnsaved] = useState(false);
+  const onUnsaved = useCallback((value: boolean) => setUnsaved(value), []);
+  const leave = (change: () => void) => {
+    if (!unsaved || window.confirm(tr("switchWarning"))) change();
+  };
   return (
     <div className="space-y-6">
       <PageHeader
@@ -86,17 +98,22 @@ export function ReportCardsScreen() {
           <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
             <SectionPicker
               value={section}
-              onChange={(id) => {
-                setSection(id);
-                setPeriod("");
-              }}
+              onChange={(id) =>
+                leave(() => {
+                  setSection(id);
+                  setPeriod("");
+                })
+              }
               label={t("section")}
             />
             {section !== "" && results.status === "ready" && results.data.periods.length > 0 ? (
               <SelectField
                 label={t("period")}
                 value={period || results.data.period}
-                onChange={(event) => setPeriod(event.target.value)}
+                onChange={(event) => {
+                  const next = event.target.value;
+                  leave(() => setPeriod(next));
+                }}
                 options={results.data.periods.map((p) => ({ value: p.key, label: p.name }))}
               />
             ) : null}
@@ -127,6 +144,7 @@ export function ReportCardsScreen() {
                             key={`${data.section.id}:${data.period}`}
                             sectionId={data.section.id}
                             period={data.period}
+                            onUnsaved={onUnsaved}
                           />
                         ),
                       },
@@ -236,7 +254,15 @@ function ResultsTable({ data }: { data: SectionResults }) {
   );
 }
 
-function RemarksPanel({ sectionId, period }: { sectionId: string; period: string }) {
+function RemarksPanel({
+  sectionId,
+  period,
+  onUnsaved,
+}: {
+  sectionId: string;
+  period: string;
+  onUnsaved: (unsaved: boolean) => void;
+}) {
   const can = useStaffCan();
   const remarks = useRemarks(sectionId, period, can([RC_PERM.remark, RC_PERM.read]));
   return (
@@ -244,15 +270,28 @@ function RemarksPanel({ sectionId, period }: { sectionId: string; period: string
       {(data) => (
         // One section and term per panel (keyed above): a save keeps the form, so the remaining
         // draft suggestions and "Remarks saved" stay on screen.
-        <RemarksForm data={data} canWrite={can(RC_PERM.remark)} />
+        <RemarksForm data={data} canWrite={can(RC_PERM.remark)} onUnsaved={onUnsaved} />
       )}
     </LoadGate>
   );
 }
 
-function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
+function RemarksForm({
+  data,
+  canWrite,
+  onUnsaved,
+}: {
+  data: Remarks;
+  canWrite: boolean;
+  /** Whether typed remarks are not saved yet (false once saved or unmounted). */
+  onUnsaved: (unsaved: boolean) => void;
+}) {
   const t = useTranslations("reportCards.remarks");
+  const tr = useTranslations("entryRecovery");
   const api = useBffClient("staff");
+  const queryClient = useQueryClient();
+  const narrow = useMediaQuery(NARROW_QUERY);
+  const formRef = useRef<HTMLFormElement>(null);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState<RemarksWriteOut | null>(null);
   // ADR-0065: suggestions from "Draft remarks", and which boxes started from one.
@@ -261,6 +300,9 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
   // The remark each box was typed over: the form outlives a refetch, so a remark someone else
   // saved meanwhile must be refused (412), not overwritten unseen.
   const [bases, setBases] = useState<Record<string, number>>({});
+  // Children whose stored remark someone else changed under the typed one (412): what is
+  // saved now is shown under the box, and the next save is this person's decision.
+  const [conflicts, setConflicts] = useState<ReadonlySet<string>>(new Set());
   const entries = changedRemarks(
     {
       ...data,
@@ -272,8 +314,15 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
     drafts,
     origins,
   );
+  useEffect(() => {
+    onUnsaved(canWrite && entries.length > 0);
+  }, [canWrite, entries.length, onUnsaved]);
+  useEffect(() => () => onUnsaved(false), [onUnsaved]);
+  // FR-PHN-002: Back, a link, a reload or a closed tab asks first.
+  useUnsavedChangesWarning(canWrite && entries.length > 0, tr("leaveWarning"));
   const write = (id: string, text: string) => {
     setSaved(null);
+    if (!save.isPending) save.reset();
     setDrafts((d) => ({ ...d, [id]: text }));
     const stored = data.students.find((row) => row.student.student_id === id);
     if (stored) setBases((b) => (id in b ? b : { ...b, [id]: stored.version }));
@@ -297,18 +346,102 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
     invalidate: [RC_KEYS.all],
     onSuccess: setSaved,
   });
+  const changed = save.error instanceof ApiError && save.error.code === "remarks_changed";
+  // FR-PHN-004: the save did reach the school although its answer was lost: read again, every
+  // typed remark is what is stored, so there is nothing left to save and nothing went wrong.
+  const arrived = save.isError && entries.length === 0 && Object.keys(drafts).length > 0;
+  /** Someone else saved meanwhile: show their remarks, keep the typed ones for a second look. */
+  const takeTheirs = async () => {
+    const key = RC_KEYS.remarks(data.section.id, data.period);
+    await queryClient.invalidateQueries({ queryKey: key });
+    const now = queryClient.getQueryData<Remarks>(key);
+    if (!now || queryClient.getQueryState(key)?.status === "error") return;
+    const theirs = now.students.filter((row) => {
+      const id = row.student.student_id;
+      const typed = drafts[id]?.trim();
+      return typed !== undefined && bases[id] !== row.version && typed !== (row.remark ?? "");
+    });
+    setConflicts(new Set(theirs.map((row) => row.student.student_id)));
+    setBases({});
+  };
+  /** One child's remark box (or the stored text), used by the table and the phone list. */
+  const remarkCell = (row: Remarks["students"][number]) => {
+    const id = row.student.student_id;
+    const name = row.student.full_name ?? t("unnamed");
+    const value = drafts[id] ?? row.remark ?? "";
+    const length = value.trim().length;
+    const counter = `remark-count-${id}`;
+    const suggestion = suggestions.get(id);
+    return canWrite ? (
+      <div className="sm:min-w-72">
+        <Textarea
+          aria-label={t("remarkFor", { name })}
+          aria-describedby={counter}
+          aria-invalid={length > data.max_chars || undefined}
+          rows={2}
+          value={value}
+          maxLength={data.max_chars + 50}
+          onChange={(event) => write(id, event.target.value)}
+          onKeyDown={(event) => {
+            if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
+              event.currentTarget.form?.requestSubmit();
+            }
+          }}
+        />
+        <span
+          id={counter}
+          className={length > data.max_chars ? "text-xs text-danger" : "text-xs text-ink-muted"}
+        >
+          {t("count", { length, max: data.max_chars })}
+        </span>
+        {conflicts.has(id) ? (
+          <p className="mt-1 text-sm text-ink">
+            {row.remark ? t("savedNow", { remark: row.remark }) : t("savedNowNone")}
+          </p>
+        ) : null}
+        {suggestion?.text && suggestion.text !== value.trim() ? (
+          <div className="mt-2 space-y-1 rounded-md border border-border-soft bg-surface-muted p-2">
+            <p className="text-xs font-semibold text-ink-muted">
+              {t(suggestion.source === "ai" ? "drafts.fromAi" : "drafts.fromPhraseBank")}
+            </p>
+            <p id={`remark-draft-${id}`} className="text-sm">
+              {suggestion.text}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              aria-describedby={`remark-draft-${id}`}
+              onClick={() => acceptDraft(id, suggestion)}
+            >
+              {t("drafts.use", { name })}
+            </Button>
+          </div>
+        ) : null}
+      </div>
+    ) : (
+      <span className="text-sm">{row.remark ?? t("none")}</span>
+    );
+  };
+
   if (data.students.length === 0) {
     return <EmptyState icon="users" title={t("emptyTitle")} body={t("emptyBody")} />;
   }
   return (
     <Card title={t("title", { section: data.section.label })} description={t("description")}>
       <form
+        ref={formRef}
         className="space-y-4"
         onSubmit={(event) => {
           event.preventDefault();
-          if (entries.length === 0 || tooLong) return;
+          if (entries.length === 0 || tooLong || save.isPending) return;
           const sent = drafts;
+          setConflicts(new Set());
           save.mutate(undefined, {
+            onError: (failure) => {
+              if (failure instanceof ApiError && failure.code === "remarks_changed")
+                void takeTheirs();
+            },
             // Once the saved remarks are read again: forget what was sent, keep later typing.
             onSuccess: () => {
               const written = new Set(entries.map((entry) => entry.student_id));
@@ -324,6 +457,7 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
           });
         }}
       >
+        {canWrite ? <OfflineNotice /> : null}
         {canDraft ? (
           <div className="flex flex-wrap items-center gap-3">
             <Button
@@ -354,92 +488,69 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
               : t("drafts.readyBody")}
           </Alert>
         ) : null}
-        <TableScroll label={t("tableLabel", { section: data.section.label })}>
-          <Table>
-            <THead>
-              <Tr>
-                <Th>{t("roll")}</Th>
-                <Th>{t("student")}</Th>
-                <Th>{t("remark")}</Th>
-              </Tr>
-            </THead>
-            <TBody>
-              {data.students.map((row) => {
-                const id = row.student.student_id;
-                const name = row.student.full_name ?? t("unnamed");
-                const value = drafts[id] ?? row.remark ?? "";
-                const length = value.trim().length;
-                const counter = `remark-count-${id}`;
-                const suggestion = suggestions.get(id);
-                return (
-                  <Tr key={id}>
+        {narrow ? (
+          // FR-PHN-003: on a phone the child's name stands above the box (the table put it beside,
+          // out of sight once the box was in view).
+          <ul
+            aria-label={t("tableLabel", { section: data.section.label })}
+            className="divide-y divide-border rounded-md border border-border"
+          >
+            {data.students.map((row) => (
+              <li key={row.student.student_id} className="space-y-2 px-3 py-3">
+                <p className="flex min-w-0 items-baseline gap-3">
+                  <span className="num font-mono text-sm text-ink-muted">
+                    {row.student.roll_no ?? "—"}
+                  </span>
+                  <span className="min-w-0 font-semibold break-words">
+                    {row.student.full_name ?? t("unnamed")}
+                  </span>
+                </p>
+                {remarkCell(row)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <TableScroll label={t("tableLabel", { section: data.section.label })}>
+            <Table>
+              <THead>
+                <Tr>
+                  <Th>{t("roll")}</Th>
+                  <Th>{t("student")}</Th>
+                  <Th>{t("remark")}</Th>
+                </Tr>
+              </THead>
+              <TBody>
+                {data.students.map((row) => (
+                  <Tr key={row.student.student_id}>
                     <Td>
                       <span className="num font-mono">{row.student.roll_no ?? "—"}</span>
                     </Td>
-                    <Td>{name}</Td>
-                    <Td>
-                      {canWrite ? (
-                        <div className="min-w-72">
-                          <Textarea
-                            aria-label={t("remarkFor", { name })}
-                            aria-describedby={counter}
-                            aria-invalid={length > data.max_chars || undefined}
-                            rows={2}
-                            value={value}
-                            maxLength={data.max_chars + 50}
-                            onChange={(event) => write(id, event.target.value)}
-                            onKeyDown={(event) => {
-                              if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
-                                event.currentTarget.form?.requestSubmit();
-                              }
-                            }}
-                          />
-                          <span
-                            id={counter}
-                            className={
-                              length > data.max_chars
-                                ? "text-xs text-danger"
-                                : "text-xs text-ink-muted"
-                            }
-                          >
-                            {t("count", { length, max: data.max_chars })}
-                          </span>
-                          {suggestion?.text && suggestion.text !== value.trim() ? (
-                            <div className="mt-2 space-y-1 rounded-md border border-border-soft bg-surface-muted p-2">
-                              <p className="text-xs font-semibold text-ink-muted">
-                                {t(
-                                  suggestion.source === "ai"
-                                    ? "drafts.fromAi"
-                                    : "drafts.fromPhraseBank",
-                                )}
-                              </p>
-                              <p id={`remark-draft-${id}`} className="text-sm">
-                                {suggestion.text}
-                              </p>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="sm"
-                                aria-describedby={`remark-draft-${id}`}
-                                onClick={() => acceptDraft(id, suggestion)}
-                              >
-                                {t("drafts.use", { name })}
-                              </Button>
-                            </div>
-                          ) : null}
-                        </div>
-                      ) : (
-                        <span className="text-sm">{row.remark ?? t("none")}</span>
-                      )}
-                    </Td>
+                    <Td>{row.student.full_name ?? t("unnamed")}</Td>
+                    <Td>{remarkCell(row)}</Td>
                   </Tr>
-                );
-              })}
-            </TBody>
-          </Table>
-        </TableScroll>
+                ))}
+              </TBody>
+            </Table>
+          </TableScroll>
+        )}
         <p className="text-sm text-ink-muted">{t("hint")}</p>
-        <ApiErrorAlert error={save.error} />
+        {arrived ? (
+          <Alert tone="success" live title={t("savedTitle")}>
+            {t("arrived")}
+          </Alert>
+        ) : changed ? (
+          <Alert tone="warning" live title={t("changedTitle")}>
+            {t("changedBody")}
+          </Alert>
+        ) : isUnreachedSave(save.error) ? (
+          <SaveFailedAlert
+            pending={save.isPending}
+            kept={false}
+            onRetry={() => formRef.current?.requestSubmit()}
+          />
+        ) : (
+          <ApiErrorAlert error={save.error} />
+        )}
         {saved ? (
           <Alert tone="success" live title={t("savedTitle")}>
             {t("saved", { saved: saved.saved, removed: saved.removed })}
