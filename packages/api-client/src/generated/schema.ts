@@ -12034,7 +12034,9 @@ export interface paths {
         head?: never;
         /**
          * Update Deployment
-         * @description ``If-Match`` with the deployment's ETag is required (400 ``if_match_required``).
+         * @description ``If-Match`` with the deployment's ETag is required (400 ``if_match_required``). 409
+         *     ``deployment_decommissioned`` for a decommissioned deployment; 409 ``shared_tier`` when a
+         *     shared-tier one is given a domain, hostname or host (FR-PLT-141).
          */
         patch: operations["update_deployment_api_v1_platform_deployments__deployment_id__patch"];
         trace?: never;
@@ -12196,7 +12198,11 @@ export interface paths {
          */
         put: operations["put_flag_override_api_v1_platform_flags__key__tenants__tenant_id__put"];
         post?: never;
-        /** Delete Flag Override */
+        /**
+         * Delete Flag Override
+         * @description Remove one school's override. ``If-Match`` with the override's ETag is required (400
+         *     ``if_match_required``; 412 when stale: FR-PLT-140).
+         */
         delete: operations["delete_flag_override_api_v1_platform_flags__key__tenants__tenant_id__delete"];
         options?: never;
         head?: never;
@@ -12444,9 +12450,33 @@ export interface paths {
          * Confirm Incident
          * @description Two different operators confirm the affected schools (SEC-029) before any school is
          *     notified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,
-         *     ``request_expired``, ``requester_not_authorised`` or ``approver_not_eligible``.
+         *     ``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its
+         *     lifetime (``confirm_by``) no longer counts: the next one is a new first confirmation
+         *     (FR-PLT-142).
          */
         post: operations["confirm_incident_api_v1_platform_incidents__incident_id__confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/incidents/{incident_id}/confirm:withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Incident Confirmation
+         * @description The operator who gave the first confirmation takes it back, expired or not (FR-PLT-142).
+         *     ``409 not_requester`` for anyone else, ``no_confirmation`` when none is waiting,
+         *     ``incident_confirmed`` after the second, ``incident_closed``.
+         */
+        post: operations["withdraw_incident_confirmation_api_v1_platform_incidents__incident_id__confirm_withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12511,7 +12541,7 @@ export interface paths {
          * @description Ask to reopen a closed incident (D48). A closed incident is locked (PATCH answers
          *     ``409 incident_closed``); it opens again only when a different operator confirms. The reason
          *     holds categories and counts only (422 otherwise). ``409 incident_not_closed`` or
-         *     ``reopen_requested``.
+         *     ``reopen_requested`` (an expired request is replaced: FR-PLT-142).
          */
         post: operations["request_incident_reopen_api_v1_platform_incidents__incident_id__reopen_post"];
         delete?: never;
@@ -12662,7 +12692,12 @@ export interface paths {
          */
         get: operations["list_invoices_api_v1_platform_invoices_get"];
         put?: never;
-        /** Create Invoice */
+        /**
+         * Create Invoice
+         * @description A manual draft for a period of the subscription. ``If-Match`` with the **subscription's**
+         *     ETag is required (400 ``if_match_required``; 412 when stale): the draft is priced from its
+         *     plan, negotiated price and AI bundle (FR-PLT-140).
+         */
         post: operations["create_invoice_api_v1_platform_invoices_post"];
         delete?: never;
         options?: never;
@@ -12681,7 +12716,11 @@ export interface paths {
         get: operations["get_invoice_api_v1_platform_invoices__invoice_id__get"];
         put?: never;
         post?: never;
-        /** Discard Invoice */
+        /**
+         * Discard Invoice
+         * @description Discard a draft. ``If-Match`` with the invoice's ETag is required (400
+         *     ``if_match_required``; 412 when the draft changed since: FR-PLT-140).
+         */
         delete: operations["discard_invoice_api_v1_platform_invoices__invoice_id__delete"];
         options?: never;
         head?: never;
@@ -12727,6 +12766,8 @@ export interface paths {
         /**
          * Issue Invoice
          * @description Assigns the next gapless number of the financial year (e.g. SOS/26-27/000123).
+         *     ``If-Match`` with the invoice's ETag is required (400 ``if_match_required``; 412 when the
+         *     draft changed since, and no number is used: FR-PLT-140).
          */
         post: operations["issue_invoice_api_v1_platform_invoices__invoice_id__issue_post"];
         delete?: never;
@@ -13275,6 +13316,8 @@ export interface paths {
         /**
          * Change Plan
          * @description Takes effect at the next period (no proration in M0); immediately for a trial.
+         *     ``If-Match`` with the subscription's ETag is required (400 ``if_match_required``; 412 when
+         *     stale: FR-PLT-140).
          */
         post: operations["change_plan_api_v1_platform_subscriptions__sub_id__change_plan_post"];
         delete?: never;
@@ -13677,6 +13720,28 @@ export interface paths {
          *     school's own audit chain.
          */
         post: operations["approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Withdraw Offboarding Hold Override
+         * @description The operator who asked for the override takes it back, expired or not (FR-PLT-142). 409
+         *     ``not_requester`` for anyone else, ``not_requested`` when none is waiting,
+         *     ``override_already_approved``, ``invalid_state`` once the deletion started.
+         */
+        post: operations["withdraw_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_withdraw_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -80464,7 +80529,9 @@ export interface operations {
     delete_flag_override_api_v1_platform_flags__key__tenants__tenant_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 key: string;
                 tenant_id: string;
@@ -81239,6 +81306,50 @@ export interface operations {
             };
         };
     };
+    withdraw_incident_confirmation_api_v1_platform_incidents__incident_id__confirm_withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                incident_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IncidentDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     get_incident_drill_report_api_v1_platform_incidents__incident_id__drill_report_get: {
         parameters: {
             query?: never;
@@ -81696,6 +81807,7 @@ export interface operations {
             query?: never;
             header?: {
                 "Idempotency-Key"?: string | null;
+                "If-Match"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -81786,7 +81898,9 @@ export interface operations {
     discard_invoice_api_v1_platform_invoices__invoice_id__delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 invoice_id: string;
             };
@@ -81922,7 +82036,9 @@ export interface operations {
     issue_invoice_api_v1_platform_invoices__invoice_id__issue_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 invoice_id: string;
             };
@@ -83500,7 +83616,9 @@ export interface operations {
     change_plan_api_v1_platform_subscriptions__sub_id__change_plan_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 sub_id: string;
             };
@@ -84672,6 +84790,50 @@ export interface operations {
         };
     };
     approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tenant_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OffboardingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    withdraw_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_withdraw_post: {
         parameters: {
             query?: never;
             header?: never;

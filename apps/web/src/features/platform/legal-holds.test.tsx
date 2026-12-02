@@ -164,6 +164,33 @@ describe("legal holds before deletion (FR-PLT-031..034)", () => {
     expect(screen.queryByRole("button", { name: lm.requestOverride })).toBeNull();
   });
 
+  it("FR-PLT-142: whoever asked can withdraw a live request; the other operator cannot", async () => {
+    const withdraw = `${REQUEST}:withdraw`;
+    const pending = (by: string) => ({
+      ...RUN,
+      hold_override_requested_by: by,
+      hold_override_requested_at: "2026-11-15T04:00:00Z",
+      hold_override_request_expires_at: "2099-11-18T04:00:00Z",
+      hold_override_reason: "Court order ended",
+      hold_override_holds: 2,
+    });
+    stub.routes[`GET /bff/api/v1/platform/tenants/${T}`] = () =>
+      Response.json({ ...DETAIL, offboarding: pending(OP) });
+    stub.routes[withdraw] = () => Response.json(RUN);
+    const user = userEvent.setup();
+    const view = renderWithIntl(<SchoolDetailScreen schoolId={T} tab="overview" />);
+    await user.click(await screen.findByRole("button", { name: lm.withdrawOverride }));
+    const dialog = screen.getByRole("dialog", { name: lm.withdrawOverrideTitle });
+    await user.click(within(dialog).getByRole("button", { name: lm.withdrawOverride }));
+    await waitFor(() => expect(stub.callsTo(withdraw)).toHaveLength(1));
+    view.unmount();
+    stub.routes[`GET /bff/api/v1/platform/tenants/${T}`] = () =>
+      Response.json({ ...DETAIL, offboarding: pending(OTHER) });
+    renderWithIntl(<SchoolDetailScreen schoolId={T} tab="overview" />);
+    expect(await screen.findByRole("button", { name: lm.approveOverride })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: lm.withdrawOverride })).toBeNull();
+  });
+
   it("the offboarding request dialog shows the warning before asking", async () => {
     stub.routes[`GET /bff/api/v1/platform/tenants/${T}`] = () =>
       Response.json({

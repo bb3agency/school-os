@@ -166,8 +166,15 @@ def update_deployment(
             raise NotFound("Deployment not found")
         if expected_version is not None and row["version"] != expected_version:
             raise PreconditionFailed()
-        if row["mode"] == "shared" and ({"custom_domain", "host_ref"} & set(values)):
-            raise Conflict("Shared-tier schools have no host or custom domain.", code="shared_tier")
+        if row["status"] == "decommissioned":
+            raise Conflict(
+                "This deployment is decommissioned and can no longer be changed.",
+                code="deployment_decommissioned",
+            )
+        if row["mode"] == "shared" and ({"custom_domain", "hostname", "host_ref"} & set(values)):
+            raise Conflict(
+                "Shared-tier schools have no host, hostname or custom domain.", code="shared_tier"
+            )
         row = repo.update_row(s, m.deployments, deployment_id, values)
         audit_platform(
             s,

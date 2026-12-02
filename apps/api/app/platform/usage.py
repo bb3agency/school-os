@@ -320,7 +320,7 @@ def ingest_heartbeat(session: Any, tenant_id: uuid.UUID, usage: HbUsage) -> None
             "ai_input_tokens": usage.ai_input_tokens,
             "ai_output_tokens": usage.ai_output_tokens,
             "ai_cost_usd": usage.ai_cost_usd,
-            "ai_cost_inr": (usage.ai_cost_usd * rate).quantize(Decimal("0.01")),
+            "ai_cost_inr": billing.round_paise(usage.ai_cost_usd * rate),
             # Older hosts send no breakdown (None: unknown); never more than the total.
             "generated_file_bytes": (
                 None

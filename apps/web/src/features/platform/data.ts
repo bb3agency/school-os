@@ -4,7 +4,7 @@ import type { AiBundle, OperatorMe, Plan, TenantSummary } from "@schoolos/api-cl
 import { useInfiniteQuery, useQuery, type QueryKey } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { toLoadable, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
-import type { Loadable } from "@/lib/loadable";
+import type { Loadable, LoadErrorReason } from "@/lib/loadable";
 
 /** Query-key roots for the control plane; mutations invalidate by these prefixes. */
 export const PK = {
@@ -62,8 +62,20 @@ export function usePagedList<T>(
   };
 }
 
-/** The signed-in operator's roles and effective permissions (GET /platform/me). */
-export function useOperatorMe(): OperatorMe | undefined {
+export interface OperatorAccess {
+  me: OperatorMe | undefined;
+  /** Set when /platform/me failed and nothing is known: the screen must say so, with a retry. */
+  failed: { reason?: LoadErrorReason } | undefined;
+  retry: () => void;
+  retrying: boolean;
+}
+
+/**
+ * The signed-in operator, and whether asking for them failed (FR-PLT-146). A screen that waits
+ * for the permissions before it asks for its data uses this and shows `OperatorAccessError` when
+ * `failed` is set: waiting for `me` alone left it loading for ever.
+ */
+export function useOperatorAccess(): OperatorAccess {
   const api = useBffClient("operator");
   const query = useQuery({
     queryKey: PK.me,
@@ -71,7 +83,26 @@ export function useOperatorMe(): OperatorMe | undefined {
     staleTime: 60_000,
     retry: false,
   });
-  return query.data;
+  const state = toLoadable(query);
+  const failed =
+    query.data === undefined && state.status === "error"
+      ? state.reason
+        ? { reason: state.reason }
+        : {}
+      : query.data === undefined && state.status === "unavailable"
+        ? {}
+        : undefined;
+  return {
+    me: query.data,
+    failed,
+    retry: () => void query.refetch(),
+    retrying: query.isFetching,
+  };
+}
+
+/** The signed-in operator's roles and effective permissions (GET /platform/me). */
+export function useOperatorMe(): OperatorMe | undefined {
+  return useOperatorAccess().me;
 }
 
 /**

@@ -262,8 +262,36 @@ function ConfirmationCard({ incident, manage }: { incident: IncidentDetail; mana
             {state.mine ? <p className="text-ink-muted">{t("youConfirmed")}</p> : null}
           </>
         ) : (
-          <p>{incident.schools_count === 0 ? t("addSchoolsFirst") : t("notConfirmed")}</p>
+          <>
+            {state.state === "expired" ? (
+              <p className="num">
+                {t("confirmationExpired", { when: formatDateTime(state.by) ?? "" })}
+              </p>
+            ) : null}
+            <p>{incident.schools_count === 0 ? t("addSchoolsFirst") : t("notConfirmed")}</p>
+          </>
         )}
+        {manage && state.state === "waiting" && state.mine ? (
+          <ActionDialog
+            triggerLabel={t("withdrawConfirmation")}
+            triggerVariant="ghost"
+            triggerSize="sm"
+            title={t("withdrawConfirmationTitle")}
+            confirmLabel={t("withdrawConfirmation")}
+            consequence={t("withdrawConfirmationConsequence")}
+            stepUp
+            schema={z.object({})}
+            invalidate={[INCIDENT_KEYS.all]}
+            errorNamespace="platform.incidents"
+            submit={() =>
+              unwrap(
+                api.POST("/api/v1/platform/incidents/{incident_id}/confirm:withdraw", {
+                  params: { path: { incident_id: incident.id } },
+                }),
+              )
+            }
+          />
+        ) : null}
         {manage &&
         state.state !== "confirmed" &&
         !(state.state === "waiting" && state.mine) &&
@@ -328,9 +356,12 @@ function ReopenCard({ incident, manage }: { incident: IncidentDetail; manage: bo
             {state.mine ? <p className="text-ink-muted">{t("youRequestedReopen")}</p> : null}
           </>
         ) : null}
+        {state.state === "expired" ? (
+          <p className="num">{t("reopenExpired", { when: formatDateTime(state.by) ?? "" })}</p>
+        ) : null}
         {manage ? (
           <div className="flex flex-wrap gap-2">
-            {state.state === "none" ? (
+            {state.state !== "waiting" ? (
               <ActionDialog
                 triggerLabel={t("requestReopen")}
                 triggerVariant="secondary"

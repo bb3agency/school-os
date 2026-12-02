@@ -332,13 +332,31 @@ def test_FR_PLT_046_consolidated_invoice_issue_and_pay(
         assert _consolidated_into(school["subscription_id"]) == [uuid.UUID(inv["id"])]
     # The school drafts cannot be issued, edited or discarded while billed by the group.
     source = p["schools"][0]["source_invoice_ids"][0]
-    blocked = api.call("POST", f"/invoices/{source}/issue", billing_admin)
+    blocked = api.call(
+        "POST",
+        f"/invoices/{source}/issue",
+        billing_admin,
+        headers=api.if_match(f"/invoices/{source}", billing_admin),
+    )
     assert (blocked.status_code, blocked.json()["code"]) == (409, "consolidated")
-    assert api.call("DELETE", f"/invoices/{source}", billing_admin).status_code == 409
+    assert (
+        api.call(
+            "DELETE",
+            f"/invoices/{source}",
+            billing_admin,
+            headers=api.if_match(f"/invoices/{source}", billing_admin),
+        ).status_code
+        == 409
+    )
     # A second consolidation of the month finds nothing left.
     again = api.call("POST", f"/groups/{gid}/invoices", billing_admin, json={"month": _month()})
     assert (again.status_code, again.json()["code"]) == (409, "nothing_to_consolidate")
-    issued = api.call("POST", f"/invoices/{inv['id']}/issue", billing_admin)
+    issued = api.call(
+        "POST",
+        f"/invoices/{inv['id']}/issue",
+        billing_admin,
+        headers=api.if_match(f"/invoices/{inv['id']}", billing_admin),
+    )
     assert issued.status_code == 200, issued.text
     assert issued.json()["invoice_number"].startswith("SOS/")
     listed = api.call("GET", f"/invoices?group_id={gid}", billing_admin).json()["data"]
@@ -404,12 +422,28 @@ def test_FR_PLT_048_void_and_discard_free_the_school_drafts(
         headers=api.if_match(f"/invoices/{first.json()['id']}", billing_admin),
     )
     assert (patch.status_code, patch.json()["code"]) == (409, "group_invoice_lines")
-    assert api.call("DELETE", f"/invoices/{first.json()['id']}", billing_admin).status_code == 204
+    assert (
+        api.call(
+            "DELETE",
+            f"/invoices/{first.json()['id']}",
+            billing_admin,
+            headers=api.if_match(f"/invoices/{first.json()['id']}", billing_admin),
+        ).status_code
+        == 204
+    )
     assert _consolidated_into(school["subscription_id"]) == [None]
     second = api.call("POST", f"/groups/{gid}/invoices", billing_admin, json={"month": month})
     assert second.status_code == 201
     inv_id = second.json()["id"]
-    assert api.call("POST", f"/invoices/{inv_id}/issue", billing_admin).status_code == 200
+    assert (
+        api.call(
+            "POST",
+            f"/invoices/{inv_id}/issue",
+            billing_admin,
+            headers=api.if_match(f"/invoices/{inv_id}", billing_admin),
+        ).status_code
+        == 200
+    )
     void = api.call(
         "POST", f"/invoices/{inv_id}/void", billing_admin, json={"reason": "Wrong group month"}
     )

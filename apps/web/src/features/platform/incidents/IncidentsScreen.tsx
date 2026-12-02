@@ -15,7 +15,8 @@ import { pollHeaders } from "@/lib/bff/poll";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatCount, formatDateTime } from "@/lib/format";
 import { istLocalInput } from "@/features/breaches/schema";
-import { LIST_PAGE_SIZE, useCan, useOperatorMe, usePagedList } from "../data";
+import { LIST_PAGE_SIZE, useCan, useOperatorAccess, usePagedList } from "../data";
+import { OperatorAccessError } from "../OperatorAccessError";
 import { ShowMore } from "../ShowMore";
 import { IncidentClockAlerts } from "./IncidentClockAlerts";
 import {
@@ -117,7 +118,8 @@ export function IncidentsScreen() {
   const locale = useLocale() as Locale;
   const api = useBffClient("operator");
   const can = useCan();
-  const me = useOperatorMe();
+  const access = useOperatorAccess();
+  const me = access.me;
   const router = useRouter();
   const [now] = useState(() => istLocalInput());
   const clocks = useApiQuery(
@@ -287,6 +289,8 @@ export function IncidentsScreen() {
           ) : undefined
         }
       />
+      {/* Without the role the clocks are never asked for: an overdue one must not vanish. */}
+      <OperatorAccessError access={access} />
       {clocks.status === "ready" ? <IncidentClockAlerts clocks={clocks.data} /> : null}
       <DataTableV2
         id="platform.incidents"

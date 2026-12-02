@@ -14,10 +14,9 @@ from sqlalchemy import case, func, select
 from app.core.db import platform_session
 from app.platform import incident_alerts, usage
 from app.platform import models as m
+from app.platform.billing import round_paise
 from app.platform.common import now, today_ist
 from app.platform.schemas import DashboardOut
-
-_TWO = Decimal("0.01")
 
 
 def mrr(session: object) -> Decimal:
@@ -30,7 +29,7 @@ def mrr(session: object) -> Decimal:
         .join(m.plans, m.plans.c.id == m.subscriptions.c.plan_id)
         .where(m.subscriptions.c.status.in_(("active", "past_due")))
     ).scalar_one()
-    return Decimal(value).quantize(_TWO)
+    return round_paise(Decimal(value))
 
 
 def build(permissions: frozenset[str]) -> DashboardOut:
@@ -40,7 +39,7 @@ def build(permissions: frozenset[str]) -> DashboardOut:
         if "platform.subscriptions.read" in permissions:
             value = mrr(s)
             out["mrr_inr"] = value
-            out["arr_inr"] = (value * 12).quantize(_TWO)
+            out["arr_inr"] = round_paise(value * 12)
             trials = s.execute(
                 select(
                     func.count(),
@@ -81,7 +80,7 @@ def build(permissions: frozenset[str]) -> DashboardOut:
                 ).where(m.invoices.c.status == "issued", m.invoices.c.due_date < today)
             ).one()
             out["past_due_count"] = int(overdue[0])
-            out["past_due_amount_inr"] = Decimal(overdue[1]).quantize(_TWO)
+            out["past_due_amount_inr"] = round_paise(Decimal(overdue[1]))
             out["oldest_overdue_due_date"] = overdue[2]
         if "platform.fleet.read" in permissions:
             out["fleet_by_status"] = {
@@ -105,7 +104,7 @@ def build(permissions: frozenset[str]) -> DashboardOut:
                     m.usage_daily.c.usage_date >= month_start
                 )
             ).scalar_one()
-            out["ai_spend_mtd_inr"] = Decimal(spend).quantize(_TWO)
+            out["ai_spend_mtd_inr"] = round_paise(Decimal(spend))
             top = s.execute(
                 select(m.usage_daily.c.tenant_id, func.sum(m.usage_daily.c.ai_cost_inr).label("c"))
                 .where(m.usage_daily.c.usage_date >= month_start)
@@ -114,7 +113,7 @@ def build(permissions: frozenset[str]) -> DashboardOut:
                 .limit(5)
             ).all()
             out["ai_spend_top"] = [
-                {"tenant_id": str(t), "ai_cost_inr": str(Decimal(c).quantize(_TWO))} for t, c in top
+                {"tenant_id": str(t), "ai_cost_inr": str(round_paise(Decimal(c)))} for t, c in top
             ]
             # D57 (docs/16 §5.10): schools by their highest plan-limit crossing this period.
             out["plan_limit_alerts"] = usage.plan_limit_tile(s)

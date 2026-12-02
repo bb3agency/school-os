@@ -18,10 +18,11 @@ import {
   readyOr,
   useAiBundles,
   useCan,
-  useOperatorMe,
+  useOperatorAccess,
   usePlanDirectory,
   useSchoolDirectory,
 } from "../data";
+import { OperatorAccessError } from "../OperatorAccessError";
 import { SubscriptionActions } from "../SubscriptionActions";
 
 export const SUBSCRIPTIONS_READ = "platform.subscriptions.read";
@@ -52,7 +53,8 @@ export function SubscriptionDetailScreen({ subscriptionId }: { subscriptionId: s
   const tc = useTranslations("common");
   const te = useTranslations("errors");
   const api = useBffClient("operator");
-  const me = useOperatorMe();
+  const access = useOperatorAccess();
+  const me = access.me;
   const allowed = Boolean(me?.permissions.includes(SUBSCRIPTIONS_READ));
   const sub = useApiQuery(
     subscriptionKey(subscriptionId),
@@ -74,6 +76,9 @@ export function SubscriptionDetailScreen({ subscriptionId }: { subscriptionId: s
         </Alert>
       </div>
     );
+  }
+  if (access.failed) {
+    return <OperatorAccessError access={access} title={t("detailTitle")} breadcrumb={crumbs} />;
   }
   if (!me || sub.status === "loading") return <LoadingState label={tc("loading")} />;
   if (sub.status !== "ready") {

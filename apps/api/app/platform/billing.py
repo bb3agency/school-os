@@ -515,9 +515,12 @@ def extend_trial(actor: Actor, sub_id: uuid.UUID, trial_ends_at: dt.datetime) ->
         return SubscriptionOut.model_validate(dict(sub))
 
 
-def change_plan(actor: Actor, sub_id: uuid.UUID, plan_id: uuid.UUID) -> SubscriptionOut:
+def change_plan(
+    actor: Actor, sub_id: uuid.UUID, plan_id: uuid.UUID, *, expected_version: int | None = None
+) -> SubscriptionOut:
     with platform_session() as s, db_errors():
         sub = _sub_or_404(s, sub_id)
+        _check_sub_version(sub, expected_version)
         if sub["status"] == "cancelled":
             raise Conflict("The subscription is cancelled.", code="invalid_state")
         new_plan = published_plan(s, plan_id)
@@ -545,7 +548,8 @@ def change_plan(actor: Actor, sub_id: uuid.UUID, plan_id: uuid.UUID) -> Subscrip
 
 
 def _check_sub_version(sub: Mapping[Any, Any], expected_version: int | None) -> None:
-    """The optional If-Match of a subscription update (412 when stale; audit 2026-10-06 R-04)."""
+    """The If-Match of a subscription action (412 when stale; audit 2026-10-06 R-04). The API
+    always passes it; only in-process callers (seeders, jobs) leave it out."""
     if expected_version is not None and sub["version"] != expected_version:
         raise PreconditionFailed()
 
@@ -1610,9 +1614,17 @@ def get_invoice(invoice_id: uuid.UUID) -> InvoiceOut:
         return _invoice_out(s, row)
 
 
-def create_manual_draft(actor: Actor, sub_id: uuid.UUID, period_start: dt.date) -> InvoiceOut:
+def create_manual_draft(
+    actor: Actor,
+    sub_id: uuid.UUID,
+    period_start: dt.date,
+    *,
+    expected_version: int | None = None,
+) -> InvoiceOut:
+    """``expected_version``: the subscription's, since the draft is priced from it."""
     with platform_session() as s, db_errors():
         sub = _sub_or_404(s, sub_id)
+        _check_sub_version(sub, expected_version)
         if sub["status"] in ("trial", "cancelled"):
             raise Conflict(
                 "Trials and cancelled subscriptions are not invoiced.", code="invalid_state"
@@ -1723,9 +1735,13 @@ def _check_overage_months(
         )
 
 
-def discard_draft(actor: Actor, invoice_id: uuid.UUID) -> None:
+def discard_draft(
+    actor: Actor, invoice_id: uuid.UUID, *, expected_version: int | None = None
+) -> None:
     with platform_session() as s, db_errors():
         row = _draft_or_409(s, invoice_id)
+        if expected_version is not None and row["version"] != expected_version:
+            raise PreconditionFailed()
         released = release_consolidated(s, invoice_id) if row["group_id"] is not None else 0
         repo.delete_row(s, m.invoices, invoice_id)
         audit_platform(
@@ -1742,13 +1758,20 @@ def discard_draft(actor: Actor, invoice_id: uuid.UUID) -> None:
 
 
 def issue_invoice(
-    actor: Actor, invoice_id: uuid.UUID, *, today: dt.date | None = None
+    actor: Actor,
+    invoice_id: uuid.UUID,
+    *,
+    today: dt.date | None = None,
+    expected_version: int | None = None,
 ) -> InvoiceOut:
-    """Assign the next gapless number of the financial year and freeze the invoice (FR-PLT-016)."""
+    """Assign the next gapless number of the financial year and freeze the invoice (FR-PLT-016).
+    ``expected_version``: the draft the operator read (412 when it changed since)."""
     today = today or today_ist()
     cfg = billing_cfg()
     with platform_session() as s, db_errors():
         row = _draft_or_409(s, invoice_id)
+        if expected_version is not None and row["version"] != expected_version:
+            raise PreconditionFailed()
         account = repo.get(s, m.billing_accounts, row["billing_account_id"])
         account = must(account)
         refreshed = {

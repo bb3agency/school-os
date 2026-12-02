@@ -180,11 +180,15 @@ def set_override(
         return FlagOut.model_validate(dict(row))
 
 
-def remove_override(actor: Actor, key: str, tenant_id: uuid.UUID) -> None:
+def remove_override(
+    actor: Actor, key: str, tenant_id: uuid.UUID, *, expected_version: int | None = None
+) -> None:
+    """An operator removes the override they read (If-Match required: :func:`_check_version`)."""
     with platform_session() as s, db_errors():
         row = repo.flag_row(s, key, tenant_id)
         if row is None:
             raise NotFound("Override not found")
+        _check_version(row, expected_version)
         repo.delete_row(s, m.feature_flags, row["id"])
         audit_platform(
             s,

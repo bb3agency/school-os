@@ -462,7 +462,11 @@ def test_hardening_manual_draft_refuses_an_overlapping_period(
         ).scalar_one()
     inside = (start + dt.timedelta(days=10)).isoformat()
     res = api.call(
-        "POST", "/invoices", billing_admin, json={"subscription_id": sub, "period_start": inside}
+        "POST",
+        "/invoices",
+        billing_admin,
+        json={"subscription_id": sub, "period_start": inside},
+        headers=api.if_match(f"/subscriptions/{sub}", billing_admin),
     )
     assert (res.status_code, res.json()["code"]) == (409, "duplicate"), res.text
 
@@ -503,5 +507,6 @@ def test_hardening_offboarding_ends_the_subscription_and_its_invoicing(
         "/invoices",
         billing_admin,
         json={"subscription_id": sub, "period_start": str(row["current_period_end"])},
+        headers=api.if_match(f"/subscriptions/{sub}", billing_admin),
     )
     assert (res.status_code, res.json()["code"]) == (409, "invalid_state"), res.text

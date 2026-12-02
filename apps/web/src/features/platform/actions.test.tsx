@@ -728,7 +728,35 @@ describe("plans, subscriptions and invoices (FR-PLT-010..019)", () => {
         plan_id: "0192f3a4-0000-7000-8000-00000000a002",
       }),
     );
+    // FR-PLT-140: the version read when the dialog opened.
+    expect(
+      stub
+        .callsTo(`POST /bff/api/v1/platform/subscriptions/${SUB.id}/change-plan`)[0]
+        ?.headers.get("if-match"),
+    ).toBe(`"${SUB.version}"`);
   });
+
+  it.each([
+    ["issue", "POST", "/issue"],
+    ["discard", "DELETE", ""],
+  ] as const)(
+    "FR-PLT-140: %s sends the draft version that was read; a changed draft is explained",
+    async (action, method, suffix) => {
+      const draft = { ...INVOICE, status: "draft", invoice_number: null, version: 3 };
+      const url = `${method} /bff/api/v1/platform/invoices/${INVOICE.id}${suffix}`;
+      stub.routes["GET /bff/api/v1/platform/invoices"] = () => page([draft]);
+      stub.routes[url] = () => problem(412, "precondition_failed");
+      const user = userEvent.setup();
+      renderWithIntl(<InvoicesScreen />);
+      await user.click(await screen.findByRole("button", { name: pm.invoices[action] }));
+      const dialog = screen.getByRole("dialog", { name: pm.invoices[`${action}Title`] });
+      await user.click(within(dialog).getByRole("button", { name: pm.invoices[action] }));
+      expect(
+        await within(dialog).findByText(messages.en.errors.api.precondition_failed.title),
+      ).toBeInTheDocument();
+      expect(stub.callsTo(url)[0]?.headers.get("if-match")).toBe('"3"');
+    },
+  );
 
   it("plans show the one-time fee, the wording and the AI answer bundles (ADR-0038)", async () => {
     renderWithIntl(<PlansScreen />);

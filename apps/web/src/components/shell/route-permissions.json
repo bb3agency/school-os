@@ -5361,6 +5361,12 @@
       ],
       "school_wide": false
     },
+    "POST /api/v1/platform/incidents/{incident_id}/confirm:withdraw": {
+      "any_of": [
+        "platform.incidents.manage"
+      ],
+      "school_wide": false
+    },
     "POST /api/v1/platform/incidents/{incident_id}/drill-steps": {
       "any_of": [
         "platform.incidents.manage"
@@ -5590,6 +5596,12 @@
       "school_wide": false
     },
     "POST /api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:approve": {
+      "any_of": [
+        "platform.tenants.offboard"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:withdraw": {
       "any_of": [
         "platform.tenants.offboard"
       ],

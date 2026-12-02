@@ -836,6 +836,7 @@
       "openedBody": "We will reply here. You can add more details from the ticket page.",
       "thread": "Messages",
       "reply": "Your reply",
+      "resolvedNote": "We marked this as solved. If it is not, reply here and the ticket opens again. Otherwise it closes by itself after 7 days without a message.",
       "closedNote": "This ticket is closed. Open a new ticket if you still need help.",
       "backToList": "Back to all tickets",
       "priorityLine": "Priority: {priority}",
@@ -844,6 +845,9 @@
     }
   },
   "platform": {
+    "access": {
+      "failedTitle": "We couldn't check what you can open"
+    },
     "showMore": "Show more",
     "badge": "Platform admin",
     "nav": {
@@ -1071,6 +1075,9 @@
         "approveOverrideTitle": "Approve deleting the data although legal holds are in force?",
         "approveOverrideBody": "{count, plural, one {# hold was} other {# holds were}} in force when this was asked for. Reason given: {reason}",
         "overridePending": "An override is waiting for a second operator until {date}.",
+        "withdrawOverride": "Withdraw the override request",
+        "withdrawOverrideTitle": "Withdraw the request to override legal holds?",
+        "withdrawOverrideBody": "The holds keep stopping the deletion. You or another operator can ask again later. This is recorded in the platform audit log.",
         "twoPersonNote": "Two-person rule: the operator who asks cannot approve. The approval is recorded in the school's audit log."
       },
       "offboarding": {
@@ -1387,7 +1394,7 @@
       "openSchool": "Open the school",
       "openInvoices": "Invoices of this school",
       "openAudit": "Audit events of this school",
-      "openSubscription": "Open subscription details of {school}",
+      "openSubscription": "{plan}: open subscription details of {school}",
       "openSubscriptionShort": "Subscription details",
       "detailNoPermissionTitle": "You cannot see subscriptions",
       "detailNoPermissionBody": "Ask a platform owner for a role that can read subscriptions.",
@@ -2054,6 +2061,10 @@
       "waitingBy": "Waiting for a second operator, by {when}",
       "waiting": "Waiting for a second operator",
       "youConfirmed": "You confirmed first. Another operator must confirm.",
+      "confirmationExpired": "The first confirmation expired on {when} without a second one. Confirm again to start over.",
+      "withdrawConfirmation": "Withdraw my confirmation",
+      "withdrawConfirmationTitle": "Withdraw your confirmation",
+      "withdrawConfirmationConsequence": "No school is told until two operators have confirmed. This is recorded in the platform audit log.",
       "addSchoolsFirst": "Add the affected schools first.",
       "notConfirmed": "Not confirmed yet.",
       "confirm": "Confirm the schools",
@@ -2108,6 +2119,7 @@
       "reopenWaiting": "Reopen asked; waiting for a second operator",
       "reopenReasonShown": "Reason: {reason}",
       "youRequestedReopen": "You asked to reopen it. A different operator must confirm.",
+      "reopenExpired": "The last reopen request expired on {when}. You can ask again.",
       "confirmReopen": "Confirm reopen",
       "confirmReopenTitle": "Confirm reopening this incident",
       "confirmReopenBody": "Another operator asked to reopen this closed incident. Check the reason before you confirm.",
@@ -2190,6 +2202,14 @@
         "drill_step_recorded": {
           "title": "This step is already recorded",
           "body": "Each drill step is recorded once. Reload the page to see its time."
+        },
+        "not_requester": {
+          "title": "Only the operator who confirmed can withdraw it",
+          "body": "Ask that operator to withdraw it. If nobody confirms second, it expires by itself."
+        },
+        "no_confirmation": {
+          "title": "There is no confirmation to withdraw",
+          "body": "It was already withdrawn, or the list of schools changed. Reload the page to see the current state."
         },
         "not_a_drill": {
           "title": "This is a real incident",
@@ -2961,6 +2981,18 @@
       "tier_change": {
         "title": "Plans can't move between tiers here",
         "body": "Moving between shared and dedicated is a migration project. Choose a plan of the same tier."
+      },
+      "deployment_decommissioned": {
+        "title": "This deployment is decommissioned",
+        "body": "It can no longer be changed. Reload the page to see its current state."
+      },
+      "override_already_approved": {
+        "title": "The override is already approved",
+        "body": "A second operator approved it, so it can no longer be withdrawn. Reload the page."
+      },
+      "not_requester": {
+        "title": "Only the person who asked can withdraw it",
+        "body": "Ask the person who made this request to withdraw it. If nobody approves it, it expires by itself."
       },
       "shared_tier": {
         "title": "Not for shared deployments",
