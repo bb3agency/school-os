@@ -121,11 +121,6 @@ class Env:
 INDEXED_SINCE_OLD = {
     # 0132: partial index over a column added in the same statement batch, a few hundred rows a year
     "ops.privacy_requests",
-    # 0143: the largest table of a school and its change requests, plain CREATE INDEX while no
-    # school has more than pilot data (NFR-PERF-020: seconds, blocks writes only). From millions
-    # of rows on, CONCURRENTLY in an autocommit_block().
-    "sis.attribute_values",
-    "sis.change_requests",
 }
 
 
