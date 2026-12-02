@@ -534,6 +534,32 @@ describe("US-301: a student's values with their sources", () => {
     expect(call?.headers.get("if-match")).toBe('"4"');
   });
 
+  it("offers no link to correction requests to someone who can't open them", async () => {
+    stub.routes[`POST /bff/api/v1/students/${ID.student}/values`] = () =>
+      problem(403, "identity_change_required");
+    const user = userEvent.setup();
+    renderWithIntl(
+      <StudentDetailView
+        student={ready(student())}
+        attributes={ready(ATTRIBUTES)}
+        guardians={ready([])}
+        permissions={permissionsFrom(["student.read_basic", "student.update_nonidentity"])}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: sm.record.open }));
+    const dialog = screen.getByRole("dialog");
+    fireEvent.change(within(dialog).getByLabelText(sm.record.field), {
+      target: { value: "full_name" },
+    });
+    await user.selectOptions(within(dialog).getByLabelText(sm.record.source), "admission_register");
+    await user.type(within(dialog).getByLabelText(sm.record.value), "Venkata Sai Kumar");
+    await user.click(within(dialog).getByRole("button", { name: sm.record.submit }));
+    expect(
+      await within(dialog).findByText(sm.errors.identity_change_required.title),
+    ).toBeInTheDocument();
+    expect(within(dialog).queryByRole("link", { name: sm.record.goToChangeRequests })).toBeNull();
+  });
+
   it("the page title and heading never show a raw 404 (student outside scope)", () => {
     renderWithIntl(
       <StudentDetailView

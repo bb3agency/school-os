@@ -314,6 +314,10 @@ def _finding_out(
     # DQ-021 names another student without pairing (ADR-0037): same masking as DQ-008.
     named = related or _uuid_or_none(details.get("other_student_id"))
     related_visible = named is None or _visible(reach, named)
+    if not related_visible:
+        # Outside the reader's reach the other record is not identified at all, not even by id.
+        related = None
+        details.pop("other_student_id", None)
     values = []
     for v in raw_values:
         value_id = uuid.UUID(str(v["value_id"]))

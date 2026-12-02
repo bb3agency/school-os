@@ -67,6 +67,10 @@ import {
 
 export const studentKey = (id: string) => ["staff", "students", id] as const;
 
+/** Who the change-request screens are for; others never get a link to them. */
+const mayOpenChanges = (permissions: Permissions) =>
+  permissions.has(PERM.requestChange) || permissions.has(PERM.approveChange);
+
 /** Findings, change requests, certificates and APAAR consent are other screens: link to them
     by URL (filtered to this student), from the header's "Go to" menu. */
 export function relatedLinks(
@@ -79,7 +83,7 @@ export function relatedLinks(
     ...(permissions.has(PERM.findingsRead)
       ? [{ href: `/findings?${q}`, label: t("findingsLink"), icon: "shieldCheck" as const }]
       : []),
-    ...(permissions.has(PERM.requestChange) || permissions.has(PERM.approveChange)
+    ...(mayOpenChanges(permissions)
       ? [
           {
             href: `/change-requests?${q}`,
@@ -324,9 +328,11 @@ function RecordValueDialog({
   triggerLabel,
   triggerVariant,
   triggerSize,
+  permissions,
 }: {
   student: Student;
   attributes: readonly Attribute[];
+  permissions: Permissions;
   /** Field chosen when the dialog opens (the row's "Change" button). */
   initialKey?: string;
   triggerLabel?: ReactNode;
@@ -367,12 +373,14 @@ function RecordValueDialog({
       problems="students.errors"
       problemAction={(error) =>
         problemCode(error) === "identity_change_required" ? (
-          <Link
-            href={`/change-requests?student_id=${encodeURIComponent(student.id)}`}
-            className="font-semibold underline"
-          >
-            {t("goToChangeRequests")}
-          </Link>
+          mayOpenChanges(permissions) ? (
+            <Link
+              href={`/change-requests?student_id=${encodeURIComponent(student.id)}`}
+              className="font-semibold underline"
+            >
+              {t("goToChangeRequests")}
+            </Link>
+          ) : null
         ) : (
           reloadOnConflict([studentKey(student.id)])(error)
         )
@@ -645,6 +653,7 @@ export function StudentDetailView({
       <RecordValueDialog
         student={data}
         attributes={index.sorted}
+        permissions={permissions}
         initialKey={key}
         triggerVariant="ghost"
         triggerSize="sm"
@@ -688,7 +697,7 @@ export function StudentDetailView({
       description={t("valuesDescription")}
       actions={
         permissions.has(PERM.updateNonIdentity) && attributes.status === "ready" ? (
-          <RecordValueDialog student={data} attributes={index.sorted} />
+          <RecordValueDialog student={data} attributes={index.sorted} permissions={permissions} />
         ) : null
       }
     >
