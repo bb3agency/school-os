@@ -208,6 +208,15 @@ not repeated here.
 | D109 | No late fee for days before a plan (or its new version) was applied to the student; fees already posted stay until waived | docs/03 §3.107 |
 | D109 | The audit screen shows staff names, looked up when it is read; the CSV keeps ids | docs/03 §3.107 |
 
+## Waves B1 and Y1 (D110 and D111, 2026-12-02)
+
+| D-number | What was chosen | Where |
+|---|---|---|
+| D110 | A confirmed message to the whole school is queued at once, in the request, or not at all; it then goes out at 300 a minute | docs/03 §3.108 |
+| D110 | Background work that nobody finished starts again after 30 minutes, then 2, 8 and 32 hours, then only an error is logged | docs/03 §3.109 |
+| D110 | Each database change is saved on its own during an upgrade; indexes on tables above 1 million rows are built without locking them | docs/03 §3.109, docs/05 §14 |
+| D111 | On a phone: marks boxes before the table, an Absent button, one tap per family at a meeting, and a question before typed remarks are dropped | docs/03 §3.112 |
+
 ## Open product questions (no default built)
 
 Wave F14 listed these and the lead built nothing for them, because each needs your decision.
@@ -232,6 +241,8 @@ For each, say which way to go; until then SchoolOS stays as described.
 | Does our GitHub plan allow required approvals on a private repository? | Without a required reviewer the production job of the shared tier refuses to start | docs/10 §8.2 |
 | Should issued certificates, receipts and letters follow the date format the school chose? | They keep DD/MM/YYYY, so a reprint is identical | docs/03 §3.107 |
 | May a restricted file shared only with the role "class teacher" open for class teachers again? | No: it must be shared with their class | docs/03 §3.93 |
+| Should a phone that was locked for 15 minutes keep a teacher's unsent marks and attendance? | No: the idle time-out and signing out delete them, on every device | ADR-0078 rule 3, docs/03 §3.112 |
+| May typed remarks and progress card texts be kept on the device until they are saved? | No: they are lost when Android closes the tab | ADR-0078, docs/03 §3.112 |
 
 ## Older proposals without a D-number
 

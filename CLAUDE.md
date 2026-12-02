@@ -115,7 +115,7 @@ apps/api/app/
   release.py     python -m app.release check|apply: the idempotent steps after a release's migrations (docs/10 §8.2)
   devtools/      synthetic data generator (make seed-synthetic), demo school (make seed-demo), restore drill
                  (make restore-drill); local/ci only
-apps/api/migrations/  Alembic revisions 0001_baseline … 0143_p1_findings (linear chain; `alembic heads` shows the current head)
+apps/api/migrations/  Alembic revisions 0001_baseline … 0145_b1_jobs (linear chain; `alembic heads` shows the current head)
 apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/, tests/perf/)
 apps/api/openapi.json  committed OpenAPI document (make openapi; freshness test)
 apps/worker/     Celery entrypoint (sos_worker.celery_app; imports app.* tasks and beat schedules)
@@ -150,6 +150,7 @@ make test-perf        # large-school statement budgets and plans (marker perf; n
 make test-fuzz        # API fuzz suite (marker fuzz; SOS_FUZZ_EXAMPLES, default 6, nightly 60)
 make web-budgets      # first-load JS per route vs apps/web/perf-budgets.json (after next build)
 make migration-check  # migration upgrade/downgrade round trips (fresh and populated DB)
+make test-clock       # Python tests with the clock moved (default 180 days ahead; CLOCK=, CLOCK_PATHS=)
 make e2e              # playwright
 make lint typecheck   # ruff, import-linter, eslint, prettier; mypy --strict, tsc
 make security         # gitleaks, semgrep, pip-audit, npm audit, trivy fs + config
