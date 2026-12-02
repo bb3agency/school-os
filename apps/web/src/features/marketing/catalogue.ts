@@ -25,6 +25,26 @@ export const AI_BUNDLE_PRICES = {
 /** The price of each answer above a bundle's monthly quota (the same for every bundle). */
 export const EXTRA_ANSWER_INR = 1.5;
 
+/**
+ * The first invoice of a plan with an optional AI answer bundle, and every later month, in
+ * rupees (FR-UI-062). Worked out in whole paise: every base is whole rupees, so the GST is exact
+ * and CGST + SGST add up to the same amount as IGST.
+ */
+export function firstInvoice(
+  plan: keyof typeof PLAN_PRICES,
+  bundle: keyof typeof AI_BUNDLE_PRICES | null,
+): { base: number; gst: number; total: number; monthlyTotal: number } {
+  const monthly = PLAN_PRICES[plan].monthlyInr + (bundle ? AI_BUNDLE_PRICES[bundle].monthlyInr : 0);
+  const base = monthly + PLAN_PRICES[plan].oneTimeFeeInr;
+  const withGst = (inr: number) => (inr * (100 + GST_RATE_PERCENT)) / 100;
+  return {
+    base,
+    gst: (base * GST_RATE_PERCENT) / 100,
+    total: withGst(base),
+    monthlyTotal: withGst(monthly),
+  };
+}
+
 /** ₹4,999 for whole rupees, ₹1.50 otherwise (en-IN grouping, Latin digits). */
 export function rupees(amount: number): string {
   const whole = Number.isInteger(amount);

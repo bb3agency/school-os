@@ -89,10 +89,14 @@ export async function settleAnimations(page: Page): Promise<void> {
   );
 }
 
-/** Elements of scroll reveals that are not fully visible (opacity below 1). */
+/** Elements of scroll reveals and product stories that are not fully visible (opacity below 1). */
 export async function hiddenRevealContent(page: Page): Promise<string[]> {
   return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>("[data-reveal], [data-reveal] > *")]
+    [
+      ...document.querySelectorAll<HTMLElement>(
+        "[data-reveal], [data-reveal] > *, [data-play] .mk-step",
+      ),
+    ]
       .filter((element) => Number(getComputedStyle(element).opacity) < 1)
       .map((element) => `${element.tagName.toLowerCase()}: ${element.innerText.slice(0, 40)}`),
   );

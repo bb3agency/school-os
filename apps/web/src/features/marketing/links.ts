@@ -13,16 +13,45 @@ export const PAGE_HREF: Record<MarketingPage, string> = {
   about: "/about",
 };
 
-/** Feature sections on /features, in page order (their ids are the anchors). */
-export const FEATURE_SECTIONS = [
-  "records",
-  "checks",
+/** Feature sections on /features, in page order and by group (their ids are the anchors). */
+export const FEATURE_GROUPS = {
+  records: ["records", "checks", "corrections", "certificates"],
+  day: ["attendance", "fees", "messages"],
+  oversight: ["ask", "brief", "audit"],
+} as const;
+export type FeatureGroup = keyof typeof FEATURE_GROUPS;
+export type FeatureSection = (typeof FEATURE_GROUPS)[FeatureGroup][number];
+export const FEATURE_SECTIONS: readonly FeatureSection[] = Object.values(FEATURE_GROUPS).flat();
+
+/**
+ * The home page tells six features as one school day, in the order of the clock (FR-UI-057);
+ * the others are listed under it. Together they are every feature section.
+ */
+export const DAY_STORIES = [
+  "attendance",
+  "fees",
   "corrections",
   "ask",
-  "audit",
+  "messages",
+  "brief",
+] as const satisfies readonly FeatureSection[];
+export const RECORD_FEATURES = [
+  "records",
+  "checks",
   "certificates",
-] as const;
-export type FeatureSection = (typeof FEATURE_SECTIONS)[number];
+  "audit",
+] as const satisfies readonly FeatureSection[];
+
+/** Each reader's way in: the feature sections that do their job (FR-UI-059). */
+export const ROLE_FEATURES = {
+  owner: ["brief", "audit"],
+  principal: ["corrections", "ask"],
+  office: ["records", "checks", "certificates"],
+  accountant: ["fees"],
+  teacher: ["attendance"],
+} as const satisfies Record<string, readonly FeatureSection[]>;
+export type Role = keyof typeof ROLE_FEATURES;
+export const ROLES = Object.keys(ROLE_FEATURES) as Role[];
 
 /** "available": built and usable by schools; "planned": not built yet, shown with a badge. */
 export type FeatureStatus = "available" | "planned";
@@ -72,6 +101,30 @@ export const FEATURE_STATUS: Readonly<Record<FeatureSection, FeatureStatusEntry>
       "apps/web/src/app/[locale]/(school)/certificates",
       "apps/web/src/app/[locale]/(school)/registers",
     ],
+  },
+  attendance: {
+    status: "available",
+    evidence: ["apps/api/app/academics/api.py", "apps/web/src/app/[locale]/(school)/attendance"],
+  },
+  fees: {
+    status: "available",
+    evidence: [
+      "apps/api/app/fees/api.py",
+      "apps/web/src/app/[locale]/(school)/fees/collect",
+      "apps/web/src/app/[locale]/(school)/fees/daily",
+    ],
+  },
+  messages: {
+    status: "available",
+    evidence: [
+      "apps/api/app/messaging/api.py",
+      "apps/api/app/messaging/templates.yaml",
+      "apps/web/src/app/[locale]/(school)/messages",
+    ],
+  },
+  brief: {
+    status: "available",
+    evidence: ["apps/api/app/brief/api.py", "apps/web/src/app/[locale]/(school)/brief"],
   },
 };
 

@@ -6,6 +6,7 @@ import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messages, renderWithIntl } from "@/test/render";
 import { REVEAL_MARGIN, Reveal } from "./Reveal";
+import { SCENE_MARGIN, Scene } from "./Scene";
 import { SiteHeader } from "./SiteHeader";
 
 /**
@@ -242,6 +243,93 @@ describe("Reveal (CSP-safe scroll reveal)", () => {
     unmount();
     for (const hold of holds) expect(hold.cancel).toHaveBeenCalled();
     expect(observers[0]!.disconnect).toHaveBeenCalled();
+  });
+});
+
+describe("Scene: a product story that plays once when it is seen (FR-UI-058)", () => {
+  let observers: {
+    callback: IntersectionObserverCallback;
+    options?: IntersectionObserverInit | undefined;
+    disconnect: ReturnType<typeof vi.fn>;
+  }[];
+  beforeEach(() => {
+    observers = [];
+    vi.stubGlobal("innerHeight", 768);
+    class FakeObserver {
+      disconnect = vi.fn();
+      observe = vi.fn();
+      constructor(
+        public callback: IntersectionObserverCallback,
+        public options?: IntersectionObserverInit,
+      ) {
+        observers.push(this);
+      }
+    }
+    vi.stubGlobal("IntersectionObserver", FakeObserver);
+  });
+  const intersect = () =>
+    act(() =>
+      observers[0]!.callback(
+        [{ isIntersecting: true }] as unknown as IntersectionObserverEntry[],
+        observers[0] as unknown as IntersectionObserver,
+      ),
+    );
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  function scene(at = 2000) {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockReturnValue({ top: at } as DOMRect);
+    const view = render(
+      <Scene>
+        <p className="mk-step">Approved by the principal</p>
+      </Scene>,
+    );
+    return { ...view, root: view.container.firstElementChild as HTMLElement };
+  }
+
+  it("waits below the fold, plays once when its top passes 70% of the screen", () => {
+    stubMedia();
+    const { root } = scene();
+    expect(root.dataset.play).toBe("wait");
+    expect(root).not.toHaveAttribute("style");
+    expect(observers[0]!.options).toEqual({ rootMargin: SCENE_MARGIN, threshold: 0 });
+    intersect();
+    expect(root.dataset.play).toBe("run");
+    expect(observers[0]!.disconnect).toHaveBeenCalled();
+  });
+
+  it("a scene already on screen stays as painted: the finished picture", () => {
+    stubMedia();
+    const { root } = scene(300);
+    expect(root.dataset.play).toBeUndefined();
+    expect(observers).toHaveLength(0);
+  });
+
+  it("reduced motion (also switched on later) or no observer: the story is simply told", () => {
+    stubMedia({ reduce: true });
+    expect(scene().root.dataset.play).toBeUndefined();
+
+    const media = stubMedia();
+    const { root } = scene();
+    expect(root.dataset.play).toBe("wait");
+    act(() => media.set({ reduce: true }));
+    expect(root.dataset.play).toBeUndefined();
+
+    stubMedia();
+    vi.stubGlobal("IntersectionObserver", undefined);
+    expect(scene().root.dataset.play).toBeUndefined();
+  });
+
+  it("the server markup is the finished picture, with no play state", () => {
+    const html = renderToString(
+      <Scene>
+        <p className="mk-step">Approved by the principal</p>
+      </Scene>,
+    );
+    expect(html).not.toContain("data-play");
+    expect(html).not.toMatch(/\sstyle=/);
   });
 });
 
