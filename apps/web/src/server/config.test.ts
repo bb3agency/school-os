@@ -24,6 +24,16 @@ describe("loadAuthConfig (SEC-004, SEC-006)", () => {
     expect(config.platformEnabled).toBe(true);
   });
 
+  it("NFR-PRD-006: refuses an https deployment whose browsers could not upload a file", () => {
+    for (const value of [undefined, "", "http://files.example", "sos-prod-files"]) {
+      expect(problemsOf(testEnv({ FILES_ORIGIN: value }))).toEqual([
+        "FILES_ORIGIN must be the https origin of the file storage",
+      ]);
+    }
+    const local = { APP_BASE_URL: "http://localhost:3000", FILES_ORIGIN: "http://localhost:8333" };
+    expect(problemsOf(testEnv(local))).toEqual([]);
+  });
+
   it("requires SESSION_SECRET of at least 32 bytes", () => {
     expect(problemsOf(testEnv({ SESSION_SECRET: "short" }))).toContain(
       "SESSION_SECRET must be at least 32 bytes",

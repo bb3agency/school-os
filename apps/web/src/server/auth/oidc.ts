@@ -36,7 +36,7 @@ export interface OidcClient {
     checks: { state: string; nonce: string; codeVerifier: string },
   ): Promise<OidcTokens>;
   refresh(refreshToken: string): Promise<OidcTokens>;
-  /** RP-initiated logout URL when the IdP advertises end_session_endpoint, else null. */
+  /** Where the browser ends the IdP session (Cognito's `/logout`, else RP-initiated logout). */
   endSessionUrl(idToken: string | null): Promise<URL | null>;
   /** Best effort (RFC 7009) when the IdP has a revocation endpoint. */
   revoke(refreshToken: string): Promise<void>;
@@ -50,6 +50,8 @@ export class OidcGrantError extends Error {
   }
 }
 
+/** `https://cognito-idp.<region>.amazonaws.com/<pool>`: the reference provider (ADR-0012). */
+const COGNITO_ISSUER_HOST = /^cognito-idp\.[a-z0-9-]+\.amazonaws\.com$/;
 const DEFAULT_ACCESS_TTL_MS = 5 * 60_000;
 /** Timeout of every IdP request (discovery, token, revocation) unless a client sets its own. */
 export const OIDC_TIMEOUT_SECONDS = 10;
@@ -158,7 +160,18 @@ export function createOidcClient(
 
     async endSessionUrl(idToken) {
       const configured = await configuration();
-      if (!configured.serverMetadata().end_session_endpoint) return null;
+      const metadata = configured.serverMetadata();
+      // Cognito's sign-out page (`/logout` of the managed login domain) predates RP-initiated
+      // logout: it wants `client_id` and `logout_uri`, and shows an error, with the person still
+      // signed in at Cognito, when it gets only the standard parameter (NFR-PRD-007).
+      const cognito = COGNITO_ISSUER_HOST.test(config.issuer.hostname);
+      if (cognito && metadata.authorization_endpoint) {
+        const url = new URL("/logout", metadata.authorization_endpoint);
+        url.searchParams.set("client_id", config.clientId);
+        url.searchParams.set("logout_uri", config.postLogoutRedirectUri);
+        return url;
+      }
+      if (!metadata.end_session_endpoint) return null;
       const parameters: Record<string, string> = {
         post_logout_redirect_uri: config.postLogoutRedirectUri,
       };
