@@ -153,7 +153,7 @@ test.describe("accessibility and keyboard: signed in (stand-in API)", () => {
       ["en", "/settings/school", "sshs"],
       ["te", "/settings/school", "sshs"],
       ["en", "/settings/users", "Synthetic Teacher"],
-      ["en", "/settings/users/new", "Invite"],
+      ["en", "/settings/users/new", "Add a person"],
       ["en", "/settings/users/0192f3a4-0000-7000-8000-0000000000d1", "teacher@school.example"],
       ["te", "/settings/users", "Synthetic Teacher"],
       ["en", "/documents", "Dasara holidays circular 2026"],

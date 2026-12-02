@@ -50,7 +50,7 @@ const valid: Record<string, string> = {
   custom_domain: "",
   "owner.display_name": "Test Owner",
   "owner.email": "owner@example.org",
-  "owner.idp_subject": "owner-sub-1",
+  "owner.existing_sign_in_name": "",
   "owner.language": "te",
   plan_id: PLAN_SHARED.id,
   start_as: "trial",
@@ -82,7 +82,7 @@ describe("FR-PLT-001 provision schema mirrors the API's ProvisionIn", () => {
       tier: "shared",
       custom_domain: null,
       plan_id: PLAN_SHARED.id,
-      owner: { display_name: "Test Owner", idp_subject: "owner-sub-1", language: "te" },
+      owner: { display_name: "Test Owner", language: "te" },
       billing_account: {
         gstin: "37ABCDE1234F1Z5",
         billing_email: "accounts@example.org",
@@ -102,7 +102,8 @@ describe("FR-PLT-001 provision schema mirrors the API's ProvisionIn", () => {
     const result = provisionSchema.safeParse({
       ...valid,
       custom_domain: "office.school.edu.in",
-      "owner.idp_subject": "",
+      "owner.display_name": "",
+      "owner.existing_sign_in_name": "has space",
       price_override_inr: "3999",
       "billing_account.gstin": "36ABCDE1234F1Z5",
       "billing_account.pan": "ZZZZZ9999Z",
@@ -116,7 +117,8 @@ describe("FR-PLT-001 provision schema mirrors the API's ProvisionIn", () => {
     expect(byField).toMatchObject({
       code: "invalidCode",
       custom_domain: "domainNeedsDedicated",
-      "owner.idp_subject": "required",
+      "owner.display_name": "required",
+      "owner.existing_sign_in_name": "noSpaces",
       override_reason: "priceNeedsReason",
       "billing_account.gstin": "gstinStateMismatch",
       "billing_account.pan": "gstinPanMismatch",
@@ -130,7 +132,7 @@ describe("FR-PLT-001 provision schema mirrors the API's ProvisionIn", () => {
       custom_domain: "Office.School.edu.in",
       "owner.display_name": "",
       "owner.email": "",
-      "owner.idp_subject": "",
+      "owner.existing_sign_in_name": "",
     });
     expect(result.success).toBe(true);
     if (result.success) {
@@ -162,7 +164,6 @@ async function fillToReview(user: UserEvent, tier: "shared" | "dedicated") {
   await user.click(next());
   if (tier === "shared") {
     await user.type(screen.getByLabelText(m.fields.ownerName), "Test Owner");
-    await user.type(screen.getByLabelText(m.fields.ownerSubject), "owner-sub-1");
   }
   await user.click(next());
   await waitFor(() =>
@@ -220,6 +221,12 @@ describe("provision wizard (FR-PLT-001..003)", () => {
           tier: "shared",
           tenant_status: "provisioning",
           owner_invite: "created",
+          owner_credential: {
+            sign_in_name: "test.sample-public",
+            one_time_password: "k7mq-x2wd-9hrt-pb4c",
+            expires_at: "2026-10-05T04:30:00Z",
+            sign_in_url: "https://app.school.example/sign-in",
+          },
           heartbeat_key: null,
           heartbeat_key_id: null,
         },
@@ -232,6 +239,12 @@ describe("provision wizard (FR-PLT-001..003)", () => {
 
     expect(await screen.findByText(m.doneTitle)).toBeInTheDocument();
     expect(screen.getByText(m.ownerInvite.created)).toBeInTheDocument();
+    // FR-ACC-072: the owner's slip, once; nobody typed an id for them.
+    const slip = screen.getByRole("article", { name: "Slip for Test Owner" });
+    expect(within(slip).getByText("k7mq-x2wd-9hrt-pb4c")).toBeInTheDocument();
+    expect(within(slip).getByText("test.sample-public")).toBeInTheDocument();
+    expect(within(slip).getByText("Sample Public School")).toBeInTheDocument();
+    expect(within(slip).getByText(messages.en.signInSlip.stepPhone)).toBeInTheDocument();
     const [call] = stub.callsTo("POST /bff/api/v1/platform/tenants");
     expect(call?.headers.get("x-csrf-token")).toBe(CSRF);
     expect(call?.headers.get("idempotency-key")).toMatch(/^[0-9a-f-]{36}$/);
@@ -240,7 +253,7 @@ describe("provision wizard (FR-PLT-001..003)", () => {
       code: "sample-public",
       tier: "shared",
       plan_id: PLAN_SHARED.id,
-      owner: { display_name: "Test Owner", idp_subject: "owner-sub-1" },
+      owner: { display_name: "Test Owner", email: null, language: "en" },
       billing_account: { gstin: "37ABCDE1234F1Z5", state_code: "37", postal_code: "520001" },
     });
     expect(screen.getByRole("link", { name: m.openSchool })).toHaveAttribute(

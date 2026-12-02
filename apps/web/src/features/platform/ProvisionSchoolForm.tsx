@@ -3,6 +3,7 @@
 import type { ProvisionResult } from "@schoolos/api-client";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { SignInSlips } from "@/components/session/SignInSlips";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -12,6 +13,7 @@ import { TextAreaField, TextField } from "@/components/ui/Input";
 import { SecretOnce } from "@/components/ui/SecretOnce";
 import { SelectField } from "@/components/ui/Select";
 import { Steps } from "@/components/ui/Steps";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { cn } from "@/lib/cn";
 import { formValues, useApiForm, zodErrorKeys } from "@/lib/forms";
@@ -60,6 +62,13 @@ export function ProvisionSchoolForm() {
   const [boards, setBoards] = useState<readonly ProvisionBoard[]>([]);
   const [done, setDone] = useState<ProvisionResult | null>(null);
   const [secretShown, setSecretShown] = useState(false);
+  const [ownerName, setOwnerName] = useState("");
+  const [schoolName, setSchoolName] = useState("");
+  const [slipKept, setSlipKept] = useState(false);
+  useUnsavedChangesWarning(
+    done?.owner_credential?.one_time_password != null && !slipKept,
+    t("ownerLeave"),
+  );
   const hasNavigated = useRef(false);
 
   const form = useApiForm({
@@ -75,6 +84,9 @@ export function ProvisionSchoolForm() {
         }),
       ),
     onSuccess: (result) => {
+      const values = formRef.current ? formValues(formRef.current) : {};
+      setOwnerName(values["owner.display_name"] ?? "");
+      setSchoolName(values.school_name ?? "");
       setDone(result);
       setSecretShown(Boolean(result.heartbeat_key));
     },
@@ -164,13 +176,28 @@ export function ProvisionSchoolForm() {
         </div>
       );
     }
+    const given = done.owner_credential;
     return (
       <div className={cn(cardClasses({ padding: "lg" }), "max-w-3xl space-y-4")}>
         <Alert tone="success" live title={t("doneTitle")}>
           <p>{done.tier === "dedicated" ? t("doneDedicated") : t("doneShared")}</p>
           <p>{t(`ownerInvite.${done.owner_invite}`)}</p>
+          {given ? (
+            <p>
+              {given.one_time_password
+                ? t("ownerSlip")
+                : t("ownerLink", { name: given.sign_in_name })}
+            </p>
+          ) : null}
         </Alert>
-        <div className="relative flex flex-wrap gap-2">
+        {given?.one_time_password ? (
+          <SignInSlips
+            people={[{ id: done.tenant_id, name: ownerName, credential: given, twoStep: true }]}
+            schoolName={schoolName}
+            onPrinted={() => setSlipKept(true)}
+          />
+        ) : null}
+        <div className="relative flex flex-wrap gap-2" data-print="hide">
           <ButtonLink href={`/platform/schools/${done.tenant_id}`}>{t("openSchool")}</ButtonLink>
           <ButtonLink href="/platform/schools" variant="secondary">
             {t("backToSchools")}
@@ -214,7 +241,11 @@ export function ProvisionSchoolForm() {
       rows: [
         { label: t("fields.ownerName"), value: review["owner.display_name"] ?? "" },
         { label: t("fields.ownerEmail"), value: review["owner.email"] ?? "" },
-        { label: t("fields.ownerSubject"), value: review["owner.idp_subject"] ?? "", mono: true },
+        {
+          label: t("fields.ownerExisting"),
+          value: review["owner.existing_sign_in_name"] ?? "",
+          mono: true,
+        },
       ],
     },
     {
@@ -424,14 +455,15 @@ export function ProvisionSchoolForm() {
             autoComplete="off"
           />
           <TextField
-            id={fieldId("owner.idp_subject")}
-            name="owner.idp_subject"
-            label={t("fields.ownerSubject")}
-            hint={t("fields.ownerSubjectHint")}
-            error={errors["owner.idp_subject"]}
+            id={fieldId("owner.existing_sign_in_name")}
+            name="owner.existing_sign_in_name"
+            label={t("fields.ownerExisting")}
+            hint={t("fields.ownerExistingHint")}
+            error={errors["owner.existing_sign_in_name"]}
             autoComplete="off"
+            autoCapitalize="none"
             spellCheck={false}
-            maxLength={255}
+            maxLength={64}
           />
           {/* ADR-0036: the owner's language is asked for only while Telugu is switched on. */}
           {telugu ? (

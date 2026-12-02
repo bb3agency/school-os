@@ -137,6 +137,7 @@ export const CLIENT_NAMESPACES = {
     "platform",
     "privacy",
     "shell",
+    "signInSlip",
     "status",
     "students",
     "support",

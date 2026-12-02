@@ -11,10 +11,11 @@ export type StaffUser = Schemas["UserOut"];
 export type StaffRole = Schemas["RoleOut"];
 export type StaffScope = Schemas["ScopeOut"];
 export type ScopeInput = Schemas["ScopeIn"];
-export type InviteInput = Schemas["InviteIn"];
+export type AddedPerson = Schemas["PersonOut"];
+export type SignInStatus = Schemas["SignInStatusOut"];
 export type MemberStatus = StaffUser["status"];
 export type StatusChange = NonNullable<Schemas["UserUpdateIn"]["status"]>;
-export type UserLanguage = InviteInput["preferred_language"] & string;
+export type UserLanguage = Schemas["PersonIn"]["preferred_language"] & string;
 
 type Exhaustive<T extends string, L extends readonly T[]> = [T] extends [L[number]] ? L : never;
 
@@ -26,6 +27,8 @@ export const USER_PERM = {
   manage: "user.manage",
   assign: "role.assign",
   breakGlass: "breakglass.approve",
+  /** People of the staff register (who gets a sign-in from there). */
+  staffManage: "staff.manage",
 } as const;
 
 /**
@@ -46,9 +49,9 @@ export const BREAKGLASS_ROLE = "platform_support";
 export const MAX_SCOPES = 200;
 export const NAME_MAX = 200;
 export const EMAIL_MAX = 254;
-export const SUBJECT_MAX = 255;
-/** Same pattern as the API's `Subject` (the sign-in service's user ID). */
-export const SUBJECT_PATTERN = /^[A-Za-z0-9._:@|+=-]+$/;
+export const SIGN_IN_NAME_MAX = 64;
+/** The part of a sign-in name before the school's ending (`SIGN_IN_NAME`, identity/accounts.py). */
+export const NAME_PART_PATTERN = /^[a-z0-9][a-z0-9.-]*$/;
 
 /** `W/"3"` for If-Match from a resource's `version` (the API's ETag format). */
 export function ifMatch(version: number): string {

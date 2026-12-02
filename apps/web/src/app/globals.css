@@ -1342,6 +1342,18 @@
     display: none !important;
   }
 
+  /* A region that prints alone (sign-in slips, FR-ACC-064): whatever is beside it, at any level,
+     stays off the paper, and what it sits in adds no frame. */
+  *:has([data-print="only"]) > *:not([data-print="only"], :has([data-print="only"])) {
+    display: none !important;
+  }
+
+  *:has([data-print="only"]) {
+    margin: 0 !important;
+    border: 0 !important;
+    padding: 0 !important;
+  }
+
   .canvas-neutral {
     background: #ffffff !important;
   }

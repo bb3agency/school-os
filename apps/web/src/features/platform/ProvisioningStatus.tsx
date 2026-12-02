@@ -4,6 +4,7 @@ import type { TenantDetail } from "@schoolos/api-client";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import * as z from "@/lib/zod";
+import type { Credential } from "@/components/session/SignInSlips";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
@@ -113,7 +114,14 @@ export function ProvisioningLabel({ school }: { school: TenantDetail }) {
  * BFF client turns into a fresh sign-in. Codes such as `provisioning_in_progress` or
  * `resume_needs_request` are explained in the dialog (errors.api.*, en/te).
  */
-export function ResumeProvisioningAction({ schoolId }: { schoolId: string }) {
+export function ResumeProvisioningAction({
+  schoolId,
+  onOwner,
+}: {
+  schoolId: string;
+  /** The owner's one-time password, when this resume finished making their sign-in. */
+  onOwner: (credential: Credential) => void;
+}) {
   const t = useTranslations("platform.schoolDetail.provisioning");
   const api = useBffClient("operator");
   return (
@@ -133,6 +141,9 @@ export function ResumeProvisioningAction({ schoolId }: { schoolId: string }) {
           }),
         )
       }
+      onSuccess={(result) => {
+        if (result.owner_credential?.one_time_password) onOwner(result.owner_credential);
+      }}
     />
   );
 }

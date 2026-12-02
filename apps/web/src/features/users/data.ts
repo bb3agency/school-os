@@ -1,8 +1,10 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { AuthRedirectError } from "@/lib/bff/fetch";
 import { ApiError, NotAvailableError, toLoadable, unwrap, useBffClient } from "@/lib/bff/query";
+import { useStaffMe } from "@/lib/bff/staff-me";
 import { StepUpCancelledError } from "@/lib/bff/step-up";
 import type { Loadable } from "@/lib/loadable";
 import type { StaffRole, StaffUser } from "./types";
@@ -13,6 +15,8 @@ export const USER_KEYS = {
   list: (cursor: string | undefined) => ["staff", "users", "list", cursor ?? null] as const,
   one: (id: string) => ["staff", "users", "one", id] as const,
   roles: ["staff", "roles"],
+  signIn: (id: string, version: number) => ["staff", "users", "sign-in", id, version] as const,
+  staffWaiting: ["staff", "staff-register", "list"],
 } as const;
 
 /** The list asks for the API's largest page: most schools have fewer staff than this. */
@@ -88,4 +92,80 @@ export function roleName(
   const found = roles?.find((role) => role.key === key);
   if (!found) return null;
   return locale === "te" && found.name_te ? found.name_te : found.name_en;
+}
+
+/** GET /users/{id}/sign-in: how they sign in, and whether this person may change it or why not. */
+export function useSignInStatus(userId: string, version: number) {
+  const api = useBffClient("staff");
+  return useQuery({
+    queryKey: USER_KEYS.signIn(userId, version),
+    queryFn: () =>
+      unwrap(api.GET("/api/v1/users/{user_id}/sign-in", { params: { path: { user_id: userId } } })),
+    retry,
+  });
+}
+
+/** How long the office's typing must rest before a sign-in name is looked up. */
+export const SUGGEST_AFTER_MS = 400;
+
+/** The sign-in name SchoolOS would give, and whether the school already has this name. */
+export function useSignInName(name: string, enabled: boolean) {
+  const api = useBffClient("staff");
+  const [asked, setAsked] = useState("");
+  const wanted = name.trim().replace(/\s+/g, " ");
+  useEffect(() => {
+    const timer = window.setTimeout(() => setAsked(wanted), SUGGEST_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [wanted]);
+  const query = useQuery({
+    queryKey: [...USER_KEYS.all, "suggest", asked],
+    queryFn: () =>
+      unwrap(api.POST("/api/v1/users/sign-in-name-suggestion", { body: { display_name: asked } })),
+    enabled: enabled && asked.length > 1,
+    placeholderData: (previous) => previous,
+    gcTime: 0,
+    retry: false,
+  });
+  return { data: wanted.length > 1 ? query.data : undefined };
+}
+
+/** The active school's name, for the printed slips (null until it is known). */
+export function useSchoolName(): string | null {
+  const api = useBffClient("staff");
+  const me = useStaffMe();
+  const query = useQuery({
+    queryKey: ["staff", "me", "schools"],
+    queryFn: async () => (await unwrap(api.GET("/api/v1/me/schools"))).data,
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  return query.data?.find((school) => school.tenant_id === me?.tenant_id)?.name ?? null;
+}
+
+function useRegister(enabled: boolean) {
+  const api = useBffClient("staff");
+  return useQuery({
+    // The staff register's own list (features/staff): no phone number is revealed by it.
+    queryKey: USER_KEYS.staffWaiting,
+    queryFn: () => unwrap(api.GET("/api/v1/staff-register")),
+    enabled,
+    retry: false,
+  });
+}
+
+/** Working people of the staff register without a sign-in; empty while it is switched off (404). */
+export function useStaffWithoutSignIn(enabled: boolean) {
+  const query = useRegister(enabled);
+  return {
+    data: query.data?.items.filter((person) => person.working && person.login === null),
+  };
+}
+
+/** The person of the staff register a sign-in is being made for (`?staff=<id>`). */
+export function useStaffPerson(staffId: string | null) {
+  const query = useRegister(staffId !== null);
+  return {
+    data: query.data?.items.find((person) => person.id === staffId),
+    isLoading: query.isLoading,
+  };
 }
