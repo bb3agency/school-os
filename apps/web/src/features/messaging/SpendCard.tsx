@@ -13,7 +13,7 @@ import type { Locale } from "@/i18n/routing";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
-import { KEYS, type Account } from "./data";
+import { KEYS, type Account, MESSAGE_PURPOSES } from "./data";
 
 /**
  * FP-11 (FR-MSG-031..034; ADR-0043 amendment of 2026-11-09): "Messages and estimated Meta cost"
@@ -37,15 +37,7 @@ export function useSpend(enabled = true): Loadable<Spend> {
   );
 }
 
-const PURPOSES = new Set([
-  "optin_confirm",
-  "school_notice",
-  "absence_alert",
-  "fee_reminder",
-  "fee_receipt",
-  "optin_stopped",
-  "auto_reply",
-]);
+const PURPOSES: ReadonlySet<string> = new Set(MESSAGE_PURPOSES);
 const CATEGORIES = new Set(["utility", "service", "marketing", "authentication"]);
 
 type SpendWindow = Spend["months"][number]["in_window"];

@@ -13,7 +13,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
-import { useDocumentList } from "@/features/documents/data";
+import { useDocumentOptions } from "@/features/documents/data";
 import { Link } from "@/i18n/navigation";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -61,13 +61,11 @@ export function PolicyDialog({
 }) {
   const t = useTranslations("compliancePolicies.form");
   const api = useBffClient("staff");
-  const docs = useDocumentList(
+  const docs = useDocumentOptions(
     { purpose: "policy", docType: null, status: "active" },
-    undefined,
-    true,
+    policy?.document,
+    t("linkedDocument"),
   );
-  const docOptions =
-    docs.status === "ready" ? docs.data.data.map((d) => ({ value: d.id, label: d.title })) : [];
   const chosen = new Set(policy?.ack_roles.map((r) => r.role) ?? []);
   return (
     <ActionDialog
@@ -103,8 +101,8 @@ export function PolicyDialog({
             label={t("document")}
             name="document_id"
             defaultValue={policy?.document?.id ?? ""}
-            placeholder={docs.status === "ready" ? t("choose") : t("loading")}
-            options={docOptions}
+            placeholder={docs.ready ? t("choose") : t("loading")}
+            options={docs.options}
             error={errors.document_id}
             required
           />

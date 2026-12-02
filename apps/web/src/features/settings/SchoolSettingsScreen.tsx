@@ -61,7 +61,7 @@ export function SchoolSettingsScreen() {
   const mePending = useStaffMeQuery().isPending;
   const manage = can(SETTINGS_MANAGE);
   const tenant = useApiQuery(TENANT_KEY, () => unwrap(api.GET("/api/v1/tenant")));
-  // The boards card remounts with each new version of the school; this keeps its "saved".
+  // The boards card remounts when its saved values change; this keeps its "saved".
   const [boardsSaved, setBoardsSaved] = useState<number | null>(null);
 
   let body: ReactNode;
@@ -96,7 +96,7 @@ export function SchoolSettingsScreen() {
         )}
         {/* US-203, US-204 (FR-TEN-020..022): boards, class boards and the operating mode. */}
         <BoardsCard
-          key={`boards-${tenant.data.version}`}
+          key={boardsKey(tenant.data)}
           tenant={tenant.data}
           manage={manage}
           tenantKey={TENANT_KEY}
@@ -106,12 +106,7 @@ export function SchoolSettingsScreen() {
         {/* US-2301, FR-LANG-001 (ADR-0044): the language parents receive. */}
         <ParentLanguageCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
         {/* US-1108, FR-CERT-013: what certificates print at the top and at the signature. */}
-        <LetterheadCard
-          key={tenant.data.version}
-          tenant={tenant.data}
-          manage={manage}
-          tenantKey={TENANT_KEY}
-        />
+        <LetterheadCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
         {/* US-2001, FR-CERT-015, FR-CERT-018 (ADR-0045): the TC format, religion and caste. */}
         <CertificateFormatCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
         {/* ADR-0065, FR-RC-031: Draft remarks on report cards (off by default). */}
@@ -231,6 +226,27 @@ function SettingsList({ settings }: { settings: SchoolSettings }) {
   );
 }
 
+/*
+ * Every card of this page saves the same record, so each save raises the school's version.
+ * A card starts again only when the values it edits changed: otherwise saving one card threw
+ * away what was typed and not saved yet in the others. If-Match always uses the live version.
+ */
+function settingsKey(settings: SchoolSettings): string {
+  return JSON.stringify([
+    settings.languages,
+    settings.date_format,
+    settings.idle_timeout_minutes,
+    settings.ai_features_enabled,
+    settings.ai_memory_enabled,
+    settings.ai_monthly_budget_inr,
+  ]);
+}
+
+function boardsKey(tenant: TenantProfile): string {
+  const { class_boards, operating_mode, current_erp_name } = tenant.settings;
+  return JSON.stringify([tenant.boards, class_boards, operating_mode, current_erp_name]);
+}
+
 /** Remounts the form after "load the latest", so every field shows the reloaded values. */
 function SettingsEditor({ tenant }: { tenant: TenantProfile }) {
   const [generation, setGeneration] = useState(0);
@@ -249,7 +265,7 @@ function SettingsEditor({ tenant }: { tenant: TenantProfile }) {
   };
   return (
     <SettingsForm
-      key={`${tenant.version}:${generation}`}
+      key={`${settingsKey(tenant.settings)}:${generation}`}
       tenant={tenant}
       onReload={reload}
       onDiscard={discard}

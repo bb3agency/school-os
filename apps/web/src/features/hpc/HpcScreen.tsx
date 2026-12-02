@@ -54,6 +54,13 @@ export function HpcScreen() {
   const allowed = can([...HPC_ANY]);
   const formats = useFormats(allowed);
   const progress = useProgress(allowed ? section : "", term);
+  // ADR-0078: entries the school refused or that did not reach it are only on this screen, so
+  // another section, term or domain asks first (the pickers are not links or Back).
+  const tr = useTranslations("entryRecovery");
+  const [stuck, setStuck] = useState(false);
+  const leave = (change: () => void) => {
+    if (!stuck || window.confirm(tr("switchWarning"))) change();
+  };
   return (
     <div className="space-y-6">
       <PageHeader
@@ -85,12 +92,19 @@ export function HpcScreen() {
               return (
                 <div className="space-y-6">
                   <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
-                    <SectionPicker value={section} onChange={setSection} label={t("section")} />
+                    <SectionPicker
+                      value={section}
+                      onChange={(id) => leave(() => setSection(id))}
+                      label={t("section")}
+                    />
                     {format ? (
                       <SelectField
                         label={t("term")}
                         value={term}
-                        onChange={(event) => setTerm(event.target.value)}
+                        onChange={(event) => {
+                          const next = event.target.value;
+                          leave(() => setTerm(next));
+                        }}
                         options={format.terms.map((x) => ({ value: x.key, label: x.name }))}
                       />
                     ) : null}
@@ -111,12 +125,25 @@ export function HpcScreen() {
                               {
                                 id: "entry",
                                 label: t("tabs.entry"),
-                                panel: <EntryPanel progress={data} format={format} />,
+                                panel: (
+                                  <EntryPanel
+                                    progress={data}
+                                    format={format}
+                                    leave={leave}
+                                    onStuckChange={setStuck}
+                                  />
+                                ),
                               },
                               {
                                 id: "cards",
                                 label: t("tabs.cards"),
-                                panel: <CardsPanel progress={data} />,
+                                panel: (
+                                  // Keyed: the batch just generated belongs to one section and term.
+                                  <CardsPanel
+                                    key={`${data.section.id}:${data.term}`}
+                                    progress={data}
+                                  />
+                                ),
                               },
                             ]}
                           />
@@ -134,7 +161,18 @@ export function HpcScreen() {
   );
 }
 
-function EntryPanel({ progress, format }: { progress: Progress; format: HpcFormat }) {
+function EntryPanel({
+  progress,
+  format,
+  leave,
+  onStuckChange,
+}: {
+  progress: Progress;
+  format: HpcFormat;
+  /** Runs a change of domain, after asking when entries could not be saved. */
+  leave: (change: () => void) => void;
+  onStuckChange: (stuck: boolean) => void;
+}) {
   const t = useTranslations("hpc.entry");
   const can = useStaffCan();
   const choices = domainsOf(format);
@@ -155,7 +193,10 @@ function EntryPanel({ progress, format }: { progress: Progress; format: HpcForma
           label={t("domain")}
           className="max-w-xl"
           value={String(choice)}
-          onChange={(event) => setChoice(Number(event.target.value))}
+          onChange={(event) => {
+            const next = Number(event.target.value);
+            leave(() => setChoice(next));
+          }}
           options={choices.map((c, i) => {
             const counts = filled.get(`${c.part.key}|${c.domain.key}`);
             return {
@@ -178,6 +219,7 @@ function EntryPanel({ progress, format }: { progress: Progress; format: HpcForma
               key={`${data.section.id}-${data.term}-${data.part}-${data.domain}`}
               grid={data}
               canWrite={can(HPC_PERM.record)}
+              onStuckChange={onStuckChange}
             />
           )}
         </LoadGate>

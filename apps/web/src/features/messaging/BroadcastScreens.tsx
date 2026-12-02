@@ -2,10 +2,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Pill } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -13,6 +11,7 @@ import { Value } from "@/components/ui/Value";
 import type { Locale } from "@/i18n/routing";
 import { Link } from "@/i18n/navigation";
 import { pollHeaders } from "@/lib/bff/poll";
+import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
@@ -27,6 +26,7 @@ import {
   type Broadcast,
   type BroadcastReport,
   type SendRun,
+  BROADCASTS_PAGE_SIZE,
 } from "./data";
 import { DeliveryProgress } from "./SendNoticePanel";
 import { BroadcastFollowUpCard } from "./ReachScreens";
@@ -49,11 +49,12 @@ export function BroadcastsCard() {
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
   const count = useCount();
-  const [cursor, setCursor] = useState<string | null>(null);
+  const pages = useCursorStack();
+  const cursor = pages.cursor ?? null;
   const page = useApiQuery([...KEYS.broadcasts, cursor ?? ""], () =>
     unwrap(
       api.GET("/api/v1/messaging/broadcasts", {
-        params: { query: { limit: 20, ...(cursor ? { cursor } : {}) } },
+        params: { query: { limit: BROADCASTS_PAGE_SIZE, ...(cursor ? { cursor } : {}) } },
       }),
     ),
   );
@@ -109,11 +110,14 @@ export function BroadcastsCard() {
         emptyBody={t("emptyBody")}
         onRetry={() => void queryClient.invalidateQueries({ queryKey: KEYS.broadcasts })}
         footer={
-          next ? (
-            <Button variant="secondary" size="sm" onClick={() => setCursor(next)}>
-              {t("more")}
-            </Button>
-          ) : undefined
+          <CursorPagination
+            label={t("title")}
+            page={pages.page}
+            pageSize={BROADCASTS_PAGE_SIZE}
+            rowCount={rows.status === "ready" ? rows.data.length : 0}
+            onPrevious={pages.hasPrevious ? pages.previous : undefined}
+            onNext={next ? () => pages.next(next) : undefined}
+          />
         }
       />
     </Card>

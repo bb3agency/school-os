@@ -406,7 +406,7 @@ export function PlatformTicketScreen({ ticketId }: { ticketId: string }) {
             header: { "If-Match": ifMatch(current.version) },
           },
           body: {
-            status: data.status,
+            ...(data.status !== current.status ? { status: data.status } : {}),
             priority: data.priority,
             assigned_to,
             personal_data_flagged: data.personal_data_flagged,
@@ -513,6 +513,9 @@ export function PlatformTicketScreen({ ticketId }: { ticketId: string }) {
           <TicketLifecycle ticket={data} />
           {manage ? (
             <form
+              // A reply, or someone else, can move the ticket on (open to in progress): the
+              // fields then show the ticket as it is, not as it was when the page opened.
+              key={data.version}
               noValidate
               onSubmit={update.onSubmit}
               className="mt-6 space-y-3 border-t border-border pt-4"

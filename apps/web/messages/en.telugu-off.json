@@ -44,7 +44,7 @@
     "noticeDescription": "Draft a short notice from this circular. Only the circular's text is used, never student records."
   },
   "notices": {
-    "description": "Short notices for your parents' groups. Staff edit them and an approver approves them; SchoolOS never sends them itself.",
+    "description": "Short notices for your parents' groups. Staff edit them and an approver approves them; nothing is sent until someone chooses to send it.",
     "new": {
       "description": "Write what parents need to know; AI drafts the notice. Or start empty."
     },

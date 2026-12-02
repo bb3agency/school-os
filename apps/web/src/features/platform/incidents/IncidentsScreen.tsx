@@ -6,7 +6,7 @@ import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
-import { TextAreaField, TextField } from "@/components/ui/Input";
+import { TextAreaField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -14,7 +14,7 @@ import type { Locale } from "@/i18n/routing";
 import { pollHeaders } from "@/lib/bff/poll";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatCount, formatDateTime } from "@/lib/format";
-import { istLocalInput } from "@/features/breaches/schema";
+import { NowField } from "@/features/breaches/NowField";
 import { LIST_PAGE_SIZE, useCan, useOperatorAccess, usePagedList } from "../data";
 import { OperatorAccessError } from "../OperatorAccessError";
 import { ShowMore } from "../ShowMore";
@@ -121,7 +121,6 @@ export function IncidentsScreen() {
   const access = useOperatorAccess();
   const me = access.me;
   const router = useRouter();
-  const [now] = useState(() => istLocalInput());
   const clocks = useApiQuery(
     INCIDENT_KEYS.clocks,
     (context) =>
@@ -238,14 +237,11 @@ export function IncidentsScreen() {
             >
               {(errors) => (
                 <>
-                  <TextField
+                  <NowField
                     name="opened_at"
-                    type="datetime-local"
                     label={t("openedAt")}
                     hint={t("openedAtHint")}
                     error={errors.opened_at}
-                    defaultValue={now}
-                    max={now}
                     className="max-w-xs"
                   />
                   <SelectField

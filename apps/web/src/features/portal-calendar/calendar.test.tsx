@@ -377,3 +377,32 @@ describe("linking a circular task (FR-RDY-010)", () => {
     expect(bodyOf(LINK)).toEqual({ event_key: SSC, academic_year_id: YEAR_ID });
   });
 });
+
+describe("dates confirmed once can be corrected at once (web audit A2, FR-UX-AUD-008)", () => {
+  it("opening the same window again starts from the saved dates and version", async () => {
+    signedIn(MANAGER);
+    let now = event();
+    stub.routes["GET /bff/api/v1/dq/calendar"] = () => Response.json(calendar([now]));
+    stub.routes[PUT] = () => {
+      now = event({
+        confirmed: true,
+        state: "confirmed",
+        version: 1,
+        opens_on: "2027-02-02",
+        source_kind: "portal",
+      });
+      return Response.json(now);
+    };
+    renderWithIntl(<CalendarScreen />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: t.confirm.open }));
+    let dialog = within(await screen.findByRole("dialog", { name: t.confirm.title }));
+    await user.click(dialog.getByRole("button", { name: t.confirm.save }));
+    await user.click(await screen.findByRole("button", { name: t.confirm.change }));
+    dialog = within(await screen.findByRole("dialog", { name: t.confirm.title }));
+    expect(dialog.getByLabelText(t.dialog.opensOn)).toHaveValue("02/02/2027");
+    await user.click(dialog.getByRole("button", { name: t.confirm.save }));
+    await waitFor(() => expect(stub.callsTo(PUT)).toHaveLength(2));
+    expect(stub.callsTo(PUT)[1]?.headers.get("If-Match")).toBe('W/"1"');
+  });
+});

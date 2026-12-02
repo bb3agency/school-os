@@ -25,6 +25,8 @@
     "applyFilters": "Apply filters",
     "dateHint": "Use DD/MM/YYYY, for example 01/06/2026.",
     "scrollableTable": "{caption}. Scroll sideways to see all columns.",
+    "noYearTitle": "Add an academic year first",
+    "noYearBody": "This school has no academic year yet. Add one on School structure, then come back.",
     "notAvailableYetTitle": "Not available yet",
     "notAvailableYetBody": "This part of SchoolOS is still being set up. Check again later.",
     "all": "All",
@@ -804,7 +806,12 @@
           "body": "Choose a shorter date range with the From and To dates, then download again."
         }
       },
-      "pagesLabel": "Pages of the audit log"
+      "pagesLabel": "Pages of the audit log",
+      "filterProblemTitle": "These filters are not complete",
+      "filterProblem": {
+        "action": "Type the whole action as the list shows it, for example auth.login.",
+        "actor": "Select a person in the list to see only their events, or paste the whole user ID."
+      }
     },
     "switchSchool": "Switch school",
     "announcements": {
@@ -1892,14 +1899,17 @@
       "confirmEmergency": "Confirm emergency",
       "confirmEmergencyTitle": "Give the second confirmation?",
       "confirmEmergencyBody": "Access starts without the school's approval. The school is told within 24 hours.",
-      "twoPersonNote": "Two-person rule: the operator who requested it cannot confirm it.",
+      "twoPersonNote": "Two-person rule: two different operators must confirm. The operator who asked can be one of them.",
       "emptyTitle": "No break-glass requests",
       "emptyBody": "Requests for temporary access to a school appear here.",
-      "needsSecondOperator": "A different operator must confirm.",
+      "needsSecondOperator": "A different operator must confirm too.",
       "withdraw": "Withdraw",
       "withdrawTitle": "Withdraw this request?",
       "withdrawBody": "The school no longer sees it and it cannot be approved or confirmed.",
-      "confirmBy": "Confirm by {date}"
+      "confirmBy": "Confirm by {date}",
+      "confirmEmergencyFirstTitle": "Give the first confirmation?",
+      "confirmEmergencyFirstBody": "No access starts yet. A second, different operator must confirm too; then access starts without the school's approval.",
+      "needsTwoOperators": "Two different operators must confirm"
     },
     "operators": {
       "title": "Operators and roles",
@@ -1946,7 +1956,7 @@
         "billing_admin": "Plans, subscriptions, invoices and payments.",
         "platform_viewer": "Read-only view of everything."
       },
-      "twoPersonNote": "Two actions need two different operators: offboarding a school and confirming an emergency break-glass request."
+      "twoPersonNote": "Some actions need two different operators: offboarding a school (also past its legal holds), an emergency break-glass request, confirming an incident's schools and a critical announcement."
     },
     "audit": {
       "title": "Platform audit log",
@@ -1974,7 +1984,9 @@
       "emptyTitle": "No platform audit events",
       "emptyBody": "Try a wider date range or clear the filters.",
       "viewJob": "View the job",
-      "openJob": "Open job {id}"
+      "openJob": "Open job {id}",
+      "filterOperatorInvalid": "Enter the whole ID, or select an operator in the list below the filters.",
+      "onlyThisOperator": "Show only this operator"
     },
     "billingAccount": {
       "title": "Billing account",
@@ -2888,7 +2900,12 @@
       "in_past": "The date cannot be before today. Choose today or a later date.",
       "with_pause": "Choose either a new pause or lifting the pause, not both.",
       "not_paused": "Reminders for this account are not paused.",
-      "nothing_to_record": "Choose what you did, an outcome, a promise or a pause."
+      "nothing_to_record": "Choose what you did, an outcome, a promise or a pause.",
+      "invalid_window": "The last slot must end after the first one starts.",
+      "window_too_short": "The time window is shorter than one slot. Make it longer or the slots shorter.",
+      "section_not_found": "One of the sections is not in the current year. Choose again.",
+      "date_in_past": "Choose today or a later date.",
+      "review_too_far": "This review date is too far ahead. Choose an earlier date."
     },
     "api": {
       "year_result_changed": {
@@ -3294,7 +3311,8 @@
     "nameAndRoleOnly": "Type the name and role only: no digits and no e-mail address.",
     "hostLabel": "Use lower-case letters, digits and hyphens, for example ded-school-01.",
     "timesInOrder": "The times must run: backup point, failure, restore start, restore finish.",
-    "failedCheck": "A drill with a failed check is recorded as failed."
+    "failedCheck": "A drill with a failed check is recorded as failed.",
+    "chooseStudent": "Search for the student and choose one from the list."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -5670,6 +5688,7 @@
       "remove": "Remove",
       "aboutStudent": "(student {name})",
       "holdBack": "Keep in class",
+      "nameInPreview": "Name shows in the preview",
       "nameHidden": "Name hidden",
       "nameLoading": "Loading…",
       "nameNotAvailable": "Name not available",
@@ -8496,7 +8515,7 @@
     "nav": "Parent notices",
     "title": "Parent notices",
     "detailTitle": "Parent notice",
-    "description": "Short notices in English and Telugu for your parents' groups. Staff edit them and an approver approves them; SchoolOS never sends them itself.",
+    "description": "Short notices in English and Telugu for your parents' groups. Staff edit them and an approver approves them; nothing is sent until someone chooses to send it.",
     "noAccessTitle": "You can't make parent notices",
     "noAccessBody": "Ask your school's office admin if you need to make parent notices.",
     "listTitle": "Notices",
@@ -8570,7 +8589,7 @@
       "rendering": "Making the PDF and image…",
       "renderAgain": "Make PDF and image",
       "renderFailed": "The PDF and image could not be made. Try again.",
-      "postNote": "SchoolOS does not send notices to parents. Post it in your existing groups yourself."
+      "postNote": "Nothing has been sent to parents by this approval. Post the notice in your existing groups yourself, or use Send on WhatsApp where your school has it."
     },
     "errors": {
       "notice_personal_data": {
@@ -8607,7 +8626,7 @@
       },
       "version_mismatch": {
         "title": "Changed meanwhile",
-        "body": "Someone else changed this notice. The page shows the latest; try again."
+        "body": "Someone else changed this notice. Copy what you typed, reload the page and put it in again."
       },
       "notice_drafting": {
         "title": "Still drafting",
@@ -8743,7 +8762,7 @@
     "date": "Date",
     "month": "Month",
     "pickTitle": "Choose a section",
-    "pickBody": "Choose a section to mark or see its attendance.",
+    "pickBody": "Choose a section and a date to mark or see attendance.",
     "dayTitle": "Attendance for {date}",
     "monthTitle": "Register for {month}",
     "emptyTitle": "No students in this section",
@@ -10005,13 +10024,6 @@
         "status": "Meta status",
         "review": "Text review"
       },
-      "purposes": {
-        "optin_confirm": "Joining confirmation",
-        "school_notice": "School notice",
-        "absence_alert": "Absence alert",
-        "fee_reminder": "Fee reminder",
-        "fee_receipt": "Fee receipt"
-      },
       "languages": {
         "en": "English",
         "te": "Telugu"
@@ -10667,7 +10679,8 @@
         "sent": "Reopening message sent",
         "reopensOn": "Reopens {date}",
         "none": "No reopening message yet"
-      }
+      },
+      "dateBetween": "Choose a date from {min} to {max}."
     },
     "contacts": {
       "open": "Number changes",
@@ -10752,7 +10765,9 @@
       "confirm": "{count, plural, one {Send # reminder} other {Send # reminders}}",
       "queued": "{count, plural, =0 {Nothing new was queued: everyone was reminded already.} one {# reminder is queued. It goes out outside quiet hours.} other {# reminders are queued. They go out outside quiet hours.}}",
       "done": "Done"
-    }
+    },
+    "scopedTitle": "Messages are shown per student",
+    "scopedBody": "Open a student of your section and choose Messages to see what was sent to the family."
   },
   "fees": {
     "addons": {
@@ -15388,7 +15403,8 @@
       "ownerHint": "Reminders go to this person and to everyone who manages compliance certificates.",
       "notes": "Notes",
       "record": "Record certificate",
-      "save": "Save changes"
+      "save": "Save changes",
+      "linkedDocument": "The document attached now"
     },
     "removeDialog": {
       "title": "Remove this certificate?",
@@ -16053,7 +16069,8 @@
       "roles": "Who must read it",
       "rolesHint": "Everyone with one of these roles is asked to read and confirm it.",
       "add": "Add policy",
-      "save": "Save"
+      "save": "Save",
+      "linkedDocument": "The document attached now"
     },
     "detail": {
       "back": "School policies",
@@ -16825,27 +16842,90 @@
       "consequence": "No invitations, slots or attendance can be changed afterwards. Invitations still waiting are not sent. Families already invited are told only when you choose \"Tell invited families\" or call them."
     },
     "errors": {
-      "invalid_window": "The last slot must end after the first one starts.",
-      "window_too_short": "The time window is shorter than one slot. Make it longer or the slots shorter.",
-      "date_out_of_range": "Choose a date inside the current academic year.",
-      "section_not_found": "One of the sections is not in the current year. Choose again.",
-      "too_many": "Choose at most 60 sections.",
-      "no_current_year": "Set the current academic year first.",
-      "attendance_recorded": "Attendance was already ticked for this section, so its slots stay as they are.",
-      "ptm_cancelled": "This meeting was cancelled.",
-      "ptm_passed": "The meeting day has passed.",
-      "slots_changed": "Someone else changed these slots. Reload the page and try again.",
-      "slot_not_in_window": "Choose one of the meeting's slot times.",
-      "not_in_section": "This student is not in the section.",
-      "meeting_not_held": "You can tick who came from the day of the meeting.",
-      "no_slot": "Give the family a slot first.",
-      "too_many_students": "This section has more students than one sheet holds.",
-      "no_students": "This section has no students.",
-      "preview_stale": "Who gets the invitation changed. Open the preview again.",
-      "export_not_ready": "The pack is not ready yet. Try again shortly.",
-      "export_failed": "The pack could not be made. Make it again.",
-      "export_expired": "This pack file was deleted. Make it again.",
-      "not_in_meeting": "A chosen section is not part of this meeting."
+      "invalid_window": {
+        "title": "Check the times",
+        "body": "The last slot must end after the first one starts."
+      },
+      "window_too_short": {
+        "title": "The window is too short",
+        "body": "The time window is shorter than one slot. Make it longer or the slots shorter."
+      },
+      "date_out_of_range": {
+        "title": "Choose another date",
+        "body": "Choose a date inside the current academic year."
+      },
+      "section_not_found": {
+        "title": "Choose the sections again",
+        "body": "One of the sections is not in the current year. Choose again."
+      },
+      "too_many": {
+        "title": "Too many sections",
+        "body": "Choose at most 60 sections."
+      },
+      "no_current_year": {
+        "title": "No current academic year",
+        "body": "Set the current academic year first."
+      },
+      "attendance_recorded": {
+        "title": "Attendance is already ticked",
+        "body": "Attendance was already ticked for this section, so its slots stay as they are."
+      },
+      "ptm_cancelled": {
+        "title": "Meeting cancelled",
+        "body": "This meeting was cancelled."
+      },
+      "ptm_passed": {
+        "title": "Meeting over",
+        "body": "The meeting day has passed."
+      },
+      "slots_changed": {
+        "title": "Changed meanwhile",
+        "body": "Someone else changed these slots. The page shows the latest; check it, then save again."
+      },
+      "slot_not_in_window": {
+        "title": "Not one of the slots",
+        "body": "Choose one of the meeting's slot times."
+      },
+      "not_in_section": {
+        "title": "Not in this section",
+        "body": "This student is not in the section."
+      },
+      "meeting_not_held": {
+        "title": "Too early to tick",
+        "body": "You can tick who came from the day of the meeting."
+      },
+      "no_slot": {
+        "title": "No slot yet",
+        "body": "Give the family a slot first."
+      },
+      "too_many_students": {
+        "title": "Section too large for one sheet",
+        "body": "This section has more students than one sheet holds."
+      },
+      "no_students": {
+        "title": "No students",
+        "body": "This section has no students."
+      },
+      "preview_stale": {
+        "title": "The list changed",
+        "body": "Who gets the invitation changed. Open the preview again."
+      },
+      "export_not_ready": {
+        "title": "Not ready yet",
+        "body": "The pack is not ready yet. Try again shortly."
+      },
+      "export_failed": {
+        "title": "The pack was not made",
+        "body": "The pack could not be made. Make it again."
+      },
+      "export_expired": {
+        "title": "File deleted",
+        "body": "This pack file was deleted. Make it again."
+      },
+      "not_in_meeting": {
+        "title": "Section not in this meeting",
+        "body": "A chosen section is not part of this meeting."
+      }
     },
     "cancellationMessage": {
       "panelTitle": "Tell invited families",
@@ -18231,7 +18311,8 @@
         "manual_entry": "Office records"
       },
       "save": "{count, plural, =0 {Save} one {Save # student} other {Save # students}}",
-      "saved": "{count, plural, =0 {No subject changed} one {Saved # value} other {Saved # values}}; {streams, plural, =0 {no stream changed.} one {# stream recorded.} other {# streams recorded.}}"
+      "saved": "{count, plural, =0 {No subject changed} one {Saved # value} other {Saved # values}}; {streams, plural, =0 {no stream changed.} one {# stream recorded.} other {# streams recorded.}}",
+      "retiredStream": "Stream no longer offered"
     },
     "precheck": {
       "pageTitle": "Class XI and XII board pre-check",
@@ -18728,7 +18809,8 @@
     "duties": {
       "title": "Invigilators",
       "description": "One room per person in a session.",
-      "save": "Save invigilators"
+      "save": "Save invigilators",
+      "notAvailable": "no longer available, untick"
     },
     "tickets": {
       "title": "Hall tickets",
@@ -18817,6 +18899,7 @@
     "keptPageOnly": "Your entries are kept on this screen only: do not close or reload this page.",
     "retry": "Retry",
     "retrying": "Retrying…",
-    "leaveWarning": "You have entries that are not saved yet. Leave this page anyway?"
+    "leaveWarning": "You have entries that are not saved yet. Leave this page anyway?",
+    "switchWarning": "Some entries are not saved yet and will be lost. Change anyway?"
   }
 }

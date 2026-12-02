@@ -3,6 +3,7 @@
 import type { AuditEvent } from "@schoolos/api-client";
 import { useTranslations } from "next-intl";
 import { useRef, type ReactNode } from "react";
+import { Alert } from "@/components/ui/Alert";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Pill } from "@/components/ui/Badge";
@@ -14,7 +15,7 @@ import { Value } from "@/components/ui/Value";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
-import type { AuditFilters } from "./audit-filters";
+import { auditFilterProblems, type AuditFilters } from "./audit-filters";
 import { AuditExportButton } from "./AuditExportButton";
 
 const KNOWN_ACTORS = ["user", "system", "operator"] as const;
@@ -148,6 +149,7 @@ export function AuditView({
     return value ? [{ id: key, label: labels[key], value }] : [];
   });
   const active = chips.length > 0;
+  const problems = auditFilterProblems(filters);
 
   return (
     <div className="space-y-5">
@@ -161,10 +163,17 @@ export function AuditView({
               <Icon name="shieldCheck" className="size-4" />
               {t("verify")}
             </ButtonLink>
-            <AuditExportButton filters={filters} />
+            {problems.length === 0 ? <AuditExportButton filters={filters} /> : null}
           </>
         }
       />
+      {problems.length > 0 ? (
+        <Alert tone="warning" title={t("filterProblemTitle")}>
+          {problems.map((field) => (
+            <p key={field}>{t(`filterProblem.${field}`)}</p>
+          ))}
+        </Alert>
+      ) : null}
       <DataTableV2
         id="audit"
         caption={t("title")}
@@ -177,7 +186,9 @@ export function AuditView({
         toolbar={
           <div className="w-full min-w-0">
             {/* GET form: filters live in the URL, work without JavaScript and can be bookmarked. */}
+            {/* Keyed by them: Back, a person's link or a chip must not leave old values in the form. */}
             <form
+              key={JSON.stringify([filters.action, filters.actor, filters.from, filters.to])}
               ref={formRef}
               method="get"
               role="search"

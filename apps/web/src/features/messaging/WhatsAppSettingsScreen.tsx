@@ -358,6 +358,8 @@ function TemplatesCard({
   canConfigure: boolean;
 }) {
   const t = useTranslations("messaging.templates");
+  // The message log names every template the API has; a second, shorter list showed raw keys.
+  const tp = useTranslations("messaging.log.purposes");
   const api = useBffClient("staff");
   return (
     <Card
@@ -393,9 +395,7 @@ function TemplatesCard({
           <TBody>
             {templates.map((item) => (
               <Tr key={`${item.template_key}-${item.language}`}>
-                <Td className="font-semibold">
-                  {t(`purposes.${item.template_key}` as "purposes.school_notice")}
-                </Td>
+                <Td className="font-semibold">{tp(item.template_key as "school_notice")}</Td>
                 <Td>{t(`languages.${item.language}`)}</Td>
                 <Td>
                   <span className="flex flex-wrap gap-1">

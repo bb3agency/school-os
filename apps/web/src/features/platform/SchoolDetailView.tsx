@@ -45,7 +45,7 @@ import { LegalHoldsWarning, useLegalHolds } from "./LegalHolds";
 import { OffboardingProgress } from "./OffboardingProgress";
 import { MonoTime, SchoolStatusPill, TierTag } from "./pills";
 import { TicketTable } from "./SupportScreens";
-import { SCHOOL_TABS, type SchoolTab } from "./school-tabs";
+import { SCHOOL_TAB_PERMISSION, SCHOOL_TABS, type SchoolTab } from "./school-tabs";
 import { ShowMore } from "./ShowMore";
 import { ReasonField, SubscriptionActions } from "./SubscriptionActions";
 import { AiAnswersMeter } from "./AiAnswersMeter";
@@ -92,7 +92,11 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
       (school?.tenant_status === "active" || school?.tenant_status === "suspended"),
   );
 
-  const tabs = SCHOOL_TABS.map((id) => ({
+  // A tab whose calls this role would be refused is not offered (roles.yaml).
+  const tabs = SCHOOL_TABS.filter((id) => {
+    const needed = SCHOOL_TAB_PERMISSION[id];
+    return !needed || can(needed);
+  }).map((id) => ({
     id,
     label: t(`tabs.${id}`),
     href:

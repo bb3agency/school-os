@@ -3,8 +3,8 @@ import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { QueryClient } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
-import { intlErrors, renderWithIntl } from "@/test/render";
+import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import {
   doorListsHref,
@@ -294,5 +294,128 @@ describe("exam schedule screens (FR-EXM-046)", () => {
       bench_column: 2,
       bench_seat: 1,
     });
+  });
+});
+
+describe("the date sheet and seating plans do not lose work (web audit A2, FR-UX-AUD-005)", () => {
+  const MANAGE = ["exam.schedule.read", "exam.schedule.manage"];
+  const KUMAR = { membership_id: id("m1"), display_name: "Kumar Synthetic" };
+  const LATHA = { membership_id: id("m2"), display_name: "Latha Synthetic" };
+
+  it("says the date sheet was saved although the saved papers remount the grid", async () => {
+    school(MANAGE);
+    const saved = { ...SCHEDULE, entries: [{ ...SCHEDULE.entries[0]!, version: 3 }], warnings: 1 };
+    stub.routes[`PUT /bff/api/v1/exams/${EXAM}/schedule`] = () => Response.json(saved);
+    renderWithIntl(<ScheduleScreen examId={EXAM} />);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Save date sheet" }));
+    expect(await screen.findByText(/^Saved/)).toBeInTheDocument();
+  });
+
+  it("never deletes a paper someone else added since the page was opened", async () => {
+    school(MANAGE);
+    renderWithIntl(<ScheduleScreen examId={EXAM} />);
+    const save = await screen.findByRole("button", { name: "Save date sheet" });
+    stub.routes[`GET /bff/api/v1/exams/${EXAM}/schedule`] = () =>
+      Response.json({
+        ...SCHEDULE,
+        entries: [...SCHEDULE.entries, { ...SCHEDULE.entries[0]!, id: id("x2"), subject_id: MAT }],
+      });
+    stub.routes[`PUT /bff/api/v1/exams/${EXAM}/schedule`] = () => Response.json(SCHEDULE);
+    await userEvent.setup().click(save);
+    expect(await screen.findByText("Someone else changed the date sheet")).toBeInTheDocument();
+    expect(stub.callsTo(`PUT /bff/api/v1/exams/${EXAM}/schedule`)).toHaveLength(0);
+  });
+
+  it("a remade plan replaces the cached one, which had the old seats and version", async () => {
+    school(MANAGE);
+    stub.routes["GET /bff/api/v1/exam-rooms"] = () =>
+      Response.json({
+        items: [
+          {
+            id: ROOM,
+            name: "Synthetic Room 1",
+            bench_rows: 1,
+            bench_columns: 2,
+            seats_per_bench: 2,
+            capacity: 4,
+            active: true,
+            version: 1,
+          },
+        ],
+      });
+    stub.routes[`POST /bff/api/v1/exams/${EXAM}/seating-plans`] = () =>
+      Response.json({ ...PLAN_VIEW, version: 9 });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(EXAM_KEYS.plan(PLAN), PLAN_VIEW);
+    renderWithIntl(<ScheduleScreen examId={EXAM} />, { queryClient: client });
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Make again" }));
+    await user.click(await screen.findByRole("checkbox", { name: /Synthetic Room 1/ }));
+    const remake = screen.getAllByRole("button", { name: "Make again" }).at(-1)!;
+    await user.click(remake);
+    await waitFor(() =>
+      expect(client.getQueryData<SeatingPlan>(EXAM_KEYS.plan(PLAN))?.version).toBe(9),
+    );
+  });
+
+  it("locking keeps invigilators ticked but not saved yet", async () => {
+    school(MANAGE);
+    vi.spyOn(window, "open").mockReturnValue(null);
+    stub.routes["GET /bff/api/v1/exam-invigilators"] = () => Response.json({ items: [KUMAR] });
+    stub.routes[`POST /bff/api/v1/seating-plans/${PLAN}/lock`] = () =>
+      Response.json({ ...PLAN_VIEW, status: "locked", version: 5 });
+    renderWithIntl(<PlanScreen planId={PLAN} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("checkbox", { name: "Kumar Synthetic" }));
+    await user.click(screen.getByRole("button", { name: /Lock and print/ }));
+    expect(await screen.findByRole("link", { name: /door lists/i })).toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "Kumar Synthetic" })).toBeChecked();
+  });
+
+  it("an invigilator who left can be unticked, so the duties can be saved again", async () => {
+    school(MANAGE);
+    stub.routes["GET /bff/api/v1/exam-invigilators"] = () => Response.json({ items: [KUMAR] });
+    stub.routes[`GET /bff/api/v1/seating-plans/${PLAN}`] = () =>
+      Response.json({
+        ...PLAN_VIEW,
+        rooms: [{ ...PLAN_VIEW.rooms[0]!, invigilators: [LATHA] }],
+      });
+    stub.routes[`PUT /bff/api/v1/seating-plans/${PLAN}/invigilators`] = () =>
+      Response.json({ ...PLAN_VIEW, version: 5 });
+    renderWithIntl(<PlanScreen planId={PLAN} />);
+    const user = userEvent.setup();
+    const latha = await screen.findByRole("checkbox", { name: /Latha Synthetic/ });
+    expect(latha).toBeChecked();
+    await user.click(latha);
+    await user.click(screen.getByRole("button", { name: "Save invigilators" }));
+    await waitFor(() =>
+      expect(stub.callsTo(`PUT /bff/api/v1/seating-plans/${PLAN}/invigilators`)).toHaveLength(1),
+    );
+    const [call] = stub.callsTo(`PUT /bff/api/v1/seating-plans/${PLAN}/invigilators`);
+    expect(JSON.parse(String(call!.body))).toEqual({
+      rooms: [{ room_id: ROOM, membership_ids: [] }],
+    });
+  });
+
+  it("a hall-ticket PDF whose state cannot be read gives the button back", async () => {
+    school(MANAGE);
+    const FILE = id("f1");
+    stub.routes[`POST /bff/api/v1/exams/${EXAM}/sections/${SECTION}/hall-tickets/pdf`] = () =>
+      Response.json({ export_id: FILE, status: "queued" }, { status: 202 });
+    stub.routes[`GET /bff/api/v1/hall-ticket-files/${FILE}`] = () => problem(404, "not_found");
+    renderWithIntl(<ScheduleScreen examId={EXAM} />);
+    const make = await screen.findByRole("button", { name: /PDF/ });
+    await userEvent.setup().click(make);
+    expect(await screen.findByText(messages.en.examSchedule.tickets.failed)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /PDF/ })).toBeEnabled();
+  });
+
+  it("my duties that cannot be loaded are not shown as none", async () => {
+    school(["exam.schedule.read"]);
+    stub.routes["GET /bff/api/v1/invigilation-duties/mine"] = () => problem(503, "unavailable");
+    renderWithIntl(<ExamsScreen />);
+    await screen.findByRole("link", { name: "Half-yearly" });
+    await waitFor(() => expect(screen.getByRole("alert")).toBeInTheDocument());
+    expect(screen.queryByText("You have no invigilation duty yet.")).not.toBeInTheDocument();
   });
 });

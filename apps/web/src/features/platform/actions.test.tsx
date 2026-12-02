@@ -257,6 +257,19 @@ describe("school detail actions (FR-PLT-004..005, SEC-027)", () => {
     expect(next?.url.searchParams.get("tenant_id")).toBe(T);
   });
 
+  it("school tabs: only those the role may open (FR-UX-AUD-027)", async () => {
+    // billing_admin: neither fleet, flags nor support.
+    stub.routes["GET /bff/api/v1/platform/me"] = () =>
+      Response.json({ ...ME, roles: ["billing_admin"], permissions: ["platform.tenants.read"] });
+    renderWithIntl(<SchoolDetailScreen schoolId={T} tab="overview" />);
+    expect(await screen.findByRole("link", { name: pm.schoolDetail.tabs.usage })).toBeVisible();
+    for (const tab of ["deployment", "flags", "tickets"] as const) {
+      await waitFor(() =>
+        expect(screen.queryByRole("link", { name: pm.schoolDetail.tabs[tab] })).toBeNull(),
+      );
+    }
+  });
+
   it("subscription tab: an operator who cannot read plans sees the plan code, not an id", async () => {
     // platform_engineer: tenants.read but neither subscriptions.read nor plans.manage.
     stub.routes["GET /bff/api/v1/platform/me"] = () =>
@@ -1048,6 +1061,14 @@ describe("fleet, flags, audit, operators, announcements, break-glass, support", 
     }
   });
 
+  it("audit: a part of an operator's id is no filter; nothing unfiltered is shown as filtered (FR-UX-AUD-026)", async () => {
+    stub.routes["GET /bff/api/v1/platform/audit/events"] = () => page([]);
+    renderWithIntl(<PlatformAuditScreen filters={{ actor: "0192f3a4" }} />);
+    expect((await screen.findAllByText(pm.audit.filterOperatorInvalid)).length).toBeGreaterThan(0);
+    expect(screen.getByRole("button", { name: pm.audit.exportCsv })).toBeDisabled();
+    expect(stub.callsTo("GET /bff/api/v1/platform/audit/events")).toHaveLength(0);
+  });
+
   it("audit: events past the first page are reached with the next cursor (FR-PLT-029)", async () => {
     const event = (seq: number) => ({
       id: `0192f3a4-0000-7000-8000-${String(seq).padStart(12, "0")}`,
@@ -1381,5 +1402,50 @@ describe("fleet, flags, audit, operators, announcements, break-glass, support", 
       assigned_to: OP,
       personal_data_flagged: false,
     });
+  });
+
+  it("after a reply moved the ticket on, saving details does not move it back (FR-UX-AUD-028)", async () => {
+    let ticket = {
+      id: "0192f3a4-0000-7000-8000-00000000f3aa",
+      tenant_id: T,
+      number: "SUP-000043",
+      ticket_no: 43,
+      subject: "Import stuck",
+      category: "import",
+      channel: "portal",
+      priority: "p2",
+      status: "open",
+      assigned_to: null,
+      personal_data_flagged: false,
+      first_response_due_at: "2026-09-26T08:30:00Z",
+      resolution_due_at: "2026-09-28T08:30:00Z",
+      first_responded_at: null,
+      resolved_at: null,
+      closed_at: null,
+      created_at: "2026-09-26T04:30:00Z",
+      updated_at: "2026-09-26T04:30:00Z",
+      version: 1,
+      messages: [],
+    };
+    const PATH = `/bff/api/v1/platform/support/tickets/${ticket.id}`;
+    stub.routes[`GET ${PATH}`] = () => Response.json(ticket);
+    stub.routes[`POST ${PATH}/messages`] = () => {
+      ticket = { ...ticket, status: "in_progress", version: 2 };
+      return Response.json(ticket, { status: 201 });
+    };
+    stub.routes[`PATCH ${PATH}`] = () => Response.json(ticket);
+    const user = userEvent.setup();
+    renderWithIntl(<PlatformTicketScreen ticketId={ticket.id} />);
+    await user.type(await screen.findByLabelText(pm.support.reply), "Looking into it.");
+    await user.click(screen.getByRole("button", { name: pm.support.send }));
+    await waitFor(() =>
+      expect(screen.getByLabelText(pm.support.colStatus)).toHaveValue("in_progress"),
+    );
+    await user.selectOptions(screen.getByLabelText(pm.support.assignee), "me");
+    await user.click(screen.getByRole("button", { name: cm.save }));
+    await waitFor(() => expect(stub.callsTo(`PATCH ${PATH}`)).toHaveLength(1));
+    const body = JSON.parse(stub.callsTo(`PATCH ${PATH}`)[0]?.body ?? "{}");
+    expect(body).not.toHaveProperty("status");
+    expect(body.assigned_to).toBe(OP);
   });
 });

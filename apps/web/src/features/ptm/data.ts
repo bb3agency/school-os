@@ -2,7 +2,7 @@
 
 import type { ApiClient, components } from "@schoolos/api-client";
 import { useStructureLists, useYearSections } from "@/features/academic-structure/data";
-import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { unwrap, useApiQuery, useBffClient, ApiError } from "@/lib/bff/query";
 import type { Loadable } from "@/lib/loadable";
 import * as z from "@/lib/zod";
 
@@ -387,4 +387,14 @@ export function sendCancellation(
       body: { preview_token: preview.preview_token },
     }),
   );
+}
+
+/**
+ * These calls have no form fields to mark, so a 422's first problem (e.g. `no_slot`) is shown by
+ * its own text under `ptm.errors` instead of "check the highlighted fields".
+ */
+export function firstProblem(error: unknown): unknown {
+  if (!(error instanceof ApiError) || error.status !== 422) return error;
+  const code = error.problem.errors?.[0]?.code;
+  return typeof code === "string" ? new ApiError(422, code, error.problem) : error;
 }

@@ -810,3 +810,50 @@ describe("messages and links", () => {
     expect(notificationHref({ resource_type: "task", resource_id: TASK })).toBe("/tasks");
   });
 });
+
+describe("lists and rows follow what others did (web audit A2, FR-UX-AUD-013)", () => {
+  it("a task changed by someone else is read again, so the next click works", async () => {
+    signedIn(["task.read", "task.manage"]);
+    let version = 1;
+    stub.routes["GET /bff/api/v1/tasks"] = () => page([task({ version })]);
+    stub.routes[`POST /bff/api/v1/tasks/${TASK}/status`] = (request) => {
+      if (request.headers.get("If-Match") === 'W/"1"') {
+        version = 2;
+        return problem(412, "version_mismatch");
+      }
+      return Response.json(task({ version: 3, status: "done" }));
+    };
+    renderWithIntl(<TasksScreen />);
+    const user = userEvent.setup();
+    const done = () => screen.findByRole("button", { name: new RegExp(en.tasks.move.done) });
+    await user.click(await done());
+    expect(await screen.findByText(en.tasks.errors.version_mismatch.title)).toBeVisible();
+    await waitFor(() => expect(stub.callsTo("GET /bff/api/v1/tasks").length).toBeGreaterThan(1));
+    await user.click(await done());
+    await waitFor(() =>
+      expect(
+        stub.callsTo(`POST /bff/api/v1/tasks/${TASK}/status`).at(-1)?.headers.get("If-Match"),
+      ).toBe('W/"2"'),
+    );
+  });
+
+  it("the circulars inbox finds what is left to review past the first page", async () => {
+    signedIn(["document.read"]);
+    stub.routes["GET /bff/api/v1/circulars"] = (_request, url) =>
+      url.searchParams.get("cursor")
+        ? page([circular({ title: "Old circular to decide", open_suggestions: 2 })])
+        : Response.json({
+            data: [
+              circular({
+                document_id: "0192f3a4-0000-7000-8000-00000000d0ff",
+                title: "Reviewed circular",
+                open_suggestions: 0,
+                reviewed: true,
+              }),
+            ],
+            next_cursor: "c1",
+          });
+    renderWithIntl(<CircularsScreen />);
+    expect(await screen.findByText("Old circular to decide")).toBeVisible();
+  });
+});

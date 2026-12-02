@@ -118,7 +118,8 @@ export function AffectedPicker({
     queryFn: async () =>
       (
         await unwrap(
-          api.GET("/api/v1/students", { params: { query: { query: term as string, limit: 20 } } }),
+          // Names go in the body, never in a URL (SEC-008); same filters and scope as the list.
+          api.POST("/api/v1/students/search", { body: { query: term as string, limit: 20 } }),
         )
       ).data,
     enabled: open && term !== null && term.length >= 2,

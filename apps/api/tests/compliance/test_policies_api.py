@@ -212,6 +212,33 @@ def test_FR_COMP_057_update_retire_and_review(api: Any, school: Any, admin_engin
     assert W.audit_events(admin_engine, school.tenant_id, "compliance.policy.reviewed")
 
 
+def test_FR_UX_AUD_031_a_policy_with_an_archived_file_can_be_retired(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    office = school.people["office_admin"]
+    doc = X.policy_document(admin_engine, school)
+    pid = X.policy(admin_engine, school, document_id=doc)
+    detail = api.call(office, "GET", f"{POLICIES}/{pid}").json()
+    with admin_engine.begin() as c:
+        c.execute(text("UPDATE kb.documents SET status = 'archived' WHERE id = :id"), {"id": doc})
+    body = {
+        "title": detail["title"],
+        "document_id": str(doc),
+        "review_due": detail["review_due"],
+        "ack_roles": [r["role"] for r in detail["ack_roles"]],
+    }
+    put = f"{POLICIES}/{pid}"
+    kept = api.call(
+        office, "PUT", put, json={**body, "status": "active"}, headers={"If-Match": 'W/"1"'}
+    )
+    assert kept.status_code == 422, kept.text
+    retired = api.call(
+        office, "PUT", put, json={**body, "status": "retired"}, headers={"If-Match": 'W/"1"'}
+    )
+    assert retired.status_code == 200, retired.text
+    assert retired.json()["status"] == "retired"
+
+
 # --- acknowledgement (FR-COMP-063..FR-COMP-067) ---------------------------------------------
 
 

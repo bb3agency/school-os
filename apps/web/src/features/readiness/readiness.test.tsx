@@ -490,3 +490,41 @@ describe("slips with Aadhaar details (SEC-045)", () => {
     expect(screen.queryByRole("link", { name: /Open slips with Aadhaar details/ })).toBeNull();
   });
 });
+
+describe("a check that takes a while (web audit A2, FR-UX-AUD-020)", () => {
+  it("the page is read again when the queued check has finished", async () => {
+    common([...READ, "dq.readiness.manage"]);
+    stub.routes[`GET /bff/api/v1/dq/readiness/${SSC}/students`] = () => Response.json([]);
+    const run = (status: string) => ({
+      id: "0192f3a4-0000-7000-8000-00000000ab03",
+      trigger: "manual",
+      event_type: null,
+      status,
+      profile_key: SSC,
+      scope: { section_ids: [SECTION] },
+      stats: { students: 40, blockers: 2, warnings: 5, new: 3, reopened: 1, cleared: 0 },
+      created_at: "2026-10-10T05:00:00Z",
+      started_at: null,
+      finished_at: null,
+      error_code: null,
+    });
+    stub.routes[`POST /bff/api/v1/dq/readiness/${SSC}/runs`] = () =>
+      Response.json(run("queued"), { status: 202 });
+    stub.routes["GET /bff/api/v1/dq/runs/0192f3a4-0000-7000-8000-00000000ab03"] = () =>
+      Response.json(run("completed"));
+    renderWithIntl(<ReadinessScreen profileKey={SSC} sectionId={SECTION} />);
+    await userEvent.click(await screen.findByRole("button", { name: "Check now" }));
+    const dialog = screen.getByRole("dialog", { name: "Check readiness now" });
+    const summary = `GET /bff/api/v1/dq/readiness/${SSC}`;
+    await userEvent.click(within(dialog).getByRole("button", { name: "Start the check" }));
+    const before = stub.callsTo(summary).length;
+    expect(
+      await within(dialog).findByText(
+        "40 students checked: 2 blockers and 5 warnings.",
+        {},
+        { timeout: 4000 },
+      ),
+    ).toBeInTheDocument();
+    await waitFor(() => expect(stub.callsTo(summary).length).toBeGreaterThan(before));
+  });
+});

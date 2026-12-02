@@ -1,17 +1,15 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
-import { istLocalInput } from "@/features/breaches/schema";
 import { useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatDateTime } from "@/lib/format";
 import { translateOr } from "@/lib/i18n-dynamic";
+import { NowField } from "@/features/breaches/NowField";
 import {
   DRILL_KEYS,
   MANUAL_STEPS,
@@ -31,7 +29,6 @@ export function DrillReportCard({ incidentId, manage }: { incidentId: string; ma
   const t = useTranslations("platform.drills");
   const tc = useTranslations("common");
   const api = useBffClient("operator");
-  const [now] = useState(() => istLocalInput());
   const report = useApiQuery(DRILL_KEYS.report(incidentId), () =>
     fetchDrillReport(api, incidentId),
   );
@@ -72,15 +69,7 @@ export function DrillReportCard({ incidentId, manage }: { incidentId: string; ma
                   placeholder={tc("chooseOne")}
                   options={open.map((value) => ({ value, label: t(`steps.${value}`) }))}
                 />
-                <TextField
-                  name="at"
-                  type="datetime-local"
-                  label={t("stepAt")}
-                  error={errors.at}
-                  defaultValue={now}
-                  max={now}
-                  className="max-w-xs"
-                />
+                <NowField name="at" label={t("stepAt")} error={errors.at} className="max-w-xs" />
               </>
             )}
           </ActionDialog>

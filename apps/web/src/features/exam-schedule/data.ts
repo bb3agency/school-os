@@ -313,9 +313,14 @@ export function requestHallTicketsPdf(
   );
 }
 
-export function hallTicketsFile(api: ApiClient, exportId: string) {
+export function hallTicketsFile(
+  api: ApiClient,
+  exportId: string,
+  headers: Record<string, string> = {},
+) {
   return unwrap(
     api.GET("/api/v1/hall-ticket-files/{export_id}", {
+      headers,
       params: { path: { export_id: exportId } },
     }),
   );

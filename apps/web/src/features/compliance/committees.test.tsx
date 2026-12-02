@@ -313,3 +313,28 @@ describe("worst case: committee chips wrap on a phone (T2-1, NFR-A11Y-001)", () 
     }
   });
 });
+
+describe("editing a committee keeps its attached document (web audit A2, FR-UX-AUD-016)", () => {
+  it("a linked document that is not on the first page of documents is sent back", async () => {
+    const DOC = "0192f3a4-0000-7000-8000-0000000fc0d1";
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["committees.read", "committees.manage", "document.read"]));
+    stub.routes["GET /bff/api/v1/documents"] = () => page([]);
+    stub.routes["GET /bff/api/v1/compliance/committees"] = () => Response.json(OVERVIEW);
+    stub.routes[`GET /bff/api/v1/compliance/committees/${CID}`] = () =>
+      Response.json({
+        ...DETAIL,
+        list_document: { id: DOC, title: "Members order", status: "active" },
+      });
+    const PUT = `PUT /bff/api/v1/compliance/committees/${CID}`;
+    stub.routes[PUT] = () => Response.json({ ...DETAIL, version: 2 });
+    const user = userEvent.setup();
+    renderWithIntl(<CommitteeDetailScreen committeeId={CID} />);
+    await user.click(await screen.findByRole("button", { name: cm.editTerm }));
+    const dialog = await screen.findByRole("dialog");
+    expect(within(dialog).getByRole("option", { name: "Members order" })).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: cm.form.save }));
+    await waitFor(() => expect(stub.callsTo(PUT)).toHaveLength(1));
+    expect(JSON.parse(stub.callsTo(PUT)[0]?.body ?? "{}").list_document_id).toBe(DOC);
+  });
+});

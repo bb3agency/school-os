@@ -36,7 +36,7 @@ const UNLOCK_REASON_ID = "exam-unlock-reason";
  * locks it once results are final; only the principal unlocks it, with a reason (step-up MFA is
  * asked by the BFF client when needed). While locked, nobody can enter or import marks.
  */
-export function ExamLockPanel({ exam, section }: { exam: Exam; section: string }) {
+export function ExamLockPanel({ exam }: { exam: Exam }) {
   const t = useTranslations("marks.lock");
   const tv = useTranslations("validation");
   const can = useStaffCan();
@@ -51,8 +51,8 @@ export function ExamLockPanel({ exam, section }: { exam: Exam; section: string }
   async function refresh() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: KEYS.exams }),
-      queryClient.invalidateQueries({ queryKey: KEYS.marks(section, exam.id) }),
-      queryClient.invalidateQueries({ queryKey: KEYS.marksHistory(section, exam.id) }),
+      // The lock is the exam's: every section's grid and history of it turns read-only.
+      queryClient.invalidateQueries({ queryKey: KEYS.marksAll }),
       // Report card readiness lists the exam's lock state.
       queryClient.invalidateQueries({ queryKey: RC_KEYS.all }),
     ]);

@@ -249,9 +249,11 @@ export function SupportTicketScreen({ ticketId }: { ticketId: string }) {
   const reply = useApiForm({
     schema: replySchema,
     invalidate: [KEY],
-    submit: (data) =>
+    // The key makes a retry after a lost answer one reply, not two (docs/09 §2).
+    submit: (data, key) =>
       unwrap(
         api.POST("/api/v1/support/tickets/{ticket_id}/messages", {
+          headers: { "Idempotency-Key": key },
           params: { path: { ticket_id: ticketId } },
           body: data,
         }),

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import type { Invoice } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
@@ -9,7 +10,7 @@ import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import type { Column } from "@/components/ui/Table";
-import { useApiMutation, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { ApiError, useApiMutation, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatDate, formatInr } from "@/lib/format";
 import * as z from "@/lib/zod";
 import { PK, useCan } from "./data";
@@ -66,12 +67,24 @@ export function InvoicePaymentLinks({ invoice }: { invoice: Invoice }) {
   const locale = useLocale();
   const inr = (value: string) => formatInr(value, locale) ?? value;
   const api = useBffClient("operator");
+  const queryClient = useQueryClient();
   const can = useCan();
   const manage = can("platform.invoices.manage");
   const key = [...PK.invoices, invoice.id, "payment-links"] as const;
   const invalidate = [PK.invoices, PK.subscriptions, PK.tenants, PK.dashboard] as const;
   const links = useApiQuery(key, () => fetchPaymentLinks(api, invoice.id));
   const check = useApiMutation((id: string) => linkAction(api, id, "check"), { invalidate });
+  // The messages of a refusal (409) say what happened meanwhile (paid, another link): read it.
+  const reloadOnConflict = async <T,>(call: Promise<T>): Promise<T> => {
+    try {
+      return await call;
+    } catch (failure) {
+      if (failure instanceof ApiError && failure.status === 409) {
+        for (const queryKey of invalidate) void queryClient.invalidateQueries({ queryKey });
+      }
+      throw failure;
+    }
+  };
   const balance = Number(invoice.balance_due_inr);
   const data = links.status === "ready" ? links.data : null;
   const rows =
@@ -81,21 +94,26 @@ export function InvoicePaymentLinks({ invoice }: { invoice: Invoice }) {
     manage && data?.enabled === true && invoice.status === "issued" && balance > 0 && !hasActive;
 
   function actions(row: InvoicePaymentLink) {
-    if (!manage || row.status !== "active") return null;
+    if (!manage) return null;
+    const live = row.status === "active";
     const label = t("rowLabel", { amount: inr(row.amount_inr) });
     return (
       <span className="flex flex-wrap gap-2">
-        <Button
-          variant="secondary"
-          size="sm"
-          loading={check.isPending && check.variables === row.id}
-          disabled={check.isPending}
-          onClick={() => check.mutate(row.id)}
-        >
-          {t("check")}
-        </Button>
+        {live ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            loading={check.isPending && check.variables === row.id}
+            disabled={check.isPending}
+            onClick={() => check.mutate(row.id)}
+          >
+            {t("check")}
+          </Button>
+        ) : null}
+        {/* Stays mounted: the reason of a refusal must not go away with the reloaded row. */}
         <ActionDialog
           triggerLabel={t("cancel")}
+          triggerHidden={!live}
           triggerSize="sm"
           triggerDescription={label}
           title={t("cancelTitle")}
@@ -106,7 +124,7 @@ export function InvoicePaymentLinks({ invoice }: { invoice: Invoice }) {
           schema={z.object({})}
           invalidate={invalidate}
           errorNamespace="invoicePayments"
-          submit={() => linkAction(api, row.id, "cancel")}
+          submit={() => reloadOnConflict(linkAction(api, row.id, "cancel"))}
         />
       </span>
     );
@@ -165,9 +183,10 @@ export function InvoicePaymentLinks({ invoice }: { invoice: Invoice }) {
     <div className="space-y-4">
       {data && !data.enabled ? <p className="text-sm text-ink-muted">{t("off")}</p> : null}
       {data?.enabled ? <p className="text-sm text-ink-muted">{t("intro")}</p> : null}
-      {canCreate ? (
+      {manage ? (
         <ActionDialog
           triggerLabel={t("create")}
+          triggerHidden={!canCreate}
           title={t("createTitle")}
           description={t("createBody", { amount: inr(invoice.balance_due_inr) })}
           consequence={t("createConsequence")}
@@ -175,7 +194,9 @@ export function InvoicePaymentLinks({ invoice }: { invoice: Invoice }) {
           schema={z.object({})}
           invalidate={[key, ...invalidate]}
           errorNamespace="invoicePayments"
-          submit={(_data, idempotencyKey) => createPaymentLink(api, invoice.id, idempotencyKey)}
+          submit={(_data, idempotencyKey) =>
+            reloadOnConflict(createPaymentLink(api, invoice.id, idempotencyKey))
+          }
         />
       ) : null}
       <ApiErrorAlert error={check.error} namespace="invoicePayments" />

@@ -142,7 +142,7 @@ function WindowFields({
   const dates = useDateInput();
   const can = useStaffCan();
   const assignees = useCalendarAssignees(true);
-  const circulars = useCirculars(undefined, can("document.read"));
+  const circulars = useCirculars(can("document.read"));
   const hint = dates.hint(closesOn);
   const owners = [
     { value: "", label: t("nobody") },
@@ -217,20 +217,42 @@ function WindowFields({
   );
 }
 
+/**
+ * The event as it was when the dialog opened (mounted with it): its version goes back as
+ * If-Match, so a refetch behind the open dialog never hides someone else's change. Opening it
+ * again starts from the event as it is now (after a save the version has moved on).
+ */
+function ConfirmFields({ event, errors }: { event: CalendarEvent; errors: FieldErrors }) {
+  const [opened] = useState(event);
+  return (
+    <>
+      <input type="hidden" name="version" value={opened.version ?? ""} readOnly />
+      <WindowFields
+        errors={errors}
+        opensOn={opened.opens_on}
+        closesOn={opened.closes_on}
+        sourceKind={opened.source_kind ?? "circular"}
+        documentId={opened.document_id}
+        ownerId={opened.owner?.membership_id ?? null}
+        ownerName={opened.owner?.display_name ?? null}
+      />
+    </>
+  );
+}
+
 /** "Confirm dates" for one event (US-3102, PUT /dq/calendar/{event_key}, If-Match). */
 function ConfirmDatesDialog({ event }: { event: CalendarEvent }) {
   const t = useTranslations("portalCalendar.confirm");
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
-  const [opened] = useState(event);
   return (
     <ActionDialog
-      triggerLabel={opened.confirmed ? t("change") : t("open")}
+      triggerLabel={event.confirmed ? t("change") : t("open")}
       triggerSize="sm"
       triggerVariant="secondary"
-      triggerDescription={opened.label_en}
+      triggerDescription={event.label_en}
       title={t("title")}
-      description={t("description", { event: opened.label_en })}
+      description={t("description", { event: event.label_en })}
       confirmLabel={t("save")}
       consequence={t("consequence")}
       schema={confirmSchema}
@@ -240,10 +262,10 @@ function ConfirmDatesDialog({ event }: { event: CalendarEvent }) {
         try {
           return await unwrap(
             api.PUT("/api/v1/dq/calendar/{event_key}", {
-              params: { path: { event_key: opened.event_key } },
+              params: { path: { event_key: event.event_key } },
               headers: data.version ? { "If-Match": ifMatch(Number(data.version)) } : {},
               body: {
-                academic_year_id: opened.academic_year_id,
+                academic_year_id: event.academic_year_id,
                 opens_on: data.opens_on,
                 closes_on: data.closes_on,
                 source_kind: data.source_kind,
@@ -260,20 +282,7 @@ function ConfirmDatesDialog({ event }: { event: CalendarEvent }) {
         }
       }}
     >
-      {(errors) => (
-        <>
-          <input type="hidden" name="version" value={opened.version ?? ""} readOnly />
-          <WindowFields
-            errors={errors}
-            opensOn={opened.opens_on}
-            closesOn={opened.closes_on}
-            sourceKind={opened.source_kind ?? "circular"}
-            documentId={opened.document_id}
-            ownerId={opened.owner?.membership_id ?? null}
-            ownerName={opened.owner?.display_name ?? null}
-          />
-        </>
-      )}
+      {(errors) => <ConfirmFields event={event} errors={errors} />}
     </ActionDialog>
   );
 }

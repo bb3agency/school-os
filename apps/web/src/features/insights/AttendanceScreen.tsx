@@ -166,20 +166,39 @@ function DayForm({
   const [draft, setDraft] = useState<AttendanceDraft | null>(restored);
   const attempt = useRef(0);
   const reloading = useRef(false);
-  // YA-01: after 412 attendance_changed the day is read again; once it arrives, the register
-  // shows the other person's statuses and keeps only the ones this person chose.
+  // A day read again (after a save, a 412, an imported sheet or a stale cached copy) moves the
+  // students this person has not touched to what the register says now, statuses and versions:
+  // otherwise a second correction after a save carried the old versions and was refused (412).
+  // A touched student keeps the version this form read (YA-01: never overwrite unseen), except
+  // after a conflict the screen explained, or when the new mark is this form's own save.
+  const seenDay = useRef(day);
+  const ownSave = useRef<ReadonlyMap<string, AttendanceStatus>>(new Map());
   useEffect(() => {
-    if (!reloading.current) return;
+    if (seenDay.current === day) return;
+    seenDay.current = day;
+    const explained = reloading.current;
     reloading.current = false;
-    setStatuses((mine) => {
-      const next: Record<string, AttendanceStatus> = {};
-      for (const row of day.students) {
-        const id = row.student.student_id;
-        next[id] = touched.has(id) ? (mine[id] ?? "present") : (row.status ?? "present");
-      }
-      return next;
-    });
-    setVersions(versionsOf(day));
+    const sent = ownSave.current;
+    ownSave.current = new Map();
+    setStatuses((mine) =>
+      Object.fromEntries(
+        day.students.map((row) => {
+          const id = row.student.student_id;
+          const theirs = row.status ?? "present";
+          return [id, touched.has(id) ? (mine[id] ?? "present") : theirs];
+        }),
+      ),
+    );
+    setVersions((mine) =>
+      Object.fromEntries(
+        day.students.map((row) => {
+          const id = row.student.student_id;
+          const ours = row.status !== null && sent.get(id) === row.status;
+          const moves = explained || ours || !touched.has(id);
+          return [id, moves ? row.version : (mine[id] ?? row.version)];
+        }),
+      ),
+    );
   }, [day, touched]);
   // XA-06: only the students whose status differs from what the server holds (all of them on
   // a day not marked yet). The API upserts per student and date and never clears the ones
@@ -258,6 +277,7 @@ function DayForm({
       setSync({ kind: "idle" });
       setSaved(out.written);
       setTouched(new Set());
+      ownSave.current = new Map(body.map((entry) => [entry.student_id, entry.status]));
       await queryClient.invalidateQueries({ queryKey: KEYS.attendance });
     } catch (failure) {
       if (failure instanceof ApiError && failure.code === "attendance_changed") {
@@ -881,7 +901,7 @@ export function AttendanceScreen() {
               }
             />
           ) : null}
-          {!section ? (
+          {!section || (view === "day" && date === "") ? (
             <EmptyState icon="calendar" title={t("pickTitle")} body={t("pickBody")} />
           ) : view === "day" ? (
             <Card title={t("dayTitle", { date: formatDate(date) ?? date })}>

@@ -216,7 +216,12 @@ describe("school screens wired to the BFF (US-202, US-102, FR-AUD-005)", () => {
       ]);
     renderWithIntl(
       <AuditScreen
-        filters={{ actor: " clerk ", action: "", from: "01/06/2026", to: "31/02/2026" }}
+        filters={{
+          actor: " 0192f3a4-0000-7000-8000-0000000000d1 ",
+          action: "",
+          from: "01/06/2026",
+          to: "31/02/2026",
+        }}
       />,
     );
     expect(await screen.findByText("fields: code, display_en; count: 1")).toBeInTheDocument();
@@ -228,7 +233,7 @@ describe("school screens wired to the BFF (US-202, US-102, FR-AUD-005)", () => {
     expect(href.searchParams.get("actor")).toBe("0192f3a4-0000-7000-8000-0000000000d1");
     expect(href.searchParams.get("from")).toBe("01/06/2026");
     const url = seen.find((u) => u.pathname === "/bff/api/v1/audit/events");
-    expect(url?.searchParams.get("actor")).toBe("clerk");
+    expect(url?.searchParams.get("actor")).toBe("0192f3a4-0000-7000-8000-0000000000d1");
     // The day starts at midnight India time; the API refuses a time without an offset.
     expect(url?.searchParams.get("from")).toBe("2026-06-01T00:00:00+05:30");
     expect(url?.searchParams.has("to")).toBe(false);
@@ -256,7 +261,7 @@ describe("school screens wired to the BFF (US-202, US-102, FR-AUD-005)", () => {
       const [actor, setActor] = useState<string | undefined>(undefined);
       return (
         <>
-          <button type="button" onClick={() => setActor("clerk")}>
+          <button type="button" onClick={() => setActor("0192f3a4-0000-7000-8000-0000000000d1")}>
             Filter by clerk
           </button>
           <AuditScreen filters={actor ? { actor } : {}} />
@@ -271,7 +276,11 @@ describe("school screens wired to the BFF (US-202, US-102, FR-AUD-005)", () => {
     const audit = () => seen.filter((u) => u.pathname === "/bff/api/v1/audit/events");
     expect(audit().at(-1)?.searchParams.get("cursor")).toBe("audit-2");
     screen.getByRole("button", { name: "Filter by clerk" }).click();
-    await waitFor(() => expect(audit().at(-1)?.searchParams.get("actor")).toBe("clerk"));
+    await waitFor(() =>
+      expect(audit().at(-1)?.searchParams.get("actor")).toBe(
+        "0192f3a4-0000-7000-8000-0000000000d1",
+      ),
+    );
     expect(audit().at(-1)?.searchParams.has("cursor")).toBe(false);
   });
 

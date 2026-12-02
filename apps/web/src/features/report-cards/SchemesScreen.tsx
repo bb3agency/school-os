@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Select, SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Toggle } from "@/components/ui/Toggle";
+import { NoYearNote } from "@/features/academic-structure/NoYearNote";
 import { useStructureLists } from "@/features/academic-structure/data";
 import { LoadGate } from "@/features/insights/parts";
 import { useApiMutation, useBffClient } from "@/lib/bff/query";
@@ -66,7 +67,9 @@ export function SchemesScreen() {
       <Alert tone="warning" title={t("unverifiedTitle")}>
         {t("unverifiedBody")}
       </Alert>
-      {manage ? (
+      {manage && years.status === "ready" && yearId === null ? (
+        <NoYearNote />
+      ) : manage ? (
         <LoadGate data={schemes}>
           {(catalog) => (
             <LoadGate data={classes}>

@@ -1006,7 +1006,8 @@ def update_request(  # noqa: PLR0912, PLR0915 - one branch per optional field of
     ):
         _no_aadhaar(field, value)
     _check_withdrawal(ctx, row, data)
-    if data.notes is not None:
+    # Sent as null: the note is taken out (a left-out field stays as it is).
+    if "notes" in data.model_fields_set and (data.notes is not None or row.notes_ciphertext):
         values["notes_ciphertext"] = _encrypt(session, row.id, "notes_ciphertext", data.notes)
         changed.append("notes")
     # A withdrawal note is stored as the request's written response, like the answer of a

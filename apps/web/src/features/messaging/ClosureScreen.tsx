@@ -52,6 +52,13 @@ import {
  */
 
 const MAX_DAYS_AHEAD = 7;
+/** The longest closure, both days counted (`closure.max_days`). */
+const MAX_CLOSURE_DAYS = 7;
+
+/** The dates a typed value must be in (a typed date ignores the picker's min and max). */
+function outside(value: string, min: string, max: string): boolean {
+  return value !== "" && (value < min || value > max);
+}
 
 function istToday(): string {
   // en-CA formats as YYYY-MM-DD; the school's calendar day is IST.
@@ -100,7 +107,14 @@ function ClosureForm() {
     reason,
     ...(noticeText.trim() ? { notice_text: noticeText.trim() } : {}),
   };
-  const ready = from !== "" && (wholeSchool || chosen.size > 0);
+  const lastFrom = addDays(today, MAX_DAYS_AHEAD);
+  const fromWrong = outside(from, today, lastFrom);
+  const firstTo = from || today;
+  const lastTo = addDays(firstTo, MAX_CLOSURE_DAYS - 1);
+  const toWrong = !fromWrong && outside(to, firstTo, lastTo);
+  const between = (min: string, max: string) =>
+    t("dateBetween", { min: formatDate(min) ?? min, max: formatDate(max) ?? max });
+  const ready = from !== "" && !fromWrong && !toWrong && (wholeSchool || chosen.size > 0);
 
   async function check() {
     setPending(true);
@@ -138,7 +152,8 @@ function ClosureForm() {
   return (
     <Card title={t("formTitle")} description={t("formDescription")}>
       <div className="space-y-4">
-        <fieldset aria-labelledby={legendId} className="space-y-2">
+        {/* Not editable while the preview loads: it would be for the choices before the change. */}
+        <fieldset aria-labelledby={legendId} className="space-y-2" disabled={pending}>
           <legend id={legendId} className="font-semibold text-ink">
             {t("audience")}
           </legend>
@@ -187,7 +202,9 @@ function ClosureForm() {
             type="date"
             value={from}
             min={today}
-            max={addDays(today, MAX_DAYS_AHEAD)}
+            max={lastFrom}
+            error={fromWrong ? between(today, lastFrom) : undefined}
+            disabled={pending}
             required
             onChange={(event) => {
               setFrom(event.target.value);
@@ -199,7 +216,10 @@ function ClosureForm() {
             hint={t("toHint")}
             type="date"
             value={to}
-            min={from || today}
+            min={firstTo}
+            max={lastTo}
+            error={toWrong ? between(firstTo, lastTo) : undefined}
+            disabled={pending}
             onChange={(event) => {
               setTo(event.target.value);
               changed();
@@ -207,6 +227,7 @@ function ClosureForm() {
           />
           <SelectField
             label={t("reason")}
+            disabled={pending}
             value={reason}
             onChange={(event) => {
               setReason(event.target.value as ClosureReason);
@@ -219,6 +240,7 @@ function ClosureForm() {
           label={t("noticeText")}
           hint={t("noticeTextHint")}
           value={noticeText}
+          disabled={pending}
           maxLength={NOTICE_TEXT_MAX}
           rows={4}
           onChange={(event) => {
@@ -308,6 +330,16 @@ function ReopeningPanel({ closure, onClose }: { closure: Closure; onClose: () =>
     const next = addDays(closure.closed_to, 1);
     return next < today ? today : next;
   });
+  // As the API: after the closure started, within a week from today and of its last day.
+  const afterStart = addDays(closure.closed_from, 1);
+  const firstReopen = afterStart > today ? afterStart : today;
+  const ahead = addDays(today, MAX_DAYS_AHEAD);
+  const weekAfter = addDays(closure.closed_to, 1 + MAX_DAYS_AHEAD);
+  const lastReopen = weekAfter < ahead ? weekAfter : ahead;
+  // No date is possible any more (an old closure): the API says so, not this field.
+  const reopenWrong = firstReopen <= lastReopen && outside(reopensOn, firstReopen, lastReopen);
+  const between = (min: string, max: string) =>
+    t("dateBetween", { min: formatDate(min) ?? min, max: formatDate(max) ?? max });
   const [preview, setPreview] = useState<ClosureReopeningPreview | null>(null);
   const [sent, setSent] = useState<ClosureReopening | null>(null);
   const [pending, setPending] = useState(false);
@@ -357,8 +389,10 @@ function ReopeningPanel({ closure, onClose }: { closure: Closure; onClose: () =>
             label={t("reopen.date")}
             type="date"
             value={reopensOn}
-            min={today}
-            max={addDays(today, MAX_DAYS_AHEAD)}
+            min={firstReopen}
+            max={lastReopen}
+            error={reopenWrong ? between(firstReopen, lastReopen) : undefined}
+            disabled={pending}
             required
             onChange={(event) => {
               setReopensOn(event.target.value);
@@ -369,8 +403,8 @@ function ReopeningPanel({ closure, onClose }: { closure: Closure; onClose: () =>
         <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"
-            disabled={reopensOn === "" || pending}
-            aria-disabled={reopensOn === "" || pending || undefined}
+            disabled={reopensOn === "" || reopenWrong || pending}
+            aria-disabled={reopensOn === "" || reopenWrong || pending || undefined}
             onClick={() => void check()}
           >
             {t("reopen.check")}

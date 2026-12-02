@@ -171,7 +171,13 @@ export function SchoolsView({
         id="platform.schools"
         toolbar={
           <div className="space-y-3">
-            <form method="get" role="search" className="flex flex-wrap items-end gap-3">
+            {/* Keyed by the URL's filters, so removing a chip also clears its field. */}
+            <form
+              key={JSON.stringify(filters)}
+              method="get"
+              role="search"
+              className="flex flex-wrap items-end gap-3"
+            >
               <SearchInput
                 wrapperClassName="min-w-64 flex-1"
                 name="q"

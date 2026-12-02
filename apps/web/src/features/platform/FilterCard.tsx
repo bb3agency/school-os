@@ -97,7 +97,13 @@ export function FilterCard({
   const t = useTranslations("platform.schools");
   const form = (
     // One column on phones (docs/17 §5.7): every filter takes the full width.
-    <form method="get" className="flex flex-wrap items-end gap-3 max-sm:[&>*]:w-full">
+    // Keyed by the filters in the URL: a chip or "Clear filters" navigates on the client, and the
+    // fields (uncontrolled) would keep the removed filter and apply it again with the next one.
+    <form
+      key={active.map((filter) => `${filter.param}=${filter.raw}`).join("&")}
+      method="get"
+      className="flex flex-wrap items-end gap-3 max-sm:[&>*]:w-full"
+    >
       {children}
       <div className="relative flex flex-wrap gap-2">
         <Button type="submit" variant="secondary">

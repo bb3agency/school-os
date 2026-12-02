@@ -15,7 +15,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { Select, SelectField } from "@/components/ui/Select";
 import { exportRefetchInterval, startDownload } from "@/features/exports/data";
 import { pollHeaders } from "@/lib/bff/poll";
-import { pollFailed, unwrap, useBffClient } from "@/lib/bff/query";
+import { pollFailed, unwrap, useBffClient, ApiError } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { useIntentKey } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
@@ -49,6 +49,7 @@ import {
   type PtmPackFile,
   type PtmSection,
   type PtmStudent,
+  firstProblem,
 } from "./data";
 
 /** Loading, error and "not available" states of one read, then its content. */
@@ -477,7 +478,13 @@ function SectionPanel({ event, section }: { event: PtmEvent; section: PtmSection
       if (kind === "slots") intent.succeeded();
     } catch (failure) {
       if (kind === "slots") intent.failed(failure);
-      setError(failure);
+      setError(firstProblem(failure));
+      // What was chosen stays (kept by student); the versions and slots are read again.
+      if (failure instanceof ApiError && (failure.status === 409 || failure.status === 412)) {
+        void queryClient.invalidateQueries({
+          queryKey: PTM_KEYS.section(event.id, section.section_id),
+        });
+      }
     } finally {
       setPending(null);
     }

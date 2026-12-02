@@ -14,7 +14,14 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Select } from "@/components/ui/Select";
 import { Link, useRouter } from "@/i18n/navigation";
-import { newIdempotencyKey, useApiMutation, useBffClient } from "@/lib/bff/query";
+import { pollHeaders } from "@/lib/bff/poll";
+import {
+  ApiError,
+  newIdempotencyKey,
+  useApiMutation,
+  useApiQuery,
+  useBffClient,
+} from "@/lib/bff/query";
 import { formatDate } from "@/lib/format";
 import {
   EXAM_KEYS,
@@ -48,11 +55,21 @@ function PlanMaker({
 }) {
   const t = useTranslations("examSchedule.plan");
   const api = useBffClient("staff");
+  const queryClient = useQueryClient();
   const rooms = useQuery({ queryKey: EXAM_KEYS.rooms, queryFn: () => examApi.rooms(api) });
   const [chosen, setChosen] = useState<string[]>([]);
   const make = useApiMutation(
     () => makePlan(api, examId, { sits_on: session.sits_on, session: session.session }, chosen),
-    { invalidate: [EXAM_KEYS.schedule(examId)], onSuccess: (plan) => onDone(plan.id) },
+    {
+      // Duties in rooms the new plan leaves out are removed ("your duties", FR-EXM-036).
+      invalidate: [EXAM_KEYS.schedule(examId), EXAM_KEYS.mine],
+      onSuccess: (plan) => {
+        // A remade plan keeps its id: without this the plan page shows the old seats from the
+        // cache, and the next move or lock is refused with the old version.
+        queryClient.setQueryData(EXAM_KEYS.plan(plan.id), plan);
+        onDone(plan.id);
+      },
+    },
   );
   const active = (rooms.data?.items ?? []).filter((r) => r.active);
   const seats = active.filter((r) => chosen.includes(r.id)).reduce((n, r) => n + r.capacity, 0);
@@ -116,21 +133,30 @@ function HallTicketPdf({
       onSuccess: (out) => setFileId(out.export_id),
     },
   );
-  const file = useQuery({
-    queryKey: ["staff", "exam-schedule", "ticket-file", fileId],
-    queryFn: () => hallTicketsFile(api, fileId ?? ""),
-    enabled: fileId !== null,
-    refetchInterval: (q) =>
-      q.state.data && (q.state.data.status === "queued" || q.state.data.status === "running")
-        ? 3000
-        : false,
-  });
+  const file = useApiQuery(
+    ["staff", "exam-schedule", "ticket-file", fileId],
+    // The polls are passive (XB-07): a job that never ends must not keep an idle PC signed in.
+    (context) => hallTicketsFile(api, fileId ?? "", pollHeaders(context)),
+    {
+      enabled: fileId !== null,
+      refetchInterval: (data) =>
+        data?.status === "queued" || data?.status === "running" ? 3000 : false,
+    },
+  );
   const download = useApiMutation(() => hallTicketsDownload(api, fileId ?? ""), {
     onSuccess: (out) => {
       window.location.assign(out.url);
     },
   });
-  const status = file.data?.status;
+  const making =
+    request.isPending ||
+    (fileId !== null &&
+      (file.status === "loading" ||
+        (file.status === "ready" &&
+          (file.data.status === "queued" || file.data.status === "running"))));
+  const status = file.status === "ready" ? file.data.status : undefined;
+  // The file was asked for but its state cannot be read: the button comes back with the reason.
+  const lost = fileId !== null && file.status === "error";
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       {status === "ready" ? (
@@ -142,20 +168,35 @@ function HallTicketPdf({
         <Button
           size="sm"
           variant="secondary"
-          disabled={request.isPending || status === "queued" || status === "running"}
+          disabled={making}
           onClick={() => request.mutate(undefined)}
         >
-          {status === "queued" || status === "running" ? t("making") : t("makePdf")}
+          {making ? t("making") : t("makePdf")}
           <span className="sr-only">: {label}</span>
         </Button>
       )}
-      {status === "failed" ? <span className="text-sm text-danger-ink">{t("failed")}</span> : null}
+      {status === "failed" || lost ? (
+        <span className="text-sm text-danger-ink">{t("failed")}</span>
+      ) : null}
       <ApiErrorAlert error={request.error ?? download.error} namespace="examSchedule" />
     </span>
   );
 }
 
-function ScheduleGrid({ schedule }: { schedule: ExamSchedule }) {
+function papersKey(schedule: ExamSchedule): string {
+  return schedule.entries.map((e) => `${e.id}:${e.version}`).join(",");
+}
+
+function ScheduleGrid({
+  schedule,
+  savedWarnings,
+  onSaved,
+}: {
+  schedule: ExamSchedule;
+  /** Warnings of the last save here (the grid is remounted by it); null before one. */
+  savedWarnings: number | null;
+  onSaved: (warnings: number | null) => void;
+}) {
   const t = useTranslations("examSchedule.grid");
   const ts = useTranslations("examSchedule.session");
   const tw = useTranslations("examSchedule.warning");
@@ -163,9 +204,23 @@ function ScheduleGrid({ schedule }: { schedule: ExamSchedule }) {
   const queryClient = useQueryClient();
   const [cells, setCells] = useState(() => gridCells(schedule));
   const saved = new Map(schedule.entries.map((e) => [cellKey(e.class_id, e.subject_id), e]));
-  const save = useApiMutation(() => saveSchedule(api, schedule.exam_id, cells.values()), {
-    onSuccess: (out) => queryClient.setQueryData(EXAM_KEYS.schedule(schedule.exam_id), out),
-  });
+  const save = useApiMutation(
+    async () => {
+      onSaved(null);
+      // The save replaces the whole date sheet: a paper someone else added since this page was
+      // opened would be left out, and so deleted. Ask first what is stored now.
+      const known = new Set(schedule.entries.map((e) => e.id));
+      const now = await examApi.schedule(api, schedule.exam_id);
+      if (now.entries.some((e) => !known.has(e.id))) throw new ApiError(412, "schedule_changed");
+      return saveSchedule(api, schedule.exam_id, cells.values());
+    },
+    {
+      onSuccess: (out) => {
+        onSaved(out.warnings);
+        queryClient.setQueryData(EXAM_KEYS.schedule(schedule.exam_id), out);
+      },
+    },
+  );
   const edit = (key: string, change: Partial<Cell>) =>
     setCells((now) => {
       const next = new Map(now);
@@ -287,9 +342,9 @@ function ScheduleGrid({ schedule }: { schedule: ExamSchedule }) {
           {manage ? (
             <div className="space-y-2">
               <ApiErrorAlert error={save.error} namespace="examSchedule" />
-              {save.isSuccess ? (
+              {savedWarnings !== null ? (
                 <p role="status" className="text-sm text-ink-muted">
-                  {t("saved", { warnings: save.data.warnings })}
+                  {t("saved", { warnings: savedWarnings })}
                 </p>
               ) : null}
               <Button
@@ -319,6 +374,7 @@ export function ScheduleScreen({ examId }: { examId: string }) {
   const api = useBffClient("staff");
   const router = useRouter();
   const [planning, setPlanning] = useState<string | null>(null);
+  const [savedWarnings, setSavedWarnings] = useState<number | null>(null);
   const schedule = useQuery({
     queryKey: EXAM_KEYS.schedule(examId),
     queryFn: () => examApi.schedule(api, examId),
@@ -373,8 +429,10 @@ export function ScheduleScreen({ examId }: { examId: string }) {
       </Alert>
       {/* A saved schedule remounts the grid with the saved papers and their versions. */}
       <ScheduleGrid
-        key={data.entries.map((e) => `${e.id}:${e.version}`).join(",")}
+        key={papersKey(data)}
         schedule={data}
+        savedWarnings={savedWarnings}
+        onSaved={setSavedWarnings}
       />
       <Card title={t("sessionsTitle")} description={t("sessionsDescription")}>
         {data.sessions.length === 0 ? (
@@ -451,7 +509,13 @@ export function ScheduleScreen({ examId }: { examId: string }) {
                   {t("tickets.print")}
                   <span className="sr-only">: {section.label}</span>
                 </a>
-                <HallTicketPdf examId={examId} sectionId={section.id} label={section.label} />
+                {/* Keyed by the papers: a PDF made before a date changed is not offered. */}
+                <HallTicketPdf
+                  key={papersKey(data)}
+                  examId={examId}
+                  sectionId={section.id}
+                  label={section.label}
+                />
               </li>
             )),
           )}

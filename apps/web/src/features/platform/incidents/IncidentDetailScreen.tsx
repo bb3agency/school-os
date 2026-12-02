@@ -13,7 +13,6 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
-import { istLocalInput } from "@/features/breaches/schema";
 import { BREACH_CATEGORIES } from "@/features/breaches/types";
 import type { Locale } from "@/i18n/routing";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
@@ -21,6 +20,7 @@ import { formatCount, formatDateTime } from "@/lib/format";
 import { formList } from "@/lib/forms";
 import { translateOr } from "@/lib/i18n-dynamic";
 import { requiredInt } from "@/lib/validation";
+import { NowField } from "@/features/breaches/NowField";
 import { ifMatch, useCan, useOperatorMe, useSchoolDirectory } from "../data";
 import { DrillReportCard } from "../drills/DrillReportCard";
 import { CertInClock, IncidentStatusPill, useClockText, useMinuteTick } from "./IncidentsScreen";
@@ -195,7 +195,6 @@ function ReportedDialog({ incident }: { incident: IncidentDetail }) {
   const t = useTranslations("platform.incidents");
   const tc = useTranslations("common");
   const api = useBffClient("operator");
-  const now = istLocalInput();
   return (
     <ActionDialog
       triggerLabel={t("recordReport")}
@@ -221,14 +220,11 @@ function ReportedDialog({ incident }: { incident: IncidentDetail }) {
       {(errors) => (
         <>
           <OpenedVersion version={incident.version} />
-          <TextField
+          <NowField
             name="cert_in_reported_at"
-            type="datetime-local"
             label={t("reportedAt")}
             hint={tc("istHint")}
             error={errors.cert_in_reported_at}
-            defaultValue={now}
-            max={now}
             className="max-w-xs"
           />
         </>

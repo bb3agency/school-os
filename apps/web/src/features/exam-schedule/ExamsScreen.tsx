@@ -131,7 +131,11 @@ export function ExamsScreen() {
         />
       )}
       <Card title={t("myDutiesTitle")} description={t("myDutiesDescription")}>
-        {duties.length === 0 ? (
+        {mine.isError ? (
+          <ApiErrorAlert error={mine.error} namespace="examSchedule" />
+        ) : mine.isPending ? (
+          <LoadingState label={tc("loading")} />
+        ) : duties.length === 0 ? (
           <p className="text-sm text-ink-muted">{t("myDutiesEmpty")}</p>
         ) : (
           <ul className="space-y-2 text-sm">

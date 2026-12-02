@@ -191,6 +191,11 @@ export interface ApiQueryOptions<T = unknown> {
   /** Skip the request (e.g. no permission, or a filter is incomplete). */
   enabled?: boolean;
   /**
+   * Read again every time the screen opens, whatever the cache holds (counts that other
+   * screens change without naming this query, e.g. the home page's "waiting" numbers).
+   */
+  alwaysFresh?: boolean;
+  /**
    * Ask again every this many milliseconds while the screen is open (live counts, e.g. a
    * WhatsApp broadcast that is still sending); `false` or omitted = no polling. A function
    * decides from the last answer (stop once the broadcast is done).
@@ -213,6 +218,7 @@ export function useApiQuery<T>(
     queryKey,
     queryFn: (context) => load(context),
     enabled: options.enabled ?? true,
+    ...(options.alwaysFresh ? { staleTime: 0, refetchOnMount: "always" as const } : {}),
     // Only callers that ask for polling set it (other observers of the same key keep theirs).
     ...(interval === undefined
       ? {}

@@ -400,3 +400,31 @@ describe("school settings (FR-TEN-012)", () => {
     expect(within(profile).getByText("Synthetic Model School A")).toBeInTheDocument();
   });
 });
+
+describe("the cards of one page do not undo each other (web audit A2, FR-UX-AUD-014)", () => {
+  const lh = messages.en.certificates.letterhead;
+
+  it("saving one card keeps what is typed in another; its own save says saved", async () => {
+    school([MANAGE]);
+    stub.routes["PATCH /bff/api/v1/tenant"] = (request) =>
+      request.json().then((body: Record<string, unknown>) => {
+        tenant = {
+          ...tenant,
+          settings: { ...tenant.settings, ...body },
+          version: tenant.version + 1,
+        } as typeof TENANT;
+        return Response.json(tenant);
+      });
+    renderWithIntl(<SchoolSettingsScreen />);
+    const place = await screen.findByLabelText(lh.fields.place);
+    await userEvent.type(place, "Vijayawada");
+    await userEvent.click(screen.getByRole("button", { name: "Switch to Telugu" }));
+    expect(
+      await screen.findByText(messages.en.schoolSettings.parentLanguage.saved),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText(lh.fields.place)).toHaveValue("Vijayawada");
+    await userEvent.click(screen.getByRole("button", { name: lh.save }));
+    expect(await screen.findByText(lh.saved)).toBeInTheDocument();
+    expect(stub.callsTo("PATCH /bff/api/v1/tenant").at(-1)?.headers.get("If-Match")).toBe('W/"8"');
+  });
+});

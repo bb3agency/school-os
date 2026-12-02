@@ -63,3 +63,20 @@ export function auditQuery(filters: AuditFilters): AuditQuery {
     ...(to ? { to } : {}),
   };
 }
+
+/** As the API takes them: an action code ("auth.login") and a user's whole id. */
+/** Not from lib/validation: that brings the form library into this page (NFR-PERF-030). */
+const USER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const ACTION_CODE = /^[a-z_]+(\.[a-z_]+)+$/;
+
+/**
+ * Filters typed in a form the API refuses (422, shown as "could not be loaded"): the screen says
+ * what to type instead and asks nothing.
+ */
+export function auditFilterProblems(filters: AuditFilters): Array<"action" | "actor"> {
+  const { action, actor } = auditQuery(filters);
+  return [
+    ...(action && !(ACTION_CODE.test(action) && action.length <= 100) ? ["action" as const] : []),
+    ...(actor && !USER_ID.test(actor) ? ["actor" as const] : []),
+  ];
+}
