@@ -54,7 +54,6 @@ from app.tenancy import service as tenancy
 from app.tenancy.schemas import SectionUpdate
 
 TESTS = Path(__file__).resolve().parents[1]
-YEAR_END = dt.date(2027, 3, 31)
 
 
 def _load(name: str, path: Path) -> ModuleType:
@@ -70,6 +69,7 @@ def _load(name: str, path: Path) -> ModuleType:
 
 SW = _load("sos_test_student_world", TESTS / "students" / "student_world.py")
 W = SW.W
+YEAR_END: dt.date = W.YEAR_ENDS
 D = _load("sos_test_documents_support", TESTS / "documents" / "support.py")
 
 
@@ -432,7 +432,8 @@ _CALENDAR_DAYS: list[int] = [0]
 def world_calendar_day() -> str:
     """A fresh 2025-26 date per call (single-day entries never overlap)."""
     _CALENDAR_DAYS[0] += 1
-    return (dt.date(2025, 6, 1) + dt.timedelta(days=_CALENDAR_DAYS[0])).isoformat()
+    day: dt.date = W.OLD_YEAR_STARTS + dt.timedelta(days=_CALENDAR_DAYS[0])
+    return day.isoformat()
 
 
 def world_calendar_entry(w: Any) -> uuid.UUID:

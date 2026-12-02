@@ -66,7 +66,8 @@ def _sw() -> Any:
 
 
 def _today() -> dt.date:
-    return min(ptm.today_ist(), dt.date(2027, 3, 31))
+    last: dt.date = _sw().W.YEAR_ENDS
+    return min(ptm.today_ist(), last)
 
 
 def _setup_ctx(tenant_id: uuid.UUID, person: Any) -> UserContext:

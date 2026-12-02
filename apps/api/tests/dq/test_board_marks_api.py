@@ -26,7 +26,9 @@ from app.academics.subject_schemas import SubjectDefaultsIn
 from app.core.db import tenant_session
 from app.students import service as students
 
-pytestmark = pytest.mark.db
+# One school's story told in order (each test goes on from the last): `make test-order` moves the
+# module, not its tests.
+pytestmark = [pytest.mark.db, pytest.mark.random_order(disabled=True)]
 
 
 def _load(name: str, path: Path) -> ModuleType:

@@ -6,10 +6,10 @@ from __future__ import annotations
 
 import datetime as dt
 import sys
-import time
 import uuid
 from pathlib import Path
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 import yaml
@@ -26,7 +26,7 @@ from app.students import service as students
 
 pytestmark = pytest.mark.db
 M = sys.modules["sos_test_messaging_support"]
-TODAY = time.strftime("%Y-%m-%d")
+TODAY = dt.datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
 CHILD = "Synthetica"
 
 

@@ -13,6 +13,7 @@ import sys
 import time
 import uuid
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import Engine, text
@@ -27,7 +28,7 @@ pytestmark = pytest.mark.db
 M = sys.modules["sos_test_messaging_support"]
 W = sys.modules["sos_test_api_world"]
 D = sys.modules["sos_test_documents_support"]
-TODAY = time.strftime("%Y-%m-%d")
+TODAY = dt.datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
 
 
 def _optins(admin: Engine, guardian_id: uuid.UUID) -> list[dict[str, Any]]:
@@ -859,11 +860,14 @@ def test_FR_MSG_004_settings_defaults_and_update(
     assert W.audit_events(admin_engine, world.a.tenant_id, "messaging.settings.changed")
 
 
-def test_FR_MSG_004_quiet_hours_start_must_differ_from_end(world: Any, api: Any) -> None:
+def test_FR_MSG_004_quiet_hours_start_must_differ_from_end(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
     """D56: an empty quiet window is a 422 ``quiet_hours_empty``; times are HH:MM (422
     ``invalid_time`` with seconds); an overnight window (start after end) stays valid."""
-    M.connect(world.a)
-    owner = world.person("owner")
+    school = W.School(W.provision_school())  # its own: the settings it leaves are nobody's default
+    owner = school.people["owner"] = W.add_member(admin_engine, school.tenant_id, ["owner"])
+    M.connect(school)
     current = api.call(owner, "GET", "/api/v1/messaging/settings")
     etag = current.headers["ETag"]
     base = {

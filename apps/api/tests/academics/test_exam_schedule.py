@@ -21,13 +21,16 @@ from app.academics.schemas import CalendarEntryIn, CalendarPatternIn
 from app.academics.subject_schemas import SubjectCreate, SubjectUpdate
 from app.core.db import tenant_session
 
-pytestmark = pytest.mark.db
+# One school's story told in order (each test goes on from the last): `make test-order` moves the
+# module, not its tests.
+pytestmark = [pytest.mark.db, pytest.mark.random_order(disabled=True)]
 
 S = sys.modules["sos_test_insights_support"]
 W = S.W
 
 DAY = dt.date(2027, 2, 8)  # a Monday inside the synthetic 2026-27 year
 HOLIDAY = dt.date(2027, 2, 9)
+AFTER_YEAR: dt.date = W.YEAR_ENDS + dt.timedelta(days=5)
 
 
 @pytest.fixture(scope="module")
@@ -147,7 +150,7 @@ def test_FR_EXM_005_clash_and_holiday_are_warnings_not_refusals(xs: Any, api: An
             _entry(xs, "class_ix", "ix_eng", DAY),
             _entry(xs, "class_ix", "ix_mat", DAY),
             _entry(xs, "class_x", "x_eng", HOLIDAY),
-            _entry(xs, "class_x", "x_mat", dt.date(2027, 4, 5)),
+            _entry(xs, "class_x", "x_mat", AFTER_YEAR),
         ],
     )
     assert res.status_code == 200, res.text
@@ -157,7 +160,7 @@ def test_FR_EXM_005_clash_and_holiday_are_warnings_not_refusals(xs: Any, api: An
     }
     assert codes[("Class IX", DAY.isoformat())] == {"clash"}
     assert codes[("Class X", HOLIDAY.isoformat())] == {"holiday"}
-    assert codes[("Class X", "2027-04-05")] == {"outside_year"}
+    assert codes[("Class X", AFTER_YEAR.isoformat())] == {"outside_year"}
     assert res.json()["warnings"] == 4
     _base_schedule(api, xs)
 

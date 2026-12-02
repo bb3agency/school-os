@@ -5,6 +5,7 @@ Invoice numbering is exercised in far-future financial years so each test owns i
 
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 import hashlib
 import threading
@@ -1114,6 +1115,10 @@ def test_FR_PLT_015_periods_roll_from_the_billing_anchor_day(
     """A subscription billed on the 31st keeps the 31st: each period ends on the anchor day
     clamped to the month (31 Jan -> 28 Feb -> 31 Mar -> 30 Apr), not on the 28th for good."""
     sub = _school(api, owner, make_plan())["subscription_id"]
+    # The next 31 January after the school's own first period (a draft from today, one month).
+    clear = today_ist() + dt.timedelta(days=40)
+    jan = dt.date(clear.year + (clear > dt.date(clear.year, 1, 31)), 1, 31)
+    feb, mar, apr = (dt.date(jan.year, m, calendar.monthrange(jan.year, m)[1]) for m in (2, 3, 4))
     with platform_session() as s:
         anchor: int | None = s.execute(
             text("SELECT billing_anchor_day FROM platform.subscriptions WHERE id = :i"),
@@ -1125,21 +1130,17 @@ def test_FR_PLT_015_periods_roll_from_the_billing_anchor_day(
                 "UPDATE platform.subscriptions SET billing_anchor_day = 31, "
                 "current_period_start = :a, current_period_end = :b WHERE id = :i"
             ),
-            {"a": dt.date(2026, 12, 31), "b": dt.date(2027, 1, 31), "i": sub},
+            {"a": dt.date(jan.year - 1, 12, 31), "b": jan, "i": sub},
         )
     ends = []
-    for day in (dt.date(2027, 1, 31), dt.date(2027, 2, 28), dt.date(2027, 3, 31)):
+    for day in (jan, feb, mar):
         billing.roll_periods(today=day)
         rolled = billing.get_subscription(uuid.UUID(sub))
         assert rolled.current_period_start == day
         ends.append(rolled.current_period_end)
-    assert ends == [dt.date(2027, 2, 28), dt.date(2027, 3, 31), dt.date(2027, 4, 30)]
-    periods = [(d["period_start"], d["period_end"]) for d in _drafts(sub)]
-    assert [
-        (dt.date(2027, 1, 31), dt.date(2027, 2, 28)),
-        (dt.date(2027, 2, 28), dt.date(2027, 3, 31)),
-        (dt.date(2027, 3, 31), dt.date(2027, 4, 30)),
-    ] == periods[-3:]
+    assert ends == [feb, mar, apr]
+    periods = {(d["period_start"], d["period_end"]) for d in _drafts(sub)}  # and today's own
+    assert {(jan, feb), (feb, mar), (mar, apr)} <= periods
 
 
 def test_FR_PLT_011_trial_activate_and_extend(

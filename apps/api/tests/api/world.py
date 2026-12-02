@@ -27,6 +27,7 @@ import uuid
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import httpx
 import pytest
@@ -173,21 +174,39 @@ def add_member(
     return Person(roles[0] if roles else None, uid, mid, subject, name)
 
 
+def school_year(today: dt.date) -> tuple[dt.date, dt.date]:
+    """First and last day of the synthetic school year that holds ``today``: 1 June to 31 March,
+    or to 31 May while today is after 31 March. Tests record attendance, dues and exams "today",
+    so a fixed year would fail every one of them once it has ended (wave R1)."""
+    first = today.year if today.month >= 6 else today.year - 1
+    last = dt.date(first + 1, 3, 31)
+    return dt.date(first, 6, 1), last if today <= last else dt.date(first + 1, 5, 31)
+
+
+def year_label(starts_on: dt.date) -> str:
+    return f"{starts_on.year}-{(starts_on.year + 1) % 100:02d}"
+
+
+YEAR_STARTS, YEAR_ENDS = school_year(dt.datetime.now(ZoneInfo("Asia/Kolkata")).date())
+OLD_YEAR_STARTS = YEAR_STARTS.replace(year=YEAR_STARTS.year - 1)
+OLD_YEAR_ENDS = dt.date(YEAR_STARTS.year, 3, 31)
+
+
 def build_structure(school: School, actor: Person, *, sections: bool = True) -> None:
     with tenant_session(school.tenant_id, actor.user_id) as db:
         cur = tenancy.create_academic_year(
             db,
             AcademicYearCreate(
-                label="2026-27",
-                starts_on=dt.date(2026, 6, 1),
-                ends_on=dt.date(2027, 3, 31),
+                label=year_label(YEAR_STARTS),
+                starts_on=YEAR_STARTS,
+                ends_on=YEAR_ENDS,
                 is_current=True,
             ),
         )
         old = tenancy.create_academic_year(
             db,
             AcademicYearCreate(
-                label="2025-26", starts_on=dt.date(2025, 6, 1), ends_on=dt.date(2026, 3, 31)
+                label=year_label(OLD_YEAR_STARTS), starts_on=OLD_YEAR_STARTS, ends_on=OLD_YEAR_ENDS
             ),
         )
         ix = tenancy.create_class(

@@ -8,7 +8,7 @@ object store).
 A school's fee setup: heads ``TUI`` (tuition) and ``EXM`` (exam), and ``BUS`` (transport,
 taxable: never collected), one active plan for Class IX of the current year with two
 instalments: the first due 30 days ago (overdue), the second due in 30 days (both inside the
-synthetic year 2026-27).
+synthetic year of tests/api/world.py).
 """
 
 from __future__ import annotations
@@ -158,7 +158,7 @@ _SETUPS: dict[uuid.UUID, Setup] = {}
 
 
 def due_dates() -> tuple[dt.date, dt.date]:
-    start, end = dt.date(2026, 6, 1), dt.date(2027, 3, 31)
+    start, end = W.YEAR_STARTS, W.YEAR_ENDS
     now = today()
     first = max(start, now - dt.timedelta(days=30))
     second = min(end, now + dt.timedelta(days=30))

@@ -12,6 +12,7 @@ wrong combination without echoing the token. A suspended school's WABA stores no
 
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import re
@@ -19,6 +20,7 @@ import sys
 import time
 import uuid
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from pydantic import SecretStr
@@ -35,7 +37,7 @@ from app.public import service as public
 
 pytestmark = pytest.mark.db
 M = sys.modules["sos_test_messaging_support"]
-TODAY = time.strftime("%Y-%m-%d")
+TODAY = dt.datetime.now(ZoneInfo("Asia/Kolkata")).date().isoformat()
 
 
 def _sent(world: Any, api: Any) -> tuple[uuid.UUID, str, str, str]:

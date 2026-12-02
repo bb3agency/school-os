@@ -32,7 +32,9 @@ from app.core.db import tenant_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
 from app.core.redaction import verhoeff_check_digit
 
-pytestmark = pytest.mark.db
+# One school's story told in order (each test goes on from the last): `make test-order` moves the
+# module, not its tests.
+pytestmark = [pytest.mark.db, pytest.mark.random_order(disabled=True)]
 
 S = sys.modules["sos_test_insights_support"]
 D = sys.modules.get("sos_test_documents_support") or S.D
