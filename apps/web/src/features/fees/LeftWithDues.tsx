@@ -16,7 +16,7 @@ import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
 import { FINANCE_READ, KEYS, REPORT, isFeesOff, type LeftWithDuesRow } from "./data";
 import { Amount, FeesGate, NoAccess } from "./parts";
-import { mapLoadable, useCsvDownload } from "./ReportsScreens";
+import { mapLoadable, useCsvDownload } from "./report-parts";
 
 /**
  * "Left with dues" (FM-01; FR-FEE-038, FR-FEE-040, FR-FEE-042): students whose record status

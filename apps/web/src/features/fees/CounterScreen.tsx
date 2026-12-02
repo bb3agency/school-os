@@ -375,6 +375,9 @@ function QuickAmounts({
         <button
           key={one.id}
           type="button"
+          // One Tab from the amount to the mode: Up and Down in the amount reach the same sums
+          // (its hint says so), as Down opens a date's calendar.
+          tabIndex={-1}
           aria-pressed={one.paise === current}
           onClick={() => onChoose(one.paise)}
           className={cn(

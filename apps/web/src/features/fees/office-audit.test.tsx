@@ -17,7 +17,7 @@ import type { FamilyCounter } from "./family";
 import { FeeSettingsScreen } from "./FeeSettingsScreen";
 import { refundSchema } from "./ReceiptDetailScreen";
 import { ReconcileScreen } from "./ReconcileScreen";
-import { DuesScreen } from "./ReportsScreens";
+import { DuesScreen } from "./DuesScreen";
 
 /**
  * Wave A2-9: the money screens as an office clerk uses them on a patchy line (FR-UX-OFF-013..

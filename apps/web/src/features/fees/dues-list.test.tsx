@@ -6,7 +6,7 @@ import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub"
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import { narrowDues, type DuesRow } from "./dues-list";
-import { DuesScreen } from "./ReportsScreens";
+import { DuesScreen } from "./DuesScreen";
 
 /**
  * "Whom do I call today" on the dues list (FR-UI-072): find, follow-up and order without a

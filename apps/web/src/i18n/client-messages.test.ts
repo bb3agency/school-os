@@ -100,7 +100,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   "settings/school": 0.1, // 0.067
   "settings/structure": 0.12, // 0.090
   "settings/tally": 0.2, // 0.169
-  "settings/upi": 0.17, // 0.136
+  "settings/upi": 0.18, // 0.171 (wave U2-1: the fee counter and dues texts, sent with "fees")
   "settings/users": 0.11, // 0.078
   "settings/whatsapp": 0.14, // 0.108
   students: 0.31, // 0.270

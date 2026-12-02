@@ -26,7 +26,7 @@ import {
 } from "./before-exams";
 import { FINANCE_READ, isFeesOff } from "./data";
 import { Amount, FeesGate, NoAccess, PrintLink } from "./parts";
-import { mapLoadable } from "./ReportsScreens";
+import { mapLoadable } from "./report-parts";
 
 type Band = { from_days: number; to_days?: number | null };
 

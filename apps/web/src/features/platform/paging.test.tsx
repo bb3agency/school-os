@@ -7,7 +7,8 @@ import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@
 import { messages, renderWithIntl, testQueryClient } from "@/test/render";
 import { useSchoolDirectory } from "./data";
 import { AnnouncementsScreen } from "./AnnouncementsView";
-import { BreakGlassScreen, FleetScreen } from "./OperationsViews";
+import { BreakGlassScreen } from "./OperationsViews";
+import { FleetScreen } from "./FleetScreen";
 
 /**
  * Cursor paging of the operator lists of deployments, announcements and break-glass requests

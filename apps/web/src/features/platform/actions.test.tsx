@@ -13,7 +13,9 @@ import {
 import { messages, renderWithIntl } from "@/test/render";
 import { AnnouncementsScreen } from "./AnnouncementsView";
 import { InvoicesScreen, PlansScreen, SubscriptionsScreen } from "./BillingViews";
-import { BreakGlassScreen, FleetScreen, FlagsScreen, PlatformAuditScreen } from "./OperationsViews";
+import { BreakGlassScreen, FlagsScreen } from "./OperationsViews";
+import { FleetScreen } from "./FleetScreen";
+import { PlatformAuditScreen } from "./PlatformAuditScreen";
 import { OperatorsScreen } from "./OperatorsView";
 import { SchoolDetailScreen } from "./SchoolDetailView";
 import { PlatformTicketScreen } from "./SupportScreens";

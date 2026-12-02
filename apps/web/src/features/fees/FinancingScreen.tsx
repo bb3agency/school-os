@@ -55,7 +55,7 @@ import {
   type SettlementLine,
 } from "./financing";
 import { FeesGate, NoAccess } from "./parts";
-import { useCsvDownload } from "./ReportsScreens";
+import { useCsvDownload } from "./report-parts";
 
 const FINANCED_PILL: Record<string, PillVariant> = {
   awaiting: "review",
