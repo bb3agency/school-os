@@ -8689,7 +8689,7 @@
     "date": "Date",
     "month": "Month",
     "pickTitle": "Choose a section",
-    "pickBody": "Choose a section to mark or see its attendance.",
+    "pickBody": "Choose a section and a date to mark or see attendance.",
     "dayTitle": "Attendance for {date}",
     "monthTitle": "Register for {month}",
     "emptyTitle": "No students in this section",

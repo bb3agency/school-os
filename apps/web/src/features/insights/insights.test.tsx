@@ -1452,6 +1452,53 @@ describe("two people saving the same day or exam (YA-01, YA-05, XA-06)", () => {
     expect(await screen.findByText("Saved 1 entry.")).toBeVisible();
   });
 
+  it("a second correction after a save carries the new versions (FR-ATT-029, FR-ATT-087)", async () => {
+    signedIn(["attendance.read", "attendance.record"]);
+    let version = 1;
+    let anjaliNow: "present" | "late" = "present";
+    let raviNow: "present" | "leave" = "present";
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/attendance`] = () =>
+      Response.json(
+        day({
+          marked: true,
+          students: day().students.map((row) =>
+            row.student.student_id === OTHER_STUDENT
+              ? { ...row, status: anjaliNow, version }
+              : { ...row, status: raviNow, version: raviNow === "present" ? 1 : 2 },
+          ),
+        }),
+      );
+    stub.routes[`POST /bff/api/v1/sections/${SECTION}/attendance`] = () => {
+      anjaliNow = "late";
+      version = 2;
+      // Someone else marked Ravi on leave in the meantime.
+      raviNow = "leave";
+      return Response.json({ written: 1, unchanged: 0, dates: [todayIst()] });
+    };
+    renderWithIntl(<AttendanceScreen />);
+    const picker = await screen.findByLabelText(en.attendance.section);
+    await waitFor(() => expect(within(picker).getAllByRole("option").length).toBeGreaterThan(1));
+    await userEvent.selectOptions(picker, SECTION);
+    const anjali = await screen.findByRole("group", { name: "Attendance of Synthetica Anjali" });
+    await userEvent.click(within(anjali).getByRole("radio", { name: en.attendance.status.late }));
+    await userEvent.click(screen.getByRole("button", { name: en.attendance.save }));
+    expect(await screen.findByText("Saved 1 entry.")).toBeVisible();
+    // Ravi was not touched here: the register shows what is saved now, and nothing is unsaved.
+    const ravi = screen.getByRole("group", { name: "Attendance of Synthetica Ravi" });
+    await waitFor(() =>
+      expect(within(ravi).getByRole("radio", { name: en.attendance.status.leave })).toBeChecked(),
+    );
+    await userEvent.click(within(anjali).getByRole("radio", { name: en.attendance.status.absent }));
+    await userEvent.click(screen.getByRole("button", { name: en.attendance.save }));
+    await waitFor(() =>
+      expect(stub.callsTo(`POST /bff/api/v1/sections/${SECTION}/attendance`)).toHaveLength(2),
+    );
+    const second = stub.callsTo(`POST /bff/api/v1/sections/${SECTION}/attendance`)[1];
+    expect(JSON.parse(second?.body ?? "{}").entries).toEqual([
+      { student_id: OTHER_STUDENT, on_date: todayIst(), status: "absent", expected_version: 2 },
+    ]);
+  });
+
   it("marks carry each paper's version; 412 reloads the grid and keeps the typed marks", async () => {
     const EXAM = "0192f3a4-0000-7000-8000-00000000ea05";
     const exam = {
