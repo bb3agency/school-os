@@ -115657,6 +115657,29 @@
             }
           },
           {
+            "description": "Receipts of exactly this amount (matching a bank credit by hand, FR-FEE-128).",
+            "in": "query",
+            "name": "amount",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Receipts of exactly this amount (matching a bank credit by hand, FR-FEE-128).",
+              "title": "Amount"
+            }
+          },
+          {
             "description": "Page size (max 200).",
             "in": "query",
             "name": "limit",

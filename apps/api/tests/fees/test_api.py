@@ -144,6 +144,28 @@ def test_FR_FEE_012_approval_needs_step_up_and_another_person(school: Any, api: 
     assert ok.json()["status"] == "approved"
 
 
+def test_FR_UX_OFF_020_receipts_of_one_amount(school: Any, api: Any) -> None:
+    """Matching a bank credit by hand reads the receipts of its amount, not the school's all."""
+    account_id, who = F.account(school), school.people["accountant"]
+    for amount in ("101.50", "101.50", "102.00"):
+        made = api.call(
+            school.people["office_staff"],
+            "POST",
+            "/api/v1/fees/receipts",
+            json=_receipt_body(account_id, amount),
+            headers={"Idempotency-Key": uuid.uuid4().hex},
+        )
+        assert made.status_code == 201, made.text
+    path = f"/api/v1/fees/receipts?account_id={account_id}&limit=1&amount=101.50"
+    first = api.call(who, "GET", path).json()
+    second = api.call(who, "GET", f"{path}&cursor={first['next_cursor']}").json()
+    rows = [*first["data"], *second["data"]]
+    assert [r["amount"] for r in rows] == ["101.50", "101.50"]
+    assert rows[0]["id"] != rows[1]["id"]
+    assert second["next_cursor"] is None
+    assert api.call(who, "GET", "/api/v1/fees/receipts?amount=-1").status_code == 422
+
+
 def test_print_view_is_script_free_with_csp(school: Any, api: Any) -> None:
     receipt = F.issue(school, F.account(school))
     res = api.call(school.people["accountant"], "GET", f"/api/v1/fees/receipts/{receipt.id}/print")
