@@ -38,7 +38,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections import Counter
-from collections.abc import Collection, Iterable, Mapping
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 from zoneinfo import ZoneInfo
@@ -1038,6 +1038,38 @@ class ConfirmationRefused(Conflict):
         super().__init__(detail, code=code)
 
 
+def _already_confirmed(session: Session, row: Row) -> bool:
+    """Once per appointment time; a message that was not sent (``skipped``) does not count, so a
+    visit moved away and back can be confirmed (FR-ENQ-045)."""
+    ids = [
+        e.message_id
+        for e in repo.events_of(session, row.id)
+        if e.kind == "message_queued"
+        and e.appointment_at == row.appointment_at
+        and e.message_id is not None
+    ]
+    return any(s != "skipped" for s in messaging.message_statuses(session, ids).values())
+
+
+def _no_longer_true(session: Session, row: Row, message_id: uuid.UUID) -> str | None:
+    """Why a queued confirmation must not go out any more, or ``None`` (FR-ENQ-045): the enquiry
+    was closed or admitted, the appointment was moved, changed or cancelled, or its time passed
+    while the message waited."""
+    if row.stage in CLOSED:
+        return "enquiry_closed"
+    events = repo.events_of(session, row.id)  # newest first
+    at = next((i for i, e in enumerate(events) if e.message_id == message_id), None)
+    if at is None:
+        return None
+    # The stage the message was written for: the last change before it was queued.
+    stage = next((e.to_stage for e in events[at + 1 :] if e.kind == "stage_changed"), None)
+    if row.appointment_at != events[at].appointment_at or row.stage != stage:
+        return "appointment_changed"
+    if row.appointment_at is not None and row.appointment_at <= repo.now(session):
+        return "too_late"
+    return None
+
+
 def send_confirmation(
     session: Session, ctx: UserContext, enquiry_id: uuid.UUID, *, expected_version: int
 ) -> EnquiryDetailOut:
@@ -1067,10 +1099,7 @@ def send_confirmation(
             "messaging_not_connected",
             "WhatsApp is not connected or the template is not approved yet. Call the family.",
         )
-    if any(
-        e.kind == "message_queued" and e.appointment_at == row.appointment_at
-        for e in repo.events_of(session, row.id)
-    ):
+    if _already_confirmed(session, row):
         raise ConfirmationRefused(
             "confirmation_already_sent", "The confirmation for this time was already sent."
         )
@@ -1119,12 +1148,14 @@ def send_confirmation(
 
 def deliver_confirmation(tenant_id: uuid.UUID, enquiry_id: uuid.UUID, message_id: uuid.UUID) -> str:
     """Worker: send one queued confirmation to the enquiry's number (decrypted in memory only,
-    never logged). Without the enquiry or its number the message is skipped. Returns the
+    never logged). Without the enquiry or its number the message is skipped, and so is one that
+    is no longer true (:func:`_no_longer_true`; the reason is kept on the message). Returns the
     message status."""
     with tenant_session(tenant_id) as session:
         row = repo.get(session, enquiry_id)
         phone = _phone(session, row) if row is not None and row.whatsapp_agreed else None
-    return messaging.deliver(tenant_id, message_id, to=phone)
+        skip = _no_longer_true(session, row, message_id) if row is not None else None
+    return messaging.deliver(tenant_id, message_id, to=phone, skip=skip)
 
 
 ops.register_outbox_route(CONFIRM_EVENT, CONFIRM_TASK)
@@ -1322,14 +1353,32 @@ def _admit_guardian(
         )
 
 
+def _same_person(
+    relationship: str, key: str, linked: Sequence[tuple[str, str]], *, sibling_key: str | None
+) -> bool:
+    """Whether a name on the admit form is someone already linked to the new student (FR-ENQ-044).
+    The same name is the same person, except that a father and a mother are always two people;
+    the linked sibling's guardian keeps her own name whatever relationship was chosen."""
+    if key == sibling_key:
+        return True
+    return any(
+        key == other_key and {relationship, other} != {"father", "mother"}
+        for other, other_key in linked
+    )
+
+
 def _admit_parents(
-    session: Session, ctx: UserContext, data: AdmitIn, student_id: uuid.UUID
+    session: Session, ctx: UserContext, data: AdmitIn, student_id: uuid.UUID, primary: Any
 ) -> list[uuid.UUID]:
     """FR-ENQ-041: the father, mother and other guardian named on the admit form become the new
     student's guardians (name only, not primary) through ``students.service``, which keeps the
     guardian rules (classification, audit). The primary guardian already stands for its own
-    relationship, so that name is not added twice."""
+    relationship, so that name is not added twice, and neither is a person already linked under
+    another relationship (FR-ENQ-044). Nobody is merged: existing records do not change."""
     added: list[uuid.UUID] = []
+    primary_key = comparison_key(primary.full_name)
+    sibling_key = primary_key if data.link_sibling_guardian else None
+    linked: list[tuple[str, str]] = [(str(data.relationship), primary_key)]
     named: tuple[tuple[Relationship, str | None], ...] = (
         ("father", data.father_name),
         ("mother", data.mother_name),
@@ -1338,6 +1387,10 @@ def _admit_parents(
     for relationship, name in named:
         if name is None or relationship == data.relationship:
             continue
+        key = comparison_key(name)
+        if _same_person(relationship, key, linked, sibling_key=sibling_key):
+            continue
+        linked.append((relationship, key))
         guardian = students.add_guardian(
             session,
             ctx,
@@ -1356,7 +1409,7 @@ def admit(
     *,
     expected_version: int,
 ) -> AdmitOut:
-    """Admit the enquiry (``admissions.admit``, also ``student.create`` and
+    """Admit the enquiry (``admissions.admit``, also ``student.create`` school-wide and
     ``student.update_nonidentity``, ``If-Match``): create the student with the admission
     register values (recorded unverified; BR-01), its guardian from the enquiry (or link the
     confirmed sibling's guardian), the father's and mother's register names and the guardians
@@ -1366,7 +1419,13 @@ def admit(
     fees errors; 412; 422 ``section_id`` ``not_for_this_class``, ``fee`` ``fees_off`` /
     ``section_required``, ``link_sibling_guardian`` ``no_sibling``, the students errors."""
     _require_on(session)
-    if not (ctx.has(STUDENT_CREATE) and ctx.has(STUDENT_UPDATE)):
+    # Creating needs the permission school-wide, as on POST /students: a role limited to its own
+    # classes cannot add students through the desk.
+    if not (
+        ctx.has(STUDENT_CREATE)
+        and ctx.scope_for(STUDENT_CREATE).school_wide
+        and ctx.has(STUDENT_UPDATE)
+    ):
         raise Forbidden(
             "Admitting needs permission to add students.", code="student_create_required"
         )
@@ -1391,7 +1450,7 @@ def admit(
     except ValidationFailed as exc:
         raise _remap(exc, values) from None
     guardian = _admit_guardian(session, ctx, row, data, student.id)
-    others = _admit_parents(session, ctx, data, student.id)
+    others = _admit_parents(session, ctx, data, student.id, guardian)
     receipt = None
     if data.fee is not None:
         receipt = fees.collect_admission_fee(

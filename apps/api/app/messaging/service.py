@@ -1765,6 +1765,7 @@ def deliver(
     text_body: str | None = None,
     url_suffix: str | None = None,
     retry: bool = True,
+    skip: str | None = None,
 ) -> str:
     """Send one queued message now (worker). Checks the account, template, opt-in and number
     (:mod:`app.messaging.eligibility`; FR-MSG-011 as far as this wave goes), decrypts the
@@ -1775,13 +1776,14 @@ def deliver(
     its window). ``url_suffix``: the parent link token for a template with a URL button
     (issued by the sender just before, ADR-0046; never logged). ``retry=False``: a one-shot
     reply the sender never picks up again (STOP and join confirmations), so a transient error
-    is final too instead of leaving it ``queued``.
+    is final too instead of leaving it ``queued``. ``skip``: the sending module found that the
+    message is no longer true (reason code); it is recorded ``skipped`` with that reason.
     Returns the resulting status."""
     with tenant_session(tenant_id) as session:
         message = repo.get_message(session, message_id, lock=True)
         if message is None or message.status != "queued":
             return message.status if message is not None else "missing"
-        prepared = _prepare(session, message, to, text_body, url_suffix)
+        prepared = skip or _prepare(session, message, to, text_body, url_suffix)
         if isinstance(prepared, str):
             repo.update_message(session, message_id, {"status": "skipped", "skip_reason": prepared})
             return "skipped"

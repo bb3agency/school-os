@@ -577,6 +577,127 @@ def test_FR_ENQ_026_admit_links_the_confirmed_siblings_guardian(api: Any, school
     assert res.json()["guardian_id"] == str(guardian)
 
 
+def _admit(api: Any, school: Any, enquiry_id: str, **over: Any) -> dict[str, Any]:
+    """Admit with invented register values; returns the new student's guardians by name."""
+    body = {
+        "full_name": "Synthetica Admitted",
+        "admission_no": f"G/{uuid.uuid4().hex[:6]}",
+        "admission_date": "2026-06-10",
+        **over,
+    }
+    who = school.people["principal"]
+    res = api.call(who, "POST", f"{BASE}/enquiries/{enquiry_id}:admit", json=body, headers=IF1)
+    assert res.status_code == 201, res.text
+    sid = res.json()["student_id"]
+    return {
+        "guardians": sorted(
+            (g["full_name"], g["relationship"])
+            for g in api.call(who, "GET", f"/api/v1/students/{sid}/guardians").json()
+        ),
+        "guardian_id": res.json()["guardian_id"],
+    }
+
+
+def test_FR_ENQ_044_a_linked_siblings_guardian_is_not_added_again_under_the_mothers_name(
+    api: Any, school: Any
+) -> None:
+    """The sibling's guardian was linked as "father" (the form's default) while the form also
+    named her as the mother: the same person was added twice."""
+    phone = S.phone_number()
+    elder = SW.create(school, name="Synthetica Older", section_key="section_9a")
+    guardian = SW.add_guardian(school, elder, full_name="Synthetic Parent Sunita", phone=phone)
+    out = _create(api, school, phone=phone, sibling_guardian_id=str(guardian))
+    got = _admit(
+        api,
+        school,
+        out["id"],
+        relationship="father",
+        link_sibling_guardian=True,
+        mother_name="synthetic  parent SUNITA",
+        guardian_name="Synthetic Uncle Mohan",
+    )
+    assert got["guardian_id"] == str(guardian)
+    assert got["guardians"] == [
+        ("Synthetic Parent Sunita", "father"),
+        ("Synthetic Uncle Mohan", "guardian"),
+    ]
+
+
+def test_FR_ENQ_044_one_name_is_one_guardian_but_father_and_mother_are_two_people(
+    api: Any, school: Any
+) -> None:
+    # The enquiry's guardian is the father, named again on the form as "other guardian".
+    out = _create(api, school, guardian_name="Synthetic Parent Kiran")
+    got = _admit(
+        api,
+        school,
+        out["id"],
+        relationship="father",
+        mother_name="Synthetic Parent Kiran",
+        guardian_name="Synthetic Parent Kiran",
+    )
+    # A father and a mother who share a name are two people (nobody is merged, invariant 6);
+    # the "other guardian" with that name is one of them.
+    assert got["guardians"] == [
+        ("Synthetic Parent Kiran", "father"),
+        ("Synthetic Parent Kiran", "mother"),
+    ]
+
+
+def test_FR_ENQ_024_admitting_needs_student_create_for_the_whole_school(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """A custom role limited to one class could create students through the admissions desk,
+    although POST /students refuses it."""
+    role_id, key = uuid.uuid4(), f"desk_{uuid.uuid4().hex[:6]}"
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO core.roles (id, tenant_id, key, name_en, name_te) "
+                "VALUES (:r, :t, :k, 'Synthetic class desk', 'x')"
+            ),
+            {"r": role_id, "t": school.tenant_id, "k": key},
+        )
+        for perm in (
+            "admissions.read",
+            "admissions.admit",
+            "student.create",
+            "student.update_nonidentity",
+            "student.read_basic",
+        ):
+            c.execute(
+                text(
+                    "INSERT INTO core.role_permissions (tenant_id, role_id, permission_key) "
+                    "VALUES (:t, :r, :p)"
+                ),
+                {"t": school.tenant_id, "r": role_id, "p": perm},
+            )
+    clerk = S.W.add_member(
+        admin_engine, school.tenant_id, [key], scopes=[("section", school.ids["section_9a"])]
+    )
+    from app.admissions import service
+    from app.admissions.schemas import AdmitIn
+    from app.core.db import tenant_session
+    from app.core.errors import Forbidden
+    from app.imports.service import member_context
+
+    out = _create(api, school)
+    ctx = member_context(school.tenant_id, clerk.user_id, clerk.membership_id)
+    data = AdmitIn(
+        full_name="Synthetica Scoped",
+        admission_no=f"C/{uuid.uuid4().hex[:6]}",
+        admission_date=dt.date(2026, 6, 10),
+        section_id=school.ids["section_9a"],
+    )
+    with (
+        tenant_session(school.tenant_id, clerk.user_id) as db,
+        pytest.raises(Forbidden) as err,
+    ):
+        service.admit(db, ctx, uuid.UUID(out["id"]), data, expected_version=1)
+    assert err.value.code == "student_create_required"
+    assert S.row(admin_engine, uuid.UUID(out["id"]))["stage"] == "new"
+
+
 def test_FR_ENQ_029_admit_takes_the_admission_fee_when_fees_are_on(
     api: Any, school: Any, admin_engine: Engine
 ) -> None:
@@ -721,6 +842,126 @@ def test_FR_ENQ_021_confirmation_is_sent_to_the_agreed_number(
     sent = [m for m in STATE.sent if m.get("to", "").endswith(phone)]
     assert len(sent) == 1
     assert _get(api, school, out["id"])["timeline"][0]["message_status"] == "sent"
+
+
+def _queued_visit(api: Any, school: Any, admin: Engine, days: int = 3) -> tuple[Any, Any, str]:
+    """An enquiry whose visit confirmation is queued: (enquiry, message id, appointment)."""
+    S.messaging_support().connect(school)
+    who = school.people["office_staff"]
+    out = _create(api, school, whatsapp_agreed=True, child_first_name="Esha")
+    at = (dt.datetime.now(dt.UTC) + dt.timedelta(days=days)).replace(microsecond=0).isoformat()
+    moved = _stage(api, school, out["id"], out["version"], "visit_scheduled", at=at)
+    return _send(api, who, moved), _last_message(admin, out["id"]), at
+
+
+def _stage(
+    api: Any, school: Any, enquiry_id: str, version: int, stage: str, *, at: str | None = None
+) -> dict[str, Any]:
+    body: dict[str, Any] = {"stage": stage}
+    if at is not None:
+        body["appointment_at"] = at
+    if stage == "closed_lost":
+        body["lost_reason"] = "fees"
+    res = api.call(
+        school.people["office_staff"],
+        "POST",
+        f"{BASE}/enquiries/{enquiry_id}:stage",
+        json=body,
+        headers=_if(version),
+    )
+    assert res.status_code == 200, res.text
+    out: dict[str, Any] = res.json()
+    return out
+
+
+def _send(api: Any, who: Any, enquiry: dict[str, Any]) -> dict[str, Any]:
+    res = api.call(
+        who,
+        "POST",
+        f"{BASE}/enquiries/{enquiry['id']}:send-confirmation",
+        headers=_if(enquiry["version"]),
+    )
+    assert res.status_code == 200, res.text
+    out: dict[str, Any] = res.json()
+    return out
+
+
+def _last_message(admin: Engine, enquiry_id: str) -> Any:
+    with admin.connect() as c:
+        return c.execute(
+            text(
+                "SELECT id, status, skip_reason FROM msg.messages WHERE source_id = :s "
+                "AND purpose = 'admission_appointment' ORDER BY created_at DESC LIMIT 1"
+            ),
+            {"s": enquiry_id},
+        ).one()
+
+
+@pytest.mark.parametrize(
+    ("change", "reason"),
+    [
+        ("closed", "enquiry_closed"),
+        ("moved", "appointment_changed"),
+        ("interaction", "appointment_changed"),
+        ("cancelled", "appointment_changed"),
+        ("past", "too_late"),
+    ],
+)
+def test_FR_ENQ_045_a_confirmation_that_became_wrong_is_not_sent(
+    api: Any, school: Any, admin_engine: Engine, change: str, reason: str
+) -> None:
+    from app.admissions import service
+    from app.messaging.providers.fake import STATE
+
+    queued, message, at = _queued_visit(api, school, admin_engine)
+    STATE.sent.clear()
+    eid, version = queued["id"], queued["version"]
+    if change == "closed":
+        _stage(api, school, eid, version, "closed_lost")
+    elif change == "moved":
+        later = (dt.datetime.fromisoformat(at) + dt.timedelta(days=1)).isoformat()
+        _stage(api, school, eid, version, "visit_scheduled", at=later)
+    elif change == "interaction":  # same time, but the message says "school visit"
+        _stage(api, school, eid, version, "interaction_scheduled", at=at)
+    elif change == "cancelled":
+        _stage(api, school, eid, version, "contacted")
+    else:
+        with admin_engine.begin() as c:
+            for table, where in (
+                ("sis.admission_enquiries", "id"),
+                ("sis.admission_enquiry_events", "enquiry_id"),
+            ):
+                c.execute(text(f"ALTER TABLE {table} DISABLE TRIGGER USER"))
+                c.execute(
+                    text(
+                        f"UPDATE {table} SET appointment_at = appointment_at - interval '4 days' "
+                        f"WHERE {where} = :i AND appointment_at IS NOT NULL"
+                    ),
+                    {"i": eid},
+                )
+                c.execute(text(f"ALTER TABLE {table} ENABLE TRIGGER USER"))
+    status = service.deliver_confirmation(school.tenant_id, uuid.UUID(eid), message.id)
+    assert status == "skipped"
+    after = _last_message(admin_engine, eid)
+    assert (after.id, after.status, after.skip_reason) == (message.id, "skipped", reason)
+    assert STATE.sent == []
+
+
+def test_FR_ENQ_045_the_time_can_be_confirmed_again_after_a_message_that_was_not_sent(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """Moved away and back: the first message was never sent, so it is not "already sent"."""
+    from app.admissions import service
+
+    queued, message, at = _queued_visit(api, school, admin_engine)
+    moved = _stage(api, school, queued["id"], queued["version"], "contacted")
+    service.deliver_confirmation(school.tenant_id, uuid.UUID(queued["id"]), message.id)
+    back = _stage(api, school, queued["id"], moved["version"], "visit_scheduled", at=at)
+    _send(api, school.people["office_staff"], back)
+    second = _last_message(admin_engine, queued["id"])
+    assert second.id != message.id
+    status = service.deliver_confirmation(school.tenant_id, uuid.UUID(queued["id"]), second.id)
+    assert status == "sent"
 
 
 # --- reports (FR-ENQ-032..FR-ENQ-035) -----------------------------------------------------------
