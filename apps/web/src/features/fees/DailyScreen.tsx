@@ -15,6 +15,7 @@ import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { Menu, type MenuEntry } from "@/components/ui/Menu";
 import { MetricRow } from "@/components/ui/MetricRow";
+import { Milestone } from "@/components/ui/Milestone";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Link } from "@/i18n/navigation";
@@ -22,6 +23,7 @@ import type { Locale } from "@/i18n/routing";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { addDays } from "@/lib/days";
+import { useJustDone } from "@/lib/use-feel";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
 import {
   FINANCE_READ,
@@ -34,6 +36,29 @@ import {
 } from "./data";
 import { Amount, FeesGate, ModeText, NoAccess, PrintLink, ReceiptStatusPill } from "./parts";
 import { useCsvDownload } from "./report-parts";
+
+/** The day is closed: quiet when the page opens on it, a calm moment when it was closed just now. */
+function DayClosed({ report }: { report: DailyReport }) {
+  const t = useTranslations("fees.daily");
+  const locale = useLocale() as Locale;
+  const closed = report.closed;
+  const justClosed = useJustDone(`fees-day:${report.date}`, Boolean(closed));
+  if (!closed) return null;
+  const body = t("closedBody", {
+    name: closed.closed_by_name ?? "—",
+    count: closed.receipt_count,
+  });
+  return justClosed ? (
+    <Milestone celebrate title={t("closedTitle")}>
+      <p className="num text-base font-semibold">{formatInr(report.net_total, locale)}</p>
+      <p>{body}</p>
+    </Milestone>
+  ) : (
+    <Alert tone="info" title={t("closedTitle")}>
+      {body}
+    </Alert>
+  );
+}
 
 type DailyReceipt = DailyReport["receipts"][number];
 
@@ -255,14 +280,7 @@ export function DailyScreen() {
             <FeesGate data={report}>
               {(r) => (
                 <>
-                  {r.closed ? (
-                    <Alert tone="info" title={t("closedTitle")}>
-                      {t("closedBody", {
-                        name: r.closed.closed_by_name ?? "—",
-                        count: r.closed.receipt_count,
-                      })}
-                    </Alert>
-                  ) : null}
+                  <DayClosed report={r} />
                   {r.open_days?.length ? (
                     // FR-FYR-004: a forgotten day stays open, and its Tally file is refused.
                     <Alert tone="warning" title={t("openDaysTitle")}>

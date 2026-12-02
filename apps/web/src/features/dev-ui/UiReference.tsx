@@ -29,7 +29,12 @@ import { Tabs } from "@/components/ui/Tabs";
 import { Timeline } from "@/components/ui/Timeline";
 import { Toggle } from "@/components/ui/Toggle";
 import { ChatPreview } from "@/features/ask/ChatPreview";
-import { ConsoleReference, FiguresReference, IllustrationsReference } from "./ConsoleReference";
+import {
+  ConsoleReference,
+  FeelReference,
+  FiguresReference,
+  IllustrationsReference,
+} from "./ConsoleReference";
 
 /*
  * Synthetic fixture content for the component gallery (invariant 11: no real data).
@@ -562,6 +567,7 @@ export function UiReference({ telugu = false }: { telugu?: boolean }) {
           />
           <LoadingState label="Loading…" rows={2} />
           <LoadingState label="Loading…" rows={3} variant="cards" />
+          <FeelReference />
         </Section>
 
         <Section id="people" title={t("sections.people")}>

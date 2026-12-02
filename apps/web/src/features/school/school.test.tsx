@@ -68,7 +68,9 @@ describe("school home (dashboard)", () => {
     stub.routes["GET /bff/api/v1/imports"] = () => page([IMPORT]);
     renderWithIntl(<HomeScreen />);
 
-    expect(await screen.findByText(/Hello, Office Clerk/)).toBeVisible();
+    expect(
+      await screen.findByText(/^Good (morning|afternoon|evening), Office Clerk$/),
+    ).toBeVisible();
     const kpis = screen.getByRole("region", { name: sm.home.kpi.label });
     expect(
       await within(kpis).findByRole("group", { name: sm.home.kpi.blockers }),

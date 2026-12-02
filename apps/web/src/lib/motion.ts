@@ -22,6 +22,8 @@ export const EASE_IN_OUT: Bezier = [0.77, 0, 0.175, 1];
 export const EASE_DRAWER: Bezier = [0.32, 0.72, 0, 1];
 
 export const DURATION = {
+  /** A menu or popover leaving, a page or tab panel taking over: hardly noticed, never waited for. */
+  swap: 120,
   /** Button press feedback (scale 0.97 on :active). */
   press: 140,
   /** Small popovers and menus (notification panel), exits of dialogs and panels. */
@@ -51,6 +53,25 @@ export function prefersReducedMotion(): boolean {
     typeof window.matchMedia === "function" &&
     window.matchMedia("(prefers-reduced-motion: reduce)").matches
   );
+}
+
+/**
+ * Play a short animation through the Web Animations API (styles set by script through the CSSOM,
+ * so the CSP allows it; SEC-010), or null where it must not or cannot run: reduced motion, very
+ * old browsers, test DOMs. The element is already in its final state, so nothing waits for it.
+ */
+export function play(
+  element: Element | null | undefined,
+  frames: Keyframe[],
+  duration: DurationName,
+  { easing = EASE_OUT, fill = "none" }: { easing?: Bezier; fill?: FillMode } = {},
+): Animation | null {
+  if (!element || typeof element.animate !== "function" || prefersReducedMotion()) return null;
+  return element.animate(frames, {
+    duration: DURATION[duration],
+    easing: cssEasing(easing),
+    fill,
+  });
 }
 
 /**
