@@ -76,7 +76,6 @@ from app.students import crypto
 log = get_logger(__name__)
 
 MANAGE: Final = "kb.verified_answer.manage"
-READ_SENSITIVE: Final = "student.read_sensitive"
 TABLE: Final = "kb.knowledge_gaps"
 QUESTION_COLUMN: Final = "question_ciphertext"
 HMAC_PURPOSE: Final = "kb_gap"
@@ -442,13 +441,13 @@ def _error(field: str, code: str) -> ValidationFailed:
 
 
 def _document_readable(session: Session, ctx: UserContext, document_id: uuid.UUID) -> bool:
-    """Active, within the caller's ACL/scope, and C3 only with ``student.read_sensitive``
-    (the rule retrieval applies)."""
+    """Active, within the caller's ACL/scope, and a restricted one only when the caller's
+    ``student.read_sensitive`` reaches it (``documents.sensitive_scope_reaches``)."""
     try:
         doc = documents.get_document(session, ctx, document_id)
     except NotFound:
         return False
-    return doc.status == "active" and (doc.sensitivity != "C3" or ctx.has(READ_SENSITIVE))
+    return doc.status == "active" and documents.content_visible(session, ctx, doc)
 
 
 def _answer_usable(session: Session, ctx: UserContext, answer: VerifiedAnswer | None) -> bool:

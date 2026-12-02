@@ -142,6 +142,8 @@ class ValidationContext:
     # A-10: writing a C3 value to an EXISTING student needs student.read_sensitive (import.commit
     # includes updates of non-sensitive values; docs/07 §6.2). Fails closed when not given.
     can_update_sensitive: bool = False
+    # FR-IAM-038: held for some classes only, it covers the existing students of those classes.
+    sensitive_students: frozenset[str] = frozenset()
     # FR-IMP-010 / FR-STU-018: PEN and APAAR ID values of the file already held by an active
     # student of the school: attribute key -> value -> student id.
     national_ids: Mapping[str, Mapping[str, str]] = field(default_factory=dict)
@@ -575,7 +577,7 @@ class _RowValidator:
     def _update_row(self, existing: ExistingStudent, result: RowResult) -> None:
         result.action = "update"
         result.student_id = existing.id
-        if not self.ctx.can_update_sensitive:
+        if not self.ctx.can_update_sensitive and existing.id not in self.ctx.sensitive_students:
             for key in result.values:
                 spec = self.ctx.specs.get(key)
                 if spec is not None and spec.sensitive:

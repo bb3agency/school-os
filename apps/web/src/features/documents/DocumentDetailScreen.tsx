@@ -18,7 +18,7 @@ import { useTeluguEnabled } from "@/i18n/LanguagesProvider";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/query";
-import { useStaffCan, useStaffMe, useStaffMeQuery } from "@/lib/bff/staff-me";
+import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
 import { formatBytes, formatDate, formatDateTime } from "@/lib/format";
 import { DOCUMENT_KEYS, useDocument } from "./data";
 import { DocumentSheetPreview } from "./DocumentSheet";
@@ -65,16 +65,6 @@ function Item({ label, children }: { label: ReactNode; children: ReactNode }) {
   );
 }
 
-/** C3 files open only for staff who may see sensitive data, or the uploader (docs/09). */
-function useMayOpen(
-  doc: Pick<DocumentDetail, "sensitivity" | "created_by" | "uploaded_by_me">,
-): boolean {
-  const can = useStaffCan();
-  const me = useStaffMe();
-  if (doc.sensitivity !== "C3") return true;
-  return can(DOCUMENT_PERM.readSensitive) || doc.uploaded_by_me || me?.user_id === doc.created_by;
-}
-
 /** Spreadsheets open as a table (FR-DOC-009); import files open from their import instead. */
 const SHEET_MIME_TYPES: ReadonlySet<string> = new Set([
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -88,20 +78,19 @@ function showsSheet(doc: DocumentDetail): boolean {
 }
 
 function SheetSection({ doc }: { doc: DocumentDetail }) {
-  const mayOpen = useMayOpen(doc);
-  return mayOpen && showsSheet(doc) ? <DocumentSheetPreview documentId={doc.id} /> : null;
+  return doc.can_open_file && showsSheet(doc) ? <DocumentSheetPreview documentId={doc.id} /> : null;
 }
 
 /**
  * The page's one primary action: download the newest version that passed the virus check
- * (only for members who may open the file). "Open as a sheet" stays on the sheet preview, and
+ * (only for members who may open the file: the API decides, `can_open_file`; a restricted
+ * file of another class stays closed for a class teacher whatever else they may see). "Open as a sheet" stays on the sheet preview, and
  * the record-changing actions stay on the cards they change (each opens its own dialog).
  */
 function HeaderActions({ doc }: { doc: DocumentDetail }) {
   const t = useTranslations("documents.detail");
-  const mayOpen = useMayOpen(doc);
   const ready = latestReady(doc.versions);
-  if (!mayOpen || !ready) return null;
+  if (!doc.can_open_file || !ready) return null;
   return (
     <DownloadButton
       documentId={doc.id}
@@ -120,7 +109,6 @@ function latestReady(versions: readonly DocumentVersion[]): DocumentVersion | un
 
 function FileSection({ doc }: { doc: DocumentDetail }) {
   const t = useTranslations("documents.detail");
-  const mayOpen = useMayOpen(doc);
   const current = doc.current_version;
   const ready = latestReady(doc.versions);
   const notice =
@@ -136,7 +124,7 @@ function FileSection({ doc }: { doc: DocumentDetail }) {
       )
     ) : null;
 
-  if (!mayOpen) {
+  if (!doc.can_open_file) {
     return (
       <div className="space-y-3">
         {notice}
@@ -175,7 +163,6 @@ function VersionsSection({ doc }: { doc: DocumentDetail }) {
   const t = useTranslations("documents.detail");
   const tv = useTranslations("documents.version.status");
   const locale = useLocale() as Locale;
-  const mayOpen = useMayOpen(doc);
   const versions = [...doc.versions].sort((a, b) => b.version_no - a.version_no);
   if (versions.length === 0) return <p className="text-sm text-ink-muted">{t("noVersions")}</p>;
   return (
@@ -210,7 +197,7 @@ function VersionsSection({ doc }: { doc: DocumentDetail }) {
                 <VersionReason version={row} />
               </p>
             ) : null}
-            {row.status === "ready" && mayOpen ? (
+            {row.status === "ready" && doc.can_open_file ? (
               <DownloadButton
                 documentId={doc.id}
                 versionNo={row.version_no}

@@ -22871,6 +22871,12 @@
             "title": "Allowed Doc Types",
             "type": "array"
           },
+          "can_open_file": {
+            "default": false,
+            "description": "Whether you may download or open the stored file once it is checked. False for a restricted file outside the classes you may see sensitive data for (``download-url`` then answers 403 ``sensitive_document``).",
+            "title": "Can Open File",
+            "type": "boolean"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -23065,6 +23071,12 @@
             },
             "title": "Acl",
             "type": "array"
+          },
+          "can_open_file": {
+            "default": false,
+            "description": "Whether you may download or open the stored file once it is checked. False for a restricted file outside the classes you may see sensitive data for (``download-url`` then answers 403 ``sensitive_document``).",
+            "title": "Can Open File",
+            "type": "boolean"
           },
           "created_at": {
             "format": "date-time",

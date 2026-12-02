@@ -561,7 +561,8 @@ def _validation_context(
         # Creating needs ``student.create`` school-wide, as POST /students and the extraction
         # queue do: a role limited to its own classes cannot add students through a file.
         can_create=ctx.has(CREATE_STUDENT) and ctx.scope_for(CREATE_STUDENT).school_wide,
-        can_update_sensitive=ctx.has(READ_SENSITIVE),
+        can_update_sensitive=ctx.has_school_wide(READ_SENSITIVE),
+        sensitive_students=_sensitive_students(session, ctx),
         existing=_existing_students(
             session,
             ctx,
@@ -587,6 +588,15 @@ def _validation_context(
         identity_index=match.identity_index if match else {},
         row_matches=_row_matches(batch) if by_pen else {},
     )
+
+
+def _sensitive_students(session: Session, ctx: UserContext) -> frozenset[str]:
+    """The students whose restricted values someone who holds ``student.read_sensitive`` for
+    their own classes may write (FR-IAM-038); whole-school holders need no list."""
+    if not ctx.has(READ_SENSITIVE) or ctx.has_school_wide(READ_SENSITIVE):
+        return frozenset()
+    reached = students.list_students_in_scope(session, ctx, permissions=(READ_SENSITIVE,))
+    return frozenset(str(sid) for sid in reached)
 
 
 def _national_ids(
@@ -710,13 +720,17 @@ def create_import(session: Session, ctx: UserContext, data: ImportCreate) -> Imp
     The document must be visible to the caller (404 otherwise), XLSX or CSV (415) and at most
     10 MB (413, FR-IMP-001). Parsing runs in a worker. Audit: ``import.created``.
 
-    A-15: without ``student.read_sensitive`` the caller imports only files they uploaded
-    themselves (another person's sheet, such as a class teacher's marks sheet, answers 404 as an
-    invisible document would): the import's sheet view would otherwise show it to them.
+    A-15: without ``student.read_sensitive`` for the whole school the caller imports only files
+    they uploaded themselves (another person's sheet, such as a class teacher's marks sheet,
+    answers 404 as an invisible document would): the import's sheet view would otherwise show it
+    to them.
     """
     if not documents.is_visible(session, ctx, data.document_id):
         raise NotFound("Document not found")
-    if not ctx.has(READ_SENSITIVE) and not documents.is_own_upload(session, ctx, data.document_id):
+    if not (
+        ctx.has_school_wide(READ_SENSITIVE)
+        or documents.is_own_upload(session, ctx, data.document_id)
+    ):
         raise NotFound("Document not found")
     try:
         obj = documents.document_object(session, data.document_id)
@@ -868,7 +882,7 @@ def set_mapping(
             mapping[str(column.index)] = column.target
     specs = _specs(session)
     problems += mapping_problems(mapping, len(batch.columns), specs, batch.source)
-    if not ctx.has(READ_SENSITIVE):
+    if not ctx.has_school_wide(READ_SENSITIVE):
         # A restricted column may go to "ignore" or another restricted field, never to a field
         # whose checked values the caller could then read (audit 2026-10-06 R-06).
         restricted = _restricted_columns(batch, len(batch.columns), specs)
@@ -1080,8 +1094,8 @@ def _sticky_restrictions(
 ) -> list[dict[str, Any]]:
     """The batch's columns with ``restricted`` set on every column that was ever mapped to a
     restricted (C3) field, by the old or the new mapping. Unmapping such a column, or mapping it
-    to a C2 field, must not show its values to someone without ``student.read_sensitive``
-    (audit 2026-10-06 R-06)."""
+    to a C2 field, must not show its values to someone without school-wide
+    ``student.read_sensitive`` (audit 2026-10-06 R-06; a file's rows are about any class)."""
     sensitive = {
         int(k)
         for m in (batch.mapping, mapping)
@@ -1479,15 +1493,15 @@ def export_sheet(
 
     One header row (the file's headers) and every data row in file order. Aadhaar-like numbers
     are masked, formula-like text is neutralised (SEC-017), XLSX cells are text. Restricted (C3)
-    columns keep their header but are empty unless the caller may see sensitive fields
-    (``student.read_sensitive``). Audit ``import.sheet_exported`` (counts only) in this
-    transaction, before the file is returned; nothing is stored.
+    columns keep their header but are empty unless the caller may see sensitive fields of the
+    whole school (``student.read_sensitive``; FR-IAM-038). Audit ``import.sheet_exported``
+    (counts only) in this transaction, before the file is returned; nothing is stored.
     """
     batch = _visible(session, ctx, batch_id, RUN)
     sheet, edits = _staged_sheet(session, batch)
     width = len(sheet.headers)
     restricted = _restricted_columns(batch, width, _specs(session))
-    reveal = ctx.has(READ_SENSITIVE)
+    reveal = ctx.has_school_wide(READ_SENSITIVE)
     hidden = set() if reveal else restricted
     header = list(sheet.headers)
     rows = [

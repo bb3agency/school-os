@@ -10,12 +10,13 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
 
 from sqlalchemy import (
     ColumnElement,
+    Uuid,
     and_,
     column,
     delete,
@@ -494,6 +495,74 @@ STUDENT_DOCUMENT_LINKS: tuple[tuple[str, str, str], ...] = (
     # ADR-0066 (FR-HPC-036): a holistic progress card's PDF is a document about one student.
     ("sis.hpc_cards", "document_id", "student_id"),
 )
+
+
+# The columns that say WHO made the link (a user id in some tables, a membership id in others:
+# the reader's two ids are compared with both). A link the reader made themselves must not
+# open a restricted file to them (FR-IAM-038): they could name anyone's unlinked file on a record
+# of their own class. Tables without one are written by the system only (the files it generates,
+# and the pages it read).
+LINK_AUTHORS: Mapping[str, tuple[str, ...]] = {
+    "fin.tax_certificates": ("issued_by",),
+    "sis.apaar_consents": ("recorded_by",),
+    "sis.attendance_condonations": ("created_by", "updated_by"),
+    "sis.attribute_values": ("recorded_by",),
+    "sis.certificates": ("requested_by",),
+    "sis.change_requests": ("requested_by",),
+    "sis.consents": ("recorded_by",),
+    "sis.extraction_items": ("reviewed_by",),
+    "sis.report_cards": (),
+    "sis.hpc_cards": (),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class StudentLinks:
+    """The students a document is linked to, and whether someone else made one of the links."""
+
+    student_ids: frozenset[uuid.UUID]
+    made_by_others: bool
+
+
+def student_links(
+    session: Session, document_ids: Collection[uuid.UUID], *, reader: Collection[uuid.UUID]
+) -> dict[uuid.UUID, StudentLinks]:
+    """The :class:`StudentLinks` of each document that has any, as the reader (their user and
+    membership ids) sees them: one query over :data:`STUDENT_DOCUMENT_LINKS` (fixed identifiers,
+    bound values)."""
+    if not document_ids:
+        return {}
+    selects = []
+    for relation, doc_column, student_column in STUDENT_DOCUMENT_LINKS:
+        schema, name = relation.split(".")
+        authors = LINK_AUTHORS[relation]
+        tbl = table(
+            name,
+            column(doc_column, Uuid()),
+            column(student_column, Uuid()),
+            *(column(a, Uuid()) for a in authors),
+            schema=schema,
+        )
+        mine = or_(false(), *(func.coalesce(tbl.c[a].in_(list(reader)), false()) for a in authors))
+        selects.append(
+            select(
+                tbl.c[doc_column].label("document_id"),
+                tbl.c[student_column].label("student_id"),
+                mine.label("mine"),
+            ).where(
+                tbl.c[doc_column].in_(sorted(set(document_ids))),
+                tbl.c[student_column].is_not(None),
+            )
+        )
+    found: dict[uuid.UUID, tuple[set[uuid.UUID], list[bool]]] = {}
+    for row in session.execute(union(*selects)):
+        students, own = found.setdefault(row.document_id, (set(), []))
+        students.add(row.student_id)
+        own.append(bool(row.mine))
+    return {
+        doc: StudentLinks(frozenset(students), made_by_others=not all(own))
+        for doc, (students, own) in found.items()
+    }
 
 
 def _student_document_ids(student_id: uuid.UUID, links: Sequence[tuple[str, str, str]]) -> Any:

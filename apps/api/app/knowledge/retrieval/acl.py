@@ -15,10 +15,11 @@ The rule mirrors the documents service's visibility rule (docs/05 §6.1, ``AclKe
   EMPTY ACL; for anyone else an empty ACL matches nothing (fail closed, never public).
 
 Always, for everyone: only ``is_latest`` chunks and the optional filters. Restricted (``C3``)
-documents only for callers whose keys carry ``read_sensitive`` (``student.read_sensitive``,
-docs/05 §6.1); for everyone else the predicate excludes them in SQL, whatever their ACL says
-(fail closed). The documents service also lets an uploader open their own C3 file; retrieval does
-not (chunks carry no uploader), which is narrower, never wider.
+documents only for callers whose keys carry ``read_sensitive`` (school-wide
+``student.read_sensitive``, docs/05 §6.1; FR-IAM-038); for everyone else the predicate excludes
+them in SQL, whatever their ACL says (fail closed). The documents service also lets an uploader
+open their own C3 file and a class teacher one of their own classes; retrieval does not (chunks
+carry no uploader and no student), which is narrower, never wider.
 """
 
 from __future__ import annotations

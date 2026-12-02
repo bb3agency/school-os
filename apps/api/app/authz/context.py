@@ -59,7 +59,17 @@ class UserContext:
     tenant_status: str = "active"
 
     def has(self, permission: str) -> bool:
+        """Whether the caller holds ``permission`` AT ALL, perhaps only for their own classes.
+        Never enough on its own for an object or a whole-school view when a role can hold the
+        permission at class scope (07 §6.2 S): another role of the same person may already show
+        them every class. Use :meth:`has_school_wide`, or the scope of the object
+        (:meth:`scope_for`, :mod:`app.authz.scope`, ``students.reached_students``). Pinned by
+        ``tests/security/test_scoped_permission_checks.py``."""
         return permission in self.permissions
+
+    def has_school_wide(self, permission: str) -> bool:
+        """Whether the caller holds ``permission`` for every class of the school."""
+        return self.scope_for(permission).school_wide
 
     def scope_for(self, permission: str) -> ScopeGrant:
         """The reach of ``permission`` (callers must check :meth:`has` first)."""

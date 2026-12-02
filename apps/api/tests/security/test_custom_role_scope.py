@@ -146,7 +146,6 @@ ANSWERS = {
     ("GET", "/api/v1/exams/{exam_id}/schedule"),
     ("GET", "/api/v1/export-profiles"),
     ("GET", "/api/v1/exports"),
-    ("GET", "/api/v1/exports/{export_id}"),
     ("GET", "/api/v1/hpc-batches"),
     ("GET", "/api/v1/hpc/formats"),
     ("GET", "/api/v1/import-presets"),
@@ -281,6 +280,56 @@ def test_FR_IAM_037_school_objects_need_a_school_wide_grant(
     assert (res.status_code, res.json()["code"]) == (403, "forbidden"), res.text
 
 
+# --- two roles at once (FR-IAM-038) ---------------------------------------------------------------
+
+READER = "accountant"
+"""A system role with school-wide student and document reads, and no student permission beyond."""
+
+
+def _mixed(admin: Engine, w: Any) -> Any:
+    """Every tenant permission for no class at all, AND an ordinary school-wide reader's role."""
+    if "mixed_nobody" not in w.a.people:
+        _nobody(admin, w)
+        w.a.people["mixed_nobody"] = W.add_member(
+            admin, w.a.tenant_id, ["everything_scoped", READER]
+        )
+    return w.a.people["mixed_nobody"]
+
+
+def _school_wide(key: tuple[str, str]) -> bool:
+    """Whether the reader's role alone opens the route (then it may answer)."""
+    guard = M.ROUTES[key]
+    held = system_roles()[READER].permission_keys
+    return bool({guard.sos_permission, *getattr(guard, "sos_any_of", ())} & held)
+
+
+MIXED_KEYS = [k for k in KEYS if not _school_wide(k)]
+# About a document the reader's role opens, never about a student: a verified answer quotes
+# documents the caller can see, and is shown only to people who can see them.
+MIXED_ANSWERS = ANSWERS | {
+    ("POST", "/api/v1/knowledge/verified-answers"),
+    ("POST", "/api/v1/knowledge/verified-answers/{answer_id}/review"),
+    ("POST", "/api/v1/knowledge/verified-answers/{answer_id}/retire"),
+}
+
+
+@pytest.mark.parametrize("key", MIXED_KEYS, ids=lambda k: f"{k[0]} {k[1]}")
+def test_FR_IAM_038_another_roles_reach_does_not_widen_a_scoped_permission(
+    world: Any, api: Any, admin_engine: Engine, key: tuple[str, str]
+) -> None:
+    """The route's own permission is held for no class; the student and document reads for the
+    whole school come from another role and must not let the route answer about a student."""
+    who = _mixed(admin_engine, world)
+    res = M._call(_As(api, who), world, admin_engine, _role_for(key), key)
+    assert res.status_code < 500, res.text
+    if key not in MIXED_ANSWERS:
+        assert res.status_code >= 400, f"{key} answers outside its own scope: {res.text[:500]}"
+    elif res.status_code < 300 and key not in ECHOES:
+        named = [s for s in _students(admin_engine, world) if s in res.text]
+        assert named == [], f"{key} names students its permission does not reach"
+
+
 def test_FR_IAM_037_the_list_of_answering_routes_is_current() -> None:
     assert set(KEYS) >= ANSWERS
     assert not ANSWERS & SCHOOL_ONLY
+    assert set(MIXED_KEYS) >= MIXED_ANSWERS - ANSWERS

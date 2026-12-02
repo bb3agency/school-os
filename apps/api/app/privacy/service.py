@@ -563,44 +563,48 @@ class _Reach:
     guardians: frozenset[uuid.UUID] | None
 
 
-def _reach(session: Session, ctx: UserContext) -> _Reach:
-    if not ctx.has(STUDENT_READ):
-        return _Reach(frozenset(), frozenset())
-    if ctx.scope_for(STUDENT_READ).school_wide:
+def _reach(session: Session, ctx: UserContext, *permissions: str) -> _Reach:
+    """Whose requests the caller may see or act on: the students reached with
+    ``student.read_basic`` AND one of ``permissions`` (what the action needs), so a school-wide
+    student read from another role does not widen a privacy grant (FR-IAM-038)."""
+    held = [p for p in permissions if ctx.has(p)] if ctx.has(STUDENT_READ) else []
+    if ctx.has_school_wide(STUDENT_READ) and any(ctx.has_school_wide(p) for p in held):
         return _Reach(None, None)
-    ids = frozenset(students.list_students_in_scope(session, ctx))
+    ids = frozenset(
+        sid for p in held for sid in students.list_students_in_scope(session, ctx, permissions=(p,))
+    )
     guardians = frozenset(g.guardian_id for g in students.guardians_of_students(session, ids))
     return _Reach(ids, guardians)
 
 
-def _guardian_reachable(session: Session, ctx: UserContext, guardian_id: uuid.UUID) -> bool:
+def _guardian_reachable(session: Session, reach: _Reach, guardian_id: uuid.UUID) -> bool:
     linked = students.guardian_student_ids(session, guardian_id)
-    reach = _reach(session, ctx)
-    if reach.students is None:
-        return ctx.has(STUDENT_READ)
-    return bool(set(linked) & reach.students)
+    return reach.students is None or bool(set(linked) & reach.students)
 
 
-def _can_see(session: Session, ctx: UserContext, row: PrivacyRequest) -> bool:
+def _can_see(
+    session: Session, ctx: UserContext, row: PrivacyRequest, permissions: Sequence[str]
+) -> bool:
     if row.subject_kind in ("member", "staff"):
         return True
+    reach = _reach(session, ctx, *permissions)
     if row.subject_kind == "student" and row.student_id is not None:
-        try:
-            students.ensure_in_scope(session, ctx, row.student_id)
-        except NotFound:
-            return False
-        return True
+        return reach.students is None or row.student_id in reach.students
     if row.guardian_id is None:
-        # A former guardian: only school-wide readers.
-        return ctx.has(STUDENT_READ) and ctx.scope_for(STUDENT_READ).school_wide
-    return _guardian_reachable(session, ctx, row.guardian_id)
+        return reach.students is None  # a former guardian: only school-wide readers
+    return _guardian_reachable(session, reach, row.guardian_id)
 
 
 def _load(
-    session: Session, ctx: UserContext, request_id: uuid.UUID, *, lock: bool = False
+    session: Session,
+    ctx: UserContext,
+    request_id: uuid.UUID,
+    *permissions: str,
+    lock: bool = False,
 ) -> PrivacyRequest:
+    """The request, when one of ``permissions`` (what the action needs) reaches its subject."""
     row = repo.get_request(session, request_id, lock=lock)
-    if row is None or not _can_see(session, ctx, row):
+    if row is None or not _can_see(session, ctx, row, permissions):
         raise NotFound("Request not found")
     return row
 
@@ -666,13 +670,13 @@ def _check_subject(session: Session, ctx: UserContext, subject: PrivacySubjectIn
     kind, value = chosen[0]
     if kind == "student":
         try:
-            students.ensure_in_scope(session, ctx, value)
+            students.ensure_in_scope(session, ctx, value, MANAGE)
         except NotFound as exc:
             raise _invalid("subject.student_id", "not_found") from exc
         return Subject("student", value)
     if kind == "guardian":
         if not students.guardian_student_ids(session, value) or not _guardian_reachable(
-            session, ctx, value
+            session, _reach(session, ctx, MANAGE), value
         ):
             raise _invalid("subject.guardian_id", "not_found")
         return Subject("guardian", value)
@@ -798,7 +802,7 @@ def search_requests(
 ) -> PrivacyRequestPageOut:
     """Requests the caller may see (``privacy.read`` and student reach), open first, then by
     due date (FR-DPDP-006)."""
-    reach = _reach(session, ctx)
+    reach = _reach(session, ctx, READ)
     today = _today(session)
     subject = data.subject
     student_ids = guardian_ids = None
@@ -947,7 +951,7 @@ def _out(session: Session, ctx: UserContext, row: PrivacyRequest) -> PrivacyRequ
 
 def get_request(session: Session, ctx: UserContext, request_id: uuid.UUID) -> PrivacyRequestOut:
     """One request with its texts, timeline and links (``privacy.read``; 404 outside reach)."""
-    return _out(session, ctx, _load(session, ctx, request_id))
+    return _out(session, ctx, _load(session, ctx, request_id, READ))
 
 
 def _check_version(row: PrivacyRequest, expected: int | None) -> None:
@@ -994,7 +998,7 @@ def update_request(  # noqa: PLR0912, PLR0915 - one branch per optional field of
     request needs ``withdrawal_note`` and step-up, and a grievance someone other than the
     person who logged it (:func:`_check_withdrawal`). Audit ``privacy.request.updated`` with
     the field names only."""
-    row = _load(session, ctx, request_id, lock=True)
+    row = _load(session, ctx, request_id, MANAGE, lock=True)
     _check_version(row, expected_version)
     _open(row)
     values: dict[str, Any] = {}
@@ -1074,7 +1078,7 @@ def add_link(
 ) -> PrivacyRequestOut:
     """Link a change request to a correction request (FR-DPDP-011; ``privacy.request.manage``).
     The change request must be about this request's student."""
-    row = _load(session, ctx, request_id, lock=True)
+    row = _load(session, ctx, request_id, MANAGE, lock=True)
     _open(row)
     if row.kind != "correction":
         raise _invalid("kind", "not_a_correction")
@@ -1116,7 +1120,7 @@ def withdraw_consent(
     409 ``consent_not_given`` when the purpose was not given. Audit ``privacy.request.linked``."""
     if not ctx.has(consents.RECORD):
         raise Forbidden("You cannot record consent decisions.")
-    row = _load(session, ctx, request_id, lock=True)
+    row = _load(session, ctx, request_id, MANAGE, lock=True)
     _open(row)
     if row.kind != "consent_withdrawal" or row.student_id is None:
         raise Conflict(
@@ -1172,7 +1176,7 @@ def letter_html(
     session: Session, ctx: UserContext, request_id: uuid.UUID, letter: cfg.LetterKey
 ) -> str:
     """A response letter for printing (``privacy.read``). Audit ``privacy.letter.printed``."""
-    row = _load(session, ctx, request_id)
+    row = _load(session, ctx, request_id, READ)
     templates = cfg.letter_templates()
     template = templates.letters[letter]
     classes = cfg.record_classes().classes
@@ -1394,7 +1398,7 @@ def build_report(session: Session, ctx: UserContext, request_id: uuid.UUID) -> P
     the request is replaced (it must be released again). A request whose report was released
     is decided (FR-DPDP-010) and keeps its released report: 409 ``request_decided`` (log a new
     access request for a fresh report)."""
-    row = _load(session, ctx, request_id, lock=True)
+    row = _load(session, ctx, request_id, MANAGE, lock=True)
     _open(row)
     if row.kind != "access":
         raise _invalid("kind", "not_an_access_request")
@@ -1442,7 +1446,7 @@ def release_report(session: Session, ctx: UserContext, request_id: uuid.UUID) ->
     person who logged it; verification recorded). The file is kept for 24 hours from now. 409
     ``report_expired`` when it has expired (build it again). Audit
     ``privacy.report.released``."""
-    row = _load(session, ctx, request_id, lock=True)
+    row = _load(session, ctx, request_id, DECIDE, lock=True)
     _decider(ctx, row)
     _open(row)
     if row.verification_method is None:
@@ -1486,7 +1490,7 @@ def report_download(
     """A presigned link (<= 5 minutes) to the released report, for 24 hours after release
     (``privacy.request.manage`` or ``privacy.request.decide``, step-up). Audit
     ``privacy.report.downloaded``; SchoolOS sends it nowhere."""
-    row = _load(session, ctx, request_id)
+    row = _load(session, ctx, request_id, MANAGE, DECIDE)
     if not (ctx.has(MANAGE) or ctx.has(DECIDE)):
         raise Forbidden()
     _require_step_up(ctx)
@@ -1593,7 +1597,7 @@ def erasure_plan(
     session: Session, ctx: UserContext, request_id: uuid.UUID
 ) -> PrivacyErasurePlanOut:
     """What can and cannot be erased for an erasure request (``privacy.read``)."""
-    row = _load(session, ctx, request_id)
+    row = _load(session, ctx, request_id, READ)
     if row.kind != "erasure":
         raise _invalid("kind", "not_an_erasure_request")
     subject = _subject(row)
@@ -1609,7 +1613,7 @@ def execute_erasure(
     """Erase the chosen erasable classes in this transaction (FR-DPDP-013;
     ``privacy.request.decide``, step-up, maker-checker, verification recorded). Audit
     ``privacy.erasure.executed`` with counts per class."""
-    row = _load(session, ctx, request_id, lock=True)
+    row = _load(session, ctx, request_id, DECIDE, lock=True)
     _decider(ctx, row)
     _open(row)
     if row.kind != "erasure":
@@ -1695,7 +1699,7 @@ def close_request(
     the person who logged it; others: ``privacy.request.manage``). A grievance needs a written
     response (FR-DPDP-016); a correction closes only when its change requests are decided
     (FR-DPDP-011). Audit ``privacy.request.closed``."""
-    row = _load(session, ctx, request_id, lock=True)
+    row = _load(session, ctx, request_id, MANAGE, DECIDE, lock=True)
     _open(row)
     decide = row.kind in DECIDE_KINDS
     if decide:

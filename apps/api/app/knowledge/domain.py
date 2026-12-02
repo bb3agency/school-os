@@ -164,8 +164,9 @@ class AclKeys:
     only when ``school_wide`` is true. Tenant isolation is RLS, never these keys.
 
     ``read_sensitive`` (M2 wave 5, additive; default False = fail closed): the caller holds
-    ``student.read_sensitive``, so restricted (C3) documents their ACL reaches may be retrieved
-    too. Without it retrieval never returns a C3 chunk, whatever the ACL says.
+    ``student.read_sensitive`` for the whole school (FR-IAM-038), so restricted (C3) documents
+    their ACL reaches may be retrieved too. Without it retrieval never returns a C3 chunk,
+    whatever the ACL says.
     """
 
     roles: frozenset[str]

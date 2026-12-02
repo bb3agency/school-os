@@ -89,6 +89,7 @@ function detail(overrides: Partial<Schemas["DocumentDetail"]> = {}): Schemas["Do
     created_by: ID.user,
     uploaded_by: null,
     uploaded_by_me: false,
+    can_open_file: true,
     created_at: "2026-09-20T05:00:00Z",
     updated_at: "2026-09-21T05:00:00Z",
     version: 3,
@@ -484,16 +485,17 @@ describe("document detail (US-701 AC3..AC4, FR-DOC-002, FR-DOC-004, FR-DOC-006)"
     ).toBeInTheDocument();
   });
 
-  it("keeps restricted (C3) files closed for members without sensitive access", async () => {
-    setMe([READ], OTHER_USER);
+  it("keeps files closed that the API says the member may not open, whatever they hold", async () => {
+    // A class teacher holds the sensitive permission, but not for this file (FR-IAM-038).
+    setMe([READ, SENSITIVE], OTHER_USER);
     stub.routes[`GET /bff/api/v1/documents/${DOC}`] = () =>
-      Response.json(detail({ sensitivity: "C3" }));
+      Response.json(detail({ sensitivity: "C3", can_open_file: false }));
     renderWithIntl(<DocumentDetailScreen documentId={DOC} />);
     expect(await screen.findByText("Restricted file")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Download/ })).toBeNull();
   });
 
-  it("opens restricted files for the uploader", async () => {
+  it("opens restricted files the API says the member may open", async () => {
     setMe([READ]);
     stub.routes[`GET /bff/api/v1/documents/${DOC}`] = () =>
       Response.json(detail({ sensitivity: "C3" }));

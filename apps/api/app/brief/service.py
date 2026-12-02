@@ -196,7 +196,8 @@ def gather(session: Session, *, week_start: dt.date, as_of: dt.date) -> dict[str
 
 
 def _may(ctx: UserContext, section: str) -> bool:
-    return any(ctx.has(p) for p in SECTION_PERMISSIONS[section])
+    # The counts are of the whole school, so the permission must be too (FR-IAM-038).
+    return any(ctx.has_school_wide(p) for p in SECTION_PERMISSIONS[section])
 
 
 def _readiness(

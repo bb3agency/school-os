@@ -315,6 +315,7 @@ function documentDetail(id: string, purpose: "import_file" | "evidence", title: 
     created_at: iso(),
     updated_at: iso(),
     uploaded_by_me: true,
+    can_open_file: true,
     version: 1,
     versions: [version],
   } satisfies Schemas["DocumentDetail"];

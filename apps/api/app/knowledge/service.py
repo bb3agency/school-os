@@ -207,7 +207,6 @@ ASK: Final = "kb.ask"
 SEARCH: Final = "document.read"
 MANAGE_VERIFIED: Final = "kb.verified_answer.manage"
 SETTINGS_MANAGE: Final = "tenant.settings.manage"
-READ_SENSITIVE: Final = "student.read_sensitive"
 QUERIES_TABLE: Final = "kb.queries"
 MAX_QUESTION_CHARS: Final = 1000
 VERIFIED_SCAN_ROWS: Final = 1000
@@ -1334,13 +1333,13 @@ class SchoolKnowledgeService:
 
     @staticmethod
     def _document_visible(session: Session, ctx: UserContext, document_id: uuid.UUID) -> bool:
-        """The caller's ACL/scope reaches it, and a restricted (C3) one only with
-        ``student.read_sensitive`` (the rule retrieval applies, docs/06 §6)."""
+        """The caller's ACL/scope reaches it, and a restricted (C3) one only when their
+        ``student.read_sensitive`` does too (``documents.sensitive_scope_reaches``)."""
         try:
             doc = documents.get_document(session, ctx, document_id)
         except NotFound:
             return False
-        return doc.sensitivity != "C3" or ctx.has(READ_SENSITIVE)
+        return documents.content_visible(session, ctx, doc)
 
     def _cites_visible(
         self,

@@ -218,6 +218,7 @@ function documentDetail(): Schemas["DocumentDetail"] {
     created_at: NOW,
     updated_at: NOW,
     uploaded_by_me: true,
+    can_open_file: true,
     uploaded_by: null,
     allowed_doc_types: ["circular", "other"],
     version: state.docVersion,
