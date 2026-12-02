@@ -37,16 +37,6 @@ export function parseCertificateFilters(params: SearchParams): CertificateFilter
   };
 }
 
-/** The list with these filters: `/certificates?status=…` (codes and ids only). */
-export function certificatesHref(filters: CertificateFilters): string {
-  const params = new URLSearchParams();
-  if (filters.certificateType) params.set("certificate_type", filters.certificateType);
-  if (filters.status) params.set("status", filters.status);
-  if (filters.studentId) params.set("student_id", filters.studentId);
-  const search = params.toString();
-  return search ? `/certificates?${search}` : "/certificates";
-}
-
 /** `/students/{id}/certificates/new?type=` (from the student's page). */
 export function parseIssueType(params: SearchParams): CertificateType | null {
   return oneOf(first(params.type), CERTIFICATE_TYPES);

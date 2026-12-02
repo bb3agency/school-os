@@ -17,7 +17,8 @@ import { toLoadable, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
 import { useInstantFilters } from "@/lib/use-instant-filters";
-import { certificatesHref, type CertificateFilters } from "./filters";
+import type { CertificateFilters } from "./filters";
+import { certificatesHref } from "./href";
 import { CertificateStatusBadge, useCertificateTitle } from "./parts";
 import {
   CERT_ISSUE,

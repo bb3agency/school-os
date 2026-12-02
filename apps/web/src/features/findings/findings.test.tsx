@@ -19,14 +19,14 @@ import { findingsHref, findingsQuery, parseFindingFilters } from "./filters";
 import { RulesScreen } from "./RulesScreen";
 import { RunChecksDialog, RunProgress, runPollDelay } from "./RunChecks";
 
-const push = vi.hoisted(() => vi.fn());
+const replace = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();
   return {
     ...actual,
     usePathname: () => "/findings",
-    useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+    useRouter: () => ({ push: vi.fn(), replace, refresh: vi.fn(), prefetch: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
     useParams: () => ({ locale: "en" }),
   };
@@ -231,7 +231,7 @@ describe("findings list (US-501 AC1/AC2, FR-DQ-006)", () => {
     stub.routes["GET /bff/api/v1/dq/findings"] = () => page([finding()]);
     const { unmount } = renderWithIntl(<FindingsScreen filters={parseFindingFilters({})} />);
     await userEvent.click(await screen.findByRole("radio", { name: "Blocker 3" }));
-    expect(push).toHaveBeenLastCalledWith("/findings?severity=blocker");
+    expect(replace).toHaveBeenLastCalledWith("/findings?severity=blocker", { scroll: false });
     unmount();
     // One student's problems: the school's counts are not this list's, so none is shown.
     renderWithIntl(<FindingsScreen filters={parseFindingFilters({ student_id: STUDENT })} />);

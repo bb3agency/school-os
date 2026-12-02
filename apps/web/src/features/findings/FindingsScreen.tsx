@@ -20,6 +20,7 @@ import type { Locale } from "@/i18n/routing";
 import { toLoadable, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatCount, formatDateTime } from "@/lib/format";
+import { useInstantFilters } from "@/lib/use-instant-filters";
 import {
   attributeLabel,
   DQ_KEYS,
@@ -314,7 +315,8 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
   const clearFilters = () => router.push("/findings");
 
   // One severity at a time (a link with several severity= parameters shows "All" here).
-  const severityValue = filters.severity.length === 1 ? (filters.severity[0] ?? "") : "";
+  const { shown, apply } = useInstantFilters(filters, (next) => findingsHref(next));
+  const severityValue = shown.severity.length === 1 ? (shown.severity[0] ?? "") : "";
   // The summary counts the unresolved problems of the chosen submission and section; beside any
   // other filter its numbers would not be those of this list.
   const countsMatch =
@@ -408,7 +410,7 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
             size="sm"
             value={severityValue}
             onValueChange={(value) =>
-              open({ ...filters, severity: value ? [value as Severity] : [] })
+              apply({ ...filters, severity: value ? [value as Severity] : [] })
             }
             options={[
               { value: "", label: tc("all") },
