@@ -3087,6 +3087,10 @@
         "title": "This ticket is closed",
         "body": "Open a new ticket if you still need help."
       },
+      "runs_into_next_period": {
+        "title": "These days run into the next billing period",
+        "body": "The next period would then never be billed. Bill the whole current period and change the price on the draft instead."
+      },
       "tier_change": {
         "title": "Plans can't move between tiers here",
         "body": "Moving between shared and dedicated is a migration project. Choose a plan of the same tier."

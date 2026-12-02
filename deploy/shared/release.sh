@@ -19,7 +19,8 @@
 #
 # Every task definition is rendered from the family's NEWEST revision, not from the one the service
 # runs: Terraform registers a revision for each setting or secret it changes and leaves the rolling
-# to this script. Safe to run again after any failure: each step finds what is already done.
+# to this script. All of them are registered before anything else happens, so a wrong name or address stops
+# the release while nothing has changed. Safe to run again after any failure: each step finds what is done.
 set -euo pipefail
 
 : "${CLUSTER:?}" "${SERVICES:?}" "${MIGRATE_FAMILY:?}" "${API_IMAGE:?}" "${WORKER_IMAGE:?}" "${WEB_IMAGE:?}" "${RELEASE:?}"
@@ -38,7 +39,8 @@ fail() {
 }
 
 # render <family>: register a revision with this release's images and version; print its ARN. An
-# image is replaced only in our own repositories (sidecars from other registries stay).
+# image is replaced only in our own repositories (sidecars from other registries stay); a definition without
+# one would leave the old code running under a green release, so that is an error.
 render() {
   local out="$work/td-$1.json"
   aws ecs describe-task-definition --task-definition "$1" --output json |
@@ -46,6 +48,9 @@ render() {
       def repo: sub("(@sha256:[0-9a-f]+)$"; "") | sub(":[^:/]+$"; "");
       [$api, $worker, $web] as $images
       | .taskDefinition
+      | if any(.containerDefinitions[]; (.image | repo) as $mine | any($images[]; repo == $mine)) then . else
+          error("\(.family) uses none of the images of this release (is the registry variable right?)")
+        end
       | .containerDefinitions |= map(
           (.image | repo) as $mine
           | ([$images[] | select((. | repo) == $mine)] | first) as $new
@@ -55,7 +60,7 @@ render() {
                   | if .name == "SOS_VERSION" then .value = $version else . end]
             end)
       | del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
-            .compatibilities, .registeredAt, .registeredBy, .deregisteredAt)' >"$out"
+            .compatibilities, .registeredAt, .registeredBy, .deregisteredAt)' >"$out" || return 1
   aws ecs register-task-definition --cli-input-json "file://$out" \
     --query 'taskDefinition.taskDefinitionArn' --output text
 }
@@ -75,7 +80,8 @@ one_off() {
   # The waiter polls for 10 minutes; twice more for a long migration.
   aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task" ||
     aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task" ||
-    aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task"
+    aws ecs wait tasks-stopped --cluster "$CLUSTER" --tasks "$task" ||
+    fail "'$label' did not end in 30 minutes and may still run ($task). Wait until that task has stopped before you run this again. $on_failure"
   aws ecs describe-tasks --cluster "$CLUSTER" --tasks "$task" \
     --query 'tasks[0].{stopped:stoppedReason,containers:containers[].{name:name,exit:exitCode,reason:reason}}' \
     --output json | tee "$work/task.json"
@@ -85,7 +91,11 @@ one_off() {
 
 net=$(aws ecs describe-services --cluster "$CLUSTER" --services "${svcs[0]}" \
   --query 'services[0].networkConfiguration' --output json)
-migrate_td=$(render "$MIGRATE_FAMILY")
+migrate_td=$(render "$MIGRATE_FAMILY") || fail "no new revision of $MIGRATE_FAMILY. Nothing was changed."
+declare -A rolled=()
+for svc in "${svcs[@]}"; do
+  rolled[$svc]=$(render "$svc") || fail "no new revision of $svc. Nothing was changed."
+done
 
 one_off "migrations" "" "The services were NOT updated."
 if [[ $steps == apply ]]; then
@@ -98,15 +108,14 @@ else
     "The services were NOT updated."
 fi
 
-declare -A rolled=()
 for svc in "${svcs[@]}"; do
-  rolled[$svc]=$(render "$svc")
   echo "$svc -> ${rolled[$svc]}"
   aws ecs update-service --cluster "$CLUSTER" --service "$svc" --task-definition "${rolled[$svc]}" \
     --query 'service.serviceName' --output text
 done
 aws ecs wait services-stable --cluster "$CLUSTER" --services "${svcs[@]}" ||
-  aws ecs wait services-stable --cluster "$CLUSTER" --services "${svcs[@]}"
+  aws ecs wait services-stable --cluster "$CLUSTER" --services "${svcs[@]}" ||
+  fail "the services did not settle in 20 minutes: look at their events in ECS (old and new tasks may both run), then run this again."
 # The circuit breaker rolls a failed deployment back, and the service is then "stable" on the
 # previous release: compare what runs with what was asked for.
 back=()

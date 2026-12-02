@@ -288,6 +288,11 @@ def delete_document_chunks(session: Session, document_id: uuid.UUID) -> int:
     return _rowcount(result)
 
 
+def has_passages(session: Session) -> bool:
+    """Whether the current school has any chunk (RLS)."""
+    return bool(session.execute(select(select(DocumentChunk.id).exists())).scalar_one())
+
+
 def indexed_document_ids(session: Session) -> list[uuid.UUID]:
     """Every document of the current school that has chunks (RLS), in id order."""
     rows = session.execute(

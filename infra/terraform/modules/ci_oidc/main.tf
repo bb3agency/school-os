@@ -57,7 +57,7 @@ resource "aws_iam_role" "deploy" {
   name                 = "${var.name_prefix}-gha-deploy"
   description          = "GitHub Actions deploy for ${local.repo} (${var.deploy_environment})"
   assume_role_policy   = data.aws_iam_policy_document.deploy_trust.json
-  max_session_duration = var.max_session_seconds
+  max_session_duration = max(var.max_session_seconds, 7200) # release.yml's shared-tier job may run 90 minutes
   tags                 = var.tags
 }
 
