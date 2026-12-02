@@ -113,6 +113,7 @@ def set_credential(
     row.expires_at = one_time_until
     row.set_at = now()
     session.flush()
+    session.execute(update(Account).where(Account.id == account_id).values(consecutive_failures=0))
 
 
 # --- authenticators and recovery codes ------------------------------------------------------------
@@ -203,16 +204,56 @@ def lock_session(session: Session, session_id: uuid.UUID) -> AuthSession | None:
     return session.scalars(stmt).one_or_none()
 
 
+def open_sessions(session: Session, account_id: uuid.UUID) -> int:
+    stmt = select(func.count()).where(
+        AuthSession.account_id == account_id,
+        AuthSession.ended_at.is_(None),
+        AuthSession.expires_at > func.now(),
+    )
+    return int(session.execute(stmt).scalar_one())
+
+
 def end_sessions(
     session: Session, account_id: uuid.UUID, reason: str, *, keep: uuid.UUID | None = None
-) -> int:
+) -> list[uuid.UUID]:
+    """End the open sessions (but ``keep``) and return their ids, for ``ended_sessions.mark``."""
     stmt = update(AuthSession).where(
         AuthSession.account_id == account_id, AuthSession.ended_at.is_(None)
     )
     if keep is not None:
         stmt = stmt.where(AuthSession.id != keep)
-    stmt = stmt.values(ended_at=func.now(), end_reason=reason)
-    return _count(session.execute(stmt.execution_options(synchronize_session=False)))
+    ended = stmt.values(ended_at=func.now(), end_reason=reason).returning(AuthSession.id)
+    return list(session.scalars(ended.execution_options(synchronize_session=False)))
+
+
+def oldest_open_sessions(
+    session: Session, account_id: uuid.UUID, beyond: int
+) -> Sequence[AuthSession]:
+    """The open sessions that are too many when ``beyond`` newer ones are kept."""
+    stmt = (
+        select(AuthSession)
+        .where(
+            AuthSession.account_id == account_id,
+            AuthSession.ended_at.is_(None),
+            AuthSession.expires_at > func.now(),
+        )
+        .order_by(AuthSession.created_at.desc(), AuthSession.id.desc())
+        .offset(beyond)
+        .with_for_update()
+    )
+    return session.scalars(stmt).all()
+
+
+def password_failed(session: Session, account_id: uuid.UUID) -> int:
+    """One more wrong password in a row; returns how many."""
+    stmt = (
+        update(Account)
+        .where(Account.id == account_id)
+        .values(consecutive_failures=Account.consecutive_failures + 1)
+        .returning(Account.consecutive_failures)
+        .execution_options(synchronize_session=False)
+    )
+    return session.execute(stmt).scalar_one_or_none() or 0
 
 
 # --- tickets -------------------------------------------------------------------------------------

@@ -35,7 +35,7 @@ log = get_logger(__name__)
 
 ATTEMPTS: Final = "sign_in_attempts"
 _OVERALL: Final = "all"
-Scope = Literal["account", "account_address", "address"]
+Scope = Literal["account", "account_address", "address", "until_reset"]
 
 
 class TooManyAttempts(RateLimited):
@@ -90,6 +90,11 @@ def _is_known(partition: str, ip: str) -> bool:
         return kv_store().get(_known_key(partition, ip)) is not None
     except KVUnavailable:
         return False
+
+
+def is_known_address(request: Request, partition: str) -> bool:
+    """Whether the person signed in with this name from this address in the last 30 days."""
+    return _is_known(partition, _address(ratelimit.get_rate_limiter(), request))
 
 
 def before_password(request: Request, partition: str) -> None:
@@ -241,6 +246,7 @@ __all__ = [
     "clear_password_waits",
     "code_failed",
     "code_right",
+    "is_known_address",
     "may_email",
     "password_failed",
     "password_right",

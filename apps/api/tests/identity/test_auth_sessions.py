@@ -7,6 +7,7 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
 
+import jwt
 import pytest
 from pydantic import SecretStr
 from sqlalchemy import Engine, text
@@ -134,7 +135,7 @@ def test_FR_ACC_012_a_session_ends_after_12_hours_and_at_sign_out(
         a=who.id,
     )
     late = bff.post("/auth/refresh", {"refresh_token": tokens["refresh_token"]}).json()
-    claims = auth_keys.jwt.decode(late["access_token"], options={"verify_signature": False})
+    claims = jwt.decode(late["access_token"], options={"verify_signature": False})
     assert claims["exp"] - claims["iat"] <= 90, "no token outlives the session's absolute end"
     _sql(
         admin_engine, "UPDATE auth.sessions SET expires_at = now() WHERE account_id = :a", a=who.id
@@ -156,7 +157,6 @@ def test_FR_ACC_012_switching_an_account_off_ends_its_sessions(bff: Any) -> None
     _refused(
         bff.post("/auth/refresh", {"refresh_token": tokens["refresh_token"]}), 401, "session_ended"
     )
-    # The access token may live up to 10 minutes longer, but changes nothing here.
     res = bff.call("GET", "/me/security", token=tokens["access_token"])
     _refused(res, 401, "session_ended")
     accounts.enable_account(who.id, actor=SYSTEM)
@@ -196,8 +196,7 @@ def test_FR_ACC_015_step_up_gives_the_same_session_a_fresh_auth_time(
     assert done.status_code == 200, done.text
     fresh = done.json()
     old, new = (
-        auth_keys.jwt.decode(t, options={"verify_signature": False})
-        for t in (access, fresh["access_token"])
+        jwt.decode(t, options={"verify_signature": False}) for t in (access, fresh["access_token"])
     )
     assert new["sid"] == old["sid"]
     assert new["auth_time"] > old["auth_time"] - 360
@@ -431,9 +430,9 @@ def test_SEC_056_signing_keys_first_signs_every_one_verifies() -> None:
     before = auth_keys.parse_signing_keys(json.dumps({"keys": [old, new]}))
     after = auth_keys.parse_signing_keys(json.dumps({"keys": [new, old]}))
     token = before.sign({"iss": "x"})
-    assert auth_keys.jwt.get_unverified_header(token)["kid"] == "old"
+    assert jwt.get_unverified_header(token)["kid"] == "old"
     assert after.get("old").key.public_numbers() == before.get("old").key.public_numbers()
-    assert auth_keys.jwt.get_unverified_header(after.sign({}))["kid"] == "new"
+    assert jwt.get_unverified_header(after.sign({}))["kid"] == "new"
     assert "d" not in str(after.get("old"))
     for bad in ("{}", "x", '{"keys": []}', json.dumps({"keys": [{**old, "d": None}]})):
         with pytest.raises(ValueError, match="SOS_AUTH_SIGNING_KEYS") as caught:

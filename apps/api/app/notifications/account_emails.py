@@ -26,15 +26,19 @@ TEMPLATES: Final = {
     "setup": "account.setup_link",
     "reset": "account.reset_link",
     "verify_email": "account.confirm_email",
+    "email_changed": "account.email_changed",
 }
 BATCH: Final = 50
 
 
 def _send(sender: email.EmailSender, link: account_links.LinkToSend) -> None:
     key = TEMPLATES[link.purpose]
-    content = email.render_email(
-        key, {"link": link.url, "valid_for": _duration(link.valid_minutes)}, "en"
+    params = (
+        {"sign_in_url": get_settings().app_origin}
+        if link.purpose == "email_changed"
+        else {"link": link.url, "valid_for": _duration(link.valid_minutes)}
     )
+    content = email.render_email(key, params, "en")
     try:
         sender.send(
             email.EmailMessage(

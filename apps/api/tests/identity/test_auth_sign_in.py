@@ -12,12 +12,14 @@ from typing import Any
 
 import jwt
 import pytest
+from cryptography.hazmat.primitives.kdf.argon2 import Argon2id
 from sqlalchemy import Engine, text
 
 from app.core.config import get_settings
 from app.identity import accounts, hashing, sign_in
 from app.identity import auth_repository as repo
 from app.identity.accounts import SYSTEM, Actor
+from app.identity.auth_keys import key_ring
 from app.identity.service_token import SERVICE_TOKEN_HEADER, issue_service_token
 
 pytestmark = pytest.mark.db
@@ -204,9 +206,9 @@ def test_FR_ACC_003_old_numbers_or_pepper_are_replaced_at_the_next_sign_in(
 ) -> None:
     who = A.person()
     before = A.rows(admin_engine, "SELECT * FROM auth.credentials WHERE account_id = :a", a=who.id)
-    weak = hashing.Argon2id(
+    weak = Argon2id(
         salt=b"s" * 16, length=32, iterations=1, lanes=1, memory_cost=8192
-    ).derive_phc_encoded(hashing._peppered(GOOD, hashing.key_ring().current("password-pepper")))
+    ).derive_phc_encoded(hashing._peppered(GOOD, key_ring().current("password-pepper")))
     _admin_sql(
         admin_engine,
         "UPDATE auth.credentials SET password_hash = :h WHERE account_id = :a",
@@ -224,7 +226,7 @@ def test_SEC_056_a_password_changed_during_the_check_does_not_sign_in(
     bff: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     who = A.person()
-    real = sign_in.check_password
+    real = hashing.check_password
 
     def slow(password: str, stored: Any) -> Any:
         result = real(password, stored)

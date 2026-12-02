@@ -23,7 +23,7 @@ a JWKS. This module verifies the access token:
 * IdP/JWKS failures surface as ``ServiceUnavailable`` (503), never as 401 and never with
   upstream details.
 
-See ``app/identity/README.md`` for the Cognito research behind these rules.
+The rules for other issuers' tokens were written for Amazon Cognito (ADR-0012, superseded).
 """
 
 from __future__ import annotations

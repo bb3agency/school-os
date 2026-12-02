@@ -34,6 +34,8 @@ class Tokens(_Part):
     access_s: int = Field(ge=60, le=600)
     session_hours: int = Field(ge=1, le=12)
     refresh_grace_s: int = Field(ge=0, le=30)
+    sessions_staff: int = Field(ge=1, le=50)
+    sessions_operator: int = Field(ge=1, le=10)
     ticket_minutes: int = Field(ge=1, le=10)
     ticket_wrong_codes: int = Field(ge=3, le=20)
 
@@ -58,6 +60,7 @@ class TwoStep(_Part):
 
 class SignIn(_Part):
     known_address_days: int = Field(ge=1, le=90)
+    failure_cap: int = Field(ge=10, le=100)
 
 
 class Events(_Part):

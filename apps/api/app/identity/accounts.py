@@ -24,7 +24,7 @@ import uuid
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from typing import Any, Final, Literal
+from typing import Any, Final, Literal, get_args
 
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -36,7 +36,7 @@ from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.ids import new_id
 from app.core.logging import get_logger
 from app.identity import auth_repository as repo
-from app.identity import two_step
+from app.identity import ended_sessions, two_step
 from app.identity.auth_config import auth_config
 from app.identity.auth_keys import make_token, partition
 from app.identity.auth_models import Account, AuthEvent, Link, LinkPurpose, Realm
@@ -49,6 +49,7 @@ SIGN_IN_NAME: Final = re.compile(r"[a-z0-9][a-z0-9.-]{1,62}[a-z0-9]")
 EVENT_RESOURCE: Final = "account"
 _NOT_NAME: Final = re.compile(r"[^a-z0-9]+")
 _SUGGESTIONS: Final = 50
+LINK_PURPOSES: Final[tuple[LinkPurpose, ...]] = get_args(LinkPurpose)
 SET_PASSWORD_PATH: Final = "/set-password"  # noqa: S105 (a page)
 
 
@@ -85,6 +86,7 @@ class AccountInfo:
     has_password: bool
     """A password the person chose (a one-time password does not count)."""
     last_sign_in_at: dt.datetime | None
+    open_sessions: int
 
     @property
     def subject(self) -> str:
@@ -187,6 +189,7 @@ def _info(session: Session, account: Account) -> AccountInfo:
         two_step=repo.authenticator(session, account.id, "active") is not None,
         has_password=credential is not None and not credential.one_time,
         last_sign_in_at=account.last_sign_in_at,
+        open_sessions=repo.open_sessions(session, account.id),
     )
 
 
@@ -326,12 +329,22 @@ def _locked(session: Session, account_id: uuid.UUID) -> Account:
     return account
 
 
+def end_open_sessions(
+    session: Session, account_id: uuid.UUID, reason: str, *, keep: uuid.UUID | None = None
+) -> int:
+    """End the open sessions (but ``keep``), also for the access tokens already given
+    (``ended_sessions.py``). The one way to end sessions. Returns how many."""
+    ended = repo.end_sessions(session, account_id, reason, keep=keep)
+    ended_sessions.mark(ended)
+    return len(ended)
+
+
 def cut_off(
     session: Session, account_id: uuid.UUID, reason: str, *, keep: uuid.UUID | None = None
 ) -> int:
     """End the open sessions (but ``keep``), half-finished sign-ins and unused password links, after
     something changed that they relied on. Returns the number of sessions ended."""
-    ended = repo.end_sessions(session, account_id, reason, keep=keep)
+    ended = end_open_sessions(session, account_id, reason, keep=keep)
     repo.void_tickets(session, account_id)
     repo.void_links(session, account_id, "setup", "reset")
     return ended
@@ -421,10 +434,23 @@ def make_setup_link(account_id: uuid.UUID, *, actor: Actor) -> tuple[str, dt.dat
         return link_url(link), link.expires_at
 
 
+def notify_old_address(session: Session, account: Account) -> None:
+    """Tell a confirmed address that the account stops using it (before it is replaced): the one who
+    reads it hears of a change they did not make (ADR-0030 D7.9)."""
+    if account.email is not None and account.email_confirmed_at is not None:
+        send = get_settings().email_enabled
+        repo.add_link(
+            session,
+            account.id,
+            "email_changed",
+            email=account.email,
+            lifetime=link_lifetime("email_changed"),
+            send=send,
+        )
+
+
 def purpose_of(link: Link) -> LinkPurpose:
-    if link.purpose == "setup":
-        return "setup"
-    return "reset" if link.purpose == "reset" else "verify_email"
+    return next(p for p in LINK_PURPOSES if p == link.purpose)
 
 
 def link_url(link: Link) -> str:
@@ -483,11 +509,10 @@ def enable_account(account_id: uuid.UUID, *, actor: Actor) -> None:
 
 
 def end_sessions(account_id: uuid.UUID, *, actor: Actor, keep: uuid.UUID | None = None) -> int:
-    """Sign the person out everywhere (an access token already given works for at most 10 more
-    minutes). Event ``auth.sessions.ended``."""
+    """Sign the person out everywhere from the next request on. Event ``auth.sessions.ended``."""
     with auth_session() as session:
         account = _locked(session, account_id)
-        ended = repo.end_sessions(session, account.id, "signed_out_everywhere", keep=keep)
+        ended = end_open_sessions(session, account.id, "signed_out_everywhere", keep=keep)
         repo.void_tickets(session, account.id)
         record_event(session, account, "auth.sessions.ended", actor, {"sessions_ended": ended})
         return ended
@@ -510,6 +535,7 @@ def set_profile(
             account.display_name = unicodedata.normalize("NFC", display_name).strip()[:200]
         address = normalise_identifier(email) if email else None
         if change_email and (account.email or "").lower() != (address or ""):
+            notify_old_address(session, account)
             account.email = address
             account.email_confirmed_at = None
             repo.void_links(session, account.id, "setup", "reset", "verify_email")
@@ -523,6 +549,7 @@ def delete_account(account_id: uuid.UUID, *, actor: Actor) -> bool:
         account = repo.lock_account(session, account_id)
         if account is None:
             return False
+        end_open_sessions(session, account.id, "account_deleted")
         record_event(session, account, "auth.account.deleted", actor)
         session.delete(account)
         session.flush()

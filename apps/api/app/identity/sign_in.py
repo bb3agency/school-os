@@ -44,7 +44,7 @@ from app.core.errors import (
 )
 from app.core.ids import new_id
 from app.core.logging import get_logger
-from app.identity import accounts, throttle, two_step
+from app.identity import accounts, ended_sessions, throttle, two_step
 from app.identity import auth_repository as repo
 from app.identity import service as identity
 from app.identity.accounts import Actor
@@ -70,6 +70,7 @@ from app.identity.auth_models import (
     Ticket,
     TicketStep,
 )
+from app.identity.ended_sessions import SessionEnded
 from app.identity.hashing import StoredPassword, check_password, hash_password
 from app.identity.password_screen import screen_password
 from app.identity.principal import STEP_UP_MAX_AGE, Principal
@@ -168,13 +169,6 @@ class TicketInvalid(Unauthenticated):
         super().__init__("This step took too long or was already done. Sign in again.")
 
 
-class SessionEnded(Unauthenticated):
-    code, title = "session_ended", "Sign in again"
-
-    def __init__(self) -> None:
-        super().__init__("Your session has ended. Sign in again.")
-
-
 class LinkInvalid(NotFound):
     code, title = "link_invalid", "This link does not work"
 
@@ -270,6 +264,11 @@ def _next(
     if required and not enrolled and not assumed:
         return _ticket(session, account, "mfa_setup", mfa_done=False)
     moment = repo.now()
+    limits = auth_config().tokens
+    most = limits.sessions_operator if account.realm == "operator" else limits.sessions_staff
+    for old in repo.oldest_open_sessions(session, account.id, most - 1):
+        old.ended_at, old.end_reason = moment, "too_many_sessions"
+        ended_sessions.mark([old.id])
     row = repo.add_session(
         session,
         account.id,
@@ -330,7 +329,14 @@ def sign_in(
     # A one-time password is typed from a slip: dashes, spaces and capitals do not count.
     typed = two_step.clean(password) if one_time else password
     check = check_password(typed, _stored(credential))
-    if account is None or credential is None or not check.ok or not _usable(account, credential):
+    capped = account is not None and _capped(request, key, account)
+    if (
+        account is None
+        or credential is None
+        or not check.ok
+        or capped
+        or not _usable(account, credential)
+    ):
         raise _refused(request, key, account, request_id)
     throttle.password_right(request, key)
     required = two_step_required(account.realm, account.id)
@@ -347,12 +353,21 @@ def sign_in(
             raise InvalidCredentials()  # changed while we were checking
         if fresh is not None:
             current.password_hash, current.key_id = fresh.phc, fresh.key_id
+        locked.consecutive_failures = 0
         outcome = _next(
             session, locked, current, mfa_done=False, required=required, request_id=request_id
         )
     if isinstance(outcome, SignedIn):
         throttle.remember_address(request, key)
     return outcome
+
+
+def _capped(request: Request, key: str, account: Account) -> bool:
+    """100 wrong passwords in a row (``sign_in.failure_cap``): the password alone is no longer
+    enough from an address the person never signed in from. A reset or an admin's new password
+    clears it."""
+    over = account.consecutive_failures >= auth_config().sign_in.failure_cap
+    return over and not throttle.is_known_address(request, key)
 
 
 def _usable(account: Account, credential: Credential) -> bool:
@@ -366,10 +381,21 @@ def _refused(
 ) -> InvalidCredentials:
     lockout = throttle.password_failed(request, key, reason="invalid_credentials")
     error = InvalidCredentials()
-    if lockout is not None and account is not None and lockout.scope != "address":
+    if account is not None:
         account_id = account.id
-        error.after = lambda: _record_lock(account_id, lockout, "password", request_id)
+        error.after = lambda: _count_failure(account_id, lockout, request_id)
     return error
+
+
+def _count_failure(account_id: uuid.UUID, lockout: Lockout | None, request_id: str | None) -> None:
+    """After the answer: one more in a row for a known account, and the lock it started."""
+    cap = auth_config().sign_in.failure_cap
+    with auth_session() as session:
+        in_a_row = repo.password_failed(session, account_id)
+    if in_a_row == cap:
+        _record_lock(account_id, Lockout("until_reset", in_a_row, 0), "password", request_id)
+    elif lockout is not None and lockout.scope != "address":
+        _record_lock(account_id, lockout, "password", request_id)
 
 
 # --- tickets --------------------------------------------------------------------------------------
@@ -420,14 +446,18 @@ def _spend(
         return None
     code = two_step.clean(typed)
     if two_step.is_app_code(code):
-        step = _app_step(active, code)
+        cap = auth_config().sign_in.failure_cap
+        step = _app_step(active, code) if active.consecutive_failures < cap else None
         if step is None:
+            active.consecutive_failures += 1
+            session.flush()
             return None
-        active.last_step = step
+        active.last_step, active.consecutive_failures = step, 0
         session.flush()
         return "app"
     if not repo.spend_recovery_code(session, account.id, two_step.recovery_digests_of(code)):
         return None
+    active.consecutive_failures = 0
     accounts.record_event(
         session,
         account,
@@ -681,6 +711,7 @@ def _live_link(token: str) -> tuple[Account, Link]:
             link is None
             or not token_matches(parsed, link.salt)
             or link.used_at is not None
+            or link.purpose == "email_changed"  # a notice, not a link
             or link.expires_at <= repo.now()
         ):
             raise LinkInvalid()
@@ -772,6 +803,7 @@ def _confirm_email(account_id: uuid.UUID, link: Link, request_id: str | None) ->
         if account is None or account.status != "active" or not repo.spend_link(session, link.id):
             raise LinkInvalid()
         if not _same_address(account.email, link.email):
+            accounts.notify_old_address(session, account)
             account.email = link.email
             account.email_confirmed_at = None
             # A reset link to the old address must not outlive the change.
@@ -812,6 +844,7 @@ def refresh(token: str, *, request_id: str | None) -> Tokens:
         else:
             reused = True
             row.ended_at, row.end_reason = moment, "refresh_reuse"
+            ended_sessions.mark([row.id], required=False)
             accounts.record_event(
                 session,
                 account,
@@ -838,6 +871,7 @@ def revoke(token: str) -> None:
         row = repo.lock_session(session, parsed.id)
         if row is not None and token_matches(parsed, row.salt) and row.ended_at is None:
             row.ended_at, row.end_reason = repo.now(), "signed_out"
+            ended_sessions.mark([row.id])
 
 
 # --- your own account -----------------------------------------------------------------------------
@@ -1100,7 +1134,7 @@ def sign_out_everywhere(principal: Principal, *, request_id: str | None) -> int:
     own = _own(principal)
     with auth_session() as session:
         account, _row = _take_own(session, own)
-        ended = repo.end_sessions(session, account.id, "signed_out_everywhere")
+        ended = accounts.end_open_sessions(session, account.id, "signed_out_everywhere")
         repo.void_tickets(session, account.id)
         accounts.record_event(
             session,

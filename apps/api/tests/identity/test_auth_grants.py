@@ -60,13 +60,13 @@ def test_SEC_056_no_other_role_has_any_privilege_on_schema_auth(admin_engine: En
                     ).scalar_one()
                     assert not held, (role, table, privilege)
         # Nothing for PUBLIC either, and nobody gets more when a table is added.
-        public = c.execute(
+        public: int = c.execute(
             text(
                 "SELECT count(*) FROM information_schema.role_table_grants "
                 "WHERE table_schema = 'auth' AND grantee NOT IN ('sos_auth', 'sos_owner')"
             )
         ).scalar_one()
-        defaults = c.execute(
+        defaults: int = c.execute(
             text(
                 "SELECT count(*) FROM pg_default_acl d JOIN pg_namespace n "
                 "ON n.oid = d.defaclnamespace WHERE n.nspname = 'auth'"

@@ -18,7 +18,8 @@ SCHEMA = "auth"
 
 Realm = Literal["staff", "operator"]
 TicketStep = Literal["mfa", "mfa_setup", "password_first"]
-LinkPurpose = Literal["setup", "reset", "verify_email"]
+# ``email_changed`` is a notice to the old address: an e-mail in the same queue, without a link.
+LinkPurpose = Literal["setup", "reset", "verify_email", "email_changed"]
 
 
 def _account() -> Any:
@@ -39,6 +40,7 @@ class Account(Base):
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
     updated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
     last_sign_in_at: Mapped[dt.datetime | None]
+    consecutive_failures: Mapped[int] = mapped_column(Integer, server_default=sql("0"))
 
     def __repr__(self) -> str:
         return f"Account(id={self.id}, realm={self.realm})"
@@ -68,6 +70,7 @@ class Authenticator(Base):
     # The ticket or session that asked for the QR code: only it may confirm the authenticator.
     setup_ref: Mapped[uuid.UUID]
     last_step: Mapped[int] = mapped_column(BigInteger, server_default=sql("0"))
+    consecutive_failures: Mapped[int] = mapped_column(Integer, server_default=sql("0"))
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
     confirmed_at: Mapped[dt.datetime | None]
 

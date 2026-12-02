@@ -21,6 +21,9 @@ tokens:
   # A refresh token that comes back this soon after it was replaced is a lost answer: the current
   # one is given again. Later it is a copy, and the session ends.
   refresh_grace_s: 10
+  # Open sessions per account; a new sign-in beyond them ends the oldest (ADR-0030 D6).
+  sessions_staff: 10
+  sessions_operator: 3
   ticket_minutes: 10
   ticket_wrong_codes: 10   # then the ticket is dead: start again with the password
 
@@ -45,6 +48,11 @@ sign_in:
   # An address a person signed in from is not refused by the wait that wrong passwords from OTHER
   # addresses start, so an outsider cannot keep someone out of their own office.
   known_address_days: 30
+  # Consecutive wrong passwords of one account (and, apart, wrong codes of one authenticator), kept in
+  # the database so that they outlive Valkey (NIST SP 800-63B-4 3.2.2: at most 100). At the cap the
+  # password works only from a known address, until a right or a new password; the code only with a
+  # recovery code. The answer stays the usual one.
+  failure_cap: 100
 
 events:
   delivery_batch: 200

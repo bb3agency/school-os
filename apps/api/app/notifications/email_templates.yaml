@@ -140,6 +140,32 @@ templates:
 
         SchoolOS
 
+  # To the OLD address after a change (ADR-0030 D7.9): no link that could be phished, no new address.
+  account.email_changed:
+    params: [sign_in_url]
+    en:
+      subject: "Your SchoolOS account no longer uses this e-mail address"
+      body: |
+        Hello,
+
+        The e-mail address of your SchoolOS account was changed. This address no longer signs you in
+        and no longer gets links for a new password.
+
+        If you did not ask for this, tell your school office, or sign in at {sign_in_url} with your
+        sign-in name and look under Your account.
+
+        SchoolOS
+    te:
+      subject: "మీ SchoolOS ఖాతా ఇకపై ఈ ఈమెయిల్ చిరునామాను వాడదు"
+      body: |
+        నమస్కారం,
+
+        మీ SchoolOS ఖాతా ఈమెయిల్ చిరునామా మార్చబడింది. ఈ చిరునామాతో ఇకపై సైన్ ఇన్ చేయలేరు.
+
+        మీరు దీన్ని అడగకపోతే, మీ పాఠశాల కార్యాలయానికి చెప్పండి లేదా {sign_in_url} లో మీ సైన్-ఇన్ పేరుతో సైన్ ఇన్ చేసి మీ ఖాతాను చూడండి.
+
+        SchoolOS
+
   # --- 100 % alerts (docs/16 §5.10, §19 Q16; FR-PLT-020, FR-PLT-021; D70) -------------------
   # Queued by app.notifications.quota_sync with the in-app notice of the same alert, for the
   # owner and the principal, once per kind, billing period and recipient. The worker fills the

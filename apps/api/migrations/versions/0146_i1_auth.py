@@ -16,7 +16,8 @@ security is enabled and forced with one policy, for ``sos_auth``.
 - ``auth.sessions``: one row per sign-in: the refresh token's generation (an older one that comes
   back ends the session) and the absolute end.
 - ``auth.tickets``: the state between the steps of one sign-in (10 minutes, one step each).
-- ``auth.links``: set-up, reset and e-mail confirmation links and their e-mail's delivery state.
+- ``auth.links``: set-up, reset and e-mail confirmation links and their e-mail's delivery state
+  (and the notice to an old address, which holds no link: ``email_changed``).
   Tickets, links and refresh tokens are derived (HMAC of the row under ``SOS_AUTH_SECRET``), so no
   token is stored anywhere.
 - ``auth.events``: what happened, IDs and codes only. Append-only: a row changes only in its
@@ -67,6 +68,8 @@ CREATE TABLE auth.accounts (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   last_sign_in_at timestamptz,
+  -- NIST SP 800-63B-4 3.2.2: see auth.yaml sign_in.failure_cap. A right or new password clears it.
+  consecutive_failures integer NOT NULL DEFAULT 0 CHECK (consecutive_failures >= 0),
   CONSTRAINT accounts_staff_name CHECK ((realm = 'staff') = (sign_in_name IS NOT NULL)),
   CONSTRAINT accounts_operator_email CHECK (realm = 'staff' OR email IS NOT NULL),
   CONSTRAINT accounts_confirmed_email CHECK (email_confirmed_at IS NULL OR email IS NOT NULL)
@@ -95,6 +98,7 @@ CREATE TABLE auth.authenticators (
   key_id text NOT NULL CHECK (key_id ~ '^[0-9a-f]{8}$'),
   setup_ref uuid NOT NULL,
   last_step bigint NOT NULL DEFAULT 0,
+  consecutive_failures integer NOT NULL DEFAULT 0 CHECK (consecutive_failures >= 0),
   created_at timestamptz NOT NULL DEFAULT now(),
   confirmed_at timestamptz,
   CONSTRAINT authenticators_confirmed CHECK ((status = 'active') = (confirmed_at IS NOT NULL)),
@@ -146,7 +150,7 @@ CREATE INDEX tickets_expires_idx ON auth.tickets (expires_at);
 CREATE TABLE auth.links (
   id uuid PRIMARY KEY,
   account_id uuid NOT NULL REFERENCES auth.accounts (id) ON DELETE CASCADE,
-  purpose text NOT NULL CHECK (purpose IN ('setup', 'reset', 'verify_email')),
+  purpose text NOT NULL CHECK (purpose IN ('setup', 'reset', 'verify_email', 'email_changed')),
   salt bytea NOT NULL CHECK (octet_length(salt) = 32),
   email public.citext,
   created_at timestamptz NOT NULL DEFAULT now(),

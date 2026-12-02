@@ -161519,7 +161519,7 @@
     },
     "/api/v1/users/{user_id}/sign-in-unlock": {
       "post": {
-        "description": "Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,\nstep-up). Clears their count from any address and from this office's address; audits\n``auth.login.unlocked``. Cognito's own password lockout expires on its own (ADR-0075).\nAnother school's member: 404. As for suspending them, a member with more access than you:\n403 ``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409\n``invalid_state`` (FR-IAM-032).",
+        "description": "Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,\nstep-up). Clears their count from any address and from this office's address; audits\n``auth.login.unlocked``. Also ends the wait after wrong passwords (ADR-0080). Another school's\nmember: 404. As for suspending them, a member with more access than you: 403\n``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409 ``invalid_state``\n(FR-IAM-032).",
         "operationId": "unlock_sign_in_api_v1_users__user_id__sign_in_unlock_post",
         "parameters": [
           {
@@ -161582,59 +161582,6 @@
         "summary": "Unlock Sign In",
         "tags": [
           "identity"
-        ]
-      }
-    },
-    "/api/v1/webhooks/cognito-auth-events": {
-      "post": {
-        "description": "A password reset requested or completed, or a sign-in lockout raised by Cognito, from\nSchoolOS's own Cognito trigger (FR-IAM-019..025; ADR-0077). Audited in every school where\nthe person is an active member; a lockout also sends the in-app lockout notices. Always 202\nonce the signature checks out: an unknown person or a replayed nonce changes nothing and\nlooks the same.",
-        "operationId": "cognito_auth_event_api_v1_webhooks_cognito_auth_events_post",
-        "responses": {
-          "202": {
-            "content": {
-              "application/json": {
-                "schema": {}
-              }
-            },
-            "description": "Successful Response"
-          },
-          "401": {
-            "description": "Bad or missing signature, malformed event or stale timestamp."
-          },
-          "404": {
-            "description": "Cognito sign-in events are not set up (no shared secret)."
-          },
-          "413": {
-            "description": "Larger than 4 KB."
-          },
-          "429": {
-            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
-            "headers": {
-              "RateLimit": {
-                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "RateLimit-Policy": {
-                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
-                "schema": {
-                  "type": "string"
-                }
-              },
-              "Retry-After": {
-                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
-                "schema": {
-                  "minimum": 1.0,
-                  "type": "integer"
-                }
-              }
-            }
-          }
-        },
-        "summary": "Cognito Auth Event",
-        "tags": [
-          "webhooks"
         ]
       }
     },

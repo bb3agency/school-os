@@ -19312,36 +19312,12 @@ export interface paths {
          * Unlock Sign In
          * @description Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,
          *     step-up). Clears their count from any address and from this office's address; audits
-         *     ``auth.login.unlocked``. Cognito's own password lockout expires on its own (ADR-0075).
-         *     Another school's member: 404. As for suspending them, a member with more access than you:
-         *     403 ``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409
-         *     ``invalid_state`` (FR-IAM-032).
+         *     ``auth.login.unlocked``. Also ends the wait after wrong passwords (ADR-0080). Another school's
+         *     member: 404. As for suspending them, a member with more access than you: 403
+         *     ``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409 ``invalid_state``
+         *     (FR-IAM-032).
          */
         post: operations["unlock_sign_in_api_v1_users__user_id__sign_in_unlock_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/webhooks/cognito-auth-events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Cognito Auth Event
-         * @description A password reset requested or completed, or a sign-in lockout raised by Cognito, from
-         *     SchoolOS's own Cognito trigger (FR-IAM-019..025; ADR-0077). Audited in every school where
-         *     the person is an active member; a lockout also sends the in-app lockout notices. Always 202
-         *     once the signature checks out: an unknown person or a replayed nonce changes nothing and
-         *     looks the same.
-         */
-        post: operations["cognito_auth_event_api_v1_webhooks_cognito_auth_events_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -98652,60 +98628,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
-            };
-            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
-            429: {
-                headers: {
-                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
-                    RateLimit?: string;
-                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
-                    "RateLimit-Policy"?: string;
-                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
-                    "Retry-After"?: number;
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    cognito_auth_event_api_v1_webhooks_cognito_auth_events_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Bad or missing signature, malformed event or stale timestamp. */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Cognito sign-in events are not set up (no shared secret). */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Larger than 4 KB. */
-            413: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
             429: {
