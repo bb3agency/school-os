@@ -106,7 +106,7 @@ def test_FR_DPDP_010_the_download_window_starts_at_the_release(
     assert rel.status_code == 200, rel.text
     released: dt.datetime = P.request_row(admin_engine, out["id"])["report_released_at"]
     with admin_engine.connect() as c:
-        expires = c.execute(
+        expires: dt.datetime = c.execute(
             text("SELECT expires_at FROM ops.exports WHERE id = :i"), {"i": export_id}
         ).scalar_one()
     assert expires == released + dt.timedelta(hours=24)
@@ -116,10 +116,10 @@ def test_FR_DPDP_010_the_download_window_starts_at_the_release(
             mp.setattr(exports, "_retention_days", lambda _session: 1)
             exports.purge_expired(school.tenant_id, now=released + dt.timedelta(hours=hours))
         with admin_engine.connect() as c:
-            status = c.execute(
+            status: str = c.execute(
                 text("SELECT status FROM ops.exports WHERE id = :i"), {"i": export_id}
             ).scalar_one()
-        return bool(status == "expired")
+        return status == "expired"
 
     assert not purged_at(23.5)
     url = api.call(admin, "GET", f"{BASE}/{out['id']}/report/download-url")

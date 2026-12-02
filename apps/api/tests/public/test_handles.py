@@ -468,7 +468,7 @@ def test_FR_PUB_006_the_purge_covers_suspended_and_offboarding_schools(
             P.set_tenant_status(admin_engine, school.tenant_id, status)
             assert tasks.purge_all()["failed"] == 0
             with admin_engine.connect() as c:
-                found = c.execute(
+                found: int = c.execute(
                     text("SELECT count(*) FROM core.public_handles WHERE id = :i"), {"i": old}
                 ).scalar_one()
             if found:
