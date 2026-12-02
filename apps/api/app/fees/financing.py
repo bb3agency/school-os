@@ -602,13 +602,12 @@ class Fit:
     dues: ledger.Dues | None = None
 
 
-def fit(
-    session: Session, financed: FinancedPayment, gross: Decimal, today: dt.date, *, lock: bool
-) -> Fit:
-    """Whether a settlement of ``gross`` fits ``financed`` now (never forced)."""
+def fit(session: Session, financed: FinancedPayment, gross: Decimal, today: dt.date) -> Fit:
+    """Whether a settlement of ``gross`` fits ``financed`` now (never forced). The caller locked
+    the account and then checked the day (FR-FEE-282)."""
     if gross != financed.amount:
         return Fit("amount_differs")
-    account = ledger.load_account(session, financed.account_id, lock=lock)
+    account = ledger.load_account(session, financed.account_id)
     if account.status != "open":
         return Fit("account_closed")
     dues = ledger.dues_for(session, account, today)
@@ -630,8 +629,8 @@ def post(
     today: dt.date,
 ) -> Receipt:
     """Write the receipt (mode ``financing``, gap-free number) and settle the financed payment,
-    in the caller's transaction. The caller has checked the day, locked the account through
-    :func:`fit` and inserts the settlement line and the cost entry."""
+    in the caller's transaction. The caller has locked the account, checked the day, called
+    :func:`fit` and :func:`close_links`, and inserts the settlement line and the cost entry."""
     assert fitted.account is not None  # noqa: S101 - see fit()
     assert fitted.dues is not None  # noqa: S101
     account = fitted.account
@@ -673,10 +672,18 @@ def post(
                 "decided_at": c.now(session),
             },
         )
-    links.close_overlapping(
-        session, account.id, {p[0] for p in parts}, cancelled_by=ctx.membership_id
-    )
     return row
+
+
+def close_links(session: Session, ctx: UserContext, financed: FinancedPayment) -> None:
+    """Close the open payment links on the lines a settlement is about to pay (FR-PAY-006).
+    Called for every settlement of the transaction before its first receipt (FR-FEE-282)."""
+    links.close_overlapping(
+        session,
+        financed.account_id,
+        {p[0] for p in parts_of(financed)},
+        cancelled_by=ctx.membership_id,
+    )
 
 
 def record_cost(
@@ -747,11 +754,13 @@ def settle_manually(
             "This settlement reference of the partner is already recorded.",
             code="settlement_recorded",
         )
-    c.ensure_day_open(session, today)
     gross = data.amount + data.deduction
-    fitted = fit(session, financed, gross, today, lock=True)
+    ledger.load_account(session, financed.account_id, lock=True)  # before the day (FR-FEE-282)
+    c.ensure_day_open(session, today)
+    fitted = fit(session, financed, gross, today)
     if fitted.reason is not None:
         raise SettlementMismatch(fitted.reason)
+    close_links(session, ctx, financed)
     receipt = post(
         session,
         ctx,
@@ -856,6 +865,7 @@ __all__ = [
     "audit_settled",
     "check_parts",
     "clawback",
+    "close_links",
     "config",
     "create_financed",
     "create_partner",

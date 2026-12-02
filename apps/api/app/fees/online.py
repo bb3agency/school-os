@@ -1469,6 +1469,7 @@ def post_payment(  # noqa: PLR0911, PLR0912 - one outcome per check (FR-PAY-008/
             **common,
         )
         return "exception"
+    links.close_overlapping(session, account.id, {p[0] for p in parts}, keep=intent.id)
     row = receipts.write_receipt(
         session,
         account=account,
@@ -1501,7 +1502,6 @@ def post_payment(  # noqa: PLR0911, PLR0912 - one outcome per check (FR-PAY-008/
     orepo.link_payment_receipt(session, payment.id, row.id)
     for item in orepo.open_items_for_payment(session, payment.id):
         orepo.update_item(session, item.id, {"status": "resolved", "resolved_at": now})
-    links.close_overlapping(session, account.id, {p[0] for p in parts}, keep=intent.id)
     return "receipt_issued"
 
 
@@ -1580,6 +1580,8 @@ def apply_refund(  # noqa: PLR0911 - one outcome per refund state
         return "exception"
     if refund.status == "processed":
         receipt = receipts.load_receipt(session, row.receipt_id, lock=True)
+        # The account before the day, as everywhere (FR-FEE-282).
+        ledger.load_account(session, receipt.account_id, lock=True)
         today = c.today(session)
         try:
             c.ensure_day_open(session, today)

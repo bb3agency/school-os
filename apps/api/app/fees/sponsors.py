@@ -915,7 +915,6 @@ def record_payment(  # noqa: PLR0912, PLR0915 - one flow, checked in order
         raise ValidationFailed([c.error("amount", "too_large")])
     details, utr = _payment_details(data)
     today = c.today(session)
-    c.ensure_day_open(session, today)
     live = srepo.sponsorships_of_sponsor(session, sponsor.id, statuses=("approved",))
     by_id = {r.id: r for r in live}
     if data.allocations is not None:
@@ -929,9 +928,10 @@ def record_payment(  # noqa: PLR0912, PLR0915 - one flow, checked in order
                 [c.error("allocations", "allocations_do_not_add_up")],
                 detail="The amounts for each student must add up to the payment.",
             )
-    # Lock order: accounts by id (as the counter: account first), then the counter row last.
+    # Lock order (FR-FEE-282): accounts by id, then the day, then the counter row last.
     account_ids = sorted({r.account_id for r in live}, key=str)
     accounts = {a: ledger.load_account(session, a, lock=True) for a in account_ids}
+    c.ensure_day_open(session, today)
     dues = ledger.dues_of(session, list(accounts.values()), today)
     owed = {r.id: _owed(dues[r.account_id], r.id) for r in live}
     if data.allocations is not None:

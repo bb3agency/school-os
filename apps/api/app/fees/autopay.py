@@ -1246,6 +1246,9 @@ def _receipt(  # noqa: PLR0911 - one outcome per check (FR-PAY-009 applied to de
         return _exception(
             session, debit, remote, kind="paid_not_receipted", reason="student_not_found"
         )
+    # Payment links asking for the same instalment would collect it twice (FR-PAY-006); closed
+    # before the receipt takes its number (FR-FEE-282).
+    links.close_overlapping(session, account.id, {debit.instalment_no})
     row = receipts.write_receipt(
         session,
         account=account,
@@ -1281,8 +1284,6 @@ def _receipt(  # noqa: PLR0911 - one outcome per check (FR-PAY-009 applied to de
             "failure_code": None,
         },
     )
-    # Payment links asking for the same instalment would collect it twice (FR-PAY-006).
-    links.close_overlapping(session, account.id, {debit.instalment_no})
     _audit(
         session,
         "fee.autopay.debit_paid",
