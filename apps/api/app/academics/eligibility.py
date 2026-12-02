@@ -15,9 +15,10 @@ rule when its code is one of the chosen classes and its board is CBSE (the class
 the school's only board; FR-TEN-020/021).
 
 **Figures.** Working days come from the school calendar (FT-06) for the student's class, from
-the window start (or the student's explicit enrolment start in the section, FT-09) to today or
-the cut-off; days present or late count as attended. Without a calendar the days the section's
-register was marked are counted and nothing is projected (``short`` is never shown).
+the window start (or the day the student joined the school, FT-09) to today or the cut-off,
+over every enrolment of the year (FR-YEAR-006); days present or late count as attended. Without a
+calendar the days the section's register was marked are counted and nothing is projected
+(``short`` is never shown).
 
 **Scope (SEC-015, invariant 3).** Reads need ``attendance_eligibility.read`` (class teachers:
 their sections; 404 for any other section, never 403) and the roster is the students the caller

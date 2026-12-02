@@ -218,6 +218,17 @@ def class_catalogue(
     return Catalogue(tuple(_ref(r) for r in rows if r.retired_at is None))
 
 
+def class_catalogues(
+    session: Session, class_ids: Collection[uuid.UUID], academic_year_id: uuid.UUID
+) -> dict[uuid.UUID, Catalogue]:
+    """:func:`class_catalogue` of several classes, in one query."""
+    found: dict[uuid.UUID, list[SubjectRef]] = {c: [] for c in class_ids}
+    for r in srepo.list_subjects(session, academic_year_id, list(found)):
+        if r.retired_at is None:
+            found[r.class_id].append(_ref(r))
+    return {c: Catalogue(tuple(refs)) for c, refs in found.items()}
+
+
 # --- reach (ADR-0060) ----------------------------------------------------------------------------
 
 

@@ -51,7 +51,7 @@ import {
   type MarksSheet,
 } from "./data";
 import { ExamLockPanel, MarksHistoryCard } from "./ExamLock";
-import { LoadGate, ProblemList, SectionPicker } from "./parts";
+import { LoadGate, ProblemList, SectionPicker, YearPicker } from "./parts";
 import { SheetImport } from "./SheetImport";
 
 /** Add an exam to the current year (exam.manage; FR-MRK-001). */
@@ -716,9 +716,10 @@ export function MarksScreen() {
   const canRead = can([PERM.marksRead, PERM.marksSubjectRead]);
   const canRecord = can([PERM.marksRecord, PERM.marksSubjectRecord]);
   const mine = useMyAllocations(subjectOnly);
+  const [year, setYear] = useState("");
   const [section, setSection] = useState("");
   const [exam, setExam] = useState("");
-  const exams = useExams(allowed);
+  const exams = useExams(allowed, year);
   const grid = useMarks(section, exam, canRead);
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
@@ -750,7 +751,23 @@ export function MarksScreen() {
                   mine={mine}
                 />
               ) : (
-                <SectionPicker label={t("section")} value={section} onChange={setSection} />
+                <>
+                  <YearPicker
+                    value={year}
+                    wholeSchool={can(PERM.examManage)}
+                    onChange={(id) => {
+                      setYear(id);
+                      setSection("");
+                      setExam("");
+                    }}
+                  />
+                  <SectionPicker
+                    yearId={year}
+                    label={t("section")}
+                    value={section}
+                    onChange={setSection}
+                  />
+                </>
               )}
               <SelectField
                 label={t("exam")}

@@ -37,6 +37,7 @@ const TONES: Record<string, BadgeTone> = {
   not_taken: "danger",
   not_started: "danger",
   missing: "danger",
+  not_taught: "neutral",
   day_off: "neutral",
   no_students: "neutral",
 };
@@ -192,9 +193,11 @@ function MarksGrid({ out, canRemind }: { out: MarksCompleteness; canRemind: bool
                   </Td>
                   {row.subjects.map((cell) => (
                     <Td key={cell.subject}>
-                      <span className="block">
-                        {t("ofStudents", { entered: cell.entered, students: row.students })}
-                      </span>
+                      {cell.status === "not_taught" ? null : (
+                        <span className="block">
+                          {t("ofStudents", { entered: cell.entered, students: row.students })}
+                        </span>
+                      )}
                       <Status status={cell.status} />
                     </Td>
                   ))}

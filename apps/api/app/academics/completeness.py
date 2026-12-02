@@ -261,10 +261,9 @@ def marks_completeness(
             entered[(section_id, key)].add(student_id)
     subject_keys = sorted(display, key=lambda k: (order.get(k, len(order)), k))
     teachers = _teachers(session, sections)
-    catalogues = {
-        c: catalogue_svc.class_catalogue(session, c, exam.academic_year_id)
-        for c in {s.class_id for s in sections}
-    }
+    catalogues = catalogue_svc.class_catalogues(
+        session, {s.class_id for s in sections}, exam.academic_year_id
+    )
     rows: list[MarksCompletenessRow] = []
     for s in sections:
         n = len(roster.get(s.id, set()))

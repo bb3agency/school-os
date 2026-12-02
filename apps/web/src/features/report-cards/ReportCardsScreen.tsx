@@ -16,7 +16,7 @@ import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Tabs } from "@/components/ui/Tabs";
 import { KEYS as INSIGHT_KEYS } from "@/features/insights/data";
-import { LoadGate, SectionPicker } from "@/features/insights/parts";
+import { LoadGate, SectionPicker, YearPicker } from "@/features/insights/parts";
 import { newIdempotencyKey, useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
@@ -60,6 +60,7 @@ import { CardLinkButton, ParentSharePanel } from "./ShareWithParents";
 export function ReportCardsScreen() {
   const t = useTranslations("reportCards");
   const can = useStaffCan();
+  const [year, setYear] = useState("");
   const [section, setSection] = useState("");
   const [period, setPeriod] = useState("");
   const allowed = can([RC_PERM.read, RC_PERM.remark, RC_PERM.generate, RC_PERM.marksRead]);
@@ -84,7 +85,17 @@ export function ReportCardsScreen() {
       ) : (
         <>
           <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
+            <YearPicker
+              value={year}
+              wholeSchool={can([RC_PERM.generate, RC_PERM.structure])}
+              onChange={(id) => {
+                setYear(id);
+                setSection("");
+                setPeriod("");
+              }}
+            />
             <SectionPicker
+              yearId={year}
               value={section}
               onChange={(id) => {
                 setSection(id);

@@ -48,6 +48,7 @@ import {
   type StaffMember,
   type StructureKind,
 } from "./data";
+import { ClassTeacherAccess } from "./ClassTeacherAccess";
 
 /**
  * School structure (US-202, FR-TEN-010): academic years, classes and sections, with add, edit,
@@ -898,6 +899,17 @@ function SectionsCard({
           emptyBody={ts("sections.emptyBody")}
         />
       )}
+      {manage && year && !isArchived(year) && sections.status === "ready" ? (
+        <div className="mt-4">
+          <ClassTeacherAccess
+            key={year.id}
+            sections={sections.data}
+            nameOf={(row) =>
+              t("sections.fullName", { className: parentName(row) ?? "", name: row.name })
+            }
+          />
+        </div>
+      ) : null}
       {manage && classes.status === "ready" && activeClasses.length === 0 && yearList.length > 0 ? (
         <p className="mt-3 text-sm text-ink-muted">{t("sections.needClass")}</p>
       ) : null}

@@ -36,6 +36,7 @@ import { READINESS_KEYS } from "@/features/readiness/data";
 import { DQ_KEYS } from "@/features/findings/data";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import { YearTurnNote } from "@/features/academic-structure/YearTurnNote";
 import { ApiError, toLoadable, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffMeQuery } from "@/lib/bff/staff-me";
 import { cn } from "@/lib/cn";
@@ -987,21 +988,24 @@ function OpenHome() {
             };
 
   return (
-    <HomeView
-      data={{
-        name: me.data?.display_name?.trim() || null,
-        permissions,
-        roles,
-        checks: canChecks ? checks : null,
-        pending: canChanges ? pending : null,
-        imports: canImports ? imports : null,
-        fees,
-        feeApprovals,
-        readiness,
-        dpdp: canDpdp ? dpdpQuery : null,
-        compliance: canCompliance ? complianceSummary : null,
-        goLive: canGoLive ? goLive : null,
-      }}
-    />
+    <div className="space-y-5">
+      {canGoLive ? <YearTurnNote /> : null}
+      <HomeView
+        data={{
+          name: me.data?.display_name?.trim() || null,
+          permissions,
+          roles,
+          checks: canChecks ? checks : null,
+          pending: canChanges ? pending : null,
+          imports: canImports ? imports : null,
+          fees,
+          feeApprovals,
+          readiness,
+          dpdp: canDpdp ? dpdpQuery : null,
+          compliance: canCompliance ? complianceSummary : null,
+          goLive: canGoLive ? goLive : null,
+        }}
+      />
+    </div>
   );
 }
