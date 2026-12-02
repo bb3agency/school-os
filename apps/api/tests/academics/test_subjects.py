@@ -402,6 +402,27 @@ def test_FR_MRK_033_history_shows_only_allocated_subjects(own: Any) -> None:
     assert [c.subject for c in history.changes] == ["Mathematics"]
 
 
+def test_FR_MRK_033_history_limit_counts_the_teachers_own_subjects(
+    own: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A2-1: the newest ``HISTORY_LIMIT`` changes are taken among the subject teacher's papers;
+    later changes of other subjects never push theirs out of the list."""
+    exam_id = _exam(own)
+    principal = S.principal_ctx(own)
+    _write(own, principal, exam_id, [_mark(own, "Mathematics", 80), _mark(own, "English", 30)])
+    _write(own, principal, exam_id, [_mark(own, "Mathematics", 81)])
+    for value in (31, 32, 33):
+        _write(own, principal, exam_id, [_mark(own, "English", value)])
+    monkeypatch.setattr(academics, "HISTORY_LIMIT", 2)
+    teacher = _teacher(own)
+    with tenant_session(own.tenant_id, teacher.user_id) as db:
+        history = academics.marks_history(db, teacher, own.ids["section_9a"], exam_id)
+    assert [c.subject for c in history.changes] == ["Mathematics"]
+    with tenant_session(own.tenant_id, principal.user_id) as db:
+        full = academics.marks_history(db, principal, own.ids["section_9a"], exam_id)
+    assert [c.new_marks for c in full.changes] == [33, 32]
+
+
 def test_FR_MRK_035_lock_and_expected_version_still_apply(own: Any) -> None:
     exam_id = _exam(own)
     teacher = _teacher(own)

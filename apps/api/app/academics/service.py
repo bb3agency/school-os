@@ -1117,14 +1117,14 @@ def marks_history(
     ms = _marks_section(session, ctx, section_id, write=False)
     exam = _exam(session, exam_id)
     roster = {s.student_id: s for s in _marks_roster(session, ctx, ms, MARKS_READ)}
-    rows = repo.mark_history(session, exam.id, list(roster), limit=HISTORY_LIMIT)
+    visible: set[uuid.UUID] | None = None
     if not ms.reach.full:
         visible = {
             m.id
             for m in repo.exam_marks(session, exam.id, list(roster))
             if ms.reach.allows(_paper_subject_id(m, ms.catalogue))
         }
-        rows = [r for r in rows if r.mark_id in visible]
+    rows = repo.mark_history(session, exam.id, list(roster), limit=HISTORY_LIMIT, mark_ids=visible)
     names = identity.members_for_users(session, {r.changed_by for r in rows})
     return MarksHistoryOut(
         section=ms.sec.out,
