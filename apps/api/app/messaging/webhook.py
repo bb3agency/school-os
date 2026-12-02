@@ -216,12 +216,8 @@ def _inbound_event(message: dict[str, Any]) -> ParsedEvent | None:
         event_key=f"in:{message_id}",
         event_type="inbound_message",
         event_at=_ts(message.get("timestamp")),
-        payload={
-            "wa_id": sender,
-            "kind": keyword,
-            "code": code,
-            "asks_to_join": keyword == "join" and asks_to_join(text),
-        },
+        payload={"wa_id": sender, "kind": keyword, "code": code}
+        | ({"asks_to_join": True} if keyword == "join" and asks_to_join(text) else {}),
     )
 
 

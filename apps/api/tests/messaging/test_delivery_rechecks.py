@@ -9,9 +9,11 @@ and its reason is in the delivery log. Synthetic data only: the separate sending
 
 from __future__ import annotations
 
+import contextlib
 import datetime as dt
 import sys
 import uuid
+from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -292,9 +294,21 @@ def _unlink(admin: Engine, student: uuid.UUID, guardian: uuid.UUID) -> None:
         )
 
 
-def _left(admin: Engine, student: uuid.UUID) -> None:
+def _set_record(admin: Engine, student: uuid.UUID, status: str) -> None:
     with admin.begin() as c:
-        c.execute(text("UPDATE sis.students SET status = 'left' WHERE id = :s"), {"s": student})
+        c.execute(
+            text("UPDATE sis.students SET status = :v WHERE id = :s"), {"s": student, "v": status}
+        )
+
+
+@contextlib.contextmanager
+def _left(admin: Engine, student: uuid.UUID) -> Iterator[None]:
+    """The child has left; put back afterwards (the school is shared with other tests)."""
+    _set_record(admin, student, "left")
+    try:
+        yield
+    finally:
+        _set_record(admin, student, "active")
 
 
 def test_FR_MSG_121_a_notice_is_not_sent_to_a_family_that_left_or_was_unlinked(
@@ -305,9 +319,9 @@ def test_FR_MSG_121_a_notice_is_not_sent_to_a_family_that_left_or_was_unlinked(
     other, unlinked, unlinked_mobile = S.opted_guardian(api, school, "notices")
     _, staying, staying_mobile = S.opted_guardian(api, school, "notices")
     _notice(api, school)
-    _left(admin_engine, gone)
     _unlink(admin_engine, other, unlinked)
-    sends.send_due(school.tenant_id, now=S.at(NOON, days=1))
+    with _left(admin_engine, gone):
+        sends.send_due(school.tenant_id, now=S.at(NOON, days=1))
     assert _outcome(admin_engine, gone_guardian, "school_notice") == ("skipped", "student_left")
     assert _outcome(admin_engine, unlinked, "school_notice") == ("skipped", "guardian_unlinked")
     assert _outcome(admin_engine, staying, "school_notice") == ("sent", None)
@@ -332,8 +346,8 @@ def test_FR_MSG_121_a_family_with_another_child_at_the_school_still_gets_the_not
     _notice(api, school)
     about = _rows(admin_engine, guardian, "school_notice")[0]["student_id"]
     assert about in (first, second)
-    _left(admin_engine, about)
-    sends.send_due(school.tenant_id, now=S.at(NOON, days=1))
+    with _left(admin_engine, about):
+        sends.send_due(school.tenant_id, now=S.at(NOON, days=1))
     assert _outcome(admin_engine, guardian, "school_notice") == ("sent", None)
     assert len(_to(mobile)) == 1
 

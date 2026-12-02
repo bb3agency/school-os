@@ -149,8 +149,7 @@ def _invitation(session: Session, message: Message, now: dt.datetime) -> Verdict
         return "ptm_cancelled"
     if ptm_time_key(slot.held_on, slot.starts_at) != ptm_key_time(message.dedupe_key):
         return "ptm_slot_changed"
-    starts = dt.datetime.combine(slot.held_on, slot.starts_at, tzinfo=rules.IST)
-    return "too_late" if now >= starts else None
+    return "too_late" if slot.held_on < rules.ist_today(now) else None
 
 
 def _cancellation(session: Session, message: Message, now: dt.datetime) -> Verdict:

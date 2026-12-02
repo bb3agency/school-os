@@ -1450,13 +1450,6 @@ def _claim(  # noqa: PLR0911, PLR0912 - one return per outcome
         return _skip(session, message, "too_late")
     if _reminder_paused(session, message, now):
         return _skip(session, message, fees.FOLLOWUP_PAUSED_REASON)
-    verdict = recheck.verdict(session, message, now)
-    if verdict == recheck.WAIT:
-        wait = now + dt.timedelta(seconds=cfg.claim_seconds)
-        repo.set_message(session, message.id, {"next_attempt_at": wait})
-        return "deferred"
-    if verdict is not None:
-        return _skip(session, message, verdict)
     quiet_start = settings.quiet_start if settings else dt.time(21, 0)
     quiet_end = settings.quiet_end if settings else dt.time(7, 0)
     link_expires: dt.datetime | None = None
@@ -1485,6 +1478,13 @@ def _claim(  # noqa: PLR0911, PLR0912 - one return per outcome
     if opens is not None:
         repo.set_message(session, message.id, {"next_attempt_at": opens})
         return "deferred"
+    verdict = recheck.verdict(session, message, now)
+    if verdict == recheck.WAIT:
+        wait = now + dt.timedelta(seconds=cfg.claim_seconds)
+        repo.set_message(session, message.id, {"next_attempt_at": wait})
+        return "deferred"
+    if verdict is not None:
+        return _skip(session, message, verdict)
     # BL-05: the cap counts sent AND claimed messages, checked and claimed under the school's
     # cap lock, so two runs at once cannot both pass it with a message in flight.
     repo.lock_cap(session)

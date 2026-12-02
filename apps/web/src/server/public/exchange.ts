@@ -54,8 +54,7 @@ const BUSY_EN = "Too many tries from this connection. Wait a few minutes and try
 const BUSY_TE =
   "ఈ కనెక్షన్ నుండి చాలా ప్రయత్నాలు జరిగాయి. కొన్ని నిమిషాలు ఆగి మళ్ళీ ప్రయత్నించండి.";
 const UNAVAILABLE_EN = "This page is not available right now. Try again in a few minutes.";
-const UNAVAILABLE_TE =
-  "ఈ పేజీ ఇప్పుడు అందుబాటులో లేదు. కొన్ని నిమిషాల తర్వాత మళ్ళీ ప్రయత్నించండి.";
+const UNAVAILABLE_TE = "ఈ పేజీ ఇప్పుడు అందుబాటులో లేదు. కొన్ని నిమిషాల తర్వాత మళ్ళీ ప్రయత్నించండి.";
 
 /** Too many tries (the API's 429, ADR-0046 decision 7). */
 export function busyText(): string {
