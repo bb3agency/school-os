@@ -832,3 +832,25 @@ def test_FR_DEMO_050_the_file_store_port_can_move(clean_ports: None) -> None:
     assert env["SOS_S3_PRESIGN_ENDPOINT_URL"] == env["FILES_ORIGIN"] == "http://localhost:8444"
     assert dev.host_env(dict(DOTENV))["FILES_ORIGIN"] == "http://localhost:8333"
     assert "${SOS_S3_PORT:-8333}:8333" in (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+
+
+def test_FR_DEMO_046_the_names_are_printed_once_the_app_answers(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dev = _dev()
+    up: set[int] = set()
+    waits: list[float] = []
+
+    def wait(seconds: float) -> None:
+        waits.append(seconds)
+        assert capsys.readouterr().out == ""  # nothing yet: a sign-in would be refused
+        up.add({1: 3000, 2: 8000}[len(waits)])
+
+    monkeypatch.setattr(dev, "listening", lambda port: port in up)
+    monkeypatch.setattr(dev, "api_answers", lambda port: port in up)
+    monkeypatch.setattr(dev.time, "sleep", wait)
+    dev.announce({}, ROOT / ".data" / "e-mails")
+    out = capsys.readouterr().out
+    assert len(waits) == 2
+    assert "owner.demo" in out
+    assert "e-mails" in out

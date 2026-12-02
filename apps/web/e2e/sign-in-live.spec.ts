@@ -381,73 +381,113 @@ test.describe("people the school adds (FR-DEMO-051)", () => {
     await stranger.context().close();
     await office.context().close();
   });
+});
 
-  test("two-step sign-in: set up, a code, a wrong code, a recovery code, a lost phone", async ({
-    page,
-    browser,
-  }) => {
-    test.skip(
-      process.env.DEMO_MFA !== "required",
-      "start the stack with SOS_AUTH_LOCAL_MFA=required and set DEMO_MFA=required",
-    );
-    test.setTimeout(12 * 60_000);
-    // The owner of a synthetic school sets up their own phone here: the demo school stays as it is.
-    const fullName = `Qphone ${RUN} Synthetic`;
-    const owner = await (
-      await browser.newContext({ baseURL: test.info().project.use.baseURL ?? "" })
-    ).newPage();
-    await owner.goto("/sign-in");
-    await fillSignIn(owner, process.env.DEMO_MFA_OWNER ?? "owner.synth-c", PASSWORD);
-    await heading(owner, "Set up two-step sign-in");
-    const ownerPhone = new Phone(await readKey(owner));
-    await owner
-      .getByLabel("Type the six-digit code the app shows")
-      .fill(await ownerPhone.code(owner));
-    await heading(owner, "Save your recovery codes");
-    await owner.getByLabel("I have saved or printed these codes").check();
-    await owner.getByRole("button", { name: "Continue to SchoolOS" }).click();
-    await owner.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 60_000 });
+/* ------------------------------------------------------------------------------------------
+ * Two-step sign-in, with the codes an authenticator app would show. It needs a stack that asks for
+ * them: SOS_AUTH_LOCAL_MFA=required in .env, restart `make dev-host`, then DEMO_MFA=required here.
+ * Run it again only after another restart: the owner below has a phone nobody knows afterwards.
+ * ---------------------------------------------------------------------------------------- */
 
-    const slip = await addPerson(owner, fullName, "Office admin");
-    await firstSignIn(page, slip, OTHER);
-    await heading(page, "Set up two-step sign-in");
-    const phone = new Phone(await readKey(page));
-    await page.getByLabel("Type the six-digit code the app shows").fill(await phone.code(page));
-    await heading(page, "Save your recovery codes");
-    const recovery = (await page.getByRole("main").getByRole("listitem").allInnerTexts()).map((t) =>
-      t.trim(),
-    );
-    expect(recovery).toHaveLength(10);
-    await page.getByLabel("I have saved or printed these codes").check();
-    await page.getByRole("button", { name: "Continue to SchoolOS" }).click();
-    await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 60_000 });
+const OWNER = "owner.synth-c"; // the demo school's own people stay as they are
+
+/** On "Set up two-step sign-in": scan (read the key), type the code, keep the recovery codes. */
+async function setUpPhone(page: Page): Promise<{ phone: Phone; recovery: string[] }> {
+  await heading(page, "Set up two-step sign-in");
+  const phone = new Phone(await readKey(page));
+  await page.getByLabel("Type the six-digit code the app shows").fill(await phone.code(page));
+  await heading(page, "Save your recovery codes");
+  const items = page.getByRole("main").getByRole("listitem");
+  await expect(items).toHaveCount(10);
+  const recovery = (await items.allInnerTexts()).map((text) => text.trim());
+  await page.getByLabel("I have saved or printed these codes").check();
+  await page.getByRole("button", { name: "Continue to SchoolOS" }).click();
+  await page.waitForURL((url) => !/\/sign-in(\/|$)/.test(url.pathname), { timeout: 60_000 });
+  return { phone, recovery };
+}
+
+test.describe.serial("two-step sign-in on the real stack (FR-DEMO-051)", () => {
+  test.skip(
+    !LIVE || process.env.DEMO_MFA !== "required",
+    "opt-in: a stack with SOS_AUTH_LOCAL_MFA=required, DEMO_LIVE=1 and DEMO_MFA=required",
+  );
+  test.setTimeout(10 * 60_000);
+  let ownerPhone: Phone;
+
+  test("set up, a wrong code, a code, a recovery code, a new phone", async ({ page }) => {
+    await page.goto("/sign-in");
+    await fillSignIn(page, OWNER, PASSWORD);
+    const { phone, recovery } = await setUpPhone(page);
 
     const again = async () => {
       await page.context().clearCookies();
       await page.goto("/sign-in?next=%2Faccount");
-      await fillSignIn(page, slip.name, OTHER);
+      await fillSignIn(page, OWNER, PASSWORD);
       await heading(page, "Enter your code");
     };
+    const code = page.getByLabel("Six-digit code from your app");
     await again();
-    await page.getByLabel("Six-digit code from your app").fill("000000");
-    await expect(page.getByText(/That code is not right/)).toBeVisible({ timeout: 30_000 });
-    await page.getByLabel("Six-digit code from your app").fill(await phone.code(page));
+    await code.fill("000000");
+    await expect(page.getByText(/That code is not right/)).toBeVisible({ timeout: 60_000 });
+    await code.fill(await phone.code(page));
     await heading(page, "Your account");
     await expect(page.getByText("10 codes left")).toBeVisible();
+
     await again();
-    await page.getByRole("button", { name: "Use a recovery code instead" }).click();
+    await expect(async () => {
+      // `next dev` may still be loading the scripts this button needs.
+      await page.getByRole("button", { name: "Use a recovery code instead" }).click();
+      await expect(page.getByLabel("Recovery code")).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 60_000 });
     await page.getByLabel("Recovery code").fill(recovery[0] ?? "");
     await page.keyboard.press("Enter");
     await heading(page, "Your account");
     await expect(page.getByText("9 codes left")).toBeVisible();
 
-    // The phone is lost: the owner takes it off, and the next sign-in sets up another one.
+    await page.getByRole("button", { name: "Use a new phone" }).click();
+    const dialog = page.getByRole("dialog", { name: "Use a new phone" });
+    await expect(dialog).toBeVisible({ timeout: 60_000 });
+    ownerPhone = new Phone(await readKey(page));
+    await dialog.getByLabel("Six-digit code from the app").fill(await ownerPhone.code(page));
+    await dialog.getByLabel("I have saved or printed these codes").check({ timeout: 60_000 });
+    await dialog.getByRole("button", { name: "Done" }).click();
+    await again();
+    await code.fill(await phone.code(page)); // the old one
+    await expect(page.getByText(/That code is not right/)).toBeVisible({ timeout: 60_000 });
+    await code.fill(await ownerPhone.code(page));
+    await heading(page, "Your account");
+  });
+
+  test("an operator sets up a phone too", async ({ page }) => {
+    await page.goto("/platform/sign-in");
+    await fillSignIn(page, "operator.viewer@example.invalid", PASSWORD);
+    await setUpPhone(page);
+    await expect(page).toHaveURL((url) => url.pathname === "/platform");
+  });
+
+  test("a lost phone: the owner takes it off, and the next sign-in sets up another", async ({
+    page,
+    browser,
+  }) => {
+    const fullName = `Qphone ${RUN} Synthetic`;
+    const owner = await (
+      await browser.newContext({ baseURL: test.info().project.use.baseURL ?? "" })
+    ).newPage();
+    await owner.goto("/sign-in");
+    await fillSignIn(owner, OWNER, PASSWORD);
+    await owner.getByLabel("Six-digit code from your app").fill(await ownerPhone.code(owner));
+    await owner.waitForURL((url) => !/\/sign-in(\/|$)/.test(url.pathname), { timeout: 60_000 });
+    const slip = await addPerson(owner, fullName, "Office admin");
+    await firstSignIn(page, slip, OTHER);
+    await setUpPhone(page);
+    expect(await status(page, "/me")).toBe(200);
+
     await owner.goto("/settings/users");
     await owner.getByRole("link", { name: fullName }).first().click();
     await owner.getByRole("button", { name: "Take the phone off" }).click();
     const dialog = owner.getByRole("dialog", { name: /Take the phone off/ });
     await dialog.getByRole("button", { name: "Take the phone off" }).click();
-    const ask = owner.getByRole("dialog", { name: "Confirm it's you" });
+    const ask = confirmQuestion(owner);
     const done = owner.getByText(`The old phone no longer works for ${fullName}`);
     await expect(done.or(ask).first()).toBeVisible({ timeout: 60_000 });
     if (await ask.isVisible()) {

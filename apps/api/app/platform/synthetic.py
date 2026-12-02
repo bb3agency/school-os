@@ -64,7 +64,7 @@ def link_operator(operator_id: uuid.UUID, *, email: str, subject: str) -> None:
     with platform_session() as s, db_errors():
         row = repo.get(s, m.operators, operator_id, for_update=True)
         if row is None or not str(row["email"]).lower().endswith("example.invalid"):
-            raise Forbidden("This is not a made-up operator.", code="not_synthetic")
+            raise Forbidden("This is not a made-up operator.", code="not_local")
         repo.update_row(s, m.operators, operator_id, {"email": email, "idp_subject": subject})
         audit_platform(s, SYSTEM, "operator.synthetic_linked", "operator", operator_id, {})
 

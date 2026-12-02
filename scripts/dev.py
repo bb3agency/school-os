@@ -81,6 +81,7 @@ the children's environment only; nothing here prints them.
 from __future__ import annotations
 
 import contextlib
+import http.client
 import io
 import json
 import os
@@ -93,6 +94,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -1057,6 +1059,30 @@ def check_pdf_browser(env: dict[str, str]) -> bool:
     return False
 
 
+def api_answers(port: int) -> bool:
+    """The API itself answers: with ``--reload`` its port is open long before."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=2) as answer:
+            return bool(answer.status == 200)
+    except (OSError, http.client.HTTPException):
+        return False
+
+
+def announce(env: dict[str, str], outbox: Path | None) -> None:
+    """Once the API and the web app answer: the addresses, the names and the password. Earlier, the
+    first sign-in would only meet "not available right now"."""
+    ports = app_ports(env)
+    while not (api_answers(ports["api"]) and listening(ports["web"])):
+        time.sleep(0.5)
+    with _lock:
+        print(paint("  " + "-" * 70, "2"))
+        print_sign_in(env)
+        if outbox is not None:
+            print(f"  E-mails are not sent: each one is a text file in {outbox}")
+        print(paint("  Ctrl-C stops everything; `make dev-stop` stops the containers.", "2"))
+        print(paint("  " + "-" * 70, "2"), flush=True)
+
+
 def main() -> int:
     if "--seed-only" in sys.argv:
         return seed_only(sys.argv)
@@ -1081,11 +1107,8 @@ def main() -> int:
     procs: Running = []
     try:
         procs = launch(env, schedule_dir / "celerybeat-schedule", raw=raw)
-        print_sign_in(env)
-        if outbox is not None:
-            print(f"  E-mails are not sent: each one is a text file in {outbox}")
-        print(paint("  Ctrl-C stops everything; `make dev-stop` stops the containers.", "2"))
-        print(paint("  " + "-" * 70, "2"))
+        print(paint("  Starting. Who signs in, and where, is printed when it is ready.", "2"))
+        threading.Thread(target=announce, args=(env, outbox), daemon=True).start()
         supervise(procs)
     finally:
         stop(procs)

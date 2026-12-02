@@ -1,8 +1,11 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { NextIntlClientProvider } from "next-intl";
 import { useState } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
-import { intlErrors, renderWithIntl } from "@/test/render";
+import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { CodeInput } from "./CodeInput";
 import { passwordAdvice, PasswordInput } from "./PasswordInput";
 
@@ -112,6 +115,25 @@ describe("CodeInput", () => {
     expect(box()).toHaveAttribute("autocomplete", "one-time-code");
     expect(box()).toHaveAttribute("inputmode", "numeric");
     expect(box()).toHaveAccessibleDescription(/when you type the last digit/);
+  });
+
+  it("sends a code that was typed before the scripts arrived", async () => {
+    sent = [];
+    const page = (
+      <NextIntlClientProvider locale="en" messages={messages.englishOnly} timeZone="Asia/Kolkata">
+        {tree()}
+      </NextIntlClientProvider>
+    );
+    const box = document.createElement("div");
+    document.body.append(box);
+    box.innerHTML = renderToString(page);
+    const early = box.querySelector<HTMLInputElement>('input[name="code"]');
+    if (early) early.value = "246810";
+    const root = await act(async () => hydrateRoot(box, page));
+    expect(sent).toEqual(["246810"]);
+    expect(box.querySelectorAll("[data-filled]")).toHaveLength(6);
+    await act(async () => root.unmount());
+    box.remove();
   });
 
   it("takes digits only, and sends once when the sixth is in", async () => {

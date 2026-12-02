@@ -13,7 +13,8 @@ password" can be shown.
   (``hashing.at_once``; Argon2 frees the interpreter lock): 200 people take about two seconds on a
   laptop instead of seven.
 - **Idempotent.** Each run leaves the documented password working again, whatever was tried with
-  the account; an account that is right already is not written.
+  the account (another password, a one-time password, a phone for two-step sign-in, a pause after
+  wrong passwords); an account that is right already is not written.
 - **People seeded before ADR-0080** have an identity of the old sign-in stub. No application role
   may change ``core.users.idp_subject``, so :func:`relink_staff` does it as the migrator, the way
   migration 0027 did.
@@ -27,16 +28,17 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Final
 
-from sqlalchemy import create_engine, or_, select, text
+from sqlalchemy import create_engine, or_, select, text, update
 from sqlalchemy.orm import Session
 
+from app.core import ratelimit
 from app.core.config import Environment, Settings, get_settings
 from app.core.db import auth_session
 from app.core.errors import Forbidden
 from app.identity import accounts
 from app.identity import auth_repository as repo
 from app.identity.auth_config import auth_config
-from app.identity.auth_models import Account, Credential, Realm
+from app.identity.auth_models import Account, Authenticator, Credential, Realm
 from app.identity.hashing import StoredPassword, check_password, hash_password
 from app.identity.password_screen import screen_password
 
@@ -97,9 +99,35 @@ def ensure_accounts(people: Sequence[MadeUpPerson]) -> dict[str, str]:
     if not all(is_made_up(p.email) for p in people):
         raise SyntheticAccountError("a made-up person needs an address under example.invalid")
     kept = _existing(people)
+    _start_afresh(list(kept.values()))
     ids = {p.email: kept[p.email] if p.email in kept else _create(p) for p in people}
     _ensure_password(list(ids.values()), password)
     return {email: str(account_id) for email, account_id in ids.items()}
+
+
+def _start_afresh(ids: Sequence[uuid.UUID]) -> None:
+    """No phone that only one demonstration had, and no pause after wrong passwords."""
+    with auth_session() as session:
+        phones = session.scalars(
+            select(Authenticator.account_id).where(
+                Authenticator.account_id.in_(ids), Authenticator.status == "active"
+            )
+        ).all()
+        paused = session.scalars(
+            update(Account)
+            .where(Account.id.in_(ids), Account.consecutive_failures > 0)
+            .values(consecutive_failures=0)
+            .returning(Account.id)
+        ).all()
+    for account_id in phones:
+        accounts.reset_two_step(account_id, actor=accounts.SYSTEM)
+    limiter = ratelimit.get_rate_limiter()
+    for account_id in paused if limiter.enabled else ():
+        for partition in accounts.sign_in_lock_partitions(str(account_id)):
+            limiter.clear_failures("password", partition)
+            for here in ("127.0.0.1", "::1"):
+                address = limiter.ip_hash(here)
+                limiter.clear_failures("password_address", f"{partition}:{address}")
 
 
 def _create(person: MadeUpPerson) -> uuid.UUID:

@@ -258,6 +258,19 @@ def test_FR_DEMO_046_a_run_puts_right_what_was_tried_and_writes_nothing_otherwis
     assert sign_ins.prepare_school(world.school.tenant_id, world.school.staff) == subjects
     assert world.sign_in("clerk1.demo").json()["status"] == "signed_in"
 
+    # A phone that only the last demonstration had, and a pause after wrong passwords.
+    bff = A.Bff(world.app, "127.0.0.1")
+    token = bff.signed_in("clerk1.demo", synthetic.DEFAULT_PASSWORD)["access_token"]
+    bff.enrol(token)
+    assert world.sign_in("clerk1.demo").json()["status"] == "mfa_required"
+    while (last := bff.sign_in("clerk2.demo", "not-the-password")).status_code == 401:
+        pass
+    assert last.status_code == 429
+    assert bff.sign_in("clerk2.demo", synthetic.DEFAULT_PASSWORD).status_code == 429
+    assert sign_ins.prepare_school(world.school.tenant_id, world.school.staff) == subjects
+    assert world.sign_in("clerk1.demo").json()["status"] == "signed_in"
+    assert bff.sign_in("clerk2.demo", synthetic.DEFAULT_PASSWORD).json()["status"] == "signed_in"
+
 
 @pytest.mark.db
 def test_FR_DEMO_047_the_short_names_go_to_the_newest_demo_school(

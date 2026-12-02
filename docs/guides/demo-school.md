@@ -73,8 +73,9 @@ These are ordinary accounts on the ordinary sign-in pages. The one difference fr
 right password counts as two-step sign-in, so nobody needs a phone (`SOS_AUTH_LOCAL_MFA=assumed`).
 "Confirm it's you" asks for the same password.
 
-A password or a name that you changed during a demo works again as printed here after the next start
-of `make dev-host`, or after `make seed-demo`. A demo school from an older version of SchoolOS needs no
+Whatever you tried with these people during a demo (a new password, a phone for two-step sign-in, too
+many wrong passwords), the names and the password printed here work again after the next start of
+`make dev-host`, or after `make seed-demo`. A demo school from an older version of SchoolOS needs no
 reset: the next start gives its people these names.
 
 **Show a new person, a forgotten password or two-step sign-in.**
