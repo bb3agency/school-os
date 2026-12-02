@@ -2,10 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { Checklist, type ChecklistItem, type ChecklistState } from "@/components/form/Checklist";
 import { Alert } from "@/components/ui/Alert";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ProgressRing } from "@/components/ui/ProgressRing";
@@ -49,6 +49,7 @@ export function GoLiveScreen() {
     retry: false,
     ...GOLIVE_FRESH,
   });
+  const items = useItems(checklist.data?.steps ?? []);
 
   const header = (
     <PageHeader
@@ -94,65 +95,67 @@ export function GoLiveScreen() {
               </p>
             </div>
           </div>
-          <ol className="grid gap-3">
-            {data.steps.map((step) =>
-              isStepKey(step.key) ? (
-                <li key={step.key}>
-                  <StepRow step={step} stepKey={step.key} />
-                </li>
-              ) : null,
-            )}
-          </ol>
+          <Checklist labelledBy="golive-steps" items={items} />
         </section>
       ) : null}
     </div>
   );
 }
 
-function StepRow({ step, stepKey }: { step: GoLiveStep; stepKey: StepKey }) {
+const STATE: Record<GoLiveStatus, ChecklistState> = {
+  done: "done",
+  todo: "todo",
+  not_applicable: "off",
+  restricted: "locked",
+};
+
+/** The steps as checklist lines, in the school's words. */
+function useItems(steps: readonly GoLiveStep[]): ChecklistItem[] {
   const t = useTranslations("goLive");
-  const title = t(`steps.${stepKey}.title`);
   const canAsk = useStaffCan()("support.ticket.create");
-  // FR-WALK-014: fees and Ask wait for SchoolOS, not for the school.
-  const waits = step.status === "not_applicable" && step.opened === false;
-  return (
-    <Card className="flex flex-wrap items-start justify-between gap-3 p-4">
-      <div className="min-w-0 flex-[1_1_20rem] space-y-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h3 className="font-semibold text-ink">{title}</h3>
+  return steps.flatMap((step) => {
+    if (!isStepKey(step.key)) return [];
+    const key: StepKey = step.key;
+    const title = t(`steps.${key}.title`);
+    // FR-WALK-014: fees and Ask wait for SchoolOS, not for the school.
+    const waits = step.status === "not_applicable" && step.opened === false;
+    const counted = step.status === "done" || step.status === "todo";
+    return [
+      {
+        id: key,
+        title,
+        state: STATE[step.status],
+        status: (
           <Badge tone={TONE[step.status]}>
             {waits ? t("status.not_opened") : t(`status.${step.status}`)}
           </Badge>
-        </div>
-        {step.status === "done" || step.status === "todo" ? (
-          <p className="num text-sm text-ink">{t(`steps.${stepKey}.counts`, countArgs(step))}</p>
-        ) : null}
-        <p className="text-sm text-ink-muted">
-          {step.status === "not_applicable"
+        ),
+        detail: counted ? t(`steps.${key}.counts`, countArgs(step)) : undefined,
+        help:
+          step.status === "not_applicable"
             ? waits
-              ? t(`notOpenedBody.${stepKey === "fees" ? "fees" : "ask"}`)
+              ? t(`notOpenedBody.${key === "fees" ? "fees" : "ask"}`)
               : t("notApplicableBody")
             : step.status === "restricted"
               ? t("restrictedBody")
-              : t(`steps.${stepKey}.help`)}
-        </p>
-      </div>
-      {waits && canAsk ? (
-        <ButtonLink href="/support" variant="secondary" size="sm">
-          {t("askSupport")}
-          <span className="sr-only">: {title}</span>
-        </ButtonLink>
-      ) : null}
-      {step.status === "todo" ? (
-        <ButtonLink href={step.href} variant="secondary" size="sm">
-          {t(`steps.${stepKey}.action`)}
-        </ButtonLink>
-      ) : step.status === "done" ? (
-        <ButtonLink href={step.href} variant="ghost" size="sm">
-          {t("view")}
-          <span className="sr-only">: {title}</span>
-        </ButtonLink>
-      ) : null}
-    </Card>
-  );
+              : t(`steps.${key}.help`),
+        action:
+          waits && canAsk ? (
+            <ButtonLink href="/support" variant="secondary" size="sm">
+              {t("askSupport")}
+              <span className="sr-only">: {title}</span>
+            </ButtonLink>
+          ) : step.status === "todo" ? (
+            <ButtonLink href={step.href} variant="secondary" size="sm">
+              {t(`steps.${key}.action`)}
+            </ButtonLink>
+          ) : step.status === "done" ? (
+            <ButtonLink href={step.href} variant="ghost" size="sm">
+              {t("view")}
+              <span className="sr-only">: {title}</span>
+            </ButtonLink>
+          ) : undefined,
+      },
+    ];
+  });
 }

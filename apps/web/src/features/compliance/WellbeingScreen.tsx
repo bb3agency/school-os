@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { MultiSelect } from "@/components/form/MultiSelect";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -310,30 +311,16 @@ function SessionDialog({
             required
           />
           {staff ? (
-            <fieldset className="space-y-2" aria-describedby="wellbeing-attendees-hint">
-              <legend className="text-sm font-semibold text-ink">{t("attendees")}</legend>
-              <p id="wellbeing-attendees-hint" className="text-sm text-ink-muted">
-                {t("attendeesHint")}
-              </p>
-              <div className="grid max-h-60 gap-2 overflow-y-auto sm:grid-cols-2">
-                {data.staff.map((m) => (
-                  <label key={m.membership_id} className="flex items-start gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      name="attendee_membership_ids"
-                      value={m.membership_id}
-                      className="mt-1 size-4 accent-primary"
-                    />
-                    <span className="break-words">{m.display_name ?? m.membership_id}</span>
-                  </label>
-                ))}
-              </div>
-              {errors.attendee_membership_ids ? (
-                <p className="text-sm text-danger-ink" role="alert">
-                  {errors.attendee_membership_ids}
-                </p>
-              ) : null}
-            </fieldset>
+            <MultiSelect
+              name="attendee_membership_ids"
+              label={t("attendees")}
+              hint={t("attendeesHint")}
+              error={errors.attendee_membership_ids}
+              options={data.staff.map((m) => ({
+                value: m.membership_id,
+                label: m.display_name ?? m.membership_id,
+              }))}
+            />
           ) : (
             <TextField
               label={t("parentsCount")}

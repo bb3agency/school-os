@@ -2,11 +2,11 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
+import { PeriodField } from "@/components/form/PeriodField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { TextField } from "@/components/ui/Input";
 import { Menu, type MenuEntry } from "@/components/ui/Menu";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
@@ -122,32 +122,18 @@ function PeriodForm({
 }) {
   const t = useTranslations("fees.periodReports");
   return (
-    <form
-      role="search"
-      aria-label={t("periodLabel")}
-      className="flex flex-wrap items-end gap-4"
-      onSubmit={(e) => e.preventDefault()}
-    >
-      <TextField
-        type="date"
-        name="from"
-        label={t("from")}
-        max={to || today}
-        value={from}
-        className="num"
-        onChange={(e) => onFrom(e.target.value)}
-      />
-      <TextField
-        type="date"
-        name="to"
-        label={t("to")}
-        max={today}
-        value={to}
-        className="num"
-        onChange={(e) => onTo(e.target.value)}
-      />
-      <p className="pb-2 text-sm text-ink-muted">{t("periodHint")}</p>
-    </form>
+    <PeriodField
+      legend={t("periodLabel")}
+      fromLabel={t("from")}
+      toLabel={t("to")}
+      today={today}
+      value={{ from, to }}
+      onValueChange={(period) => {
+        onFrom(period.from);
+        onTo(period.to);
+      }}
+      note={t("periodHint")}
+    />
   );
 }
 

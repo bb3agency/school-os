@@ -135,29 +135,4 @@ export function useCalendarSuggestions(
   );
 }
 
-/** `YYYY-MM` of an ISO date. */
-export function monthOf(isoDate: string): string {
-  return isoDate.slice(0, 7);
-}
-
-/** The month before or after `YYYY-MM`. */
-export function shiftMonth(month: string, by: number): string {
-  const [y, m] = month.split("-").map(Number) as [number, number];
-  const index = y * 12 + (m - 1) + by;
-  const year = Math.floor(index / 12);
-  const mon = (index % 12) + 1;
-  return `${year}-${String(mon).padStart(2, "0")}`;
-}
-
-/** Monday-first weekday of an ISO date (0 = Monday .. 6 = Sunday), in UTC so no zone shift. */
-export function weekdayOf(isoDate: string): number {
-  const day = new Date(`${isoDate}T00:00:00Z`).getUTCDay();
-  return (day + 6) % 7;
-}
-
-/** The ISO date `by` days after `isoDate`. */
-export function addDays(isoDate: string, by: number): string {
-  const date = new Date(`${isoDate}T00:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + by);
-  return date.toISOString().slice(0, 10);
-}
+export { addDays, monthOf, shiftMonth, weekdayOf } from "@/lib/days";

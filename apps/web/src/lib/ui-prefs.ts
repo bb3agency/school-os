@@ -1,5 +1,5 @@
 /**
- * Per-viewer UI preferences on this computer (density, hidden table columns): never tokens,
+ * Per-viewer UI preferences on this computer (density, hidden table columns, saved filter views): never tokens,
  * never personal data, never anything a record depends on (docs/13 §5). Storage may be
  * missing or throw (private windows, blocked site data): every access is wrapped and the
  * default is used then.

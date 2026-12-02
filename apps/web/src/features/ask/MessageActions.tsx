@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
+import { Tooltip } from "@/components/form/InfoTip";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { useApiMutation } from "@/lib/bff/query";
 import { cn } from "@/lib/cn";
@@ -30,24 +31,25 @@ export function ActionButton({
   children?: ReactNode;
 }) {
   return (
-    <button
-      type="button"
-      aria-label={label}
-      title={label}
-      aria-pressed={pressed}
-      aria-expanded={expanded}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-ink-muted pointer-coarse:size-11",
-        "hover:bg-surface-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-60",
-        "motion-safe:hover:transition-colors",
-        pressed && "bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary",
-      )}
-    >
-      <Icon name={icon} className="size-4" />
-      {children}
-    </button>
+    <Tooltip label={label}>
+      <button
+        type="button"
+        aria-label={label}
+        aria-pressed={pressed}
+        aria-expanded={expanded}
+        disabled={disabled}
+        onClick={onClick}
+        className={cn(
+          "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-ink-muted pointer-coarse:size-11",
+          "hover:bg-surface-muted hover:text-ink disabled:cursor-not-allowed disabled:opacity-60",
+          "motion-safe:hover:transition-colors",
+          pressed && "bg-primary-soft text-primary hover:bg-primary-soft hover:text-primary",
+        )}
+      >
+        <Icon name={icon} className="size-4" />
+        {children}
+      </button>
+    </Tooltip>
   );
 }
 

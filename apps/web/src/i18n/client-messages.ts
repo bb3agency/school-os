@@ -152,6 +152,7 @@ export const CLIENT_NAMESPACES = {
     "documents",
     "errors",
     "findings",
+    "formKit",
     "language",
     "school",
     "tally",

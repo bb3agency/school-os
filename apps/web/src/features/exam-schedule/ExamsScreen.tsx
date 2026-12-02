@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { NumberField } from "@/components/form/NumberField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -189,33 +190,27 @@ function RoomDialog({ room, onClose }: { room: Room | null; onClose: () => void 
             required
           />
           <div className="grid gap-4 sm:grid-cols-3">
-            <TextField
+            <NumberField
               label={t("rows")}
               name="bench_rows"
-              type="number"
-              inputMode="numeric"
               min={1}
               max={40}
               defaultValue={String(room?.bench_rows ?? 5)}
               error={errors.bench_rows}
               required
             />
-            <TextField
+            <NumberField
               label={t("columns")}
               name="bench_columns"
-              type="number"
-              inputMode="numeric"
               min={1}
               max={12}
               defaultValue={String(room?.bench_columns ?? 4)}
               error={errors.bench_columns}
               required
             />
-            <TextField
+            <NumberField
               label={t("seats")}
               name="seats_per_bench"
-              type="number"
-              inputMode="numeric"
               min={1}
               max={3}
               defaultValue={String(room?.seats_per_bench ?? 2)}

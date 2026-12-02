@@ -155,6 +155,105 @@
       "scrollRegion": "{label} table, scrolls sideways"
     }
   },
+  "formKit": {
+    "choose": {
+      "searching": "Searching…",
+      "nothing": "Nothing matches. Check the spelling or type less of it.",
+      "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
+      "more": "First {shown, number} of {total, number}. Type more to narrow the list.",
+      "chosen": "Chosen",
+      "clear": "Clear the choice",
+      "none": "None chosen",
+      "count": "{count, plural, =0 {None chosen} one {# chosen} other {# chosen}}",
+      "find": "Find in {label}",
+      "findPlaceholder": "Type to find",
+      "all": "Choose all",
+      "allFound": "{count, plural, one {Choose the # found} other {Choose the # found}}",
+      "clearAll": "Clear all",
+      "limit": "{limit, number} at most"
+    },
+    "date": {
+      "open": "Open the calendar",
+      "choose": "Choose a date: {label}",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "month": "Month",
+      "year": "Year",
+      "today": "Today",
+      "todayMark": "today",
+      "clear": "Clear the date",
+      "unreadable": "This is not a date. Type it as {format}, for example {example}.",
+      "tooEarly": "Choose {date} or a later day.",
+      "tooLate": "Choose {date} or an earlier day.",
+      "weeklyOff": "Weekly holiday",
+      "saturdayOff": "Saturday off"
+    },
+    "period": {
+      "quick": "Period",
+      "own": "Dates below",
+      "from": "From",
+      "to": "To",
+      "reversed": "The last day is before the first day. Change one of them.",
+      "quickPeriods": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "week": "This week",
+        "month": "This month",
+        "lastMonth": "Last month",
+        "financialYear": "This financial year"
+      }
+    },
+    "money": {
+      "unreadable": "This is not an amount. Type rupees, for example 1250 or 1250.50.",
+      "wholeRupees": "Type whole rupees, without paise."
+    },
+    "number": {
+      "unreadable": "Type a number in digits.",
+      "whole": "Type a whole number.",
+      "decimals": "{count, plural, one {Use at most # digit after the point.} other {Use at most # digits after the point.}}",
+      "between": "Type a number from {min, number} to {max, number}.",
+      "atLeast": "Type {min, number} or more.",
+      "atMost": "Type {max, number} or less."
+    },
+    "files": {
+      "choose": "Choose a file",
+      "chooseMany": "Choose files",
+      "change": "Choose again",
+      "chosen": "Files chosen",
+      "remove": "Remove {name}"
+    },
+    "inlineEdit": {
+      "rename": "Rename {value}",
+      "save": "Save the name",
+      "cancel": "Keep the old name",
+      "empty": "Type a name, or press Escape to keep the old one.",
+      "failed": "This was not saved. Your text is still here: try again."
+    },
+    "info": {
+      "about": "About {about}"
+    },
+    "checklist": {
+      "next": "Next step"
+    },
+    "views": {
+      "title": "Saved views",
+      "name": "Name of the view",
+      "none": "No views saved yet. A view is a set of filters you use often.",
+      "saveAs": "Save these filters as",
+      "save": "Save",
+      "note": "Kept on this computer, for everyone who uses it. Only the filters are kept, never the search text.",
+      "setFirst": "Set some filters first, then save them here as a view.",
+      "remove": "Remove the view {name}",
+      "nameEmpty": "Give the view a name.",
+      "taken": "There is already a view with this name.",
+      "full": "You have {max, number} views. Remove one to save another."
+    },
+    "toolbar": {
+      "fold": "Filters",
+      "foldCount": "Filters ({count, number})",
+      "more": "More filters"
+    }
+  },
   "language": {
     "label": "Language",
     "en": "English",
@@ -5028,7 +5127,8 @@
       "dependsOnNames": "Depends on how different the names are",
       "profileOnly": "Only for a submission",
       "always": "Always",
-      "empty": "Nothing to show."
+      "empty": "Nothing to show.",
+      "profileOnlyHelp": "This check runs only when you prepare a submission that asks for the field, such as a board registration. It is not part of the everyday checks."
     },
     "run": {
       "open": "Check now",
@@ -6367,7 +6467,8 @@
       "offNote": "Turning fees off hides the fee screens. Every receipt and record is kept.",
       "waitingTitle": "Waiting for SchoolOS",
       "waitingBody": "Your school has turned fees on, but SchoolOS has not opened them for your school yet. Open a ticket in Support to ask for it."
-    }
+    },
+    "contents": "On this page"
   },
   "documents": {
     "nav": "Documents",
@@ -7310,7 +7411,8 @@
       "pinnedDone": "Chat pinned.",
       "unpinnedDone": "Chat unpinned.",
       "deleted": "Chat deleted.",
-      "open": "Open chat"
+      "open": "Open chat",
+      "filterClear": "Show all chats"
     },
     "memory": {
       "nav": "Memory",
