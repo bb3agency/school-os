@@ -198,6 +198,22 @@ run "incident_clock_alarms_are_fed_by_the_worker_logs" {
   }
 }
 
+# FR-PLT-145: a P1 support ticket pages the on-call through the same alarm topic.
+run "p1_support_ticket_alarm_is_fed_by_the_api_logs" {
+  command = plan
+
+  assert {
+    condition = (
+      aws_cloudwatch_log_metric_filter.security["support_p1_ticket"].log_group_name == var.api_log_group_name
+      && aws_cloudwatch_log_metric_filter.security["support_p1_ticket"].pattern == "{ $.event = \"platform.support.p1_ticket\" }"
+      && aws_cloudwatch_log_metric_filter.security["support_p1_ticket"].metric_transformation[0].name == aws_cloudwatch_metric_alarm.security["support_p1_ticket"].metric_name
+      && aws_cloudwatch_metric_alarm.security["support_p1_ticket"].threshold == 1
+      && contains(output.alarm_names, "sos-test-support-p1-ticket")
+    )
+    error_message = "Any P1 support ticket line must alarm (FR-PLT-145)."
+  }
+}
+
 # ADR-0070, ADR-0072 (FR-DED-028..030, SEC-053): the WhatsApp relay's refused pulls, expired
 # deliveries and stale hosts alarm the alarm topic from the services' own log lines.
 run "whatsapp_relay_alarms_are_fed_by_the_service_logs" {

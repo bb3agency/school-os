@@ -174,12 +174,16 @@ fleet:
     disk_used_max_pct: 85
     cert_min_days: 14
 support:
-  # SLA targets in hours (P3/P4 school days approximated as calendar hours in M0).
+  # Support targets in calendar hours from the moment the ticket is opened, day and night,
+  # Sundays and holidays included (docs/16 §15).
   sla_hours:
     p1: {first_response: 1, resolution: 8}
     p2: {first_response: 4, resolution: 48}
     p3: {first_response: 24, resolution: 120}
     p4: {first_response: 48, resolution: 720}
+  # A resolved ticket closes by itself when nobody wrote on it for this long (support.auto_close,
+  # daily; FR-PLT-144; docs/16 §15).
+  auto_close_days_after_resolved: 7
   retention_days_after_close: 365
 # School-chain copies of platform actions (platform.tenant_audit_outbox; ADR-0020, docs/16 §16).
 tenant_audit:
