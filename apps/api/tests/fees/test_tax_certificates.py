@@ -58,6 +58,15 @@ def _student_with_account(school: Any) -> tuple[uuid.UUID, uuid.UUID]:
     return student, F.account(school, student)
 
 
+def _limits(monkeypatch: pytest.MonkeyPatch, **limits: int) -> None:
+    """The shared school's class grows with every fee test and passes the bulk limit in a full
+    run of this folder, so the bulk tests raise it."""
+    cfg = tax_config.load_config()
+    wide = cfg.limits.model_copy(update={"max_bulk_students": 2000, **limits})
+    changed = cfg.model_copy(update={"limits": wide})
+    monkeypatch.setattr("app.fees.tax_certificates.load_config", lambda: changed)
+
+
 # --- configuration (pure) -------------------------------------------------------------------------
 
 
@@ -263,8 +272,9 @@ def test_FR_FEE_048_financial_year_must_have_started_and_be_kept(
 
 
 def test_FR_FEE_050_bulk_for_a_section_skips_students_without_tuition(
-    school: Any, admin_engine: Engine
+    school: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    _limits(monkeypatch)
     payer, account = _student_with_account(school)
     _pay(school, account, "450.00")
     out = F.call(
@@ -300,9 +310,7 @@ def test_FR_FEE_050_bulk_skips_a_student_with_too_many_receipts(
     payer, account = _student_with_account(school)
     _pay(school, account, "100.00")
     _pay(school, account, "100.00")
-    cfg = tax_config.load_config()
-    tight = cfg.model_copy(update={"limits": cfg.limits.model_copy(update={"max_receipts": 1})})
-    monkeypatch.setattr("app.fees.tax_certificates.load_config", lambda: tight)
+    _limits(monkeypatch, max_receipts=1)
     out = F.call(
         school,
         "accountant",

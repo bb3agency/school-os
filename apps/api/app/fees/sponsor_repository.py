@@ -194,9 +194,11 @@ def update_sponsorship(
 def get_sponsorship(
     session: Session, row_id: uuid.UUID, *, lock: bool = False
 ) -> Sponsorship | None:
+    """``lock``: ``FOR NO KEY UPDATE``, so a sponsor's payment, which holds the account and only
+    refers to the sponsorship, never waits for someone who waits for the account (FR-FEE-282)."""
     stmt = select(Sponsorship).where(Sponsorship.id == row_id)
     if lock:
-        stmt = stmt.with_for_update()
+        stmt = stmt.with_for_update(key_share=True)
     return session.scalars(stmt).first()
 
 

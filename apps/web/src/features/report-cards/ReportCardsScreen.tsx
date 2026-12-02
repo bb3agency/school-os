@@ -258,7 +258,26 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
   // ADR-0065: suggestions from "Draft remarks", and which boxes started from one.
   const [suggested, setSuggested] = useState<RemarkDrafts | null>(null);
   const [origins, setOrigins] = useState<Record<string, DraftSource>>({});
-  const entries = changedRemarks(data, drafts, origins);
+  // The remark each box was typed over: the form outlives a refetch, so a remark someone else
+  // saved meanwhile must be refused (412), not overwritten unseen.
+  const [bases, setBases] = useState<Record<string, number>>({});
+  const entries = changedRemarks(
+    {
+      ...data,
+      students: data.students.map((row) => ({
+        ...row,
+        version: bases[row.student.student_id] ?? row.version,
+      })),
+    },
+    drafts,
+    origins,
+  );
+  const write = (id: string, text: string) => {
+    setSaved(null);
+    setDrafts((d) => ({ ...d, [id]: text }));
+    const stored = data.students.find((row) => row.student.student_id === id);
+    if (stored) setBases((b) => (id in b ? b : { ...b, [id]: stored.version }));
+  };
   const canDraft = canWrite && data.drafting !== "off";
   const draft = useApiMutation(
     () => draftRemarks(api, data.section.id, data.period, data.drafting === "ai"),
@@ -268,7 +287,7 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
     (suggested?.drafts ?? []).map((d) => [d.student_id, d]),
   );
   const acceptDraft = (id: string, suggestion: RemarkDraft) => {
-    setDrafts((d) => ({ ...d, [id]: suggestion.text ?? "" }));
+    write(id, suggestion.text ?? "");
     setOrigins((o) => ({ ...o, [id]: suggestion.source ?? "phrase_bank" }));
   };
   const tooLong = data.students.some(
@@ -291,10 +310,17 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
           const sent = drafts;
           save.mutate(undefined, {
             // Once the saved remarks are read again: forget what was sent, keep later typing.
-            onSuccess: () =>
+            onSuccess: () => {
+              const written = new Set(entries.map((entry) => entry.student_id));
+              const drop = <T,>(now: Record<string, T>) =>
+                Object.fromEntries(Object.entries(now).filter(([id]) => !written.has(id)));
               setDrafts((now) =>
                 Object.fromEntries(Object.entries(now).filter(([id, text]) => sent[id] !== text)),
-              ),
+              );
+              // The stored remark is this form's own now; a later rewrite is not a draft's.
+              setBases(drop);
+              setOrigins(drop);
+            },
           });
         }}
       >
@@ -361,9 +387,7 @@ function RemarksForm({ data, canWrite }: { data: Remarks; canWrite: boolean }) {
                             rows={2}
                             value={value}
                             maxLength={data.max_chars + 50}
-                            onChange={(event) =>
-                              setDrafts((d) => ({ ...d, [id]: event.target.value }))
-                            }
+                            onChange={(event) => write(id, event.target.value)}
                             onKeyDown={(event) => {
                               if ((event.ctrlKey || event.metaKey) && event.key === "Enter") {
                                 event.currentTarget.form?.requestSubmit();

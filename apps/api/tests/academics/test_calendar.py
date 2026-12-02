@@ -272,6 +272,42 @@ def test_FR_ATT_095_days_after_leaving_are_never_not_marked(own: Any, set_up: An
     assert july.counts == {"present": 0, "absent": 0, "late": 0, "leave": 0, "not_marked": 9}
 
 
+def test_FR_ATT_095_a_student_who_came_back_is_counted_for_both_times_here(
+    own: Any, set_up: Any
+) -> None:
+    """In the section from 1 to 10 July 2026, away, and back from 20 July: 9 and 11 working days
+    can be missing, as the day register asks for them on each of those days."""
+    sid = S.SW.create(own, name="Synthetica Returner Rao", section_key=None)
+    ctx = S.SW.admin_ctx(own)
+    with tenant_session(own.tenant_id, own.people["owner"].user_id) as db:
+        for key, day in (("10a", 1), ("9c", 11), ("10a", 20)):
+            students.enrol(
+                db,
+                ctx,
+                sid,
+                EnrollmentIn(
+                    section_id=own.ids[f"section_{key}"], started_on=dt.date(2026, 7, day)
+                ),
+            )
+    actor = S.principal_ctx(own)
+    with tenant_session(own.tenant_id, actor.user_id) as db:
+        out = academics.attendance_month(db, actor, own.ids["section_10a"], "2026-07")
+        listed = {
+            day: sid
+            in {
+                s.student.student_id
+                for s in academics.attendance_day(
+                    db, actor, own.ids["section_10a"], dt.date(2026, 7, day)
+                ).students
+            }
+            for day in (8, 15, 22)
+        }
+    july = next(s for s in out.students if s.student.student_id == sid)
+    assert listed == {8: True, 15: False, 22: True}
+    assert july.left_on is None
+    assert july.counts["not_marked"] == 20
+
+
 def test_FR_CAL_012_attendance_summary_counts_working_days(own: Any, set_up: Any) -> None:
     actor = S.principal_ctx(own)
     with tenant_session(own.tenant_id, actor.user_id) as db:

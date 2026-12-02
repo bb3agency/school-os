@@ -170,7 +170,7 @@ function LogDialog({
           />
           <SelectField
             label={t("document")}
-            hint={t("documentHint")}
+            hint={docs.problem ?? t("documentHint")}
             name="document_id"
             defaultValue=""
             placeholder={docs.ready ? t("noDocument") : t("loading")}

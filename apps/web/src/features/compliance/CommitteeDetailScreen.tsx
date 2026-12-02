@@ -284,7 +284,10 @@ function MeetingDialog({
           )}
           <SelectField
             label={t("minutesDocument")}
-            hint={confidential ? t("minutesDocumentConfidential") : t("minutesDocumentHint")}
+            hint={
+              docs.problem ??
+              (confidential ? t("minutesDocumentConfidential") : t("minutesDocumentHint"))
+            }
             name="minutes_document_id"
             defaultValue=""
             placeholder={docs.ready ? t("noDocument") : t("loading")}
@@ -379,7 +382,7 @@ function EditDialog({ committee, onClose }: { committee: CommitteeDetail; onClos
           </div>
           <SelectField
             label={t("listDocument")}
-            hint={t("listDocumentHint")}
+            hint={docs.problem ?? t("listDocumentHint")}
             name="list_document_id"
             defaultValue={committee.list_document?.id ?? ""}
             placeholder={docs.ready ? t("noDocument") : t("loading")}

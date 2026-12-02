@@ -765,6 +765,18 @@ def allocate_number(session: Session, series: str, financial_year: str) -> int:
     return value
 
 
+def lock_counter(session: Session, series: str, financial_year: str) -> None:
+    """Lock the counter row of :func:`allocate_number` until commit without taking a number."""
+    stmt = text(
+        """
+        INSERT INTO fin.receipt_counters (id, tenant_id, series, financial_year, last_no)
+        VALUES (:id, core.current_tenant(), :s, :fy, 0)
+        ON CONFLICT (tenant_id, series, financial_year) DO UPDATE SET updated_at = now()
+        """
+    )
+    session.execute(stmt, {"id": new_id(), "s": series, "fy": financial_year})
+
+
 def insert_receipt(session: Session, **values: Any) -> Receipt:
     return session.scalars(insert(Receipt).values(**values).returning(Receipt)).one()
 
@@ -815,6 +827,7 @@ def list_receipts(
     collected_by: uuid.UUID | None = None,
     status: str | None = None,
     account_id: uuid.UUID | None = None,
+    amount: Decimal | None = None,
     after: tuple[dt.datetime, uuid.UUID] | None = None,
     limit: int = 50,
 ) -> list[Receipt]:
@@ -829,6 +842,8 @@ def list_receipts(
         stmt = stmt.where(Receipt.status == status)
     if account_id is not None:
         stmt = stmt.where(Receipt.account_id == account_id)
+    if amount is not None:
+        stmt = stmt.where(Receipt.amount == amount)
     if after is not None:
         at, last = after
         stmt = stmt.where(
@@ -1003,6 +1018,7 @@ __all__ = [
     "list_heads",
     "list_plans",
     "list_receipts",
+    "lock_counter",
     "lock_day",
     "lock_utr",
     "now",

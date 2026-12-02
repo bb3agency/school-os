@@ -27,9 +27,12 @@ from sqlalchemy.engine import make_url
 from app import release
 from app.core import db as core_db
 from app.core.config import DeploymentMode, Environment, KeyWrapperKind, Settings
-from app.knowledge import backfill
+from app.knowledge import backfill, store
 from app.knowledge.config.chunking import load_chunking_config
+from app.knowledge.domain import Chunk
 from app.knowledge.ingestion import hooks
+from app.knowledge.ingestion.ports import ChunkAcl, ChunkFilters, IndexedChunk, VersionIndex
+from app.knowledge.store import SqlChunkStore
 
 pytestmark = pytest.mark.db
 
@@ -97,8 +100,11 @@ class Env:
             )
         )
 
-    def indexed_document(self, school: uuid.UUID, *, status: str = "active") -> uuid.UUID:
-        """A ready document with one passage, as an earlier release left it."""
+    def indexed_document(
+        self, school: uuid.UUID, *, status: str = "active", by_this_release: bool = False
+    ) -> uuid.UUID:
+        """A ready document with one passage, as an earlier release left it or as the worker of
+        this one writes it."""
         doc, version = uuid.uuid4(), uuid.uuid4()
         owner = W.add_member(self.admin, school, ["owner"])
         ids = {"d": doc, "v": version, "t": school, "u": owner.user_id, "s": status}
@@ -119,6 +125,21 @@ class Env:
                 ),
                 {**ids, "k": f"t/{school}/docs/{doc}/v1/original.pdf", "h": b"\0" * 32},
             )
+        if by_this_release:
+            index = VersionIndex(
+                document_id=doc,
+                version_id=version,
+                version_no=1,
+                embedding_model="fake",
+                filters=ChunkFilters("circular", "Synthetic notice", None, None, "C1"),
+                acl=ChunkAcl(),
+                is_latest=True,
+                chunks=(IndexedChunk(Chunk(0, PASSAGE, "", (), 1, 1, 8, "en"), (0.1,) * 1024),),
+            )
+            with core_db.tenant_session(school) as s:
+                SqlChunkStore().replace_version(s, index)
+            return doc
+        with self.admin.begin() as c:
             c.execute(
                 text(
                     "INSERT INTO kb.document_chunks (id, tenant_id, document_id, version_id, "
@@ -217,12 +238,37 @@ def test_FR_REL_003_wider_rules_queue_every_indexed_document_once_more(
     doc = env.indexed_document(a)
     assert env.run("apply")[0] == release.EXIT_OK
     wider = load_chunking_config().model_copy(update={"index_rules": 2})
-    monkeypatch.setattr(backfill, "load_chunking_config", lambda: wider)
+    monkeypatch.setattr(store, "load_chunking_config", lambda: wider)
     assert env.run("check")[0] == release.EXIT_TO_DO
     assert env.run("apply")[0] == release.EXIT_OK
     assert env.run("check")[0] == release.EXIT_OK
     assert env.queued(a) == [str(doc), str(doc)]
     assert [e["index_rules"] for e in env.events(a, backfill.RULES_ACTION)] == [1, 2]
+
+
+def test_FR_REL_003_a_school_that_joined_after_the_release_has_nothing_to_do(
+    env: Env, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Its first passages are written under these rules. Found in R1: every new school made the next
+    shared release red until an operator indexed it again for nothing."""
+    a, b = env.schools
+    env.indexed_document(a, by_this_release=True)
+    env.indexed_document(a, by_this_release=True)
+    assert env.run("check")[0] == release.EXIT_OK
+    assert env.events(a, store.RULES_ACTION) == [
+        {"index_rules": 1, "documents": 0, "pruned": 0, "new_index": True}
+    ]
+    # A school with older passages is not marked by a new document.
+    env.indexed_document(b)
+    env.indexed_document(b, by_this_release=True)
+    assert env.run("check")[0] == release.EXIT_TO_DO
+    assert env.run("apply")[0] == release.EXIT_OK
+    assert (len(env.queued(a)), len(env.queued(b))) == (0, 2)
+    # Wider rules reach the new school like every other.
+    wider = load_chunking_config().model_copy(update={"index_rules": 2})
+    monkeypatch.setattr(store, "load_chunking_config", lambda: wider)
+    assert env.run("apply")[0] == release.EXIT_OK
+    assert len(env.queued(a)) == 2
 
 
 def test_FR_REL_002_two_hosts_at_once_do_the_work_once(env: Env) -> None:

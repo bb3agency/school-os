@@ -218,6 +218,11 @@ describe("saving the draft (web audit A2, FR-UX-AUD-003, FR-UX-AUD-021)", () => 
     await user.type(field, "1130002");
     await user.click(screen.getByRole("button", { name: dm.save }));
     await waitFor(() => expect(screen.getByLabelText(/Affiliation number/)).toBeDisabled());
+    // The fieldset spaces its cards itself: the form's own spacing reaches only its children, so
+    // with `display: contents` the sections stuck together.
+    expect(screen.getByLabelText(/Affiliation number/).closest("fieldset")).toHaveClass(
+      "space-y-5",
+    );
     await waitFor(() => expect(stub.callsTo("PUT /bff/api/v1/disclosure/draft")).toHaveLength(1));
     finish();
     await waitFor(() => expect(screen.getByLabelText(/Affiliation number/)).toBeEnabled());

@@ -65,16 +65,23 @@ function MatchDialog({ line }: { line: StatementLine }) {
   // FM-08: a cheque credit pays a cheque receipt, a bank transfer credit a transfer receipt.
   const mode = receiptModeFor(line);
   const [open, setOpen] = useState(false);
-  // Every page (a receipt older than the last 200 was never offered), read once per mode and
-  // only when a dialog opens: one list per credit made a long statement crawl.
+  // Only when the dialog opens, and only receipts of this amount (the API filters): all of a
+  // school's receipts, read page by page, took 25 requests, again after each match, and still
+  // ended at the newest 5,000.
   const receipts = useApiQuery(
-    ["staff", "fees", "upi", "candidates", mode],
+    ["staff", "fees", "upi", "candidates", mode, line.amount],
     () =>
       listAll((cursor) =>
         unwrap(
           api.GET("/api/v1/fees/receipts", {
             params: {
-              query: { mode, status: "issued", limit: 200, ...(cursor ? { cursor } : {}) },
+              query: {
+                mode,
+                status: "issued",
+                amount: line.amount,
+                limit: 200,
+                ...(cursor ? { cursor } : {}),
+              },
             },
           }),
         ),

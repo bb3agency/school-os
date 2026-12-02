@@ -44,15 +44,8 @@ def stopped_at(session: Session, mobile: str | None) -> dt.datetime | None:
     an unknown sender is not stored and cannot be indexed again)."""
     if mobile is None:
         return None
-    digests: list[bytes] = []
-    for version in repo.stop_key_versions(session):
-        try:
-            digests.append(students.phone_index(session, mobile, key_version=version).digest)
-        except crypto.KeyMaterialMissing:
-            log.warning("messaging.number_stop.key_missing", outcome="not_compared")
-    if not digests:
-        return None
-    stop = repo.last_inbound_at(session, digests, kind="stop")
+    digests = _stop_digests(session, mobile)
+    stop = repo.last_inbound_at(session, digests, kind="stop") if digests else None
     if stop is None:
         return None
     # The JOIN may have been stored under a newer key version than the STOP.
@@ -61,21 +54,68 @@ def stopped_at(session: Session, mobile: str | None) -> dt.datetime | None:
     return None if joined is not None and joined > stop else stop
 
 
+def last_stop_at(session: Session, mobile: str) -> dt.datetime | None:
+    """When the newest STOP of ``mobile`` (10 digits) was sent, lifted or not."""
+    digests = _stop_digests(session, mobile)
+    return repo.last_inbound_at(session, digests, kind="stop") if digests else None
+
+
+def sent_time(sent_at: dt.datetime | None, now: dt.datetime) -> dt.datetime:
+    """The time a STOP or a JOIN is stored with: when the person sent it, not when the worker got
+    to it. Several messages are applied in one transaction, or long after they were sent, and the
+    parent's latest word counts. Meta gives whole seconds: the end of that second, never later
+    than ``now``."""
+    if sent_at is None:
+        return now
+    return min(now, sent_at.replace(microsecond=999_999))
+
+
+def _stop_digests(session: Session, mobile: str) -> list[bytes]:
+    """The number's index under every key version a STOP of the school was stored with."""
+    digests: list[bytes] = []
+    for version in repo.stop_key_versions(session):
+        try:
+            digests.append(students.phone_index(session, mobile, key_version=version).digest)
+        except crypto.KeyMaterialMissing:
+            log.warning("messaging.number_stop.key_missing", outcome="not_compared")
+    return digests
+
+
+def _joined_with(session: Session, row: Optin, mobile: str) -> bool:
+    """Whether ``row`` is the guardian's own JOIN from ``mobile``."""
+    if row.method != "whatsapp_join" or row.phone_bidx is None:
+        return False
+    try:
+        index = students.phone_index(session, mobile, key_version=row.phone_key_version)
+    except crypto.KeyMaterialMissing:
+        return False
+    return index.digest == bytes(row.phone_bidx)
+
+
 def guardian_stopped_at(
     session: Session, guardian_id: uuid.UUID, history: Sequence[Optin]
 ) -> dt.datetime | None:
-    """The STOP that still blocks the guardian's current number, unless the guardian signed a form
-    on or after that day (``history``: the guardian's decisions)."""
-    stop = stopped_at(session, students.guardian_phone_for_sending(session, guardian_id))
-    if stop is None or any(
-        row.status == "opted_in"
-        and row.method == "signed_form"
-        and row.recorded_at > stop
-        and row.decided_on >= stop.astimezone(IST).date()
-        for row in history
-    ):
+    """The STOP that still blocks the guardian's current number, unless the guardian opted in
+    after it (``history``: the guardian's decisions): a form signed on or after that day, or a
+    JOIN from this number. The inbound JOIN itself is deleted after its retention, and a STOP
+    stored under an older key version stays (the purge cannot match the two): the recorded opt-in
+    is what lasts."""
+    mobile = students.guardian_phone_for_sending(session, guardian_id)
+    stop = stopped_at(session, mobile)
+    if stop is None or mobile is None:
         return None
-    return stop
+    later = [r for r in history if r.status == "opted_in" and r.recorded_at > stop]
+    day = stop.astimezone(IST).date()
+    if any(r.method == "signed_form" and r.decided_on >= day for r in later):
+        return None
+    return None if any(_joined_with(session, r, mobile) for r in later) else stop
 
 
-__all__ = ["LIFTING_OUTCOMES", "REOPENED", "guardian_stopped_at", "stopped_at"]
+__all__ = [
+    "LIFTING_OUTCOMES",
+    "REOPENED",
+    "guardian_stopped_at",
+    "last_stop_at",
+    "sent_time",
+    "stopped_at",
+]

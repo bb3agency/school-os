@@ -1484,6 +1484,19 @@ def _plan_for_period(s: Session, sub: Mapping[Any, Any], period_start: dt.date) 
     return must(repo.get(s, m.plans, sub["pending_plan_id"] if use_pending else sub["plan_id"]))
 
 
+def _draft_period_end(
+    sub: Mapping[Any, Any], plan: Mapping[Any, Any], period_start: dt.date
+) -> dt.date:
+    """The anchor day applies to the subscription's own periods; a manual draft for some other
+    start date covers plain months from that date (FR-PLT-015)."""
+    anchor = sub["billing_anchor_day"]
+    own = period_start in (sub["current_period_start"], sub["current_period_end"])
+    if not own and anchor is not None:
+        month_len = calendar.monthrange(period_start.year, period_start.month)[1]
+        own = period_start.day == min(anchor, month_len)
+    return _period_end(period_start, plan, anchor if own else None)
+
+
 def create_draft(
     s: Session,
     actor: Actor,
@@ -1506,14 +1519,7 @@ def create_draft(
     plan = _plan_for_period(s, sub, period_start)
     account = must(account)
     if period_end is None:
-        # The anchor day applies to the subscription's own periods; a manual draft for some
-        # other start date covers plain months from that date (FR-PLT-015).
-        anchor = sub["billing_anchor_day"]
-        own = period_start in (sub["current_period_start"], sub["current_period_end"])
-        if not own and anchor is not None:
-            month_len = calendar.monthrange(period_start.year, period_start.month)[1]
-            own = period_start.day == min(anchor, month_len)
-        period_end = _period_end(period_start, plan, anchor if own else None)
+        period_end = _draft_period_end(sub, plan, period_start)
     existing = repo.get_by(
         s,
         m.invoices,
@@ -1619,7 +1625,14 @@ def create_manual_draft(
     *,
     expected_version: int | None = None,
 ) -> InvoiceOut:
-    """``expected_version``: the subscription's, since the draft is priced from it."""
+    """``expected_version``: the subscription's, since the draft is priced from it.
+
+    A draft that starts inside the current period and runs past its end is refused (409
+    ``runs_into_next_period``): the next period would overlap it, so no run would ever bill it
+    (FR-PLT-149). The whole current period is billed instead and its price line changed.
+    Likewise no day after the end of a subscription that was cancelled at period end (409
+    ``invalid_state``): it would bill service the school no longer has and take the place of the
+    closing invoice."""
     with platform_session() as s, db_errors():
         sub = _sub_or_404(s, sub_id)
         _check_sub_version(sub, expected_version)
@@ -1630,6 +1643,20 @@ def create_manual_draft(
         dep = repo.get_by(s, m.deployments, m.deployments.c.tenant_id == sub["tenant_id"])
         if dep is not None and dep["tenant_status"] in CLOSED_SCHOOL_STATUSES:
             raise Conflict("A closing school is not invoiced.", code="invalid_state")
+        end = sub["current_period_end"]
+        plan = _plan_for_period(s, sub, period_start)
+        draft_end = _draft_period_end(sub, plan, period_start)
+        if sub["cancel_at_period_end"] and draft_end > end:
+            raise Conflict(
+                f"The subscription ends on {end.isoformat()}; later days are not billed.",
+                code="invalid_state",
+            )
+        if period_start < end < draft_end:
+            raise Conflict(
+                "These days run into the next billing period, which would then never be billed. "
+                f"Start on {sub['current_period_start'].isoformat()} and change the price line.",
+                code="runs_into_next_period",
+            )
         row = create_draft(s, actor, sub, period_start)
         if row is None:
             raise Conflict("An invoice already covers this period or part of it.", code="duplicate")

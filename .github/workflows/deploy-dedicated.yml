@@ -6,7 +6,7 @@
 #
 # Hosts are selected by EC2 tags that the Terraform `dedicated_host` module must set:
 #   schoolos:tier          = dedicated
-#   schoolos:deployment-id = <deployment id, e.g. dep-7k2m9x>
+#   schoolos:deployment-id = <deployment id (UUID), as the operator console shows it>
 #
 # Repository variables:
 #   PRODUCTION_FLEET_AWS_ROLE_ARN  terraform output github_actions.fleet_role_arn (envs/prod): a role of
@@ -16,7 +16,9 @@
 #
 # Start it from a release tag, not from main (Actions -> deploy-dedicated -> "Use workflow from" ->
 # Tags, or `gh workflow run deploy-dedicated.yml --ref 2026.10.1 -f version=2026.10.1 -f deployment=all`):
-# the role and the environment refuse any other ref. `version` may be an older release (rollback).
+# the role and the environment refuse any other ref. Not for going back: an older version's migrate
+# step stops on the newer schema and the host stays on its release (deploy/dedicated/README.md, "Going
+# back later").
 # Optional:
 #   DEDICATED_INSTALL_DIR     default /opt/schoolos (checkout of deploy/dedicated on the host)
 #   DEDICATED_SSM_LOG_GROUP   CloudWatch log group for command output, default /schoolos/dedicated/deploy
@@ -31,7 +33,7 @@ on:
         required: true
         type: string
       deployment:
-        description: Deployment id (e.g. dep-7k2m9x) or "all" for every dedicated host
+        description: Deployment id (the UUID the operator console shows) or "all" for every dedicated host
         required: true
         type: string
       hotfix:

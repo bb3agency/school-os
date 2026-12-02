@@ -2,6 +2,7 @@
 
 import { pollHeaders } from "@/lib/bff/poll";
 import { useQuery, type Query } from "@tanstack/react-query";
+import { useTranslations } from "next-intl";
 import { runPollDelay } from "@/lib/poll-delay";
 import { AuthRedirectError } from "@/lib/bff/fetch";
 import {
@@ -21,6 +22,7 @@ import {
   type DocumentDetail,
   type DocumentRow,
   type DocumentVersion,
+  type Purpose,
 } from "./types";
 import { checkedFileUrl } from "@/lib/open-file-url";
 
@@ -126,34 +128,56 @@ export interface LinkedDocument {
 }
 
 /**
- * Options for "choose a document" in a form: every document, not the first page of 25, and the
- * one already linked from the very first render. An uncontrolled select whose option arrives
- * later stays empty, so saving another field removed the linked document.
+ * What people put in Documents themselves. The PDFs SchoolOS makes (fee receipts, certificates,
+ * report cards) and the student evidence are documents too: thousands a year, newest first, so a
+ * picker of "every document" was full of receipts and never reached the fire NOC.
+ */
+const GENERAL_PURPOSES = ["circular", "policy", "other"] as const satisfies readonly Purpose[];
+
+/**
+ * Options for "choose a document" in a form: every document of the purpose (null: the general
+ * ones), not the first page of 25, and the one already linked from the very first render. An
+ * uncontrolled select whose option arrives later stays empty, so saving another field removed the
+ * linked document. `problem` says that the list could not be read, instead of "no document".
  */
 export function useDocumentOptions(
   filters: DocumentListFilters,
   linked: LinkedDocument | null | undefined,
   linkedFallback: string,
-): { ready: boolean; options: Array<{ value: string; label: string }> } {
+): {
+  ready: boolean;
+  problem: string | undefined;
+  options: Array<{ value: string; label: string }>;
+} {
   const api = useBffClient("staff");
+  const tc = useTranslations("common");
   const query = useQuery({
     queryKey: [...DOCUMENT_KEYS.all, "options", filters],
-    queryFn: () =>
-      listAll((cursor) =>
-        unwrap(
-          api.GET("/api/v1/documents", {
-            params: {
-              query: {
-                limit: 200,
-                ...(cursor ? { cursor } : {}),
-                ...(filters.purpose ? { purpose: filters.purpose } : {}),
-                ...(filters.docType ? { doc_type: filters.docType } : {}),
-                ...(filters.status ? { status: filters.status } : {}),
-              },
-            },
-          }),
+    queryFn: async () => {
+      const purposes: readonly Purpose[] = filters.purpose ? [filters.purpose] : GENERAL_PURPOSES;
+      const lists = await Promise.all(
+        purposes.map((purpose) =>
+          listAll((cursor) =>
+            unwrap(
+              api.GET("/api/v1/documents", {
+                params: {
+                  query: {
+                    limit: 200,
+                    purpose,
+                    ...(cursor ? { cursor } : {}),
+                    ...(filters.docType ? { doc_type: filters.docType } : {}),
+                    ...(filters.status ? { status: filters.status } : {}),
+                  },
+                },
+              }),
+            ),
+          ),
         ),
-      ),
+      );
+      const byId = new Map(lists.flat().map((row) => [row.id, row]));
+      // Newest first, as each list is (document ids are in time order).
+      return [...byId.values()].sort((a, b) => (a.id < b.id ? 1 : -1));
+    },
     retry,
   });
   const rows = query.data ?? [];
@@ -161,7 +185,11 @@ export function useDocumentOptions(
   if (linked && !rows.some((row) => row.id === linked.id)) {
     options.unshift({ value: linked.id, label: linked.title ?? linkedFallback });
   }
-  return { ready: !query.isPending, options };
+  return {
+    ready: !query.isPending,
+    problem: query.data === undefined && query.isError ? tc("documentsNotLoaded") : undefined,
+    options,
+  };
 }
 
 /** GET /documents/{id} with its versions; polls while a version is being checked. */

@@ -121,6 +121,11 @@ class Env:
 INDEXED_SINCE_OLD = {
     # 0132: partial index over a column added in the same statement batch, a few hundred rows a year
     "ops.privacy_requests",
+    # 0143: the evidence document of a value and of a change request. Built before the first release
+    # and the first school in production; about 75,000 short rows per 2,500 students, and nearly
+    # none of the values has a document (partial index), so each build is a fraction of a second.
+    "sis.attribute_values",
+    "sis.change_requests",
 }
 
 

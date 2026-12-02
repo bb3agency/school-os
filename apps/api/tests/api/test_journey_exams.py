@@ -43,6 +43,7 @@ from sqlalchemy import Engine, text
 from app.core import pdf
 from app.knowledge import composition
 from app.messaging.providers.fake import STATE
+from app.messaging.sends import recheck
 from app.messaging.sends import service as sends
 from app.ops import service as ops
 
@@ -649,22 +650,26 @@ def step_8_ptm(s: Any, api: Any, admin: Engine) -> None:
     # The WhatsApp invitation on the fake provider: a1's guardian opted in for notices.
     res = M.opt_in(api, office, s.ids["guardian_a1"], "notices")
     assert res.status_code == 201, res.text
-    preview = ok(api.call(principal, "POST", f"{base}/invitations/preview", json={}))
-    assert preview["blocked_reason"] is None, preview
-    assert preview["recipients"] == 1, preview
-    sent = ok(
-        api.call(
-            principal,
-            "POST",
-            f"{base}/invitations",
-            json={"preview_token": preview["preview_token"]},
-            headers=_key(),
-        ),
-        202,
-    )
-    assert sent["queued"] == 1
-    now = dt.datetime.now(IST)
-    sends.send_due(s.tenant_id, now=now.replace(hour=12, minute=0))
+    # The meeting is today (its attendance was ticked above); the families' times may be over when
+    # this runs, which is tested in tests/messaging/test_delivery_rechecks.py (FR-PTM-041).
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(recheck, "slot_passed", lambda *_: False)
+        preview = ok(api.call(principal, "POST", f"{base}/invitations/preview", json={}))
+        assert preview["blocked_reason"] is None, preview
+        assert preview["recipients"] == 1, preview
+        sent = ok(
+            api.call(
+                principal,
+                "POST",
+                f"{base}/invitations",
+                json={"preview_token": preview["preview_token"]},
+                headers=_key(),
+            ),
+            202,
+        )
+        assert sent["queued"] == 1
+        now = dt.datetime.now(IST)
+        sends.send_due(s.tenant_id, now=now.replace(hour=12, minute=0))
     out = [m for m in STATE.sent if m["to"] == "91" + str(s.ids["mobile_a1"])]
     assert len(out) == 1, STATE.sent
     assert out[0]["name"].startswith("sos_ptm_invitation_v1_")

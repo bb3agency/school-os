@@ -758,7 +758,7 @@ As built (R2-1A): `GET /certificates/types` gives the transfer certificate in th
 | POST | `/fees/accounts/search` (body: `query` name or admission number, `section_id`, `status`, `has_dues`) | `fee.collect` or `finance.read`; rate limit `search` |
 | GET | `/fees/accounts/{account_id}` (dues per instalment and head, late fees, balance) · `/fees/accounts/{account_id}/statement` | `fee.collect` or `finance.read` |
 | POST | `/fees/receipts` (`account_id`, `amount`, `mode`, `mode_details`, `utr`?, `allocations`?) → 201 | `fee.collect` (`Idempotency-Key`); 409 `utr_in_use`, `day_closed`, `amount_exceeds_due`, `head_not_collectable` |
-| GET | `/fees/receipts` (`?date=&mode=&collected_by=&status=&cursor=`) · `/fees/receipts/{receipt_id}` · `/fees/receipts/{receipt_id}/print` (HTML, no scripts) · `/fees/receipts/{receipt_id}/download-url` | `fee.collect` or `finance.read`; print/download audited |
+| GET | `/fees/receipts` (`?date=&mode=&collected_by=&status=&amount=&cursor=`) · `/fees/receipts/{receipt_id}` · `/fees/receipts/{receipt_id}/print` (HTML, no scripts) · `/fees/receipts/{receipt_id}/download-url` | `fee.collect` or `finance.read`; print/download audited |
 | POST | `/fees/receipts/{receipt_id}/cancellation` (`reason_code`, `reason`) → 201 | `fee.collect` or `fee.manage` |
 | POST | `/fees/cancellations/{cancellation_id}/approve` · `/reject` (`reason`) · `/withdraw` | approve/reject `fee.receipt.cancel`ᴿ (approver ≠ requester: 403 `self_approval_forbidden`); withdraw requester only |
 | GET/POST | `/fees/accounts/{account_id}/concessions` · POST `/fees/concessions/{id}/approve` · `/reject` · `/withdraw` | request `fee.concession.request`; decide `fee.concession.approve`ᴿ |

@@ -52,10 +52,16 @@ export function clientIp(headers: Headers, trustedHops: number): string {
   return candidate && isIP(candidate) ? candidate : "unknown";
 }
 
-/** HMAC-SHA256 of the address, 16 hex characters; same derivation as the API. */
+/**
+ * HMAC-SHA256 of the address, 16 letters a-p (hex written so that it never reads as a number);
+ * the same value as the API's (`hex_as_letters`), so one address can be followed in both logs.
+ */
 export function ipHash(serviceTokenKey: Uint8Array, ip: string): string {
   const derived = createHmac("sha256", serviceTokenKey).update("sos-rate-limit-ip-hash").digest();
-  return createHmac("sha256", derived).update(`sos-ip-hash-v1|${ip}`).digest("hex").slice(0, 16);
+  const hex = createHmac("sha256", derived).update(`sos-ip-hash-v1|${ip}`).digest("hex");
+  return hex
+    .slice(0, 16)
+    .replace(/./g, (digit) => String.fromCharCode(97 + Number.parseInt(digit, 16)));
 }
 
 /** Keyed hash of one identity (issuer + subject), 32 hex characters; never the subject. */

@@ -325,7 +325,7 @@ function RecordDecision({
   // `pending` yet (XP-05).
   const inFlight = useRef(false);
   const submitKey = useRef(newIdempotencyKey());
-  const upload = useEvidenceUpload(api);
+  const { upload, forget } = useEvidenceUpload(api);
   const guardians = useQuery({
     queryKey: ["staff", "students", studentId, "guardians"],
     queryFn: () =>
@@ -427,6 +427,7 @@ function RecordDecision({
       if (Object.keys(mapped).length > 0) setAttempt((value) => value + 1);
       if (failure instanceof ApiError && failure.status < 500) {
         submitKey.current = newIdempotencyKey();
+        if (mapped.evidence) forget();
       }
       if (unmapped) setError(failure);
     } finally {

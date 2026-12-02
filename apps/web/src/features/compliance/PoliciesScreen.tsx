@@ -101,6 +101,7 @@ export function PolicyDialog({
             label={t("document")}
             name="document_id"
             defaultValue={policy?.document?.id ?? ""}
+            hint={docs.problem}
             placeholder={docs.ready ? t("choose") : t("loading")}
             options={docs.options}
             error={errors.document_id}

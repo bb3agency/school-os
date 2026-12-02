@@ -554,7 +554,7 @@ describe("matching a bank credit with a receipt", () => {
     version: 1,
   });
 
-  it("FR-UX-OFF-020: reads every page of receipts, and only when the dialog opens", async () => {
+  it("FR-UX-OFF-020: asks for the receipts of this amount, and only when the dialog opens", async () => {
     signedIn(["fee.reconcile"]);
     const statement = {
       id: STATEMENT,
@@ -602,6 +602,12 @@ describe("matching a bank credit with a receipt", () => {
     expect(stub.callsTo("GET /bff/api/v1/fees/receipts")).toHaveLength(0);
     await user.click(buttons[0] as HTMLElement);
     expect(await screen.findByRole("option", { name: /RCT\/2026-27\/000007/ })).toBeInTheDocument();
+    // The amount is the API's filter: a school's 5,000 receipts are never read page by page.
+    const asked = stub.callsTo("GET /bff/api/v1/fees/receipts");
+    expect(asked.map((call) => call.url.searchParams.get("amount"))).toEqual([
+      "1500.00",
+      "1500.00",
+    ]);
   });
 });
 

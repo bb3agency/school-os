@@ -882,6 +882,21 @@ class AdmissionReceipt:
     amount: Decimal
 
 
+def lock_for_admission_fee(session: Session, ctx: UserContext, plan_id: uuid.UUID) -> None:
+    """Take the locks of :func:`collect_admission_fee` before the admission writes anything: the
+    plan, the day and the receipt number, then the audit chain, as everywhere (FR-FEE-282).
+    Creating the student audits first, and an admission that asked for them afterwards could end
+    a counter receipt or the closing of the day with a deadlock. Errors: 404 ``module_hidden`` or
+    the plan, 403, 409 ``day_closed``."""
+    c.require_on(session, ctx)
+    c.require_school_wide(ctx, COLLECT)
+    setup._load_plan(session, plan_id, lock=True)
+    today = c.today(session)
+    c.ensure_day_open(session, today)
+    setup.settings_row(session)  # the school's first receipt creates it, before its number
+    repo.lock_counter(session, c.settings().numbering.receipt.series, c.fy(today))
+
+
 def collect_admission_fee(
     session: Session,
     ctx: UserContext,
@@ -1030,6 +1045,7 @@ __all__ = [
     "list_sponsors",
     "list_sponsorships",
     "list_tax_certificates",
+    "lock_for_admission_fee",
     "mark_tax_certificate_pdf_failed",
     "match_financing_line",
     "notify_new_sibling_suggestions",

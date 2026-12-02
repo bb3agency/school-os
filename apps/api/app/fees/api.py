@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from decimal import Decimal
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Response
@@ -392,6 +393,16 @@ def list_fee_receipts(
     collected_by: uuid.UUID | None = None,
     status: Annotated[ReceiptStatus | None, Query()] = None,
     account_id: uuid.UUID | None = None,
+    amount: Annotated[
+        Decimal | None,
+        Query(
+            gt=0,
+            max_digits=14,
+            decimal_places=2,
+            description="Receipts of exactly this amount (matching a bank credit by hand, "
+            "FR-FEE-128).",
+        ),
+    ] = None,
     limit: Limit = 50,
     cursor: Cursor = None,
 ) -> Page[ReceiptListItem]:
@@ -404,6 +415,7 @@ def list_fee_receipts(
         collected_by=collected_by,
         status=status,
         account_id=account_id,
+        amount=amount,
         limit=limit,
         cursor=cursor,
     )

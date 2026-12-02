@@ -2,7 +2,7 @@ import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { describeApiError, existingDocumentId } from "@/lib/api-errors";
 import { ApiError } from "@/lib/bff/query";
-import { renderWithIntl } from "@/test/render";
+import { messages, renderWithIntl } from "@/test/render";
 import { ApiErrorAlert } from "./ApiErrorAlert";
 
 /** 429 problems (P2-07, docs/09 §2.7): the UI says how long to wait, from `retry_after`. */
@@ -133,6 +133,31 @@ describe("ApiErrorAlert says what happened and what to do", () => {
     );
     expect(screen.getByText(/The file has formulas/)).toBeTruthy();
     expect(screen.queryByText(/highlighted fields/)).toBeNull();
+  });
+
+  it("texts that send someone to another page use that page's own name", () => {
+    const { en } = messages;
+    const to = en.errors.api;
+    expect(to.no_scheme.body).toContain(en.reportCards.nav);
+    expect(to.no_scheme.body).toContain(en.reportCards.schemesLink);
+    expect(to.remark_drafts_off.body).toContain(en.schoolSettings.title);
+    expect(to.remark_drafts_off.body).toContain(en.reportCards.draftSetting.title);
+    expect(to.no_class_teacher.body).toContain(en.school.users.title);
+    expect(en.common.noYearBody).toContain(en.school.structure.title);
+    expect(en.disclosure.errors.certificate_expired.body).toContain(en.compliance.title);
+    expect(en.tally.errors.days_not_closed.body).toContain(en.fees.nav.daily);
+    expect(en.messaging.scopedBody).toContain(en.students.detail.goTo);
+    expect(en.messaging.scopedBody).toContain(en.students.detail.messagesLink);
+  });
+
+  it("two problems of one field are both said in the feature's words", () => {
+    const error = refused([
+      { field: "ends_at", code: "invalid_window" },
+      { field: "ends_at", code: "window_too_short" },
+    ]);
+    renderWithIntl(<ApiErrorAlert error={error} namespace="ptm" />);
+    expect(screen.getByText(/last slot must end after/)).toBeTruthy();
+    expect(screen.getByText(/shorter than one slot/)).toBeTruthy();
   });
 
   it("names the rows of a file, each problem once, at most five", () => {

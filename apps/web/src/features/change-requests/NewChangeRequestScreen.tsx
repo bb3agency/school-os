@@ -174,7 +174,8 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
   /** The same name again ("Find" after a failure) asks again. */
   function find() {
     const term = search.trim();
-    if (term === searchTerm) void results.refetch();
+    // Under 2 letters nothing is asked (below); refetch() would ask all the same.
+    if (term === searchTerm && term.length >= 2) void results.refetch();
     else setSearchTerm(term);
   }
   const permissions = me.data?.permissions ?? [];

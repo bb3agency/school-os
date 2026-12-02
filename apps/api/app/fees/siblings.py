@@ -850,6 +850,8 @@ def request_concessions(
     seen = students.summaries(session, ctx, {x.account.student_id for x in pic.candidates})
     requested = []
     skipped: list[SiblingSkipped] = []
+    # Every account before the first request is audited (FR-FEE-282).
+    repo.lock_accounts(session, by_account)
     for account_id in data.account_ids:
         x = by_account.get(account_id)
         if x is None or x.account.student_id not in seen:
@@ -926,6 +928,8 @@ def request_ends(session: Session, ctx: UserContext, data: SiblingEndsIn) -> Sib
     seen = students.summaries(session, ctx, {e.link.student_id for e in ends.values()})
     made = []
     skipped: list[SiblingSkipped] = []
+    # Every account before the first request is audited (FR-FEE-282).
+    repo.lock_accounts(session, {ends[i].link.account_id for i in data.concession_ids if i in ends})
     for concession_id in data.concession_ids:
         e = ends.get(concession_id)
         if e is None or e.link.student_id not in seen:

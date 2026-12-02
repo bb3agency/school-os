@@ -71,7 +71,7 @@ export const studentKey = (id: string) => ["staff", "students", id] as const;
 const mayOpenChanges = (permissions: Permissions) =>
   permissions.has(PERM.requestChange) || permissions.has(PERM.approveChange);
 
-/** Findings, change requests, certificates and APAAR consent are other screens: link to them
+/** Findings, change requests, certificates, APAAR consent and messages are other screens: link to them
     by URL (filtered to this student), from the header's "Go to" menu. */
 export function relatedLinks(
   studentId: string,
@@ -116,6 +116,10 @@ export function relatedLinks(
             icon: "checkCircle" as const,
           },
         ]
+      : []),
+    // FR-MSG-017: a class teacher sees messages one student at a time; this is their way there.
+    ...(permissions.has(PERM.messageRead)
+      ? [{ href: `/messages?${q}`, label: t("messagesLink"), icon: "message" as const }]
       : []),
   ];
 }

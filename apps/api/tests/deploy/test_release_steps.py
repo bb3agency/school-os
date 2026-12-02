@@ -49,6 +49,11 @@ if call == "ecs describe-services":
     name = arg("--services")
     network = "networkConfiguration" in arg("--query")
     out({"awsvpcConfiguration": {}} if network else data["services"][name])
+elif call == "ecs describe-task-definition" and target == os.environ.get("FAKE_MISSING_FAMILY"):
+    sys.exit("ClientException: Unable to describe task definition.")
+elif call == "ecs wait tasks-stopped" and arg("--tasks") == os.environ.get("FAKE_ENDLESS_TASK"):
+    state.write_text(json.dumps(data))
+    sys.exit("Waiter TasksStopped failed: Max attempts exceeded")
 elif call == "ecs describe-task-definition":
     out({"taskDefinition": data["families"][arg("--task-definition")]})
 elif call == "ecs register-task-definition":
@@ -223,6 +228,39 @@ def test_FR_REL_006_a_service_rolled_back_by_the_circuit_breaker_fails_the_relea
     assert CHECK not in _commands(state)
 
 
+def test_FR_REL_006_every_revision_is_registered_before_anything_changes(tmp_path: Path) -> None:
+    """Found in R1: the worker's definition was read after the api had been replaced, so a mistake
+    there left a new api with old workers."""
+    code, output, state = _run(tmp_path, FAKE_MISSING_FAMILY="sos-worker")
+    assert code == 1
+    assert "no new revision of sos-worker. Nothing was changed." in output
+    assert _commands(state) == []
+
+
+def test_FR_REL_006_a_release_that_replaces_no_image_is_refused(tmp_path: Path) -> None:
+    """Found in R1: with another registry address nothing matched, every service kept its old image
+    and the release was green."""
+    other = "222222222222.dkr.ecr.ap-south-1.amazonaws.com/schoolos"
+    code, output, state = _run(
+        tmp_path,
+        API_IMAGE=f"{other}/api@{DIGEST}",
+        WORKER_IMAGE=f"{other}/worker@{DIGEST}",
+        WEB_IMAGE=f"{other}/web@{DIGEST}",
+    )
+    assert code == 1
+    assert "uses none of the images of this release" in output
+    assert _commands(state) == []
+    assert state["registered"] == {}
+
+
+def test_FR_REL_006_a_migration_that_does_not_end_is_named(tmp_path: Path) -> None:
+    code, output, state = _run(tmp_path, FAKE_ENDLESS_TASK="task-1")
+    assert code == 1
+    assert "'migrations' did not end in 30 minutes and may still run (task-1)" in output
+    assert "The services were NOT updated" in output
+    assert _commands(state) == ["migrate"]
+
+
 def test_FR_REL_006_a_step_left_after_the_restart_fails_the_release(tmp_path: Path) -> None:
     code, output, _ = _run(tmp_path, FAKE_FAIL_TASK="3")
     assert code == 1
@@ -240,6 +278,12 @@ def test_FR_REL_006_staging_and_production_run_the_same_script() -> None:
     assert {"images", "bundle"} <= set(job["needs"])
     assert job["environment"]["name"] == "production"
     assert job["concurrency"] == {"group": "production-shared-tier", "cancel-in-progress": False}
+    # The credentials outlive the job (the deploy role allows it): a long migration must not end in
+    # "expired token" with the services half rolled.
+    (aws,) = [s["with"] for s in job["steps"] if "role-to-assume" in s.get("with", {})]
+    assert aws["role-duration-seconds"] == 7200 > job["timeout-minutes"] * 60
+    ci = (REPO / "infra/terraform/modules/ci_oidc/main.tf").read_text(encoding="utf-8")
+    assert "max_session_duration = max(var.max_session_seconds, 7200)" in ci
 
 
 def test_FR_REL_006_the_one_off_tasks_can_run_the_release_steps() -> None:
@@ -263,13 +307,17 @@ def test_FR_REL_006_the_one_off_tasks_can_run_the_release_steps() -> None:
 def test_FR_REL_004_dedicated_upgrade_runs_the_release_steps_last() -> None:
     lines = [ln.strip() for ln in (DEDICATED / "upgrade.sh").read_text("utf-8").splitlines()]
     code = [ln for ln in lines if ln and not ln.startswith("#")]
-    step = next(i for i, ln in enumerate(code) if '/scripts/release.sh" apply' in ln)
+    body = next(i for i, ln in enumerate(code) if '$scripts/release.sh" apply' in ln)
+    assert '$scripts/release.sh" check' in code[body]
+    assert code[body + 1].startswith("die ")
+    # Twice: at the end, and for a host that already runs the version. Found in R1: the second run
+    # of the fleet workflow was green while the step that had failed was still left.
+    again, step = (i for i, ln in enumerate(code) if ln == "finish_release_steps")
+    assert code[again + 1 : again + 3] == ['info "already on $version"', "exit 0"]
     assert code.index("sos_compose run --rm migrate") < step
     # Every service runs the new release and the rollback trap is gone: a step that is left to do
     # fails loudly, it does not take a healthy release away.
     assert code.index("trap - ERR") < step
-    assert '/scripts/release.sh" check' in code[step]
-    assert code[step + 1].startswith("die ")
 
 
 @pytest.mark.parametrize("argv", [[], ["prune"], ["apply", "--prune"], ["check", "x"]])
@@ -286,3 +334,56 @@ def test_FR_REL_004_dedicated_script_takes_only_check_or_apply(argv: list[str]) 
     )
     assert res.returncode == 1
     assert "usage: release.sh check|apply" in res.stderr
+
+
+PRODUCTION = {
+    "PRODUCTION_ECS_CLUSTER": "sos-prod",
+    "PRODUCTION_ECS_SERVICES": "sos-prod-api sos-prod-web sos-prod-worker sos-prod-worker-pdf",
+    "PRODUCTION_MIGRATE_TASK_FAMILY": "sos-prod-migrate",
+    "PRODUCTION_BASE_URL": "https://app.example.test",
+}
+
+
+@pytest.mark.parametrize(
+    ("variables", "reviewers", "code", "shared"),
+    [
+        ({}, "return 1", 0, "enabled=false"),  # off until the owner sets every variable
+        ({**PRODUCTION, "PRODUCTION_BASE_URL": ""}, "echo 1", 0, "enabled=false"),
+        (PRODUCTION, "echo 1", 0, "enabled=true"),
+        (PRODUCTION, "echo 0", 1, ""),  # the environment has no reviewer rule
+        (PRODUCTION, "echo Not Found; return 1", 1, ""),  # there is no such environment
+    ],
+)
+def test_FR_REL_006_production_is_off_by_default_and_never_without_an_approval(
+    tmp_path: Path, variables: dict[str, str], reviewers: str, code: int, shared: str
+) -> None:
+    """GitHub creates an environment without rules when a job names a missing one: a tag pushed by
+    anybody with write access would have rolled production with no person in between."""
+    bash = _bash()
+    if bash is None:
+        pytest.skip("bash is not installed")
+    wf = yaml.safe_load((WORKFLOWS / "release.yml").read_text(encoding="utf-8"))
+    preflight = wf["jobs"]["preflight"]
+    assert preflight["permissions"] == {"actions": "read"}
+    step = next(s for s in preflight["steps"] if s.get("id") == "shared")
+    output = tmp_path / "output"
+    output.touch()
+    res = subprocess.run(
+        # GitHub runs a `shell: bash` step with -eo pipefail.
+        [bash, "-eo", "pipefail", "-c", f"gh() {{ {reviewers}; }}\n{step['run']}"],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+        env={
+            **os.environ,
+            **dict.fromkeys(PRODUCTION, ""),
+            **variables,
+            "GITHUB_OUTPUT": output.as_posix(),
+            "GITHUB_REPOSITORY": "example/schoolos",
+        },
+    )
+    assert res.returncode == code, res.stdout + res.stderr
+    assert output.read_text(encoding="utf-8").strip() == shared
+    if code:
+        assert "no required reviewers" in res.stdout
