@@ -164,9 +164,10 @@ function ResendInvitation({ user }: { user: StaffUser & { email: string } }) {
  * Clear a colleague's SchoolOS sign-in lockout (POST /users/{id}/sign-in-unlock; FR-IAM-017,
  * ADR-0075; `user.manage`, step-up). The answer says whether anything was locked; either way
  * the API audits `auth.login.unlocked`. Cognito's own password lock is not touched and ends on
- * its own, which the result says.
+ * its own, which the result says. Beyond the caller's reach (an office admin and the owner,
+ * FR-IAM-032) the API answers 403, so the button gives way to who can help.
  */
-function UnlockSignIn({ user }: { user: StaffUser }) {
+function UnlockSignIn({ user, beyondReach }: { user: StaffUser; beyondReach: boolean }) {
   const t = useTranslations("school.users.detail.unlock");
   const tc = useTranslations("common");
   const api = useBffClient("staff");
@@ -175,42 +176,46 @@ function UnlockSignIn({ user }: { user: StaffUser }) {
       <h3 id="user-unlock-title" className="font-semibold text-ink">
         {t("title")}
       </h3>
-      <p className="mt-1 text-sm text-ink-muted">{t("body", { name: user.display_name })}</p>
-      <div className="mt-3">
-        <ActionDialog
-          triggerLabel={t("button")}
-          title={t("dialogTitle", { name: user.display_name })}
-          description={t("dialogBody")}
-          consequence={t("consequence")}
-          confirmLabel={t("button")}
-          stepUp
-          schema={z.object({})}
-          errorNamespace="school.users"
-          submit={() =>
-            unwrap(
-              api.POST("/api/v1/users/{user_id}/sign-in-unlock", {
-                params: { path: { user_id: user.id } },
-              }),
-            )
-          }
-          renderResult={(result, close) => (
-            <>
-              <Alert
-                tone={result.was_locked ? "success" : "info"}
-                live
-                title={result.was_locked ? t("unlockedTitle") : t("notLockedTitle")}
-              >
-                {t(result.was_locked ? "unlockedBody" : "notLockedBody", {
-                  name: user.display_name,
-                })}
-              </Alert>
-              <div className="flex justify-end">
-                <Button onClick={close}>{tc("done")}</Button>
-              </div>
-            </>
-          )}
-        />
-      </div>
+      <p className="mt-1 text-sm text-ink-muted">
+        {t(beyondReach ? "beyondReach" : "body", { name: user.display_name })}
+      </p>
+      {beyondReach ? null : (
+        <div className="mt-3">
+          <ActionDialog
+            triggerLabel={t("button")}
+            title={t("dialogTitle", { name: user.display_name })}
+            description={t("dialogBody")}
+            consequence={t("consequence")}
+            confirmLabel={t("button")}
+            stepUp
+            schema={z.object({})}
+            errorNamespace="school.users"
+            submit={() =>
+              unwrap(
+                api.POST("/api/v1/users/{user_id}/sign-in-unlock", {
+                  params: { path: { user_id: user.id } },
+                }),
+              )
+            }
+            renderResult={(result, close) => (
+              <>
+                <Alert
+                  tone={result.was_locked ? "success" : "info"}
+                  live
+                  title={result.was_locked ? t("unlockedTitle") : t("notLockedTitle")}
+                >
+                  {t(result.was_locked ? "unlockedBody" : "notLockedBody", {
+                    name: user.display_name,
+                  })}
+                </Alert>
+                <div className="flex justify-end">
+                  <Button onClick={close}>{tc("done")}</Button>
+                </div>
+              </>
+            )}
+          />
+        </div>
+      )}
     </section>
   );
 }
@@ -643,7 +648,14 @@ export function UserDetailScreen({ userId }: { userId: string }) {
         {!canManage && !breakGlass ? (
           <p className="mt-4 text-sm text-ink-muted">{td("detailsNote")}</p>
         ) : null}
-        {canManage && !isSelf && !removed ? <UnlockSignIn user={user} /> : null}
+        {canManage && !isSelf && !removed ? (
+          <UnlockSignIn
+            user={user}
+            beyondReach={(roles.data ?? []).some(
+              (role) => user.roles.includes(role.key) && !role.grantable,
+            )}
+          />
+        ) : null}
       </Card>
 
       <Card title={td("rolesTitle")} description={td("rolesDescription")}>

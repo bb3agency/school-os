@@ -569,6 +569,7 @@
           "title": "Sign-in lockout",
           "body": "After too many failed sign-ins, SchoolOS makes a person wait before trying again. If {name} is locked out and has confirmed who they are, you can unlock them here.",
           "button": "Unlock sign-in",
+          "beyondReach": "{name} has more access than you, so you can't unlock them. The lockout ends by itself within 30 minutes, or an owner (another owner, if {name} is one) can unlock them now.",
           "dialogTitle": "Unlock sign-in for {name}?",
           "dialogBody": "This clears SchoolOS's count of failed sign-ins for this person, from any address and from this office's address. It does not change their password.",
           "consequence": "They can try to sign in again straight away. The unlock is recorded in the audit log.",
@@ -3035,6 +3036,10 @@
         "title": "Not done: we still need to confirm it's you",
         "body": "This action needs a fresh sign-in with your second step (MFA). Try again and choose \"Sign in again\"."
       },
+      "breakglass_read_only": {
+        "title": "Support access is read-only",
+        "body": "SchoolOS support can only look. Ask the school to make this change."
+      },
       "structure_archived": {
         "title": "This is archived",
         "body": "The academic year, class or section is archived. Ask the office to unarchive it on the school structure page, then try again."
@@ -3159,7 +3164,7 @@
       "supportBody": "Your SchoolOS support session has ended. To look again, open the approved request from the admin panel.",
       "supportBack": "Back to break-glass requests",
       "homeLink": "SchoolOS home",
-      "retryIn": "Too many sign-in attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}. If you keep getting this, ask your school's office admin to unlock your sign-in."
+      "retryIn": "Too many sign-in attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}. If you keep getting this, ask your school's office admin or owner to unlock your sign-in."
     },
     "support": {
       "bannerTitle": "SchoolOS support access (read only)",
