@@ -57,7 +57,7 @@ from app.authz.http import decode_cursor, encode_cursor
 from app.core import holds
 from app.core import purge as purging
 from app.core.config import DeploymentMode, Settings
-from app.core.crypto import CryptoError, unwrap_bound, wrap_bound
+from app.core.crypto import CryptoError, KeyServiceUnavailable, unwrap_bound, wrap_bound
 from app.core.db import context_free_session, tenant_session
 from app.core.errors import (
     Conflict,
@@ -2325,6 +2325,8 @@ def _join(
     code: str | None,
     guardian_ids: Sequence[uuid.UUID],
     today: dt.date,
+    *,
+    mobile: str,
     sent_at: dt.datetime | None = None,
 ) -> tuple[str, uuid.UUID | None]:
     if code is None:
@@ -2346,8 +2348,11 @@ def _join(
         for category in row.categories
     ):
         # Audit YM-02 (FR-MSG-010): Meta delivered this JOIN late, after a STOP the parent sent
-        # later; the parent's latest word wins. The code stays unused for a new JOIN.
-        return "join_before_stop", None
+        # later; the parent's latest word wins. The code stays unused for a new JOIN. The STOP
+        # may also have been recorded late (both waited for the worker): when it was sent counts.
+        stopped = number_stops.last_stop_at(session, mobile)
+        if stopped is None or stopped.replace(microsecond=0) > sent_at:
+            return "join_before_stop", None
     for category in row.categories:
         _insert_decision(
             session,
@@ -2440,7 +2445,11 @@ def _apply_inbound(  # noqa: PLR0911 - one return per inbound outcome
         phone_bidx=index.digest,
         phone_key_version=index.key_version,
         kind=kind if kind in ("join", "stop", "other") else "other",
-        received_at=repo.now(session),
+        received_at=(
+            number_stops.sent_time(sent_at, repo.clock(session))
+            if kind in ("join", "stop")
+            else repo.now(session)
+        ),
     )
     school = tenancy.school_display_name(session)
     answered, limited = "auto_reply", "reply_limit"
@@ -2478,7 +2487,9 @@ def _apply_inbound(  # noqa: PLR0911 - one return per inbound outcome
         repo.mark_inbound(session, inbound.id, replied=True, outcome="stopped")
         return "processed"
     if kind == "join":
-        outcome, guardian_id = _join(session, payload.get("code"), guardian_ids, today, sent_at)
+        outcome, guardian_id = _join(
+            session, payload.get("code"), guardian_ids, today, mobile=mobile, sent_at=sent_at
+        )
         if guardian_id is not None:
             queued = queue_message(
                 session,
@@ -2613,7 +2624,45 @@ def _finish_applied(session: Session, event: ProviderEvent, outcome: str) -> Non
     )
 
 
-def process_inbox(tenant_id: uuid.UUID) -> dict[str, int]:  # noqa: PLR0912 - one branch per event type
+def _reply_token(session: Session, account: Account | None) -> tuple[str, str] | None:
+    """Token and sender for the automatic replies; ``None`` when they cannot be sent. A token that
+    cannot be read now must not undo the STOPs applied in the same transaction (FR-MSG-010)."""
+    if account is None or account.status == "disconnected":
+        return None
+    try:
+        return _token(session, account), account.phone_number_id
+    except (NotConnected, KeyServiceUnavailable) as exc:
+        log.warning(
+            "messaging.reply_failed", tenant_id=account.tenant_id, error_type=type(exc).__name__
+        )
+        return None
+
+
+def _send_answers(
+    tenant_id: uuid.UUID, outbox: _Outbox, reply_token: tuple[str, str] | None
+) -> None:
+    """The confirmations and replies of an applied batch. The decisions are stored: an answer that
+    cannot be sent is recorded ``failed`` (nobody sends it later) and the others go on."""
+    for message_id, to, body in outbox.deliveries:
+        try:
+            deliver(tenant_id, message_id, to=to, text_body=body, retry=False)
+        except (NotConnected, KeyServiceUnavailable) as exc:
+            log.warning(
+                "messaging.reply_failed", tenant_id=tenant_id, error_type=type(exc).__name__
+            )
+            with tenant_session(tenant_id) as session:
+                values = {"status": "failed", "error_code": "provider_error"}
+                repo.update_message(session, message_id, {**values, "failed_at": repo.now(session)})
+    if reply_token is not None:
+        provider = _provider()
+        for to, text_body in outbox.replies:
+            try:
+                provider.send_text(reply_token[0], reply_token[1], to, text_body)
+            except ProviderError as exc:
+                log.warning("messaging.reply_failed", tenant_id=tenant_id, error_code=exc.code)
+
+
+def process_inbox(tenant_id: uuid.UUID) -> dict[str, int]:
     """Apply the school's stored webhook events in arrival order (worker; FR-MSG-010,
     FR-MSG-016, FR-MSG-021): statuses, inbound keywords, template and account updates. Each
     event is applied in a savepoint (a broken one is retried, then marked ``failed``). Sends
@@ -2684,18 +2733,8 @@ def process_inbox(tenant_id: uuid.UUID) -> dict[str, int]:  # noqa: PLR0912 - on
                     summary=dict(statuses),
                     system=True,
                 )
-            reply_token: tuple[str, str] | None = None
-            if outbox.replies and account is not None and account.status != "disconnected":
-                reply_token = (_token(session, account), account.phone_number_id)
-        for message_id, to, body in outbox.deliveries:
-            deliver(tenant_id, message_id, to=to, text_body=body, retry=False)
-        if reply_token is not None:
-            provider = _provider()
-            for to, body in outbox.replies:
-                try:
-                    provider.send_text(reply_token[0], reply_token[1], to, body)
-                except ProviderError as exc:
-                    log.warning("messaging.reply_failed", tenant_id=tenant_id, error_code=exc.code)
+            reply_token = _reply_token(session, account) if outbox.replies else None
+        _send_answers(tenant_id, outbox, reply_token)
         if len(events) < cfg.batch_size:
             break
     return dict(totals)

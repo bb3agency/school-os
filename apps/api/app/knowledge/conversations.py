@@ -427,11 +427,13 @@ def summarise(
         return "empty"
     user_id = uuid.UUID(str(payload["user_id"]))
     with session_factory(tenant_id) as session:
+        # The documents first, then the conversation, as a delete takes them: the other way round
+        # the two wait for each other and the database ends one of them, perhaps the delete.
+        if source_deleted(session, found.sources, since=started):
+            return "source_deleted"  # asked again after the next answer, without its text
         conversation = repo.get_conversation(session, conversation_id, user_id, for_update=True)
         if conversation is None or conversation.summary_through != found.previous_through:
             return "superseded"
-        if source_deleted(session, found.sources, since=started):
-            return "source_deleted"  # asked again after the next answer, without its text
         blob, _ = seal(
             session,
             text,

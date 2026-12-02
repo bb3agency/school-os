@@ -167,6 +167,7 @@ _PAGE_NUMBER: Final = re.compile(
 )
 _WRAPPED: Final = frozenset({(4, 4, 4), (4, 8), (8, 4)})
 """How a printed number (4-4-4) breaks over lines."""
+_MOST_PARTS: Final = max(len(shape) for shape in _WRAPPED)
 _LAST_NUMBERS: Final = re.compile(r"(?<!\d)\d{4}(?:[\s\-]?\d{4})?\Z")
 _FIRST_NUMBERS: Final = re.compile(r"\d{4}(?:[\s\-]?\d{4})?(?!\d)")
 
@@ -288,6 +289,8 @@ def _wrapped_cells(rows: Sequence[Sequence[str]], top: int, column: int) -> list
         head = _FIRST_NUMBERS.match(cell, len(cell) - len(cell.lstrip()))
         if head is None:
             break
+        if len(parts) == _MOST_PARTS:
+            return None  # a column of numbers, read no further (one look per row, not per pair)
         places.append((row, *head.span()))
         parts.append(_digits(head[0]))
         if cell[head.end() :].strip():
