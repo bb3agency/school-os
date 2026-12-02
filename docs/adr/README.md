@@ -105,7 +105,7 @@ FR-…, NFR-…, SEC-…, PRV-…; docs sections affected.
 | [ADR-0027](ADR-0027-pdf-text-layer-extraction.md) | PDF text-layer extraction library for knowledge ingestion | Accepted |
 | [ADR-0028](ADR-0028-profiles-shared-across-schools.md) | A person's profile is shared across schools | Accepted |
 | [ADR-0029](ADR-0029-tenant-data-deletion-at-offboarding.md) | Deleting a school's data at offboarding (purge role, crypto-shredding, certificate) | Accepted |
-| [ADR-0030](ADR-0030-in-house-identity-and-sessions.md) | In-house sign-in, MFA and sessions (replacing the managed OIDC provider) | Proposed |
+| [ADR-0030](ADR-0030-in-house-identity-and-sessions.md) | In-house sign-in, MFA and sessions (replacing the managed OIDC provider) | Superseded by ADR-0080 (which accepts it) |
 | ADR-0031 | (number not used) | — |
 | [ADR-0032](ADR-0032-tally-edge-agent.md) | Tally edge agent, device credentials and the `get_fee_dues` tool | Proposed |
 | [ADR-0033](ADR-0033-gemini-on-vertex-ai-for-all-llm-roles.md) | Google Gemini on Vertex AI for every LLM role | Accepted |

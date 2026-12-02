@@ -89,6 +89,23 @@ not run beside it.
 - Bad: a school whose only owner loses both the authenticator and the recovery codes needs SchoolOS
   support.
 
+## Relation to ADR-0030
+
+[ADR-0030](ADR-0030-in-house-identity-and-sessions.md) (Proposed, 2026-09-29) already held the
+owner's decision to build this ourselves after the user management of their other product, invite
+only, without new third-party libraries or services. This ADR accepts that decision and replaces
+the proposal. Where this ADR and the code say nothing, ADR-0030 D3 to D9 is the detailed guide
+(throttling, recovery paths with two operators, e-mail change, support hand-over, events, retention).
+Decided differently here:
+
+- Signed 10-minute access tokens behind the unchanged verifier instead of an opaque session token
+  on every API call. To keep "a revoked session stops at once", the API also refuses a token whose
+  session id was revoked (a Valkey set kept for the token's lifetime), on the next request.
+- Passwords are 12 characters or more for everyone (07 §5.1), not 15 for staff without two-step.
+- No new library: `cryptography` provides Argon2id and TOTP, and `segno` is already used for
+  certificates. No breach corpus beyond the bundled list of ADR-0075.
+- Replaced in one go: nothing is live, so there is no period with both systems.
+
 ## Alternatives considered
 
 | Option | Why not chosen |
