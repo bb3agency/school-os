@@ -38,7 +38,7 @@ from __future__ import annotations
 
 import re
 import uuid
-from collections.abc import Callable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Final
@@ -926,6 +926,14 @@ def _create_student(
     return student.id, ids
 
 
+def _same_register_value(key: str, recorded: str | None, read: str) -> bool:
+    """Whether the page repeats the recorded value. An admission number is one number whatever
+    its case (D53), so capitals read another way are no change (BR-01)."""
+    if key == "admission_no" and recorded is not None:
+        return recorded.casefold() == read.casefold()
+    return recorded == read
+
+
 def _unchanged_register_values(
     session: Session,
     ctx: UserContext,
@@ -938,7 +946,9 @@ def _unchanged_register_values(
     describes repeats those values (the review form sends every field it read); an identical
     value is no change (BR-01), so the recorded one is kept instead of being refused with 403
     ``identity_change_required``, which only a different value gets (audit A1-2)."""
-    students.ensure_in_scope(session, ctx, student_id)  # 404 outside the reach, as record_value
+    # 404 outside the reach, as record_value. Locked, so an import revert running now cannot
+    # withdraw a value this row keeps (A2-3).
+    students.lock_student_for_change(session, ctx, student_id)
     keys = [k for k, _ in values if k in identity]
     current = (
         students.source_values(session, [student_id], keys, include_sensitive=True).get(
@@ -954,7 +964,7 @@ def _unchanged_register_values(
         if existing is not None and existing.verification_status != "rejected":
             with _fields_errors(_single_field(key)):
                 _, clean = students.validate_identity_value(session, key, SOURCE, raw)
-            if existing.value == clean.plain:
+            if _same_register_value(key, existing.value, clean.plain):
                 kept.append(existing.value_id)
                 continue
         rest.append((key, raw))
@@ -977,7 +987,14 @@ def confirm_item(
     item = _pending_item(session, ctx, item_id)
     cfg = extraction_config()
     values, corrected = _final_values(item, data, cfg.fields)
-    if not documents.evidence_exists(session, item.document_id):
+    page = repo.get_page(session, item.page_id)
+    # A withheld page (PRV-016) is no evidence even when its document has another version: the
+    # row was read from the photo that was deleted.
+    if (
+        page is None
+        or page.image_withheld
+        or not documents.evidence_exists(session, item.document_id)
+    ):
         raise Conflict(
             "The register photo for this row is no longer available.", code="evidence_unavailable"
         )
@@ -1062,6 +1079,15 @@ def confirm_item(
     return _item_out(updated)
 
 
+def confirmed_rows_use(
+    session: Session, student_ids: Collection[uuid.UUID], value_ids: Collection[uuid.UUID]
+) -> bool:
+    """Whether a confirmed register row of one of ``student_ids`` points at one of
+    ``value_ids``. For ``app.imports`` before it withdraws values (system read, ids only)."""
+    wanted = set(value_ids)
+    return any(not wanted.isdisjoint(ids) for ids in repo.confirmed_value_ids(session, student_ids))
+
+
 def reject_item(
     session: Session, ctx: UserContext, item_id: uuid.UUID, data: ItemReject
 ) -> ItemOut:
@@ -1103,6 +1129,7 @@ __all__ = [
     "RUN",
     "PageReading",
     "confirm_item",
+    "confirmed_rows_use",
     "create_batch",
     "fail_batch",
     "get_batch",

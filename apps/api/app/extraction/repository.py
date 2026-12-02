@@ -22,6 +22,18 @@ from app.core.errors import Conflict, DomainError
 from app.extraction.models import ExtractionBatch, ExtractionItem, ExtractionPage
 
 
+def confirmed_value_ids(
+    session: Session, student_ids: Collection[uuid.UUID]
+) -> list[list[uuid.UUID]]:
+    """The value ids each confirmed row of ``student_ids`` points at."""
+    if not student_ids:
+        return []
+    stmt = select(ExtractionItem.value_ids).where(
+        ExtractionItem.status == "confirmed", ExtractionItem.student_id.in_(list(student_ids))
+    )
+    return [list(ids or []) for ids in session.scalars(stmt)]
+
+
 def translate_db_error(exc: DBAPIError) -> DomainError | None:
     """Map a PostgreSQL error to a domain error; ``None`` if unexpected."""
     state = getattr(exc.orig, "sqlstate", None)

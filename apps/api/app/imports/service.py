@@ -61,6 +61,7 @@ from app.core.spreadsheet import (
     write_xlsx,
 )
 from app.documents import service as documents
+from app.extraction import service as extraction
 from app.identity import service as identity
 from app.imports import cells
 from app.imports import repository as repo
@@ -429,6 +430,7 @@ def _existing_students(
     specs: Mapping[str, AttributeSpec],
     structure: _Structure,
     *,
+    source: str,
     need_sections: bool,
 ) -> dict[str, ExistingStudent]:
     """Students (in the importer's reach) whose admission numbers appear in the file."""
@@ -461,10 +463,12 @@ def _existing_students(
             for attr, v in recorded.get(sid, {}).items()
             if ANCHOR_SOURCE in v and v[ANCHOR_SOURCE].value is not None
         }
+        same_source = recorded.get(sid, {}).get("admission_no", {}).get(source)
         out[key] = ExistingStudent(
             id=str(sid),
             section_id=section_of.get(sid),
             anchor_values={k: str(v) for k, v in anchors.items()},
+            recorded_admission_no=same_source.value if same_source is not None else None,
         )
     return out
 
@@ -554,7 +558,9 @@ def _validation_context(
         sections=structure.sections,
         has_current_year=structure.year_id is not None,
         allowed_sections=allowed,
-        can_create=ctx.has(CREATE_STUDENT),
+        # Creating needs ``student.create`` school-wide, as POST /students and the extraction
+        # queue do: a role limited to its own classes cannot add students through a file.
+        can_create=ctx.has(CREATE_STUDENT) and ctx.scope_for(CREATE_STUDENT).school_wide,
         can_update_sensitive=ctx.has(READ_SENSITIVE),
         existing=_existing_students(
             session,
@@ -562,6 +568,7 @@ def _validation_context(
             wanted,
             specs,
             structure,
+            source=batch.source,
             need_sections=bool({"class", "section", "class_section"} & targets)
             or allowed is not None,
         ),
@@ -2126,10 +2133,20 @@ def _refuse_if_confirmed_later(session: Session, batch: ImportBatch) -> None:
     for the same student found the value already there (identical: ``record_value`` kept it) and
     shows it as added. Withdrawing it would undo that import too: 409 ``import_has_dependents``
     until the later import is reverted. A different later value would have superseded the
-    batch's value, which :func:`students.plan_import_revert` already refuses."""
-    current = students.import_batch_current_keys(session, batch.id)
+    batch's value, which :func:`students.plan_import_revert` already refuses.
+
+    The same for a register photo row confirmed since (A2-3): an identity value the register
+    already held is kept and the row points at it (FR-IMP-023), so withdrawing it would take
+    the value away from a page a person checked."""
+    current = students.import_batch_current_values(session, batch.id)
     if not current:
         return
+    if extraction.confirmed_rows_use(session, {sid for sid, _ in current}, current.values()):
+        raise Conflict(
+            "A register photo checked since uses values of this import, so it cannot be "
+            "reverted. Correct the records instead.",
+            code="import_has_dependents",
+        )
     for row in repo.later_live_rows(session, batch, {sid for sid, _ in current}):
         parsed = row.parsed or {}
         values = parsed.get("values") or {}
@@ -2149,8 +2166,10 @@ def revert(session: Session, ctx: UserContext, batch_id: uuid.UUID) -> ImportOut
     The student records are the students module's: :func:`students.plan_import_revert` refuses
     (409 ``import_has_dependents``) when anything was recorded on top of the batch (a student it
     created was changed since, one of its values was superseded, a value it replaced is a
-    verified or register identity value) and when a later live import from the same source
-    confirmed one of its values (YS-02), and :func:`students.revert_import` then, in this
+    verified or register identity value) and when a later live import from the same source or
+    a confirmed register photo row uses one of its values (YS-02, A2-3). A replaced value that
+    cannot come back answers 409 ``import_restore_*`` with the reason, and nothing is undone.
+    :func:`students.revert_import` then, in this
     transaction, withdraws its values, restores the values they replaced, refreshes the
     profiles and removes the students it created (other records pointing at them, such as
     change requests, refuse the revert). Data-quality findings about removed students are
@@ -2356,3 +2375,12 @@ def purge_tenant_data(session: Session) -> dict[str, int]:
 tenancy.register_data_owner(
     tenancy.TenantDataOwner(name="imports", count=tenant_data_counts, purge=purge_tenant_data)
 )
+
+
+def _was_reverted(session: Session, batch_id: uuid.UUID) -> bool:
+    batch = repo.get_batch(session, batch_id)
+    return batch is not None and batch.status == "reverted"
+
+
+# A value withdrawn by a revert cannot be marked checked again (students.verify_value).
+students.register_reverted_batch_check(_was_reverted)

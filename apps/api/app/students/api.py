@@ -320,7 +320,9 @@ def verify_value(
     body: VerifyIn | None = None,
 ) -> ValueOut:
     """Mark the current value of a non-identity attribute verified or rejected (permission
-    ``student.update_nonidentity``). Identity values are verified by change requests."""
+    ``student.update_nonidentity``). Identity values are verified by change requests. 409
+    ``value_superseded`` when a newer value was recorded, ``value_withdrawn`` when the import it
+    came from was undone."""
     decision = body.status if body is not None else "verified"
     return students.verify_value(db, ctx, student_id, value_id, decision)
 

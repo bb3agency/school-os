@@ -123,6 +123,8 @@ class ExistingStudent:
     id: str
     section_id: str | None
     anchor_values: Mapping[str, str]  # identity attribute -> current admission-register value
+    # The admission number recorded from the import's own source, as it was written.
+    recorded_admission_no: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -578,6 +580,11 @@ class _RowValidator:
                 spec = self.ctx.specs.get(key)
                 if spec is not None and spec.sensitive:
                     result.errors.append(issue(key, "sensitive_update_not_permitted"))
+        admission, recorded_no = result.values.get("admission_no"), existing.recorded_admission_no
+        if admission and recorded_no and admission_key(admission) == admission_key(recorded_no):
+            # One number whatever its case (D53): capitals typed another way are no change, and
+            # the recorded form stays (BR-01).
+            result.values["admission_no"] = recorded_no
         if self.ctx.source == ANCHOR_SOURCE:
             for key, value in result.values.items():
                 spec = self.ctx.specs[key]

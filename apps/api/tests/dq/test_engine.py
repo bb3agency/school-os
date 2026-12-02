@@ -441,8 +441,11 @@ def test_DQ_008_duplicates_across_the_school_and_scope_masking(
     )
     (seen,) = page.data
     assert seen.explanation.en == "Possible duplicate of ••••."
+    assert seen.related_student_id is None  # FR-DQ-061: not even the other record's id
+    assert str(in_9c) not in seen.model_dump_json()
     admin_view = DS.call(world.a, dq.get_finding, mine["id"])
     assert admin_view.explanation.en.startswith("Possible duplicate of D")
+    assert admin_view.related_student_id == in_9c
     with pytest.raises(NotFound):
         DS.call(world.a, dq.get_finding, theirs["id"], as_ctx=teacher)
 

@@ -375,7 +375,8 @@ def test_FR_IMP_004_c3_values_are_encrypted_at_commit_and_never_in_import_rows(
 def test_SEC_015_scoped_importer_cannot_write_other_sections(
     world: Any, admin_engine: Engine
 ) -> None:
-    """A custom role holding import.* only for section 9A (scoped grant)."""
+    """A custom role holding import.* only for section 9A (scoped grant). ``student.create`` is
+    held for the whole school here: limited to the section it creates nobody (FR-IMP-034)."""
     rows, _ = S.class_list(2)
     rows[2][5], rows[2][6] = "X", "A"  # second student into 10A: outside the scope
     importer = S.ctx(world.a)
@@ -386,7 +387,7 @@ def test_SEC_015_scoped_importer_cannot_write_other_sections(
     scoped = replace(
         importer,
         scopes=Scopes(section_ids=frozenset({world.a.ids["section_9a"]})),
-        scoped_permissions=frozenset({"import.run", "import.commit", "student.create"}),
+        scoped_permissions=frozenset({"import.run", "import.commit"}),
     )
     batch_id = S.start(admin_engine, world.a, S.xlsx_bytes(rows))
     sheet = read_sheet(S.xlsx_bytes(rows), "xlsx", import_config().limits)
@@ -396,6 +397,12 @@ def test_SEC_015_scoped_importer_cannot_write_other_sections(
         result = validate_sheet(sheet, batch.mapping, vctx)
     assert [r.status for r in result.rows] == ["valid", "error"]
     assert result.rows[1].errors[0]["code"] == "section_out_of_scope"
+    narrow = replace(scoped, scoped_permissions=scoped.scoped_permissions | {"student.create"})
+    with tenant_session(world.a.tenant_id, importer.user_id) as s:
+        batch = service._visible(s, narrow, batch_id, "import.run")
+        vctx = service._validation_context(s, narrow, batch, sheet, "import.commit")
+        result = validate_sheet(sheet, batch.mapping, vctx)
+    assert all("student_create_not_permitted" in {e["code"] for e in r.errors} for r in result.rows)
     # A scoped holder sees only the imports they started (404 for the others).
     other = S.start(admin_engine, world.a, S.xlsx_bytes(S.class_list(1)[0]), role="principal")
     with pytest.raises(NotFound), tenant_session(world.a.tenant_id) as s:

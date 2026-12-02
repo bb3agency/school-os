@@ -46,7 +46,8 @@ WhatsApp?" Tick it only if they say yes.
   visited, application, interaction scheduled, seat offered, admission fee paid. If they will not
   join, choose **Closed, not joining** and the reason.
 - **Send WhatsApp confirmation** sends only the visit or interaction time, only if the family
-  agreed. Otherwise call them. SchoolOS never sends promotional messages.
+  agreed. Otherwise call them. SchoolOS never sends promotional messages. If you move the visit or
+  close the enquiry before the message has gone out, it is not sent: send a new one for the new time.
 - Same child twice? On the newer enquiry press **This is the same child**: it is closed as a
   duplicate, the other one stays.
 - A current parent's phone? Press **Link as sibling** so the admission links the existing parent.
