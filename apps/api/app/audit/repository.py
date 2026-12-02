@@ -129,6 +129,22 @@ def iter_events_after(session: Session, tenant_id: uuid.UUID, seq: int) -> Itera
         yield from result.mappings()
 
 
+def event_exists(
+    session: Session, tenant_id: uuid.UUID, action: str, summary: Mapping[str, Any]
+) -> bool:
+    """Whether the school's chain has an ``action`` whose summary contains ``summary``."""
+    stmt = select(
+        select(events.c.seq)
+        .where(
+            events.c.tenant_id == tenant_id,
+            events.c.action == action,
+            events.c.summary.contains(dict(summary)),
+        )
+        .exists()
+    )
+    return bool(session.execute(stmt).scalar_one())
+
+
 def count_events_between(session: Session, tenant_id: uuid.UUID, after: int, upto: int) -> int:
     """How many events have ``after < seq <= upto`` (one statement: one snapshot; YP-01)."""
     stmt = select(func.count()).where(

@@ -45,7 +45,7 @@ E2E_ARGS ?=
 # e2e-audit: report and screenshot directory, relative to apps/web.
 AUDIT_OUT ?= audit-out
 
-.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset dev-restamp-issuer restore-drill sync-system-roles telugu-review test test-api test-web test-security test-perf test-fuzz web-budgets eval-live eval-embeddings eval-embeddings-live \
+.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset dev-restamp-issuer restore-drill release-check release-apply sync-system-roles telugu-review test test-api test-web test-security test-perf test-fuzz web-budgets eval-live eval-embeddings eval-embeddings-live \
         migration-check e2e e2e-audit lint format typecheck security eval check db-shell openapi route-permissions tf-validate \
         test-order test-edge-agent eval-live-preflight synthetic-check
 
@@ -104,6 +104,12 @@ dev-restamp-issuer: .env ## After the sign-in port moved: synthetic and demo sta
 
 restore-drill: ## Local backup/restore drill on synthetic data in throwaway containers (SEC-024; DRILL_ARGS)
 	SOS_ENV=$${SOS_ENV:-local} SOS_LOG_LEVEL=$${SOS_LOG_LEVEL:-WARNING} $(UV) run python -m app.devtools.restore_drill $(DRILL_ARGS)
+
+release-check: ## What a release still needs after its migrations (read-only; exit 1 if anything; docs/10 §8.2)
+	$(UV) run python -m app.release check
+
+release-apply: ## Run the post-migration steps of a release in order (safe to repeat; ARGS=--before-restart)
+	$(UV) run python -m app.release apply $(ARGS)
 
 sync-system-roles: ## Sync every school's system roles with roles.yaml (dry run; ARGS="--apply [--prune] [--tenant <id>]")
 	$(UV) run python -m app.identity.sync_system_roles $(ARGS)

@@ -3363,6 +3363,19 @@ Nothing here has run in AWS yet. These are the mismatches between the code and `
 | FR-INF-007 | Containers start and count as healthy in both tiers: `/tmp` is writable for the non-root user on Fargate, beat has no worker health check, a service without a health check counts as healthy when it runs, and a deployment never runs two beats | T |
 | FR-INF-008 | A school's audit archive that could not be written raises an alarm on both tiers, and every runbook an alarm names exists | T |
 
+### 3.97 Releases: one command and a proven upgrade (FR-REL-001..006) (wave P1-3; lead decision D108, PO to confirm)
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-REL-001 | `python -m app.release check` MUST say, without writing anything, what a release still needs after its migrations (schema at this code's head where the process has the migrator's address, system roles in line with `roles.yaml`, documents indexed under the current `index_rules`) and exit 1 while anything is left. `apply` MUST run those steps in order, go on with the other schools when one fails, and exit 1 if a step is not done. Both MUST refuse a database role that row-level security does not bind and a database without this release's permissions, and print and log ids, permission keys and counts only | T |
+| FR-REL-002 | `apply` MUST be safe to repeat (a second run writes nothing, audit events included) and to start on several hosts at once: one run at a time per database; another waits and then finds nothing to do, or is refused without a change when it waited too long | T |
+| FR-REL-003 | When the Aadhaar mask or the cleaning before it changes, `index_rules` MUST go up (a test pins the code), and `apply` MUST queue each active school's indexed documents, archived ones too, once per value, audited `kb.index_rules.applied` in the school's chain, and only after the restart (`--before-restart` leaves it out). It MUST NOT depend on the AI settings of the process that runs it | T |
+| FR-REL-004 | On a dedicated host the command MUST handle only that host's school, and `upgrade.sh` MUST run `apply` and `check` last, when every service runs the new release: a step that is left fails the upgrade loudly without taking the healthy release back | T |
+| FR-REL-005 | A populated database several waves old MUST reach head without losing a row, dropping, renaming or tightening anything the previous release uses, rewriting an existing table or building an index on one that can be large; after `apply` the roles, the RLS catalog, the audit chain and signed-in reads MUST be right. Code that does not know a newer grant MUST ignore it | T |
+| FR-REL-006 | Staging and production MUST be rolled by one script: migrations, the dry run of the release steps, every service from its family's newest revision with this release's images and version, then the check. A step that fails before the restart MUST leave the services alone; a service that the circuit breaker put back and a step that is left MUST fail the job. The script changes schools only with `RELEASE_STEPS=apply` (ADR-0026 decision 5) | T |
+
+*As built (wave P1-3, 2026-12-02):* `app/release.py`; `app/knowledge/backfill.py` (`reindex_school`) and `config/chunking.yaml` (`index_rules`); `audit.service.has_event`; `deploy/shared/release.sh`, `deploy/dedicated/scripts/release.sh` and `upgrade.sh`; `.github/workflows/deploy-staging.yml` and `release.yml` (`shared-tier`); docs/10 §8.1 and §8.2, `docs/CHANGELOG.md`. Tests: `tests/ops/test_release.py`, `tests/knowledge/test_index_rules.py`, `tests/deploy/test_release_steps.py`, `tests/migrations/test_release_upgrade.py`. *(Lead decision D108, PO to confirm.)*
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

@@ -7,6 +7,8 @@
 #   its SHA-256 and the SBOMs (kept for good, not a 90-day workflow artifact).
 # deploy-dedicated.yml verifies the bundle's attestation and hands the hosts the SHA-256 from the
 # GitHub release, so a host never trusts a checksum that sits next to the bundle in S3.
+# -> shared-tier: deploy/shared/release.sh brings production to those digests (same steps as staging;
+#   a reviewer approves the job, outside school hours, docs/10 §8). Skipped until its variables exist.
 # Also: the Tally edge agent's MSI (job edge-agent-msi, Windows runner, D69), a workflow artifact.
 #
 # Only this file on a tag may assume the prod deploy role (job_workflow_ref; modules/ci_oidc), and
@@ -16,7 +18,11 @@
 #   PRODUCTION_AWS_ROLE_ARN        terraform output github_actions.deploy_role_arn (envs/prod)
 #   PRODUCTION_ECR_REGISTRY        <account>.dkr.ecr.ap-south-1.amazonaws.com
 #   PRODUCTION_BUNDLE_S3_PREFIX    s3://<artifacts bucket>/dedicated (hosts' SOS_BUNDLE_S3_PREFIX)
+#   PRODUCTION_ECS_CLUSTER, PRODUCTION_ECS_SERVICES, PRODUCTION_MIGRATE_TASK_FAMILY, PRODUCTION_BASE_URL
+#                                  as the STAGING_* ones in deploy-staging.yml; without them the
+#                                  shared tier is not deployed and the job is skipped
 # Optional:
+#   PRODUCTION_RELEASE_STEPS       check (default) or apply (ADR-0026 decision 5; deploy/shared/release.sh)
 #   ECR_REPOSITORY_NAMESPACE       default "schoolos" (package.sh requires schoolos/<image>)
 name: release
 
@@ -48,6 +54,7 @@ jobs:
     permissions: {}
     outputs:
       enabled: ${{ steps.check.outputs.enabled }}
+      shared_tier: ${{ steps.shared.outputs.enabled }}
     steps:
       - name: Check tag and configuration
         id: check
@@ -69,6 +76,31 @@ jobs:
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Check the shared tier's configuration
+        id: shared
+        env:
+          PRODUCTION_ECS_CLUSTER: ${{ vars.PRODUCTION_ECS_CLUSTER }}
+          PRODUCTION_ECS_SERVICES: ${{ vars.PRODUCTION_ECS_SERVICES }}
+          PRODUCTION_MIGRATE_TASK_FAMILY: ${{ vars.PRODUCTION_MIGRATE_TASK_FAMILY }}
+          PRODUCTION_BASE_URL: ${{ vars.PRODUCTION_BASE_URL }}
+        run: |
+          missing=()
+          for v in PRODUCTION_ECS_CLUSTER PRODUCTION_ECS_SERVICES PRODUCTION_MIGRATE_TASK_FAMILY PRODUCTION_BASE_URL; do
+            [[ -n "${!v}" ]] || missing+=("$v")
+          done
+          if (( ${#missing[@]} )); then
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::The shared tier will NOT be deployed; missing repository variables: ${missing[*]}"
+            exit 0
+          fi
+          # ADR-0025: worker-pdf is rolled with the rest but never first (the one-off tasks reuse the
+          # first service's Fargate network configuration).
+          read -r -a svcs <<< "$PRODUCTION_ECS_SERVICES"
+          if [[ "${svcs[0]}" == *-worker-pdf || " ${svcs[*]} " != *"-worker-pdf "* ]]; then
+            echo "::error::PRODUCTION_ECS_SERVICES must list the API first and the worker-pdf service after it."
+            exit 1
+          fi
+          echo "enabled=true" >> "$GITHUB_OUTPUT"
 
   images:
     name: image (${{ matrix.image }})
@@ -220,6 +252,65 @@ jobs:
             echo "### Release ${VERSION}"
             echo "- bundle: \`$(cut -d' ' -f1 dist/schoolos-dedicated.tar.gz.sha256)\`"
           } >> "$GITHUB_STEP_SUMMARY"
+
+  shared-tier:
+    # Production, shared tier (the control plane with it): before any dedicated host (docs/10 §15.5).
+    name: release the shared tier + smoke
+    concurrency:
+      group: production-shared-tier # two tags never roll production at once
+      cancel-in-progress: false
+    needs: [preflight, images, bundle]
+    if: needs.preflight.outputs.enabled == 'true' && needs.preflight.outputs.shared_tier == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    environment:
+      name: production
+      url: ${{ vars.PRODUCTION_BASE_URL }}
+    permissions:
+      contents: read
+      id-token: write # GitHub OIDC -> AWS STS
+    env:
+      CLUSTER: ${{ vars.PRODUCTION_ECS_CLUSTER }}
+      SERVICES: ${{ vars.PRODUCTION_ECS_SERVICES }}
+      MIGRATE_FAMILY: ${{ vars.PRODUCTION_MIGRATE_TASK_FAMILY }}
+      BASE_URL: ${{ vars.PRODUCTION_BASE_URL }}
+      SMOKE_PATHS: ${{ vars.PRODUCTION_SMOKE_PATHS || '/healthz' }}
+      RELEASE_STEPS: ${{ vars.PRODUCTION_RELEASE_STEPS || 'check' }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: release-*
+          path: release-inputs
+          merge-multiple: true
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ vars.PRODUCTION_AWS_ROLE_ARN }}
+          role-session-name: gha-release-shared-${{ github.run_id }}
+          aws-region: ${{ env.AWS_REGION }}
+          mask-aws-account-id: true
+          role-duration-seconds: 3600
+      - name: Migrate, release steps, roll every service, check (docs/10 §8.2)
+        run: |
+          for name in api web worker; do
+            digest="$(tr -d '[:space:]' < "release-inputs/digest-${name}.txt")"
+            [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::bad digest for ${name}"; exit 1; }
+            export "${name^^}_IMAGE=${ECR_REGISTRY}/${ECR_NAMESPACE}/${name}@${digest}"
+          done
+          RELEASE="$VERSION" ./deploy/shared/release.sh
+      - name: Smoke test
+        run: |
+          for p in $SMOKE_PATHS; do
+            url="${BASE_URL%/}${p}"
+            code=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 \
+                     --retry 12 --retry-delay 10 --retry-all-errors "$url")
+            echo "$code $p"
+            [[ "$code" == 2* ]] || { echo "::error::Smoke test failed: $p returned $code"; exit 1; }
+          done
+          echo "### Production (shared tier) runs ${VERSION}" >> "$GITHUB_STEP_SUMMARY"
 
   edge-agent-msi:
     # The Tally edge agent's Windows installer (D69, ADR-0032; apps/edge-agent/installer/). Built on

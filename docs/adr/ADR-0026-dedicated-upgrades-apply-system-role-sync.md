@@ -38,3 +38,7 @@ ADR-0022 made the system-role sync (`python -m app.identity.sync_system_roles`) 
 ## Related requirements
 
 FR-IAM-010, FR-IAM-011, FR-IAM-014, SEC-003, SEC-007, NFR-FLT-002; ADR-0021, ADR-0022; docs/10 §8 item 7 and §15.5, `deploy/dedicated/README.md`, `apps/api/tests/deploy/test_upgrade_role_sync.py`.
+
+## Amendment (proposed 2026-12-02, wave P1-3; owner to decide)
+
+**B1 · The shared tier may apply the sync too.** Decision 5 stays in force: a shared deploy prints the dry run after the migrations and fails at the end while a school is not in line, and an operator runs `python -m app.release apply` (docs/10 §8.2). Proposed: set the repository variables `STAGING_RELEASE_STEPS` and, after one release on staging, `PRODUCTION_RELEASE_STEPS` to `apply`, so `deploy/shared/release.sh` runs it as the dedicated upgrade does. The production job already has a reviewer, the step is additive, audited per school and never prunes, and the manual step is the one that gets forgotten. Until the owner decides, both stay `check`.
