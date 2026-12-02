@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import * as z from "@/lib/zod";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -578,7 +579,6 @@ function DraftText({ breachId, kind }: { breachId: string; kind: DraftKind }) {
   const t = useTranslations("breaches.drafts");
   const tc = useTranslations("common");
   const api = useBffClient("staff");
-  const [copied, setCopied] = useState(false);
   const draft = useQuery({
     queryKey: BREACH_KEYS.draft(breachId, kind),
     queryFn: () =>
@@ -592,14 +592,6 @@ function DraftText({ breachId, kind }: { breachId: string; kind: DraftKind }) {
   if (draft.isPending) return <LoadingState label={tc("loading")} />;
   if (!draft.data) return <ApiErrorAlert error={draft.error} namespace="breaches" />;
   const text = draft.data.text;
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
-  }
   return (
     <section aria-labelledby={`draft-${kind}`} className="space-y-3">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -617,18 +609,13 @@ function DraftText({ breachId, kind }: { breachId: string; kind: DraftKind }) {
         {t("notSent")}
       </p>
       <div className="flex flex-wrap items-center gap-2" data-print="hide">
-        <Button variant="secondary" size="sm" onClick={() => void copy()}>
-          {t("copy")}
-        </Button>
+        <CopyButton text={text} label={t("copy")} size="sm" />
         <Button variant="secondary" size="sm" onClick={() => window.print()}>
           {t("print")}
         </Button>
         <ButtonLink variant="secondary" size="sm" href={draftPrintHref(breachId, kind)}>
           {t("printPage")}
         </ButtonLink>
-        <span role="status" className="text-sm">
-          {copied ? t("copied") : null}
-        </span>
       </div>
     </section>
   );

@@ -3,13 +3,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
+import { DateField } from "@/components/form/DateField";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
@@ -18,7 +18,7 @@ import { todayInIndia } from "@/features/change-requests/dates";
 import { Link } from "@/i18n/navigation";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
-import { typedDateToIso, useDateInput } from "@/lib/date-format";
+import { typedDateToIso } from "@/lib/date-format";
 import { formatDate } from "@/lib/format";
 import * as z from "@/lib/zod";
 import {
@@ -333,9 +333,7 @@ function MarkDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations("privacy.readiness");
-  const tc = useTranslations("common");
   const api = useBffClient("staff");
-  const dates = useDateInput();
   const base = useId();
   return (
     <ActionDialog
@@ -357,17 +355,12 @@ function MarkDialog({
       onSuccess={() => onOpenChange(false)}
     >
       {(errors) => (
-        <TextField
+        <DateField
           id={`${base}-done`}
           name="done_on"
           label={t("fieldDoneOn")}
-          hint={tc("dateHintFormat", dates.hint("2026-10-21"))}
           error={errors.done_on}
-          defaultValue={dates.fromIso(todayInIndia())}
-          inputMode="numeric"
-          placeholder={dates.placeholder}
-          autoComplete="off"
-          className="num"
+          defaultValue={todayInIndia()}
         />
       )}
     </ActionDialog>
@@ -387,7 +380,6 @@ function AdmissionDialog({
   const tch = useTranslations("privacy.readiness.channels");
   const tc = useTranslations("common");
   const api = useBffClient("staff");
-  const dates = useDateInput();
   const base = useId();
   return (
     <ActionDialog
@@ -414,17 +406,12 @@ function AdmissionDialog({
     >
       {(errors) => (
         <div className="space-y-4">
-          <TextField
+          <DateField
             id={`${base}-given`}
             name="given_on"
             label={t("fieldGivenOn")}
-            hint={tc("dateHintFormat", dates.hint("2026-10-21"))}
             error={errors.given_on}
-            defaultValue={dates.fromIso(todayInIndia())}
-            inputMode="numeric"
-            placeholder={dates.placeholder}
-            autoComplete="off"
-            className="num"
+            defaultValue={todayInIndia()}
           />
           <SelectField
             id={`${base}-channel`}

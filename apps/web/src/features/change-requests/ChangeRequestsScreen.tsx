@@ -77,6 +77,7 @@ export function ChangeRequestsScreen({ filters }: { filters: ChangeRequestFilter
       stack: "title",
       hideable: false,
       header: t("colField"),
+      className: "min-w-36",
       // The row's one link, stretched over the row (docs/17 §4.3).
       cell: (row) => (
         <Link

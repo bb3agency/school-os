@@ -510,6 +510,39 @@ describe("US-301: a student's values with their sources", () => {
     expect(JSON.parse(reveal?.body ?? "{}")).toMatchObject({ attribute_key: "aadhaar_last4" });
   });
 
+  it("FR-UI-081: names the fields on which records disagree, and folds the sources that agree", () => {
+    const record = student();
+    const [register] = record.values.full_name ?? [];
+    record.values.full_name = [
+      ...(record.values.full_name ?? []),
+      {
+        ...(register as NonNullable<typeof register>),
+        id: "0192f3a4-0000-7000-8000-00000000c299",
+        source: "board_registration",
+        value: "Venkata  Sai K. ",
+      },
+    ];
+    renderWithIntl(
+      <StudentDetailView
+        student={ready(record)}
+        attributes={ready(ATTRIBUTES)}
+        guardians={ready([])}
+        permissions={permissionsFrom(["student.read_basic"])}
+      />,
+    );
+    // The way to the field is a link in the notice above the table.
+    const link = screen.getByRole("link", { name: "Full name" });
+    expect(document.querySelector(link.getAttribute("href") as string)?.tagName).toBe("TR");
+    const table = screen.getByRole("table", { name: sm.detail.valuesTable });
+    // The used value once, the one that differs in full, the board's equal one as a chip only.
+    expect(within(table).getAllByText("Venkata Sai K.")).toHaveLength(1);
+    expect(within(table).getByText("Venkatasai Kumar")).toBeInTheDocument();
+    const same = within(table).getByText(sm.detail.sameIn).closest("li") as HTMLElement;
+    expect(within(same).getByText(sm.sources.board_registration)).toBeInTheDocument();
+    // A restricted value is never compared: it stays hidden, with its own source.
+    expect(within(table).getAllByText("••••").length).toBeGreaterThan(0);
+  });
+
   it("offers no Show button or record action without the permissions", () => {
     renderWithIntl(
       <StudentDetailView

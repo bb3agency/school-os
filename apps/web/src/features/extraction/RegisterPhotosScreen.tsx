@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
+import { progressClasses } from "@/components/ui/progress-classes";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { FileField } from "@/components/form/FileField";
 import { Alert } from "@/components/ui/Alert";
@@ -203,7 +204,7 @@ export function UploadPhotos({ onStarted }: { onStarted: (batch: ExtractionBatch
               max={progress.total}
               value={progress.starting ? progress.total : progress.current - 1}
               aria-label={t("progressLabel")}
-              className="h-2 w-full accent-primary"
+              className={progressClasses}
             />
           </>
         ) : null}

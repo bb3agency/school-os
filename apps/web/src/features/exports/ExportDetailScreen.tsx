@@ -10,8 +10,8 @@ import { Button } from "@/components/ui/Button";
 import { Card, cardClasses } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { JobProgress } from "@/components/ui/JobProgress";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { StatCard } from "@/components/ui/StatCard";
 import { Value } from "@/components/ui/Value";
 import { useRetentionDays } from "@/features/admin/data";
 import { attributeLabel } from "@/features/findings/data";
@@ -167,9 +167,13 @@ function FilesSection({ row }: { row: Export }) {
   const tfail = useTranslations("exports.failure");
   if (row.status === "queued" || row.status === "running") {
     return (
-      <Alert tone="info" title={t(row.status === "queued" ? "queuedTitle" : "runningTitle")}>
+      <JobProgress
+        state={row.status === "queued" ? "waiting" : "running"}
+        title={t(row.status === "queued" ? "queuedTitle" : "runningTitle")}
+        className="border-0 p-0 sm:p-0"
+      >
         {t("busyBody")}
-      </Alert>
+      </JobProgress>
     );
   }
   if (row.status === "failed") {
@@ -282,18 +286,6 @@ export function ExportDetailScreen({ exportId }: { exportId: string }) {
         badge={<ExportStatusBadge status={row.status} />}
       />
       <ExportSteps current={step} />
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <StatCard
-          label={td("students")}
-          value={count(row.student_count)}
-          unavailableLabel={tc("notAvailable")}
-        />
-        <StatCard
-          label={td("formats")}
-          value={fileCount > 0 ? count(fileCount) : null}
-          unavailableLabel={tc("notAvailable")}
-        />
-      </dl>
       <Card title={td("filesTitle")}>
         {/* Announces status changes while polling; the buttons stay outside the live region. */}
         <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">
@@ -303,6 +295,16 @@ export function ExportDetailScreen({ exportId }: { exportId: string }) {
       </Card>
       <Card title={td("aboutTitle")}>
         <dl className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <Item label={td("students")}>
+            <span className="num">
+              <Value>{count(row.student_count)}</Value>
+            </span>
+          </Item>
+          <Item label={td("formats")}>
+            <span className="num">
+              <Value>{fileCount > 0 ? count(fileCount) : null}</Value>
+            </span>
+          </Item>
           <Item label={td("requestedBy")}>
             <RequesterName row={row} />
           </Item>

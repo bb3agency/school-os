@@ -19,12 +19,14 @@ import { findingsHref, findingsQuery, parseFindingFilters } from "./filters";
 import { RulesScreen } from "./RulesScreen";
 import { RunChecksDialog, RunProgress, runPollDelay } from "./RunChecks";
 
+const push = vi.hoisted(() => vi.fn());
+
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();
   return {
     ...actual,
     usePathname: () => "/findings",
-    useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+    useRouter: () => ({ push, replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
     useParams: () => ({ locale: "en" }),
   };
@@ -212,6 +214,55 @@ describe("findings list (US-501 AC1/AC2, FR-DQ-006)", () => {
       `/findings?severity=blocker&severity=high&rule_id=DQ-003&student_id=${STUDENT}`,
     );
     expect(findingsHref(parseFindingFilters({}))).toBe("/findings");
+  });
+
+  it("FR-UI-080: one press shows one severity; counts stand only beside the list they count", async () => {
+    common(READ);
+    stub.routes["GET /bff/api/v1/dq/summary"] = () =>
+      Response.json({
+        profile_key: null,
+        blockers: 3,
+        warnings: 1,
+        students_with_blockers: 2,
+        by_severity: { blocker: 3 },
+        by_rule: [],
+        last_run: null,
+      });
+    stub.routes["GET /bff/api/v1/dq/findings"] = () => page([finding()]);
+    const { unmount } = renderWithIntl(<FindingsScreen filters={parseFindingFilters({})} />);
+    await userEvent.click(await screen.findByRole("radio", { name: "Blocker 3" }));
+    expect(push).toHaveBeenLastCalledWith("/findings?severity=blocker");
+    unmount();
+    // One student's problems: the school's counts are not this list's, so none is shown.
+    renderWithIntl(<FindingsScreen filters={parseFindingFilters({ student_id: STUDENT })} />);
+    expect(await screen.findByRole("region", { name: "1 blocker" })).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Blocker" })).toBeInTheDocument();
+  });
+
+  it("FR-UI-080: shows days and codes as people write them and opens the problem by the student's name", async () => {
+    common(READ);
+    stub.routes["GET /bff/api/v1/dq/findings"] = () =>
+      page([
+        finding({
+          values: [
+            {
+              attribute_key: "date_of_birth",
+              source: "admission_register",
+              value_id: "0192f3a4-0000-7000-8000-00000000a008",
+              masked: "••/••/2014",
+              value: "2014-06-12",
+              sensitive: false,
+            },
+          ],
+        }),
+      ]);
+    renderWithIntl(<FindingsScreen filters={parseFindingFilters({})} />);
+    expect(await screen.findByText("12/06/2014")).toBeInTheDocument();
+    expect(screen.queryByText("2014-06-12")).toBeNull();
+    expect(screen.getByRole("link", { name: /^Asha Test/ })).toHaveAttribute(
+      "href",
+      "/findings/0192f3a4-0000-7000-8000-00000000f001",
+    );
   });
 
   it("says what to do when nothing is found", async () => {

@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
+import { progressClasses } from "@/components/ui/progress-classes";
 import { ChoiceCards } from "@/components/form/ChoiceCards";
 import { DateField } from "@/components/form/DateField";
 import { FileField } from "@/components/form/FileField";
@@ -236,7 +237,7 @@ export function NewDocumentScreen() {
                 max={1}
                 value={progress}
                 aria-label={t("uploading")}
-                className="h-2 w-full accent-primary"
+                className={progressClasses}
               />
             </>
           ) : null}

@@ -4,6 +4,7 @@ import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
 import { Button } from "@/components/ui/Button";
 import { SelectField } from "@/components/ui/Select";
 import { ApiError, unwrap, useBffClient } from "@/lib/bff/query";
@@ -155,7 +156,7 @@ export function StatusDialog({ student }: { student: Student }) {
             }
           />
           {leaving && label ? (
-            <GuardedTextField
+            <DateField
               name="left_on"
               label={t("leftOn")}
               hint={t("leftOnHint", dates.hint("2012-03-14"))}
@@ -164,9 +165,6 @@ export function StatusDialog({ student }: { student: Student }) {
                   ? ts("dateInvalid", dates.hint("2012-03-14"))
                   : errors.left_on
               }
-              inputMode="numeric"
-              placeholder={dates.placeholder}
-              autoComplete="off"
             />
           ) : null}
           <p aria-live="polite" className="text-sm text-ink">
@@ -254,14 +252,11 @@ export function EnrolmentDialog({ student }: { student: Student }) {
             maxLength={16}
             autoComplete="off"
           />
-          <GuardedTextField
+          <DateField
             name="started_on"
             label={t("startedOn")}
             hint={t("startedOnHint", dates.hint("2012-03-14"))}
             error={errors.started_on ? ts("dateInvalid", dates.hint("2012-03-14")) : undefined}
-            inputMode="numeric"
-            placeholder={dates.placeholder}
-            autoComplete="off"
           />
         </>
       )}

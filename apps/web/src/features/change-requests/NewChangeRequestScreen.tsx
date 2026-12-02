@@ -502,7 +502,6 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
                 id={fieldIds.new_value}
                 name="new_value"
                 label={t("newValue")}
-                hint={tc("dateHintFormat", dates.hint("2026-06-01"))}
                 error={errors.new_value}
                 max={todayInIndia()}
               />

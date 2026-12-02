@@ -9,6 +9,7 @@ import { ButtonLink, buttonClasses } from "@/components/ui/Button";
 import { Card, cardClasses } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Eyebrow } from "@/components/ui/Eyebrow";
+import { JobProgress } from "@/components/ui/JobProgress";
 import { MetricRow } from "@/components/ui/MetricRow";
 import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -341,7 +342,6 @@ export function BatchView({ batch, permissions }: BatchViewProps) {
   const count = (value: number) => formatCount(value, locale) ?? String(value);
   const busy = BATCH_BUSY.has(data.status);
   const title = t("title", { date: formatDateTime(data.created_at) ?? "" });
-  const percentRead = data.page_count > 0 ? (data.pages_done / data.page_count) * 100 : null;
   return (
     <div className="space-y-5">
       <PageHeader
@@ -363,13 +363,16 @@ export function BatchView({ batch, permissions }: BatchViewProps) {
           ) : null
         }
       />
-      <div role="status" aria-live="polite">
-        {busy ? (
-          <Alert tone="info" title={t("busyTitle")}>
-            {t("busyBody", { done: count(data.pages_done), total: count(data.page_count) })}
-          </Alert>
-        ) : null}
-      </div>
+      {busy ? (
+        <JobProgress
+          state={data.status === "queued" ? "waiting" : "running"}
+          title={t("busyTitle")}
+          done={data.pages_done}
+          total={data.page_count}
+        >
+          {t("busyBody", { done: count(data.pages_done), total: count(data.page_count) })}
+        </JobProgress>
+      ) : null}
       {data.status === "failed" ? (
         <Alert tone="danger" title={t("failedTitle")}>
           {translateOr(tf, data.error_code ?? "generic", "generic")}
@@ -380,31 +383,32 @@ export function BatchView({ batch, permissions }: BatchViewProps) {
           {t("withheldBody")}
         </Alert>
       ) : null}
-      <div className="grid gap-4 lg:grid-cols-[auto_1fr]">
-        {percentRead !== null ? (
-          <div className={`${cardClasses({ padding: "sm" })} flex items-center gap-4`}>
-            <ProgressRing value={percentRead} size="lg" color={1} label={t("stat.pages")} />
-            <div>
-              <Eyebrow>{t("stat.pages")}</Eyebrow>
-              <p className="num mt-1 text-3xl font-semibold text-ink">
-                {t("statPages", { done: count(data.pages_done), total: count(data.page_count) })}
-              </p>
-            </div>
-          </div>
-        ) : null}
-        <MetricRow
-          label={tc("numbers")}
-          unavailableLabel={tc("notAvailable")}
-          items={(
+      <MetricRow
+        label={tc("numbers")}
+        unavailableLabel={tc("notAvailable")}
+        items={[
+          ...(data.page_count > 0
+            ? [
+                {
+                  id: "pages",
+                  label: t("stat.pages"),
+                  value: t("statPages", {
+                    done: count(data.pages_done),
+                    total: count(data.page_count),
+                  }),
+                },
+              ]
+            : []),
+          ...(
             [
               ["rows", data.items_total],
               ["pending", data.items_pending],
               ["confirmed", data.items_confirmed],
               ["low", data.items_low_confidence],
             ] as const
-          ).map(([key, value]) => ({ id: key, label: t(`stat.${key}`), value: count(value) }))}
-        />
-      </div>
+          ).map(([key, value]) => ({ id: key, label: t(`stat.${key}`), value: count(value) })),
+        ]}
+      />
       <QueueCard batch={data} />
       <PagesCard batch={data} />
     </div>

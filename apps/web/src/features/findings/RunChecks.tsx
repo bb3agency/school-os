@@ -8,6 +8,7 @@ import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { JobProgress } from "@/components/ui/JobProgress";
 import { MetricRow } from "@/components/ui/MetricRow";
 import { SelectField } from "@/components/ui/Select";
 import { Link } from "@/i18n/navigation";
@@ -91,13 +92,16 @@ export function RunProgress({
         {t("loadErrorBody")}
       </Alert>
     ) : (
-      <p>{t("starting")}</p>
+      <JobProgress state="waiting" title={t("starting")} />
     );
   } else if (run.status === "queued" || run.status === "running") {
     body = (
-      <Alert tone="info" title={t(run.status === "queued" ? "queuedTitle" : "runningTitle")}>
-        <p>{t("backgroundNote")}</p>
-      </Alert>
+      <JobProgress
+        state={run.status === "queued" ? "waiting" : "running"}
+        title={t(run.status === "queued" ? "queuedTitle" : "runningTitle")}
+      >
+        {t("backgroundNote")}
+      </JobProgress>
     );
   } else if (run.status === "failed") {
     body = (

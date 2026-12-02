@@ -8960,10 +8960,7 @@
         "body": "Students enrolled in the year, in admission-number order, with their leaving details and TC number."
       },
       "pickerLegend": "Which register?",
-      "a4": "A4 landscape",
-      "sheetSchool": "School letterhead",
-      "sheetYear": "Academic year {label}",
-      "sheetNote": "The rows are filled in the print view."
+      "a4": "A4 landscape"
     },
     "letterhead": {
       "title": "Certificate letterhead",
@@ -10713,7 +10710,8 @@
         "guardian_on_record": "Parent or guardian on the admission record (choose them above)",
         "identity_document_seen": "Saw an identity document showing they are an adult"
       }
-    }
+    },
+    "pdf": "PDF"
   },
   "public": {
     "meta": {
@@ -14592,7 +14590,6 @@
       "notSent": "Nothing is sent from here.",
       "copy": "Copy the text",
       "print": "Print",
-      "copied": "Copied.",
       "makeNotice": "Draft the family notice",
       "makeNoticeTitle": "Make a parent notice draft?",
       "makeNoticeBody": "The family notice becomes a draft in Notices, to complete, approve and send like any notice.",
@@ -16620,7 +16617,8 @@
       "chosen": "{count, plural, =0 {No section chosen} one {# section chosen} other {# sections chosen}}",
       "tooMany": "Choose at most {max} sections for one PDF.",
       "make": "Download as one PDF"
-    }
+    },
+    "period": "Attendance from and to"
   },
   "completeness": {
     "nav": "Entry progress",
@@ -18552,13 +18550,12 @@
       "title": "Record an enquiry",
       "description": "Type what the family told you. Only the child's first name now; the full name is written at admission from the admission register.",
       "childFirstName": "Child's first name",
-      "childFirstNameHint": "First name only",
       "class": "Class sought",
       "classWithSeats": "{label} ({seats} seats left)",
       "choose": "Choose…",
       "guardianName": "Parent or guardian",
       "phone": "Mobile number (optional)",
-      "phoneHint": "10 digits, the number the family gave for this enquiry",
+      "phoneHint": "10 digits",
       "source": "How they came to us",
       "year": "Academic year",
       "followUp": "Next follow-up (optional)",
@@ -18585,7 +18582,7 @@
     "filters": {
       "label": "Filter enquiries",
       "search": "Search",
-      "searchHint": "Part of the child's first name, or the phone number",
+      "searchHint": "First name or phone number",
       "class": "Class",
       "all": "All",
       "stage": "Stage",
@@ -18858,7 +18855,8 @@
       "emptyTitle": "No enquiries this year",
       "emptyBody": "Counts appear once the office records enquiries.",
       "year": "Academic year",
-      "currentYear": "Current year"
+      "currentYear": "Current year",
+      "byWeekSummary": "{count, plural, one {Busiest week: # enquiry from {date}.} other {Busiest week: # enquiries from {date}.}}"
     }
   },
   "hpc": {
@@ -19231,7 +19229,11 @@
         "title": "This training was removed",
         "body": "Reload the page to see it as it is now."
       }
-    }
+    },
+    "find": "Find a person",
+    "findClear": "Show everyone",
+    "findNone": "Nobody matches. Check the spelling or choose another group.",
+    "filterCategory": "Group"
   },
   "seniorSecondary": {
     "nav": {

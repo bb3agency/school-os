@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent } from "react";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { FileField } from "@/components/form/FileField";
 import { Alert } from "@/components/ui/Alert";
@@ -12,7 +13,7 @@ import { Pill } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorSummary } from "@/components/ui/ErrorSummary";
-import { Field, TextAreaField, TextField } from "@/components/ui/Input";
+import { TextAreaField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
@@ -653,15 +654,11 @@ function RecordDecision({
                 label: ta(`relationships.${value}`),
               }))}
             />
-            <TextField
+            <DateField
               id={fieldId("decided_on")}
               name="decided_on"
               label={t("decidedOn")}
-              hint={tc("dateHintFormat", dates.hint("2026-07-15"))}
               error={errors.decided_on}
-              inputMode="numeric"
-              placeholder={dates.placeholder}
-              autoComplete="off"
             />
             {status === "given" ? (
               <SelectField

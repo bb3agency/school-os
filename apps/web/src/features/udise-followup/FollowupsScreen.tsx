@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
@@ -12,7 +13,6 @@ import { Button } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
-import { KpiCard } from "@/components/ui/StatCard";
 import { Value } from "@/components/ui/Value";
 import { OwnerBadge } from "@/features/readiness/parts";
 import { Link } from "@/i18n/navigation";
@@ -285,28 +285,25 @@ export function FollowupsScreen({
           { label: t("title") },
         ]}
       />
-      <div className="grid gap-3 sm:grid-cols-2">
-        {FOLLOWUP_OWNERS.map((owner) => {
+      <MetricRow
+        label={tc("numbers")}
+        unavailableLabel={tc("notAvailable")}
+        items={FOLLOWUP_OWNERS.map((owner) => {
           const counts = ownerCounts(list.data, owner);
-          return (
-            <KpiCard
-              key={owner}
-              label={t(`waiting.${owner}`)}
-              value={counts ? count(counts.open - counts.not_started) : null}
-              unavailableLabel={tc("notAvailable")}
-              comparison={
-                counts
-                  ? t(`waitingNote.${owner}`, {
-                      overdue: count(counts.overdue),
-                      notStarted: counts.not_started,
-                    })
-                  : undefined
-              }
-              aside={<OwnerBadge owner={owner} />}
-            />
-          );
+          return {
+            id: owner,
+            label: t(`waiting.${owner}`),
+            value: counts ? (count(counts.open - counts.not_started) ?? null) : null,
+            hint: counts
+              ? t(`waitingNote.${owner}`, {
+                  overdue: count(counts.overdue) ?? "",
+                  notStarted: counts.not_started,
+                })
+              : undefined,
+            aside: <OwnerBadge owner={owner} />,
+          };
         })}
-      </div>
+      />
       <SegmentedControl
         legend={t("filter")}
         name="followup-filter"

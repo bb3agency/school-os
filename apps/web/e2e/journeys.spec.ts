@@ -203,7 +203,7 @@ test.describe
     // Open the parent-name finding by keyboard, then resolve it with a note.
     await page.goto("/findings");
     await pressOn(
-      page.getByRole("link", { name: /^Open\s?: DQ-004 Synthetica Ravi Kumar$/ }),
+      page.getByRole("link", { name: /^Synthetica Ravi Kumar\s?: DQ-004$/ }),
       "Enter",
       "open finding link",
     );
@@ -345,7 +345,7 @@ test.describe
 
     await page.goto("/change-requests");
     await pressOn(
-      page.getByRole("link", { name: /^Open\s?: Date of birth/ }),
+      page.getByRole("link", { name: /^Date of birth\s?,/ }),
       "Enter",
       "open request link",
     );

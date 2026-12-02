@@ -825,7 +825,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await page
       .getByRole("row")
       .filter({ hasText: "Possible duplicate of P/1." })
-      .getByRole("link", { name: /^Open/ })
+      .getByRole("link", { name: /: DQ-008$/ })
       .click();
     await page.waitForURL(/\/findings\/[0-9a-f-]{36}/);
     await expect(page.getByText("If one child was entered twice").first()).toBeVisible();

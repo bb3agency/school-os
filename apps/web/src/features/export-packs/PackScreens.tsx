@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
+import { PeriodField } from "@/components/form/PeriodField";
 import { DateField } from "@/components/form/DateField";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
@@ -369,7 +370,8 @@ function SchemeForm({
           className="grid max-w-4xl gap-4 sm:grid-cols-2 lg:grid-cols-4"
           onSubmit={(event) => {
             event.preventDefault();
-            if (sectionId && schemeKey) setQuery({ schemeKey, sectionId, fromDate, toDate });
+            if (sectionId && schemeKey && fromDate && toDate && fromDate <= toDate)
+              setQuery({ schemeKey, sectionId, fromDate, toDate });
           }}
         >
           <SelectField
@@ -385,22 +387,22 @@ function SchemeForm({
             onChange={(event) => setSectionId(event.target.value)}
             options={[{ value: "", label: t("chooseSection") }, ...sections]}
           />
-          <DateField
-            label={t("from")}
-            value={fromDate}
-            max={today}
-            required
-            onValueChange={setFromDate}
-          />
-          <DateField
-            label={t("to")}
-            value={toDate}
-            max={today}
-            required
-            onValueChange={setToDate}
+          <PeriodField
+            className="sm:col-span-2 lg:col-span-4"
+            legend={t("period")}
+            today={today}
+            value={{ from: fromDate, to: toDate }}
+            onValueChange={(period) => {
+              setFromDate(period.from);
+              setToDate(period.to);
+            }}
           />
           <div className="sm:col-span-2 lg:col-span-4">
-            <Button type="submit" variant="secondary" disabled={!sectionId}>
+            <Button
+              type="submit"
+              variant="secondary"
+              disabled={!sectionId || !fromDate || !toDate || fromDate > toDate}
+            >
               {t("show")}
             </Button>
           </div>

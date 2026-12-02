@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { GuidanceNote } from "@/components/ui/GuidanceNote";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
@@ -21,7 +22,6 @@ import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formList } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
 import * as z from "@/lib/zod";
-import { GuidanceNote } from "./GuidanceNote";
 import {
   COMPLIANCE_MANAGE,
   COMPLIANCE_READ,

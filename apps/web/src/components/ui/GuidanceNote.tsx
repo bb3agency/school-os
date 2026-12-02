@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Icon } from "@/components/ui/Icon";
+import { Icon } from "./Icon";
 
 /**
  * What a list is based on when nobody has checked it against the official text. Always said, in

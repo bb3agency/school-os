@@ -117,12 +117,15 @@ export function PdfJobButton({
   request,
   label,
   describedBy,
+  context,
 }: {
   request: PdfJobRequest;
   /** Visible label, e.g. "Make PDF of slips". */
   label: string;
   /** Id of the text naming what is printed (screen readers: which section or student). */
   describedBy?: string;
+  /** In a dense row with a short label ("PDF"): the button's whole name for screen readers. */
+  context?: string;
 }) {
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
@@ -183,6 +186,7 @@ export function PdfJobButton({
         loading={pending}
       >
         {pending ? tc("working") : label}
+        {context ? <span className="sr-only">: {context}</span> : null}
       </Button>
       <ApiErrorAlert error={error} namespace="exports" />
     </span>

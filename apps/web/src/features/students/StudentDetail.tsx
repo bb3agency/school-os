@@ -251,11 +251,11 @@ function AttributeRow({
         scope="row"
         className="px-4 py-3 text-left font-normal whitespace-normal text-ink-muted sm:w-52"
       >
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-start gap-1.5">
           {label}
           {attribute?.classification === "C3" ? (
             <>
-              <Icon name="lock" className="size-3.5 shrink-0" />
+              <Icon name="lock" className="mt-0.5 size-3.5 shrink-0" />
               <span className="sr-only">. {t("restrictedField")}</span>
             </>
           ) : null}

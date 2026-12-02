@@ -9,7 +9,6 @@ import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { MetricRow } from "@/components/ui/MetricRow";
 import { Icon } from "@/components/ui/Icon";
 import { type FilterChip } from "@/components/ui/FilterChips";
 import { LoadMore } from "@/components/ui/LoadMore";
@@ -203,21 +202,21 @@ export function ApaarScreen() {
           size="sm"
           value={status}
           onValueChange={(value) => setStatus(isConsentStatus(value) ? value : "")}
+          // The counts stand on the choices: how many are pending is what people come to see.
           options={[
-            { value: "", label: tc("all") },
-            ...CONSENT_STATUSES.map((value) => ({ value, label: t(`status.${value}`) })),
+            { value: "", label: counted(tc("all"), summary.data?.totals.total) },
+            ...CONSENT_STATUSES.map((value) => ({
+              value,
+              label: counted(t(`status.${value}`), summary.data?.totals[value]),
+            })),
           ]}
         />
       </section>
 
       {can(APAAR_READ) ? (
-        <section aria-labelledby="apaar-summary" className="space-y-3">
-          <h2 id="apaar-summary" className="text-lg font-semibold text-ink">
-            {t("summaryTitle")}
-          </h2>
+        <section aria-label={t("summaryTitle")}>
           {summary.data ? (
             <>
-              <Totals counts={summary.data.totals} />
               <SectionTable sections={summary.data.sections} />
             </>
           ) : (
@@ -275,31 +274,23 @@ export function ApaarScreen() {
   );
 }
 
+/** "Pending 12": the choice and how many it holds, once the count is known. */
+function counted(label: string, count: number | undefined) {
+  return count === undefined ? (
+    label
+  ) : (
+    <span>
+      {label} <span className="num ms-0.5">{count}</span>
+    </span>
+  );
+}
+
 /** Whether a record is in place, in words (colour only repeats the text). */
 function ReadinessPill({ ready, label }: { ready: boolean; label: string }) {
   return (
     <Pill variant={ready ? "done" : "tag"} size="sm" icon={ready ? "check" : null}>
       {label}
     </Pill>
-  );
-}
-
-function Totals({ counts }: { counts: StatusCounts }) {
-  const t = useTranslations("apaar");
-  const tc = useTranslations("common");
-  const items = [
-    { key: "total", label: t("totalStudents"), value: counts.total },
-    { key: "given", label: t("status.given"), value: counts.given },
-    { key: "refused", label: t("status.refused"), value: counts.refused },
-    { key: "pending", label: t("status.pending"), value: counts.pending },
-    { key: "withdrawn", label: t("status.withdrawn"), value: counts.withdrawn },
-  ];
-  return (
-    <MetricRow
-      label={tc("numbers")}
-      unavailableLabel={tc("notAvailableYetTitle")}
-      items={items.map((item) => ({ id: item.key, label: item.label, value: String(item.value) }))}
-    />
   );
 }
 
@@ -337,36 +328,40 @@ function SectionTable({
       stack: "actions",
       header: t("colPrint"),
       cell: (row) => (
-        <span className="flex flex-col gap-1">
+        <span className="grid grid-cols-[auto_auto] items-center justify-start gap-x-3 gap-y-1">
           <a
             href={sectionFormsHref(row.section_id, "pending")}
             target="_blank"
             rel="noopener"
-            className="font-semibold whitespace-nowrap text-primary underline-offset-4 hover:underline"
+            className="inline-block min-h-6 font-semibold whitespace-nowrap text-primary underline-offset-4 hover:underline"
           >
             {t("printPending")}
             <span className="sr-only">: {row.class_section}</span>
           </a>
-          <a
-            href={sectionFormsHref(row.section_id)}
-            target="_blank"
-            rel="noopener"
-            className="whitespace-nowrap text-primary underline-offset-4 hover:underline"
-          >
-            {t("printAll")}
-            <span className="sr-only">: {row.class_section}</span>
-          </a>
           {row.counts.pending > 0 ? (
             <PdfJobButton
-              label={`${t("pdfPending")}: ${row.class_section}`}
+              label={t("pdf")}
+              context={`${t("pdfPending")}: ${row.class_section}`}
               request={{
                 kind: "apaar_consent_forms",
                 body: { section_id: row.section_id, status: "pending" },
               }}
             />
-          ) : null}
+          ) : (
+            <span />
+          )}
+          <a
+            href={sectionFormsHref(row.section_id)}
+            target="_blank"
+            rel="noopener"
+            className="inline-block min-h-6 whitespace-nowrap text-primary underline-offset-4 hover:underline"
+          >
+            {t("printAll")}
+            <span className="sr-only">: {row.class_section}</span>
+          </a>
           <PdfJobButton
-            label={`${t("pdfAll")}: ${row.class_section}`}
+            label={t("pdf")}
+            context={`${t("pdfAll")}: ${row.class_section}`}
             request={{ kind: "apaar_consent_forms", body: { section_id: row.section_id } }}
           />
         </span>
@@ -376,6 +371,7 @@ function SectionTable({
   return (
     <DataTableV2
       id="apaar-sections"
+      toolbar={<h2 className="text-lg font-semibold text-ink">{t("summaryTitle")}</h2>}
       stacked
       caption={t("summaryTitle")}
       captionHidden
