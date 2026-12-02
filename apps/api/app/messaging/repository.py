@@ -365,6 +365,18 @@ def update_message(session: Session, message_id: uuid.UUID, values: Mapping[str,
     session.flush()
 
 
+def set_message_phone(
+    session: Session, message_id: uuid.UUID, *, digest: bytes, key_version: int, last4: str
+) -> None:
+    """The number a queued message is being sent to now (FR-MSG-125)."""
+    session.execute(
+        update(Message)
+        .where(Message.id == message_id)
+        .values(phone_bidx=digest, phone_key_version=key_version, phone_last4=last4)
+        .execution_options(synchronize_session=False)
+    )
+
+
 def open_handle_ids(session: Session) -> list[uuid.UUID]:
     """Parent link handles carried by messages (revoked on disconnect)."""
     return [
