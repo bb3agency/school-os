@@ -3,6 +3,7 @@
 import type { Subscription } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import * as z from "@/lib/zod";
+import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { TextAreaField, TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
@@ -277,11 +278,10 @@ export function SubscriptionActions({
           {(errors) => (
             <>
               {versionField}
-              <TextField
+              <MoneyField
                 name="price_override_inr"
                 label={t("overrideAmount")}
                 hint={t("overrideAmountHint")}
-                inputMode="decimal"
                 error={errors.price_override_inr}
                 defaultValue={subscription.price_override_inr ?? ""}
                 required

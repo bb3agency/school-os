@@ -3701,6 +3701,23 @@ The public pages were correct but looked like any other product page: icon tiles
 
 *As built (wave U1-4, 2026-12-03):* `features/marketing/{mockups,Scene,QuoteCalculator}.tsx`, the story rules in `marketing.css`; tests in `app/marketing.test.tsx`, `features/marketing/*.test.ts(x)`, `i18n/client-messages.test.ts`, `e2e/{welcome,marketing}.spec.ts`. The idea of product stories made of real interface parts comes from Calevate's marketing pages (the owner's own code); nothing was copied, and no dependency was added. FR-UI-067..069 are unused. Open: the same hairline marks show in the whole app (a fix in `globals.css` like FR-UI-065, or complete PP Mori files from the owner); the new Telugu texts are drafts or still English (dormant, ADR-0036).
 
+### 3.123 Money and operator screens on the new kit (FR-UI-070..079) (wave U2-1; lead decision D113)
+
+The components of §3.119 and §3.120 on the screens of the accountant, the owner and the operators. What these screens may do, who may open them and what the API takes did not change; docs/17 §5.8 says how they look. FR-UI-078 and 079 are free.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-UI-070 | At the fee counter the whole payment MUST be possible from inside the amount: C, Q, B and U choose the mode and go on to its first field, Up and Down change the amount by one instalment, never above what is due. The overdue part, the next instalment and everything due MUST be one press. The cash handed over is optional, works out the change in whole paise and MUST NOT be sent or kept. The last receipt stays ready to print again, without the family's name. | T |
+| FR-UI-071 | The family payment at the counter MUST be one line until the clerk opens it, so one form is on the screen; opening it fills in everything due and sends nothing. | T |
+| FR-UI-072 | The dues list MUST be narrowed by follow-up (promise broken or due, no contact in the API's number of days, reminders paused), by name or admission number and ordered by age, amount or class without another request, 50 rows at a time. Class, years, follow-up and order MAY be in the address and in a saved view; what is typed about a family MUST NOT. A reminder to "everyone in this list" reaches only the accounts the list shows. | T |
+| FR-UI-073 | The demand report MUST say what each class still owes, its sections together, the largest first, in whole paise; the ageing report shows each band's share of what is overdue. | T |
+| FR-UI-074 | Every cheque at the school MUST be chosen with one tick, with how many and how much, and never one already at the bank. | T |
+| FR-UI-075 | In a fee plan the due dates MAY be filled one or three months apart after the first (the 31st becomes the month's last day), and one amount copied to every instalment of a head; nothing is saved until the plan is. | T |
+| FR-UI-076 | An operator MUST be able to find a school by any part of its name or its short code wherever one is chosen; the id is submitted as before. | T |
+| FR-UI-077 | The operators' invoice list MUST show what is owed, when it was due and whether that day has passed without scrolling sideways at 1366×768; how the tax is made up is one press away. | T |
+
+*As built (2026-12-03):* `features/fees/{CounterScreen,counter-amounts,FamilyCounter,ReportsScreens,dues-list,ReceiptsScreen,ChequesScreen,PeriodReports,SetupScreen,FollowupPanel}`, `features/brief/BriefScreen`, `features/platform/{SchoolField,InvoiceTable,OperationsViews,SupportScreens,SchoolsView}`. No API, schema, permission or dependency change.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

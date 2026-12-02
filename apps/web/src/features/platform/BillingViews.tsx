@@ -12,6 +12,9 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import * as z from "@/lib/zod";
+import { InfoTip } from "@/components/form/InfoTip";
+import { MoneyField } from "@/components/form/MoneyField";
+import { NumberField } from "@/components/form/NumberField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
@@ -50,6 +53,7 @@ import { InvoiceTable } from "./InvoiceTable";
 import { jobHref } from "./jobs/data";
 import { FilterCard, activeFilters, knownLabel } from "./FilterCard";
 import { Figure, Mono, TierTag } from "./pills";
+import { SchoolField } from "./SchoolField";
 import { SubscriptionActions } from "./SubscriptionActions";
 
 /* ------------------------------------------------------------------ plans */
@@ -176,25 +180,22 @@ function PlanFields({ errors, base }: { errors: FieldErrors; base?: Plan | undef
             { value: "per_student", label: t("perStudent") },
           ]}
         />
-        <TextField
+        <MoneyField
           name="base_price_inr"
           label={t("basePrice")}
           hint={t("priceHint")}
-          inputMode="decimal"
           error={errors.base_price_inr}
           defaultValue={decimals(base?.base_price_inr)}
         />
-        <TextField
+        <MoneyField
           name="per_student_price_inr"
           label={t("perStudentPrice")}
-          inputMode="decimal"
           error={errors.per_student_price_inr}
           defaultValue={decimals(base?.per_student_price_inr)}
         />
-        <TextField
+        <NumberField
           name="included_students"
           label={t("includedStudents")}
-          inputMode="numeric"
           error={errors.included_students}
           defaultValue={base?.included_students?.toString() ?? ""}
         />
@@ -214,18 +215,17 @@ function PlanFields({ errors, base }: { errors: FieldErrors; base?: Plan | undef
           error={errors.sac_code}
           defaultValue={base?.sac_code ?? ""}
         />
-        <TextField
+        <NumberField
           name="trial_days"
           label={t("trialDays")}
-          inputMode="numeric"
           error={errors.trial_days}
           defaultValue={base?.trial_days?.toString() ?? "30"}
+          unit={t("daysUnit")}
         />
-        <TextField
+        <MoneyField
           name="one_time_fee_inr"
           label={t("oneTimeFee")}
           hint={t("oneTimeFeeHint")}
-          inputMode="decimal"
           error={errors.one_time_fee_inr}
           defaultValue={base ? base.one_time_fee_inr : ""}
         />
@@ -344,45 +344,41 @@ function PlanEditFields({ errors, plan }: { errors: FieldErrors; plan: Plan }) {
           defaultValue={plan.name}
           required
         />
-        <TextField
+        <MoneyField
           name="base_price_inr"
           label={t("basePrice")}
           hint={t("priceHint")}
-          inputMode="decimal"
           error={errors.base_price_inr}
           defaultValue={plan.base_price_inr}
           required
         />
         {plan.pricing_model === "per_student" ? (
-          <TextField
+          <MoneyField
             name="per_student_price_inr"
             label={t("perStudentPrice")}
-            inputMode="decimal"
             error={errors.per_student_price_inr}
             defaultValue={plan.per_student_price_inr ?? ""}
             required
           />
         ) : null}
-        <TextField
+        <NumberField
           name="included_students"
           label={t("includedStudents")}
-          inputMode="numeric"
           error={errors.included_students}
           defaultValue={plan.included_students?.toString() ?? ""}
         />
-        <TextField
+        <NumberField
           name="trial_days"
           label={t("trialDays")}
-          inputMode="numeric"
           error={errors.trial_days}
           defaultValue={plan.trial_days.toString()}
           required
+          unit={t("daysUnit")}
         />
-        <TextField
+        <MoneyField
           name="one_time_fee_inr"
           label={t("oneTimeFee")}
           hint={t("oneTimeFeeHint")}
-          inputMode="decimal"
           error={errors.one_time_fee_inr}
           defaultValue={plan.one_time_fee_inr}
         />
@@ -961,7 +957,16 @@ export function InvoicesScreen({ filters = {} }: { filters?: InvoiceFilters }) {
     <div className="space-y-6">
       <PageHeader
         title={t("title")}
-        description={t("description")}
+        description={
+          <>
+            {t("description")}{" "}
+            <InfoTip about={t("gstNoteTitle")}>
+              <span className="block">{t("numberingNote")}</span>
+              <span className="mt-2 block">{t("gstNote")}</span>
+              <span className="mt-2 block">{t("manualPaymentNote")}</span>
+            </InfoTip>
+          </>
+        }
         breadcrumb={[{ label: tn("dashboard"), href: "/platform" }, { label: t("title") }]}
         actions={
           can("platform.invoices.manage") ? (
@@ -1009,11 +1014,6 @@ export function InvoicesScreen({ filters = {} }: { filters?: InvoiceFilters }) {
           ) : undefined
         }
       />
-      <Alert tone="info" title={t("gstNoteTitle")}>
-        <p>{t("numberingNote")}</p>
-        <p>{t("gstNote")}</p>
-        <p>{t("manualPaymentNote")}</p>
-      </Alert>
       <InvoiceTable
         toolbar={
           <FilterCard
@@ -1067,15 +1067,12 @@ export function InvoicesScreen({ filters = {} }: { filters?: InvoiceFilters }) {
               pattern="[0-9]{4}-[0-9]{2}"
               className="w-44"
             />
-            <SelectField
+            <SchoolField
               name="school"
               label={t("colSchool")}
               placeholder={tc("all")}
               defaultValue={filters.tenantId ?? ""}
-              options={schools.map((school) => ({
-                value: school.tenant_id,
-                label: `${school.school_name} (${school.code})`,
-              }))}
+              schools={schools}
               className="w-72"
             />
             <label className="flex min-h-10 items-center gap-2 text-sm">

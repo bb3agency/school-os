@@ -5,14 +5,16 @@ import type { ReactNode } from "react";
 import { PAYMENT_METHODS, type Invoice } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
+import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { TextAreaField, TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
-import { DataTableV2 } from "@/components/console/DataTableV2";
-import type { Column } from "@/components/ui/Table";
+import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Value } from "@/components/ui/Value";
 import { unwrap, useBffClient } from "@/lib/bff/query";
+import { todayInIndia } from "@/lib/days";
 import { formatDate, formatInr } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 import {
@@ -68,7 +70,9 @@ const paymentSchema = z.object({
 export function InvoiceNumber({ invoice }: { invoice: Invoice }) {
   const t = useTranslations("platform.invoices");
   return invoice.invoice_number ? (
-    <span className="font-mono text-xs whitespace-nowrap">{invoice.invoice_number}</span>
+    <span className="inline-block max-w-40 font-mono text-xs break-anywhere">
+      {invoice.invoice_number}
+    </span>
   ) : (
     <span className="text-ink-muted">{t("draftNumber")}</span>
   );
@@ -200,26 +204,25 @@ export function InvoiceTable({
                     options={PAYMENT_METHODS.map((value) => ({ value, label: tm(value) }))}
                   />
                   <div className="grid gap-4 md:grid-cols-2">
-                    <TextField
+                    <MoneyField
                       name="amount_inr"
                       label={t("amount")}
                       hint={t("amountHint")}
-                      inputMode="decimal"
                       error={errors.amount_inr}
                       defaultValue={row.balance_due_inr}
                     />
-                    <TextField
+                    <MoneyField
                       name="tds_inr"
                       label={t("tds")}
                       hint={t("tdsHint")}
-                      inputMode="decimal"
                       error={errors.tds_inr}
                     />
-                    <TextField
+                    <DateField
                       name="received_on"
-                      type="date"
                       label={t("receivedOn")}
                       error={errors.received_on}
+                      defaultValue={todayInIndia()}
+                      max={todayInIndia()}
                     />
                     <TextField
                       name="reference"
@@ -244,7 +247,7 @@ export function InvoiceTable({
               <ActionDialog
                 triggerLabel={t("void")}
                 triggerSize="sm"
-                triggerVariant="danger"
+                triggerVariant="ghost"
                 triggerDescription={label}
                 title={t("voidTitle")}
                 description={t("voidBody")}
@@ -270,7 +273,9 @@ export function InvoiceTable({
     );
   }
 
-  const columns: Column<Invoice>[] = [
+  // What is asked of the person first, on the screen without scrolling; how the tax is made up
+  // is on the invoice's own page and one press away under "Columns".
+  const columns: ColumnV2<Invoice>[] = [
     {
       key: "number",
       header: t("colNumber"),
@@ -287,6 +292,11 @@ export function InvoiceTable({
         </Link>
       ),
     },
+    {
+      key: "status",
+      header: t("colStatus"),
+      cell: (row) => <InvoiceStatusPill status={row.status} />,
+    },
     ...(schoolName
       ? [
           {
@@ -301,28 +311,60 @@ export function InvoiceTable({
         ]
       : []),
     {
+      key: "balance",
+      header: t("colBalance"),
+      numeric: true,
+      stack: "aside",
+      cell: (row) => <strong className="font-semibold">{money(row.balance_due_inr)}</strong>,
+    },
+    {
+      key: "due",
+      header: t("colDue"),
+      cell: (row) => (
+        <span className="num whitespace-nowrap">
+          <Value>{formatDate(row.due_date)}</Value>
+          {row.status === "issued" && row.due_date && row.due_date < todayInIndia() ? (
+            <span className="block text-xs font-semibold text-danger">{t("overdue")}</span>
+          ) : null}
+        </span>
+      ),
+    },
+    { key: "actions", header: t("colActions"), cell: actions, stack: "actions" },
+    {
+      key: "total",
+      header: t("colTotal"),
+      numeric: true,
+      cell: (row) => money(row.total_inr),
+    },
+    {
       key: "period",
+      defaultHidden: true,
       header: t("colPeriod"),
-      cell: (row) =>
-        t("periodValue", {
-          from: formatDate(row.period_start) ?? "",
-          to: formatDate(row.period_end) ?? "",
-        }),
+      cell: (row) => (
+        <span className="num whitespace-nowrap">
+          {t("periodValue", {
+            from: formatDate(row.period_start) ?? "",
+            to: formatDate(row.period_end) ?? "",
+          })}
+        </span>
+      ),
     },
     {
       key: "issued",
+      defaultHidden: true,
       header: t("colIssued"),
       cell: (row) => <Value>{formatDate(row.issue_date)}</Value>,
     },
-    { key: "due", header: t("colDue"), cell: (row) => <Value>{formatDate(row.due_date)}</Value> },
     {
       key: "taxable",
+      defaultHidden: true,
       header: t("colSubtotal"),
       numeric: true,
       cell: (row) => money(row.taxable_value_inr),
     },
     {
       key: "gst",
+      defaultHidden: true,
       header: t("colGst"),
       numeric: true,
       cell: (row) => (
@@ -343,24 +385,6 @@ export function InvoiceTable({
         </span>
       ),
     },
-    {
-      key: "total",
-      header: t("colTotal"),
-      numeric: true,
-      cell: (row) => money(row.total_inr),
-    },
-    {
-      key: "balance",
-      header: t("colBalance"),
-      numeric: true,
-      cell: (row) => money(row.balance_due_inr),
-    },
-    {
-      key: "status",
-      header: t("colStatus"),
-      cell: (row) => <InvoiceStatusPill status={row.status} />,
-    },
-    { key: "actions", header: t("colActions"), cell: actions, stack: "actions" },
   ];
 
   return (

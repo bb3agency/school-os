@@ -169,11 +169,11 @@ describe("Restore drills list paging and links (FR-PLT-113, FR-PLT-114)", () => 
       "href",
       expect.stringMatching(new RegExp(`/platform/drills/restore/${DRILL.id}$`)),
     );
-    await userEvent.click(screen.getByRole("button", { name: messages.en.platform.showMore }));
+    await userEvent.click(screen.getByRole("button", { name: messages.en.ui.loadMore.more }));
     expect(await screen.findAllByRole("link", { name: /Open restore drill of/ })).toHaveLength(2);
     const calls = stub.callsTo("GET /bff/api/v1/platform/restore-drills");
     expect(calls.at(-1)?.url.searchParams.get("cursor")).toBe("c2");
-    expect(screen.queryByRole("button", { name: messages.en.platform.showMore })).toBeNull();
+    expect(screen.queryByRole("button", { name: messages.en.ui.loadMore.more })).toBeNull();
   });
 });
 

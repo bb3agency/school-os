@@ -268,7 +268,7 @@ describe("group detail (FR-PLT-037..046)", () => {
     expect(screen.queryByRole("button", { name: gm.createInvoice })).toBeNull();
   });
 
-  it("attaches a school not yet in the group, and explains a school in another group", async () => {
+  it("FR-UI-076: attaches a school not yet in the group, and explains a school in another group", async () => {
     setPermissions(ALL);
     stub.routes[`GET /bff/api/v1/platform/groups/${GROUP}`] = () => Response.json(detail());
     stub.routes[`GET /bff/api/v1/platform/groups/${GROUP}/billing-account`] = () =>
@@ -281,10 +281,13 @@ describe("group detail (FR-PLT-037..046)", () => {
     renderWithIntl(<GroupDetailScreen groupId={GROUP} />);
     await user.click(await screen.findByRole("button", { name: gm.attach }));
     const dialog = screen.getByRole("dialog", { name: gm.attachTitle });
-    const select = within(dialog).getByLabelText(gm.school);
+    const school = within(dialog).getByRole("combobox", { name: gm.school });
+    await user.click(school);
     // T1 is already attached, so only the trial school is offered.
-    expect(within(select).queryByText(new RegExp("svvn-kakinada"))).toBeNull();
-    await user.selectOptions(select, T3);
+    const offered = within(dialog).getAllByRole("option");
+    expect(offered).toHaveLength(1);
+    expect(offered[0]).not.toHaveTextContent("svvn-kakinada");
+    await user.keyboard("{ArrowDown}{Enter}");
     await user.click(within(dialog).getByRole("button", { name: gm.attach }));
     await waitFor(() =>
       expect(stub.callsTo(`POST /bff/api/v1/platform/groups/${GROUP}/schools`)).toHaveLength(1),

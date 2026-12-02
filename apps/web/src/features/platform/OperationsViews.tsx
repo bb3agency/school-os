@@ -4,13 +4,15 @@ import type {
   BreakGlassRequest,
   Deployment,
   FeatureFlag,
-  FleetVersion,
   PlatformAuditEvent,
   PlatformAuditVerify,
 } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
+import { NumberField } from "@/components/form/NumberField";
+import { BarList } from "@/components/charts/BarList";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -18,10 +20,11 @@ import { Badge, Pill } from "@/components/ui/Badge";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextAreaField, TextField } from "@/components/ui/Input";
+import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Toggle } from "@/components/ui/Toggle";
-import { DataTableV2 } from "@/components/console/DataTableV2";
+import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import type { Column } from "@/components/ui/Table";
 import { Value } from "@/components/ui/Value";
 import { todayInIndia } from "@/features/change-requests/dates";
@@ -29,6 +32,7 @@ import { breakGlassTone, deploymentTone, known } from "@/features/status";
 import { Link } from "@/i18n/navigation";
 import { createBffFetch } from "@/lib/bff/fetch";
 import { ApiError, unwrap, useApiQuery, useApiMutation, useBffClient } from "@/lib/bff/query";
+import { RetryFailed } from "@/lib/bff/retry-failed";
 import { formatCount, formatDateTime } from "@/lib/format";
 import { ready, type Loadable } from "@/lib/loadable";
 import {
@@ -59,6 +63,7 @@ import { Figure, Mono, MonoTime, TierTag } from "./pills";
 import { ShowMore } from "./ShowMore";
 import { AiQuotaAlerts } from "./AiQuotaAlerts";
 import { PlanLimitAlerts, loadPlanLimitAlerts } from "./PlanLimitAlerts";
+import { SchoolField } from "./SchoolField";
 import { UsageTable } from "./UsageTable";
 
 /* ------------------------------------------------------------------ usage */
@@ -154,29 +159,19 @@ export function UsageScreen({ filters = {} }: { filters?: UsageFilters }) {
               },
             ])}
           >
-            <TextField
+            <DateField
               name="from"
-              type="date"
               label={t("from")}
               defaultValue={filters.from ?? ""}
               className="w-44"
             />
-            <TextField
-              name="to"
-              type="date"
-              label={t("to")}
-              defaultValue={filters.to ?? ""}
-              className="w-44"
-            />
-            <SelectField
+            <DateField name="to" label={t("to")} defaultValue={filters.to ?? ""} className="w-44" />
+            <SchoolField
               name="school"
               label={t("colSchool")}
               placeholder={tc("all")}
               defaultValue={filters.tenantId ?? ""}
-              options={schools.map((school) => ({
-                value: school.tenant_id,
-                label: `${school.school_name} (${school.code})`,
-              }))}
+              schools={schools}
               className="w-72"
             />
           </FilterCard>
@@ -238,13 +233,13 @@ function FlagForm({ errors, flag }: { errors: Record<string, string>; flag?: Fea
         rows={2}
       />
       <Toggle name="enabled" label={t("enabledLabel")} defaultChecked={flag?.enabled ?? false} />
-      <TextField
+      <NumberField
         name="rollout_percent"
         label={t("colRollout")}
         hint={t("rolloutHint")}
-        inputMode="numeric"
         error={errors.rollout_percent}
         defaultValue={flag?.rollout_percent?.toString() ?? ""}
+        unit="%"
       />
     </>
   );
@@ -373,16 +368,11 @@ export function FlagsScreen() {
                 >
                   {(errors) => (
                     <>
-                      <SelectField
+                      <SchoolField
                         name="tenant_id"
                         label={t("colSchool")}
-                        placeholder={tc("chooseOne")}
                         error={errors.tenant_id}
-                        defaultValue=""
-                        options={schools.map((school) => ({
-                          value: school.tenant_id,
-                          label: `${school.school_name} (${school.code})`,
-                        }))}
+                        schools={schools}
                       />
                       <SelectField
                         name="enabled"
@@ -543,7 +533,8 @@ export function FleetScreen({ status = "" }: { status?: string }) {
   const versions = useApiQuery(PK.versions, () =>
     unwrap(api.GET("/api/v1/platform/fleet/versions")),
   );
-  const columns: Column<Deployment>[] = [
+  // Is it up, since when and which version; its address is under "Columns" and on its page.
+  const columns: ColumnV2<Deployment>[] = [
     {
       key: "school",
       header: t("colSchool"),
@@ -567,27 +558,25 @@ export function FleetScreen({ status = "" }: { status?: string }) {
         </span>
       ),
     },
-    { key: "mode", header: t("colMode"), cell: (row) => <TierTag tier={row.mode} /> },
     {
-      key: "region",
-      header: t("colRegion"),
-      cell: (row) => <span className="font-mono text-xs whitespace-nowrap">{row.region}</span>,
+      key: "status",
+      header: t("colStatus"),
+      cell: (row) => {
+        const value = known(deploymentTone, row.status);
+        return value ? (
+          <Badge tone={deploymentTone[value]}>{tstatus(value)}</Badge>
+        ) : (
+          <Badge>{row.status}</Badge>
+        );
+      },
     },
     {
-      key: "host",
-      header: t("colHost"),
+      key: "heartbeat",
+      header: t("colHeartbeat"),
       cell: (row) => (
-        <span className="font-mono text-xs whitespace-nowrap">
-          <Value>{row.hostname ?? row.host_ref}</Value>
-        </span>
-      ),
-    },
-    {
-      key: "domain",
-      header: t("colDomain"),
-      cell: (row) => (
-        <span className="font-mono text-xs whitespace-nowrap">
-          <Value>{row.custom_domain}</Value>
+        <span className="relative flex flex-col items-start gap-1">
+          <HeartbeatPill at={row.last_heartbeat_at} status={row.status} />
+          <MonoTime value={row.last_heartbeat_at} />
         </span>
       ),
     },
@@ -605,48 +594,37 @@ export function FleetScreen({ status = "" }: { status?: string }) {
         </span>
       ),
     },
+    { key: "mode", header: t("colMode"), cell: (row) => <TierTag tier={row.mode} /> },
     {
-      key: "heartbeat",
-      header: t("colHeartbeat"),
+      key: "actions",
+      header: tc("actions"),
+      stack: "actions",
+      cell: (row) => <DeploymentActions deployment={row} />,
+    },
+    {
+      key: "region",
+      defaultHidden: true,
+      header: t("colRegion"),
+      cell: (row) => <span className="font-mono text-xs whitespace-nowrap">{row.region}</span>,
+    },
+    {
+      key: "host",
+      defaultHidden: true,
+      header: t("colHost"),
       cell: (row) => (
-        <span className="relative flex flex-col items-start gap-1">
-          <HeartbeatPill at={row.last_heartbeat_at} status={row.status} />
-          <MonoTime value={row.last_heartbeat_at} />
+        <span className="font-mono text-xs whitespace-nowrap">
+          <Value>{row.hostname ?? row.host_ref}</Value>
         </span>
       ),
     },
     {
-      key: "status",
-      header: t("colStatus"),
-      cell: (row) => {
-        const value = known(deploymentTone, row.status);
-        return value ? (
-          <Badge tone={deploymentTone[value]}>{tstatus(value)}</Badge>
-        ) : (
-          <Badge>{row.status}</Badge>
-        );
-      },
-    },
-    {
-      key: "actions",
-      header: tc("actions"),
-      cell: (row) => <DeploymentActions deployment={row} />,
-    },
-  ];
-  const versionColumns: Column<FleetVersion>[] = [
-    {
-      key: "version",
-      header: t("colVersion"),
-      cell: (row) => <code className="font-mono text-xs">{row.version}</code>,
-    },
-    {
-      key: "count",
-      header: t("colDeployments"),
-      numeric: true,
+      key: "domain",
+      defaultHidden: true,
+      header: t("colDomain"),
       cell: (row) => (
-        <Figure>
-          <Value>{formatCount(row.deployments, locale)}</Value>
-        </Figure>
+        <span className="font-mono text-xs whitespace-nowrap">
+          <Value>{row.custom_domain}</Value>
+        </span>
       ),
     },
   ];
@@ -694,16 +672,27 @@ export function FleetScreen({ status = "" }: { status?: string }) {
         <ShowMore list={deploymentList} />
       </Card>
       <Card title={t("versionsTitle")}>
-        <DataTableV2
-          id="platform.fleet-versions"
-          caption={t("versionsTitle")}
-          captionHidden
-          columns={versionColumns}
-          state={versions}
-          rowKey={(row) => row.version}
-          emptyTitle={t("versionsEmptyTitle")}
-          emptyBody={t("versionsEmptyBody")}
-        />
+        {versions.status === "loading" ? (
+          <LoadingState label={tc("loading")} rows={3} />
+        ) : versions.status === "ready" ? (
+          <BarList
+            caption={t("versionsTitle")}
+            nameHeader={t("colVersion")}
+            valueHeader={t("colDeployments")}
+            share
+            empty={t("versionsEmptyTitle")}
+            rows={versions.data.map((row) => ({
+              id: row.version,
+              name: <code className="font-mono text-xs">{row.version}</code>,
+              value: row.deployments,
+              text: formatCount(row.deployments, locale),
+            }))}
+          />
+        ) : (
+          <Alert tone="danger" title={tc("loadErrorTitle")}>
+            <RetryFailed />
+          </Alert>
+        )}
       </Card>
     </div>
   );
@@ -1243,31 +1232,21 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
               defaultValue={filters.action ?? ""}
               className="w-56"
             />
-            <SelectField
+            <SchoolField
               name="school"
               label={t("colSchool")}
               placeholder={tc("all")}
               defaultValue={filters.tenantId ?? ""}
-              options={schools.map((school) => ({
-                value: school.tenant_id,
-                label: `${school.school_name} (${school.code})`,
-              }))}
+              schools={schools}
               className="w-64"
             />
-            <TextField
+            <DateField
               name="from"
-              type="date"
               label={t("from")}
               defaultValue={filters.from ?? ""}
               className="w-44"
             />
-            <TextField
-              name="to"
-              type="date"
-              label={t("to")}
-              defaultValue={filters.to ?? ""}
-              className="w-44"
-            />
+            <DateField name="to" label={t("to")} defaultValue={filters.to ?? ""} className="w-44" />
           </FilterCard>
         }
         id="platform.audit"

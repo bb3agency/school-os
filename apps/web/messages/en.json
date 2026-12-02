@@ -1008,7 +1008,6 @@
     "access": {
       "failedTitle": "We couldn't check what you can open"
     },
-    "showMore": "Show more",
     "badge": "Platform admin",
     "nav": {
       "label": "Platform",
@@ -1480,7 +1479,8 @@
       "editTitle": "Edit {name} version {version} (draft)",
       "editBody": "Only drafts can change. Once published, a plan's prices and limits are fixed.",
       "fixedFieldsNote": "The plan code, deployment, billing period, pricing, GST rate and SAC code stay as they are. To change them, save a new version instead.",
-      "saveChanges": "Save changes"
+      "saveChanges": "Save changes",
+      "daysUnit": "days"
     },
     "subscriptions": {
       "title": "Subscriptions",
@@ -1774,7 +1774,8 @@
         }
       },
       "viewJob": "View the job",
-      "filterOverdue": "Overdue"
+      "filterOverdue": "Overdue",
+      "overdue": "Overdue"
     },
     "usage": {
       "title": "Usage and quotas",
