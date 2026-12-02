@@ -16,6 +16,9 @@ export const ILLUSTRATIONS = {
   "certificate-check": { width: 480, height: 360 },
   "timetable-board": { width: 480, height: 360 },
   "records-almirah": { width: 480, height: 360 },
+  // Empty states (docs/17 §4.7): one still object, no people.
+  "quiet-bell": { width: 480, height: 360 },
+  "all-done": { width: 480, height: 360 },
 } as const;
 
 export type IllustrationName = keyof typeof ILLUSTRATIONS;

@@ -2,14 +2,14 @@ import type { PlatformDashboard } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
-import { Card, cardClasses } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { IconTile } from "@/components/ui/IconTile";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ProgressRing } from "@/components/ui/ProgressRing";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { KpiCard } from "@/components/ui/StatCard";
-import { TickValue } from "@/components/ui/TickValue";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
@@ -133,7 +133,7 @@ export function DashboardView({
         tone={
           kpis?.past_due_count == null ? "neutral" : kpis.past_due_count > 0 ? "warning" : "success"
         }
-        className="-my-1.5 -me-1"
+        className="-my-1.5 -me-1 max-sm:hidden"
       />
     ),
     label: t("pastDue"),
@@ -346,49 +346,17 @@ export function DashboardView({
               </div>
             ) : null}
             {others.length > 0 ? (
-              // One surface, hairlines between: they inform, they do not compete with the first row.
-              <dl
-                className={cn(
-                  cardClasses({ padding: "none" }),
-                  "grid grid-cols-2 overflow-hidden sm:grid-cols-3",
-                  // One line of them on an office PC, however many the operator may read.
-                  "xl:grid-flow-col xl:auto-cols-fr xl:grid-cols-none xl:grid-rows-[repeat(3,auto)]",
-                )}
-              >
-                {others.map((card) => (
-                  <div
-                    key={card.key}
-                    // Subgrid: label, number and note each share a line across the strip.
-                    className="row-span-3 grid min-w-0 grid-rows-subgrid gap-y-0.5 p-4 shadow-[-1px_-1px_0_var(--color-border)]"
-                  >
-                    <dt className="text-sm text-ink-muted">
-                      {card.href ? (
-                        <Link
-                          href={card.href}
-                          className="underline-offset-4 hover:text-ink hover:underline"
-                        >
-                          {card.label}
-                        </Link>
-                      ) : (
-                        card.label
-                      )}
-                    </dt>
-                    <dd className="num text-lg font-semibold break-anywhere text-ink">
-                      <TickValue value={card.value}>
-                        {card.value ?? (
-                          <>
-                            <span aria-hidden="true">—</span>
-                            <span className="sr-only">{tc("notAvailable")}</span>
-                          </>
-                        )}
-                      </TickValue>
-                    </dd>
-                    {card.comparison ? (
-                      <dd className="text-xs text-ink-subtle">{card.comparison}</dd>
-                    ) : null}
-                  </div>
-                ))}
-              </dl>
+              // One strip: they inform, they do not compete with the first row.
+              <MetricRow
+                label={t("otherNumbers")}
+                unavailableLabel={tc("notAvailable")}
+                dense
+                items={others.map(({ key, comparison, ...card }) => ({
+                  ...card,
+                  id: key,
+                  hint: comparison,
+                }))}
+              />
             ) : null}
           </>
         )}

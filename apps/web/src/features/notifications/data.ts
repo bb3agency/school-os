@@ -1,4 +1,6 @@
 import type { components } from "@schoolos/api-client";
+import type { IconName } from "@/components/ui/Icon";
+import { formatDate } from "@/lib/format";
 
 /** Notification helpers (FR-NOT-001). Plain module: no React, safe for tests. */
 
@@ -126,4 +128,107 @@ export function notificationHref(item: LinkSource) {
   if (!item.resource_type || !item.resource_id || !UUID.test(item.resource_id)) return null;
   const link = LINKS[item.resource_type];
   return link ? link(item.resource_id, item) : null;
+}
+
+/** What a notification is about: a word and an icon, so a list is scanned without reading it. */
+const TOPIC_ICONS = {
+  requests: "swap",
+  certificates: "receipt",
+  checks: "checkCircle",
+  supportAccess: "key",
+  exports: "file",
+  imports: "upload",
+  documents: "folder",
+  circulars: "megaphone",
+  followUp: "flag",
+  attendance: "check",
+  marks: "chart",
+  messages: "message",
+  fees: "creditCard",
+  privacy: "lock",
+  compliance: "shieldCheck",
+  staff: "users",
+  calendar: "calendar",
+  admissions: "clipboard",
+  brief: "chart",
+  plan: "receipt",
+  support: "lifeBuoy",
+  other: "bell",
+} as const satisfies Record<string, IconName>;
+
+export type NotificationTopic = keyof typeof TOPIC_ICONS;
+export const NOTIFICATION_TOPICS = Object.keys(TOPIC_ICONS) as NotificationTopic[];
+
+const TOPICS: Record<string, NotificationTopic> = {
+  change_request: "requests",
+  certificate: "certificates",
+  tc_request_list: "certificates",
+  dq_run: "checks",
+  portal_calendar: "calendar",
+  breakglass_grant: "supportAccess",
+  export: "exports",
+  tenant_export: "exports",
+  import_batch: "imports",
+  extraction_batch: "imports",
+  document: "documents",
+  circular: "circulars",
+  task: "circulars",
+  insight_flag: "followUp",
+  tally_device: "fees",
+  payment_connection: "fees",
+  fee_refund: "fees",
+  fee_request: "fees",
+  fee_reconciliation_run: "fees",
+  fee_sibling_suggestions: "fees",
+  messaging_account: "messages",
+  breach_record: "privacy",
+  legal_hold: "privacy",
+  privacy_request_list: "privacy",
+  compliance_certificate: "compliance",
+  compliance_check: "compliance",
+  compliance_policy: "compliance",
+  compliance_policy_ack: "compliance",
+  committee: "compliance",
+  wellbeing_session: "compliance",
+  staff_member: "staff",
+  staff_account: "staff",
+  weekly_brief: "brief",
+  admissions_desk: "admissions",
+  plan_billing: "plan",
+  support_ticket: "support",
+};
+
+export function topicOf(item: LinkSource): { id: NotificationTopic; icon: IconName } {
+  const id =
+    item.resource_type === "section"
+      ? item.params?.["kind"] === "attendance"
+        ? "attendance"
+        : "marks"
+      : ((item.resource_type ? TOPICS[item.resource_type] : undefined) ?? "other");
+  return { id, icon: TOPIC_ICONS[id] };
+}
+
+/** Today and yesterday in India, as the day headings write them. */
+export function recentDays(): { today: string | null; yesterday: string | null } {
+  const now = new Date();
+  const before = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+  return { today: formatDate(now.toISOString()), yesterday: formatDate(before.toISOString()) };
+}
+
+export interface DayGroup {
+  /** The day as shown (school date format, IST). */
+  day: string;
+  items: Notification[];
+}
+
+/** Newest-first notifications grouped by their day (IST), keeping the API's order. */
+export function groupByDay(rows: readonly Notification[]): DayGroup[] {
+  const groups: DayGroup[] = [];
+  for (const item of rows) {
+    const day = formatDate(item.created_at) ?? "";
+    const last = groups.at(-1);
+    if (last && last.day === day) last.items.push(item);
+    else groups.push({ day, items: [item] });
+  }
+  return groups;
 }

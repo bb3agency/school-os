@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -14,6 +15,7 @@ import { SelectField, type SelectOption } from "@/components/ui/Select";
 import { Timeline, type TimelineItem } from "@/components/ui/Timeline";
 import { Toggle } from "@/components/ui/Toggle";
 import { Link } from "@/i18n/navigation";
+import { useSchoolDays } from "@/features/school-calendar/days";
 import type { Locale } from "@/i18n/routing";
 import { ApiError, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -106,6 +108,7 @@ function EditDialog({
   const t = useTranslations("admissions.entry");
   const td = useTranslations("admissions.detail");
   const ts = useTranslations("admissions.source");
+  const schoolDays = useSchoolDays();
   const api = useBffClient("staff");
   const assignedLeft =
     enquiry.assigned != null &&
@@ -185,12 +188,12 @@ function EditDialog({
             required
             error={errors.academic_year_id}
           />
-          <TextField
+          <DateField
             label={t("followUp")}
             name="next_follow_up_on"
-            type="date"
             defaultValue={enquiry.next_follow_up_on ?? ""}
             error={errors.next_follow_up_on}
+            {...schoolDays}
           />
           <SelectField
             label={t("assigned")}
@@ -243,6 +246,7 @@ function StageDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
   const t = useTranslations("admissions.stageDialog");
   const tst = useTranslations("admissions.stage");
   const tl = useTranslations("admissions.lost");
+  const schoolDays = useSchoolDays();
   const api = useBffClient("staff");
   const [stage, setStage] = useState<Stage>(
     enquiry.stage === "closed_lost" ? "contacted" : enquiry.stage,
@@ -301,12 +305,12 @@ function StageDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
           {stage === "closed_lost" ? (
             <input type="hidden" name="next_follow_up_on" value="" />
           ) : (
-            <TextField
+            <DateField
               label={t("followUp")}
               name="next_follow_up_on"
-              type="date"
               defaultValue={enquiry.next_follow_up_on ?? ""}
               error={errors.next_follow_up_on}
+              {...schoolDays}
             />
           )}
           <TextAreaField
@@ -325,6 +329,7 @@ function StageDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
 function CallDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: () => void }) {
   const t = useTranslations("admissions.callDialog");
   const to = useTranslations("admissions.outcome");
+  const schoolDays = useSchoolDays();
   const api = useBffClient("staff");
   return (
     <ActionDialog
@@ -351,12 +356,12 @@ function CallDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: () 
             required
             error={errors.outcome}
           />
-          <TextField
+          <DateField
             label={t("followUp")}
             hint={t("followUpHint")}
             name="next_follow_up_on"
-            type="date"
             error={errors.next_follow_up_on}
+            {...schoolDays}
           />
           <TextAreaField
             label={t("note")}

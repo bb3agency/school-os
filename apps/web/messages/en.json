@@ -109,7 +109,9 @@
     },
     "toast": {
       "region": "Notifications from SchoolOS",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "reach": "Press {key} to reach the button.",
+      "waiting": "{count, plural, one {# more} other {# more}}"
     },
     "pagination": {
       "label": "Pages",
@@ -153,6 +155,140 @@
       "bulkActions": "Actions for the selected rows",
       "clearSelection": "Clear selection",
       "scrollRegion": "{label} table, scrolls sideways"
+    },
+    "chart": {
+      "showTable": "Show as table",
+      "hideTable": "Hide the table",
+      "loading": "Loading {title}…",
+      "empty": "Nothing to show yet.",
+      "month": "Month",
+      "notMarked": "Not marked",
+      "countWithDates": "{count} (on {dates})",
+      "share": "Share",
+      "percent": "{value}%",
+      "underOne": "under 1%"
+    },
+    "copy": {
+      "copied": "Copied",
+      "failed": "Your browser did not allow it. Select the text and copy it."
+    },
+    "loadMore": {
+      "more": "Show more",
+      "loading": "Loading…",
+      "shown": "{count, plural, one {# shown} other {# shown}}",
+      "all": "{count, plural, one {The only one} other {All # shown}}"
+    },
+    "newItems": {
+      "show": "{count, plural, one {Show # new} other {Show # new}}"
+    },
+    "expandable": {
+      "more": "Show all",
+      "less": "Show less"
+    },
+    "job": {
+      "count": "{done} of {total}",
+      "waiting": "Waiting to start",
+      "done": "Finished",
+      "working": "Working"
+    }
+  },
+  "formKit": {
+    "choose": {
+      "searching": "Searching…",
+      "nothing": "Nothing matches. Check the spelling or type less of it.",
+      "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
+      "more": "First {shown, number} of {total, number}. Type more to narrow the list.",
+      "chosen": "Chosen",
+      "clear": "Clear the choice",
+      "none": "None chosen",
+      "count": "{count, plural, =0 {None chosen} one {# chosen} other {# chosen}}",
+      "find": "Find in {label}",
+      "findPlaceholder": "Type to find",
+      "all": "Choose all",
+      "allFound": "{count, plural, one {Choose the # found} other {Choose the # found}}",
+      "clearAll": "Clear all",
+      "limit": "{limit, number} at most"
+    },
+    "date": {
+      "open": "Open the calendar",
+      "choose": "Choose a date: {label}",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "month": "Month",
+      "year": "Year",
+      "today": "Today",
+      "todayMark": "today",
+      "clear": "Clear the date",
+      "unreadable": "This is not a date. Type it as {format}, for example {example}.",
+      "tooEarly": "Choose {date} or a later day.",
+      "tooLate": "Choose {date} or an earlier day.",
+      "weeklyOff": "Weekly holiday",
+      "saturdayOff": "Saturday off"
+    },
+    "period": {
+      "quick": "Period",
+      "own": "Dates below",
+      "from": "From",
+      "to": "To",
+      "reversed": "The last day is before the first day. Change one of them.",
+      "quickPeriods": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "week": "This week",
+        "month": "This month",
+        "lastMonth": "Last month",
+        "financialYear": "This financial year"
+      }
+    },
+    "money": {
+      "unreadable": "This is not an amount. Type rupees, for example 1250 or 1250.50.",
+      "wholeRupees": "Type whole rupees, without paise."
+    },
+    "number": {
+      "unreadable": "Type a number in digits.",
+      "whole": "Type a whole number.",
+      "decimals": "{count, plural, one {Use at most # digit after the point.} other {Use at most # digits after the point.}}",
+      "between": "Type a number from {min, number} to {max, number}.",
+      "atLeast": "Type {min, number} or more.",
+      "atMost": "Type {max, number} or less."
+    },
+    "files": {
+      "choose": "Choose a file",
+      "chooseMany": "Choose files",
+      "change": "Choose again",
+      "chosen": "Files chosen",
+      "remove": "Remove {name}"
+    },
+    "inlineEdit": {
+      "rename": "Rename {value}",
+      "save": "Save the name",
+      "cancel": "Keep the old name",
+      "empty": "Type a name, or press Escape to keep the old one.",
+      "failed": "This was not saved. Your text is still here: try again."
+    },
+    "info": {
+      "about": "About {about}"
+    },
+    "checklist": {
+      "next": "Next step"
+    },
+    "views": {
+      "title": "Saved views",
+      "name": "Name of the view",
+      "none": "No views saved yet. A view is a set of filters you use often.",
+      "saveAs": "Save these filters as",
+      "save": "Save",
+      "note": "Kept on this computer, for everyone who uses it. Only the filters are kept, never the search text.",
+      "setFirst": "Set some filters first, then save them here as a view.",
+      "remove": "Remove the view {name}",
+      "nameEmpty": "Give the view a name.",
+      "taken": "There is already a view with this name.",
+      "full": "You have {max, number} views. Remove one to save another."
+    },
+    "toolbar": {
+      "fold": "Filters",
+      "foldCount": "Filters ({count, number})",
+      "more": "More filters"
     }
   },
   "language": {
@@ -914,6 +1050,7 @@
       "title": "Platform dashboard",
       "description": "Revenue, schools and fleet health across SchoolOS. Counts only, never student data.",
       "kpisLabel": "Key numbers",
+      "otherNumbers": "More numbers",
       "mrr": "Monthly recurring revenue",
       "arr": "Annual recurring revenue",
       "activeSchools": "Active schools",
@@ -4235,7 +4372,8 @@
       "uploadAgain": "Upload the file again",
       "newImport": "Start another import",
       "undoStuckTitle": "The undo is taking longer than it should",
-      "undoStuckBody": "Nothing is half undone. Start it again."
+      "undoStuckBody": "Nothing is half undone. Start it again.",
+      "busyRows": "{count, plural, one {# row in the file.} other {# rows in the file.}}"
     },
     "failure": {
       "generic": "Something went wrong with this file. Upload it again, or contact support with the time of the import.",
@@ -5037,7 +5175,8 @@
       "dependsOnNames": "Depends on how different the names are",
       "profileOnly": "Only for a submission",
       "always": "Always",
-      "empty": "Nothing to show."
+      "empty": "Nothing to show.",
+      "profileOnlyHelp": "This check runs only when you prepare a submission that asks for the field, such as a board registration. It is not part of the everyday checks."
     },
     "run": {
       "open": "Check now",
@@ -5525,13 +5664,37 @@
     "empty": "No notifications",
     "emptyBody": "You'll see messages here when a request needs you or a check finishes.",
     "seeAll": "See all notifications",
-    "showMore": "Show more",
     "filterLegend": "Show notifications",
     "filterAll": "All",
     "filterUnread": "Unread",
     "today": "Today · {date}",
     "emptyUnread": "No unread notifications",
-    "emptyUnreadBody": "You have read everything. Choose \"All\" to see older messages."
+    "emptyUnreadBody": "You have read everything. Choose \"All\" to see older messages.",
+    "topic": {
+      "requests": "Corrections",
+      "certificates": "Certificates",
+      "checks": "Checks",
+      "supportAccess": "Support access",
+      "exports": "Exports",
+      "imports": "Imports",
+      "documents": "Documents",
+      "circulars": "Circulars and tasks",
+      "followUp": "Follow-up",
+      "attendance": "Attendance",
+      "marks": "Marks",
+      "messages": "Messages",
+      "fees": "Fees",
+      "privacy": "Privacy",
+      "compliance": "Compliance",
+      "staff": "Staff",
+      "calendar": "Portal calendar",
+      "admissions": "Admissions",
+      "brief": "Weekly brief",
+      "plan": "Plan and billing",
+      "support": "SchoolOS support",
+      "other": "General"
+    },
+    "yesterday": "Yesterday · {date}"
   },
   "breakGlass": {
     "nav": "Support access",
@@ -6376,7 +6539,8 @@
       "offNote": "Turning fees off hides the fee screens. Every receipt and record is kept.",
       "waitingTitle": "Waiting for SchoolOS",
       "waitingBody": "Your school has turned fees on, but SchoolOS has not opened them for your school yet. Open a ticket in Support to ask for it."
-    }
+    },
+    "contents": "On this page"
   },
   "documents": {
     "nav": "Documents",
@@ -7319,7 +7483,8 @@
       "pinnedDone": "Chat pinned.",
       "unpinnedDone": "Chat unpinned.",
       "deleted": "Chat deleted.",
-      "open": "Open chat"
+      "open": "Open chat",
+      "filterClear": "Show all chats"
     },
     "memory": {
       "nav": "Memory",
@@ -7493,7 +7658,7 @@
     "sample": "Sample data",
     "planned": "Planned",
     "footer": {
-      "tagline": "Student records for Indian school offices, checked against the sources that matter.",
+      "tagline": "Checked student records and the daily work of an Indian school office.",
       "product": "Product",
       "company": "Company",
       "account": "For schools",
@@ -7504,12 +7669,11 @@
     },
     "home": {
       "title": "School office records, checked",
-      "eyebrow": "For school offices in Andhra Pradesh",
-      "headlineLead": "Enter student details once.",
-      "headlineAccent": "Catch mismatches before the portal does.",
-      "body": "SchoolOS keeps one checked record for every student, compares it with the admission register, Aadhaar as printed, UDISE+ and board registration, and answers questions from your school's own records, with sources.",
+      "headlineLead": "Catch the wrong spelling",
+      "headlineAccent": "before the portal does.",
+      "body": "Enter each student once. SchoolOS checks the record against your admission register, Aadhaar as printed, UDISE+ and the board list, and shows what differs while there is still time to fix it.",
       "secondary": "See how it works",
-      "note": "For private schools. Your staff keep submitting on the portals as today.",
+      "note": "For private schools, starting in Andhra Pradesh. Your staff keep submitting on the portals as today.",
       "sourcesLabel": "Every record is checked against",
       "sources": {
         "register": "Admission register",
@@ -7518,26 +7682,23 @@
         "board": "Board registration"
       },
       "how": {
-        "eyebrow": "How it works",
         "title": "Three steps, using the records you already keep",
-        "step": "Step {number}",
         "import": {
           "title": "Bring in what you have",
           "body": "Import the Excel or Google Sheets lists you keep today. Staff confirm each row before it becomes a record."
         },
         "check": {
           "title": "See every mismatch",
-          "body": "Each student's details are compared across the four sources. Differences and missing fields become findings, with the record that likely needs fixing."
+          "body": "Each student's details are compared across the four sources. What differs or is missing is listed, with the record that likely needs fixing."
         },
         "submit": {
           "title": "Submit with confidence",
-          "body": "Fix findings through approved corrections, then download pre-check sheets in the portal's field order. Your staff submit as they do now."
+          "body": "Fix differences through approved corrections, then download sheets in the portal's field order. Your staff submit as they do now."
         }
       },
       "highlights": {
-        "eyebrow": "What it does",
-        "title": "Built around the work the office already does",
-        "intro": "Less typing, fewer corrections, and an answer when someone asks what the records say.",
+        "title": "One school day, from first bell to closing",
+        "intro": "Six moments when someone usually reaches for a register, a phone or a calculator.",
         "records": {
           "title": "Enter once, import the rest",
           "body": "Excel and Google Sheets imports with a preview. Changed your mind? Undo a whole import within 24 hours."
@@ -7547,12 +7708,16 @@
           "body": "Four sources compared field by field, before a board or UDISE+ deadline finds them for you."
         },
         "corrections": {
-          "title": "A second pair of eyes",
-          "body": "Changes to a name or date of birth need evidence and approval by another person. Nothing is corrected on its own."
+          "title": "A wrong spelling, fixed with evidence",
+          "body": "The clerk asks for the change and attaches the birth certificate. The principal compares old and new, and approves. Nobody approves their own request.",
+          "when": "11:40 am",
+          "who": "Office clerk and principal"
         },
         "ask": {
-          "title": "Ask the school",
-          "body": "Questions answered from your own records and documents, with the sources shown, or a plain \"not found\"."
+          "title": "An answer, with the page it came from",
+          "body": "Ask the school reads your own records and documents, shows its sources, and says \"not found\" when the answer is not there.",
+          "when": "2:30 pm",
+          "who": "Principal"
         },
         "audit": {
           "title": "Every change on record",
@@ -7561,24 +7726,88 @@
         "certificates": {
           "title": "Certificates and registers",
           "body": "Transfer, bonafide, study and conduct certificates, and the registers that go with them."
+        },
+        "alsoTitle": "And underneath, the records themselves",
+        "attendance": {
+          "when": "8:50 am",
+          "who": "Class teacher",
+          "title": "The roll call, on the teacher's phone",
+          "body": "Everyone starts as present. The teacher marks only who is absent or late, and saves."
+        },
+        "brief": {
+          "when": "Monday, 7:45 am",
+          "who": "Owner",
+          "title": "The week on one page",
+          "body": "Fees collected, corrections waiting and the portal dates ahead. Counts only, never a child's name."
+        },
+        "fees": {
+          "when": "10:15 am",
+          "who": "Accountant",
+          "title": "The receipt is ready before the parent leaves",
+          "body": "Enter the amount and print. The dues are up to date at once, and receipt numbers never skip."
+        },
+        "messages": {
+          "when": "4:10 pm",
+          "who": "School office",
+          "title": "A notice reaches parents on WhatsApp",
+          "body": "It goes out from the school's own number, to parents who agreed to get messages. The office sees what was delivered."
         }
       },
       "security": {
-        "eyebrow": "Security and privacy",
         "title": "Children's records deserve more than a password",
-        "intro": "SchoolOS is built for student data from the first line of code.",
-        "india": "Stored in India: AWS Mumbai, encrypted backups in Hyderabad",
-        "isolation": "Each school separated in the database itself",
-        "aadhaar": "No Aadhaar numbers stored, only the last 4 digits",
-        "ai": "AI sees only what the person asking may see",
-        "support": "No standing access for SchoolOS staff",
-        "audit": "Every change and every question recorded",
-        "link": "How SchoolOS protects your data"
+        "intro": "A school holds the name, birth date and marks of every child it teaches. Here is who can open them.",
+        "link": "How SchoolOS protects your data",
+        "accessTitle": "Who can open this record?",
+        "accessWho": "Who",
+        "accessAnswer": "Can they open it?",
+        "access": {
+          "teacher": {
+            "who": "Her class teacher",
+            "answer": "Yes, like the rest of that section"
+          },
+          "otherTeacher": {
+            "who": "A teacher who does not teach her class",
+            "answer": "No"
+          },
+          "otherSchool": {
+            "who": "Another school",
+            "answer": "No. Schools are kept apart in the database itself"
+          },
+          "ai": {
+            "who": "Ask the school (AI)",
+            "answer": "Only what the person asking may see"
+          },
+          "staff": {
+            "who": "SchoolOS staff",
+            "answer": "Only with your school's approval, except in a legal or security emergency"
+          },
+          "school": {
+            "who": "The principal and the office",
+            "answer": "Yes, as far as their role allows"
+          }
+        },
+        "facts": {
+          "india": {
+            "title": "Stored in India",
+            "body": "AWS Mumbai, with encrypted backups in Hyderabad."
+          },
+          "aadhaar": {
+            "title": "No Aadhaar numbers",
+            "body": "Only the last 4 digits. A full number found in an upload is masked."
+          },
+          "audit": {
+            "title": "A log nobody can edit",
+            "body": "Every change and every question is recorded in it."
+          },
+          "purpose": {
+            "title": "For school work only",
+            "body": "No advertising, no selling, no marketing with children's data."
+          }
+        }
       },
       "plans": {
-        "eyebrow": "Plans",
         "title": "One product, two ways to run it",
-        "intro": "The same features and the same security on both. Prices are agreed with each school before it starts.",
+        "intro": "The same features and the same security on both. Starting prices, before GST.",
         "link": "Compare the plans"
       },
       "faq": {
@@ -7605,16 +7834,39 @@
         }
       },
       "closing": {
-        "title": "See your own records, checked",
+        "title": "See it with your own questions",
         "body": "Tell us about your school and we will show you SchoolOS on sample data.",
         "bodyNoContact": "If your school already uses SchoolOS, sign in with your school account."
+      },
+      "roles": {
+        "title": "Start from your own desk",
+        "intro": "Five people, five different mornings. Go straight to the part that does your job.",
+        "owner": {
+          "name": "Owner",
+          "body": "See the week's collections, the corrections still waiting and the next portal dates, without asking anyone for a report."
+        },
+        "principal": {
+          "name": "Principal",
+          "body": "Approve corrections with the evidence in front of you, and look something up in the records before a parent walks in."
+        },
+        "office": {
+          "name": "Office",
+          "body": "Type a student's details once, clear the differences early, and print certificates from the checked record."
+        },
+        "accountant": {
+          "name": "Accountant",
+          "body": "Take the payment, print the receipt, count the drawer, close the day."
+        },
+        "teacher": {
+          "name": "Teacher",
+          "body": "Mark attendance from your phone, for your own sections only, and get back to the class."
+        }
       }
     },
     "features": {
       "title": "Features",
-      "eyebrow": "Features",
-      "headline": "What SchoolOS does to keep student records right",
-      "intro": "From the first import to the portal deadline: records you can trust, corrections you can trace and answers you can check.",
+      "headline": "What your office can do with SchoolOS",
+      "intro": "From the first import to the Monday brief: records you can trust, work you can finish and answers you can check.",
       "jumpLabel": "Jump to a feature",
       "records": {
         "nav": "Records and imports",
@@ -7675,13 +7927,57 @@
           "two": "Transfer certificates approved by a second person",
           "three": "Printed TC, certificate issue and admission registers"
         }
+      },
+      "groups": {
+        "records": "Keep the records right",
+        "day": "Run the school day",
+        "oversight": "Know where you stand"
+      },
+      "attendance": {
+        "nav": "Attendance",
+        "title": "Attendance in the time of a roll call",
+        "body": "The class teacher opens the section on a phone or a PC, marks the exceptions and saves. If the connection drops first, the unsaved marks stay on that device and can be restored.",
+        "points": {
+          "one": "Everyone starts as present: mark only who is absent, late or on leave",
+          "two": "Teachers see their own sections only",
+          "three": "A month register to print, or to fill from the sheet you keep today"
+        }
+      },
+      "fees": {
+        "nav": "Fees and receipts",
+        "title": "A fee counter that keeps its own books",
+        "body": "Look up the student, enter the amount and print. Cash, UPI and cheques are recorded against the right dues, and the day closes with a total you can count against the drawer.",
+        "points": {
+          "one": "Receipt numbers without gaps: a cancelled receipt keeps its number",
+          "two": "Concessions, cancellations and refunds need a second person",
+          "three": "The school is always the one paid: SchoolOS never holds your money"
+        }
+      },
+      "messages": {
+        "nav": "Messages to parents",
+        "title": "Parents hear from the school's own number",
+        "body": "Once your school connects its WhatsApp number, notices, absence alerts, fee reminders and receipts go out from it, to parents who agreed to get them. A parent can reply STOP at any time.",
+        "points": {
+          "one": "See which messages were sent, delivered and read",
+          "two": "Parents can be told the same morning when a child is absent",
+          "three": "Your school pays Meta directly for its messages"
+        }
+      },
+      "brief": {
+        "nav": "Weekly brief",
+        "title": "The week on one page, every Monday",
+        "body": "Each Monday morning the owner and the principal get one page: fees collected, corrections waiting, students ready for each portal and the dates coming up.",
+        "points": {
+          "one": "Counts only: no names and no student details",
+          "two": "Very small groups are hidden, so no child can be singled out",
+          "three": "Built from fixed counts, not written by AI"
+        }
       }
     },
     "security": {
       "title": "Security and privacy",
-      "eyebrow": "Security and privacy",
-      "headline": "Built for children's data from the first line of code",
-      "intro": "Student records are some of the most sensitive data a school holds. Here is how SchoolOS keeps them safe, private and in India.",
+      "headline": "Who can see a child's record, and who cannot",
+      "intro": "Student records are some of the most sensitive data a school holds. This page says plainly how SchoolOS keeps them private, safe and in India.",
       "where": {
         "title": "Where your data lives",
         "body": "Your school's records and files are stored in Amazon Web Services in Mumbai. Encrypted backups are copied to Hyderabad. Data is stored in India on both plans.",
@@ -7758,11 +8054,9 @@
     },
     "pricing": {
       "title": "Pricing",
-      "eyebrow": "Pricing",
-      "headline": "How SchoolOS is priced",
-      "intro": "Published starting prices, before GST. Your written quote shows the subscription, the one-time implementation and data verification fee and the AI answer bundle, each on its own line, with GST added.",
+      "headline": "Every price, on one page",
+      "intro": "Published starting prices, before GST. Your written quote shows the subscription, the one-time fee and the AI answer bundle, each on its own line, with GST added.",
       "forLabel": "Who it is for",
-      "includedLabel": "What is included",
       "shared": {
         "name": "Shared",
         "summary": "Your school runs as a separate, isolated school on the managed SchoolOS platform in AWS Mumbai.",
@@ -7801,7 +8095,9 @@
         "domain": "Web address",
         "domainShared": "SchoolOS domain",
         "domainDedicated": "SchoolOS domain or your own",
-        "yes": "Included"
+        "yes": "Included",
+        "monthly": "Each month, before GST",
+        "once": "One-time fee, before GST"
       },
       "faq": {
         "title": "Pricing questions",
@@ -7828,9 +8124,8 @@
       },
       "plansLabel": "The two ways to run SchoolOS",
       "basis": {
-        "eyebrow": "Your fee",
         "title": "What you pay for",
-        "intro": "Four parts, each shown on its own line in your quote and on your tax invoices.",
+        "intro": "Four parts, each on its own line in your quote and on your tax invoices. Choose a plan and see them added up.",
         "tier": {
           "title": "Shared or Dedicated",
           "body": "The monthly subscription: {shared} a month for Shared, {dedicated} a month for Dedicated."
@@ -7861,7 +8156,6 @@
         }
       },
       "implementation": {
-        "eyebrow": "One-time fee",
         "title": "Implementation and data verification",
         "intro": "{shared} on Shared and {dedicated} on Dedicated, before GST, invoiced once with the first invoice. It is how we get your records right before you rely on them.",
         "coversLabel": "What it covers",
@@ -7876,7 +8170,6 @@
         }
       },
       "ai": {
-        "eyebrow": "Ask the school",
         "title": "AI answers as monthly bundles",
         "intro": "Answers from your own records and documents, with sources, come in a monthly bundle with a set number of answers. A bundle is optional, needs monthly billing and can be changed from the next invoice.",
         "bundle": "{answers} answers a month",
@@ -7932,12 +8225,24 @@
         "label": "Price before GST",
         "monthly": "{amount} a month",
         "oneTime": "plus {amount} once, for implementation and data verification"
+      },
+      "quote": {
+        "planLabel": "Plan",
+        "bundleLabel": "AI answers",
+        "none": "None",
+        "title": "Your first invoice, worked out",
+        "subscription": "{plan}, one month",
+        "oneTime": "Implementation and data verification",
+        "bundle": "AI answers, {bundle}, one month",
+        "gst": "GST at {rate}",
+        "first": "First invoice",
+        "later": "Each month after that",
+        "note": "Worked out from the published starting prices on this page. Your written quote is what counts."
       }
     },
     "about": {
       "title": "About",
-      "eyebrow": "About SchoolOS",
-      "headline": "Software for the school office, built with the office",
+      "headline": "Software that starts from the admission register",
       "intro": "SchoolOS is a managed service for private schools in India, starting in Andhra Pradesh. We run it, keep it secure and keep it up to date, so your office can get on with the work.",
       "who": {
         "title": "Who it is for",
@@ -7978,23 +8283,6 @@
     },
     "mock": {
       "label": "Illustration with sample data",
-      "window": "SchoolOS · Findings",
-      "hero": "Illustration with made-up data: a date of birth that differs between the admission register and Aadhaar as printed, an import waiting for confirmation, and an answer from school records that shows its sources.",
-      "finding": {
-        "badge": "Mismatch",
-        "title": "Date of birth differs",
-        "student": "Sample student A · Class 7-B",
-        "register": "Admission register",
-        "aadhaar": "Aadhaar as printed",
-        "udise": "UDISE+",
-        "board": "Board registration",
-        "matches": "Matches",
-        "differs": "Differs",
-        "route": "Register is the legal record. Fix it with a change request and evidence.",
-        "missing": "Missing field",
-        "missingTitle": "Board registration number",
-        "missingStudent": "Sample student C · Class 7-B"
-      },
       "import": {
         "title": "Class 7 list.xlsx",
         "steps": {
@@ -8007,30 +8295,21 @@
       },
       "ask": {
         "label": "Ask the school",
-        "question": "When did Sample student B join the school?",
-        "answer": "Sample student B joined Class 1 on 12 June 2019.",
+        "question": "When did Lakshmi Prasanna join the school?",
+        "answer": "She joined Class 1 on 12 June 2016.",
         "sources": "Sources",
         "sourceRegister": "Admission register, page 18",
         "sourceRecord": "Student record",
-        "notFound": "Not found in school records"
-      },
-      "change": {
-        "title": "Change request",
-        "field": "Date of birth",
-        "old": "Old",
-        "new": "New",
-        "evidence": "Evidence: Birth certificate.pdf",
-        "requested": "Requested by Office clerk",
-        "approve": "Waiting for the principal",
-        "rule": "The requester cannot approve"
+        "notFound": "Not found in school records",
+        "question2": "How tall was she in Class 3?"
       },
       "audit": {
         "title": "Audit log",
         "check": "Chain checked · no changes found",
-        "e1": "Change request approved",
         "e2": "Export created",
         "e3": "Question asked",
-        "e4": "Signed in"
+        "e4": "Signed in",
+        "e1": "Change request approved"
       },
       "certificate": {
         "title": "Transfer certificate",
@@ -8046,6 +8325,88 @@
         "time": "Up to 8 hours",
         "approve": "Approve",
         "decline": "Decline"
+      },
+      "book": {
+        "register": "Admission register",
+        "registerNote": "Page 18",
+        "board": "Board list, Class 10",
+        "boardNote": "As typed for the portal",
+        "differs": "Spelling differs",
+        "fixedWith": "Birth certificate attached",
+        "waiting": "Waiting for the principal",
+        "approved": "Approved by the principal",
+        "stamp": "Checked"
+      },
+      "sheet": {
+        "title": "UDISE+ pre-check",
+        "name": "Student name",
+        "birth": "Date of birth",
+        "mother": "Mother's name",
+        "ready": "Ready to submit"
+      },
+      "attendance": {
+        "title": "Attendance",
+        "present": "Present",
+        "absent": "Absent",
+        "late": "Late",
+        "save": "Save attendance",
+        "saved": "Attendance saved"
+      },
+      "fees": {
+        "counter": "Collect fees",
+        "amount": "Amount",
+        "mode": "Paid by UPI",
+        "receipt": "Fee receipt",
+        "number": "Receipt",
+        "date": "Date",
+        "student": "Student",
+        "head": "Tuition, Term 2",
+        "total": "Received",
+        "words": "Twelve thousand five hundred rupees only",
+        "balance": "Still due"
+      },
+      "message": {
+        "title": "Notice: sports day",
+        "to": "Parents of Classes 6 to 10",
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "read": "Read",
+        "from": "Sample School",
+        "body": "New notice from Sample School: Sports day on 14 December. Tap the button below to read the full notice.",
+        "button": "Read notice"
+      },
+      "brief": {
+        "title": "Weekly brief",
+        "collected": "Fees collected",
+        "waiting": "Corrections waiting",
+        "certificates": "Certificates issued",
+        "ready": "Ready for the portal",
+        "board": "Board registration",
+        "udise": "UDISE+",
+        "closes": "UDISE+ closes on 12 December"
+      },
+      "record": "Student record",
+      "hero": "Illustration with made-up data: the admission register says Lakshmi Prasanna, the list typed for the board says Laxmi Prasanna. SchoolOS marks the difference, the school corrects it with the birth certificate and the principal's approval, and the list is stamped as checked.",
+      "finding": {
+        "badge": "Mismatch",
+        "title": "Date of birth differs",
+        "register": "Admission register",
+        "aadhaar": "Aadhaar as printed",
+        "udise": "UDISE+",
+        "board": "Board registration",
+        "matches": "Matches",
+        "differs": "Differs",
+        "route": "Register is the legal record. Fix it with a change request and evidence."
+      },
+      "change": {
+        "title": "Change request",
+        "field": "Student name",
+        "old": "Old",
+        "new": "New",
+        "evidence": "Birth certificate.pdf",
+        "requested": "Asked for by the office clerk",
+        "waiting": "Waiting for the principal",
+        "approved": "Approved by the principal"
       }
     }
   },
@@ -9833,6 +10194,21 @@
       "call_me": "Parent asked for a call",
       "flagTitle": "Parents' answers to absence messages",
       "checkNote": "\"On leave\" is what the parent says. It is not leave permission: check it before you record leave."
+    },
+    "yearView": {
+      "attendanceTitle": "Attendance day by day",
+      "attendanceSummary": "{days} days marked: {present} present, {late} late, {absent} absent, {leave} on leave.",
+      "status": {
+        "present": "Present",
+        "late": "Late",
+        "absent": "Absent",
+        "leave": "Leave"
+      },
+      "marksTitle": "Overall marks, exam by exam",
+      "marksSummary": "From {firstPercent}% in {first} to {lastPercent}% in {last}.",
+      "exam": "Exam",
+      "overall": "Overall",
+      "noMarks": "No marks"
     }
   },
   "tally": {
@@ -12790,7 +13166,10 @@
       "series": {
         "receipt": "Receipts",
         "refund": "Refund vouchers"
-      }
+      },
+      "netChange": "{direction, select, up {{percent}% more than} down {{percent}% less than} other {About the same as}} {from} to {to}",
+      "byDaySummary": "Highest {by, select, month {in} other {on}} {when}: {amount}. {quiet, plural, =0 {Money came in every {by, select, month {month} other {day}}.} other {Nothing on # of {total} {by, select, month {months} other {days}}.}}",
+      "byDayNothing": "Nothing was collected after cancellations and refunds."
     },
     "structureNotice": {
       "title": "Fee structure notice",
@@ -13670,8 +14049,6 @@
       "createdBody": "Share it with the parent. It works until {date}. The receipt is issued by itself when the parent pays.",
       "url": "Payment link",
       "copy": "Copy link",
-      "copied": "Copied.",
-      "copyFailed": "Could not copy. Select the link and copy it.",
       "done": "Done",
       "cancel": "Cancel link",
       "cancelFor": "Cancel payment link {code}",
@@ -14711,6 +15088,13 @@
       "choose": "Choose a window",
       "save": "Link and confirm the date",
       "consequence": "The window's closing date becomes the task's due date, confirmed from this circular."
+    },
+    "toast": {
+      "title": "Dates confirmed",
+      "undo": "Undo",
+      "undone": "Confirmation undone",
+      "failed": "Could not undo the confirmation",
+      "failedBody": "It may have changed since. Check the row and use \"Undo confirmation\" there."
     }
   },
   "udiseFollowup": {
@@ -17004,8 +17388,6 @@
     "createConsequence": "The school's Plan and billing page shows \"Pay online\" for this invoice.",
     "rowLabel": "Payment link for {amount}",
     "copy": "Copy link",
-    "copied": "Link copied.",
-    "copyFailed": "Could not copy. Select the link and copy it yourself.",
     "check": "Check payment",
     "cancel": "Cancel link",
     "cancelTitle": "Cancel this payment link?",

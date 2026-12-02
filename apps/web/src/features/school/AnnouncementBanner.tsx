@@ -1,9 +1,9 @@
 "use client";
 
-import type { AnnouncementBrief } from "@schoolos/api-client";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useSyncExternalStore } from "react";
+import { ExpandableText } from "@/components/ui/ExpandableText";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { cn } from "@/lib/cn";
@@ -52,6 +52,12 @@ const TONE: Record<string, Tone> = {
   critical: { box: "border-danger/30 bg-danger-soft text-danger", icon: "alert" },
 };
 
+const ORDER = ["critical", "warning", "maintenance", "info"];
+function rank(severity: string): number {
+  const place = ORDER.indexOf(severity);
+  return place < 0 ? ORDER.length : place;
+}
+
 /**
  * FR-PLT-026 (docs/16 §14): platform announcements for this school, in the UI language
  * (English or Telugu). Each can be dismissed for the rest of the browser session. Loading
@@ -77,12 +83,11 @@ export function AnnouncementBanner() {
 
   // A malformed answer (not a list) shows no banner rather than crashing the shell.
   if (!Array.isArray(query.data)) return null;
-  const visible = query.data.filter((item) => !dismissed.includes(item.id));
+  // The most serious first; the API's order within one severity.
+  const visible = query.data
+    .filter((item) => !dismissed.includes(item.id))
+    .sort((a, b) => rank(a.severity) - rank(b.severity));
   if (visible.length === 0) return null;
-
-  function dismiss(item: AnnouncementBrief) {
-    dismissId(item.id);
-  }
 
   return (
     <section aria-label={t("label")} className="mb-4 space-y-2" data-print="hide">
@@ -99,7 +104,8 @@ export function AnnouncementBanner() {
             )}
           >
             <Icon name={tone.icon} className="mt-1 size-4.5 shrink-0" />
-            <p className="min-w-0 flex-1 py-0.5 break-anywhere">
+            {/* Two lines, so a long notice does not push the day's work off the screen. */}
+            <ExpandableText lines={2} label={title} className="min-w-0 flex-1 py-0.5">
               <span className="font-semibold">{title}</span>{" "}
               <span lang={locale} className="text-ink">
                 {body}
@@ -107,10 +113,10 @@ export function AnnouncementBanner() {
               <span className="num text-xs whitespace-nowrap">
                 {t("until", { date: formatDateTime(item.ends_at) ?? "" })}
               </span>
-            </p>
+            </ExpandableText>
             <button
               type="button"
-              onClick={() => dismiss(item)}
+              onClick={() => dismissId(item.id)}
               className="pressable inline-flex min-h-7 shrink-0 items-center rounded-md px-2 font-semibold hover:bg-surface/60 pointer-coarse:min-h-11"
             >
               {t("dismiss")}

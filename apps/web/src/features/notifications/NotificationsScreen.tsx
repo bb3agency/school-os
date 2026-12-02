@@ -1,38 +1,47 @@
 "use client";
 
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { LoadMore } from "@/components/ui/LoadMore";
+import { NewItemsPill } from "@/components/ui/NewItemsPill";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { unwrap, useBffClient } from "@/lib/bff/query";
-import { formatDate } from "@/lib/format";
-import { NOTIFICATION_KEYS, type Notification } from "./data";
-import { NotificationItem, useMarkAllRead, useMarkRead } from "./NotificationBell";
+import { NOTIFICATION_KEYS } from "./data";
+import { useMarkAllRead, useMarkRead } from "./NotificationBell";
+import { NotificationDays } from "./NotificationItem";
+
+export { groupByDay } from "./data";
 
 const PAGE_SIZE = 50;
 
-export interface DayGroup {
-  /** The day as shown (school date format, IST). */
-  day: string;
-  items: Notification[];
+/** The bell's unread count as it stands in the cache; the bell in the top bar asks for it. */
+function useKnownUnread(): number | undefined {
+  const client = useQueryClient();
+  return useSyncExternalStore(
+    (onChange) => client.getQueryCache().subscribe(onChange),
+    () => client.getQueryData<number>(NOTIFICATION_KEYS.unread),
+    () => undefined,
+  );
 }
 
-/** Newest-first notifications grouped by their day (IST), keeping the API's order. */
-export function groupByDay(rows: readonly Notification[]): DayGroup[] {
-  const groups: DayGroup[] = [];
-  for (const item of rows) {
-    const day = formatDate(item.created_at) ?? "";
-    const last = groups.at(-1);
-    if (last && last.day === day) last.items.push(item);
-    else groups.push({ day, items: [item] });
+/**
+ * How many notifications came in since the list was last read from the school: the list never
+ * moves under someone reading it; `NewItemsPill` offers them.
+ */
+function useArrived(listReadAt: number): number {
+  const unread = useKnownUnread();
+  const [base, setBase] = useState<{ at: number; unread: number } | null>(null);
+  if (unread !== undefined && (base === null || base.at !== listReadAt || unread < base.unread)) {
+    setBase({ at: listReadAt, unread });
   }
-  return groups;
+  return unread === undefined || base === null ? 0 : Math.max(0, unread - base.unread);
 }
 
 /** All of your notifications, newest first, in your language (FR-NOT-001). */
@@ -62,7 +71,7 @@ export function NotificationsScreen() {
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
   const rows = list.data?.pages.flatMap((one) => one.data) ?? [];
-  const today = formatDate(new Date().toISOString());
+  const arrived = useArrived(list.dataUpdatedAt);
 
   return (
     <div className="space-y-5">
@@ -80,6 +89,13 @@ export function NotificationsScreen() {
         }
       />
       <ApiErrorAlert error={markRead.error ?? markAll.error} />
+      <NewItemsPill
+        count={arrived}
+        onShow={() => {
+          void list.refetch();
+          window.scrollTo({ top: 0 });
+        }}
+      />
       <div className="min-w-0 rounded-xl border border-border bg-surface">
         {/* Read/unread filter: the API filters (`unread=true`), so paging stays right. */}
         <div
@@ -112,48 +128,34 @@ export function NotificationsScreen() {
             <EmptyState
               title={unreadOnly ? t("emptyUnread") : t("empty")}
               body={unreadOnly ? t("emptyUnreadBody") : t("emptyBody")}
-              icon="bell"
+              illustration={unreadOnly ? "all-done" : "quiet-bell"}
+              plain
             />
           ) : (
             <div className="space-y-6">
-              {groupByDay(rows).map((group, index) => {
-                const headingId = `notifications-day-${index}`;
-                return (
-                  <section key={group.day || index} aria-labelledby={headingId}>
-                    <h2 id={headingId} className="num mb-1 text-xs font-semibold text-ink-muted">
-                      {group.day === today ? t("today", { date: group.day }) : group.day}
-                    </h2>
-                    <ul className="divide-y divide-border">
-                      {group.items.map((item) => (
-                        <li key={item.id} className="py-3">
-                          <NotificationItem
-                            item={item}
-                            onOpen={(one) => {
-                              if (one.read_at === null) markRead.mutate(one.id);
-                            }}
-                          />
-                        </li>
-                      ))}
-                    </ul>
-                  </section>
-                );
-              })}
+              <NotificationDays
+                rows={rows}
+                idPrefix="notifications"
+                headingLevel={2}
+                onOpen={(one) => {
+                  if (one.read_at === null) markRead.mutate(one.id);
+                }}
+                onRead={(one) => markRead.mutate(one.id)}
+              />
             </div>
           )}
         </div>
         {list.hasNextPage ? (
-          <div className="flex flex-col items-center gap-2 border-t border-border px-3 py-2.5 sm:px-4">
+          <div className="border-t border-border px-3 py-2.5 sm:px-4">
             {/* A failed next page keeps what is shown; Show more tries it again (XO-05). */}
-            {list.isFetchNextPageError ? (
-              <ApiErrorAlert error={list.error} namespace="notifications" />
-            ) : null}
-            <Button
-              variant="secondary"
-              onClick={() => void list.fetchNextPage()}
-              disabled={list.isFetchingNextPage}
-            >
-              {list.isFetchingNextPage ? tc("loading") : t("showMore")}
-            </Button>
+            <LoadMore
+              shown={rows.length}
+              hasMore
+              loading={list.isFetchingNextPage}
+              error={list.isFetchNextPageError ? list.error : null}
+              errorNamespace="notifications"
+              onMore={() => void list.fetchNextPage()}
+            />
           </div>
         ) : null}
       </div>

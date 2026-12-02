@@ -2,11 +2,12 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
+import { PeriodField } from "@/components/form/PeriodField";
+import { BarList } from "@/components/charts/BarList";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { TextField } from "@/components/ui/Input";
 import { Menu, type MenuEntry } from "@/components/ui/Menu";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
@@ -17,7 +18,8 @@ import type { Locale } from "@/i18n/routing";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
-import { FINANCE_READ, KEYS, REPORT, useFeeStatus } from "./data";
+import { CollectionsByDay, CollectionTotals } from "./CollectionsSummary";
+import { FINANCE_READ, KEYS, REPORT, toPaise, useFeeStatus } from "./data";
 import { Amount, FeesGate, ModeText, NoAccess, PrintLink } from "./parts";
 import {
   PERIOD_KEYS,
@@ -122,32 +124,18 @@ function PeriodForm({
 }) {
   const t = useTranslations("fees.periodReports");
   return (
-    <form
-      role="search"
-      aria-label={t("periodLabel")}
-      className="flex flex-wrap items-end gap-4"
-      onSubmit={(e) => e.preventDefault()}
-    >
-      <TextField
-        type="date"
-        name="from"
-        label={t("from")}
-        max={to || today}
-        value={from}
-        className="num"
-        onChange={(e) => onFrom(e.target.value)}
-      />
-      <TextField
-        type="date"
-        name="to"
-        label={t("to")}
-        max={today}
-        value={to}
-        className="num"
-        onChange={(e) => onTo(e.target.value)}
-      />
-      <p className="pb-2 text-sm text-ink-muted">{t("periodHint")}</p>
-    </form>
+    <PeriodField
+      legend={t("periodLabel")}
+      fromLabel={t("from")}
+      toLabel={t("to")}
+      today={today}
+      value={{ from, to }}
+      onValueChange={(period) => {
+        onFrom(period.from);
+        onTo(period.to);
+      }}
+      note={t("periodHint")}
+    />
   );
 }
 
@@ -266,32 +254,10 @@ function CollectionsReport({ today, canDownload }: { today: string; canDownload:
         <FeesGate data={report}>
           {(r) => (
             <>
-              <dl
-                aria-label={t("totalsLabel")}
-                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-              >
-                <StatCard
-                  label={t("gross")}
-                  value={formatInr(r.receipts_total, locale)}
-                  unavailableLabel={tc("notAvailable")}
-                  hint={t("receiptsCount", { count: r.receipts_count })}
-                />
-                <StatCard
-                  label={t("cancelled")}
-                  value={formatInr(r.cancelled_total, locale)}
-                  unavailableLabel={tc("notAvailable")}
-                />
-                <StatCard
-                  label={t("refunded")}
-                  value={formatInr(r.refunded_total, locale)}
-                  unavailableLabel={tc("notAvailable")}
-                />
-                <StatCard
-                  label={t("net")}
-                  value={formatInr(r.net_total, locale)}
-                  unavailableLabel={tc("notAvailable")}
-                />
-              </dl>
+              <CollectionTotals report={r} from={from} to={to} />
+              <Card title={t("byDay")} className="min-w-0">
+                <CollectionsByDay report={r} from={from} to={to} />
+              </Card>
               <div className="grid gap-4 lg:grid-cols-2">
                 <Card title={t("byHead")} className="min-w-0">
                   <SimpleTable
@@ -309,17 +275,19 @@ function CollectionsReport({ today, canDownload }: { today: string; canDownload:
                   />
                 </Card>
                 <Card title={t("byMode")} className="min-w-0">
-                  <SimpleTable
+                  <BarList
                     caption={t("byMode")}
-                    head={[t("columns.mode"), t("columns.receipts"), t("columns.netInr")]}
-                    numeric={[1, 2]}
+                    nameHeader={t("columns.mode")}
+                    extraHeaders={[t("columns.receipts")]}
+                    valueHeader={t("columns.netInr")}
+                    share
+                    empty={t("none")}
                     rows={r.by_mode.map((m) => ({
-                      key: m.mode,
-                      cells: [
-                        <ModeText key="m" mode={m.mode} />,
-                        formatCount(m.receipts, locale),
-                        <Amount key="n" value={m.net} />,
-                      ],
+                      id: m.mode,
+                      name: <ModeText mode={m.mode} />,
+                      extra: [formatCount(m.receipts, locale)],
+                      value: toPaise(m.net),
+                      text: <Amount value={m.net} />,
                     }))}
                   />
                 </Card>
@@ -334,21 +302,6 @@ function CollectionsReport({ today, canDownload }: { today: string; canDownload:
                         x.name ?? t("online"),
                         formatCount(x.receipts, locale),
                         <Amount key="g" value={x.gross} />,
-                      ],
-                    }))}
-                  />
-                </Card>
-                <Card title={t("byDay")} className="min-w-0">
-                  <SimpleTable
-                    caption={t("byDay")}
-                    head={[t("columns.date"), t("columns.receipts"), t("columns.netInr")]}
-                    numeric={[1, 2]}
-                    rows={r.by_day.map((d) => ({
-                      key: d.date,
-                      cells: [
-                        formatDate(d.date) ?? d.date,
-                        formatCount(d.receipts, locale),
-                        <Amount key="n" value={d.net} />,
                       ],
                     }))}
                   />

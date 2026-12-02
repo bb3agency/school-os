@@ -3632,6 +3632,54 @@ Eight synthetic schools were run for a year through the operator API with the be
 
 ### 3.118 Operators, break-glass hand-over and the first operator (FR-ACC-080..094) (wave I1-5; ADR-0080, lead decision D112)
 
+### 3.119 Form and chooser components (FR-UI-001..019) (wave U1-1; lead decision D113)
+
+A clerk types all day on a shared 1366×768 PC and a teacher on a cheap phone. These are the fields and choosers the screens share, each in use on at least one real screen. Behaviour, when to use which, and what was left out: docs/17 §4.6. Ids 018 and 019 are free.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-UI-001 | One choice from a long list MUST be found by typing (words anywhere in the name, best match first) with the keyboard alone: arrows, Page Up and Down, Enter, Escape, Tab. Text that is not a choice MUST NOT be kept or submitted. A server search MUST wait for a pause, drop an answer to older text, show its failure, and put the text in a POST body only. At most 100 rows are drawn, with how many there are. | T |
+| FR-UI-002 | Several choices from a long list MUST use native checkboxes with a find box from nine options on, say what is chosen on the closed field, submit every value under the field's name, and stop at a limit when one is set. | T |
+| FR-UI-003 | A date on an office screen MUST be read and shown in the school's date format whatever the browser's language: typed with `/`, `-`, `.`, spaces or as eight digits, or picked in a calendar by keyboard. A two-digit year and an impossible day MUST be refused in words; unreadable text MUST reach the form's check and never become an empty date. `min` and `max` are said and cannot be picked past. On a device without a mouse it is the native picker. | T |
+| FR-UI-004 | A report's period MUST be chosen as two days or as a usual period (today, yesterday, this week, this month, last month, this financial year from 1 April), from the school's today, and MUST say when the last day is before the first. | T |
+| FR-UI-005 | A rupee amount MUST stay text from typing to the API, with Indian grouping when the field is left and plain digits, all selected, when it is entered; a pasted `₹ 1,25,000.50` is read. It MUST change only by typing, and text that is not an amount MUST be kept and refused, never corrected. | T |
+| FR-UI-006 | A count or mark MUST NOT change when the mouse wheel turns over it; Up and Down step it inside its limits; a number outside them MUST be refused in words, never pulled to the limit. | T |
+| FR-UI-007 | Two to six options that need a sentence each MUST be a named group of native radios, with the sentence as each one's description and the whole card as its target. | T |
+| FR-UI-008 | A file field MUST keep the real file input, take a dropped file through the same check as a chosen one, say at once why a file cannot be sent, and list what was chosen with its size and a way to take it out. | T |
+| FR-UI-009 | A list's filters MUST be usable as saved views: name, apply, rename, remove, at most 12 per list. A view MUST hold only filters that may be in an address, never the search text, and MUST say it is kept on this computer for everyone who uses it. On phones the filters fold behind one button that says how many are set, and folded filters still count. | T |
+| FR-UI-010 | A box that filters as you type MUST be emptied with one press or Escape, keeping the keyboard in it. | T |
+| FR-UI-011 | Renaming in place MUST save only on Enter or the tick, keep the text when saving fails, and MUST NOT be used for official records. | T |
+| FR-UI-012 | Help behind an (i) MUST open on a press and be read out; the name of an icon button MUST show for mouse and keyboard after a pause, never on touch, and go on Escape (WCAG 1.4.13). | T |
+| FR-UI-013 | A long settings page MUST offer links to its sections, with every section still on the page. | T |
+| FR-UI-014 | A checklist MUST pick out the first open step and give every state in words. Steps MUST take one line on a phone, with every label still read out. | T |
+| FR-UI-015 | The students list MUST keep class, section, year and status in its address, so Back from a student shows the same list; the name, APAAR ID and PEN MUST NOT be put there, and anything in the address that is not an id or a status is ignored. | T |
+| FR-UI-016 | The local component reference (`/dev/ui`) MUST show each of these under worst-case data: 5,000 options, none, names of 80 characters, ₹99,99,99,999, errors and disabled. | T |
+| FR-UI-017 | A date's calendar MUST be able to show the school's own holidays, vacations and weekly closed days from the school calendar, asked for only when the calendar is opened and only for people who may read it; a closed day can still be chosen. | T |
+
+### 3.120 Charts, data display and feedback components (FR-UI-020..039) (wave U1-2; lead decision D113)
+
+The owner asked for the components of the Calevate console to be recreated for SchoolOS. This section covers charts, numbers, results, progress and notifications; §3.119 covers forms and navigation. Component rules: docs/17 §4.6 and §4.7. FR-UI-035..039 are free.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-UI-020 | Every chart MUST have a name, one visible sentence that says what it shows, and the same numbers as a table that screen readers always read, sighted people can open and paper always prints. Colour MUST NOT be the only difference between two marks, on screen or on a black-and-white printer. A suppressed count MUST draw nothing, show the API's words and hide every share it could be worked out from. | T |
+| FR-UI-021 | The collections report MUST draw the net collected each day (each month for more than 62 days) with days without receipts as zero and days with more refunds than receipts below the line; the table of the days stays open under it, and the modes show their share of the whole. | T |
+| FR-UI-022 | With two or more exams the student's timeline MUST draw the overall marks exam by exam; an exam without marks MUST break the line, never count as zero. | T |
+| FR-UI-023 | The student's timeline MUST draw the attendance day by day, one row a month, from the marked days the timeline API returns (`attendance.marks`); days not marked stay empty. Who may see it does not change: without `attendance.read` the API returns no attendance and nothing is drawn. | T |
+| FR-UI-024 | Key numbers MAY show the change since an earlier period, in words that name the period and only from two numbers the API returned; nothing is said when the earlier number is missing or zero. The collections report compares with the same dates of the month before (a whole month with a whole month), other periods with the same number of days just before. | T |
+| FR-UI-025 | The notification panel and page MUST group by day, name the topic of each notification, let one be marked read without opening it, offer "Try again" after a failed load, and say what will come when there is nothing. Every notification type of the API MUST have a topic. | T |
+| FR-UI-026 | A toast MAY offer one action. It MUST be reachable from the keyboard (F8), stay at least 12 seconds, run once, give the focus back, and say when it failed; toasts over the limit MUST wait instead of being dropped. Confirming the dates of a portal window for the first time offers Undo: the same request as "Undo confirmation", for exactly the version saved. | T |
+| FR-UI-027 | A copy button MUST name what it copies, announce the result, and say what to do when the browser refuses. | T |
+| FR-UI-028 | A list that grows MUST say how many are shown, load more only on request and keep its rows when the next page fails. New notifications that arrive while the list is read MUST be offered, never inserted. | T |
+| FR-UI-029 | Long text someone wrote MAY be cut to a few lines with "Show all" only when it overflows, and MUST print in full. Announcements show the most serious first. | T |
+| FR-UI-030 | A running job MUST say what it is doing; it MUST show a share only when the API gives a count, and never invent one. | T |
+| FR-UI-031 | A swipe MUST only show a row's actions; the same actions MUST be beside the row for the keyboard, a mouse and a screen reader. | T |
+| FR-UI-032 | On a phone a dialog MUST close when its grab strip is pulled down or flicked, and MUST stay open when something was typed or is being sent. | T |
+| FR-UI-033 | A loading skeleton MUST NOT show for an answer within 200 ms, and keeps its room from the start. | T |
+| FR-UI-034 | A list longer than its scroll box MUST print in full without covering what follows it. | T |
+
+*As built (2026-12-03):* `components/charts/`, `components/ui/{MetricRow,JobProgress,LoadMore,NewItemsPill,SwipeActions,SheetHandle,CopyButton,ExpandableText,Toaster}.tsx`, `features/{notifications,fees/CollectionsSummary,insights/StudentYear,imports,portal-calendar,platform/DashboardView,school/AnnouncementBanner}`. One additive API field: `marks` (day and status) on the attendance months of `GET /students/{student_id}/timeline`, under the same scope and permission checks. No schema, permission or dependency change.
+
 ### 3.121 Motion and visual feel of the app (FR-UI-040..054) (wave U1-3; lead decision D113)
 
 Design: docs/17 §3.6 (elevation), §4 (components) and §5.5 (motion). It lives in the shared components and the shell, so every school and operator screen gains without being edited.
@@ -3652,6 +3700,27 @@ Design: docs/17 §3.6 (elevation), §4 (components) and §5.5 (motion). It lives
 | FR-UI-051 | Platform announcements MUST NOT be the loudest thing on a school's screen: one line on an office PC, no more than its text on a phone, with the same "Hide". | M | T (`features/school/school.test.tsx`, announcements; `features/school/home-feel.test.tsx`) |
 | FR-UI-052 | The operator dashboard MUST show at most four lead numbers, the others in one strip, and what needs attention within the first screen at 1366×768. | M | T (`features/platform/dashboard-feel.test.tsx`) |
 | FR-UI-053 | A wide table and the sidebar menu SHOULD show that more lies beyond an edge, without script and not in print. | S | T (`components/ui/feel.test.tsx`, "print drops the edge shades") |
+
+### 3.122 Public site visual experience (FR-UI-055..069) (wave U1-4; lead decision D113)
+
+The public pages were correct but looked like any other product page: icon tiles, a label over every heading, one job shown (records) of the ten a school gets, and a home page that still said prices are "agreed with each school" after the price list was published. The owner asked for a richer visual experience (2026-12-03). The pages now explain the product with small live mock-ups made of the real interface parts. Every rule of §3.77 (FR-MKT-001..005) still holds.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-UI-055 | The home page's first screen MUST show SchoolOS catching a wrong spelling before the portal does: the admission register beside the list typed for the board, the difference marked, the correction made with evidence and another person's approval (never by SchoolOS on its own, invariant 6), and the list checked. At 1366×768 the headline, the calls to action and the picture MUST be on the first screen. | T |
+| FR-UI-056 | Product pictures MUST be HTML built from the app's own components and tokens, with made-up people and numbers, each labelled "Sample data", hidden from screen readers behind a one-sentence caption, and with nothing focusable inside. No customers, quotes, logos or results may be invented. | T |
+| FR-UI-057 | The home page MUST show the product as one school day by the clock (attendance, the fee counter, a correction, a question, a notice to parents, the owner's weekly brief), each with who does it, then the records underneath; together the two lists MUST name every section of /features exactly once. | T |
+| FR-UI-058 | A product story MUST play at most once, when it scrolls into view, with transform and opacity only, end within 5 seconds and end as the finished picture. It MUST NOT hide anything under reduced motion (also when switched on while the page is open), without JavaScript, without IntersectionObserver, when already on screen, or in print, and MUST NOT write a style attribute (SEC-010). | T |
+| FR-UI-059 | The home page MUST give the owner, the principal, the office, the accountant and the teacher each their own entry with links to the sections that do their job. | T |
+| FR-UI-060 | The home and security pages MUST say in a real table who can open a child's record (the school's staff by role, teachers of other classes, other schools, Ask the school, SchoolOS staff), including the one emergency exception, and that Aadhaar numbers are not stored and children's data is used for school work only. | T |
+| FR-UI-061 | /features MUST show ten sections in three groups (records, the school day, where the school stands) with a jump list in page order; the added sections (attendance, fees, messages, weekly brief) carry a status with evidence like the others (FR-MKT-001, FR-MKT-003). Existing section ids stay. | T |
+| FR-UI-062 | /pricing MUST show each plan's price first, compare the prices in the plan table, and work out the first invoice and each later month for a chosen plan and AI bundle (subscription, one-time fee, bundle, GST on its own line) from `catalogue.ts` only, as a calculation from the published starting prices that the written quote replaces. Every price stays readable without JavaScript. | T |
+| FR-UI-063 | The public pages MUST NOT load an animation library on first paint and MUST send the browser only the texts their header needs. | T |
+| FR-UI-064 | Every public page MUST be complete without JavaScript, and the home page MUST NOT shift its layout while it loads or is scrolled (cumulative shift under 0.02). | T |
+| FR-UI-065 | Punctuation (+ ? ' ( ) - @ % / and quotes) MUST be drawn at the weight of the letters around it on every screen and in print, so "UDISE+", telephone numbers, percentages, e-mail addresses and questions read normally. Cause (found in U1-3): the body switched on PP Mori's stylistic set `ss01`, a set of hairline punctuation; the font files themselves are whole. No font feature may be switched on, and no second font stands in for the marks. | T (`app/fonts.test.ts`) |
+| FR-UI-066 | A parent page MUST name the school first, with a seal of its initial drawn in text (no image, no extra download, hidden from screen readers), and MUST show the amount paid or due as its largest figure. | T |
+
+*As built (wave U1-4, 2026-12-03):* `features/marketing/{mockups,Scene,QuoteCalculator}.tsx`, the story rules in `marketing.css`; tests in `app/marketing.test.tsx`, `features/marketing/*.test.ts(x)`, `i18n/client-messages.test.ts`, `e2e/{welcome,marketing}.spec.ts`. The idea of product stories made of real interface parts comes from Calevate's marketing pages (the owner's own code); nothing was copied, and no dependency was added. FR-UI-067..069 are unused. The hairline marks of the whole app were closed at their cause by U1-3 (FR-UI-065). Open: the new Telugu texts are drafts or still English (dormant, ADR-0036).
 
 ## 4. Non-functional requirements
 

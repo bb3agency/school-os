@@ -5,13 +5,13 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 import * as z from "@/lib/zod";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { FileField } from "@/components/form/FileField";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorSummary, type SummaryError } from "@/components/ui/ErrorSummary";
 import { Icon } from "@/components/ui/Icon";
-import { Field } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Steps } from "@/components/ui/Steps";
@@ -35,7 +35,6 @@ import {
   type ImportSummary,
   type ImportTemplate,
 } from "./types";
-import { FileDropZone, fileInputClasses } from "./parts";
 import { ERP_PRESET, TemplateLibrary } from "./presets";
 import { extensionOf, uploadDocument, useUploadKeys, type UploadProgress } from "./upload";
 
@@ -231,29 +230,22 @@ export function UploadSpreadsheet({
   return (
     <form noValidate onSubmit={onSubmit} className="space-y-4">
       <ErrorSummary errors={summary} attempt={attempt} />
-      <Field
+      <FileField
+        inputRef={fileRef}
         id={fileId}
+        name="file"
         label={t("file")}
         hint={t("fileHint", { size: formatBytes(MAX_IMPORT_BYTES, locale) ?? "10 MB" })}
         error={problem ? t(problem) : undefined}
-      >
-        {({ id, describedBy, invalid }) => (
-          <FileDropZone title={t("dropTitle")} disabled={busy}>
-            <input
-              ref={fileRef}
-              id={id}
-              name="file"
-              type="file"
-              accept={ACCEPT}
-              aria-describedby={describedBy}
-              aria-invalid={invalid || undefined}
-              disabled={busy}
-              onChange={() => setProblem(null)}
-              className={fileInputClasses}
-            />
-          </FileDropZone>
-        )}
-      </Field>
+        title={t("dropTitle")}
+        accept={ACCEPT}
+        disabled={busy}
+        check={(files) => {
+          const found = checkSpreadsheet(files[0]);
+          return found ? t(found) : null;
+        }}
+        onFiles={() => setProblem(null)}
+      />
       <SelectField
         id={sourceId}
         name="source"

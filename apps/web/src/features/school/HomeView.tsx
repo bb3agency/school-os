@@ -953,7 +953,7 @@ export function HomeView({ data }: { data: HomeData }) {
         <EmptyState
           title={t("nothingTitle")}
           body={t("nothingBody")}
-          illustration="office-register"
+          illustration="all-done"
         />
       ) : null}
     </div>

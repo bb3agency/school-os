@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -13,6 +12,9 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from "react";
+import { Combobox } from "@/components/form/Combobox";
+import { MoneyField } from "@/components/form/MoneyField";
+import type { ChoiceOption } from "@/components/form/options";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -20,7 +22,7 @@ import { HeroFigure } from "@/components/ui/HeroFigure";
 import { Card } from "@/components/ui/Card";
 import { ErrorSummary, type SummaryError } from "@/components/ui/ErrorSummary";
 import { Icon } from "@/components/ui/Icon";
-import { Input, TextField } from "@/components/ui/Input";
+import { TextField } from "@/components/ui/Input";
 import { Kbd } from "@/components/ui/Kbd";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -114,7 +116,11 @@ function ShortcutHints() {
   );
 }
 
-/** Student search as a combobox with a listbox of up to 8 matches (WAI-ARIA combobox). */
+interface FoundAccount extends ChoiceOption {
+  account: AccountSummary;
+}
+
+/** The student whose fees are paid (FR-FEE-010): the name goes in a POST body, never in a URL. */
 function StudentSearch({
   onPick,
   inputRef,
@@ -124,147 +130,46 @@ function StudentSearch({
 }) {
   const t = useTranslations("fees.counter");
   const api = useBffClient("staff");
-  const listId = useId();
-  const [query, setQuery] = useState("");
-  const [found, setFound] = useState<{ query: string; rows: AccountSummary[] } | null>(null);
-  const [active, setActive] = useState(0);
-  const [error, setError] = useState<unknown>(undefined);
-  const text = query.trim();
 
-  useEffect(() => {
-    if (text.length < 2) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      unwrap(api.POST("/api/v1/fees/accounts/search", { body: { query: text } }))
-        .then((rows) => {
-          if (cancelled) return;
-          setFound({ query: text, rows: rows.slice(0, 8) });
-          setActive(0);
-          setError(undefined);
-        })
-        .catch((failure: unknown) => {
-          if (!cancelled) setError(failure);
-        });
-    }, 200);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [api, text]);
-
-  const current = text.length >= 2 && found?.query === text ? found.rows : [];
-  const searching = text.length >= 2 && found?.query !== text && !error;
-
-  function choose(account: AccountSummary | undefined) {
-    if (!account) return;
-    onPick(account);
-    setQuery("");
-    setFound(null);
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "ArrowDown" && current.length) {
-      event.preventDefault();
-      setActive((i) => (i + 1) % current.length);
-    } else if (event.key === "ArrowUp" && current.length) {
-      event.preventDefault();
-      setActive((i) => (i - 1 + current.length) % current.length);
-    } else if (event.key === "Enter" && current.length) {
-      event.preventDefault();
-      choose(current[active]);
-    } else if (event.key === "Escape") {
-      setQuery("");
-    }
-  }
-
-  const open = current.length > 0;
-  return (
-    <div className="relative space-y-1">
-      <label htmlFor={`${listId}-input`} className="text-sm font-semibold text-ink">
-        {t("searchLabel")}
-      </label>
-      <p id={`${listId}-hint`} className="text-sm text-ink-muted">
-        {t("searchHint")}
-      </p>
-      <div className="relative">
-        <Icon
-          name="search"
-          className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
-        />
-        <Input
-          ref={inputRef}
-          id={`${listId}-input`}
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={`${listId}-list`}
-          aria-autocomplete="list"
-          aria-describedby={`${listId}-hint`}
-          aria-activedescendant={open ? `${listId}-opt-${active}` : undefined}
-          autoComplete="off"
-          className="ps-9"
-          // A name typed at the counter never leaves this field except in a POST body.
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={onKeyDown}
-        />
-      </div>
-      {searching ? <p className="text-sm text-ink-muted">{t("searching")}</p> : null}
-      {text.length >= 2 && !searching && !open && !error ? (
-        <p className="text-sm text-ink-muted" role="status">
-          {t("noMatches")}
-        </p>
-      ) : null}
-      <div
-        id={`${listId}-list`}
-        role="listbox"
-        aria-label={t("matchesLabel")}
-        hidden={!open}
-        className="overlay-panel absolute z-10 mt-1 w-full p-1"
-      >
-        {current.map((m, i) => (
-          <div
-            key={m.account_id}
-            id={`${listId}-opt-${i}`}
-            role="option"
-            tabIndex={-1}
-            aria-selected={i === active}
-            className={cn(
-              "flex cursor-pointer flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded-md px-3 py-2",
-              i === active ? "bg-accent-soft" : "hover:bg-surface-muted",
-            )}
-            onMouseDown={(event) => {
-              event.preventDefault();
-              choose(m);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") choose(m);
-            }}
-          >
-            <span className="min-w-0">
-              <span className="font-semibold">{m.display_name ?? t("noName")}</span>{" "}
-              <span className="text-sm text-ink-muted">
-                {[m.admission_no, m.class_section].filter(Boolean).join(" · ")}
-              </span>
-              {/* FR-FYR-005: no account this year, dues of an earlier one. */}
-              {m.earlier_year ? (
-                <span className="block text-xs text-ink-muted">
-                  {t("onlyEarlierYear", { year: m.academic_year_label ?? "" })}
-                </span>
-              ) : null}
-            </span>{" "}
-            <span className="text-sm whitespace-nowrap">
-              {t("balance")} <Amount value={m.balance} />
-              {!m.earlier_year && (toPaise(m.earlier_years_due) ?? 0) > 0 ? (
-                <span className="block text-end text-xs text-ink-muted">
-                  {t("earlierYearsDue")} <Amount value={m.earlier_years_due} />
-                </span>
-              ) : null}
+  async function search(query: string): Promise<FoundAccount[]> {
+    const rows = await unwrap(api.POST("/api/v1/fees/accounts/search", { body: { query } }));
+    return rows.slice(0, 8).map((m) => ({
+      value: m.account_id,
+      label: m.display_name ?? t("noName"),
+      description: [
+        m.admission_no,
+        m.class_section,
+        // FR-FYR-005: no account this year, dues of an earlier one.
+        m.earlier_year ? t("onlyEarlierYear", { year: m.academic_year_label ?? "" }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      meta: (
+        <span className="shrink-0 text-end whitespace-nowrap">
+          {t("balance")} <Amount value={m.balance} />
+          {!m.earlier_year && (toPaise(m.earlier_years_due) ?? 0) > 0 ? (
+            <span className="block text-xs text-ink-muted">
+              {t("earlierYearsDue")} <Amount value={m.earlier_years_due} />
             </span>
-          </div>
-        ))}
-      </div>
-      <ApiErrorAlert error={error} namespace="fees" />
-    </div>
+          ) : null}
+        </span>
+      ),
+      account: m,
+    }));
+  }
+
+  return (
+    <Combobox
+      inputRef={inputRef}
+      label={t("searchLabel")}
+      hint={t("searchHint")}
+      listLabel={t("matchesLabel")}
+      loadingText={t("searching")}
+      emptyText={t("noMatches")}
+      search={search}
+      onPick={(option) => onPick(option.account)}
+      renderError={(error) => <ApiErrorAlert error={error} namespace="fees" />}
+    />
   );
 }
 
@@ -592,18 +497,16 @@ function PaymentForm({
       className="space-y-4 rounded-xl border border-border bg-surface p-3 sm:p-4"
     >
       <ErrorSummary errors={summary} attempt={attempt} />
-      <TextField
-        ref={amountRef}
+      <MoneyField
+        inputRef={amountRef}
         id={FIELD_ID.amount}
         name="amount"
         label={t("amount")}
         hint={t("amountHint")}
         error={errors.amount}
-        inputMode="decimal"
-        className="[&_input]:num [&_input]:text-lg [&_input]:font-semibold"
+        large
         value={form.amount}
-        onChange={(event) => update("amount", event.target.value)}
-        onFocus={(event) => event.currentTarget.select()}
+        onValueChange={(value) => update("amount", value)}
       />
       <fieldset className="min-w-0 space-y-1" aria-describedby="fee-mode-hint">
         <legend className="text-sm font-semibold text-ink">{t("mode")}</legend>

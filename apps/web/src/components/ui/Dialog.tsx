@@ -5,6 +5,7 @@ import { cn } from "@/lib/cn";
 import { useDialogClose } from "@/lib/dialog-motion";
 import { Button, type ButtonVariant } from "./Button";
 import { DialogCloseButton } from "./DialogCloseButton";
+import { SheetHandle } from "./SheetHandle";
 
 export interface DialogProps {
   title: ReactNode;
@@ -61,6 +62,7 @@ export function Dialog({
           className,
         )}
       >
+        <SheetHandle dialogRef={dialogRef} />
         <div className="flex items-start justify-between gap-4 p-4 pb-2 sm:p-6 sm:pb-2">
           <div className="min-w-0 space-y-1">
             <h2 id={titleId} className="text-lg font-semibold">

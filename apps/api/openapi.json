@@ -4823,6 +4823,26 @@
         "title": "AttendanceCompletenessRow",
         "type": "object"
       },
+      "AttendanceDayEvent": {
+        "description": "One marked day of the student's register (FR-UI-023: the year drawn day by day).",
+        "properties": {
+          "on": {
+            "format": "date",
+            "title": "On",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "on",
+          "status"
+        ],
+        "title": "AttendanceDayEvent",
+        "type": "object"
+      },
       "AttendanceDayOut": {
         "properties": {
           "calendar": {
@@ -5556,6 +5576,13 @@
             "title": "Leave",
             "type": "integer"
           },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/AttendanceDayEvent"
+            },
+            "title": "Marks",
+            "type": "array"
+          },
           "month": {
             "title": "Month",
             "type": "string"
@@ -5571,7 +5598,8 @@
           "present",
           "late",
           "absent",
-          "leave"
+          "leave",
+          "marks"
         ],
         "title": "AttendanceMonthEvent",
         "type": "object"

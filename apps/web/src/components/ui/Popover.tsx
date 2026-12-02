@@ -12,7 +12,8 @@ export interface PopoverProps {
   label?: string;
   /** Names the panel (a non-modal dialog). */
   title: string;
-  children: ReactNode;
+  /** The panel; a function gets `close`, for a panel whose choice ends it. */
+  children: ReactNode | ((close: () => void) => ReactNode);
   align?: "start" | "end";
   className?: string;
   triggerClassName?: string;
@@ -42,6 +43,15 @@ export function Popover({
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
+  /** Times a choice inside the panel closed it: focus goes back to the button. */
+  const [choices, setChoices] = useState(0);
+  const choose = () => {
+    setOpen(false);
+    setChoices((count) => count + 1);
+  };
+  useEffect(() => {
+    if (choices > 0) buttonRef.current?.focus();
+  }, [choices]);
   // On a narrow phone the panel is nudged back inside the screen (docs/17 §5.7).
   useKeepInViewport(panelRef, open);
   // It leaves towards its button after a pointer press; Escape closes it at once.
@@ -105,7 +115,7 @@ export function Popover({
             panelClassName,
           )}
         >
-          {children}
+          {typeof children === "function" ? children(choose) : children}
         </div>
       ) : null}
     </div>

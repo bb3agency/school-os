@@ -173,7 +173,7 @@ export function ExamLockPanel({ exam }: { exam: Exam }) {
 }
 
 function value(
-  t: ReturnType<typeof useTranslations>,
+  t: ReturnType<typeof useTranslations<"marks.history">>,
   marks: MarkChange["new_marks"],
   max: MarkChange["new_max_marks"],
   absent: boolean,

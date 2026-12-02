@@ -1,18 +1,10 @@
 import { useTranslations } from "next-intl";
-import { Icon, type IconName } from "@/components/ui/Icon";
 import { mailtoHref } from "./links";
 import { MarketingShell } from "./MarketingShell";
-import { Reveal } from "./Reveal";
 import type { MarketingSettings } from "./settings";
 import { Container, PageHero, Section, SectionIntro } from "./ui";
 
 const PRINCIPLES = ["register", "evidence", "grounded", "children"] as const;
-const PRINCIPLE_ICONS: Record<(typeof PRINCIPLES)[number], IconName> = {
-  register: "folder",
-  evidence: "clipboard",
-  grounded: "search",
-  children: "shieldCheck",
-};
 
 /**
  * /about: what SchoolOS is and for whom, what it holds to, and the company's contact details
@@ -28,42 +20,36 @@ export function AboutView({ settings }: { settings: MarketingSettings }) {
     <MarketingShell current="about" settings={settings}>
       <PageHero
         id="about-title"
-        eyebrow={t("about.eyebrow")}
         title={t("about.headline")}
         intro={t("about.intro")}
         illustration="timetable-board"
       />
 
-      <Section id="who" labelledBy="who-title" tone="white" className="md:py-24">
-        <Container className="grid gap-10 lg:grid-cols-2 lg:gap-20">
-          <h2 id="who-title" className="mk-title text-3xl font-normal text-ink md:text-4xl">
-            {t("about.who.title")}
-          </h2>
-          <p className="mk-lede text-lg text-ink-muted md:text-xl">{t("about.who.body")}</p>
+      <Section id="who" labelledBy="who-title" tone="white">
+        <Container className="grid gap-x-16 gap-y-5 lg:grid-cols-2">
+          <SectionIntro id="who-title" title={t("about.who.title")} below="none" />
+          <p className="mk-lede text-xl text-ink md:text-2xl">{t("about.who.body")}</p>
         </Container>
       </Section>
 
       <Section id="principles" labelledBy="principles-title">
         <Container>
           <SectionIntro id="principles-title" title={t("about.principles.title")} />
-          <Reveal as="ul" stagger className="grid gap-4 md:grid-cols-2 md:gap-5">
+          <ul className="border-t border-border">
             {PRINCIPLES.map((principle) => (
               <li
                 key={principle}
-                className="flex gap-5 rounded-2xl border border-border bg-surface p-6 shadow-card md:p-8"
+                className="grid gap-x-16 gap-y-2 border-b border-border py-7 md:grid-cols-2 md:items-baseline"
               >
-                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-soft text-primary">
-                  <Icon name={PRINCIPLE_ICONS[principle]} className="size-5" />
-                </span>
-                <div>
-                  <h3 className="text-lg font-semibold tracking-tight text-ink">
-                    {t(`about.principles.${principle}.title`)}
-                  </h3>
-                  <p className="mt-1.5 text-ink-muted">{t(`about.principles.${principle}.body`)}</p>
-                </div>
+                <h3 className="mk-title text-2xl text-ink md:text-3xl">
+                  {t(`about.principles.${principle}.title`)}
+                </h3>
+                <p className="max-w-prose text-lg text-ink-muted">
+                  {t(`about.principles.${principle}.body`)}
+                </p>
               </li>
             ))}
-          </Reveal>
+          </ul>
         </Container>
       </Section>
 

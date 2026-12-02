@@ -32,7 +32,7 @@ export function LoadingState({
         role="status"
         aria-live="polite"
         className={cn(
-          "overflow-hidden",
+          "load-delay overflow-hidden",
           framed && "rounded-xl border border-border bg-surface shadow-card",
           className,
         )}
@@ -58,6 +58,8 @@ export function LoadingState({
       role="status"
       aria-live="polite"
       className={cn(
+        // Shows after 200ms: a quick answer never flashes a skeleton (docs/17 §5.5).
+        "load-delay",
         variant === "cards"
           ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3"
           : variant === "text"

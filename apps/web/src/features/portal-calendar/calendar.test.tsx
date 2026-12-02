@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { setSchoolDateFormat } from "@/lib/date-format";
+import { ToastProvider } from "@/components/ui/Toaster";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
@@ -225,6 +226,36 @@ describe("confirming dates (US-3102, FR-RDY-004)", () => {
       document_id: null,
       owner_membership_id: OWNER,
     });
+  });
+
+  it("FR-UI-026: the first confirmation can be undone from its toast, for exactly that version", async () => {
+    signedIn(MANAGER);
+    stub.routes["GET /bff/api/v1/dq/calendar"] = () => Response.json(calendar([event()]));
+    stub.routes[PUT] = () =>
+      Response.json(event({ confirmed: true, state: "confirmed", version: 1 }));
+    const DELETE = `DELETE /bff/api/v1/dq/calendar/${SSC}`;
+    stub.routes[DELETE] = () => new Response(null, { status: 204 });
+    renderWithIntl(
+      <ToastProvider>
+        <CalendarScreen />
+      </ToastProvider>,
+    );
+    const user = userEvent.setup();
+    const confirm = async () => {
+      await user.click(await screen.findByRole("button", { name: t.confirm.open }));
+      const dialog = within(await screen.findByRole("dialog", { name: t.confirm.title }));
+      await user.click(dialog.getByRole("button", { name: t.confirm.save }));
+    };
+    await confirm();
+    await user.click(await screen.findByRole("button", { name: t.toast.undo }));
+    expect(await screen.findByText(t.toast.undone)).toBeInTheDocument();
+    expect(stub.callsTo(DELETE)[0]?.headers.get("If-Match")).toBe('W/"1"');
+    expect(stub.callsTo(DELETE)[0]?.url.searchParams.get("academic_year_id")).toBe(YEAR_ID);
+    // Someone changed it meanwhile: nothing is undone and the toast says where to look.
+    stub.routes[DELETE] = () => problem(412, "version_mismatch");
+    await confirm();
+    await user.click(await screen.findByRole("button", { name: t.toast.undo }));
+    expect(await screen.findByText(t.toast.failed)).toBeInTheDocument();
   });
 
   it("changing a confirmation sends If-Match; a closing date before the opening is refused", async () => {

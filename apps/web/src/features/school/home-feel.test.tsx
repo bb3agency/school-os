@@ -171,7 +171,7 @@ describe("the announcement line", () => {
       ]);
     renderWithIntl(<AnnouncementBanner />);
     const title = await screen.findByText("Maintenance on Sunday");
-    expect(title.closest("p")).toHaveTextContent(
+    expect(title.parentElement).toHaveTextContent(
       "Maintenance on Sunday SchoolOS is unavailable from 06:00 to 07:00. Shown until 06/12/2099 07:00",
     );
     expect(screen.getByRole("button", { name: "Hide: Maintenance on Sunday" })).toBeVisible();

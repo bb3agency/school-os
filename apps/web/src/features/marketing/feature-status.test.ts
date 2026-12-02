@@ -7,7 +7,7 @@ import { FEATURE_SECTIONS, FEATURE_STATUS, isPlanned } from "./links";
 
 /**
  * Feature statuses on the public pages come from one typed source, `FEATURE_STATUS` in links.ts
- * (FR-MKT-001..003). The web app cannot ask the API what is built, so each status names the repo
+ * (FR-MKT-001..003, FR-UI-061). The web app cannot ask the API what is built, so each status names the repo
  * paths that exist once the feature is built, and this test checks them against the tree: a
  * feature marked available must have them, a feature marked planned must not. Building or
  * removing a module therefore fails here until the public pages say the same.

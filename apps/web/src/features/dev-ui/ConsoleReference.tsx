@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
@@ -21,7 +22,11 @@ import { Steps } from "@/components/ui/Steps";
 import { ToastProvider, useToast } from "@/components/ui/Toaster";
 import { cn } from "@/lib/cn";
 import type { Loadable } from "@/lib/loadable";
+import { ChartsReference } from "./ChartsReference";
 import { WorstCaseReference } from "./WorstCaseReference";
+
+// Its own chunk: the reference page stays inside its first-load budget (NFR-PERF-030).
+const FormReference = dynamic(() => import("./FormReference").then((part) => part.FormReference));
 
 /*
  * The v1.0 console components and the two visual directions, live (docs/17 §4, §5.6;
@@ -224,8 +229,14 @@ export function ConsoleReference() {
           </Drawer>
         </Block>
 
+        <FormReference />
+
         <Block label="Worst case: the same components under hostile data">
           <WorstCaseReference />
+        </Block>
+
+        <Block label="Charts, data display and feedback (docs/17 §4.6, §4.7)">
+          <ChartsReference />
         </Block>
       </div>
     </ToastProvider>

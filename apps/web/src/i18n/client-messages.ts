@@ -141,8 +141,15 @@ export const CLIENT_NAMESPACES = {
     "ui",
     "validation",
   ],
-  /** The public marketing pages (welcome, features, pricing, security, about). */
+  /**
+   * Everything the public marketing pages (welcome, features, pricing, security, about) use, on
+   * the server. Not sent to the browser: the pages are server-rendered and only their header
+   * is a client component (`marketingHeader`, sent by MarketingShell; FR-UI-063). The tests
+   * render the pages with this list.
+   */
   marketing: ["common", "marketing", "ui"],
+  /** The marketing header (phone menu, scroll state): the only texts those pages send. */
+  marketingHeader: ["common", "marketing.cta", "marketing.nav"],
   /** Local development pages (dev sign-in, UI reference). */
   dev: [
     "ask",
@@ -152,6 +159,7 @@ export const CLIENT_NAMESPACES = {
     "documents",
     "errors",
     "findings",
+    "formKit",
     "language",
     "school",
     "tally",

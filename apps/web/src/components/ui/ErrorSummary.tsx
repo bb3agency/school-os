@@ -97,7 +97,10 @@ export function fieldIdsByName(
   for (const name of names) {
     const item = form.elements.namedItem(name);
     const element = item instanceof RadioNodeList ? item[0] : item;
-    if (element instanceof HTMLElement && element.id) out[name] = element.id;
+    if (!(element instanceof HTMLElement)) continue;
+    // A chooser's hidden value (components/form) names the control a person can reach.
+    const id = element.dataset.control ?? element.id;
+    if (id) out[name] = id;
   }
   return out;
 }

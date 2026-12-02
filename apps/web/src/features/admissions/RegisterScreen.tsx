@@ -4,6 +4,8 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { Combobox } from "@/components/form/Combobox";
+import { DateField } from "@/components/form/DateField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +15,7 @@ import { TextAreaField, TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
 import { Toggle } from "@/components/ui/Toggle";
+import { useSchoolDays } from "@/features/school-calendar/days";
 import { Link } from "@/i18n/navigation";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
 import { useStaffMe } from "@/lib/bff/staff-me";
@@ -69,6 +72,7 @@ function QuickEntry({ overview }: { overview: Overview }) {
   const ts = useTranslations("admissions.source");
   const api = useBffClient("staff");
   const first = useRef<HTMLInputElement>(null);
+  const schoolDays = useSchoolDays();
   const [attempt, setAttempt] = useState(0);
   const [saved, setSaved] = useState<EnquiryDetail | null>(null);
   const [savedCount, setSavedCount] = useState(0);
@@ -163,14 +167,14 @@ function QuickEntry({ overview }: { overview: Overview }) {
             required
             error={form.errors.academic_year_id}
           />
-          <TextField
+          <DateField
             id={fieldId("next_follow_up_on")}
             label={t("followUp")}
             name="next_follow_up_on"
-            type="date"
             error={form.errors.next_follow_up_on}
+            {...schoolDays}
           />
-          <SelectField
+          <Combobox
             id={fieldId("assigned_membership_id")}
             label={t("assigned")}
             name="assigned_membership_id"

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, type RefObject } from "react";
-import { cssEasing, DURATION, EASE_OUT, prefersReducedMotion } from "./motion";
+import { cssEasing, DURATION, EASE_DRAWER, EASE_OUT, prefersReducedMotion } from "./motion";
 import { NARROW_QUERY } from "./use-media-query";
 
 /**
@@ -71,6 +71,40 @@ export function closeDialog(dialog: HTMLDialogElement | null, kind: DialogMotion
   } catch {
     finish();
   }
+}
+
+/**
+ * The end of a drag on a phone's bottom sheet (`SheetHandle`): from where the thumb let go it
+ * slides out and closes, or springs back. Straight to the end without the Web Animations API.
+ */
+export function closeSheetFrom(dialog: HTMLDialogElement, offset: number, closes: boolean): void {
+  const finish = () => {
+    dialog.style.transform = "";
+    dialog.removeAttribute(CLOSING_ATTRIBUTE);
+    if (closes && dialog.open) dialog.close();
+  };
+  if (!canAnimate(dialog)) {
+    finish();
+    return;
+  }
+  if (closes) dialog.setAttribute(CLOSING_ATTRIBUTE, "");
+  const animation = dialog.animate(
+    [
+      { transform: `translateY(${offset}px)` },
+      { transform: closes ? "translateY(100%)" : "translateY(0)" },
+    ],
+    {
+      duration: closes ? DURATION.quick : DURATION.drawer,
+      easing: cssEasing(closes ? EASE_OUT : EASE_DRAWER),
+      // Holds the last frame until `close()`, so the sheet never flashes back up.
+      fill: "forwards",
+    },
+  );
+  const done = () => {
+    finish();
+    animation.cancel();
+  };
+  animation.finished.then(done, finish);
 }
 
 /**

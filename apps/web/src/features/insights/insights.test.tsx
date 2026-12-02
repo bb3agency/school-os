@@ -251,7 +251,15 @@ function timeline(): Timeline {
       {
         kind: "attendance_month",
         on: "2026-09-01",
-        attendance: { month: "2026-09", days: 20, present: 16, late: 1, absent: 3, leave: 0 },
+        attendance: {
+          month: "2026-09",
+          days: 20,
+          present: 16,
+          late: 1,
+          absent: 3,
+          leave: 0,
+          marks: [],
+        },
       },
       {
         kind: "enrolment",
@@ -1297,6 +1305,45 @@ describe("marks (US-1703; FR-MRK-001..003)", () => {
 });
 
 describe("student timeline and notes (US-1704, US-1705, US-1707; FR-EW-010..013)", () => {
+  it("FR-UI-022, FR-UI-023: draws the year from the timeline, and nothing the API withheld", async () => {
+    signedIn(TEACHER);
+    const full = timeline();
+    const month = full.items.find((item) => item.kind === "attendance_month");
+    const exam = full.items.find((item) => item.kind === "exam");
+    if (!month?.attendance || !exam?.exam) throw new Error("fixture");
+    month.attendance.marks = [
+      { on: "2026-09-01", status: "present" },
+      { on: "2026-09-04", status: "absent" },
+    ];
+    full.items.push({
+      ...exam,
+      on: "2026-07-20",
+      exam: {
+        ...exam.exam,
+        exam_id: "0192f3a4-0000-7000-8000-00000000ee01",
+        name: "Unit test 1",
+        percent: 70,
+      },
+    });
+    stub.routes[`GET /bff/api/v1/students/${STUDENT_ID}/timeline`] = () => Response.json(full);
+    const { unmount } = renderWithIntl(<StudentInsights studentId={STUDENT_ID} />);
+    const year = await screen.findByRole("table", { name: en.insights.yearView.attendanceTitle });
+    expect(within(year).getByRole("cell", { name: "1 (on 4)" })).toBeInTheDocument();
+    expect(screen.getByRole("figure", { name: en.insights.yearView.marksTitle })).toHaveTextContent(
+      "From 70% in Unit test 1 to 62.5%",
+    );
+    unmount();
+    // AA-17: without attendance.read and marks.read the API leaves these entries out.
+    stub.routes[`GET /bff/api/v1/students/${STUDENT_ID}/timeline`] = () =>
+      Response.json({
+        ...full,
+        items: full.items.filter((item) => !["attendance_month", "exam"].includes(item.kind)),
+      });
+    renderWithIntl(<StudentInsights studentId={STUDENT_ID} />);
+    await screen.findByRole("list", { name: en.insights.timeline.title });
+    expect(screen.queryByRole("figure")).toBeNull();
+  });
+
   it("shows indicators and the timeline newest first with the flag's log", async () => {
     signedIn(TEACHER);
     stub.routes[`GET /bff/api/v1/students/${STUDENT_ID}/timeline`] = () =>
