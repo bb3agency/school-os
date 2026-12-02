@@ -433,6 +433,7 @@ describe("guardian opt-ins (US-2202, US-2203)", () => {
     expect(screen.getByText(en.optins.states.not_asked)).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: en.optins.record }));
     const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByLabelText(en.optins.decidedOn);
     await userEvent.click(within(dialog).getByRole("button", { name: en.optins.save }));
     await waitFor(() =>
       expect(stub.callsTo(`POST /bff/api/v1/guardians/${GUARDIAN}/optins`)).toHaveLength(1),
@@ -466,11 +467,12 @@ describe("guardian opt-ins (US-2202, US-2203)", () => {
       await userEvent.click(await screen.findByRole("button", { name: en.optins.record }));
       const dialog = within(await screen.findByRole("dialog"));
       await userEvent.selectOptions(dialog.getByLabelText(en.optins.method), "signed_form");
+      await dialog.findByLabelText(en.optins.evidence);
       await userEvent.click(dialog.getByRole("button", { name: en.optins.save }));
       expect(await dialog.findByText(messages.en.validation.required)).toBeVisible();
       expect(stub.callsTo(optinsPath)).toHaveLength(0);
       await userEvent.upload(
-        dialog.getByLabelText(en.optins.evidence),
+        await dialog.findByLabelText(en.optins.evidence),
         new File(["x"], "form.jpg", { type: "image/jpeg" }),
       );
       await userEvent.click(dialog.getByRole("button", { name: en.optins.save }));
@@ -486,6 +488,26 @@ describe("guardian opt-ins (US-2202, US-2203)", () => {
       status: "opted_in",
       evidence_document_id: "doc-9",
     });
+  });
+
+  it("FR-UI-097: a class teacher, whose uploads must be shared with a section, hands the form to the office", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me([RECORD, READ], { roles: ["class_teacher"] }));
+    stub.routes[`GET /bff/api/v1/guardians/${GUARDIAN}/optins`] = () => Response.json(optins());
+    renderWithIntl(
+      <GuardianOptinsCard
+        studentId={STUDENT}
+        guardians={[{ id: GUARDIAN, full_name: "Synthetic Parent", version: 1 }]}
+      />,
+    );
+    await userEvent.click(await screen.findByRole("button", { name: en.optins.record }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText(en.optins.formByOffice)).toBeVisible();
+    expect(
+      within(dialog.getByLabelText(en.optins.method)).queryByRole("option", {
+        name: en.optins.choices.signed_form,
+      }),
+    ).toBeNull();
   });
 
   it("FR-MSG-008: the decision date defaults to today in India whatever the PC's time zone", async () => {
@@ -505,7 +527,7 @@ describe("guardian opt-ins (US-2202, US-2203)", () => {
       );
       await userEvent.click(await screen.findByRole("button", { name: en.optins.record }));
       const dialog = within(await screen.findByRole("dialog"));
-      const decided = dialog.getByLabelText(en.optins.decidedOn);
+      const decided = await dialog.findByLabelText(en.optins.decidedOn);
       expect(decided).toHaveValue("04/11/2026");
     } finally {
       vi.useRealTimers();

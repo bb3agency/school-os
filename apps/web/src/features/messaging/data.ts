@@ -265,6 +265,14 @@ export function formatDayList(days: readonly string[]): string {
   return days.map((iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`).join(", ");
 }
 
+/** System roles whose grants reach their sections only (authz/roles.yaml). */
+const SECTION_ROLES: ReadonlySet<string> = new Set(["class_teacher", "teacher"]);
+
+/** Whether someone has nothing but those roles. */
+export function reachesSectionsOnly(roles: readonly string[]): boolean {
+  return roles.length > 0 && roles.every((role) => SECTION_ROLES.has(role));
+}
+
 export const optinSchema = z
   .object({
     category: z.enum(CATEGORIES),

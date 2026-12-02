@@ -35,7 +35,7 @@ import {
   type Timeline as TimelineData,
   type TimelineEntry,
 } from "./data";
-import { ActionLog } from "./FlagDetailScreen";
+import { ActionLog } from "./ActionLog";
 import { StudentYear } from "./StudentYear";
 import { FlagReason, FlagStatusPill, LoadGate, OverduePill, PurposeNote } from "./parts";
 

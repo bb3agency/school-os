@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterChips, type FilterChip } from "@/components/ui/FilterChips";
 import { Icon } from "@/components/ui/Icon";
+import type { IllustrationName } from "@/components/ui/Illustration";
 import { LoadFade } from "@/components/ui/LoadFade";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { NarrowSwitch } from "@/components/ui/NarrowSwitch";
@@ -65,6 +66,8 @@ export interface DataTableV2Props<T> {
   emptyTitle: ReactNode;
   emptyBody?: ReactNode;
   emptyAction?: ReactNode;
+  /** A drawing above it, on a page whose main thing this list is. One a page. */
+  emptyIllustration?: IllustrationName;
   /** Shown instead when filters are active and nothing matches. */
   noResultsTitle?: ReactNode;
   /**
@@ -121,6 +124,7 @@ export function DataTableV2<T>({
   emptyTitle,
   emptyBody,
   emptyAction,
+  emptyIllustration,
   noResultsTitle,
   noResultsState = true,
   onRetry,
@@ -313,7 +317,13 @@ export function DataTableV2<T>({
           }
         />
       ) : (
-        <EmptyState plain title={emptyTitle} body={emptyBody} action={emptyAction} />
+        <EmptyState
+          plain
+          title={emptyTitle}
+          body={emptyBody}
+          action={emptyAction}
+          {...(emptyIllustration ? { illustration: emptyIllustration } : {})}
+        />
       );
   } else {
     const data = state.data;
@@ -464,7 +474,7 @@ export function DataTableV2<T>({
       {toolbar || ready ? (
         <div
           className={cn(
-            "flex flex-wrap items-center gap-2 border-b border-border px-3 sm:px-4",
+            "flex flex-wrap items-end gap-2 border-b border-border px-3 sm:px-4",
             toolbar ? "py-2.5" : "py-1.5",
             // Cards on a phone have no columns to speak of: the chooser alone is not worth a band.
             stacked && !toolbar && !captionInStrip && "max-sm:hidden",

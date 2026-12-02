@@ -183,7 +183,7 @@ export function AbsentRolls({
 
   return (
     <div data-print="hide" className="min-w-0 space-y-1">
-      <div className="flex items-start gap-2" onKeyDown={onKeyDown}>
+      <div role="presentation" className="flex items-start gap-2" onKeyDown={onKeyDown}>
         <div className="min-w-0 flex-1 sm:max-w-64">
           <TextField
             id={id}

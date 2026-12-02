@@ -11120,7 +11120,8 @@
         "te": "Telugu"
       },
       "evidenceDrop": "Take a photo, or choose the file",
-      "evidenceTitle": "Signed form for WhatsApp messages"
+      "evidenceTitle": "Signed form for WhatsApp messages",
+      "formByOffice": "A signed form is recorded by the office, which keeps the scan. Give them the paper."
     },
     "log": {
       "purpose": "Message",

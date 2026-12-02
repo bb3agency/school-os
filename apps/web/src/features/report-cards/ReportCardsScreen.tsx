@@ -137,7 +137,11 @@ export function ReportCardsScreen() {
             ) : null}
           </div>
           {section === "" ? (
-            <EmptyState icon="users" title={t("pickTitle")} body={t("pickBody")} />
+            <EmptyState
+              illustration="records-almirah"
+              title={t("pickTitle")}
+              body={t("pickBody")}
+            />
           ) : (
             <LoadGate data={results}>
               {(data) =>

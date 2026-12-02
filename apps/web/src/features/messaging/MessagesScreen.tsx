@@ -43,6 +43,7 @@ import {
   type RevokeLinkOut,
   LOG_PAGE_SIZE,
   searchOrScoped,
+  reachesSectionsOnly,
 } from "./data";
 import { CLOSURE_SEND } from "./reach-data";
 
@@ -284,7 +285,7 @@ export function MessageHistory({
     // A class teacher's grant covers the students of their sections, one student at a time.
     return (
       <EmptyState
-        icon="users"
+        illustration="records-almirah"
         title={t("scopedTitle")}
         body={t("scopedBody")}
         action={
@@ -339,6 +340,7 @@ export function MessageHistory({
           setPurpose("");
           setStatus("");
         }}
+        emptyIllustration="quiet-bell"
         emptyTitle={tl("emptyTitle")}
         emptyBody={tl("emptyBody")}
         noResultsTitle={tl("noResultsTitle")}
@@ -366,9 +368,6 @@ export function MessageHistory({
   );
 }
 
-/** System roles whose `message.read` reaches their sections only (authz/roles.yaml). */
-const SECTION_ROLES: ReadonlySet<string> = new Set(["class_teacher", "teacher"]);
-
 /** The delivery log page (/messages): sending cards, then the message history. */
 export function MessagesScreen({
   studentId,
@@ -383,8 +382,7 @@ export function MessagesScreen({
   const allowed = can(READ);
   // FR-PHN-008: the urgent closures list is for the whole school; a class teacher's grant covers
   // their sections, so the link only led to "no access".
-  const sectionsOnly =
-    me !== undefined && me.roles.length > 0 && me.roles.every((role) => SECTION_ROLES.has(role));
+  const sectionsOnly = me !== undefined && reachesSectionsOnly(me.roles);
   return (
     <div className="space-y-5">
       <PageHeader

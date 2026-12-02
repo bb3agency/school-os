@@ -1,9 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
-import { DateField } from "@/components/form/DateField";
-import { FileField } from "@/components/form/FileField";
+import { Suspense, lazy, useState } from "react";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
@@ -14,7 +12,7 @@ import { todayInIndia } from "@/features/change-requests/dates";
 import { EVIDENCE_ACCEPT } from "@/features/change-requests/upload";
 import { useEvidenceUpload } from "@/features/change-requests/use-evidence-upload";
 import { unwrap, useBffClient } from "@/lib/bff/query";
-import { useStaffCan } from "@/lib/bff/staff-me";
+import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import * as z from "@/lib/zod";
 import { contactSlipHref } from "./contacts-data";
@@ -26,10 +24,19 @@ import {
   ifMatch,
   isUnavailable,
   optinSchema,
+  reachesSectionsOnly,
   useGuardianOptins,
   type CategoryState,
   type GuardianOptins,
 } from "./data";
+
+// The student's page is the heaviest one people open all day; these come with the dialog.
+const DateField = lazy(() =>
+  import("@/components/form/DateField").then((module) => ({ default: module.DateField })),
+);
+const FileField = lazy(() =>
+  import("@/components/form/FileField").then((module) => ({ default: module.FileField })),
+);
 
 const UPDATE_GUARDIAN = "student.update_nonidentity";
 
@@ -78,6 +85,10 @@ function RecordDialog({ guardianId, data }: { guardianId: string; data: Guardian
   const api = useBffClient("staff");
   const [choice, setChoice] = useState("in_person");
   const evidence = useEvidenceUpload(api);
+  // A class teacher's uploads must be shared with a section (the API's rule), which a signed
+  // paper about one family is not: the office, which keeps such scans, records it.
+  const me = useStaffMe();
+  const sectionsOnly = me !== undefined && reachesSectionsOnly(me.roles);
   return (
     <ActionDialog
       triggerLabel={t("record")}
@@ -128,29 +139,31 @@ function RecordDialog({ guardianId, data }: { guardianId: string; data: Guardian
             error={errors.choice}
             value={choice}
             onChange={(event) => setChoice(event.target.value)}
-            options={(["in_person", "signed_form", "staff_recorded_stop"] as const).map((c) => ({
-              value: c,
-              label: t(`choices.${c}`),
-            }))}
+            hint={sectionsOnly ? t("formByOffice") : undefined}
+            options={(["in_person", "signed_form", "staff_recorded_stop"] as const)
+              .filter((c) => c !== "signed_form" || !sectionsOnly)
+              .map((c) => ({ value: c, label: t(`choices.${c}`) }))}
           />
-          <DateField
-            name="decided_on"
-            label={t("decidedOn")}
-            defaultValue={today()}
-            max={today()}
-            error={errors.decided_on}
-          />
-          {choice === "signed_form" ? (
-            <FileField
-              name="evidence"
-              label={t("evidence")}
-              hint={t("evidenceHint")}
-              title={t("evidenceDrop")}
-              icon="camera"
-              accept={EVIDENCE_ACCEPT}
-              error={errors.evidence}
+          <Suspense fallback={null}>
+            <DateField
+              name="decided_on"
+              label={t("decidedOn")}
+              defaultValue={today()}
+              max={today()}
+              error={errors.decided_on}
             />
-          ) : null}
+            {choice === "signed_form" ? (
+              <FileField
+                name="evidence"
+                label={t("evidence")}
+                hint={t("evidenceHint")}
+                title={t("evidenceDrop")}
+                icon="camera"
+                accept={EVIDENCE_ACCEPT}
+                error={errors.evidence}
+              />
+            ) : null}
+          </Suspense>
         </>
       )}
     </ActionDialog>

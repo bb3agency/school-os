@@ -2,18 +2,12 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { Suspense, lazy } from "react";
 import * as z from "@/lib/zod";
-import { DateField } from "@/components/form/DateField";
-import { PickField } from "@/components/form/PickField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
-import { useSchoolDays } from "@/features/school-calendar/days";
-import { TextAreaField, TextField } from "@/components/ui/Input";
-import { SelectField } from "@/components/ui/Select";
 import { ApiError, unwrap, useBffClient } from "@/lib/bff/query";
-import { typedDateToIso, useDateInput } from "@/lib/date-format";
-import type { FieldErrors } from "@/lib/forms";
-import { KEYS, ifMatch, useAssignees, type Task } from "./data";
+import { typedDateToIso } from "@/lib/date-format";
+import { KEYS, ifMatch, type Task } from "./data";
 
 /** The edit form (same limits as adding a task); the due date is typed in the school's format. */
 export const taskEditSchema = z.object({
@@ -53,68 +47,10 @@ export function canEditTask(task: Task): boolean {
   return task.status === "open" || task.status === "in_progress";
 }
 
-/**
- * The dialog's fields, mounted when it opens: the version and starting values are the ones
- * the user saw then, even if the list refreshes behind the dialog.
- */
-function EditFields({ task, errors }: { task: Task; errors: FieldErrors }) {
-  const t = useTranslations("tasks");
-  const e = useTranslations("tasks.edit");
-  const dates = useDateInput();
-  const assignees = useAssignees(true);
-  const [opened] = useState(task);
-  const owner = opened.owner;
-  const active = assignees.status === "ready" ? assignees.data : [];
-  const options = active.map((a) => ({ value: a.membership_id, label: a.display_name }));
-  if (!options.some((option) => option.value === owner.membership_id)) {
-    options.unshift({
-      value: owner.membership_id,
-      label: owner.display_name ? e("formerOwner", { name: owner.display_name }) : t("formerStaff"),
-    });
-  }
-  const hint = dates.hint(opened.due_on);
-  const schoolDays = useSchoolDays();
-
-  return (
-    <>
-      <input type="hidden" name="version" value={opened.version} readOnly />
-      <TextField
-        name="title"
-        label={e("taskTitle")}
-        maxLength={200}
-        autoComplete="off"
-        defaultValue={opened.title}
-        error={errors.title}
-      />
-      <div className="grid gap-4 sm:grid-cols-2">
-        <PickField
-          name="owner_membership_id"
-          label={e("owner")}
-          empty={e("chooseOwner")}
-          defaultValue={owner.membership_id}
-          error={errors.owner_membership_id}
-          options={options}
-        />
-        <DateField
-          name="due_on"
-          label={e("dueOn")}
-          hint={e("dueHint", hint)}
-          defaultValue={opened.due_on}
-          error={errors.due_on ? e("dueInvalid", hint) : undefined}
-          {...schoolDays}
-        />
-      </div>
-      <TextAreaField
-        name="details"
-        label={e("details")}
-        rows={3}
-        maxLength={2000}
-        defaultValue={opened.details ?? ""}
-        error={errors.details}
-      />
-    </>
-  );
-}
+/** The fields come with the dialog: the page is for seeing what is due. */
+const EditFields = lazy(() =>
+  import("./TaskEditFields").then((module) => ({ default: module.EditFields })),
+);
 
 /**
  * Edit an open or in-progress task (US-1603, FR-TASK-003; PATCH /tasks/{id}, `task.manage`, If-Match):
@@ -160,7 +96,11 @@ export function TaskEditDialog({ task, onSaved }: { task: Task; onSaved?: () => 
         }
       }}
     >
-      {(errors) => <EditFields task={task} errors={errors} />}
+      {(errors) => (
+        <Suspense fallback={null}>
+          <EditFields task={task} errors={errors} />
+        </Suspense>
+      )}
     </ActionDialog>
   );
 }

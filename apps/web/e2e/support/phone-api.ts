@@ -107,6 +107,83 @@ const PRINCIPAL_PERMISSIONS = [
   "message.send",
 ];
 
+/** What the principal's Messages page shows: a notice still going out, two days of runs, a log
+    with every part that may be missing (no phone, no guardian, nothing delivered). */
+const AUTOMATIC: Schemas["AutomaticOut"] = {
+  absence_alerts_enabled: true,
+  absence_alert_time: "11:00:00",
+  absence_replies_enabled: false,
+  late_alerts_enabled: false,
+  fee_reminders_enabled: false,
+  fee_reminder_time: "10:00:00",
+  fee_receipts_enabled: true,
+  no_message_dates: [],
+  queued_now: 3,
+  runs: [
+    {
+      job: "absence_alerts",
+      run_on: "2026-12-02",
+      started_at: "2026-12-02T05:30:00Z",
+      finished_at: null,
+      considered: 4,
+      queued: 4,
+      counts: {},
+    },
+  ],
+};
+const BROADCASTS: Schemas["BroadcastPage"] = {
+  items: [
+    {
+      id: id(0x801),
+      notice_id: id(0x802),
+      notice_title: null,
+      status: "sending",
+      section_ids: [PHONE_IDS.section9A],
+      resend: false,
+      recipients: 50,
+      skipped: {},
+      languages: { en: 50 },
+      language_fallbacks: 0,
+      estimated_cost_inr: "6.50",
+      queued: 50,
+      counts: { queued: 20, sent: 10, delivered: 15, read: 5 },
+      requested_by: PHONE_IDS.principal,
+      confirmed_at: null,
+      completed_at: null,
+      created_at: "2026-12-03T04:30:00Z",
+    },
+  ],
+  next_cursor: null,
+};
+const MESSAGES: Schemas["MessagingMessagePage"] = {
+  items: (["delivered", "skipped"] as const).map((status, i) => ({
+    id: id(0x810 + i),
+    purpose: "absence_alert" as const,
+    kind: "template" as const,
+    has_link: false,
+    template_key: null,
+    template_version: null,
+    language: "en" as const,
+    language_fallback: false,
+    guardian_id: null,
+    student_id: childId(2),
+    source_type: "attendance",
+    source_id: id(0x820 + i),
+    phone_last4: status === "skipped" ? null : "1234",
+    status,
+    skip_reason: status === "skipped" ? "no_optin" : null,
+    error_code: null,
+    error_reason: null,
+    attempts: 1,
+    queued_at: "2026-12-02T05:30:00Z",
+    sent_at: null,
+    delivered_at: null,
+    read_at: null,
+    failed_at: null,
+  })),
+  next_cursor: null,
+};
+
 export function isPhoneSubject(subject: string): boolean {
   return subject === PHONE_TEACHER || subject === PHONE_PRINCIPAL;
 }
@@ -520,6 +597,10 @@ export function phoneAnswer(
       [`${ptm}/sections/${PHONE_IDS.section9A}`]: meetingSection,
       [`${ptm}/invitations`]: () => ({ total: 0, statuses: {}, items: [], next_cursor: null }),
       "/api/v1/messaging/settings": () => ({ connected: true }),
+      // The paged fallback of the stand-in has no `items` or `runs`: the principal's Messages
+      // page fell on its error screen over data the API never sends.
+      "/api/v1/messaging/automatic": () => AUTOMATIC,
+      "/api/v1/messaging/broadcasts": () => BROADCASTS,
       [requests]: () => page([change()]),
       [`${requests}/${PHONE_IDS.change}`]: change,
     };
@@ -532,6 +613,9 @@ export function phoneAnswer(
   if (path === `${section}/report-card-remarks` && method === "PUT") return saveRemarks(body);
   if (path === `${ptm}/sections/${PHONE_IDS.section9A}/attendance` && method === "PUT")
     return saveCame(body);
+  if (path === "/api/v1/messages/search" && method === "POST" && subject === PHONE_PRINCIPAL) {
+    return [200, MESSAGES];
+  }
   if (path === "/api/v1/messages/search" && method === "POST" && subject === PHONE_TEACHER) {
     return [
       422,

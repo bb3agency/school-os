@@ -31,7 +31,7 @@ import {
   type SendRun,
   BROADCASTS_PAGE_SIZE,
 } from "./data";
-import { DeliveryProgress } from "./SendNoticePanel";
+import { DeliveryProgress } from "./DeliveryProgress";
 import { BroadcastFollowUpCard } from "./ReachScreens";
 import { MessagingGate } from "./WhatsAppSettingsScreen";
 

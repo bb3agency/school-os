@@ -11,11 +11,10 @@ import { Card } from "@/components/ui/Card";
 import { TextAreaField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { Timeline, type TimelineItem } from "@/components/ui/Timeline";
 import { Link, useRouter } from "@/i18n/navigation";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import {
   ACTION_KINDS,
   CLOSE_REASONS,
@@ -32,38 +31,13 @@ import {
   todayIst,
   useFlag,
   useOwners,
-  type FlagAction,
   type FlagDetail,
 } from "./data";
+import { ActionLog } from "./ActionLog";
 import { FlagReplies } from "./AbsenceReplies";
 import { FlagReason, FlagStatusPill, LoadGate, OverduePill, PurposeNote } from "./parts";
 
 const NOTE_MAX = 1000;
-
-/** The intervention log, oldest first: raised, what people did, closed (FR-EW-007). */
-export function ActionLog({ actions, label }: { actions: readonly FlagAction[]; label: string }) {
-  const t = useTranslations("insights.log");
-  const items: TimelineItem[] = actions.map((action) => ({
-    id: action.id,
-    title: t(`kind.${action.kind}`),
-    time: <time dateTime={action.acted_on}>{formatDate(action.acted_on)}</time>,
-    body: (
-      <>
-        {action.note ? (
-          <p className="break-words whitespace-pre-line text-ink">{action.note}</p>
-        ) : null}
-        <p className="text-xs text-ink-subtle">
-          {t("by", {
-            name: action.by?.display_name ?? t("someone"),
-            at: formatDateTime(action.created_at) ?? action.created_at,
-          })}
-        </p>
-      </>
-    ),
-    status: "done",
-  }));
-  return <Timeline items={items} label={label} />;
-}
 
 /** FP-09 (FR-MSG-072): the absence dates a flag's evidence names (ISO dates), else null. */
 export function replyRange(flag: Pick<FlagDetail, "indicator" | "evidence">): {
