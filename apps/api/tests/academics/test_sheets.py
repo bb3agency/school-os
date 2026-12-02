@@ -107,6 +107,17 @@ def test_FR_ATT_096_a_roll_number_two_children_had_is_refused_not_guessed() -> N
     later = read(["Roll No", "15/09/2026"], ["1", "P"])
     assert later.issues == ()
     assert [e.student_id for e in later.entries] == [A]
+    # A came on 12 September: a sheet of earlier days only can mean nobody but the first child.
+    earlier = sheets.read_attendance(
+        _rows(["Roll No", "09/09/2026"], ["1", "P"]),
+        roster,
+        first=FIRST,
+        last=LAST,
+        today=TODAY,
+        starts={A: dt.date(2026, 9, 12)},
+    )
+    assert earlier.issues == ()
+    assert [e.student_id for e in earlier.entries] == [c]
     # The admission number always says who it is.
     by_number = read(["Adm No", "09/09/2026", "15/09/2026"], ["SYN-C", "L", ""])
     assert [(e.student_id, e.status) for e in by_number.entries] == [(c, "late")]

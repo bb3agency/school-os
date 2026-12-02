@@ -42,7 +42,12 @@ from app.fees.schemas import (
     ReceiptCreate,
     RefundCreate,
 )
-from app.fees.sponsor_schemas import SponsorIn, SponsorPaymentIn, SponsorshipCreate
+from app.fees.sponsor_schemas import (
+    SponsorIn,
+    SponsorPaymentIn,
+    SponsorshipCreate,
+    SponsorshipEndIn,
+)
 
 pytestmark = pytest.mark.db
 
@@ -96,6 +101,17 @@ def _wait_until_blocked(admin: Engine, job: Job) -> None:
             return
         time.sleep(0.02)
     raise AssertionError("never waited for a lock")
+
+
+def _wait_until_someone_waits_for(admin: Engine, job: Job) -> None:
+    end = time.monotonic() + WAIT
+    while not F.scalar(
+        admin,
+        "SELECT count(*) FROM pg_stat_activity WHERE :p = ANY (pg_blocking_pids(pid))",
+        p=job.pid,
+    ):
+        assert time.monotonic() < end, "nobody waited"
+        time.sleep(0.02)
 
 
 def _approved(school: Any, fn: Any, row_id: uuid.UUID, person: str = "accountant") -> Any:
@@ -303,3 +319,156 @@ def test_FR_FEE_282_cancelling_a_payment_link_never_deadlocks_with_a_counter_rec
         go.set()
     assert cancelling.done().status == "cancelled"
     assert counter.done().status == "issued"
+
+
+def test_FR_FEE_282_ending_a_sponsorship_never_deadlocks_with_its_payment(
+    school: Any, admin_engine: Engine
+) -> None:
+    """Ending a sponsorship locks the sponsorship and then waits for the account; the sponsor's
+    payment holds the account and then refers to the sponsorship (a foreign key)."""
+    account = F.account(school)
+    body = SponsorIn(name=f"Synthetic Trust {uuid.uuid4().hex[:8]}", sponsor_type="trust")
+    sponsor = F.call(school, "accountant", fees.create_sponsor, body).id
+    share = SponsorshipCreate(sponsor_id=sponsor, basis="percent", value=D("50"), reason=REASON)
+    row = F.call(school, "office_admin", fees.request_sponsorship, account, share)
+    _approved(school, fees.approve_sponsorship, row.id)
+    pay = SponsorPaymentIn(
+        sponsor_id=sponsor,
+        amount=D("100.00"),
+        mode="bank_transfer",
+        mode_details=ModeDetailsIn(reference="NEFT" + uuid.uuid4().hex[:10]),
+    )
+    holds_account, go = threading.Event(), threading.Event()
+
+    def paying(s: Any, ctx: Any) -> Any:
+        ledger.load_account(s, account, lock=True)
+        holds_account.set()
+        assert go.wait(WAIT)
+        return fees.record_sponsor_payment(s, ctx, pay)
+
+    payment = Job(school, "office_staff", paying)
+    ending = Job(
+        school,
+        "accountant",
+        lambda s, ctx: fees.end_sponsorship(
+            s, ctx, row.id, SponsorshipEndIn(reason=REASON), expected_version=None
+        ),
+    )
+    payment.start()
+    try:
+        assert holds_account.wait(WAIT)
+        ending.start()
+        _wait_until_blocked(admin_engine, ending)
+    finally:
+        go.set()
+    assert payment.done().amount == D("100.00")
+    assert ending.done().status == "ended"
+
+
+def test_FR_FEE_282_the_refund_poll_holds_one_refund_at_a_time(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """The poll wrote the first refund's voucher (number and audit chain locked) and then waited
+    for the next refund's account, which a counter receipt held while it waited for the audit
+    chain."""
+    conn = P.connect(school)
+    accounts = []
+    for _ in range(2):
+        account = F.account(school)
+        accounts.append(account)
+        payment, _remote = P.pay(school, api, conn, P.link(school, account, [1]))
+        receipt_id = P.scalar(
+            admin_engine, "SELECT id FROM fin.receipts WHERE provider_payment_id = :p", p=payment.id
+        )
+        ask = RefundCreate(amount=D("50.00"), mode="original_method", reason=REASON)
+        row = F.call(school, "accountant", fees.request_refund, uuid.UUID(str(receipt_id)), ask)
+        _approved(school, fees.approve_refund, row.id, "accountant2")
+        assert online.send_refund(school.tenant_id, row.id) == "processing"
+        STATE.settle_refund(
+            P.scalar(
+                admin_engine, "SELECT provider_refund_id FROM fin.refunds WHERE id=:i", i=row.id
+            )
+        )
+    holds_account, go = threading.Event(), threading.Event()
+
+    def counter(s: Any, ctx: Any) -> Any:
+        ledger.load_account(s, accounts[1], lock=True)
+        holds_account.set()
+        assert go.wait(WAIT)
+        body = ReceiptCreate(account_id=accounts[1], amount=D("10.00"), mode="cash")
+        return fees.issue_receipt(s, ctx, body)
+
+    first = Job(school, "office_staff", counter)
+    polled: list[Any] = []
+
+    def poll() -> None:
+        try:
+            polled.append(online.poll_refunds(school.tenant_id))
+        except Exception as exc:
+            polled.append(exc)
+
+    polling = threading.Thread(target=poll, daemon=True)
+    first.start()
+    try:
+        assert holds_account.wait(WAIT)
+        polling.start()
+        _wait_until_someone_waits_for(admin_engine, first)
+    finally:
+        go.set()
+    assert first.done().status == "issued"
+    polling.join(WAIT)
+    assert polled
+    assert isinstance(polled[0], int), polled[0]
+    assert polled[0] >= 2
+
+
+def test_FR_FEE_282_a_refund_the_provider_pays_at_once_never_holds_the_audit_chain(
+    school: Any, api: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Sending a refund audits it; when the provider answers "processed" at once, the voucher
+    needs the account, which a counter receipt may hold while it waits for the audit chain."""
+    conn = P.connect(school)
+    account = F.account(school)
+    payment, _ = P.pay(school, api, conn, P.link(school, account, [1]))
+    receipt_id = P.scalar(
+        admin_engine, "SELECT id FROM fin.receipts WHERE provider_payment_id = :p", p=payment.id
+    )
+    ask = RefundCreate(amount=D("50.00"), mode="original_method", reason=REASON)
+    row = F.call(school, "accountant", fees.request_refund, uuid.UUID(str(receipt_id)), ask)
+    _approved(school, fees.approve_refund, row.id, "accountant2")
+    provider = type(online._provider())
+    create = provider.create_refund
+    monkeypatch.setattr(
+        provider,
+        "create_refund",
+        lambda self, *args, **kw: STATE.settle_refund(create(self, *args, **kw).id),
+    )
+    holds_account, go = threading.Event(), threading.Event()
+
+    def counter(s: Any, ctx: Any) -> Any:
+        ledger.load_account(s, account, lock=True)
+        holds_account.set()
+        assert go.wait(WAIT)
+        body = ReceiptCreate(account_id=account, amount=D("10.00"), mode="cash")
+        return fees.issue_receipt(s, ctx, body)
+
+    first = Job(school, "office_staff", counter)
+    sent: list[Any] = []
+
+    def send() -> None:
+        try:
+            sent.append(online.send_refund(school.tenant_id, row.id))
+        except Exception as exc:
+            sent.append(exc)
+
+    sending = threading.Thread(target=send, daemon=True)
+    first.start()
+    try:
+        assert holds_account.wait(WAIT)
+        sending.start()
+        _wait_until_someone_waits_for(admin_engine, first)
+    finally:
+        go.set()
+    assert first.done().status == "issued"
+    sending.join(WAIT)
+    assert sent == ["voucher_written"]

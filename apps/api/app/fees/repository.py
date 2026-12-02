@@ -765,6 +765,18 @@ def allocate_number(session: Session, series: str, financial_year: str) -> int:
     return value
 
 
+def lock_counter(session: Session, series: str, financial_year: str) -> None:
+    """Lock the counter row of :func:`allocate_number` until commit without taking a number."""
+    stmt = text(
+        """
+        INSERT INTO fin.receipt_counters (id, tenant_id, series, financial_year, last_no)
+        VALUES (:id, core.current_tenant(), :s, :fy, 0)
+        ON CONFLICT (tenant_id, series, financial_year) DO UPDATE SET updated_at = now()
+        """
+    )
+    session.execute(stmt, {"id": new_id(), "s": series, "fy": financial_year})
+
+
 def insert_receipt(session: Session, **values: Any) -> Receipt:
     return session.scalars(insert(Receipt).values(**values).returning(Receipt)).one()
 
@@ -1003,6 +1015,7 @@ __all__ = [
     "list_heads",
     "list_plans",
     "list_receipts",
+    "lock_counter",
     "lock_day",
     "lock_utr",
     "now",

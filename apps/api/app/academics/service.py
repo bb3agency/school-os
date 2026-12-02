@@ -528,9 +528,10 @@ def attendance_month(
 
     current = {s.student_id for s in roster}
     month_days = [first + dt.timedelta(days=i) for i in range((last - first).days + 1)]
+    earlier = _past_members(session, ctx, sec)
     past = _past_month_rows(
         session,
-        {k: v for k, v in _past_members(session, ctx, sec).items() if k not in current},
+        {k: v for k, v in earlier.items() if k not in current},
         month_days,
         by_student,
     )
@@ -548,9 +549,17 @@ def attendance_month(
             here = past[student_id][2]
             out["not_marked"] = sum(1 for d in open_days if d in here and d.isoformat() not in days)
         elif cal is not None:
-            start = starts.get(student_id)
+            # Someone who came back was also here before: those days can be missing too.
+            start, before = starts.get(student_id), earlier.get(student_id, ())
             out["not_marked"] = sum(
-                1 for d in open_days if d.isoformat() not in days and (start is None or d >= start)
+                1
+                for d in open_days
+                if d.isoformat() not in days
+                and (
+                    start is None
+                    or d >= start
+                    or _past_member_on(before, d, marked=False) is not None
+                )
             )
         return out
 

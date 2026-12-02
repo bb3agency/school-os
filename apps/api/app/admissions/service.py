@@ -1441,6 +1441,8 @@ def admit(
     _require_admissible(row)
     previous = row.stage  # update_row refreshes ``row`` in place
     _check_admit(session, ctx, row, data)
+    if data.fee is not None:
+        fees.lock_for_admission_fee(session, ctx, data.fee.plan_id)
     values = _student_values(data)
     try:
         student = students.create_student(
