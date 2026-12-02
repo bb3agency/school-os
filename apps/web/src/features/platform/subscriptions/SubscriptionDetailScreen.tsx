@@ -192,10 +192,15 @@ function SubscriptionDetail({ sub }: { sub: Subscription }) {
             <dd className="num">
               {formatDate(sub.current_period_start)} – {formatDate(sub.current_period_end)}
             </dd>
-            <dt className="text-ink-muted">{t("colTrialEnds")}</dt>
-            <dd className="num">
-              <Value>{formatDateTime(sub.trial_ends_at)}</Value>
-            </dd>
+            {sub.status === "trial" ? (
+              // FR-WALK-010: the date stays stored after the trial; a paid school has no trial end.
+              <>
+                <dt className="text-ink-muted">{t("colTrialEnds")}</dt>
+                <dd className="num">
+                  <Value>{formatDateTime(sub.trial_ends_at)}</Value>
+                </dd>
+              </>
+            ) : null}
             <dt className="text-ink-muted">{t("pastDueSince")}</dt>
             <dd className="num">
               <Value>{formatDate(sub.past_due_since)}</Value>

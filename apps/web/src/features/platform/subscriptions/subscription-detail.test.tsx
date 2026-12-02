@@ -296,6 +296,19 @@ describe("create a draft invoice", () => {
     await waitFor(() => expect(screen.queryByRole("button", { name: im.title })).toBeNull());
   });
 
+  it.each([
+    ["trial", true],
+    ["active", false],
+    ["past_due", false],
+  ])("FR-WALK-010: %s shows a trial end: %s", async (status, shown) => {
+    setPermissions(["platform.subscriptions.read"]);
+    stub.routes[PATH] = () =>
+      Response.json({ ...PAST_DUE, status, trial_ends_at: "2026-11-30T18:29:59Z" });
+    renderWithIntl(<SubscriptionDetailScreen subscriptionId={SUB} />);
+    expect(await screen.findByRole("heading", { level: 1 })).toBeVisible();
+    expect(screen.queryByText(sm.colTrialEnds) !== null).toBe(shown);
+  });
+
   it("works out the period as the API does (billing day, month ends, planned plan)", () => {
     const monthly = { id: "m", billing_period: "monthly" } as Plan;
     const annual = { id: "a", billing_period: "annual" } as Plan;

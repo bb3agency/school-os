@@ -236,10 +236,11 @@ def _sent_template_keys() -> dict[str, tuple[str, set[str] | None]]:
     ``extraction._notify(session, batch, <CONSTANT>, {...})``). Keyed ``path:line:key``."""
     found: dict[str, tuple[str, set[str] | None]] = {}
     for path in sorted(APP_DIR.rglob("*.py")):
-        # The notifications package renders and stores; only its bridges quota_sync,
+        # The notifications package renders and stores; only its bridges quota_sync, support_sync,
         # lockouts (F12, ADR-0077) and invitations (F13, FR-IAM-031) produce.
         if path.parent.name == "notifications" and path.name not in {
             "quota_sync.py",
+            "support_sync.py",
             "lockouts.py",
             "invitations.py",
         }:

@@ -979,6 +979,8 @@ def create_student(
             ],
             student_id=None,
         )
+    if data.section_id is not None and data.status not in repo.LIVE_STATUSES:
+        raise ValidationFailed([error("section_id", "student_left")])  # FR-WALK-003
     section = _enrolment_target(session, data.section_id) if data.section_id else None
     tenant_id = repo.current_tenant_id(session)
     with _db_errors():
@@ -1368,18 +1370,30 @@ def update_student_status(
     status: str,
     *,
     expected_version: int,
+    left_on: dt.date | None = None,
 ) -> StudentOut:
     """Change the record status (active, left, graduated, provisional); ``If-Match`` required.
 
+    ``left`` and ``graduated`` end every open enrolment on ``left_on`` (default today) in this
+    transaction (FR-WALK-001), as a transfer certificate and a promotion do: ``transferred`` for
+    a student who left, ``completed`` for one who finished. That holds for a record that already
+    has the status too, so an enrolment left open earlier is closed the same way. Making a record
+    live again opens nothing: the office puts the student in a section itself.
+
     Making a left or graduated record active or provisional again is refused with 422
     ``national_id_in_use`` (field ``status``) while another live record holds its PEN or APAAR
-    ID (FR-STU-018). Audit: ``student.status_changed`` with {from, to}.
+    ID (FR-STU-018). Audit: ``student.status_changed`` with {from, to, enrollment_ids (ended)}.
     """
     structure = _structure(session)
     student = _visible_student(
         session, ctx, student_id, permission=UPDATE, structure=structure, lock=True
     )
     previous = student.status
+    leaving = status not in repo.LIVE_STATUSES
+    if left_on is not None and not leaving:
+        raise ValidationFailed([error("left_on", "not_allowed")])
+    if left_on is not None and left_on > _today():
+        raise ValidationFailed([error("left_on", "date_in_future")])
     if status in repo.LIVE_STATUSES and previous not in repo.LIVE_STATUSES:
         # FR-STU-018 (audit L-02): a left or graduated record freed its PEN and APAAR ID;
         # making it live again must not give the school two live records with one number.
@@ -1396,6 +1410,17 @@ def update_student_status(
         )
     if updated is None:
         raise PreconditionFailed("The student was changed by someone else. Reload and try again.")
+    ended = (
+        _end_open_enrolments(
+            session,
+            student_id,
+            left_on=left_on or _today(),
+            status="transferred" if status == "left" else "completed",
+            date_field="left_on",
+        )
+        if leaving
+        else []
+    )
     defs = _definitions(session)
     updated = _refresh_projection(session, updated, defs)
     _audit(
@@ -1403,9 +1428,48 @@ def update_student_status(
         action="student.status_changed",
         resource_type="student",
         resource_id=student_id,
-        summary={"from": previous, "to": status},
+        summary={
+            "from": previous,
+            "to": status,
+            **({"enrollment_ids": ended} if ended else {}),
+        },
     )
+    if ended:
+        _values_changed(session, student_id, [ENROLLMENT_KEY])
     return _student_out(session, ctx, updated, structure, defs)
+
+
+def _end_open_enrolments(
+    session: Session,
+    student_id: uuid.UUID,
+    *,
+    left_on: dt.date,
+    status: str,
+    date_field: str,
+) -> list[uuid.UUID]:
+    """End every active enrolment of a student (its row locked by the caller) on ``left_on``: the
+    one rule of the record status and of a transfer certificate (FR-WALK-001). 422
+    ``leaving_date_before_enrolment`` when the student joined a class after that day. An
+    enrolment that has not begun (next year's, after a promotion) ends on its own first day."""
+    active = [e for e in repo.enrollments_of(session, student_id) if e.status == "active"]
+    today = _today()
+    ends: list[tuple[uuid.UUID, int, dt.date]] = []
+    for enrollment in active:
+        start = enrollment.started_on
+        if start is not None and left_on < start <= today:
+            raise ValidationFailed([error(date_field, "leaving_date_before_enrolment")])
+        ends.append((enrollment.id, enrollment.version, max(left_on, start or left_on)))
+    for enrollment_id, version, ended_on in ends:
+        with _db_errors():
+            done = repo.update_enrollment(
+                session,
+                enrollment_id,
+                expected_version=version,
+                values={"status": status, "ended_on": ended_on},
+            )
+        if done is None:
+            raise PreconditionFailed("The enrolment was changed meanwhile. Try again.")
+    return [e.id for e in active]
 
 
 # --- enrolments ------------------------------------------------------------------------------
@@ -1510,11 +1574,17 @@ def enrol(
     ``transferred``. Permission ``student.update_nonidentity``. 409 ``structure_archived`` when
     the section, its class or its year is archived (the rows stay share-locked until commit,
     so a concurrent archive fails instead). Audit: ``enrollment.created``
-    (+ ``enrollment.transferred``)."""
+    (+ ``enrollment.transferred``). 409 ``student_left`` for a record marked left or completed:
+    its status is changed first (FR-WALK-003)."""
     structure = _structure(session)
     student = _visible_student(
         session, ctx, student_id, permission=UPDATE, structure=structure, lock=True
     )
+    if student.status not in repo.LIVE_STATUSES:
+        raise Conflict(
+            "This student's record says they left. Change the status to Studying first.",
+            code="student_left",
+        )
     section = _enrolment_target(session, data.section_id)
     # The target section must be in reach too, as for PATCH (SEC-015).
     allowed = _allowed_sections(ctx, UPDATE, structure)
@@ -1646,9 +1716,10 @@ def end_enrollment(
     expected_version: int,
 ) -> EnrollmentOut:
     """Close an active enrolment as ``completed`` or ``transferred`` on ``ended_on`` (default
-    today), ``If-Match``: enrolment version. The student's record status is not changed (use
-    ``PATCH /students/{id}`` for ``left``). Permission ``student.update_nonidentity``.
-    Audit: ``enrollment.ended`` ({status, section_id, academic_year_id})."""
+    today), ``If-Match``: enrolment version. The student's record status is not changed (for a
+    student who left, :func:`update_student_status` does both). Permission
+    ``student.update_nonidentity``. Audit: ``enrollment.ended`` ({status, section_id,
+    academic_year_id})."""
     student, enrollment = _owned_enrollment(session, ctx, student_id, enrollment_id)
     if enrollment.status != "active":
         raise Conflict("This enrolment is already closed.", code="enrollment_not_active")
@@ -1710,22 +1781,9 @@ def withdraw_for_transfer_certificate(
     student = repo.get_student(session, student_id, lock=True)
     if student is None:
         raise NotFound("Student not found")
-    active = [e for e in repo.enrollments_of(session, student_id) if e.status == "active"]
-    for enrollment in active:
-        if enrollment.started_on is not None and left_on < enrollment.started_on:
-            raise ValidationFailed([error("leaving_date", "leaving_date_before_enrolment")])
-    ended: list[uuid.UUID] = []
-    with _db_errors():
-        for enrollment in active:
-            updated = repo.update_enrollment(
-                session,
-                enrollment.id,
-                expected_version=enrollment.version,
-                values={"status": "transferred", "ended_on": left_on},
-            )
-            if updated is None:  # pragma: no cover - the student row is locked
-                raise PreconditionFailed("The enrolment was changed meanwhile. Try again.")
-            ended.append(enrollment.id)
+    ended = _end_open_enrolments(
+        session, student_id, left_on=left_on, status="transferred", date_field="leaving_date"
+    )
     previous = student.status
     target = previous if previous in ("left", "graduated") else "left"
     defs = _definitions(session)

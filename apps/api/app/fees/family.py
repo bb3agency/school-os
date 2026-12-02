@@ -362,7 +362,10 @@ def templates_slip(
         "</footer></main>"
     )
     return templates._page(
-        f"Family payment {receipt_date}", templates.REPORT_STYLE, body, for_pdf=False
+        f"Family payment {templates.format_date(receipt_date)}",
+        templates.REPORT_STYLE,
+        body,
+        for_pdf=False,
     )
 
 

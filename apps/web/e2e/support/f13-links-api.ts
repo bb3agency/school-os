@@ -82,6 +82,7 @@ function goLive(): Schemas["GoLiveOut"] {
         counts: { active: 3, invited: 0, without_role: 0 },
         threshold: 2,
         href: "/settings/users",
+        opened: true,
       },
       {
         key: "staff_register",
@@ -89,6 +90,7 @@ function goLive(): Schemas["GoLiveOut"] {
         counts: { working: 0, teaching: 0 },
         threshold: 1,
         href: "/staff-register",
+        opened: true,
       },
     ],
     done: 1,

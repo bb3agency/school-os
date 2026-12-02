@@ -82,6 +82,7 @@ from app.platform.schemas import (
     SchoolTicketMessageIn,
     TicketCreateSchool,
     TicketOut,
+    TicketReplyNotice,
 )
 
 __all__ = [
@@ -94,6 +95,7 @@ __all__ = [
     "SchoolTicketMessageIn",
     "TicketCreateSchool",
     "TicketOut",
+    "TicketReplyNotice",
     "active_announcements",
     "ai_quota_alerts_for_school",
     "breakglass_request_for_school",
@@ -118,6 +120,7 @@ __all__ = [
     "school_next_invoice",
     "school_stored_files",
     "set_school_flag_override",
+    "ticket_replies_since",
 ]
 
 
@@ -214,6 +217,12 @@ def plan_limit_alerts_for_school(tenant_id: uuid.UUID) -> list[PlanLimitAlertOut
     highest threshold (80 or 100 %) per metric in its previous and current billing period,
     oldest period first. Metric codes and counts only; limits never block school work."""
     return usage.plan_limit_alerts_for_school(tenant_id)
+
+
+def ticket_replies_since(since: dt.datetime) -> list[TicketReplyNotice]:
+    """The newest operator answer per support ticket after ``since``, for every school (pulled by
+    the school side; FR-WALK-006). Ids and ticket numbers only."""
+    return support.replies_since(since)
 
 
 def open_ticket_from_tenant(

@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import datetime as dt
 import sys
 import uuid
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from sqlalchemy import Engine, text
@@ -15,7 +17,14 @@ from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFa
 from app.core.redaction import verhoeff_check_digit
 from app.students import crypto
 from app.students import service as students
-from app.students.schemas import EnrollmentIn, GuardianCreate, GuardianPatch, RevealIn
+from app.students.schemas import (
+    EnrollmentIn,
+    GuardianCreate,
+    GuardianPatch,
+    RevealIn,
+    StudentCreate,
+    ValueIn,
+)
 
 pytestmark = pytest.mark.db
 SW = sys.modules["sos_test_student_world"]
@@ -253,6 +262,13 @@ def test_FR_STU_012_record_value_rejects_full_aadhaar(world: Any, fresh: uuid.UU
 
 def test_optimistic_version_and_status(world: Any, fresh: uuid.UUID, admin_engine: Engine) -> None:
     v = SW.version(admin_engine, "sis.students", fresh)
+    with admin_engine.connect() as c:
+        enrolled = [
+            str(r[0])
+            for r in c.execute(
+                text("SELECT id FROM sis.enrollments WHERE student_id = :s"), {"s": fresh}
+            )
+        ]
     with pytest.raises(PreconditionFailed):
         run(
             world,
@@ -273,7 +289,153 @@ def test_optimistic_version_and_status(world: Any, fresh: uuid.UUID, admin_engin
     with pytest.raises(PreconditionFailed):
         run(world, students.update_student_status, fresh, "active", expected_version=v)
     changed = events(admin_engine, world, "student.status_changed", fresh)
+    assert changed[0]["summary"] == {
+        "from": "active",
+        "to": "left",
+        "enrollment_ids": enrolled,
+    }
+
+
+def _enrolments(admin: Engine, student_id: uuid.UUID) -> list[tuple[str, dt.date | None]]:
+    with admin.connect() as c:
+        rows = c.execute(
+            text(
+                "SELECT status, ended_on FROM sis.enrollments WHERE student_id = :s "
+                "ORDER BY started_on, created_at"
+            ),
+            {"s": student_id},
+        ).all()
+    return [(str(r[0]), r[1]) for r in rows]
+
+
+def _today() -> dt.date:
+    return dt.datetime.now(ZoneInfo("Asia/Kolkata")).date()
+
+
+def _starts(admin: Engine, student_id: uuid.UUID, on: dt.date) -> None:
+    with admin.begin() as c:
+        c.execute(
+            text("UPDATE sis.enrollments SET started_on = :d WHERE student_id = :s"),
+            {"d": on, "s": student_id},
+        )
+
+
+@pytest.mark.parametrize(
+    ("status", "enrolment"), [("left", "transferred"), ("graduated", "completed")]
+)
+def test_FR_WALK_001_leaving_ends_the_enrolment_on_the_leaving_date(
+    world: Any, fresh: uuid.UUID, admin_engine: Engine, status: str, enrolment: str
+) -> None:
+    """The status alone left the child in the section's attendance, marks and parent meetings
+    until somebody also ended the enrolment."""
+    left_on = _today() - dt.timedelta(days=3)
+    _starts(admin_engine, fresh, left_on - dt.timedelta(days=30))
+    v = SW.version(admin_engine, "sis.students", fresh)
+    for bad, code in (
+        (left_on - dt.timedelta(days=60), "leaving_date_before_enrolment"),
+        (_today() + dt.timedelta(days=1), "date_in_future"),
+    ):
+        with pytest.raises(ValidationFailed) as err:
+            run(
+                world,
+                students.update_student_status,
+                fresh,
+                status,
+                expected_version=v,
+                left_on=bad,
+            )
+        assert err.value.errors[0]["field"] == "left_on"
+        assert err.value.errors[0]["code"] == code
+    out = run(
+        world, students.update_student_status, fresh, status, expected_version=v, left_on=left_on
+    )
+    assert (out.status, out.enrollment) == (status, None)
+    assert _enrolments(admin_engine, fresh) == [(enrolment, left_on)]
+    with tenant_session(world.a.tenant_id) as db:
+        assert students.active_enrolments(db, [fresh]).get(fresh, []) == []
+
+
+def test_FR_WALK_001_without_an_enrolment_only_the_status_changes(
+    world: Any, admin_engine: Engine
+) -> None:
+    sid = SW.create(world.a, name="Synthetica Unplaced", section_key=None)
+    v = SW.version(admin_engine, "sis.students", sid)
+    out = run(
+        world, students.update_student_status, sid, "left", expected_version=v, left_on=_today()
+    )
+    assert out.status == "left"
+    changed = events(admin_engine, world, "student.status_changed", sid)
     assert changed[0]["summary"] == {"from": "active", "to": "left"}
+
+
+def test_FR_WALK_001_next_years_enrolment_ends_on_its_first_day(
+    world: Any, fresh: uuid.UUID, admin_engine: Engine
+) -> None:
+    """Promoted in April, left in May: the new year's enrolment has not begun."""
+    begins = _today() + dt.timedelta(days=20)
+    _starts(admin_engine, fresh, begins)
+    v = SW.version(admin_engine, "sis.students", fresh)
+    run(world, students.update_student_status, fresh, "left", expected_version=v)
+    assert _enrolments(admin_engine, fresh) == [("transferred", begins)]
+
+
+def test_FR_WALK_004_an_enrolment_left_open_earlier_is_closed_by_the_same_step(
+    world: Any, fresh: uuid.UUID, admin_engine: Engine
+) -> None:
+    """Records marked Left school before this rule: nothing changes them by itself."""
+    with admin_engine.begin() as c:
+        c.execute(text("UPDATE sis.students SET status = 'left' WHERE id = :s"), {"s": fresh})
+    v = SW.version(admin_engine, "sis.students", fresh)
+    run(world, students.update_student_status, fresh, "left", expected_version=v)
+    assert [status for status, _ in _enrolments(admin_engine, fresh)] == ["transferred"]
+
+
+def test_FR_WALK_002_studying_again_never_enrols_and_a_left_record_cannot_be_enrolled(
+    world: Any, fresh: uuid.UUID, admin_engine: Engine
+) -> None:
+    v = SW.version(admin_engine, "sis.students", fresh)
+    run(world, students.update_student_status, fresh, "left", expected_version=v)
+    section = EnrollmentIn(section_id=world.a.ids["section_9c"])
+    with pytest.raises(Conflict) as err:
+        run(world, students.enrol, fresh, section)
+    assert err.value.code == "student_left"
+    v = SW.version(admin_engine, "sis.students", fresh)
+    with pytest.raises(ValidationFailed) as bad:
+        run(
+            world,
+            students.update_student_status,
+            fresh,
+            "active",
+            expected_version=v,
+            left_on=_today(),
+        )
+    assert bad.value.errors[0]["code"] == "not_allowed"
+    out = run(world, students.update_student_status, fresh, "active", expected_version=v)
+    assert (out.status, out.enrollment) == ("active", None)
+    assert run(world, students.enrol, fresh, section).status == "active"
+
+
+def test_FR_WALK_003_a_record_entered_as_left_takes_no_section(world: Any) -> None:
+    with pytest.raises(ValidationFailed) as err:
+        run(
+            world,
+            students.create_student,
+            StudentCreate(
+                status="left",
+                section_id=world.a.ids["section_9a"],
+                values=[
+                    ValueIn(
+                        attribute_key="full_name",
+                        source="admission_register",
+                        value="Synthetica Former",
+                    )
+                ],
+            ),
+        )
+    assert (err.value.errors[0]["field"], err.value.errors[0]["code"]) == (
+        "section_id",
+        "student_left",
+    )
 
 
 def test_FR_STU_001_admission_number_is_unique_per_school(world: Any, app_engine: Engine) -> None:

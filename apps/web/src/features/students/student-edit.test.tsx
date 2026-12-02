@@ -127,10 +127,11 @@ const ready = <T,>(data: T) => ({ status: "ready" as const, data });
 function renderDetail(
   permissions: readonly string[] = ALL_RECORD_PERMISSIONS,
   guardians: Schemas["GuardianOut"][] = [guardian()],
+  record: Schemas["StudentOut"] = student(),
 ) {
   return renderWithIntl(
     <StudentDetailView
-      student={ready(student())}
+      student={ready(record)}
       attributes={ready(ATTRIBUTES)}
       guardians={ready(guardians)}
       permissions={permissionsFrom(permissions)}
@@ -236,6 +237,49 @@ describe("US-301: record status (PATCH with If-Match)", () => {
     const call = stub.callsTo(`PATCH /bff/api/v1/students/${ID.student}`)[0];
     expect(call?.headers.get("if-match")).toBe('W/"4"');
     expect(JSON.parse(call?.body ?? "{}")).toEqual({ status: "left" });
+  });
+
+  it("FR-WALK-001: asks for the leaving date, says what ends and sends both in one step", async () => {
+    stub.routes[`PATCH /bff/api/v1/students/${ID.student}`] = () =>
+      Response.json(student({ status: "left", version: 5, enrollment: null }));
+    const user = userEvent.setup();
+    renderDetail();
+    await user.click(screen.getByRole("button", { name: sm.edit.statusOpen }));
+    const dialog = within(screen.getByRole("dialog"));
+    expect(dialog.queryByLabelText(sm.edit.leftOn)).toBeNull();
+    await user.selectOptions(dialog.getByLabelText(sm.edit.status), "left");
+    expect(dialog.getByText(/ends on this date. They are no longer in its/)).toBeInTheDocument();
+    await user.type(dialog.getByLabelText(sm.edit.leftOn), "31/02/2026");
+    await user.click(dialog.getByRole("button", { name: sm.edit.statusSubmit }));
+    expect(await dialog.findByText(/Enter a real date/)).toBeInTheDocument();
+    await user.clear(dialog.getByLabelText(sm.edit.leftOn));
+    await user.type(dialog.getByLabelText(sm.edit.leftOn), "28/11/2026");
+    await user.click(dialog.getByRole("button", { name: sm.edit.statusSubmit }));
+    const route = `PATCH /bff/api/v1/students/${ID.student}`;
+    await waitFor(() => expect(stub.callsTo(route)).toHaveLength(1));
+    expect(JSON.parse(stub.callsTo(route)[0]?.body ?? "{}")).toEqual({
+      status: "left",
+      left_on: "2026-11-28",
+    });
+  });
+
+  it("FR-WALK-001: a student in no class only changes status", async () => {
+    const user = userEvent.setup();
+    renderDetail(undefined, undefined, student({ enrollment: null }));
+    await user.click(screen.getByRole("button", { name: sm.edit.statusOpen }));
+    const dialog = within(screen.getByRole("dialog"));
+    await user.selectOptions(dialog.getByLabelText(sm.edit.status), "left");
+    expect(dialog.getByText(sm.edit.leavingNoClass)).toBeInTheDocument();
+    expect(dialog.queryByLabelText(sm.edit.leftOn)).toBeNull();
+  });
+
+  it("FR-WALK-002: back to studying says that the class is chosen next", async () => {
+    const user = userEvent.setup();
+    renderDetail(undefined, undefined, student({ status: "left", enrollment: null }));
+    await user.click(screen.getByRole("button", { name: sm.edit.statusOpen }));
+    const dialog = within(screen.getByRole("dialog"));
+    await user.selectOptions(dialog.getByLabelText(sm.edit.status), "active");
+    expect(dialog.getByText(sm.edit.backToStudying)).toBeInTheDocument();
   });
 
   it("explains a version conflict (412) and offers to reload", async () => {
@@ -524,6 +568,23 @@ describe("US-301 / FR-STU-005: enrolments (list, correct, end)", () => {
     // A closed enrolment can still have its roll number corrected, but cannot end again.
     expect(within(old).getByRole("button", { name: /^Correct/ })).toBeInTheDocument();
     expect(within(old).queryByRole("button", { name: /^End/ })).toBeNull();
+  });
+
+  it("FR-WALK-002: offers a section to a student who studies but is in no class", async () => {
+    stub.routes[`GET /bff/api/v1/students/${ID.student}/enrollments`] = () =>
+      Response.json(enrolments().slice(1));
+    renderDetail(undefined, undefined, student({ enrollment: null }));
+    openTab(sm.detail.tabEnrolments);
+    expect(await screen.findByText(sm.enrolments.noClassTitle)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: sm.edit.enrolOpenNew })).toBeInTheDocument();
+  });
+
+  it("FR-WALK-004: warns about a class left open after the student left", async () => {
+    renderDetail(undefined, undefined, student({ status: "left" }));
+    openTab(sm.detail.tabEnrolments);
+    expect(await screen.findByText(sm.enrolments.stillInTitle)).toBeInTheDocument();
+    // A child who left is not put in a section: the status comes first.
+    expect(screen.queryByRole("button", { name: sm.edit.enrolOpen })).toBeNull();
   });
 
   it("builds a PATCH body with only what changed (an empty roll number clears it)", () => {

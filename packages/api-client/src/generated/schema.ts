@@ -1417,7 +1417,8 @@ export interface paths {
          * @description School audit log, newest first (permission ``audit.read``).
          *
          *     Filters: acting user, resource type/id, action, and a time range ``[from, to)``. Each event
-         *     shows a summary of IDs, field names and codes only.
+         *     shows a summary of IDs, field names and codes only, and the display name of the school's
+         *     member who acted (``actor_name``, looked up now; FR-WALK-012).
          */
         get: operations["list_audit_events_api_v1_audit_events_get"];
         put?: never;
@@ -17383,8 +17384,12 @@ export interface paths {
         head?: never;
         /**
          * Update Student
-         * @description Change the record status, e.g. ``left`` (permission ``student.update_nonidentity``;
-         *     ``If-Match`` required).
+         * @description Change the record status (permission ``student.update_nonidentity``; ``If-Match``
+         *     required). ``left`` and ``graduated`` end the student's open enrolments on ``left_on``
+         *     (default today) in the same transaction, so the child leaves attendance, marks and meetings
+         *     too; also for a record that already has the status. ``active`` and ``provisional`` never
+         *     enrol again by themselves: ``POST …/enrollments``. 422 ``leaving_date_before_enrolment``,
+         *     ``date_in_future`` or (with a live status) ``not_allowed`` on ``left_on``.
          */
         patch: operations["update_student_api_v1_students__student_id__patch"];
         trace?: never;
@@ -17673,7 +17678,8 @@ export interface paths {
         /**
          * End Enrollment
          * @description Close an active enrolment as ``completed`` (default) or ``transferred`` on ``ended_on``
-         *     (default today); the record status is unchanged (permission
+         *     (default today); the record status is unchanged (``PATCH`` the status of a student who left
+         *     ends the enrolment too) (permission
          *     ``student.update_nonidentity``; ``If-Match`` with the enrolment's version). 409
          *     ``enrollment_not_active`` when it is already closed.
          */
@@ -21726,6 +21732,11 @@ export interface components {
             action: string;
             /** Actor Id */
             actor_id: string | null;
+            /**
+             * Actor Name
+             * @description Display name of the staff member who acted, read when the log is opened: never stored with the event and not in the CSV. Null for the system, for SchoolOS operators and for a person who is no member of the school.
+             */
+            actor_name?: string | null;
             /** Actor Type */
             actor_type: string;
             /**
@@ -31289,6 +31300,12 @@ export interface components {
              */
             balance: string;
             /**
+             * Cancelled
+             * @description Receipts cancelled in the week; null when fewer than ``small_cell_min``.
+             * @default 0
+             */
+            cancelled: number | null;
+            /**
              * Collected
              * @description Net collected over the week (rupees).
              */
@@ -31299,7 +31316,7 @@ export interface components {
             overdue: string;
             /**
              * Receipts
-             * @description Receipts of the week; null when fewer than ``small_cell_min``.
+             * @description Receipts of the week that the amount covers (not the cancelled ones); null when fewer than ``small_cell_min``.
              */
             receipts: number | null;
             /** Students Owing */
@@ -32355,6 +32372,12 @@ export interface components {
              * @description Stable step code (steps.yaml), e.g. ``students``.
              */
             key: string;
+            /**
+             * Opened
+             * @description False when SchoolOS has not opened the module behind the step for the school yet (fees, Ask): the step is ``not_applicable`` and only SchoolOS can change it.
+             * @default true
+             */
+            opened: boolean;
             /**
              * Status
              * @description ``done`` / ``todo``; ``not_applicable`` when the module behind the step is switched off for the school; ``restricted`` when the reader cannot open the screen behind the step (no counts are given then).
@@ -49151,8 +49174,14 @@ export interface components {
             /** Version */
             version: number;
         };
-        /** StudentPatch */
+        /**
+         * StudentPatch
+         * @description ``left_on`` goes with ``left`` and ``graduated`` (default today, India time): the student's
+         *     open enrolments end on it in the same step (FR-WALK-001).
+         */
         StudentPatch: {
+            /** Left On */
+            left_on?: string | null;
             /**
              * Status
              * @enum {string}

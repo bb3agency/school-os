@@ -1349,8 +1349,8 @@ def year_end_pack(session: Session, ctx: UserContext, financial_year: str) -> Do
     )
     readme = (
         f"SchoolOS fee year-end pack\r\nFinancial year: {label}\r\n"
-        f"Period: {first.isoformat()} to {last.isoformat()} (IST dates)\r\n"
-        f"Generated on: {c.today(session).isoformat()}\r\n"
+        f"Period: {first:%d/%m/%Y} to {last:%d/%m/%Y} (IST dates)\r\n"
+        f"Generated on: {c.today(session):%d/%m/%Y}\r\n"
         f"Receipts (gross): {_money(collection.out.receipts_total)}\r\n"
         f"Cancelled: {_money(collection.out.cancelled_total)}\r\n"
         f"Refunded: {_money(collection.out.refunded_total)}\r\n"

@@ -5,6 +5,7 @@ on the shared tier only (the control plane runs there; ADR-0017)."""
 from __future__ import annotations
 
 from app.core.config import DeploymentMode, Settings
+from app.notifications import support_sync
 from app.notifications.quota_sync import beat_schedule
 from sos_worker.celery_app import QUEUES, celery_app
 
@@ -26,6 +27,16 @@ def test_ADR_0038_ai_quota_sweep_hourly_on_the_shared_tier_only() -> None:
     assert entry["schedule"] == 3600.0
     assert entry["options"] == {"queue": "maintenance"}
     assert dedicated == {}
+
+
+def test_FR_WALK_006_support_reply_sweep_every_five_minutes_on_the_shared_tier_only() -> None:
+    celery_app.loader.import_default_modules()
+    task = "notifications.support_reply_sweep"
+    assert task in celery_app.tasks
+    assert celery_app.amqp.router.route({}, task)["queue"].name == "maintenance"
+    (entry,) = support_sync.beat_schedule(Settings(deployment_mode=DeploymentMode.SHARED)).values()
+    assert (entry["task"], entry["schedule"]) == (task, 300.0)
+    assert support_sync.beat_schedule(Settings(deployment_mode=DeploymentMode.DEDICATED)) == {}
 
 
 PLAN_LIMIT_TASK = "notifications.plan_limit_sweep"

@@ -863,7 +863,7 @@ export function SubscriptionsScreen({ status = "" }: { status?: string }) {
       header: t("colTrialEnds"),
       cell: (row) => (
         <Figure>
-          <Value>{formatDate(row.trial_ends_at)}</Value>
+          <Value>{row.status === "trial" ? formatDate(row.trial_ends_at) : null}</Value>
         </Figure>
       ),
     },

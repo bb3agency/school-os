@@ -183,6 +183,7 @@ function goLive(subject: string): Schemas["GoLiveOut"] {
     counts: status === "done" ? { working, teaching } : {},
     threshold: 1,
     href: "/staff-register",
+    opened: true,
   };
   return {
     version: 1,
@@ -193,6 +194,7 @@ function goLive(subject: string): Schemas["GoLiveOut"] {
         counts: { active: 4, invited: 0, without_role: 0 },
         threshold: 2,
         href: "/settings/users",
+        opened: true,
       },
       step,
     ],

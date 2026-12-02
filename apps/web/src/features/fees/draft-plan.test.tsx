@@ -101,6 +101,43 @@ afterEach(() => {
   expect(intlErrors).toEqual([]);
 });
 
+it.each([
+  ["per_day", "2026-06-30", true],
+  ["flat_per_instalment", "2026-06-30", true],
+  ["none", "2026-06-30", false],
+  ["per_day", "2999-06-30", false],
+] as const)(
+  "FR-WALK-005: the preview says from when late fees count (%s, due %s)",
+  async (kind, due, shown) => {
+    const plan = {
+      ...draft,
+      status: "active",
+      late_fee_rule: { ...draft.late_fee_rule, kind },
+      instalments: draft.instalments.map((i) => ({ ...i, due_on: due })),
+    };
+    stub.routes["GET /bff/api/v1/fees/plans"] = () => Response.json([plan]);
+    stub.routes[`POST /bff/api/v1/fees/plans/${DRAFT}/apply`] = () =>
+      Response.json({
+        dry_run: true,
+        students: 30,
+        accounts_created: 30,
+        already_present: 0,
+        charges_posted: 60,
+        skipped: [],
+      });
+    renderWithIntl(<SetupScreen />);
+    await userEvent.click(await screen.findByRole("button", { name: en.applyPreview }));
+    await screen.findByText(/30 students in the class/);
+    const note = kind === "none" ? null : screen.queryByText(en.applyLate[kind]);
+    expect(note !== null).toBe(shown);
+  },
+);
+
+it("FR-WALK-013: no two items of the fee menu have one name", () => {
+  const labels = Object.values(messages.en.fees.nav);
+  expect(new Set(labels).size).toBe(labels.length);
+});
+
 it("FR-LIVE-009: a draft plan is changed before it is activated", { timeout: 20_000 }, async () => {
   const user = userEvent.setup();
   renderWithIntl(<SetupScreen />);

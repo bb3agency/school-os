@@ -23,6 +23,7 @@ import uuid
 from typing import Any, Final
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 
 from app.core.db import platform_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
@@ -48,6 +49,7 @@ from app.platform.schemas import (
     TicketMessageOut,
     TicketOut,
     TicketPatch,
+    TicketReplyNotice,
 )
 
 log = get_logger(__name__)
@@ -497,6 +499,34 @@ def get_tenant_ticket(
         if row is None or not _visible_to(row, tenant_id, viewer):
             raise NotFound("Ticket not found")
         return _out(s, row, include_internal=False)
+
+
+def replies_since(since: dt.datetime) -> list[TicketReplyNotice]:
+    """The newest operator answer per ticket written after ``since`` (pulled by the school side,
+    ``app.notifications.support_sync``; FR-WALK-006). Internal notes are not answers, nor is the
+    first text of a ticket an operator opened for the school."""
+    t, msg = m.support_tickets.c, m.support_messages.c
+    stmt = (
+        select(
+            t.tenant_id,
+            t.id.label("ticket_id"),
+            t.ticket_no,
+            t.opened_by_user_id,
+            msg.id.label("message_id"),
+            msg.created_at.label("replied_at"),
+        )
+        .select_from(m.support_messages.join(m.support_tickets, t.id == msg.ticket_id))
+        .where(
+            msg.author_type == "operator",
+            msg.internal_note.is_(False),
+            msg.created_at > since,
+            msg.created_at > t.created_at,
+        )
+        .ext(distinct_on(t.id))
+        .order_by(t.id, msg.created_at.desc(), msg.id.desc())
+    )
+    with platform_session() as s:
+        return [TicketReplyNotice.model_validate(dict(r)) for r in s.execute(stmt).mappings()]
 
 
 def reply_from_tenant(

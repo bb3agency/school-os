@@ -10,7 +10,7 @@ import { BRIEF_READ } from "./data";
 
 let stub: BffStub;
 
-const brief = (blockers: number | null, receipts: number | null) => ({
+const brief = (blockers: number | null, receipts: number | null, cancelled?: number | null) => ({
   id: null,
   stored: false,
   week_start: "2026-11-02",
@@ -27,6 +27,7 @@ const brief = (blockers: number | null, receipts: number | null) => ({
   deadline_days: 14,
   fees: {
     receipts,
+    cancelled,
     collected: "12500.00",
     balance: "90000.00",
     overdue: "15000.00",
@@ -60,6 +61,19 @@ describe("FR-BRF-016 hidden blockers and receipts", () => {
   it("shows the counts when they are not small", async () => {
     open(brief(41, 18));
     expect(await screen.findByText("41")).toBeInTheDocument();
-    expect(screen.getByText(/collected in the week, 18 receipts/)).toBeInTheDocument();
+    expect(screen.getByText(/collected in the week, 18 receipts$/)).toBeInTheDocument();
+  });
+
+  it("FR-WALK-007 says how many were cancelled only when there are some it may show", async () => {
+    open(brief(41, 18, 6));
+    expect(
+      await screen.findByText(/collected in the week, 18 receipts \(6 cancelled\)$/),
+    ).toBeInTheDocument();
+  });
+
+  it.each([0, null])("FR-WALK-007 says nothing about cancelled receipts for %s", async (n) => {
+    open(brief(41, 18, n));
+    await screen.findByText(/collected in the week, 18 receipts$/);
+    expect(screen.queryByText(/cancelled/)).not.toBeInTheDocument();
   });
 });

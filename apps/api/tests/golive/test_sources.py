@@ -298,6 +298,7 @@ def test_FR_ONB_002_restricted_and_not_applicable_steps_take_no_counts(
     fake = {key: source(key) for key in service.SOURCES}
     monkeypatch.setattr(service, "SOURCES", fake)
     monkeypatch.setattr(service, "switch_on", lambda s, ctx, switch: switch != "fees")
+    monkeypatch.setattr(service, "opened", lambda s, ctx, switch: True)
     out = service.checklist(DB, _ctx("tenant.structure.manage", "student.read_basic"), today=TODAY)
     by_key = {s.key: s for s in out.steps}
     assert by_key["fees"].status == "not_applicable"

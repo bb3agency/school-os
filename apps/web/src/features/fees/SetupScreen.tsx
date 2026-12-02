@@ -35,6 +35,7 @@ import {
   type Plan,
   type PlanApply,
 } from "./data";
+import { istDay } from "./followups";
 import { FeesGate, NoAccess } from "./parts";
 import { StructureNoticeCard } from "./StructureNotice";
 
@@ -793,6 +794,13 @@ function PlanRow({
               skipped: summary.skipped.length,
             })}
           </p>
+          {summary.dry_run &&
+          summary.charges_posted > 0 &&
+          late.kind !== "none" &&
+          plan.instalments.some((i) => i.due_on < istDay()) ? (
+            // FR-WALK-005: nobody could have paid before the plan was applied.
+            <p className="mt-1">{t(`applyLate.${late.kind}`)}</p>
+          ) : null}
           {summary.dry_run ? (
             <Button className="mt-2" loading={applying} onClick={() => void apply(false)}>
               {t("applyNow")}

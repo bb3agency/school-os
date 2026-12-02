@@ -36,7 +36,7 @@ import { READINESS_KEYS } from "@/features/readiness/data";
 import { DQ_KEYS } from "@/features/findings/data";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { toLoadable, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { ApiError, toLoadable, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffMeQuery } from "@/lib/bff/staff-me";
 import { cn } from "@/lib/cn";
 import { formatCount, formatDateTime, formatInr } from "@/lib/format";
@@ -813,8 +813,23 @@ function GoLiveCard({ goLive }: { goLive: GoLive }) {
   );
 }
 
-/** Loads what the home shows, each part only with the permission its screen needs. */
+/**
+ * The home page. While the school is paused (or leaving) every other route refuses, so the cards
+ * would each say "could not be loaded" under the banner that already says it and links to what
+ * still works (`SuspendedBanner`): only the title stays, and nothing is asked (FR-WALK-009).
+ */
 export function HomeScreen() {
+  const t = useTranslations("school.home");
+  const me = useStaffMeQuery();
+  const refused = me.error instanceof ApiError && me.error.code === "tenant_suspended";
+  if (refused || (me.data?.tenant_status ?? "active") !== "active") {
+    return <PageHeader title={t("title")} eyebrow={t("eyebrow")} />;
+  }
+  return <OpenHome />;
+}
+
+/** Loads what the home shows, each part only with the permission its screen needs. */
+function OpenHome() {
   const api = useBffClient("staff");
   const me = useStaffMeQuery();
   const permissions = me.data?.permissions ?? null;

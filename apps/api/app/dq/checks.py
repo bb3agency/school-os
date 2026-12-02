@@ -29,7 +29,7 @@ Check kinds and their rules:
 ``duplicate`` (DQ-008)        same date of birth + matching name + a matching parent name
 ``aadhaar_details`` (DQ-009)  Aadhaar last 4 / as-printed fields missing when APAAR is needed,
                               for students without a verified APAAR ID (ADR-0037)
-``enrolment_overlap`` (DQ-012) more than one active enrolment
+``enrolment_overlap`` (DQ-012) more than one active enrolment, or one of a student who left
 ``apaar_id`` (DQ-021)         an APAAR ID that is not 12 digits (any source), or the student's
                               APAAR ID on another student of the school (one finding per student,
                               naming the first other record; each side is raised when its own
@@ -100,6 +100,8 @@ PARENT_KEYS: Final = ("father_name", "mother_name")
 # Keys the engine lifts out of ``Finding.details`` into their own columns.
 RESERVED_DETAILS: Final = ("params", "profile_key", "related_student_id")
 APAAR_DUPLICATE_CODE: Final = "DQ-021-DUPLICATE"
+LEFT_CODE: Final = "DQ-012-LEFT"
+LEFT_ROUTE: Final = "ROUTE-LEFT"
 _APAAR_RE: Final = re.compile(r"[0-9]{12}")
 
 
@@ -294,6 +296,7 @@ def make_finding(
     profile_key: str | None = None,
     related_student_id: uuid.UUID | None = None,
     explanation_code: str | None = None,
+    routes: tuple[str, ...] | None = None,
 ) -> Finding:
     out: dict[str, Any] = dict(details or {})
     out["params"] = dict(params or {})
@@ -307,7 +310,7 @@ def make_finding(
         rule_version=rule.version,
         severity=severity,
         explanation_code=explanation_code or rule.explanation_key,
-        route_codes=rule.routes,
+        route_codes=rule.routes if routes is None else routes,
         attribute_key=attribute_key,
         sources=tuple(rule.sources if sources is None else sources),
         match_class=match_class,
@@ -765,13 +768,15 @@ class AadhaarDetailsCheck(_Check):
 
 
 class EnrolmentOverlapCheck(_Check):
-    """DQ-012: a student with more than one active enrolment (two sections or two years)."""
+    """DQ-012: a student with more than one active enrolment (two sections or two years), and
+    (v2, FR-WALK-004) a student who left or finished whose enrolment was never ended: such a child
+    stays in the section's attendance, marks and meetings until somebody ends it."""
 
     def evaluate(self, context: CheckContext, /) -> Iterator[Finding]:
         rule = self.rule
         severity = _fixed(rule)
         for facts in context.students.values():
-            if len(facts.enrolments) < 2:
+            if len(facts.enrolments) < 2 and (facts.live or not facts.enrolments):
                 continue
             ordered = sorted(facts.enrolments, key=lambda e: str(e.enrollment_id))
             yield make_finding(
@@ -783,6 +788,8 @@ class EnrolmentOverlapCheck(_Check):
                     "section_ids": [str(e.section_id) for e in ordered],
                     "academic_year_ids": sorted({str(e.academic_year_id) for e in ordered}),
                 },
+                explanation_code=None if facts.live else LEFT_CODE,
+                routes=None if facts.live else (LEFT_ROUTE,),
             )
 
 

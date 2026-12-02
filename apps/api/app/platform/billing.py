@@ -201,7 +201,7 @@ def overage_description(bundle_name: str, month: dt.date, extra: int, rate: Deci
 def bundle_description(bundle: Mapping[Any, Any], start: dt.date, last_day: dt.date) -> str:
     return (
         f"AI answers: {bundle['name']} bundle, {int(bundle['included_answers']):,} answers a "
-        f"month ({start.isoformat()} to {last_day.isoformat()})"
+        f"month ({start:%d/%m/%Y} to {last_day:%d/%m/%Y})"
     )
 
 
@@ -801,7 +801,7 @@ class ProtectedWindow:
         """``name (expected dates, not verified)`` for an operator-facing refusal."""
         if self.verified:
             return self.name
-        dates = f"{self.start.isoformat()} to {self.end.isoformat()}"
+        dates = f"{self.start:%d/%m/%Y} to {self.end:%d/%m/%Y}"
         return f"{self.name}, expected {dates}, not verified"
 
 
@@ -1130,7 +1130,7 @@ def _default_lines(
         InvoiceLineIn(
             kind="subscription",
             description=(
-                f"SchoolOS {plan['name']} ({period_start.isoformat()} to {last_day.isoformat()})"
+                f"SchoolOS {plan['name']} ({period_start:%d/%m/%Y} to {last_day:%d/%m/%Y})"
             ),
             quantity=Decimal("1"),
             unit_price_inr=Decimal(price),

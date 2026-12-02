@@ -562,6 +562,7 @@ def test_FR_FEE_094_late_fee_counts_unpaid_add_on_charges(addon_school: Any) -> 
     addon = _addon(addon_school)
     sid, account = _account(addon_school)
     _assign(addon_school, addon.id, sid)
+    F.applied_earlier(account)
     F.issue(
         addon_school,
         account,

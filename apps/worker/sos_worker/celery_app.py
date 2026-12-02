@@ -41,6 +41,7 @@ from app.knowledge.tasks import beat_schedule as knowledge_beat_schedule
 from app.messaging.relay_sync import beat_schedule as messaging_relay_beat_schedule
 from app.messaging.tasks import beat_schedule as messaging_beat_schedule
 from app.notifications.quota_sync import beat_schedule as ai_quota_beat_schedule
+from app.notifications.support_sync import beat_schedule as support_reply_beat_schedule
 from app.notifications.tasks import beat_schedule as notifications_beat_schedule
 from app.ops.tasks import beat_schedule as ops_beat_schedule
 from app.platform.tasks import beat_schedule as platform_beat_schedule
@@ -125,6 +126,8 @@ TASK_MODULES: list[str] = [
     # ADR-0038 follow-up (docs/16 §19 Q16): AI answer quota alerts pulled to owner and principal;
     # D57: plan-limit crossings too (notifications.plan_limit_sweep).
     "app.notifications.quota_sync",
+    # FR-WALK-006: SchoolOS's answers to support tickets, pulled into the school's bell.
+    "app.notifications.support_sync",
     "app.breakglass.tasks",
     "app.platform.tasks",
     "app.documents.tasks",
@@ -241,6 +244,7 @@ def create_celery() -> Celery:
             "platform.incident_clock_alerts": {"queue": "maintenance"},
             # ADR-0038 follow-up (docs/16 §19 Q16): the hourly AI answer quota alert pull.
             "notifications.ai_quota_sweep": {"queue": "maintenance"},
+            "notifications.support_reply_sweep": {"queue": "maintenance"},
             # D57 (docs/16 §5.10): the hourly plan-limit crossing pull.
             "notifications.plan_limit_sweep": {"queue": "maintenance"},
             # FR-CERT-010: certificate PDFs render on the Chromium workers.
@@ -324,6 +328,8 @@ def create_celery() -> Celery:
             **notifications_beat_schedule(),
             # ADR-0038 follow-up: AI answer quota alerts to owner and principal (hourly, shared).
             **ai_quota_beat_schedule(),
+            # FR-WALK-006: answers to support tickets (every 5 minutes, shared).
+            **support_reply_beat_schedule(),
             # FR-OPS-004: break-glass pull, expiry and outcome reporting (every minute).
             **breakglass_beat_schedule(),
             # FR-DPDP-032, FR-DPDP-035: breach notice pull and 24 h / 60 h reminders (every minute);

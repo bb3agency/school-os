@@ -437,6 +437,8 @@ def insert_account(session: Session, **values: Any) -> StudentFeeAccount:
 def update_account(
     session: Session, account_id: uuid.UUID, values: Mapping[str, Any]
 ) -> StudentFeeAccount:
+    # Late fees read ``updated_at`` as "on this plan version since" (FR-WALK-005): an update that
+    # is not a change of plan needs its own column for that first.
     row: StudentFeeAccount = _update(session, StudentFeeAccount, account_id, values)
     return row
 
@@ -541,6 +543,26 @@ def last_payment_dates(session: Session, account_ids: AccountIds) -> dict[uuid.U
         .group_by(LedgerEntry.account_id)
     )
     return {r[0]: r[1] for r in session.execute(stmt)}
+
+
+def last_charged_on(
+    session: Session, account_ids: Collection[uuid.UUID]
+) -> dict[tuple[uuid.UUID, int], dt.date]:
+    """(account, instalment) -> the last day its fee lines were charged or increased (the late-fee
+    line aside): nobody could pay that part before (FR-WALK-005)."""
+    if not account_ids:
+        return {}
+    stmt = (
+        select(LedgerEntry.account_id, LedgerEntry.instalment_no, func.max(LedgerEntry.entry_date))
+        .where(
+            LedgerEntry.account_id.in_(list(account_ids)),
+            LedgerEntry.head_id.is_not(None),
+            LedgerEntry.entry_kind.in_(("charge", "adjustment")),
+            LedgerEntry.amount > 0,
+        )
+        .group_by(LedgerEntry.account_id, LedgerEntry.instalment_no)
+    )
+    return {(r[0], r[1]): r[2] for r in session.execute(stmt)}
 
 
 def late_fee_keys(session: Session, account_id: uuid.UUID) -> set[str]:
@@ -1012,6 +1034,7 @@ __all__ = [
     "insert_refund",
     "insert_settings",
     "issued_receipt_with_utr",
+    "last_charged_on",
     "last_payment_dates",
     "late_fee_keys",
     "latest_plan_version",

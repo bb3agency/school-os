@@ -231,13 +231,14 @@ function goLive(): Schemas["GoLiveOut"] {
     counts: Record<string, number>,
     href: string,
     threshold: number | null = null,
-  ): Step => ({ key, status: done ? "done" : "todo", counts, threshold, href });
+  ): Step => ({ key, status: done ? "done" : "todo", counts, threshold, href, opened: true });
   const restricted = (key: string, href: string): Step => ({
     key,
     status: "restricted",
     counts: {},
     threshold: null,
     href,
+    opened: true,
   });
   const off = (key: string, href: string): Step => ({
     key,
@@ -245,6 +246,7 @@ function goLive(): Schemas["GoLiveOut"] {
     counts: {},
     threshold: null,
     href,
+    opened: true,
   });
   const steps: Step[] = [
     step(

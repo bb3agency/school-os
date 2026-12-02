@@ -310,6 +310,12 @@ def enabled(session: Session, tenant_id: uuid.UUID) -> bool:
     return fees_on(session, tenant_id)
 
 
+def opened(session: Session, tenant_id: uuid.UUID) -> bool:
+    """Whether SchoolOS opened fees for the school, whatever the school's own switch says (the
+    go-live checklist, FR-WALK-014)."""
+    return c.opened(session, tenant_id)
+
+
 def account_summary(
     session: Session,
     student_ids: Collection[uuid.UUID],
@@ -825,12 +831,16 @@ unassign_addon = addons.unassign
 addon_students = addons.students_of
 
 
-def collected_between(session: Session, first: dt.date, last: dt.date) -> tuple[int, Decimal]:
-    """(receipts issued, net amount collected) over the receipt days ``first``..``last``: the
+def collected_between(session: Session, first: dt.date, last: dt.date) -> tuple[int, int, Decimal]:
+    """(receipts, cancelled, net amount collected) over the receipt days ``first``..``last``: the
     sum of the day books (receipts less the cancellations and refunds dated that day, as
-    ``GET /fees/reports/daily`` computes ``net_total``). Totals only, for the weekly management
-    brief (FR-BRF-007); the caller (``app.brief``) checks ``brief.read`` and that fees are on."""
-    count = 0
+    ``GET /fees/reports/daily`` computes ``net_total``). The receipts are the ones the amount
+    covers: issued and not cancelled in these days; ``cancelled`` is every cancellation of these
+    days, also of an older receipt, which the amount goes down by (FR-WALK-007). Totals only, for
+    the weekly management brief (FR-BRF-007); the caller (``app.brief``) checks ``brief.read`` and
+    that fees are on."""
+    issued: set[uuid.UUID] = set()
+    gone: set[uuid.UUID] = set()
     net = ZERO
     day = first
     while day <= last:
@@ -838,14 +848,15 @@ def collected_between(session: Session, first: dt.date, last: dt.date) -> tuple[
         cancelled = repo.receipts_by_id(
             session, {x.receipt_id for x in repo.cancellations_on(session, day)}
         )
-        count += len(rows)
+        issued |= {r.id for r in rows}
+        gone |= set(cancelled)
         net += (
             sum((r.amount for r in rows), ZERO)
             - sum((r.amount for r in cancelled.values()), ZERO)
             - sum((x.amount for x in repo.refunds_on(session, day)), ZERO)
         )
         day += dt.timedelta(days=1)
-    return count, net
+    return len(issued - gone), len(gone), net
 
 
 # --- ADR-0061 admissions desk: the admission fee at the counter (FR-ENQ-029, FR-ENQ-030) ---------
@@ -1049,6 +1060,7 @@ __all__ = [
     "mark_tax_certificate_pdf_failed",
     "match_financing_line",
     "notify_new_sibling_suggestions",
+    "opened",
     "parent_account_student",
     "parent_autopay",
     "parent_autopay_start",
