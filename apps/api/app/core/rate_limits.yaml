@@ -176,7 +176,7 @@ policies:
 # render, invite, support ticket) has none, and when a per: school policy is on a route without a
 # tenant guard (it would never be charged).
 routes:
-  # sign-in (tenantless /me routes the BFF calls after the OIDC callback)
+  # sign-in (tenantless /me routes the BFF calls after sign-in)
   POST /api/v1/me/login-event: [login_event]
   POST /api/v1/me/accept-invitations: [sign_in]
   POST /api/v1/me/invitations/{membership_id}/accept: [sign_in]

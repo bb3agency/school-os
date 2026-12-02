@@ -110,7 +110,7 @@ def _staff_rows(admin: Engine, tenant_id: uuid.UUID) -> list[dict[str, Any]]:
         "FROM core.memberships m JOIN core.users u ON u.id = m.user_id "
         "JOIN core.membership_roles mr ON mr.tenant_id = m.tenant_id AND mr.membership_id = m.id "
         "JOIN core.roles r ON r.tenant_id = mr.tenant_id AND r.id = mr.role_id "
-        "WHERE m.tenant_id = :t GROUP BY u.id, m.id ORDER BY u.idp_subject"
+        "WHERE m.tenant_id = :t GROUP BY u.id, m.id ORDER BY u.email"
     )
     with admin.connect() as c:
         return [dict(r._mapping) for r in c.execute(sql, {"t": tenant_id})]
@@ -134,7 +134,7 @@ def test_docs12_s3_refuses_outside_local_and_ci(env: Environment) -> None:
     )
     calls: list[uuid.UUID] = []
 
-    def bootstrap(tenant_id: uuid.UUID, spec: StaffSpec) -> None:
+    def bootstrap(tenant_id: uuid.UUID, spec: StaffSpec, subject: str) -> None:
         calls.append(tenant_id)
 
     out, err = io.StringIO(), io.StringIO()
@@ -222,8 +222,8 @@ def test_docs12_s3_rerun_is_idempotent(seeded: Seeded, admin_engine: Engine) -> 
     with admin_engine.connect() as c:
         for plan in seeded.plan.tenants:
             users: int = c.execute(
-                text("SELECT count(*) FROM core.users WHERE idp_subject LIKE :p"),
-                {"p": f"synthetic|{plan.code}|%"},
+                text("SELECT count(*) FROM core.users WHERE email LIKE :p"),
+                {"p": f"%@{plan.code}.example.invalid"},
             ).scalar_one()
             assert users == len(plan.staff)
             tenants: int = c.execute(
@@ -269,7 +269,7 @@ def test_FR_IAM_010_every_system_role_has_an_active_synthetic_user(
         for role in system_roles():
             assert held[role] >= 1, role
         for r in rows:
-            assert r["idp_subject"].startswith(f"synthetic|{plan.code}|")
+            assert str(uuid.UUID(r["idp_subject"])) == r["idp_subject"]  # an account (ADR-0080)
             assert r["email"].endswith(".example.invalid")
             assert len(r["roles"]) == 1
 
@@ -278,12 +278,12 @@ def test_FR_IAM_012_class_teachers_scoped_to_and_assigned_their_section(
     seeded: Seeded, admin_engine: Engine
 ) -> None:
     sql = text(
-        "SELECT m.id AS mid, u.idp_subject, "
+        "SELECT m.id AS mid, u.email::text AS email, "
         "array_agg(ms.scope_type ORDER BY ms.scope_type) AS types, "
         "array_agg(ms.scope_ref) AS refs "
         "FROM core.memberships m JOIN core.users u ON u.id = m.user_id "
         "JOIN core.membership_scopes ms ON ms.tenant_id = m.tenant_id AND ms.membership_id = m.id "
-        "WHERE m.tenant_id = :t GROUP BY m.id, u.idp_subject"
+        "WHERE m.tenant_id = :t GROUP BY m.id, u.email"
     )
     sections_sql = text(
         "SELECT s.id, c.code, s.name, s.class_teacher_membership_id AS ct, y.is_current "
@@ -295,7 +295,7 @@ def test_FR_IAM_012_class_teachers_scoped_to_and_assigned_their_section(
     classes_sql = text("SELECT id, code FROM core.classes WHERE tenant_id = :t")
     for plan in seeded.plan.tenants:
         with admin_engine.connect() as c:
-            scopes = {r.idp_subject: r for r in c.execute(sql, {"t": plan.tenant_id})}
+            scopes = {r.email: r for r in c.execute(sql, {"t": plan.tenant_id})}
             sections = c.execute(sections_sql, {"t": plan.tenant_id}).all()
             class_ids = {r.code: r.id for r in c.execute(classes_sql, {"t": plan.tenant_id})}
         current = {(s.code, s.name): s for s in sections if s.is_current}
@@ -303,19 +303,19 @@ def test_FR_IAM_012_class_teachers_scoped_to_and_assigned_their_section(
         for spec in plan.staff:
             if spec.role == "class_teacher":
                 assert spec.section is not None
-                row = scopes[spec.subject]
+                row = scopes[spec.email]
                 section = current[spec.section]
                 assert list(row.types) == ["section"]
                 assert list(row.refs) == [section.id]
                 assert section.ct == row.mid
             elif spec.role == "teacher":
-                row = scopes[spec.subject]
+                row = scopes[spec.email]
                 assert set(row.types) == {"class"}
                 assert set(row.refs) == {class_ids[c] for c in spec.classes}
             elif spec.role == "owner":
-                assert list(scopes[spec.subject].types) == ["school"]
+                assert list(scopes[spec.email].types) == ["school"]
             else:
-                assert spec.subject not in scopes
+                assert spec.email not in scopes
         # every current-year section has its own class teacher; previous-year ones have none
         assert len({s.ct for s in current.values()}) == 54
         assert all(s.ct is None for s in sections if not s.is_current)
@@ -343,7 +343,7 @@ def test_docs12_s3_deterministic_for_the_same_seed(
         rows = _staff_rows(admin_engine, tenant_id)
         return sorted(
             (
-                r["idp_subject"].removeprefix(f"synthetic|{code}|"),
+                r["email"].removesuffix(f"@{code}.example.invalid"),
                 r["display_name"],
                 r["preferred_language"],
             )
@@ -354,7 +354,7 @@ def test_docs12_s3_deterministic_for_the_same_seed(
         assert people(t1.tenant_id, t1.code) == people(t2.tenant_id, t2.code)
         # and both equal the plan
         expected = sorted(
-            (f"{s.role}|{s.ordinal}", s.display_name, s.preferred_language) for s in t1.staff
+            (s.email.partition("@")[0], s.display_name, s.preferred_language) for s in t1.staff
         )
         assert people(t1.tenant_id, t1.code) == expected
     counts_1 = [t["counts"] for t in seeded.first.summary["tenants"]]
@@ -406,7 +406,7 @@ def test_SEC_008_output_and_logs_contain_no_names(
     tenant = plan.tenants[0]
     secrets = {tenant.name}
     for spec in tenant.staff:
-        secrets.update({spec.display_name, spec.email, spec.subject})
+        secrets.update({spec.display_name, spec.email, spec.sign_in_name})
         secrets.update(spec.display_name.split(" "))
     for secret in secrets:
         assert secret not in printed, secret
@@ -419,7 +419,7 @@ def test_seed_resumes_a_school_left_in_provisioning(
     prefix = _prefix()
     plan = synth.build_plan(seed=SEED, code_prefix=prefix, tenants=1)
 
-    def failing(tenant_id: uuid.UUID, spec: StaffSpec) -> None:
+    def failing(tenant_id: uuid.UUID, spec: StaffSpec, subject: str) -> None:
         raise seeder.SeedError("simulated interruption")
 
     out, err = io.StringIO(), io.StringIO()

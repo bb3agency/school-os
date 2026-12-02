@@ -105,7 +105,7 @@ def schools(
             author: uuid.UUID = c.execute(
                 text(
                     "SELECT u.id FROM core.users u JOIN core.memberships m ON m.user_id = u.id "
-                    "WHERE m.tenant_id = :t AND u.idp_subject LIKE 'synthetic|%' LIMIT 1"
+                    "WHERE m.tenant_id = :t AND u.email LIKE '%.example.invalid' LIMIT 1"
                 ),
                 {"t": synthetic},
             ).scalar_one()

@@ -222,6 +222,26 @@ def _ses() -> tuple[Any, Stubber]:
     return client, Stubber(client)
 
 
+def test_FR_DEMO_049_local_e_mails_are_files_a_developer_can_open(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = tmp_path / "e-mails"
+    local = email.get_settings().model_copy(update={"email_outbox_dir": folder})
+    monkeypatch.setattr(email, "get_settings", lambda: local)
+    fake = email.FakeEmailSender()
+    link = "http://localhost:3000/set-password#token=synthetic"
+    fake.send(_message(template_key="account.reset_link", text=f"Open {link}\n"))
+    fake.send(_message(subject="Second"))
+    first, second = sorted(folder.iterdir())  # newest last
+    assert first.name.endswith("-account-reset_link.txt")
+    assert first.read_text(encoding="utf-8") == (f"To: {TO}\nSubject: Invitation\n\nOpen {link}\n")
+    assert "Subject: Second" in second.read_text(encoding="utf-8")
+    logged = capsys.readouterr().out
+    assert "synthetic" not in logged  # neither the link nor the address
+    with pytest.raises(ValidationError, match="SOS_EMAIL_OUTBOX_DIR must not be set"):
+        _prod(email_outbox_dir=folder)
+
+
 def test_ses_sender_sends_plain_utf8_text_with_a_template_tag() -> None:
     client, stub = _ses()
     sender = email.SesEmailSender(

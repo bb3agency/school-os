@@ -421,12 +421,14 @@ def _engines(scratch: Scratch, dbname: str) -> Iterator[tuple[Engine, Engine, En
     admin = create_engine(scratch.url("postgres", dbname), pool_size=1)
     app = create_engine(scratch.url("sos_app", dbname), pool_size=2)
     plat = create_engine(scratch.url("sos_platform", dbname), pool_size=1)
+    auth = create_engine(scratch.url("sos_auth", dbname), pool_size=1)
     core_db.set_engine("app", app)
     core_db.set_engine("platform", plat)
+    core_db.set_engine("auth", auth)
     try:
         yield admin, app, plat
     finally:
-        for e in (admin, app, plat):
+        for e in (admin, app, plat, auth):
             e.dispose()
 
 

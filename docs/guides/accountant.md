@@ -192,7 +192,7 @@ there is no matching record you may see; SchoolOS does not guess.
 | Give a concession | student's **Fee account** | **Request concession** (someone else approves) |
 | Cancel a wrong receipt | **Receipts** → receipt | **Request cancellation** |
 | Refund | **Receipts** → receipt | **Request refund** |
-| Approve a request | **Fee approvals** | **Approve** / **Reject** → **Sign in again** |
+| Approve a request | **Fee approvals** | **Approve** / **Reject** → your password → **Confirm** |
 | See overdue fees | **Fee dues** | filter, print for the principal |
 | Match UPI with the bank | **Reconcile UPI** | **Read statement** → **Review** → **Confirm matches** |
 | Set up fees for the year | **Fee setup** | **Add fee head** → **New fee plan** → **Activate** → **Apply now** |

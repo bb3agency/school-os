@@ -26,7 +26,7 @@ from app.authz.kv import InMemoryKV, set_kv_store
 from app.core.config import Environment, KeyWrapperKind, Settings
 from app.core.crypto import LocalDevKeyWrapper
 from app.core.db import platform_session
-from app.devtools import demo, seeder
+from app.devtools import demo, seeder, sign_ins
 from app.devtools import seed_demo as cli
 from app.devtools.plan import StaffSpec, TenantPlan
 from app.documents import storage
@@ -154,7 +154,7 @@ def test_FR_DEMO_039_reset_without_a_wrapper_fails_closed(
 
 
 class _MustNotRun:
-    def __call__(self, tenant_id: uuid.UUID, spec: StaffSpec) -> None:
+    def __call__(self, tenant_id: uuid.UUID, spec: StaffSpec, subject: str) -> None:
         raise AssertionError("the owner was already invited: the bootstrap must not run again")
 
 
@@ -165,11 +165,12 @@ def test_FR_DEMO_040_a_run_stopped_after_the_owner_invite_is_finished(
     school = _next_plan()
     _register(school)
     tenancy.initialise_tenant(school.tenant_id, wrapper=wrapper)
+    subjects = sign_ins.prepare_school(school.tenant_id, school.staff)
     with platform_session() as pdb:  # step 1 of PlatformOwnerBootstrap, then the run stopped
         platform_service.invite_school_owner(
             pdb,
             tenant_id=school.tenant_id,
-            subject=school.owner.subject,
+            subject=subjects[school.owner.email],
             display_name=school.owner.display_name,
             email=school.owner.email,
             language=school.owner.preferred_language,

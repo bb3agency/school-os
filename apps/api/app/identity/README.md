@@ -12,6 +12,7 @@ replayed tokens) and trust boundary TB2 in docs/07 §3.
 | `hashing.py`, `two_step.py`, `auth_keys.py`, `throttle.py` | Argon2id with a pepper and a bound per process; TOTP, recovery codes and one-time passwords; the secret ring, opaque tokens and the ES256 signing keys; waits after wrong passwords and codes. Numbers: `auth.yaml`, `app/core/rate_limits.yaml`. |
 | `auth_models.py`, `auth_repository.py` | Schema `auth`, through `core.db.auth_session()` (role `sos_auth`) only. |
 | `auth_delivery.py`, `tasks.py`, `account_links.py` | `auth.events` into the audit chains; housekeeping; the queue of link e-mails (sent by `app/notifications/account_emails.py`). |
+| `synthetic.py` | Accounts of the made-up people of the seeders (local/ci only; `app/devtools/sign_ins.py`). |
 | `auth_guards.py` | `require_own_account()`: a staff or operator token, no school. The guard of the sign-in routes is `app/public/guards.require_sign_in_surface()`. |
 | `tokens.py` | `TokenVerifier`: verifies access tokens (our own public keys, or an issuer's JWKS for the support client), returns a frozen `VerifiedToken`. Two verifiers: staff and operators. |
 | `service_token.py` | BFF → API service token (`X-Service-Token`, HS256, `iss=sos-web`, `aud=sos-api`, ttl ≤ 60 s, `jti` replay store). |
@@ -24,7 +25,7 @@ Each API request must carry **both** headers:
 
 ```
 X-Service-Token: <HS256 JWT minted by the BFF for this one request>
-Authorization:   Bearer <user's OIDC access token>
+Authorization:   Bearer <the person's access token>
 ```
 
 1. Either header missing, or the Authorization header is not `Bearer <token>`: **401** `unauthenticated`.

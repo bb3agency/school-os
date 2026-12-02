@@ -296,7 +296,7 @@ CREATE TABLE core.users (
   id                 uuid PRIMARY KEY,
   -- 0027 (ADR-0023, expand): the identity is (idp_issuer, idp_subject). Nullable with
   -- DEFAULT = the staff issuer until the contract step (NOT NULL, drop UNIQUE (idp_subject)).
-  idp_issuer         text DEFAULT '<SOS_OIDC_ISSUER at migration time>',
+  idp_issuer         text DEFAULT '<the staff issuer at migration time>',
   idp_subject        text NOT NULL,
   display_name       text NOT NULL,
   email              public.citext,

@@ -38,7 +38,7 @@ else: `src/features/dev-ui/enabled.ts`).
 | `src/features/documents/`          | Documents (US-701, FR-DOC-001..008): list/filters in the URL, presigned upload, versions, who can see it, edit details, archive, uploader (`/documents/*`)                                                                                                                                                 |
 | `src/features/ask/`                | Ask the school (US-801..803): `/ask` streams SSE via the BFF (Stop aborts), text answers with source chips, feedback; `/ask/search`, `/ask/verified`                                                                                                                                                       |
 | `src/features/auth/`               | School picker (`/choose-school`), "no access yet" re-check, signed-out view                                                                                                                                                                                                                                |
-| `src/features/dev-ui/`             | Dev-only design-system reference (`/dev/ui`, guarded by `isDevSignInEnabled`)                                                                                                                                                                                                                              |
+| `src/features/dev-ui/`             | Dev-only design-system reference (`/dev/ui`, only with `next dev`)                                                                                                                                                                                                                              |
 | `src/features/marketing/`          | Public marketing site (docs/17 §5.6): `/welcome` home, `/features`, `/security`, `/pricing`, `/about`; `MarketingShell`, `SiteHeader`, `Reveal`, sample-data mockups, settings (`settings.ts`, server only); no session                                                                                    |
 | `src/lib/forms.ts`                 | `useApiForm`: native `<form>` + zod, server 422 `errors[].field` → inputs, Idempotency-Key per intent                                                                                                                                                                                                      |
 | `src/lib/api-errors.ts`            | Problem `code` → plain-language message keys (`errors.api.*`, en/te), incl. `same_operator`, 428 step-up                                                                                                                                                                                                   |
@@ -261,6 +261,7 @@ or against an app you started with the stand-in settings of `playwright.config.t
 ## Manual verification
 
 `make dev-host` (or `make dev`) runs the same sign-in pages and accounts as production. Sign in at
-<http://localhost:3000/sign-in> with one of the people the seed prints
-(`docs/guides/demo-school.md`). With `SOS_AUTH_LOCAL_MFA=assumed` (the API refuses it outside
+<http://localhost:3000/sign-in> with one of the names and the password it prints
+(`docs/guides/demo-school.md`). "Forgot password" and set-up links are in the text files of
+`.data/e-mails`: nothing is sent from a laptop. With `SOS_AUTH_LOCAL_MFA=assumed` (the API refuses it outside
 local and ci) a right password counts as two-step, so no phone is needed.

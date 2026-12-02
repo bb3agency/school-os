@@ -51,7 +51,9 @@ Presenting SchoolOS to a school (not a staff guide)? See the [demo school and de
 ### Signing in
 
 1. Open SchoolOS in Chrome or Edge and select **Sign in to the school office**.
-2. Sign in with your own account. Never share an account or sign in for someone else.
+2. Type your sign-in name (for example `lakshmi.sunrise`) and your password. Never share an account
+   or sign in for someone else. The first time, use the one-time password your school gave you; you
+   then choose your own.
 3. If you work for more than one school, pick the school on **Choose your school**.
 4. If a school has invited you, accept it under **Invitations waiting for you** with **Accept**.
 
@@ -63,12 +65,8 @@ see "Your account needs two-step verification (MFA)", set it up and sign in agai
 problem, downloading an export, approving a fee concession, inviting staff and similar. SchoolOS then
 shows **Confirm it's you**:
 
-1. Select **Sign in again**. A small window opens.
-2. Sign in with your password and your second step.
-3. The page continues by itself. What you typed is kept.
-
-If the window was blocked, allow pop-ups for SchoolOS, or select **Continue in this tab** (what you
-typed on that page is then lost).
+1. Type your password, and the code from your authenticator app if you use one.
+2. Select **Confirm**. The page goes on by itself. What you typed is kept.
 
 **Shared office computers.** After a while without use SchoolOS asks **Are you still there?** and
 then signs you out. When you leave the desk, use **Lock now** from your account menu. **Sign out

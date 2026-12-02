@@ -790,7 +790,7 @@ const AUDIT_ACTIONS: Array<[string, string, Record<string, unknown>]> = [
   ],
   ["kb.query", "knowledge_query", { mode: "full", cited_sources: 3, latency_ms: 4210 }],
   ["breakglass.access", "breakglass_grant", { reason_code: "support_request", token: LONG_TOKEN }],
-  ["auth.login", "user", { method: "oidc", mfa: true }],
+  ["auth.login", "user", { method: "password", mfa: true }],
   ["role.assign", "membership", { role: "class_teacher", scope: `section:${SECTION_A}` }],
   ["import.commit", "import_batch", { rows: 42, created: 40, updated: 2, skipped: 0 }],
   [

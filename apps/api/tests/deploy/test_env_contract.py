@@ -425,6 +425,8 @@ DEFAULT_IS_RIGHT: dict[str, str] = {
     "SOS_S3_ENDPOINT_URL": "SeaweedFS locally and in CI only",
     "SOS_S3_PRESIGN_ENDPOINT_URL": "SeaweedFS locally and in CI only",
     "SOS_AUTH_LOCAL_MFA": "required is the default; anything else is refused outside local/ci",
+    "SOS_DEMO_PASSWORD": "made-up people of the seeders; refused outside local/ci",
+    "SOS_EMAIL_OUTBOX_DIR": "e-mails as files for a developer; refused outside local/ci",
     # Break-glass by a second token issuer goes with I1-5 (ADR-0080 decision 11): off until then.
     "SOS_SUPPORT_OIDC_AUDIENCE": "unset = support sign-in off; removed with wave I1-5",
     "SOS_SUPPORT_OIDC_ISSUER": "unset = support sign-in off; removed with wave I1-5",

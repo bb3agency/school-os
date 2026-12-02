@@ -91,8 +91,8 @@ def test_FR_SEED_001_one_active_operator_per_platform_role(seeded: Seeded) -> No
         row = by_email[spec.email]
         assert row.status == "active"
         assert spec.role in row.roles
-        assert spec.subject == f"synthetic|operator|{spec.role}|1"
-        assert spec.email.endswith("@operator.example.invalid")
+        assert spec.email.startswith("operator.")
+        assert spec.email.endswith("@example.invalid")
 
 
 def test_FR_SEED_002_plans_one_published_one_draft(seeded: Seeded) -> None:
@@ -174,8 +174,8 @@ def test_FR_SEED_010_second_run_adds_nothing(seeded: Seeded, admin_engine: Engin
         assert a["counts"] == b["counts"]
     with admin_engine.connect() as c:
         ops: int = c.execute(
-            text("SELECT count(*) FROM platform.operators WHERE idp_subject LIKE :p"),
-            {"p": "synthetic|operator|%"},
+            text("SELECT count(*) FROM platform.operators WHERE email LIKE :p"),
+            {"p": "operator.%@example.invalid"},
         ).scalar_one()
         subs: int = c.execute(
             text("SELECT count(*) FROM platform.subscriptions WHERE tenant_id = ANY(:t)"),

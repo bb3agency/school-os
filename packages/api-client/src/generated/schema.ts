@@ -10805,7 +10805,7 @@ export interface paths {
          * Accept My Invitations
          * @description Sign-in acceptance (ADR-0019): accepts a **brand-new account's only invitation**; an
          *     invitation to a person who already has a SchoolOS account waits for their explicit answer
-         *     on ``/me/invitations`` (audit DL-09). The BFF calls this after the OIDC callback, before
+         *     on ``/me/invitations`` (audit DL-09). The BFF calls this after sign-in, before
          *     ``/me/login-event``. Works without ``X-Active-Tenant``; a privileged active membership
          *     without MFA gets 403 ``mfa_required`` (FR-IAM-002). SchoolOS support sign-ins never accept
          *     invitations (403 ``breakglass_only``, ADR-0023).

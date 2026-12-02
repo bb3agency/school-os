@@ -266,7 +266,7 @@ def actors_for(plan: TenantPlan) -> ModuleActors:
 
 
 def class_teacher_ordinal(plan: TenantPlan, class_code: str, section: str) -> int:
-    """The sign-in number of a section's class teacher (``synthetic|<code>|class_teacher|<n>``)."""
+    """Which class teacher of the plan has this section (``teacher6a.demo``: VI-A)."""
     found = next(
         (
             s.ordinal

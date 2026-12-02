@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.3 · 2026-11-22 (FA-12; feature waves F3, F4 and F14) |
-| Requirements | FR-DEMO-001..034, FR-DEMO-044..045 ([docs/03 §3.38](../03-TRD.md)); decisions D86, D87, D101 ([decisions-to-confirm](../decisions-to-confirm.md)) |
+| Version | 0.4 · 2026-12-03 (FA-12; feature waves F3, F4 and F14; own sign-in, wave I1) |
+| Requirements | FR-DEMO-001..034, FR-DEMO-044..050 ([docs/03 §3.38](../03-TRD.md)); decisions D86, D87, D101 ([decisions-to-confirm](../decisions-to-confirm.md)) |
 | Audience | The SchoolOS owner (selling and testing the requirements with schools), association partners who present SchoolOS |
 | Data | **Synthetic only** (CLAUDE.md invariant 11). The demo school "Sunrise Synthetic Demo School" and every person in it are made up by the generator. Never show, type or import a real school's data in a demo. |
 
@@ -37,23 +37,60 @@ switch; FR-DEMO-044) and queues its documents for indexing. The worker indexes t
 `make dev-host` running for a minute or two after `make demo-reset` before you show Ask.
 
 Both commands refuse to run unless `SOS_ENV` is `local` or `ci`, exactly like
-`make seed-synthetic`. They print one JSON line with codes and counts; the school's code is in
-`tenants[0].code`.
+`make seed-synthetic`. They print who can sign in.
 
-Sign in at `http://localhost:3000/dev/sign-in` and type a subject of the form
-`synthetic|<code>|<role>|<n>`, for example `synthetic|demo-g3-a|principal|1`. The people you will use:
+### Who signs in
 
-| Role | Subject (`<code>` from the summary) | Why |
+`make dev-host` prints the addresses, the names and the password when everything runs:
+
+- **The password is the same for everybody: `green-mango-tree`.** To use your own, put
+  `SOS_DEMO_PASSWORD=...` in `.env` (12 characters or more, and not the word "school") and start
+  again. It works only on a laptop: a real deployment refuses to start with it.
+- **Staff** sign in at `http://localhost:3000/sign-in` with a name that is the same for every demo
+  school, however often you reset it:
+
+| Role | Sign-in name | Why |
 |---|---|---|
-| Owner | `synthetic\|<code>\|owner\|1` | Brief, settings, go-live checklist, privacy readiness |
-| Principal | `synthetic\|<code>\|principal\|1` | Approvals (report cards, fee concessions, sponsorships), compliance, eligibility |
-| Office admin | `synthetic\|<code>\|office_admin\|1` | Records, findings, readiness, admissions, PTM, staff register, safety checks |
-| Accountant | `synthetic\|<code>\|accountant\|1` | Fees, dues, sponsors, siblings, promises to pay |
-| Exam coordinator | `synthetic\|<code>\|exam_coordinator\|1` | Marks, exam schedule and seating, report-card generation, assessment schemes |
-| Class teacher of VI-A | `synthetic\|<code>\|class_teacher\|27` | Attendance, marks, report cards and remarks of one section, policies to read |
+| Owner | `owner.demo` | Brief, settings, go-live checklist, privacy readiness |
+| Principal | `principal.demo` | Approvals (report cards, fee concessions, sponsorships), compliance, eligibility |
+| Office admin | `office.demo` | Records, findings, readiness, admissions, PTM, staff register, safety checks |
+| Accountant | `accounts.demo` | Fees, dues, sponsors, siblings, promises to pay |
+| Exam coordinator | `exams.demo` | Marks, exam schedule and seating, report-card generation, assessment schemes |
+| Class teacher of VI-A | `teacher6a.demo` | Attendance, marks, report cards and remarks of one section, policies to read |
 
-Other class teachers: VII-A is `class_teacher|31`, VIII-A `35`, X-A `43`, XII-A `51`
-(`app.devtools.demo_modules.class_teacher_ordinal`). Every e-mail is under `.example.invalid`.
+Every section has its class teacher: `teacher7a.demo`, `teacher8a.demo`, `teacher10a.demo`,
+`teacher12d.demo`, `teachernura.demo` (Nursery A). Also there: `clerk1.demo` to `clerk3.demo`
+(office staff), `subject1.demo` to `subject6.demo` (subject teachers) and `auditor.demo`. The
+synthetic schools of `make dev-host` use the same names with their own code: `owner.synth-a`,
+`teacher6a.synth-b`.
+
+- **SchoolOS operators** (the platform admin panel) sign in at
+  `http://localhost:3000/platform/sign-in` with an e-mail address: `operator.owner@example.invalid`,
+  `operator.support@example.invalid`, `operator.billing@example.invalid`,
+  `operator.engineer@example.invalid`, `operator.viewer@example.invalid`.
+
+These are ordinary accounts on the ordinary sign-in pages. The one difference from a real school: a
+right password counts as two-step sign-in, so nobody needs a phone (`SOS_AUTH_LOCAL_MFA=assumed`).
+"Confirm it's you" asks for the same password.
+
+A password or a name that you changed during a demo works again as printed here after the next start
+of `make dev-host`, or after `make seed-demo`. A demo school from an older version of SchoolOS needs no
+reset: the next start gives its people these names.
+
+**Show a new person, a forgotten password or two-step sign-in.**
+
+| To show | Do this |
+|---|---|
+| A forgotten password | On the sign-in page select **Forgot your password?** and type `principal.demo`. Nothing is sent from a laptop: every e-mail is a text file in the folder `.data/e-mails` of the project, the newest at the bottom. It is there within about ten seconds. Open it and follow the link. Use a password of your own; the printed one comes back with the next start. |
+| Two-step sign-in | Put `SOS_AUTH_LOCAL_MFA=required` in `.env` and restart `make dev-host`. The owner, the principal, the office admin and every operator then set up an authenticator app on their first sign-in, as in a real school. Remove the line to go back. |
+
+### Keep the containers you have
+
+`make dev-host` may download a newer database image and make the container again. On a slow line, or
+when you do not want that, use `make dev-host ARGS=--keep-containers`, or put
+`SOS_DEV_KEEP_CONTAINERS=1` in `.env` once; `make seed-demo` and `make demo-reset` then do the same.
+It uses the containers that already run, downloads nothing, and says which `docker start` command to
+run when one is stopped.
 
 ### If port 8000 is busy
 
@@ -63,7 +100,7 @@ SchoolOS moves out of its way by itself.
 1. Run `make dev-host` and leave it running. If a port is busy it picks the next free one, saves
    it in `.env` and says so, for example `api :8000 is taken (in use by another program); using
    8001 and saving SOS_API_PORT=8001 in .env`. Every address follows: the sign-in page, the links
-   between the web app and the API. Nobody's account changes.
+   in e-mails, the links between the web app and the API. Nobody's account changes.
 2. Sign in at the address it prints at the end.
 
 The chosen ports are kept in `.env`, so the next run uses the same ones. To choose them yourself,
@@ -81,6 +118,9 @@ Every message ends with what to do next. The common ones:
 | "Docker Desktop is not running: start it ..." | Start Docker Desktop, wait until it says it is running, then run the same command again. |
 | "Docker is not installed or not on PATH" | Install Docker Desktop (a developer job), then run the same command again. |
 | "... is taken: set SOS_... in .env to a free port" | Another program holds that port. Set the named line in `.env` to the example value it gives, then run the same command again. |
+| "not running: Postgres ... Run `docker start ...`" | You keep your containers (see above) and one is stopped. Run the command it names, then the same command again. |
+| "The sign-in name or password is not right" for a name of this page | Check the password `make dev-host` printed. Still refused: stop it and start it again (that repairs every made-up account), or run `make demo-reset`. |
+| "Too many attempts" | Ten wrong passwords in a row pause that name for a while, as in a real school. Wait the minutes it says, or sign in as someone else. |
 | "The database could not be brought up to date" | Check that Docker Desktop is running and run the same command again; if it fails twice, send the lines above it to the developer. |
 | "The demo school was not finished: run make demo-reset ..." | Run `make demo-reset`. A half-made demo school, even one stuck in "provisioning" from an earlier failed run, is cleaned up by the reset through the normal offboarding purge (FR-DEMO-039). |
 | Ask shows only matching passages and no written answer, or finds nothing | Check that `make dev-host` printed "Ask the school is on" (if not, `.env` sets `SOS_KB_ENABLED`: remove that line or set it to true, then restart). The documents are indexed by the worker: keep `make dev-host` running a minute after `make demo-reset`, then ask again. Documents made while Ask was off are queued again by `make seed-demo` (FR-DEMO-044). |
@@ -91,7 +131,7 @@ Every message ends with what to do next. The common ones:
 | Area | What is there | Where to show it |
 |---|---|---|
 | School | "Sunrise Synthetic Demo School", boards AP State Board (BSEAP) and CBSE; Nursery to X follow the State Board and XI-XII CBSE (class -> board map); years 2026-27 (current) and 2025-26 | Settings → School, Settings → Structure |
-| Staff and logins | One person for every role, a class teacher for each of the 54 sections, all with `.example.invalid` e-mails | Users and roles |
+| Staff and logins | One person for every role, a class teacher for each of the 54 sections, all with a sign-in name ending in `.demo` and an `.example.invalid` e-mail | Users and roles |
 | Staff register | Nine staff, four with a login and five without (driver, bus attendant, ayah, security guard, a cook who left); police and psychometric verifications in every state; three trainings with attendance | Staff register, Staff safety, Trainings |
 | Students | 400 students with guardians, enrolments, the admission register, Aadhaar-as-printed, UDISE+ and board values; a known share of mismatches planted (spellings, initials, date of birth, missing fields) | Students, Findings |
 | Findings and readiness | One full data-quality run; the AP SSC 2027 and APAAR readiness columns; verification slips given to four parents; two UDISE+ correction requests "sent" 20 days ago (overdue) | Findings → Readiness → Follow-ups, UDISE+ to-do |
@@ -147,7 +187,7 @@ the ones that do not apply to that school.
 |---|---|---|
 | Office admin (0-7) | Home → Students → Findings → Board readiness → Follow-ups → UDISE+ to-do → Admissions (list, board) → Certificates → TC requests | Move an enquiry to "visit booked"; issue a bonafide certificate; mark a TC request "in preparation". |
 | Office admin, records of people (7-10) | Staff register → Staff safety → Trainings → Compliance → Checks → Committees → Parent-teacher meetings | Log a fire drill done today (the overdue warning clears); open the PTM and show the slots and the section pack. |
-| Class teacher of VI-A (10-14) | Attendance (choose VI-A, today) → Marks → Report cards (VI-A) → Flags → Policies to read | Mark today's attendance; open the approved report cards; read and confirm the AI policy. Then sign in as VIII-A's teacher (`class_teacher\|35`) and draft remarks from the phrase bank. |
+| Class teacher of VI-A (10-14) | Attendance (choose VI-A, today) → Marks → Report cards (VI-A) → Flags → Policies to read | Mark today's attendance; open the approved report cards; read and confirm the AI policy. Then sign in as VIII-A's teacher (`teacher8a.demo`) and draft remarks from the phrase bank. |
 | Exam coordinator (14-18) | Marks → Entry progress → Settings → Subjects (link IX/X free-text subjects) → Report cards → Assessment schemes → Exam schedule → Half-yearly exam → Rooms → seating plan | Generate VIII-A's report cards (lock "Unit test 1" is already done); print hall tickets and door lists from the seating plan. |
 | Principal (18-24) | Report cards (VII-A) → Fee approvals → Board attendance → Letters to parents → Progress cards (HPC) → Year-end → Flags → Compliance → Policies → Ask | Approve VII-A's report cards; approve the sibling concession (fresh sign-in); confirm a few year-end results; approve the HPC batch; ask about a circular and open a source chip. |
 | Accountant (24-28) | Fees → Dues → Collect (the family of two) → Add-ons → Sponsors → Siblings → Promises to pay → Receipts → Reports | Take a part payment at the counter; record a call with a promise to pay. |
@@ -213,7 +253,7 @@ every screen this kit names and saves one screenshot per screen to `.data/demo-s
 
 ```bash
 cd apps/web
-DEMO_LIVE=1 E2E_BASE_URL=http://localhost:3000 DEMO_CODE=demo-g3-a \
+DEMO_LIVE=1 E2E_BASE_URL=http://localhost:3000 \
   npx playwright test e2e/demo-live.spec.ts --project=chromium --workers=1 --reporter=line
 ```
 
@@ -222,8 +262,8 @@ It fails on a server error, a failed BFF call or an error message on a page (FR-
 The same file also makes real changes through the screens, as the role that makes them in a
 school (wave Q4): the office admin adds a student, raises a correction with an uploaded evidence
 file (the real presigned upload to the local file store), prepares a TC and records an admissions
-enquiry; the principal approves the correction and the TC (with the "confirm it's you" step
-against the local sign-in page), confirms a year-end result and approves VII-A's report cards; the
+enquiry; the principal approves the correction and the TC (with "Confirm it's you" and the
+password), confirms a year-end result and approves VII-A's report cards; the
 class teacher of VI-A marks today's attendance and enters marks; the exam coordinator locks the
 quarterly exam; the accountant takes a payment and asks to cancel that receipt; the owner reads
 the brief. After each step it checks what the worker should have done (the requester's
@@ -231,8 +271,8 @@ notification, the certificate's PDF). Every name it types carries a stamp, so it
 but run `make demo-reset` first for a clean walk (a second walk skips the exam lock). Set
 `DEMO_PDFS=0` when the worker cannot print PDFs (the warning in "If something goes wrong"): only
 the PDF checks are skipped.
-With moved ports, point `E2E_BASE_URL` at `SOS_WEB_PORT` (the API and sign-in ports need nothing
-here: the web app and the sign-in page already use them).
+With moved ports, point `E2E_BASE_URL` at `SOS_WEB_PORT`. With a password of your own, set
+`DEMO_PASSWORD`.
 
 ## 7. Handouts and pages not built
 

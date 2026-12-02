@@ -128355,7 +128355,7 @@
     },
     "/api/v1/me/accept-invitations": {
       "post": {
-        "description": "Sign-in acceptance (ADR-0019): accepts a **brand-new account's only invitation**; an\ninvitation to a person who already has a SchoolOS account waits for their explicit answer\non ``/me/invitations`` (audit DL-09). The BFF calls this after the OIDC callback, before\n``/me/login-event``. Works without ``X-Active-Tenant``; a privileged active membership\nwithout MFA gets 403 ``mfa_required`` (FR-IAM-002). SchoolOS support sign-ins never accept\ninvitations (403 ``breakglass_only``, ADR-0023).",
+        "description": "Sign-in acceptance (ADR-0019): accepts a **brand-new account's only invitation**; an\ninvitation to a person who already has a SchoolOS account waits for their explicit answer\non ``/me/invitations`` (audit DL-09). The BFF calls this after sign-in, before\n``/me/login-event``. Works without ``X-Active-Tenant``; a privileged active membership\nwithout MFA gets 403 ``mfa_required`` (FR-IAM-002). SchoolOS support sign-ins never accept\ninvitations (403 ``breakglass_only``, ADR-0023).",
         "operationId": "accept_my_invitations_api_v1_me_accept_invitations_post",
         "responses": {
           "200": {

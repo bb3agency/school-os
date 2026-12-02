@@ -516,7 +516,7 @@ Cross-Origin-Resource-Policy: same-origin
 | Risk | Control |
 |---|---|
 | API1 Broken object level authorization | Scoped repositories, UUIDs, 404 on out-of-scope, BOLA tests |
-| API2 Broken authentication | OIDC via BFF, MFA, short tokens, rotation, throttling |
+| API2 Broken authentication | Own sign-in behind the BFF (§5.1, ADR-0080): Argon2id, MFA, short tokens, refresh rotation, throttling |
 | API3 Broken object property level authorization | Explicit request/response schemas; C3 gating |
 | API4 Unrestricted resource consumption | Layered rate limits (per IP, person, school, operator and per route; GCRA in Valkey; 09 §2.7), WAF rate rules, pagination caps, file/page limits, AI budgets, statement timeouts |
 | API5 Broken function level authorization | `require()` on every route, route-enumeration test |

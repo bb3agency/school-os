@@ -13,6 +13,7 @@ import re
 from collections.abc import Mapping
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 from urllib.parse import parse_qsl, urlsplit
 
@@ -385,6 +386,9 @@ class Settings(BaseSettings):
     # ``assumed`` (local and CI only): a right password counts as two-step, so a demo needs no
     # phone.
     auth_local_mfa: Literal["required", "assumed"] = "required"
+    # The one password of every made-up person the seeders create (FR-DEMO-046). Local and CI only:
+    # staging/prod refuse to start when it is set, and the seeders refuse to run there.
+    demo_password: SecretStr | None = None
     # Break-glass hand-over (ADR-0080 decision 11): the control plane's JWK Set with private
     # keys; on a dedicated host the public keys only (empty: break-glass is off there).
     support_assertion_keys: SecretStr | None = None
@@ -443,6 +447,9 @@ class Settings(BaseSettings):
     email_from: str | None = None
     email_app_url: str | None = None
     email_ses_configuration_set: str | None = None
+    # Local and CI only, with the ``fake`` provider: a folder that gets one text file per e-mail, so
+    # a developer can open the links in them (FR-DEMO-049).
+    email_outbox_dir: Path | None = None
 
     # R2 public surface (ADR-0046, ADR-0045, ADR-0047; docs/10 §11). Origins only (scheme, host,
     # optional port). Unset: no parent link pages / no verification links. The web app answers
@@ -609,6 +616,8 @@ class Settings(BaseSettings):
             return
         if self.auth_local_mfa != "required":
             raise ValueError(f"SOS_AUTH_LOCAL_MFA must be required in {self.env}")
+        if self.demo_password is not None:
+            raise ValueError(f"SOS_DEMO_PASSWORD must not be set in {self.env}")
         for name, value in (
             ("SOS_AUTH_STAFF_ISSUER", self.auth_staff_issuer),
             ("SOS_AUTH_OPERATOR_ISSUER", self.auth_operator_issuer),
@@ -716,7 +725,9 @@ class Settings(BaseSettings):
 
     def _guard_email(self) -> None:
         """Email that is on needs a sender and a link target; staging/prod: never the fake
-        provider, and links only to a public https address."""
+        provider or e-mails written to files, and links only to a public https address."""
+        if self.email_outbox_dir is not None and self.is_production_like:
+            raise ValueError(f"SOS_EMAIL_OUTBOX_DIR must not be set in {self.env}")
         if not self.email_enabled:
             return
         if self.email_provider is EmailProviderKind.FAKE and self.is_production_like:

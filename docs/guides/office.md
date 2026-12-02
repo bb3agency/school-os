@@ -356,4 +356,4 @@ without it. A refusal needs no check.
 | Log a privacy request | **Requests and complaints** | **Log a request** → **Print acknowledgement** |
 
 **Remember:** never type an Aadhaar number · nothing changes an official record without a person ·
-"Confirm it's you" → **Sign in again** · leaving the desk → **Lock now** · stuck → **Support**.
+"Confirm it's you" → your password → **Confirm** · leaving the desk → **Lock now** · stuck → **Support**.

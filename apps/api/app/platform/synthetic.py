@@ -24,6 +24,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final, Literal
 
+from sqlalchemy import select
+
 from app.core.config import Environment, get_settings
 from app.core.db import platform_session
 from app.core.errors import Forbidden
@@ -35,6 +37,36 @@ from app.platform.common import SYSTEM, Actor, audit_platform, db_errors
 from app.platform.schemas import BillingAccountIn
 
 ALLOWED_ENVS: Final = frozenset({Environment.LOCAL, Environment.CI})
+
+
+@dataclass(frozen=True)
+class OperatorRow:
+    id: uuid.UUID
+    email: str
+    subject: str
+
+
+def operators_by_email() -> dict[str, OperatorRow]:
+    """Every operator who was not deactivated, by lower-case e-mail."""
+    _require_local()
+    o = m.operators
+    with platform_session() as s:
+        rows = s.execute(
+            select(o.c.id, o.c.email, o.c.idp_subject).where(o.c.status != "deactivated")
+        ).all()
+    return {str(r.email).lower(): OperatorRow(r.id, str(r.email), str(r.idp_subject)) for r in rows}
+
+
+def link_operator(operator_id: uuid.UUID, *, email: str, subject: str) -> None:
+    """Point a made-up operator at their sign-in account (ADR-0080; FR-DEMO-048): their address and
+    identity come from an older version of the seeder. Audit ``operator.synthetic_linked``."""
+    _require_local()
+    with platform_session() as s, db_errors():
+        row = repo.get(s, m.operators, operator_id, for_update=True)
+        if row is None or not str(row["email"]).lower().endswith("example.invalid"):
+            raise Forbidden("This is not a made-up operator.", code="not_synthetic")
+        repo.update_row(s, m.operators, operator_id, {"email": email, "idp_subject": subject})
+        audit_platform(s, SYSTEM, "operator.synthetic_linked", "operator", operator_id, {})
 
 
 @dataclass(frozen=True)
