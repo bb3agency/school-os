@@ -20,11 +20,13 @@ import {
   type NavSection,
   type SidebarTheme,
 } from "@/components/ui/SidebarNav";
+import { LinkPending } from "@/components/ui/LinkPending";
 import { ToastProvider } from "@/components/ui/Toaster";
 import { Link, usePathname } from "@/i18n/navigation";
 import type { SessionKind } from "@/lib/bff/session-client";
 import { cn } from "@/lib/cn";
 import { useDialogClose } from "@/lib/dialog-motion";
+import { useSwapFade } from "@/lib/use-feel";
 import { Wordmark } from "./Brand";
 import { canvasFor, type ShellCanvas } from "./canvas";
 import { useDensity } from "./density";
@@ -191,6 +193,10 @@ export function AppShell({
   const sidebarRef = useRef<HTMLDivElement>(null);
   const tipRef = useRef<HTMLDivElement>(null);
   const searchButtonRef = useRef<HTMLButtonElement>(null);
+  // The next page takes over with a 120ms fade after a pointer press (never the banners above it,
+  // never after a key press or the palette's Enter).
+  const pageRef = useRef<HTMLDivElement>(null);
+  useSwapFade(pageRef, pathname);
   const drawerId = useId();
   const topbar = topbars[theme];
   const surface = canvas ?? canvasFor(theme, pathname);
@@ -558,7 +564,7 @@ export function AppShell({
                 className="shell-frame min-w-0 pt-4 pb-8 focus:outline-none print:p-0"
               >
                 {banner}
-                {children}
+                <div ref={pageRef}>{children}</div>
               </main>
             </div>
           </div>
@@ -638,7 +644,7 @@ export function AppShell({
                         href={item.href}
                         aria-current={current ? "page" : undefined}
                         className={cn(
-                          "flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs",
+                          "pressable relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs",
                           theme === "platform"
                             ? current
                               ? "font-semibold text-platform-accent"
@@ -648,6 +654,17 @@ export function AppShell({
                               : "text-ink-muted",
                         )}
                       >
+                        {current ? (
+                          <span
+                            aria-hidden="true"
+                            className={cn(
+                              "absolute top-0 h-0.5 w-10 rounded-full",
+                              theme === "platform" ? "bg-platform-accent" : "bg-accent",
+                            )}
+                          />
+                        ) : (
+                          <LinkPending className="absolute top-0 h-0.5 w-10 rounded-full bg-current" />
+                        )}
                         {item.icon ? <Icon name={item.icon} className="size-5" /> : null}
                         <span className="text-center break-anywhere">{item.label}</span>
                       </Link>

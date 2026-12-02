@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
+import { SegmentThumb } from "./SegmentThumb";
 import { tabStyles, type TabsVariant } from "./tab-styles";
 
 export interface TabNavItem {
@@ -38,6 +39,7 @@ export function TabNav({
                 aria-current={active ? "page" : undefined}
                 className={cn(styles.tab, active ? styles.active : styles.inactive)}
               >
+                {active && variant === "segmented" ? <SegmentThumb /> : null}
                 {item.label}
               </Link>
             </li>
