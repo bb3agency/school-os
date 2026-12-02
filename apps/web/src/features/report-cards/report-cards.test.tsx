@@ -740,5 +740,58 @@ describe("report cards keep to one section and keep what is on screen (web audit
     );
     expect(screen.getByText("Remarks saved")).toBeInTheDocument();
     expect(screen.getByText("Asha did well this term.")).toBeInTheDocument();
+    // Rewritten by the teacher after the save: no longer a draft's remark, and not saved yet.
+    const bala = screen.getByRole("textbox", { name: "Remark for Bala Synthetic" });
+    await user.clear(bala);
+    await user.type(bala, "Reads well.");
+    expect(screen.queryByText("Remarks saved")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Save 1 remark" }));
+    const path = `PUT /bff/api/v1/sections/${SECTION.id}/report-card-remarks` as const;
+    await waitFor(() => expect(stub.callsTo(path)).toHaveLength(2));
+    expect(JSON.parse(String(stub.callsTo(path)[1]?.body)).entries).toEqual([
+      { student_id: BALA.student_id, remark: "Reads well.", expected_version: 1 },
+    ]);
+  });
+
+  it("never overwrites a remark someone else saved while this one was being typed (FR-RC-008)", async () => {
+    school(["report_card.read", "report_card.remark", "marks.read"]);
+    let remarks: Remarks = REMARKS;
+    stub.routes[`GET /bff/api/v1/sections/${SECTION.id}/report-card-remarks`] = () =>
+      Response.json(remarks);
+    const path = `PUT /bff/api/v1/sections/${SECTION.id}/report-card-remarks` as const;
+    let finish: () => void = () => undefined;
+    stub.routes[path] = () =>
+      new Promise<Response>((resolve) => {
+        finish = () => resolve(Response.json({ saved: 1, removed: 0, unchanged: 0 }));
+      });
+    renderWithIntl(<ReportCardsScreen />);
+    const user = await pickSection();
+    await user.click(await screen.findByRole("tab", { name: "Remarks" }));
+    await user.type(
+      await screen.findByRole("textbox", { name: "Remark for Bala Synthetic" }),
+      "Reads well.",
+    );
+    await user.click(screen.getByRole("button", { name: "Save 1 remark" }));
+    await waitFor(() => expect(stub.callsTo(path)).toHaveLength(1));
+    const asha = screen.getByRole("textbox", { name: "Remark for Asha Synthetic" });
+    await user.type(asha, " Kind.");
+    // The list read again after the save holds the principal's new remark for Asha.
+    remarks = {
+      ...REMARKS,
+      students: [
+        { student: ASHA, remark: "Won the essay prize.", version: 2 },
+        { student: BALA, remark: "Reads well.", version: 1 },
+      ],
+    };
+    finish();
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: "Save 1 remark" })).toBeEnabled(),
+    );
+    expect(asha).toHaveValue("Works steadily. Kind.");
+    await user.click(screen.getByRole("button", { name: "Save 1 remark" }));
+    await waitFor(() => expect(stub.callsTo(path)).toHaveLength(2));
+    expect(JSON.parse(String(stub.callsTo(path)[1]?.body)).entries).toEqual([
+      { student_id: ASHA.student_id, remark: "Works steadily. Kind.", expected_version: 1 },
+    ]);
   });
 });

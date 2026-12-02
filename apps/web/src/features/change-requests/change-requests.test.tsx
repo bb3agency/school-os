@@ -568,6 +568,10 @@ describe("new change request (US-601 AC1, FR-CR-001, BR-04)", () => {
       <NewChangeRequestScreen params={{ studentId: null, attributeKey: null, findingId: null }} />,
     );
     const box = await screen.findByRole("searchbox", { name: "Find the student" });
+    // Pressing Find twice with nothing typed never lists the school's first students.
+    await userEvent.click(screen.getByRole("button", { name: "Find" }));
+    await userEvent.click(screen.getByRole("button", { name: "Find" }));
+    expect(stub.callsTo("POST /bff/api/v1/students/search")).toHaveLength(0);
     await userEvent.type(box, "Asha{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       messages.en.errors.api.bad_gateway.title,

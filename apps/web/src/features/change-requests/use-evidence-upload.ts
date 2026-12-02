@@ -17,11 +17,13 @@ interface Kept {
  * one sheet, so the same scan backs several answers: the second upload was refused as a
  * duplicate. Another file starts with new keys (a key sent with other values is refused), the
  * same file tried again after a lost answer keeps its keys, and a file SchoolOS already has (409
- * `duplicate_document`, named only when this person can open it) is used as it is.
+ * `duplicate_document`, named only when this person can open it) is used as it is. `forget` is
+ * for an answer refused because of its form (the virus check failed meanwhile): the next try
+ * uploads the file again instead of sending the same unusable document for ever.
  */
 export function useEvidenceUpload(api: ApiClient) {
   const kept = useRef<Kept | null>(null);
-  return useCallback(
+  const upload = useCallback(
     async (file: File, title: string, onStep: (step: UploadStep) => void): Promise<string> => {
       const id = `${file.name}:${file.size}:${file.lastModified}`;
       const fresh = (): Kept => ({
@@ -52,4 +54,8 @@ export function useEvidenceUpload(api: ApiClient) {
     },
     [api],
   );
+  const forget = useCallback(() => {
+    kept.current = null;
+  }, []);
+  return { upload, forget };
 }
