@@ -154,11 +154,18 @@ def synthetic_secret(name: str) -> str:
     return f"synthetic-{name.lower().replace('_', '-')}-0123456789abcdef"
 
 
+def host_secret(name: str) -> str:
+    """As on a school's own server: the control plane's public assertion keys only (FR-ACC-089)."""
+    if name == "SOS_SUPPORT_ASSERTION_KEYS":
+        return make_keys.public_key_set(SYNTHETIC_KEY_SET)
+    return synthetic_secret(name)
+
+
 def dedicated_host_env() -> dict[str, str]:
     """What scripts/lib.sh renders into compose.env: host.env + version/release + secrets.env."""
     env = template_assignments("host.env")
     env.update(template_assignments("version.env"))
-    env.update({name: synthetic_secret(name) for name in template_secret_names()})
+    env.update({name: host_secret(name) for name in template_secret_names()})
     env.update({name: synthetic_secret(name) for name in template_derived_names()})
     return env
 
@@ -425,10 +432,6 @@ DEFAULT_IS_RIGHT: dict[str, str] = {
     "SOS_S3_ENDPOINT_URL": "SeaweedFS locally and in CI only",
     "SOS_S3_PRESIGN_ENDPOINT_URL": "SeaweedFS locally and in CI only",
     "SOS_AUTH_LOCAL_MFA": "required is the default; anything else is refused outside local/ci",
-    # Break-glass by a second token issuer goes with I1-5 (ADR-0080 decision 11): off until then.
-    "SOS_SUPPORT_OIDC_AUDIENCE": "unset = support sign-in off; removed with wave I1-5",
-    "SOS_SUPPORT_OIDC_ISSUER": "unset = support sign-in off; removed with wave I1-5",
-    "SOS_SUPPORT_OIDC_JWKS_URI": "unset = support sign-in off; removed with wave I1-5",
     "SOS_HEARTBEAT_ANSWER_UNSIGNED_OK": "one-release transition switch (ADR-0058)",
     "SOS_OTEL_EXPORTER_OTLP_ENDPOINT": "no collector is deployed yet (docs/11)",
     "SOS_TELUGU_ENABLED": "hidden until the owner decides (ADR-0036)",
@@ -477,7 +480,6 @@ SHARED_ONLY: dict[str, str] = {
     # Staff invitation email needs an SES identity per host account: not built (docs/10 §15.1).
     "SOS_EMAIL_PROVIDER": "no SES on a host",
     "SOS_EMAIL_FROM": "no SES on a host",
-    "SOS_EMAIL_APP_URL": "no SES on a host",
     "SOS_EMAIL_SES_CONFIGURATION_SET": "no SES on a host",
     "SOS_KB_CONTEXTUAL_CHUNKS": "the value in retrieval.yaml",
     "SOS_KB_RERANK": "the value in retrieval.yaml",
@@ -551,10 +553,6 @@ WEB_NOT_DEPLOYED = {
     "TZ",
     "SOS_TELUGU_ENABLED",
     "SOS_WEB_TEST_LOGS",
-    # Optional in config.ts until wave I1-5 replaces break-glass; unset = support sign-in off.
-    "SUPPORT_OIDC_CLIENT_ID",
-    "SUPPORT_OIDC_CLIENT_SECRET",
-    "SUPPORT_OIDC_ISSUER",
 }
 # What apps/web/src/server/config.ts requires at start-up, in both tiers.
 WEB_REQUIRED = {
@@ -576,9 +574,7 @@ def web_env_names() -> set[str]:
         names |= set(re.findall(r"\benv\.([A-Z][A-Z0-9_]+)\b", text))
         names |= set(re.findall(r"\benv\[[\"']([A-Z][A-Z0-9_]+)[\"']\]", text))
     config = (WEB_SRC / "server" / "config.ts").read_text(encoding="utf-8")
-    names |= set(
-        re.findall(r'"((?:OIDC|PLATFORM_OIDC|SUPPORT_OIDC)_[A-Z_]+|[A-Z_]+_SECRET)"', config)
-    )
+    names |= set(re.findall(r'"([A-Z_]+_SECRET)"', config))
     return names
 
 
@@ -589,7 +585,8 @@ def test_FR_INF_004_web_gets_what_its_code_reads_in_both_tiers() -> None:
     assert read | {"REDIS_URL", "SOS_SERVICE_TOKEN_KEY"} >= WEB_REQUIRED
     assert shared >= WEB_REQUIRED
     assert dedicated >= WEB_REQUIRED
-    dedicated_only = {"SOS_DEPLOYMENT_MODE", "SOS_CUSTOM_DOMAIN"}  # the host's own mode and domain
+    # The host's own mode and domain, and where the admin panel is (break-glass, FR-ACC-086).
+    dedicated_only = {"SOS_DEPLOYMENT_MODE", "SOS_CUSTOM_DOMAIN", "SOS_CONTROL_PLANE_URL"}
     missing = read - shared - WEB_NOT_DEPLOYED - dedicated_only
     assert missing == set(), f"the web task never gets {sorted(missing)}"
     missing = read - dedicated - WEB_NOT_DEPLOYED - set(PUBLIC_SITE)
@@ -739,6 +736,8 @@ def test_FR_ACC_050_a_dedicated_api_and_worker_pass_their_sign_in_checks(
         assert settings.checked_auth_secret()
         assert settings.auth_staff_issuer == f"https://{host_env['SOS_PUBLIC_HOST']}/auth/staff"
         assert settings.auth_operator_issuer == f"{host_env['SOS_CONTROL_PLANE_URL']}/auth/operator"
+        # The name a break-glass hand-over must carry is the host's own, as the web's (FR-ACC-086).
+        assert settings.app_origin == interpolate(compose_env("web")["APP_BASE_URL"], host_env)
 
 
 # Names a deploy file may never mention again (FR-ACC-050). GitHub's own sign-in to AWS is another
@@ -746,8 +745,7 @@ def test_FR_ACC_050_a_dedicated_api_and_worker_pass_their_sign_in_checks(
 OUTSIDE_PROVIDER = re.compile(r"cognito|oidc", re.IGNORECASE)
 GITHUB_TO_AWS = re.compile(
     r"ci_oidc|github_oidc_provider|create_oidc_provider|existing_oidc_provider_arn"
-    r"|GitHub OIDC|credentials \(OIDC\)"
-    r"|# SOS_SUPPORT_OIDC_\w+=$",  # .env.example, commented out: known to Settings until wave I1-5
+    r"|GitHub OIDC|credentials \(OIDC\)",
     re.IGNORECASE,
 )
 

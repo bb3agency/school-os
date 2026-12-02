@@ -59,7 +59,6 @@ from app.platform.schemas import (
     AnnouncementIn,
     BillingAccountIn,
     InvoiceOut,
-    OperatorInvite,
     OperatorOut,
     PaymentIn,
     PlanIn,
@@ -208,7 +207,7 @@ def _ensure_operators(specs: Iterable[OperatorSpec], summary: ControlPlaneSummar
                 display_name=owner_spec.display_name,
             )
         else:
-            operators.invite_operator(Actor(active_owners[0].id, REQUEST_ID), _invite(owner_spec))
+            _add(Actor(active_owners[0].id, REQUEST_ID), owner_spec)
         summary.created["operators"] += 1
     owner = _by_email()[owner_spec.email]
     if owner.status == "invited":
@@ -219,7 +218,7 @@ def _ensure_operators(specs: Iterable[OperatorSpec], summary: ControlPlaneSummar
             continue
         row = known.get(spec.email)
         if row is None:
-            row = operators.invite_operator(actor, _invite(spec))
+            row = _add(actor, spec)
             summary.created["operators"] += 1
         if row.status == "invited":
             _activate(spec)
@@ -231,11 +230,12 @@ def _ensure_operators(specs: Iterable[OperatorSpec], summary: ControlPlaneSummar
         summary.operator_ids[spec.role] = row.id
 
 
-def _invite(spec: OperatorSpec) -> OperatorInvite:
-    return OperatorInvite(
+def _add(actor: Actor, spec: OperatorSpec) -> OperatorOut:
+    return operators.add_operator(
+        actor,
+        subject=spec.subject,
         email=spec.email,
         display_name=spec.display_name,
-        idp_subject=spec.subject,
         roles=[spec.role],
     )
 

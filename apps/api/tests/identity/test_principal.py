@@ -1,6 +1,6 @@
 """FastAPI authentication dependencies (FR-IAM-001, FR-IAM-003, FR-IAM-002, SEC-004, SEC-005).
 
-End-to-end through a tiny app: real RSA keys, JWKS served by ``httpx.MockTransport``, real
+End-to-end through a tiny app: real ES256 keys, one set per synthetic issuer, and a real
 service-token verifier with an in-memory replay store. Everything is synthetic.
 """
 
@@ -14,14 +14,13 @@ from typing import Annotated, Any
 from uuid import UUID
 
 import httpx
-import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi import Depends, FastAPI
 from fastapi.testclient import TestClient
-from jwt.algorithms import RSAAlgorithm
+from jwt.algorithms import ECAlgorithm
 
 from app.core.errors import StepUpRequired, install_error_handlers
+from app.identity.auth_keys import dev_private_key, parse_signing_keys
 from app.identity.principal import (
     Principal,
     PrincipalResolver,
@@ -42,8 +41,8 @@ from app.identity.tokens import (
     get_tenant_token_verifier,
 )
 
-TENANT_ISSUER = "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_SYNTHUSERS"
-PLATFORM_ISSUER = "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_SYNTHOPS"
+TENANT_ISSUER = "https://app.synthetic.test/auth/staff"
+PLATFORM_ISSUER = "https://app.synthetic.test/auth/operator"
 TENANT_CLIENT = "synthwebclient"
 PLATFORM_CLIENT = "synthopsclient"
 SERVICE_KEY = "synthetic-service-token-key-0123456789abcdef"
@@ -53,28 +52,16 @@ SUBJECT = "00000000-0000-4000-8000-00000000abcd"
 class Idp:
     def __init__(self, issuer: str, kid: str) -> None:
         self.issuer = issuer
-        self.kid = kid
-        self.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        jwk = json.loads(RSAAlgorithm.to_jwk(self.key.public_key()))
-        jwk.update({"kid": kid, "alg": "RS256", "use": "sig"})
-        self.jwk = jwk
-        self.down = False
-
-    def handler(self, request: httpx.Request) -> httpx.Response:
-        if self.down:
-            return httpx.Response(503, text="synthetic idp outage at idp-internal.example")
-        if request.url.path.endswith("/.well-known/openid-configuration"):
-            return httpx.Response(
-                200, json={"issuer": self.issuer, "jwks_uri": self.issuer + "/jwks"}
-            )
-        return httpx.Response(200, json={"keys": [self.jwk]})
+        _, private = dev_private_key(f"synthetic test issuer {kid}".encode())
+        jwk = ECAlgorithm.to_jwk(private, as_dict=True)
+        self.keys = parse_signing_keys(json.dumps({"keys": [jwk]}))
 
     def verifier(self, audience: str) -> TokenVerifier:
         return TokenVerifier(
             issuer=self.issuer,
             audience=audience,
             production_like=False,
-            http_client=httpx.Client(transport=httpx.MockTransport(self.handler)),
+            keys=self.keys,
         )
 
     def mint(self, client_id: str, **overrides: Any) -> str:
@@ -82,20 +69,20 @@ class Idp:
         claims: dict[str, Any] = {
             "iss": self.issuer,
             "sub": SUBJECT,
-            "client_id": client_id,
+            "aud": client_id,
             "token_use": "access",
             "iat": now,
             "exp": now + 600,
             "auth_time": now - 30,
-            "origin_jti": "synthetic-origin",
-            "sos:mfa": "true",
+            "sid": "synthetic-origin",
+            "sos:mfa": True,
         }
         for name, value in overrides.items():
             if value is None:
                 claims.pop(name, None)
             else:
                 claims[name] = value
-        return jwt.encode(claims, self.key, algorithm="RS256", headers={"kid": self.kid})
+        return self.keys.sign(claims)
 
 
 @pytest.fixture(scope="module")
@@ -117,7 +104,6 @@ def service() -> ServiceTokenVerifier:
 def client(
     tenant_idp: Idp, platform_idp: Idp, service: ServiceTokenVerifier
 ) -> Iterator[TestClient]:
-    tenant_idp.down = False
     app = FastAPI()
     install_error_handlers(app)
 
@@ -231,19 +217,6 @@ def test_SEC_004_operator_token_is_rejected_on_tenant_routes(
 ) -> None:
     token = platform_idp.mint(PLATFORM_CLIENT)
     assert_problem(client.get("/who", headers=headers(service, token)), 401, "unauthenticated")
-
-
-def test_SEC_004_idp_outage_is_503_without_details(
-    client: TestClient, service: ServiceTokenVerifier, tenant_idp: Idp
-) -> None:
-    tenant_idp.down = True
-    try:
-        res = client.get("/who", headers=headers(service, tenant_idp.mint(TENANT_CLIENT)))
-    finally:
-        tenant_idp.down = False
-    assert_problem(res, 503, "service_unavailable")
-    assert "idp-internal" not in res.text
-    assert "cognito" not in res.text.lower()
 
 
 def test_SEC_004_error_body_never_echoes_the_token(

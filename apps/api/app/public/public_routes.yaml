@@ -42,6 +42,9 @@ routes:
     guard: sign_in_surface
   POST /api/v1/auth/revoke:
     guard: sign_in_surface
+  # Break-glass hand-over (ADR-0080 decision 11; FR-ACC-087)
+  POST /api/v1/auth/support/redeem:
+    guard: sign_in_surface
   # --- end I1 ---------------------------------------------------------------------------------
   # --- R2-0 foundation: parent link exchange and the current link's envelope (ADR-0046) -------
   # (FP-02 follow-up, D86: parent_closure, the closure message's read-only page, FR-PUB-013.)

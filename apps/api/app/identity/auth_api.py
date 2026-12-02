@@ -15,7 +15,7 @@ from starlette.background import BackgroundTask
 
 from app.core import ratelimit
 from app.core.errors import problem
-from app.identity import accounts, sign_in, throttle
+from app.identity import accounts, sign_in, support_access, throttle
 from app.identity.auth_guards import AccountPrincipal, require_own_account
 from app.identity.auth_schemas import (
     AcceptedOut,
@@ -35,6 +35,8 @@ from app.identity.auth_schemas import (
     SignInIn,
     SignInResult,
     StepUpIn,
+    SupportRedeemIn,
+    SupportTokensOut,
     TicketCodeIn,
     TicketIn,
     TokensOut,
@@ -213,18 +215,43 @@ def post_redeem_link(body: LinkRedeemIn, request: Request) -> SignInResult:
     responses={401: {"description": "`session_ended`."}},
 )
 def post_refresh(body: RefreshTokenIn, request: Request) -> TokensOut:
-    """New tokens for an open session; the refresh token is replaced every time. A replaced one that
-    comes back ends the session."""
-    return TokensOut.model_validate(
-        sign_in.refresh(body.refresh_token.get_secret_value(), request_id=_request_id(request))
-    )
+    """New tokens for an open session (a support session's too); the refresh token is replaced every
+    time. A replaced one that comes back ends the session."""
+    token = body.refresh_token.get_secret_value()
+    if support_access.is_support_token(token):
+        return TokensOut.model_validate(support_access.refresh(token))
+    return TokensOut.model_validate(sign_in.refresh(token, request_id=_request_id(request)))
 
 
 @router.post("/auth/revoke", status_code=204, dependencies=[ServerSurface])
 def post_revoke(body: RefreshTokenIn) -> Response:
     """Sign out: end the session of this refresh token. 204 whatever it was."""
-    sign_in.revoke(body.refresh_token.get_secret_value())
+    token = body.refresh_token.get_secret_value()
+    if support_access.is_support_token(token):
+        support_access.revoke(token)
+    else:
+        sign_in.revoke(token)
     return Response(status_code=204)
+
+
+@router.post(
+    "/auth/support/redeem",
+    response_model=SupportTokensOut,
+    dependencies=[Surface],
+    responses={401: {"description": "`support_handover_invalid`, whatever was wrong."}},
+)
+def post_support_redeem(body: SupportRedeemIn, request: Request) -> SupportTokensOut:
+    """Break-glass: a hand-over signed by the operator console starts a SchoolOS support session on
+    this school's host. It opens nothing without the school's active approval. 404 where no
+    assertion keys are pinned (break-glass off)."""
+    try:
+        tokens = support_access.redeem(
+            body.assertion.get_secret_value(), body.verifier.get_secret_value()
+        )
+    except support_access.AssertionRefused:
+        ratelimit.record_auth_failure(request, reason="support_handover_invalid")
+        raise
+    return SupportTokensOut.model_validate(tokens)
 
 
 @router.post(

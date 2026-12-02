@@ -796,6 +796,17 @@ templates:
       title: "{change, select, admin_password {{member_name}కు కొత్త పాస్‌వర్డ్ ఇవ్వబడింది} other {{member_name} ఆథెంటికేటర్ తొలగించబడింది}}"
       body: "{change, select, admin_password {ఆఫీస్ అడ్మిన్ {member_name}కు కొత్త పాస్‌వర్డ్ ఇచ్చారు.} other {ఆఫీస్ అడ్మిన్ {member_name} ఆథెంటికేటర్ యాప్‌ను తొలగించారు.}} దీన్ని ఎవరూ అడగకపోతే, మీ ఆఫీస్ అడ్మిన్‌తో మాట్లాడండి."
 
+  # I1-5 SchoolOS helps an owner who is locked out (FR-ACC-093; ADR-0080 decision 8): to everybody who
+  # decides about support access, when a first operator asked and when a second one did it.
+  auth.owner_recovery:
+    params: [stage, what]
+    en:
+      title: "{stage, select, requested {SchoolOS was asked to help an owner sign in} other {SchoolOS helped an owner sign in}}"
+      body: "{stage, select, requested {{what, select, two_step {SchoolOS support was asked to remove the authenticator app of an owner who lost it.} other {SchoolOS support was asked to give an owner who is locked out a new password.}} A second person at SchoolOS must agree first.} other {{what, select, two_step {Two people at SchoolOS checked who called and removed the authenticator app of an owner.} other {Two people at SchoolOS checked who called and gave an owner a new password that works once.}}}} If nobody in your school asked for this, call SchoolOS support now."
+    te:
+      title: "{stage, select, requested {ఒక యజమాని సైన్ ఇన్ చేయడానికి SchoolOS సహాయం కోరబడింది} other {ఒక యజమాని సైన్ ఇన్ చేయడానికి SchoolOS సహాయం చేసింది}}"
+      body: "{stage, select, requested {{what, select, two_step {ఆథెంటికేటర్ యాప్‌ను పోగొట్టుకున్న యజమానికి దాన్ని తొలగించమని SchoolOS సపోర్ట్‌ను కోరారు.} other {సైన్ ఇన్ చేయలేకపోతున్న యజమానికి కొత్త పాస్‌వర్డ్ ఇవ్వమని SchoolOS సపోర్ట్‌ను కోరారు.}} ముందుగా SchoolOS లో రెండో వ్యక్తి అంగీకరించాలి.} other {{what, select, two_step {SchoolOS లో ఇద్దరు వ్యక్తులు కాల్ చేసినవారిని సరిచూసి, యజమాని ఆథెంటికేటర్ యాప్‌ను తొలగించారు.} other {SchoolOS లో ఇద్దరు వ్యక్తులు కాల్ చేసినవారిని సరిచూసి, యజమానికి ఒకసారి మాత్రమే పనిచేసే కొత్త పాస్‌వర్డ్ ఇచ్చారు.}}}} మీ పాఠశాలలో ఎవరూ దీన్ని అడగకపోతే, వెంటనే SchoolOS సపోర్ట్‌కు కాల్ చేయండి."
+
   # F13 invitation accepted (FR-IAM-031; lead decision D99, PO to confirm). In the same
   # transaction as membership.invitation_accepted (sign-in acceptance or the person's explicit
   # answer): one notice to each of the school's user admins (active user.manage holders, never

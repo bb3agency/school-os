@@ -1,7 +1,7 @@
-"""Fixtures for control-plane API tests: synthetic IdPs, operators per role, a wired app.
+"""Fixtures for control-plane API tests: synthetic token issuers, operators per role, a wired app.
 
-Everything is synthetic. Two IdPs (operator pool, staff pool) serve JWKS via httpx.MockTransport;
-the real FastAPI app is used with its token/service-token/key-wrapper/store dependencies
+Everything is synthetic. Two issuers (operators, staff) sign tokens like our own with keys of their
+own; the real FastAPI app is used with its token/service-token/key-wrapper/store dependencies
 overridden. Operators are created directly with ``sos_platform`` (the control-plane role).
 """
 
@@ -17,11 +17,9 @@ from decimal import Decimal
 from typing import Any
 
 import httpx
-import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
-from jwt.algorithms import RSAAlgorithm
+from jwt.algorithms import ECAlgorithm
 from pydantic import SecretStr
 from sqlalchemy import Engine, text
 
@@ -29,6 +27,7 @@ from app.authz.kv import InMemoryKV
 from app.core.config import Environment, KeyWrapperKind, Settings, get_settings
 from app.core.crypto import LocalDevKeyWrapper
 from app.core.db import platform_session
+from app.identity.auth_keys import SigningKeys, dev_private_key, parse_signing_keys
 from app.identity.service_token import (
     SERVICE_TOKEN_HEADER,
     InMemoryReplayStore,
@@ -47,8 +46,8 @@ from app.platform import fleet
 from app.platform.common import Actor
 from app.platform.schemas import PlanIn
 
-PLATFORM_ISSUER = "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_SYNTHOPS"
-TENANT_ISSUER = "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_SYNTHUSERS"
+PLATFORM_ISSUER = "https://app.synthetic.test/auth/operator"
+TENANT_ISSUER = "https://app.synthetic.test/auth/staff"
 PLATFORM_CLIENT = "synthopsclient"
 TENANT_CLIENT = "synthwebclient"
 SERVICE_KEY = "synthetic-service-token-key-0123456789abcdef"
@@ -68,28 +67,23 @@ def letters(n: int) -> str:
 ROLES = ("platform_owner", "platform_engineer", "support_agent", "billing_admin", "platform_viewer")
 
 
+def synthetic_keys(name: str) -> SigningKeys:
+    """Signing keys of a synthetic issuer (the same for the same name)."""
+    _, private = dev_private_key(f"synthetic test issuer {name}".encode())
+    return parse_signing_keys(json.dumps({"keys": [ECAlgorithm.to_jwk(private, as_dict=True)]}))
+
+
 class Idp:
     def __init__(self, issuer: str, kid: str) -> None:
         self.issuer = issuer
-        self.kid = kid
-        self.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        jwk = json.loads(RSAAlgorithm.to_jwk(self.key.public_key()))
-        jwk.update({"kid": kid, "alg": "RS256", "use": "sig"})
-        self.jwk = jwk
-
-    def handler(self, request: httpx.Request) -> httpx.Response:
-        if request.url.path.endswith("/.well-known/openid-configuration"):
-            return httpx.Response(
-                200, json={"issuer": self.issuer, "jwks_uri": self.issuer + "/jwks"}
-            )
-        return httpx.Response(200, json={"keys": [self.jwk]})
+        self.keys = synthetic_keys(kid)
 
     def verifier(self, audience: str) -> TokenVerifier:
         return TokenVerifier(
             issuer=self.issuer,
             audience=audience,
             production_like=False,
-            http_client=httpx.Client(transport=httpx.MockTransport(self.handler)),
+            keys=self.keys,
         )
 
     def mint(self, client_id: str, subject: str, *, auth_age: int = 30, mfa: bool = True) -> str:
@@ -97,15 +91,14 @@ class Idp:
         claims: dict[str, Any] = {
             "iss": self.issuer,
             "sub": subject,
-            "client_id": client_id,
+            "aud": client_id,
             "token_use": "access",
             "iat": now,
             "exp": now + 600,
             "auth_time": now - auth_age,
+            "sos:mfa": mfa,
         }
-        if mfa:
-            claims["sos:mfa"] = "true"
-        return jwt.encode(claims, self.key, algorithm="RS256", headers={"kid": self.kid})
+        return self.keys.sign(claims)
 
 
 @pytest.fixture(scope="session")
@@ -294,6 +287,21 @@ def api(  # noqa: PLR0917 - pytest fixture
             yield Api(client, service, platform_idp, tenant_idp)
     finally:
         app.dependency_overrides.clear()
+
+
+class EmailOn:
+    """The process's settings with e-mail switched on (nothing is sent: links wait in the queue)."""
+
+    email_enabled = True
+
+    def __getattr__(self, name: str) -> Any:
+        return getattr(get_settings(), name)
+
+
+@pytest.fixture
+def email_on(monkeypatch: pytest.MonkeyPatch) -> None:
+    for module in ("app.platform.operators", "app.identity.accounts"):
+        monkeypatch.setattr(f"{module}.get_settings", EmailOn)
 
 
 @pytest.fixture

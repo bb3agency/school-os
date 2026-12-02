@@ -16,6 +16,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from typing import Any, Final
+from urllib.parse import urlencode
 
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import select
@@ -25,6 +26,7 @@ from app.core.db import platform_session
 from app.core.errors import Conflict, NotFound
 from app.core.ids import new_id
 from app.core.logging import get_logger
+from app.identity import support_access
 from app.platform import models as m
 from app.platform import repository as repo
 from app.platform import two_person
@@ -37,7 +39,7 @@ from app.platform.common import (
     now,
     parse_cursor,
 )
-from app.platform.schemas import BreakGlassIn, BreakGlassOut
+from app.platform.schemas import BreakGlassIn, BreakGlassOut, HandoverIn, HandoverOut
 
 log = get_logger(__name__)
 
@@ -107,8 +109,7 @@ def _school_requests(
         stmt = stmt.where(r.c.id == request_id)
     else:
         stmt = stmt.where(r.c.status.in_(("requested", "approved"))).limit(200)
-    # Operators sign in to schools through the support client of the operator pool.
-    issuer = get_settings().resolved_support_issuer
+    issuer = get_settings().operator_issuer
     with platform_session() as s:
         return [
             SchoolBreakGlassRequest.model_validate({**dict(row), "operator_issuer": issuer})
@@ -197,28 +198,104 @@ def record_session_started(
         return True
 
 
+def hand_over(actor: Actor, request_id: uuid.UUID, data: HandoverIn, subject: str) -> HandoverOut:
+    """Sign the operator's hand-over to the school's host (ADR-0080 decision 11; the route asks for
+    a fresh step-up). Only the operator who asked (404 for anyone else, as for :func:`withdraw`),
+    and only while the school's approval is active as far as the control plane knows (409
+    ``breakglass_grant_inactive``); the host checks its own grant again. Audit
+    ``breakglass.handover_issued`` with the hand-over's id."""
+    with platform_session() as s, db_errors():
+        row = repo.get(s, m.breakglass_requests, request_id)
+        if row is None or row["requested_by"] != actor.operator_id:
+            raise NotFound("Request not found")
+        if row["status"] != "active":
+            raise Conflict("This support access is not open.", code="breakglass_grant_inactive")
+        host = _host_of(
+            repo.get_by(s, m.deployments, m.deployments.c.tenant_id == row["tenant_id"])
+        )
+        if host is None:
+            raise Conflict(
+                "The address of this school's server is not recorded. Add it on the fleet page.",
+                code="no_host_address",
+            )
+        signed = support_access.sign_assertion(
+            subject=subject,
+            request_id=row["id"],
+            tenant_id=row["tenant_id"],
+            host=host,
+            challenge=data.challenge,
+        )
+        audit_platform(
+            s,
+            actor,
+            "breakglass.handover_issued",
+            "breakglass_request",
+            request_id,
+            {"handover_id": signed.assertion_id},
+            tenant_id=row["tenant_id"],
+        )
+    return HandoverOut(
+        assertion=signed.assertion,
+        redeem_url=f"{host}{REDEEM_PATH}",
+        expires_in_s=signed.expires_in_s,
+    )
+
+
 EMERGENCY_PERMISSION: Final = "platform.breakglass.emergency"
 
 
-def _out(row: Any) -> BreakGlassOut:
+START_PATH: Final = "/bff/auth/support/start"
+REDEEM_PATH: Final = "/support-sign-in"
+
+
+def _host_of(deployment: Any) -> str | None:
+    """Where the school runs: this deployment's own address, or its host's."""
+    if deployment is None:
+        return None
+    if deployment["mode"] == "shared":
+        return get_settings().app_origin
+    return f"https://{deployment['hostname']}" if deployment["hostname"] else None
+
+
+def _open_url(row: Any, host: str) -> str:
+    """The school's host makes the challenge first (``support_access.py``). IDs only."""
+    query = urlencode({"request": str(row["id"]), "tenant": str(row["tenant_id"])})
+    return f"{host}{START_PATH}?{query}"
+
+
+def _out(row: Any, host: str | None = None) -> BreakGlassOut:
     data = dict(row)
+    data["open_url"] = _open_url(row, host) if host is not None else None
     waiting = data["emergency"] and data["status"] == "requested" and data["created_at"]
     data["confirm_by"] = two_person.expires_at(data["created_at"]) if waiting else None
     return BreakGlassOut.model_validate(data)
 
 
 def list_requests(
-    tenant_id: uuid.UUID | None = None, *, limit: int = 50, cursor: str | None = None
+    tenant_id: uuid.UUID | None = None,
+    *,
+    limit: int = 50,
+    cursor: str | None = None,
+    viewer: uuid.UUID | None = None,
 ) -> tuple[list[BreakGlassOut], str | None]:
     """Newest first, keyset-paged on the UUIDv7 id (audit 2026-10-06 R-14: the list stopped at
-    200 rows with no cursor)."""
+    200 rows with no cursor). ``viewer``: gets ``open_url`` on their own active requests."""
     limit = clamp_limit(limit)
     conds = [m.breakglass_requests.c.tenant_id == tenant_id] if tenant_id else []
     with platform_session() as s:
         rows = repo.list_rows(
             s, m.breakglass_requests, *conds, limit=limit, cursor=parse_cursor(cursor)
         )
-    items = [_out(r) for r in rows[:limit]]
+        usable = [
+            r for r in rows[:limit] if r["status"] == "active" and r["requested_by"] == viewer
+        ]
+        hosts = {
+            r["id"]: _host_of(
+                repo.get_by(s, m.deployments, m.deployments.c.tenant_id == r["tenant_id"])
+            )
+            for r in usable
+        }
+    items = [_out(r, hosts.get(r["id"])) for r in rows[:limit]]
     return items, (str(rows[limit - 1]["id"]) if len(rows) > limit else None)
 
 

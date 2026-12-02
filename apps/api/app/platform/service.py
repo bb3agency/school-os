@@ -42,6 +42,9 @@ WhatsApp relay (dedicated host side, ``app.messaging.relay_sync``; ADR-0070, FR-
 ``pull_whatsapp_relay(store)`` (sealed deliveries opened on the host; the control plane cannot
 read them).
 
+Admin shell (``app.identity.bootstrap_operator``, ``recover_operator``; ADR-0080 decision 13):
+``first_owner_link`` and ``recover_operator``.
+
 Provisioning helpers for dev tooling: ``invite_school_owner(platform_session, ...)``.
 """
 
@@ -73,6 +76,7 @@ from app.platform import (
 from app.platform.breakglass import SchoolBreakGlassRequest
 from app.platform.incidents import SchoolIncidentNotice
 from app.platform.meters import StoredFilesBreakdown
+from app.platform.operators import first_owner_link, recover_operator
 from app.platform.schemas import (
     AiQuotaAlertOut,
     AnnouncementBrief,
@@ -103,6 +107,7 @@ __all__ = [
     "clear_school_flag_override",
     "current_subscription",
     "dedicated_billing_summary",
+    "first_owner_link",
     "get_tenant_ticket",
     "incident_notices_for_school",
     "invite_school_owner",
@@ -115,6 +120,7 @@ __all__ = [
     "record_breakglass_session_started",
     "record_incident_notice_pulled",
     "record_incident_reopen_pulled",
+    "recover_operator",
     "reply_from_tenant",
     "school_ai_bundle",
     "school_next_invoice",

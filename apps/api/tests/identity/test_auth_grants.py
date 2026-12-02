@@ -24,7 +24,7 @@ pytestmark = pytest.mark.db
 A = sys.modules["sos_test_auth_support"]
 TABLES = {
     "accounts", "credentials", "authenticators", "recovery_codes", "sessions", "tickets", "links",
-    "events",
+    "support_sessions", "events",
 }  # fmt: skip
 OTHERS = (
     "sos_app", "sos_platform", "sos_readonly", "sos_purger", "sos_definer", "sos_migrator",
@@ -267,7 +267,7 @@ def test_FR_ACC_020_deleting_an_account_leaves_only_its_events(
     assert accounts.delete_account(who.id, actor=SYSTEM)
     assert not accounts.delete_account(who.id, actor=SYSTEM)
     with auth_session() as session:
-        for table in TABLES - {"accounts", "events"}:
+        for table in TABLES - {"accounts", "events", "support_sessions"}:  # ended, FR-ACC-090
             left: int = session.execute(
                 text(f"SELECT count(*) FROM auth.{table} WHERE account_id = :a"), {"a": who.id}
             ).scalar_one()

@@ -237,13 +237,14 @@ def _sent_template_keys() -> dict[str, tuple[str, set[str] | None]]:
     found: dict[str, tuple[str, set[str] | None]] = {}
     for path in sorted(APP_DIR.rglob("*.py")):
         # The notifications package renders and stores; only its bridges quota_sync, support_sync,
-        # lockouts (F12), account_notices (I1, ADR-0080) and invitations (F13) produce.
+        # lockouts (F12), account_notices and owner_recovery (I1) and invitations (F13) produce.
         if path.parent.name == "notifications" and path.name not in {
             "quota_sync.py",
             "support_sync.py",
             "lockouts.py",
             "account_notices.py",
             "invitations.py",
+            "owner_recovery.py",
         }:
             continue
         tree = ast.parse(path.read_text("utf-8"))
