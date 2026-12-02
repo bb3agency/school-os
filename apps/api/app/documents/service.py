@@ -875,14 +875,16 @@ def _reject(intent: UploadIntent, code: str) -> UnsupportedFileType:
     )
 
 
+def _storage_unavailable() -> Conflict:
+    return Conflict("The file could not be checked. Try again.", code="storage_unavailable")
+
+
 def _check_stored_head(store: ObjectStore, intent: UploadIntent) -> int:
     """HEAD: the object exists, has the declared size within the limit, and is encrypted."""
     try:
         head = store.head(intent.object_key)
     except ObjectStoreError as exc:
-        raise Conflict(
-            "The file could not be checked. Try again.", code="storage_unavailable"
-        ) from exc
+        raise _storage_unavailable() from exc
     if head is None:
         raise Conflict("Upload the file before registering it.", code="upload_missing")
     if head.size > intent.max_bytes:
@@ -905,7 +907,10 @@ def _verify_object(store: ObjectStore, intent: UploadIntent) -> _Verified:
         raise UnsupportedFileType()
     size = _check_stored_head(store, intent)
     # One GET: every check below runs on exactly the bytes whose ETag is then copied.
-    opened = store.open(intent.object_key)
+    try:
+        opened = store.open(intent.object_key)
+    except ObjectStoreError as exc:
+        raise _storage_unavailable() from exc
     digest = hashlib.sha256()
     csv = filetypes.CsvChecker() if kind.key == "csv" else None
     first = bytearray()
@@ -923,6 +928,8 @@ def _verify_object(store: ObjectStore, intent: UploadIntent) -> _Verified:
             tail = (tail + chunk)[-filetypes.TAIL_BYTES :]
             if csv is not None:
                 csv.feed(chunk)
+    except ObjectStoreError as exc:
+        raise _storage_unavailable() from exc
     finally:
         opened.close()
     if total != size:
@@ -1737,6 +1744,16 @@ def evidence_state(
     if version.status in _EVIDENCE_CLEAN:
         return "ready"
     return "pending" if version.status in _EVIDENCE_PENDING else "unusable"
+
+
+def hold_ready_versions(
+    session: Session, document_ids: Sequence[uuid.UUID]
+) -> set[tuple[uuid.UUID, int]]:
+    """``(document_id, version_no)`` of the documents' ready versions, held until the caller's
+    transaction ends: a delete or a discarded version waits for it, so :data:`DELETED_HOOKS` and
+    :data:`VERSION_DISCARDED_HOOKS` see what it writes (knowledge: an answer stored while its
+    document is being deleted, docs/08 §7 erasure chain). No visibility filter: ids only."""
+    return repo.hold_ready_versions(session, document_ids) if document_ids else set()
 
 
 def is_visible(session: Session, ctx: UserContext, document_id: uuid.UUID) -> bool:
@@ -3023,6 +3040,7 @@ __all__ = [
     "WITHHELD_TABLE",
     "FileTooLarge",
     "ObjectStore",
+    "ObjectStoreError",
     "ObjectWriter",
     "PublishableVersion",
     "SheetFile",
@@ -3053,6 +3071,7 @@ __all__ = [
     "get_document",
     "get_download_url",
     "get_sheet",
+    "hold_ready_versions",
     "is_visible",
     "iter_export_file",
     "list_documents",

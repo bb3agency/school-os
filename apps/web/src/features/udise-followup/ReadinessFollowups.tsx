@@ -18,8 +18,9 @@ import {
 } from "./data";
 
 /**
- * The readiness page's follow-up line (FR-UDI-023): "Waiting on parents: 18 (7 overdue)" for
- * the profile in the reader's scope, with a link to the follow-up list.
+ * The readiness page's follow-up line (FR-UDI-023): "Parents to contact: 3 · Waiting on
+ * parents: 15 (7 overdue)" for the profile in the reader's scope, with a link to the follow-up
+ * list. Nobody is waited for before the first step is recorded (FR-WALK-008).
  */
 export function FollowupSummaryLine({ profileKey }: { profileKey: string }) {
   const t = useTranslations("udiseFollowup");
@@ -35,7 +36,13 @@ export function FollowupSummaryLine({ profileKey }: { profileKey: string }) {
   const parts = FOLLOWUP_OWNERS.flatMap((owner) => {
     const counts = ownerCounts(list.data, owner);
     if (!counts || counts.open === 0) return [];
-    return [t(`summary.${owner}`, { open: count(counts.open), overdue: count(counts.overdue) })];
+    const waiting = counts.open - counts.not_started;
+    return [
+      ...(counts.not_started > 0 ? [t(`toDo.${owner}`, { count: count(counts.not_started) })] : []),
+      ...(waiting > 0
+        ? [t(`summary.${owner}`, { waiting: count(waiting), overdue: count(counts.overdue) })]
+        : []),
+    ];
   });
   if (parts.length === 0) return null;
   return (

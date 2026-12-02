@@ -60,8 +60,17 @@ x-app-env: &app-env
   SOS_KEY_WRAPPER: kms
   SOS_KMS_DATA_KEY_ARN: ${SOS_KMS_DATA_KEY_ARN:?}
   SOS_AUDIT_SIGNING_KEY_ARN: ${SOS_AUDIT_SIGNING_KEY_ARN:?}
+  # The retain-until date of each archive; follows the bucket's Object Lock years (Terraform).
+  SOS_AUDIT_ARCHIVE_RETENTION_DAYS: ${SOS_AUDIT_ARCHIVE_RETENTION_DAYS:-1096}
+  # Virus scanner of uploads and generated PDFs (FR-DOC-002): the clamav service below, started when
+  # host.env sets SOS_AV_SCANNER=clamav. The dev scanner is refused in prod, so until then no
+  # uploaded file becomes available.
+  SOS_AV_SCANNER: ${SOS_AV_SCANNER:-dev-noop}
+  SOS_CLAMAV_HOST: ${SOS_CLAMAV_HOST:-clamav}
   # AI (ADR-0033): Gemini on Vertex AI in an India region. Project, source and ZDR confirmation from
   # host.env, the credential JSON from the operator secret; empty = not configured (AI stays off).
+  SOS_KB_ENABLED: ${SOS_KB_ENABLED:-false}
+  SOS_EMBEDDINGS_API_KEY: ${SOS_EMBEDDINGS_API_KEY:-}
   SOS_LLM_GCP_PROJECT: ${SOS_LLM_GCP_PROJECT:-}
   SOS_LLM_GCP_LOCATION: ${SOS_LLM_GCP_LOCATION:-asia-south1}
   SOS_LLM_GCP_CREDENTIALS_SOURCE: ${SOS_LLM_GCP_CREDENTIALS_SOURCE:-}
@@ -282,6 +291,10 @@ services:
     tmpfs:
       - /tmp:size=16m,uid=10001,gid=10001
     networks: [app, data, cache]
+    # The worker image's own health check asks a Celery worker to answer; beat is not one, and a
+    # container that never gets healthy fails every bootstrap and upgrade (lib.sh wait_healthy).
+    healthcheck:
+      disable: true
     depends_on:
       valkey:
         condition: service_healthy
@@ -454,6 +467,35 @@ services:
     deploy:
       resources:
         limits: { memory: 256m, cpus: "0.50" }
+
+  # Virus scanner (FR-DOC-002, SEC-016), profile `av`: scripts/lib.sh starts it when host.env has
+  # SOS_AV_SCANNER=clamav. It needs about 1.5 GB of memory: use an instance with 8 GiB (t3.large). The
+  # first start downloads the signatures (several minutes); freshclam inside keeps them current.
+  # GPL-2.0 image run as a separate service, never linked into SchoolOS code.
+  clamav:
+    <<: *logging
+    profiles: [av]
+    image: clamav/clamav:1.5@sha256:6d87c712e3391e13c1ba6e05dfb074d4b1ddb5a6834b23bb9da990d2a4ef042a
+    restart: unless-stopped
+    stop_grace_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    # Its init starts as root, gives the signature volume to the clamav user and drops to it.
+    cap_drop:
+      - ALL
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    volumes:
+      - /var/lib/schoolos/clamav:/var/lib/clamav
+    networks: [app]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 900s
+    deploy:
+      resources:
+        limits: { memory: "${SOS_MEM_CLAMAV:-2048m}", cpus: "1.0" }
 
 networks:
   # caddy <-> web only

@@ -11,6 +11,10 @@ transaction per school, with one audit event ``kb.backfill.enqueued`` (actor ``s
 school's id and the count only). Without ``--apply`` (the default) it is a dry run: it prints
 the counts and changes nothing.
 
+:func:`reindex_school` is the same for a release (``python -m app.release``, FR-REL-003): once per
+school and ``index_rules`` (``chunking.yaml``), recorded in the school's audit chain, and archived
+documents that still have passages are indexed again too.
+
 It also prunes (audit 2026-11-09 YK-02): with ``--apply`` it deletes the chunks (and cached
 vectors) of every document that has chunks but is no longer indexable (its purpose was excluded
 or its sensitivity is not indexed since it was indexed, e.g. certificate PDFs, or the document
@@ -38,7 +42,7 @@ from app.knowledge import repository as repo
 from app.knowledge.config.chunking import load_chunking_config
 from app.knowledge.ingestion.documents_source import DocumentsServiceSource, system_context
 from app.knowledge.ingestion.hooks import READY_EVENT
-from app.knowledge.store import SqlChunkStore
+from app.knowledge.store import RULES_ACTION, SqlChunkStore, index_rules
 from app.ops import service as ops
 from app.tenancy import service as tenancy
 
@@ -78,15 +82,17 @@ def not_indexable(session: Session, tenant_id: uuid.UUID) -> list[uuid.UUID]:
     return out
 
 
-def ready_versions(session: Session, tenant_id: uuid.UUID) -> list[tuple[uuid.UUID, uuid.UUID]]:
-    """``(document_id, version_id)`` of every indexable document of the school."""
+def ready_versions(
+    session: Session, tenant_id: uuid.UUID, *, status: str = "active"
+) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """``(document_id, version_id)`` of every indexable document of the school in ``status``."""
     rules = load_chunking_config().extraction
     ctx = system_context(tenant_id)
     found: list[tuple[uuid.UUID, uuid.UUID]] = []
     before: uuid.UUID | None = None
     while True:
         page, before = documents.list_documents(
-            session, ctx, limit=PAGE, before_id=before, status="active"
+            session, ctx, limit=PAGE, before_id=before, status=status
         )
         for doc in page:
             version = doc.current_version
@@ -101,40 +107,99 @@ def ready_versions(session: Session, tenant_id: uuid.UUID) -> list[tuple[uuid.UU
             return found
 
 
+@dataclass(frozen=True, slots=True)
+class SchoolReindex:
+    tenant_id: uuid.UUID
+    in_line: bool
+    """Nothing to do: the rules were applied before, or the school has nothing indexed."""
+    documents: int = 0
+    pruned: int = 0
+
+
+def _write(
+    s: Session,
+    tenant_id: uuid.UUID,
+    found: Sequence[tuple[uuid.UUID, uuid.UUID]],
+    prune: Sequence[uuid.UUID],
+) -> None:
+    """Drop the passages of documents that may not be indexed, queue the others, audit both."""
+    if prune:
+        store = SqlChunkStore()
+        for document_id in prune:
+            store.lock_document(s, document_id)
+            store.delete_document(s, document_id)
+        audit.record(
+            s,
+            action="kb.backfill.pruned",
+            resource_type="tenant",
+            resource_id=tenant_id,
+            summary={
+                "documents": len(prune),
+                "document_ids": [str(d) for d in prune[:AUDIT_IDS]],
+                "ids_truncated": len(prune) > AUDIT_IDS,
+            },
+            actor_type="system",
+        )
+    if found:
+        for document_id, version_id in found:
+            ops.enqueue_event(
+                s, READY_EVENT, {"document_id": document_id, "version_id": version_id}
+            )
+        audit.record(
+            s,
+            action="kb.backfill.enqueued",
+            resource_type="tenant",
+            resource_id=tenant_id,
+            summary={"documents": len(found)},
+            actor_type="system",
+        )
+
+
+def reindex_school(tenant_id: uuid.UUID, *, apply: bool) -> SchoolReindex:
+    """Queue the school's documents for indexing under the current ``index_rules``, once.
+
+    In line when the school's audit chain says these rules were applied (by this function, or by the
+    school's first passages being written under them), or when it has no passages and knowledge is
+    off in this process (nothing was ever indexed). ``SOS_KB_ENABLED``
+    is not required: passages exist only where knowledge ran, and the one-off task that runs a
+    release has no AI settings. Run it only once every worker runs the new code; an older worker
+    would index under the older rules.
+    """
+    rules = index_rules()
+    with tenant_session(tenant_id) as s:
+        if audit.has_event(s, RULES_ACTION, rules):
+            return SchoolReindex(tenant_id, in_line=True)
+        indexed = set(repo.indexed_document_ids(s))
+        found = ready_versions(s, tenant_id) if indexed or get_settings().kb_enabled else []
+        if not indexed and not found:
+            return SchoolReindex(tenant_id, in_line=True)
+        found += [x for x in ready_versions(s, tenant_id, status="archived") if x[0] in indexed]
+        prune = not_indexable(s, tenant_id)
+        if apply:
+            _write(s, tenant_id, found, prune)
+            audit.record(
+                s,
+                action=RULES_ACTION,
+                resource_type="tenant",
+                resource_id=tenant_id,
+                summary={**rules, "documents": len(found), "pruned": len(prune)},
+                actor_type="system",
+            )
+    log.info(
+        "knowledge.reindex.school",
+        tenant_id=tenant_id,
+        count=len(found),
+        outcome=f"{'enqueued' if apply else 'to_do'},pruned:{len(prune)}",
+    )
+    return SchoolReindex(tenant_id, in_line=False, documents=len(found), pruned=len(prune))
+
+
 def backfill_school(tenant_id: uuid.UUID, *, apply: bool) -> SchoolBackfill:
     with tenant_session(tenant_id) as s:
         found = ready_versions(s, tenant_id)
         prune = not_indexable(s, tenant_id)
-        if apply and prune:
-            store = SqlChunkStore()
-            for document_id in prune:
-                store.lock_document(s, document_id)
-                store.delete_document(s, document_id)
-            audit.record(
-                s,
-                action="kb.backfill.pruned",
-                resource_type="tenant",
-                resource_id=tenant_id,
-                summary={
-                    "documents": len(prune),
-                    "document_ids": [str(d) for d in prune[:AUDIT_IDS]],
-                    "ids_truncated": len(prune) > AUDIT_IDS,
-                },
-                actor_type="system",
-            )
-        if apply and found:
-            for document_id, version_id in found:
-                ops.enqueue_event(
-                    s, READY_EVENT, {"document_id": document_id, "version_id": version_id}
-                )
-            audit.record(
-                s,
-                action="kb.backfill.enqueued",
-                resource_type="tenant",
-                resource_id=tenant_id,
-                summary={"documents": len(found)},
-                actor_type="system",
-            )
+        if apply:
+            _write(s, tenant_id, found, prune)
     enqueued = len(found) if apply else 0
     log.info(
         "knowledge.backfill.school",
@@ -211,11 +276,14 @@ if __name__ == "__main__":  # pragma: no cover - operator entry point
 
 
 __all__ = [
+    "RULES_ACTION",
     "SchoolBackfill",
+    "SchoolReindex",
     "backfill_school",
     "backfill_unindexed",
     "main",
     "not_indexable",
     "ready_versions",
+    "reindex_school",
     "school_ids",
 ]

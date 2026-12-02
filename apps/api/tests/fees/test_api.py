@@ -144,6 +144,28 @@ def test_FR_FEE_012_approval_needs_step_up_and_another_person(school: Any, api: 
     assert ok.json()["status"] == "approved"
 
 
+def test_FR_UX_OFF_020_receipts_of_one_amount(school: Any, api: Any) -> None:
+    """Matching a bank credit by hand reads the receipts of its amount, not the school's all."""
+    account_id, who = F.account(school), school.people["accountant"]
+    for amount in ("101.50", "101.50", "102.00"):
+        made = api.call(
+            school.people["office_staff"],
+            "POST",
+            "/api/v1/fees/receipts",
+            json=_receipt_body(account_id, amount),
+            headers={"Idempotency-Key": uuid.uuid4().hex},
+        )
+        assert made.status_code == 201, made.text
+    path = f"/api/v1/fees/receipts?account_id={account_id}&limit=1&amount=101.50"
+    first = api.call(who, "GET", path).json()
+    second = api.call(who, "GET", f"{path}&cursor={first['next_cursor']}").json()
+    rows = [*first["data"], *second["data"]]
+    assert [r["amount"] for r in rows] == ["101.50", "101.50"]
+    assert rows[0]["id"] != rows[1]["id"]
+    assert second["next_cursor"] is None
+    assert api.call(who, "GET", "/api/v1/fees/receipts?amount=-1").status_code == 422
+
+
 def test_print_view_is_script_free_with_csp(school: Any, api: Any) -> None:
     receipt = F.issue(school, F.account(school))
     res = api.call(school.people["accountant"], "GET", f"/api/v1/fees/receipts/{receipt.id}/print")
@@ -316,6 +338,55 @@ def test_approvals_inbox_marks_mine(school: Any, api: Any) -> None:
     item = next(i for i in theirs if i["receipt_id"] == str(receipt.id))
     assert item["mine"] is False
     assert item["can_decide"] is True
+
+
+def test_FR_LIVE_012_the_approver_sees_what_is_decided(school: Any, api: Any) -> None:
+    """The principal was asked to approve "Concession, Synthetica Divya Sri" with no amount, no
+    percentage and no fee line."""
+    setup = F.ensure_setup(school)
+    account_id = F.account(school)
+    for path, body in (
+        (
+            "concessions",
+            {
+                "concession_type": "merit",
+                "basis": "percent",
+                "value": "10.00",
+                "targets": [{"instalment_no": 2, "head_id": str(setup.tui)}],
+                "reason": "School topper last year",
+            },
+        ),
+        (
+            "adjustments",
+            {
+                "instalment_no": 1,
+                "head_id": str(setup.tui),
+                "amount": "-50.00",
+                "reason_code": "correction",
+                "reason": "Charged twice by mistake",
+            },
+        ),
+    ):
+        made = api.call(
+            school.people["accountant"],
+            "POST",
+            f"/api/v1/fees/accounts/{account_id}/{path}",
+            json=body,
+            headers={"Idempotency-Key": uuid.uuid4().hex},
+        )
+        assert made.status_code == 201, made.text
+    inbox = api.call(school.people["principal"], "GET", "/api/v1/fees/approvals").json()
+    mine = {i["kind"]: i for i in inbox if i["account_id"] == str(account_id)}
+    labels = {
+        line["instalment_no"]: line["label"]
+        for line in api.call(
+            school.people["principal"], "GET", f"/api/v1/fees/accounts/{account_id}"
+        ).json()["lines"]
+    }
+    assert (mine["concession"]["amount"], mine["concession"]["percent"]) == (None, "10.00")
+    assert mine["concession"]["lines"] == [f"{labels[2]} · Tuition fee"]
+    assert (mine["adjustment"]["amount"], mine["adjustment"]["percent"]) == ("-50.00", None)
+    assert mine["adjustment"]["lines"] == [f"{labels[1]} · Tuition fee"]
 
 
 MONEY_POSTS = (

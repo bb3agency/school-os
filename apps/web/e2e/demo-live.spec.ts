@@ -600,6 +600,519 @@ test.describe("demo school live mutations (wave Q4-6)", () => {
   });
 });
 
+/* ------------------------------------------------------------------------------------------
+ * A new pilot school's first month (wave P1; FR-LIVE-015). Nothing is seeded: the operator makes
+ * the school, its owner sets it up and everyone else signs in from an invitation, so this walk
+ * meets what a demo school never shows (empty screens, first steps, module switches). It needs
+ * the same local stack, with the synthetic operators (make seed-synthetic):
+ *
+ *   DEMO_LIVE=1 E2E_BASE_URL=http://localhost:3000 \
+ *     npx playwright test e2e/demo-live.spec.ts -g "pilot school" --project=chromium --workers=1
+ *
+ * Every run makes its own school (code pilot-<letters>); nothing else is touched. The school
+ * stays in the local database until it is offboarded or the volume is reset. The steps build on
+ * each other: run them together. Synthetic data only.
+ * ---------------------------------------------------------------------------------------- */
+
+const OPERATOR = process.env.DEMO_OPERATOR ?? "synthetic|operator|platform_owner|1";
+const PILOT = `pilot-${STAMP.toLowerCase()}`;
+const pilotPerson = (role: string) => `synthetic|${PILOT}|${role}|1`;
+const pilotState: { school?: string } = {};
+
+/** The register as an office types it: mixed dates, capitals, a missing section, duplicates. */
+const MESSY = [
+  "S.No,Adm. No.,STUDENT NAME,Father's Name,Father Mobile,DOB,Gender,Class,Sec,Date of Admission",
+  `1,P/1,SYNTHETICA ${STAMP} ANJALI,SYNTHETICA RAO,9999900001,03/02/2015,F,VI,A,14/06/2021`,
+  `2,P/2,Synthetica ${STAMP} Kiran,Synthetica Venkat,+91 99999 00002,4-5-2015,Male,6,A,14-06-2021`,
+  `3,P/3,synthetica ${STAMP} meena,Synthetica Suresh,9999900003.0,2015-11-05,girl,6th,a,2021-06-14`,
+  `4,P/4,SYNTHETICA ${STAMP} ANJALI,SYNTHETICA RAO,099999 00001,03/02/2015,F,VI,A,14/06/2021`,
+  `5,P/5,Synthetica ${STAMP} Baddate,Synthetica Gopal,9999900005,31/02/2015,F,VI,A,14/06/2021`,
+  `6,P/6,Synthetica ${STAMP} Nosection,Synthetica Mohan,9.99E+09,07/07/2015,M,VI,,14/06/2021`,
+].join("\n");
+
+/** Operators sign in with their own client and land in the platform admin panel. */
+async function signInOperator(page: Page): Promise<void> {
+  await page.goto("/bff/auth/platform/login?next=%2Fplatform");
+  await page.getByPlaceholder(/user\/subject/i).fill(OPERATOR);
+  await page.getByRole("button", { name: /^sign[- ]in$/i }).click();
+  await page.waitForURL((url) => url.pathname === "/platform", { timeout: 60_000 });
+}
+
+/**
+ * After a submit: confirm it's you when asked, then wait for `done`, or (a submit from a dialog)
+ * until no dialog is open.
+ */
+async function submitted(page: Page, subject: string, done?: Locator): Promise<void> {
+  const prompt = page.getByRole("button", { name: "Sign in again" });
+  const open = page.locator("dialog[open]");
+  const finished = async () => (done ? await done.isVisible() : (await open.count()) === 0);
+  await expect
+    .poll(async () => (await prompt.isVisible()) || (await finished()), { timeout: 60_000 })
+    .toBe(true);
+  if (await prompt.isVisible()) await confirmItsYou(page, subject);
+  await expect.poll(finished, { timeout: 60_000 }).toBe(true);
+}
+
+async function ready(page: Page, url: string): Promise<void> {
+  await page.goto(url);
+  await page.waitForLoadState("networkidle");
+  await expect(page.getByText("Loading…")).toHaveCount(0, { timeout: 30_000 });
+}
+
+/** A module's placeholder text (`{student}`) on a screen is a bug wherever it appears. */
+async function noPlaceholders(page: Page): Promise<void> {
+  expect(await page.getByRole("main").innerText()).not.toMatch(/\{[a-z_]+\}/);
+}
+
+test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => {
+  test.skip(!LIVE, "opt-in: DEMO_LIVE=1 against the real local stack");
+  test.setTimeout(8 * 60_000);
+
+  let failures: string[] = [];
+  test.beforeEach(({ page }) => {
+    failures = watchFailures(page);
+  });
+  test.afterEach(() => {
+    expect(failures, failures.join("\n")).toEqual([]);
+  });
+
+  test("day 1, operator: provision the school, open its modules and make it live", async ({
+    page,
+  }) => {
+    await signInOperator(page);
+    await ready(page, "/platform/provision");
+    const field = (name: string) => page.locator(`[name="${name}"]`);
+    const next = page.getByRole("button", { name: "Next", exact: true });
+    await field("school_name").fill(`Lotus Synthetic Pilot School ${STAMP}`);
+    await field("code").fill(PILOT);
+    await page.getByRole("checkbox", { name: "AP State Board (SSC)" }).check();
+    await next.click();
+    await next.click();
+    await field("owner.display_name").fill("Pilot Owner Synthetic");
+    await field("owner.idp_subject").fill(pilotPerson("owner"));
+    await next.click();
+    await field("plan_id").selectOption({ index: 1 });
+    await next.click();
+    await field("billing_account.legal_name").fill("Lotus Synthetic Education Society");
+    await field("billing_account.billing_email").fill(`accounts@${PILOT}.example.invalid`);
+    await field("billing_account.address_line1").fill("1 Synthetic Road");
+    await field("billing_account.city").fill("Vijayawada");
+    await field("billing_account.postal_code").fill("520001");
+    await next.click();
+    await expect(page.getByText("AP State Board (SSC)").last()).toBeVisible();
+    await page.getByRole("button", { name: "Provision school", exact: true }).click();
+    // FR-LIVE-002: confirming who you are keeps the six steps that were typed.
+    const created = page.getByRole("link", { name: "Open the school's page" });
+    await submitted(page, OPERATOR, created);
+    await created.click();
+    await page.waitForURL(/\/platform\/schools\/[0-9a-f-]{36}/);
+    pilotState.school = new URL(page.url()).pathname;
+    await page.getByRole("button", { name: "Go live" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Go live" }).click();
+    await submitted(page, OPERATOR);
+    // FR-LIVE-004: the modules that wait for SchoolOS are listed for a new school.
+    await ready(page, `${pilotState.school}?tab=flags`);
+    for (const key of ["fees.enabled", "kb.ask.enabled"]) {
+      await page.getByRole("row").filter({ hasText: key }).getByRole("button").first().click();
+      const dialog = page.getByRole("dialog").filter({ hasText: key });
+      await dialog.getByRole("radio", { name: "On", exact: true }).check();
+      await dialog.getByRole("button", { name: "Save" }).click();
+      await submitted(page, OPERATOR);
+    }
+  });
+
+  test("day 1, owner: structure, module switches and invitations", async ({ page }) => {
+    const owner = pilotPerson("owner");
+    await signIn(page, owner);
+    await ready(page, "/settings/structure");
+    await page.getByRole("button", { name: "Add academic year" }).click();
+    const year = page.getByRole("dialog");
+    const [y, m] = TODAY.split("-").map(Number) as [number, number];
+    const start = m >= 6 ? y : y - 1;
+    await year.getByLabel("Year", { exact: true }).fill(`${start}-${String(start + 1).slice(2)}`);
+    await year.getByLabel("Starts on").fill(`${start}-06-01`);
+    await year.getByLabel("Ends on").fill(`${start + 1}-05-31`);
+    await year.getByLabel("Make this the current year").check();
+    await year.getByRole("button", { name: "Add year" }).click();
+    await submitted(page, owner);
+    await page.getByRole("button", { name: "Add standard classes" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Add missing classes" }).click();
+    await submitted(page, owner);
+    await page.getByRole("button", { name: "Add section" }).first().click();
+    const section = page.getByRole("dialog");
+    await section.getByLabel("Class", { exact: true }).selectOption({ label: "Class VI" });
+    await section.getByLabel("Section name").fill("A");
+    await section.getByRole("button", { name: "Add section" }).click();
+    await submitted(page, owner);
+
+    // FR-LIVE-001, FR-LIVE-003: the operator's board is ticked, and fees have a switch.
+    await ready(page, "/settings/school");
+    await expect(page.getByRole("checkbox", { name: "AP State Board (SSC)" })).toBeChecked();
+    await page.getByRole("button", { name: "Turn fees on" }).click();
+    await submitted(page, owner, page.getByRole("button", { name: "Turn fees off" }));
+    await expect(page.getByText("Waiting for SchoolOS")).toHaveCount(0);
+    await ready(page, "/settings/structure/subjects");
+    await page.getByRole("button", { name: "Add the board's subjects" }).click();
+    await expect(page.getByText("Mathematics").first()).toBeVisible({ timeout: 30_000 });
+
+    for (const [role, label] of [
+      ["principal", "Principal"],
+      ["office_admin", "Office admin"],
+      ["accountant", "Accountant"],
+      ["exam_coordinator", "Exam coordinator"],
+      ["class_teacher", "Class teacher"],
+    ] as const) {
+      await ready(page, "/settings/users/new");
+      await page.getByLabel("Name", { exact: true }).fill(`Pilot ${label} Synthetic`);
+      await page.getByLabel("Sign-in ID").fill(pilotPerson(role));
+      await page.getByRole("checkbox", { name: new RegExp(`^${label}`) }).check();
+      if (role === "class_teacher") {
+        await page.getByRole("radio", { name: "Only some classes or sections" }).check();
+        await page.getByRole("checkbox", { name: /VI.*A$/ }).check();
+      }
+      await page.getByRole("button", { name: "Send invitation" }).click();
+      await submitted(page, owner, page.getByText("Waiting for them to sign in"));
+    }
+    // FR-LIVE-005: a principal reaches the whole school, not "None chosen".
+    await ready(page, "/settings/users");
+    await expect(
+      page.getByRole("row").filter({ hasText: "Pilot Principal Synthetic" }),
+    ).toContainText("Whole school");
+  });
+
+  test("week 1, office: import a messy sheet, undo it, import it again, read the findings", async ({
+    page,
+  }) => {
+    const office = pilotPerson("office_admin");
+    await signIn(page, office);
+    const add = async (name: string) => {
+      await ready(page, "/imports");
+      await page.locator('input[type="file"]').setInputFiles({
+        name,
+        mimeType: "text/csv",
+        // A new line at the end makes the bytes differ from the first upload.
+        buffer: Buffer.from(`${MESSY}\n${name === "again.csv" ? "\n" : ""}`, "utf8"),
+      });
+      await page.getByRole("button", { name: "Upload and read the file" }).click();
+      await page.waitForURL(/\/imports\/[0-9a-f-]{36}$/, { timeout: 60_000 });
+      await page.getByRole("button", { name: "Add to student records" }).click({ timeout: 90_000 });
+      const dialog = page.getByRole("dialog");
+      await expect(dialog).toContainText("4 of 6 rows are ready to add");
+      await dialog.getByRole("checkbox").first().check();
+      await dialog.getByRole("button", { name: "Add rows" }).click();
+      await submitted(page, office);
+      await expect(page.getByRole("heading", { name: "Added to student records" })).toBeVisible({
+        timeout: 60_000,
+      });
+    };
+    await add("first.csv");
+    await page.getByRole("button", { name: "Undo this import" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Undo import" }).click();
+    await submitted(page, office);
+    await expect(page.getByText("This import was undone.")).toBeVisible({ timeout: 60_000 });
+    await add("again.csv");
+
+    // FR-LIVE-007, FR-LIVE-008: the double entry is found, named in words and can be ended.
+    await eventually(async () => {
+      const list = await bff<{ data: { rule_id: string }[] }>(page, "/dq/findings?limit=50");
+      return list.data.filter((f) => f.rule_id === "DQ-008").length === 2;
+    }, "both copies of the child are flagged");
+    await ready(page, "/findings/rules");
+    await noPlaceholders(page);
+    await ready(page, "/findings");
+    await page
+      .getByRole("row")
+      .filter({ hasText: "Possible duplicate of P/1." })
+      .getByRole("link", { name: /^Open/ })
+      .click();
+    await page.waitForURL(/\/findings\/[0-9a-f-]{36}/);
+    await expect(page.getByText("If one child was entered twice").first()).toBeVisible();
+    await noPlaceholders(page);
+  });
+
+  // FR-IMP-043: the gap this walk found: a school that had imported its register saw "No parent
+  // on record" everywhere until somebody typed every parent.
+  test("week 1, office: the imported parents are on the student, the meeting and the slips", async ({
+    page,
+  }) => {
+    const office = pilotPerson("office_admin");
+    await signIn(page, office);
+    const found = await bff<{ data: { id: string; display_name: string }[] }>(
+      page,
+      `/students?limit=100`,
+    );
+    const child = (name: RegExp) =>
+      found.data.filter((s) => name.test(s.display_name)).map((s) => s.id);
+    type Parent = { id: string; full_name: string; has_phone: boolean; is_primary: boolean };
+    const parents = async (id: string) => await bff<Parent[]>(page, `/students/${id}/guardians`);
+    const [kiran] = await parents(child(/Kiran/)[0] ?? "");
+    expect(kiran).toMatchObject({
+      full_name: "Synthetica Venkat",
+      has_phone: true,
+      is_primary: true,
+    });
+    // FR-IMP-048: the same name and number on two rows is one parent.
+    const shared = await Promise.all(child(/ANJALI/).map(parents));
+    expect(shared.map((list) => list[0]?.id)).toHaveLength(2);
+    expect(shared[0]?.[0]?.id).toBe(shared[1]?.[0]?.id);
+
+    await ready(page, "/ptm");
+    await page.getByRole("button", { name: "Plan a meeting" }).first().click();
+    const plan = page.getByRole("dialog");
+    await plan.getByLabel("Name", { exact: true }).fill(`Term 1 meeting ${STAMP}`);
+    await plan.getByLabel("Date", { exact: true }).fill(TODAY);
+    await plan.getByRole("checkbox", { name: /VI.*A$/ }).check();
+    await plan.getByRole("button", { name: "Plan meeting" }).click();
+    await page.waitForURL(/\/ptm\/[0-9a-f-]{36}/, { timeout: 30_000 });
+    const section = page.getByLabel("Section", { exact: true });
+    if (await section.isVisible()) {
+      await section.selectOption({ label: await optionText(section, /VI.*A/) });
+    }
+    await expect(page.getByText("Synthetica Venkat (father)")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByText("No parent on record")).toHaveCount(0);
+
+    // FR-IMP-052: the import points to the join slips; nobody was signed up by it.
+    await ready(page, "/imports");
+    await page.getByRole("main").getByRole("link", { name: /^Open/ }).first().click();
+    await page.waitForURL(/\/imports\/[0-9a-f-]{36}$/);
+    await expect(page.getByText(/no parent gets WhatsApp messages yet/)).toBeVisible();
+    await page.getByRole("link", { name: "Print join slips" }).click();
+    await page.waitForURL(/\/messages\/slips/);
+  });
+
+  test("week 2, accountant: heads, a plan changed while a draft, a receipt, a concession", async ({
+    page,
+    browser,
+  }) => {
+    const accountant = pilotPerson("accountant");
+    await signIn(page, accountant);
+    await ready(page, "/fees/setup");
+    await page.getByRole("button", { name: "Add fee head" }).first().click();
+    const head = page.getByRole("dialog");
+    await head.getByLabel("Code").fill("TUI");
+    await head.getByLabel("Name").fill("Tuition fee");
+    await head.getByRole("button", { name: "Add fee head" }).click();
+    await submitted(page, accountant);
+    await page.getByRole("button", { name: "New fee plan" }).click();
+    await page.getByLabel("Class", { exact: true }).selectOption({ label: "Class VI" });
+    await page.getByLabel("Plan name").fill("Class VI plan");
+    await page.getByLabel("Due date of instalment 1").fill(TODAY);
+    await page.getByLabel("Tuition fee, instalment 1", { exact: true }).fill("10000");
+    await page.getByRole("button", { name: "Save draft" }).click();
+    // FR-LIVE-009: the draft is corrected before it is activated.
+    await page.getByRole("button", { name: /^Edit draft/ }).click({ timeout: 30_000 });
+    await page.getByLabel("Tuition fee, instalment 1", { exact: true }).fill("12000");
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByText(/₹12,000\.00 a year/)).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("button", { name: "Activate" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Activate" }).click();
+    await submitted(page, accountant);
+    await page.getByRole("button", { name: "Apply to class" }).click();
+    await page.getByRole("button", { name: "Apply now" }).click({ timeout: 30_000 });
+    await expect(page.getByText("Plan applied")).toBeVisible({ timeout: 30_000 });
+
+    await ready(page, "/fees/collect");
+    await page.getByRole("combobox", { name: "Student name or admission number" }).fill("P/2");
+    await page.getByRole("option").first().click();
+    await page.getByLabel("Amount (₹)").fill("2000");
+    await page.getByRole("button", { name: /^Save/ }).click();
+    await expect(page.getByText("Receipt saved")).toBeVisible({ timeout: 30_000 });
+
+    await ready(page, "/fees/collect");
+    await page.getByRole("combobox", { name: "Student name or admission number" }).fill("P/3");
+    await page.getByRole("option").first().click();
+    await page.getByRole("link", { name: "Open the fee account" }).click();
+    await page.waitForURL(/\/fees\/accounts\//);
+    await page.getByRole("main").getByRole("button", { name: "More" }).first().click();
+    await page.getByRole("menuitem", { name: "Request concession" }).click();
+    const ask = page.getByRole("dialog");
+    await ask.getByLabel("Type").selectOption({ label: "Merit" });
+    await ask.getByLabel("Given as").selectOption({ label: "A percentage of the charge" });
+    await ask.getByLabel("Amount or percentage").fill("10");
+    await ask.getByLabel("Reason").fill("School topper last year (synthetic)");
+    await ask.getByRole("button", { name: "Request concession" }).click();
+    await submitted(page, accountant);
+
+    // FR-LIVE-012: the principal sees what is being decided, then decides.
+    const principal = pilotPerson("principal");
+    const context = await browser.newContext({
+      baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
+    });
+    const second = await context.newPage();
+    await signIn(second, principal);
+    await ready(second, "/fees/approvals");
+    const main = second.getByRole("main");
+    await expect(main).toContainText("Merit");
+    await expect(main).toContainText("Term 1 · Tuition fee");
+    await expect(main).toContainText("10% of the charge");
+    await second.getByRole("button", { name: "Approve" }).first().click();
+    await second.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+    await submitted(second, principal);
+    await expect(second.getByText("Nothing is waiting")).toBeVisible();
+    await context.close();
+    await ready(page, page.url());
+    await expect(page.getByRole("main")).toContainText("₹10,800.00");
+  });
+
+  test("week 2, office: an enquiry becomes a student with a fee by UPI", async ({
+    page,
+    browser,
+  }) => {
+    const owner = pilotPerson("owner");
+    const context = await browser.newContext({
+      baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
+    });
+    const settings = await context.newPage();
+    await signIn(settings, owner);
+    await ready(settings, "/admissions/settings");
+    await settings.getByRole("switch").first().click();
+    await settings.getByRole("button", { name: /^Save/ }).click();
+    await submitted(settings, owner, settings.getByText("Saved", { exact: true }));
+    await context.close();
+
+    const office = pilotPerson("office_admin");
+    await signIn(page, office);
+    await ready(page, "/admissions");
+    const form = page.getByRole("form", { name: "Record an enquiry" });
+    const child = `Pilot${STAMP.toLowerCase()}`;
+    await form.getByLabel("Child's first name").fill(child);
+    const sought = form.getByLabel("Class sought");
+    await sought.selectOption({ label: await optionText(sought, /^Class VI$/) });
+    await form.getByLabel("Parent or guardian").fill(`Synthetic ${STAMP} Parent`);
+    await form.getByLabel("How they came to us").selectOption({ label: "Walk-in" });
+    await form.getByRole("button", { name: "Save enquiry" }).click();
+    await page.getByRole("link", { name: child, exact: true }).first().click();
+    await page.waitForURL(/\/admissions\/enquiries\//);
+    await page.getByRole("button", { name: "Admit", exact: true }).click();
+    const admit = page.getByRole("dialog");
+    await admit.getByLabel("Child's full name").fill(`Synthetica ${STAMP} Admitted`);
+    await admit.getByLabel("Admission number").fill("P/201");
+    await admit.getByLabel("Date of admission").fill(TODAY);
+    await admit.getByLabel("Section (optional)").selectOption({ label: "A" });
+    await admit.getByLabel("Take the admission fee now").check();
+    await admit.getByLabel("Amount received (₹)").fill("1500");
+    await admit.getByLabel("Paid by").selectOption({ label: "UPI QR" });
+    await admit.getByLabel(/UTR/).fill("512345678901");
+    await admit.getByRole("button", { name: "Admit and create the student" }).click();
+    await expect(
+      admit.getByText(/^Admission fee receipt .* for ₹1,500\.00 is issued\.$/),
+    ).toBeVisible({
+      timeout: 30_000,
+    });
+  });
+
+  test("week 2, class teacher on a phone: attendance, also without a network", async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
+      viewport: { width: 360, height: 740 },
+      hasTouch: true,
+      isMobile: true,
+      timezoneId: "Asia/Kolkata",
+    });
+    const page = await context.newPage();
+    await signIn(page, pilotPerson("class_teacher"));
+    await ready(page, "/attendance");
+    const child = page.getByRole("group", {
+      name: new RegExp(`Attendance of Synthetica ${STAMP} Kiran`),
+    });
+    await child.getByText("Absent", { exact: true }).tap();
+    await page.getByRole("button", { name: "Save attendance" }).tap();
+    await expect(page.getByText(/^Saved \d+ entries\.$/)).toBeVisible({ timeout: 30_000 });
+    await context.setOffline(true);
+    await child.getByText("Present", { exact: true }).tap();
+    await page.getByRole("button", { name: "Save attendance" }).tap();
+    await expect(page.getByText(/It will be sent when the network is back/)).toBeVisible();
+    await context.setOffline(false);
+    await expect(page.getByText("Saved 1 entry.")).toBeVisible({ timeout: 60_000 });
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth),
+    ).toBeLessThanOrEqual(0);
+    await context.close();
+  });
+
+  test("week 3, principal: a TC says nothing the school does not know", async ({
+    page,
+    browser,
+  }) => {
+    const office = pilotPerson("office_admin");
+    await signIn(page, office);
+    await ready(page, "/students");
+    await page
+      .getByRole("link", { name: `synthetica ${STAMP} meena` })
+      .first()
+      .click();
+    await page.waitForURL(/\/students\/[0-9a-f-]{36}/);
+    await ready(page, `${new URL(page.url()).pathname}/certificates/new?type=transfer`);
+    await page.getByLabel("Date of leaving", { exact: true }).fill(TODAY);
+    await page
+      .getByLabel("Reason for leaving", { exact: true })
+      .selectOption({ label: "Parent transferred" });
+    await page
+      .getByLabel("Qualified for promotion to a higher class", { exact: true })
+      .selectOption({ label: "Not applicable" });
+    await page.getByLabel("Conduct and character", { exact: true }).selectOption({ label: "Good" });
+    await page.getByRole("button", { name: "Send for approval" }).click();
+    await page.waitForURL(/\/certificates\/[0-9a-f-]{36}$/, { timeout: 60_000 });
+    const principal = pilotPerson("principal");
+    const context = await browser.newContext({
+      baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
+    });
+    const second = await context.newPage();
+    await signIn(second, principal);
+    await ready(second, new URL(page.url()).pathname);
+    await second.getByRole("button", { name: "Approve and issue" }).click();
+    await second.getByRole("dialog").getByRole("button", { name: "Approve and issue" }).click();
+    await submitted(second, principal);
+    const main = second.getByRole("main");
+    await expect(main).toContainText(/TC\/\d{4}-\d{2}\/0001/, { timeout: 30_000 });
+    // FR-LIVE-014: admitted in 2021, first known class this year: the class admitted to is blank.
+    await expect(main).toContainText(/Class to which admitted\s*—/);
+    await context.close();
+  });
+
+  test("week 3, support: a ticket, an answer, a pause and back", async ({ page, browser }) => {
+    const principal = pilotPerson("principal");
+    await signIn(page, principal);
+    await ready(page, "/support");
+    await page.getByLabel("Subject").fill("Two rows of my sheet were skipped");
+    await page.getByLabel("Topic").selectOption({ label: "Importing records" });
+    await page.getByLabel("Message").fill("The check says a section is missing. What do we do?");
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.getByText(/^Ticket T-\d+ is open$/)).toBeVisible({ timeout: 30_000 });
+
+    const context = await browser.newContext({
+      baseURL: process.env.E2E_BASE_URL ?? "http://localhost:3000",
+    });
+    const desk = await context.newPage();
+    await signInOperator(desk);
+    await ready(desk, `${pilotState.school}?tab=tickets`);
+    await desk.getByRole("main").getByRole("link", { name: /T-\d+/ }).first().click();
+    await desk.waitForURL(/\/platform\/support\//);
+    await desk.locator('textarea[name="body"]').fill("Add the section under School structure.");
+    await desk.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(desk.getByText("Add the section under School structure.").first()).toBeVisible({
+      timeout: 30_000,
+    });
+    for (const [button, reason] of [
+      ["Suspend school", "Synthetic check of a pause"],
+      ["Reactivate school", "Synthetic check finished"],
+    ] as const) {
+      await ready(desk, pilotState.school ?? "/platform");
+      await desk.getByRole("button", { name: button }).click();
+      await desk.getByRole("dialog").getByRole("textbox").first().fill(reason);
+      await desk.getByRole("dialog").getByRole("button", { name: button }).click();
+      await submitted(desk, OPERATOR);
+      await ready(page, "/students");
+      const paused = page.getByText("This school's SchoolOS access is paused");
+      if (button === "Suspend school") await expect(paused).toBeVisible();
+      else await expect(paused).toHaveCount(0);
+    }
+    await context.close();
+  });
+});
+
 /** The text of the first option matching ``pattern`` (labels carry dates or seat counts). */
 async function optionText(select: Locator, pattern: RegExp): Promise<string> {
   const option = select.locator("option").filter({ hasText: pattern }).first();

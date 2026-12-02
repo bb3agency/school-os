@@ -1,4 +1,5 @@
 import "server-only";
+import { normaliseFilesOrigin } from "@/lib/security-headers";
 
 /**
  * BFF configuration from the environment (build contract §6; SEC-004, SEC-006).
@@ -142,6 +143,12 @@ export function loadAuthConfig(env: Env = process.env): AuthConfig {
   const redisUrl = need("REDIS_URL");
   if (redisUrl && !/^rediss?:\/\//.test(redisUrl)) {
     problems.push("REDIS_URL must start with redis:// or rediss://");
+  }
+
+  // The CSP allows uploads and previews only from this origin (src/proxy.ts): without it the
+  // browser blocks every upload, and nothing is logged here (NFR-PRD-006).
+  if (secureCookies && !normaliseFilesOrigin(env.FILES_ORIGIN)) {
+    problems.push("FILES_ORIGIN must be the https origin of the file storage");
   }
 
   const apiInternalUrl = parseUrl(env.API_INTERNAL_URL);

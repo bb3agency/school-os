@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 import yaml
 
 from app.core.errors import ValidationFailed
+from app.core.phones import mobile_digits
 from app.core.redaction import contains_full_aadhaar
 from app.core.textnorm import comparison_key
 
@@ -350,18 +351,15 @@ MASK: Final = "••••"
 
 # --- guardian phone ----------------------------------------------------------------------------
 
-_PHONE_DIGITS_RE: Final = re.compile(r"(?:\+?91|0)?([6-9][0-9]{9})")
-
 
 def normalize_phone(raw: str, *, field_name: str = "phone") -> str:
     """An Indian mobile number as 10 digits (``+91``/``0`` prefixes and separators removed)."""
     if is_full_aadhaar(raw):
         raise ValidationFailed([aadhaar_error(field_name)], detail=AADHAAR_DETAIL)
-    compact = re.sub(r"[\s().-]", "", unicodedata.normalize("NFC", raw))
-    match = _PHONE_DIGITS_RE.fullmatch(compact)
-    if match is None:
+    digits = mobile_digits(raw)
+    if digits is None:
         raise ValidationFailed([error(field_name, "invalid_phone")])
-    return match.group(1)
+    return digits
 
 
 def phone_display(phone: str) -> str:

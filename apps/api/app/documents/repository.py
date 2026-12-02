@@ -238,6 +238,29 @@ def visible_ids(
     return set(session.scalars(stmt))
 
 
+def hold_ready_versions(
+    session: Session, document_ids: Sequence[uuid.UUID]
+) -> set[tuple[uuid.UUID, int]]:
+    """``(document_id, version_no)`` of every ready version, the documents locked FOR SHARE (in
+    id order): a delete or a discard, which take them FOR UPDATE first, waits for this
+    transaction, and one already running is waited for."""
+    held = session.scalars(
+        select(Document.id)
+        .where(Document.id.in_(document_ids))
+        .order_by(Document.id)
+        .with_for_update(read=True)
+    ).all()
+    # A new statement, so it sees what a transaction waited for above has committed.
+    return {
+        (document_id, version_no)
+        for document_id, version_no in session.execute(
+            select(DocumentVersion.document_id, DocumentVersion.version_no).where(
+                DocumentVersion.document_id.in_(held), DocumentVersion.status == "ready"
+            )
+        )
+    }
+
+
 def list_documents(
     session: Session,
     visibility: Visibility,

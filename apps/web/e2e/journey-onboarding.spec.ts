@@ -26,10 +26,10 @@ import { API_PORT } from "./support/stand-in";
  */
 
 const CSV = [
-  "Admission No,Student Name,Date of Birth,Gender,Class,Remarks",
-  "SYN-2026-101,Synthetica Anjali Devi,03/02/2014,female,6A,",
-  "SYN-2026-102,Synthetica Kiran Kumar,04/05/2014,male,6A,",
-  "SYN-2026-103,Synthetica Meena Kumari,31/31/2014,female,6B,",
+  "Admission No,Student Name,Date of Birth,Gender,Class,Remarks,Father's Name,Father Mobile",
+  "SYN-2026-101,Synthetica Anjali Devi,03/02/2014,female,6A,,Synthetica Ramana,9999900001",
+  "SYN-2026-102,Synthetica Kiran Kumar,04/05/2014,male,6A,,Synthetica Ramana,9999900001",
+  "SYN-2026-103,Synthetica Meena Kumari,31/31/2014,female,6B,,,",
 ].join("\n");
 
 async function screen(page: Page, label: string) {
@@ -213,13 +213,21 @@ test.describe.serial("journey Q3-1: onboarding and go-live (D98)", () => {
     });
     await page.getByRole("button", { name: "Upload and read the file" }).click();
     await expect(page).toHaveURL(new RegExp(`/imports/${IDS.importNew}$`));
+    // FR-IMP-043, FR-IMP-052: the parents come with the list; a number is not an opt-in.
+    await expect(page.getByLabel("Field for the column Father Mobile")).toHaveValue("father_phone");
+    await expect(page.getByText(/does not sign anyone up for WhatsApp/)).toBeVisible();
     await page.getByRole("button", { name: "Check the rows" }).click();
     await expect(page.getByRole("heading", { name: "Ready to add" })).toBeVisible();
+    await expect(page.getByText("Linked to a brother's or sister's parent")).toBeVisible();
+    await page.getByLabel("Show", { exact: true }).selectOption("all");
+    await expect(page.getByText(/same person as a brother's or sister's parent/)).toBeVisible();
+    await screen(page, "import checked with parents");
     await page.getByRole("button", { name: "Add to student records" }).click();
     const commit = page.getByRole("dialog", { name: "Add these rows to student records?" });
     await commit.getByRole("checkbox", { name: /skip the 1 rows with errors/ }).check();
     await commit.getByRole("button", { name: "Add rows" }).click();
     await expect(page.getByRole("heading", { name: "Added to student records" })).toBeVisible();
+    await expect(page.getByText(/no parent gets WhatsApp messages yet/)).toBeVisible();
 
     await nav(page, "Go-live checklist");
     await expect(students.getByText("2 students on the register")).toBeVisible();

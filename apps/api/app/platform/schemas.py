@@ -54,9 +54,10 @@ Reason = Annotated[
 TenantCode = Annotated[
     str, BeforeValidator(_nfc), StringConstraints(pattern=r"^[a-z][a-z0-9-]{1,31}$")
 ]
-BoardCode = Annotated[
-    str, BeforeValidator(_nfc), StringConstraints(pattern=r"^[A-Z][A-Z0-9_]{1,15}$")
-]
+# The boards SchoolOS has profiles for (FR-TEN-020), the same codes as the school's own settings
+# (tenancy SupportedBoard; pinned by tests/platform/test_provision_boards.py). Any other code hid
+# every board check from the school and left it outside the protected exam windows.
+SupportedBoard = Literal["BSEAP", "CBSE", "CISCE"]
 PlanCode = Annotated[
     str, BeforeValidator(_nfc), StringConstraints(pattern=r"^[a-z0-9][a-z0-9-]{1,40}$")
 ]
@@ -314,6 +315,18 @@ class AiQuotaAlertOut(Out):
     answers_used: int
     included_answers: int
     crossed_at: dt.datetime
+
+
+class TicketReplyNotice(Out):
+    """The newest answer of a SchoolOS operator on a school's ticket, for the school's own
+    notification (FR-WALK-006): ids, the ticket number and the time, never the subject or text."""
+
+    tenant_id: uuid.UUID
+    ticket_id: uuid.UUID
+    ticket_no: int
+    opened_by_user_id: uuid.UUID | None
+    message_id: uuid.UUID
+    replied_at: dt.datetime
 
 
 class PlanLimitAlertOut(Out):
@@ -821,7 +834,7 @@ class OwnerIn(In):
 class ProvisionIn(In):
     code: TenantCode
     school_name: Text200
-    boards: list[BoardCode] = Field(default_factory=list, max_length=8)
+    boards: list[SupportedBoard] = Field(default_factory=list, max_length=3)
     tier: Tier = "shared"
     custom_domain: Domain | None = None
     plan_id: uuid.UUID

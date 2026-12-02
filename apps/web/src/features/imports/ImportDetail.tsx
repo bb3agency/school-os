@@ -51,12 +51,15 @@ import {
   MAPPING_EDITABLE,
   OTHER_SCHOOL_NUMBER_SOURCES,
   OWN_ADMISSION_NO,
+  PARENT_TARGETS,
   SPECIAL_TARGETS,
+  isParentTarget,
   matchProblem,
   type ImportBatch,
   type ImportColumn,
   type ImportRow,
   type RowIssue,
+  type RowParent,
   type RowStatusFilter,
 } from "./types";
 
@@ -120,7 +123,9 @@ export function useTargetLabel(
     if (key === "admission_no" && source && OTHER_SCHOOL_NUMBER_SOURCES.includes(source)) {
       return t("previous_admission_no");
     }
-    if ((SPECIAL_TARGETS as readonly string[]).includes(key)) return translateOr(t, key, "row");
+    if ((SPECIAL_TARGETS as readonly string[]).includes(key) || isParentTarget(key)) {
+      return translateOr(t, key, "row");
+    }
     if (index.byKey.has(key)) return index.label(key);
     if (/^columns\.\d+$/.test(key)) return t("column", { number: Number(key.slice(8)) + 1 });
     return translateOr(t, key, "row");
@@ -138,6 +143,54 @@ export function IssueText({ issue, label }: { issue: RowIssue; label: (key: stri
   );
 }
 
+/* ------------------------------------------------------------------ parents */
+
+/** FR-IMP-043, FR-IMP-052: what the parent columns do, and that a number is never an opt-in. */
+function ParentsNote({ batch, canSensitive }: { batch: ImportBatch; canSensitive: boolean }) {
+  const t = useTranslations("imports.parents");
+  if (batch.parents === "not_offered") return null;
+  if (batch.parents === "not_permitted") {
+    return (
+      <Alert tone="warning" title={t("notPermittedTitle")}>
+        {t("notPermittedBody")}
+      </Alert>
+    );
+  }
+  return (
+    <Alert tone="info" title={t("noteTitle")}>
+      <ul className="list-disc space-y-1 pl-5">
+        <li>{t("noteNames")}</li>
+        <li>{t("noteKept")}</li>
+        {canSensitive ? null : <li>{t("noteSensitive")}</li>}
+        <li>{t("noteConsent")}</li>
+      </ul>
+    </Alert>
+  );
+}
+
+/** What the row does for each parent; numbers are never shown here (C3). */
+function ParentList({ parents }: { parents: readonly RowParent[] }) {
+  const t = useTranslations("imports.parents");
+  if (parents.length === 0) return <Value>{null}</Value>;
+  return (
+    <ul className="space-y-1">
+      {parents.map((parent, index) => (
+        <li key={index}>
+          <span className="font-semibold">{t(`relationship.${parent.relationship}`)}</span>
+          {parent.name ? `: ${parent.name}` : null}
+          <span className="block text-xs text-ink-muted">
+            {[
+              t(`action.${parent.action}`),
+              ...(parent.has_phone ? [t("withNumber")] : []),
+              ...(parent.primary ? [t("mainContact")] : []),
+            ].join(", ")}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 /* ------------------------------------------------------------------ mapping */
 
 interface MappingFormProps {
@@ -147,13 +200,23 @@ interface MappingFormProps {
   onChecked: () => void;
   /** Template-library preset to offer first (US-403; e.g. the ERP refresh path). */
   initialPreset?: string | undefined;
+  /** `student.read_sensitive`: numbers and addresses for students already here (A-10). */
+  canSensitive: boolean;
 }
 
 const mappingSchema = z.record(z.string(), z.string());
 
-/** The starting choice for a column: saved mapping, else the suggestion, else "ignore". */
-export function initialTarget(column: ImportColumn): string {
-  return column.target ?? column.suggested ?? IGNORE;
+/**
+ * The starting choice for a column: saved mapping, else the suggestion, else "ignore". A parent
+ * column the importer may not fill starts as not imported (FR-IMP-049).
+ */
+export function initialTarget(
+  column: ImportColumn,
+  parents: ImportBatch["parents"] = "allowed",
+): string {
+  const suggested =
+    parents !== "allowed" && isParentTarget(column.suggested) ? null : column.suggested;
+  return column.target ?? suggested ?? IGNORE;
 }
 
 /** Targets chosen for more than one column (each field can be filled from one column only). */
@@ -171,7 +234,14 @@ export function duplicateTargets(targets: Record<number, string>): Set<number> {
  * Telugu headers are pre-selected and marked), then check every row. PUT /mapping (If-Match)
  * → POST /validate. Nothing is saved to student records here.
  */
-function MappingForm({ batch, attributes, label, onChecked, initialPreset }: MappingFormProps) {
+function MappingForm({
+  batch,
+  attributes,
+  label,
+  onChecked,
+  initialPreset,
+  canSensitive,
+}: MappingFormProps) {
   const t = useTranslations("imports.mapping");
   const ti = useTranslations("imports.issues");
   const api = useBffClient("staff");
@@ -215,8 +285,11 @@ function MappingForm({ batch, attributes, label, onChecked, initialPreset }: Map
         .map((item) => ({ value: item.key, label: label(item.key) })),
       ...(otherSchool ? [{ value: OWN_ADMISSION_NO, label: label(OWN_ADMISSION_NO) }] : []),
       ...SPECIAL_TARGETS.map((key) => ({ value: key, label: label(key) })),
+      ...(batch.parents === "allowed"
+        ? PARENT_TARGETS.map((key) => ({ value: key, label: label(key) }))
+        : []),
     ],
-    [attributes, label, batch.source, otherSchool],
+    [attributes, label, batch.source, batch.parents, otherSchool],
   );
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -311,6 +384,7 @@ function MappingForm({ batch, attributes, label, onChecked, initialPreset }: Map
           {t("transferBody")}
         </Alert>
       ) : null}
+      <ParentsNote batch={batch} canSensitive={canSensitive} />
       <ErrorSummary errors={summary} attempt={attempt} />
       <div className="space-y-2">
         {/* Column titles for sighted users; each select is named "Field for the column …". */}
@@ -329,11 +403,16 @@ function MappingForm({ batch, attributes, label, onChecked, initialPreset }: Map
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <Icon name="file" className="size-4 text-ink-muted" />
                   <span className="font-semibold break-words text-ink">{header}</span>
-                  {column.suggested && column.target === null ? (
+                  {column.suggested &&
+                  column.target === null &&
+                  initialTarget(column, batch.parents) !== IGNORE ? (
                     <Badge tone="info">
                       <Icon name="sparkles" className="size-3.5" />
                       {t("suggested")}
                     </Badge>
+                  ) : null}
+                  {batch.parents === "not_permitted" && isParentTarget(column.suggested) ? (
+                    <Badge tone="warning">{t("parentNotImported")}</Badge>
                   ) : null}
                 </div>
                 <SelectField
@@ -343,7 +422,9 @@ function MappingForm({ batch, attributes, label, onChecked, initialPreset }: Map
                   label={t("targetFor", { header })}
                   className="[&>label]:sr-only"
                   options={options}
-                  defaultValue={preset.targets[column.index] ?? initialTarget(column)}
+                  defaultValue={
+                    preset.targets[column.index] ?? initialTarget(column, batch.parents)
+                  }
                   error={errors[column.index]}
                   disabled={pending}
                 />
@@ -403,6 +484,7 @@ function RowsCard({
   const headingId = useId();
   // FO-04: a UDISE+ list matches rows by PEN; the office decides the rows left over.
   const matching = batch.source === "udise_plus";
+  const showParents = batch.stats.parents_new !== undefined;
   const [filter, setFilter] = useState<RowFilterChoice>(initialFilter);
   const pages = useCursorStack();
   const query = {
@@ -448,6 +530,16 @@ function RowsCard({
       cell: (row) => <Value>{row.values.full_name}</Value>,
     },
     { key: "class", header: t("colClass"), cell: (row) => <Value>{row.class_section}</Value> },
+    ...(showParents
+      ? [
+          {
+            key: "parents",
+            header: t("colParents"),
+            className: "min-w-48",
+            cell: (row: ImportRow) => <ParentList parents={row.parents} />,
+          } satisfies ColumnV2<ImportRow>,
+        ]
+      : []),
     {
       key: "action",
       header: t("colAction"),
@@ -641,6 +733,14 @@ function CommitDialog({ batch }: { batch: ImportBatch }) {
               <span>{t("skipErrors", { errors: count(batch.error_count) })}</span>
             </label>
           ) : null}
+          {batch.stats.parents_new !== undefined ? (
+            <p className="text-sm">
+              {t("parents", {
+                parents: count(batch.stats.parents_new),
+                numbers: count(batch.stats.parent_numbers),
+              })}
+            </p>
+          ) : null}
           <Alert tone="info">{t("undoNote")}</Alert>
         </>
       )}
@@ -722,7 +822,7 @@ function SaveTemplateDialog({ batch }: { batch: ImportBatch }) {
 
 /* ------------------------------------------------------------------ the page */
 
-function StatusPanel({ batch }: { batch: ImportBatch }) {
+function StatusPanel({ batch, canCommit }: { batch: ImportBatch; canCommit: boolean }) {
   const t = useTranslations("imports.detail");
   const tf = useTranslations("imports.failure");
   const busy = IMPORT_BUSY.has(batch.status);
@@ -735,6 +835,13 @@ function StatusPanel({ batch }: { batch: ImportBatch }) {
           </Alert>
         ) : null}
       </div>
+      {/* FR-IMP-055: an undo that lost its worker can be asked for again. */}
+      {batch.status === "reverting" && batch.can_revert && canCommit ? (
+        <Alert tone="warning" title={t("undoStuckTitle")}>
+          <p className="mb-3">{t("undoStuckBody")}</p>
+          <RevertDialog batch={batch} />
+        </Alert>
+      ) : null}
       {batch.error_code ? (
         <Alert tone="danger" title={t("failedTitle")}>
           {translateOr(tf, batch.error_code, "generic")}
@@ -756,6 +863,9 @@ const STAT_KEYS = [
   "created",
   "updated",
   "skipped",
+  "parents_new",
+  "parents_shared",
+  "parent_numbers",
 ] as const;
 
 function Stats({ batch }: { batch: ImportBatch }) {
@@ -798,12 +908,15 @@ function UndoCard({
   batch,
   canRun,
   canCommit,
+  canPrintSlips,
 }: {
   batch: ImportBatch;
   canRun: boolean;
   canCommit: boolean;
+  canPrintSlips: boolean;
 }) {
   const t = useTranslations("imports.detail");
+  const tp = useTranslations("imports.parents");
   const hours = useHoursLeft(batch.can_revert ? batch.revert_deadline : null);
   // Past the deadline (a page left open) undo is closed even if the loaded batch still said
   // can_revert: the API would refuse it (409 revert_window_closed) (XS-03).
@@ -831,6 +944,16 @@ function UndoCard({
           {open && canCommit ? <RevertDialog batch={batch} /> : null}
           {canRun ? <SaveTemplateDialog batch={batch} /> : null}
         </div>
+        {batch.stats.parent_numbers ? (
+          <div className="space-y-2 border-t border-border pt-4" data-print="hide">
+            <p className="text-sm">{tp("addedNote")}</p>
+            {canPrintSlips ? (
+              <ButtonLink href="/messages/slips" variant="secondary">
+                {tp("slips")}
+              </ButtonLink>
+            ) : null}
+          </div>
+        ) : null}
       </div>
     </Card>
   );
@@ -985,10 +1108,15 @@ export function ImportDetailView({
           </dl>
         </div>
       </div>
-      <StatusPanel batch={data} />
+      <StatusPanel batch={data} canCommit={canCommit} />
 
       {data.status === "committed" ? (
-        <UndoCard batch={data} canRun={canRun} canCommit={canCommit} />
+        <UndoCard
+          batch={data}
+          canRun={canRun}
+          canCommit={canCommit}
+          canPrintSlips={permissions.has("messaging.optin.record")}
+        />
       ) : null}
 
       <Stats batch={data} />
@@ -1019,6 +1147,7 @@ export function ImportDetailView({
             label={label}
             onChecked={() => setChecked((value) => value + 1)}
             initialPreset={initialPreset}
+            canSensitive={permissions.has(PERM.readSensitive)}
           />
         </Card>
       ) : editable ? (

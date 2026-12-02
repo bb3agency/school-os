@@ -19,6 +19,7 @@ import pytest
 from app.core.redaction import contains_full_aadhaar
 from app.knowledge.chunking import StructureChunker
 from app.knowledge.domain import DocumentContext, ExtractedBlock, ExtractedPage
+from app.knowledge.ingestion import clean
 from app.knowledge.ingestion.clean import Redactor, clean_document, clean_text
 from app.knowledge.ingestion.extract import (
     DOCX_MIME,
@@ -286,6 +287,106 @@ def test_PRV_013_other_numbers_at_block_ends_stay() -> None:
         b.text for p in pages for b in p.blocks
     ]
     assert result.redactions == 0
+
+
+HEADER = "Sunrise High School\nCircular 14"
+SPLIT_OVER_FURNITURE = {
+    "header": (f"{HEADER}\nnumber {N[:4]} {N[4:8]}", f"{HEADER}\n{N[8:]} is printed"),
+    "footer": (
+        f"number {N[:8]}\nOffice copy\nPage 1 of 2",
+        f"{N[8:]} is\nOffice copy\nPage 2 of 2",
+    ),
+    "both": (
+        f"{HEADER}\nnumber {N[:4]}\nIssued by the office\n1",
+        f"{HEADER}\n{N[4:8]}-{N[8:]} is printed\nIssued by the office\n2",
+    ),
+    "page number only": (f"number {N[:4]} {N[4:8]}\n- 1 -", f"{N[8:]} is printed\n- 2 -"),
+}
+
+
+@pytest.mark.parametrize("shape", SPLIT_OVER_FURNITURE)
+def test_FR_KB_135_a_number_split_around_a_page_header_or_footer_is_masked(shape: str) -> None:
+    texts = SPLIT_OVER_FURNITURE[shape]
+    result = _clean([ExtractedPage(i, (_paragraph(t),)) for i, t in enumerate(texts, start=1)])
+    cleaned = " ".join(b.text for p in result.document.pages for b in p.blocks)
+    assert N[:4] not in cleaned
+    assert N[4:8] not in cleaned
+    assert N[8:] in cleaned  # the last four digits stay
+    assert result.redactions == 1
+
+
+def test_FR_KB_135_other_numbers_around_page_furniture_stay() -> None:
+    """Marks rows, years, phone numbers and a number with words between its halves."""
+    for before, after in (
+        ("7 Ravi 45 67 89 34", "8 Sita 56 78 90 12"),
+        ("Held in 2026", "2027 is the next year"),
+        ("Call 9876543210", "4567 Main Road"),
+        (f"Admission number {N[:4]} {N[4:8]}", f"Room 12\n{N[8:]}"),
+        ("Reference 1234567890123", "4567"),
+    ):
+        texts = (f"{HEADER}\n{before}\nPage 1", f"{HEADER}\n{after}\nPage 2")
+        result = _clean([ExtractedPage(i, (_paragraph(t),)) for i, t in enumerate(texts, start=1)])
+        assert [b.text for p in result.document.pages for b in p.blocks] == [
+            " ".join(t.split()) for t in texts
+        ]
+        assert result.redactions == 0
+
+
+def _table(text: str, *header: str) -> ExtractedPage:
+    return ExtractedPage(1, (ExtractedBlock(kind="table", text=text, table_header=header),))
+
+
+DOWN_A_COLUMN = {
+    "three rows": f"Ravi | {N[:4]} | VII\n | {N[4:8]} | \n | {N[8:]} | ",
+    "two rows": f"Ravi | {N[:4]} {N[4:8]} | VII\n | {N[8:]} | ",
+    "a label": f"Ravi | Number: {N[:4]} | VII\n | {N[4:]} as printed | ",
+    "first column": f"{N[:4]} | Ravi | VII\n{N[4:8]} |  | \n{N[8:]} |  | ",
+}
+
+
+@pytest.mark.parametrize("shape", DOWN_A_COLUMN)
+def test_FR_KB_136_a_number_wrapped_down_one_column_is_masked(shape: str) -> None:
+    result = _clean([_table(DOWN_A_COLUMN[shape] + "\nSita | 12 | VIII", "Name", "No", "Class")])
+    text = result.document.pages[0].blocks[0].text
+    assert N[:4] not in text
+    assert N[4:8] not in text
+    assert N[8:] in text
+    assert "Sita | 12 | VIII" in text
+    assert result.redactions == 1
+
+
+def test_FR_KB_136_registers_and_marks_are_never_read_down_a_column() -> None:
+    """The same digits, one per student: each row has its own name, so nothing is masked; nor is
+    a column of amounts longer than a number."""
+    for text in (
+        f"Ravi | {N[:4]} | VII\nSita | {N[4:8]} | VII\nGopi | {N[8:]} | VII",
+        f"1 | {N[:4]} | 45\n2 | {N[4:8]} | 56\n3 | {N[8:]} | 67",
+        f"Fees | {N[:4]} | Rs\n| {N[4:8]} |\n| {N[8:]} |\n| 4500 |",
+        "Maths | 45 | 50\n| 67 |\n| 89 |",
+    ):
+        result = _clean([_table(text, "Name", "No", "Class")])
+        assert result.document.pages[0].blocks[0].text == text
+        assert result.redactions == 0
+
+
+def test_FR_KB_136_a_long_column_of_numbers_is_read_once(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A list of admission numbers, or a form with empty cells beside them: the work grows with the
+    rows, not with their square (10,000 rows took 80 seconds)."""
+
+    class _Counting:
+        looks = 0
+
+        def match(self, *args: Any) -> Any:
+            _Counting.looks += 1
+            return pattern.match(*args)
+
+    pattern = clean._FIRST_NUMBERS
+    monkeypatch.setattr(clean, "_FIRST_NUMBERS", _Counting())
+    rows = 500
+    text = "\n".join(f"{2000 + i} |  | " for i in range(rows))
+    result = _clean([_table(text, "Number", "Signature", "Date")])
+    assert result.redactions == 0
+    assert _Counting.looks <= 4 * rows
 
 
 def test_PRV_013_a_number_split_by_a_docx_page_break_is_never_in_two_chunks() -> None:

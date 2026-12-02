@@ -392,9 +392,14 @@ def _visible_guardian(session: Session, ctx: UserContext, guardian_id: uuid.UUID
 
 
 def _check_fields(
-    session: Session, ctx: UserContext, data: EnquiryFields
+    session: Session,
+    ctx: UserContext,
+    data: EnquiryFields,
+    *,
+    assigned_now: uuid.UUID | None = None,
 ) -> tuple[Any, str | None]:
-    """422 for every field that needs attention; returns (year, clean phone)."""
+    """422 for every field that needs attention; returns (year, clean phone). ``assigned_now``:
+    who a stored enquiry is given to; leaving them is never an error, even after they left."""
     errors = _texts(
         {
             "child_first_name": data.child_first_name,
@@ -414,8 +419,10 @@ def _check_fields(
         errors += exc.errors
     if data.whatsapp_agreed and data.phone is None:
         errors.append(_error("whatsapp_agreed", "whatsapp_needs_phone"))
-    if data.assigned_membership_id is not None and data.assigned_membership_id not in _assignable(
-        session
+    if (
+        data.assigned_membership_id is not None
+        and data.assigned_membership_id != assigned_now
+        and data.assigned_membership_id not in _assignable(session)
     ):
         errors.append(_error("assigned_membership_id", "not_assignable"))
     if data.sibling_guardian_id is not None and not _visible_guardian(
@@ -811,7 +818,7 @@ def update(
     row = _load(session, enquiry_id, lock=True)
     _check_version(row, expected_version)
     _require_editable(row)
-    year, phone = _check_fields(session, ctx, data)
+    year, phone = _check_fields(session, ctx, data, assigned_now=row.assigned_membership_id)
     old_phone = _phone(session, row)
     old_name = _guardian_name(session, row)
     values: dict[str, Any] = {
@@ -1434,6 +1441,8 @@ def admit(
     _require_admissible(row)
     previous = row.stage  # update_row refreshes ``row`` in place
     _check_admit(session, ctx, row, data)
+    if data.fee is not None:
+        fees.lock_for_admission_fee(session, ctx, data.fee.plan_id)
     values = _student_values(data)
     try:
         student = students.create_student(

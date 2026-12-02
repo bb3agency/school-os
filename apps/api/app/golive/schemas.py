@@ -30,6 +30,11 @@ class GoLiveStepOut(BaseModel):
         "or null when it has none."
     )
     href: str = Field(description="The web screen that fixes the step.")
+    opened: bool = Field(
+        default=True,
+        description="False when SchoolOS has not opened the module behind the step for the "
+        "school yet (fees, Ask): the step is ``not_applicable`` and only SchoolOS can change it.",
+    )
 
 
 class GoLiveOut(BaseModel):

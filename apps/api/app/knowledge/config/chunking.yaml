@@ -2,6 +2,11 @@
 # word than English; the budgets in docs/06 §12 account for it. Changes here need a passing
 # `make eval`.
 version: 1
+# Raise by one when documents indexed before this release must be indexed again (the Aadhaar mask
+# or the cleaning before it changed). 1 = waves A1, A2 and P1 (numbers over
+# table lines, blocks, page headers and columns).
+# `python -m app.release apply` does it once per school after the new workers run (docs/10 §8.1).
+index_rules: 1
 target_tokens:
   min: 350
   max: 600

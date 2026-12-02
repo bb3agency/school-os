@@ -108,6 +108,8 @@ The shared ALB's WAF adds coarse per-IP rules in front (docs/10 §5); dedicated 
 }
 ```
 
+Every `code` and `message_key` a person can meet has its text in the web (FR-UX-ERR-001): add it to `messages/en.json` (or an alias in `apps/web/src/lib/api-errors.ts`) with the code. `python scripts/check_error_texts.py` lists what is missing, and a test runs it.
+
 | Status | When |
 |---|---|
 | 400 | Malformed request |
@@ -197,7 +199,7 @@ The active school is sent by the BFF as `X-Active-Tenant`. A user with several m
 | POST | `/students/{id}/values` | `student.update_nonidentity` | Non-identity attributes, or adding a source observation; identity changes → change requests |
 | POST | `/students/{id}/sensitive-reveal` | `student.read_sensitive` | Returns one C3 field; audited |
 | GET/POST | `/students/{id}/guardians` | read_basic / update_nonidentity | |
-| PATCH | `/students/{id}` | `student.update_nonidentity` | Record status (`active`, `left`, `graduated`, `provisional`); `If-Match` required. Making a left or graduated record active or provisional again answers `422 national_id_in_use` (field `status`) while another live record holds its PEN or APAAR ID (FR-STU-018) |
+| PATCH | `/students/{id}` | `student.update_nonidentity` | Record status (`active`, `left`, `graduated`, `provisional`); `If-Match` required. `left` and `graduated` end the open enrolments on `left_on` (default today) in the same step (FR-WALK-001). Making a left or graduated record active or provisional again answers `422 national_id_in_use` (field `status`) while another live record holds its PEN or APAAR ID (FR-STU-018) |
 | POST | `/students/{id}/values/{value_id}/verify` | `student.update_nonidentity` | `{"status": "verified"\|"rejected"}` for the current value of a non-identity attribute; identity values → change requests (`403 identity_change_required`); superseded value → `409 value_superseded`; value withdrawn by an import revert → `409 value_withdrawn` |
 | PATCH | `/students/{id}/guardians/{guardian_id}` | `student.update_nonidentity` | Name, phone, address (C3, encrypted), relationship, primary flag; `If-Match` with the guardian's ETag |
 | DELETE | `/students/{id}/guardians/{guardian_id}` | `student.update_nonidentity` | Unlink (`204`); `If-Match` with the guardian's ETag (`412` when stale). A guardian no other student is linked to is deleted with their phone and address. Audit `guardian.unlinked` (+ `guardian.deleted`) |
@@ -311,9 +313,9 @@ Certificate notes (M3, as built; data model 05 §5.7). The stories and requireme
 |---|---|---|
 | POST | `/imports` (JSON: `document_id` of an uploaded, scanned `import_file`, `source`, `kind` = `spreadsheet`) → 202 (**M1**). Without school-wide `student.read_sensitive` only your own upload (else 404; A-15, FR-IAM-039) | `import.run` |
 | GET | `/imports` · `/imports/{id}` (`ETag`) · `/imports/{id}/rows?status=error\|valid\|warning\|committed\|skipped` (cursor) (**M1**) | `import.run` |
-| PUT | `/imports/{id}/mapping` (`If-Match`) (**M1**) | `import.run` |
+| PUT | `/imports/{id}/mapping` (`If-Match`) (**M1**). Parent columns (`father_phone`, `guardian_name`, `contact_phone`, `primary_contact` ...; FR-IMP-043) while `ImportOut.parents` is `allowed`, else 403 `parents_not_permitted` | `import.run` (+ `student.update_nonidentity` for parents) |
 | POST | `/imports/{id}/validate` → 202 (**M1**) | `import.run` |
-| POST | `/imports/{id}/commit` (`{"skip_error_rows": bool}`) → 202 · `/imports/{id}/revert` → 200 (**M1**) | `import.commit` |
+| POST | `/imports/{id}/commit` (`{"skip_error_rows": bool}`) → 202 · `/imports/{id}/revert` → 200 (**M1**): `reverted`, or `reverting` for more than 50 rows, then `reverted` or `committed` with `error_code` (FR-IMP-055); 403 `parents_not_permitted` (commit), 409 `import_parents_in_use` (revert; FR-IMP-051) | `import.commit` (+ `student.update_nonidentity` when parent columns are mapped) |
 | GET | `/imports/{id}/sheet?limit=&cursor=` (`ETag`; staged sheet: columns, rows with edits applied and their check result) (**built**; FR-IMP-008) | `import.run` |
 | PUT | `/imports/{id}/rows/{row_no}/match` (`{"decision": "student" \| "skip" \| "clear", "student_id"?}`, `If-Match`) → 200 `ImportRowOut` after the re-check; 409 `import_not_matchable` (not a UDISE+ list) / `import_not_editable`, 412 stale, 422 `row_has_admission_no`, 404 a student outside your reach (**built**; FO-04, FR-UDI-014) | `import.run`; audited `import.row_matched` |
 | PATCH | `/imports/{id}/sheet/rows/{row_no}` (`{"cells": [{"column", "value"}]}`, `If-Match`) → 200 (edited row after its re-check, new `version`, counts, `changed_rows`) (**built**; FR-IMP-008) | `import.run` |
@@ -756,7 +758,7 @@ As built (R2-1A): `GET /certificates/types` gives the transfer certificate in th
 | POST | `/fees/accounts/search` (body: `query` name or admission number, `section_id`, `status`, `has_dues`) | `fee.collect` or `finance.read`; rate limit `search` |
 | GET | `/fees/accounts/{account_id}` (dues per instalment and head, late fees, balance) · `/fees/accounts/{account_id}/statement` | `fee.collect` or `finance.read` |
 | POST | `/fees/receipts` (`account_id`, `amount`, `mode`, `mode_details`, `utr`?, `allocations`?) → 201 | `fee.collect` (`Idempotency-Key`); 409 `utr_in_use`, `day_closed`, `amount_exceeds_due`, `head_not_collectable` |
-| GET | `/fees/receipts` (`?date=&mode=&collected_by=&status=&cursor=`) · `/fees/receipts/{receipt_id}` · `/fees/receipts/{receipt_id}/print` (HTML, no scripts) · `/fees/receipts/{receipt_id}/download-url` | `fee.collect` or `finance.read`; print/download audited |
+| GET | `/fees/receipts` (`?date=&mode=&collected_by=&status=&amount=&cursor=`) · `/fees/receipts/{receipt_id}` · `/fees/receipts/{receipt_id}/print` (HTML, no scripts) · `/fees/receipts/{receipt_id}/download-url` | `fee.collect` or `finance.read`; print/download audited |
 | POST | `/fees/receipts/{receipt_id}/cancellation` (`reason_code`, `reason`) → 201 | `fee.collect` or `fee.manage` |
 | POST | `/fees/cancellations/{cancellation_id}/approve` · `/reject` (`reason`) · `/withdraw` | approve/reject `fee.receipt.cancel`ᴿ (approver ≠ requester: 403 `self_approval_forbidden`); withdraw requester only |
 | GET/POST | `/fees/accounts/{account_id}/concessions` · POST `/fees/concessions/{id}/approve` · `/reject` · `/withdraw` | request `fee.concession.request`; decide `fee.concession.approve`ᴿ |

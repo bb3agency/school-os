@@ -176,10 +176,11 @@ def gather(session: Session, *, week_start: dt.date, as_of: dt.date) -> dict[str
         "ask": None,
     }
     if fees.enabled(session, tenant_id):
-        receipts, collected = fees.collected_between(session, week_start, last)
+        receipts, cancelled, collected = fees.collected_between(session, week_start, last)
         owing = fees.ask_school_fees(session, ctx)
         counts["fees"] = {
             "receipts": receipts,
+            "cancelled": cancelled,
             "collected": str(collected),
             "balance": str(owing.balance),
             "overdue": str(owing.overdue),
@@ -317,6 +318,8 @@ def render(
         fees=(
             FeesOut(
                 receipts=suppress_one(int(fee["receipts"]), minimum),
+                # Briefs stored before FR-WALK-007 counted the cancelled receipts too.
+                cancelled=suppress_one(int(fee.get("cancelled", 0)), minimum),
                 collected=Decimal(fee["collected"]),
                 balance=Decimal(fee["balance"]),
                 overdue=Decimal(fee["overdue"]),

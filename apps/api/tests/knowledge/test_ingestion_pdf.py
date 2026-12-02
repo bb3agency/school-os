@@ -236,6 +236,23 @@ def test_PRV_013_aadhaar_in_a_pdf_never_reaches_the_cleaned_text() -> None:
     assert result.redactions == 3
 
 
+def test_FR_KB_135_a_number_split_by_a_page_with_header_and_footer_is_masked() -> None:
+    """The real path: the header and the page number are text lines on every PDF page."""
+    first, rest = S.AADHAAR_SPACED[:9], S.AADHAAR_SPACED[10:]
+    header, footer = "Sunrise High School, staff circular", "Page {} of 2"
+    data = P.pdf(
+        [
+            P.text_page(header, f"The number is {first}", footer.format(1)),
+            P.text_page(header, f"{rest} and it is kept in the office.", footer.format(2)),
+        ]
+    )
+    result = cleaned(extract_pages(data, PDF_MIME, LIMITS))
+    body = "\n".join(b.text for pg in result.document.pages for b in pg.blocks)
+    assert first[:4] not in body
+    assert first[5:9] not in body
+    assert result.redactions == 1
+
+
 def test_PRV_013_pdf_pipeline_end_to_end_indexes_masked_chunks() -> None:
     w = S.world()
     version = S.version(1, mime=PDF_MIME)

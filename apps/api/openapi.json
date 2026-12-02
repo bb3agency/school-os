@@ -4127,9 +4127,30 @@
             "title": "Kind",
             "type": "string"
           },
+          "lines": {
+            "description": "The fee lines a concession or adjustment changes, for example ``Term 2 \u00b7 Tuition fee`` (the school's own names; FR-LIVE-012).",
+            "items": {
+              "type": "string"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
           "mine": {
             "title": "Mine",
             "type": "boolean"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A percentage concession or sponsorship (``amount`` is null).",
+            "title": "Percent"
           },
           "reason": {
             "title": "Reason",
@@ -5814,6 +5835,18 @@
               }
             ],
             "title": "Actor Id"
+          },
+          "actor_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Display name of the staff member who acted, read when the log is opened: never stored with the event and not in the CSV. Null for the system, for SchoolOS operators and for a person who is no member of the school.",
+            "title": "Actor Name"
           },
           "actor_type": {
             "title": "Actor Type",
@@ -27769,6 +27802,11 @@
             "title": "Exam Name",
             "type": "string"
           },
+          "schedule_version": {
+            "description": "Changes whenever a paper is added, changed or removed (send it back as ``expected_schedule_version``).",
+            "title": "Schedule Version",
+            "type": "string"
+          },
           "session_rules": {
             "items": {
               "$ref": "#/components/schemas/SessionRuleOut"
@@ -27798,6 +27836,7 @@
           "classes",
           "session_rules",
           "warnings",
+          "schedule_version",
           "can_manage"
         ],
         "title": "ExamScheduleOut",
@@ -27837,6 +27876,12 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "retired": {
+            "default": false,
+            "description": "No longer a subject of the class; listed while this exam has a paper of it.",
+            "title": "Retired",
+            "type": "boolean"
           }
         },
         "required": [
@@ -30778,6 +30823,19 @@
             "title": "Balance",
             "type": "string"
           },
+          "cancelled": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 0,
+            "description": "Receipts cancelled in the week; null when fewer than ``small_cell_min``.",
+            "title": "Cancelled"
+          },
           "collected": {
             "description": "Net collected over the week (rupees).",
             "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
@@ -30809,7 +30867,7 @@
                 "type": "null"
               }
             ],
-            "description": "Receipts of the week; null when fewer than ``small_cell_min``.",
+            "description": "Receipts of the week that the amount covers (not the cancelled ones); null when fewer than ``small_cell_min``.",
             "title": "Receipts"
           },
           "students_owing": {
@@ -33170,6 +33228,12 @@
             "description": "Stable step code (steps.yaml), e.g. ``students``.",
             "title": "Key",
             "type": "string"
+          },
+          "opened": {
+            "default": true,
+            "description": "False when SchoolOS has not opened the module behind the step for the school yet (fees, Ask): the step is ``not_applicable`` and only SchoolOS can change it.",
+            "title": "Opened",
+            "type": "boolean"
           },
           "status": {
             "description": "``done`` / ``todo``; ``not_applicable`` when the module behind the step is switched off for the school; ``restricted`` when the reader cannot open the screen behind the step (no counts are given then).",
@@ -36694,6 +36758,16 @@
             ],
             "title": "Mapping Template Id"
           },
+          "parents": {
+            "description": "Whether this file may add parents and their mobile numbers (FR-IMP-043): ``allowed``; ``not_permitted`` without ``student.update_nonidentity``; ``not_offered`` for this source.",
+            "enum": [
+              "allowed",
+              "not_permitted",
+              "not_offered"
+            ],
+            "title": "Parents",
+            "type": "string"
+          },
           "raw_file_deleted_at": {
             "anyOf": [
               {
@@ -36795,7 +36869,8 @@
           "raw_file_deleted_at",
           "version",
           "can_commit",
-          "can_revert"
+          "can_revert",
+          "parents"
         ],
         "title": "ImportOut",
         "type": "object"
@@ -36865,6 +36940,14 @@
               }
             ],
             "title": "Match Basis"
+          },
+          "parents": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RowParentOut"
+            },
+            "title": "Parents",
+            "type": "array"
           },
           "roll_no": {
             "anyOf": [
@@ -57108,9 +57191,14 @@
           },
           "boards": {
             "items": {
+              "enum": [
+                "BSEAP",
+                "CBSE",
+                "CISCE"
+              ],
               "type": "string"
             },
-            "maxItems": 8,
+            "maxItems": 3,
             "title": "Boards",
             "type": "array"
           },
@@ -65648,6 +65736,62 @@
         "title": "RowMatchIn",
         "type": "object"
       },
+      "RowParentOut": {
+        "description": "What adding the row does for one parent. Numbers and addresses are never shown.",
+        "properties": {
+          "action": {
+            "description": "``new``: a new person; ``share``: the same person as a brother's or sister's parent (same name and number); ``fill``: adds a missing number or address; ``same``: already on record.",
+            "enum": [
+              "new",
+              "share",
+              "fill",
+              "same"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "has_phone": {
+            "description": "The row adds a mobile number for this parent.",
+            "title": "Has Phone",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As the file writes it; null once the rows were added (open the student).",
+            "title": "Name"
+          },
+          "primary": {
+            "description": "Becomes the student's main contact.",
+            "title": "Primary",
+            "type": "boolean"
+          },
+          "relationship": {
+            "enum": [
+              "father",
+              "mother",
+              "guardian"
+            ],
+            "title": "Relationship",
+            "type": "string"
+          }
+        },
+        "required": [
+          "relationship",
+          "name",
+          "has_phone",
+          "action",
+          "primary"
+        ],
+        "title": "RowParentOut",
+        "type": "object"
+      },
       "RuleCount": {
         "properties": {
           "count": {
@@ -66255,7 +66399,7 @@
       },
       "ScheduleWrite": {
         "additionalProperties": false,
-        "description": "The whole schedule of the exam: papers left out are removed.",
+        "description": "The whole schedule of the exam: papers left out are removed. ``expected_schedule_version``:\nthe ``schedule_version`` it was made from, so a paper someone else added or removed since\nis never undone by this save (412 ``schedule_changed``; FR-EXM-051).",
         "properties": {
           "entries": {
             "items": {
@@ -66264,6 +66408,18 @@
             "maxItems": 400,
             "title": "Entries",
             "type": "array"
+          },
+          "expected_schedule_version": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Schedule Version"
           }
         },
         "required": [
@@ -67970,7 +68126,7 @@
       },
       "SecondExamEntryIn": {
         "additionalProperties": false,
-        "description": "One student's registration; a field left out (null) is not changed. ``registered: false``\nwithdraws (the old choice stays as history and is not printed).",
+        "description": "One student's registration; a field left out (null) is not changed. ``registered: false``\nwithdraws (the old choice stays as history and is not printed). ``subjects: []`` clears the\nchoice (FR-STU-037).",
         "properties": {
           "registered": {
             "anyOf": [
@@ -67997,7 +68153,6 @@
                   "type": "string"
                 },
                 "maxItems": 5,
-                "minItems": 1,
                 "type": "array"
               },
               {
@@ -69004,7 +69159,7 @@
       },
       "SeniorEntryIn": {
         "additionalProperties": false,
-        "description": "One student's changes; a field left out (null) is not changed. Subjects are the whole\nordered list (the first five are the main subjects); values are never cleared.",
+        "description": "One student's changes; a field left out (null) is not changed. Subjects are the whole\nordered list (the first five are the main subjects); an empty list clears it (FR-STU-037).",
         "properties": {
           "exam_medium": {
             "anyOf": [
@@ -69054,7 +69209,6 @@
                   "type": "string"
                 },
                 "maxItems": 10,
-                "minItems": 1,
                 "type": "array"
               },
               {
@@ -76765,7 +76919,20 @@
       },
       "StudentPatch": {
         "additionalProperties": false,
+        "description": "``left_on`` goes with ``left`` and ``graduated`` (default today, India time): the student's\nopen enrolments end on it in the same step (FR-WALK-001).",
         "properties": {
+          "left_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Left On"
+          },
           "status": {
             "enum": [
               "provisional",
@@ -92136,7 +92303,7 @@
     },
     "/api/v1/audit/events": {
       "get": {
-        "description": "School audit log, newest first (permission ``audit.read``).\n\nFilters: acting user, resource type/id, action, and a time range ``[from, to)``. Each event\nshows a summary of IDs, field names and codes only.",
+        "description": "School audit log, newest first (permission ``audit.read``).\n\nFilters: acting user, resource type/id, action, and a time range ``[from, to)``. Each event\nshows a summary of IDs, field names and codes only, and the display name of the school's\nmember who acted (``actor_name``, looked up now; FR-WALK-012).",
         "operationId": "list_audit_events_api_v1_audit_events_get",
         "parameters": [
           {
@@ -106696,7 +106863,7 @@
         ]
       },
       "put": {
-        "description": "Save the whole schedule (``exam.schedule.manage``): papers with an ``id`` are updated\n(their ``expected_version``), new ones added, those left out removed. Clashes and holidays\nare warnings. Errors: 409 ``seating_plan_locked``; 412 ``schedule_changed``; 422\n``class_not_found``, ``subject_not_in_catalogue``, ``duplicate_paper``, ``invalid_window``,\n``entry_not_found``, ``class_changed``, ``too_many``. Audited.",
+        "description": "Save the whole schedule (``exam.schedule.manage``): papers with an ``id`` are updated\n(their ``expected_version``), new ones added, those left out removed. Send the\n``schedule_version`` read as ``expected_schedule_version``: then nobody's newer paper is lost\n(412). Clashes and holidays\nare warnings. Errors: 409 ``seating_plan_locked``; 412 ``schedule_changed``; 422\n``class_not_found``, ``subject_not_in_catalogue``, ``duplicate_paper``, ``invalid_window``,\n``entry_not_found``, ``class_changed``, ``too_many``. Audited.",
         "operationId": "save_schedule_api_v1_exams__exam_id__schedule_put",
         "parameters": [
           {
@@ -115635,6 +115802,29 @@
             }
           },
           {
+            "description": "Receipts of exactly this amount (matching a bank credit by hand, FR-FEE-128).",
+            "in": "query",
+            "name": "amount",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "exclusiveMinimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Receipts of exactly this amount (matching a bank credit by hand, FR-FEE-128).",
+              "title": "Amount"
+            }
+          },
+          {
             "description": "Page size (max 200).",
             "in": "query",
             "name": "limit",
@@ -123381,7 +123571,7 @@
     },
     "/api/v1/imports/{import_id}/revert": {
       "post": {
-        "description": "Undo an added import within 24 hours (permission ``import.commit``). Refused with 409\n``import_has_dependents`` when records from it were changed or are used since, 409\n``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /\n``import_restore_value_refused`` when a value it replaced cannot come back, and 409\n``revert_window_closed`` after 24 hours. A refused undo changes nothing.",
+        "description": "Undo an added import within 24 hours (permission ``import.commit``). Refused with 409\n``import_has_dependents`` when records from it were changed or are used since, 409\n``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /\n``import_restore_value_refused`` when a value it replaced cannot come back, and 409\n``revert_window_closed`` after 24 hours, 409 ``import_parents_in_use`` when a parent it added\nwas changed or used since. A refused undo changes nothing.\n\nA small import answers with status ``reverted``. A larger one answers ``reverting``: a worker\nundoes it and the import then shows ``reverted``, or ``committed`` again with the reason in\n``error_code`` (the codes above, ``permission_revoked`` or ``revert_failed``). Asking again\nwhile it runs changes nothing.",
         "operationId": "revert_import_api_v1_imports__import_id__revert_post",
         "parameters": [
           {
@@ -153740,7 +153930,7 @@
         ]
       },
       "patch": {
-        "description": "Change the record status, e.g. ``left`` (permission ``student.update_nonidentity``;\n``If-Match`` required).",
+        "description": "Change the record status (permission ``student.update_nonidentity``; ``If-Match``\nrequired). ``left`` and ``graduated`` end the student's open enrolments on ``left_on``\n(default today) in the same transaction, so the child leaves attendance, marks and meetings\ntoo; also for a record that already has the status. ``active`` and ``provisional`` never\nenrol again by themselves: ``POST \u2026/enrollments``. 422 ``leaving_date_before_enrolment``,\n``date_in_future`` or (with a live status) ``not_allowed`` on ``left_on``.",
         "operationId": "update_student_api_v1_students__student_id__patch",
         "parameters": [
           {
@@ -154972,7 +155162,7 @@
     },
     "/api/v1/students/{student_id}/enrollments/{enrollment_id}/end": {
       "post": {
-        "description": "Close an active enrolment as ``completed`` (default) or ``transferred`` on ``ended_on``\n(default today); the record status is unchanged (permission\n``student.update_nonidentity``; ``If-Match`` with the enrolment's version). 409\n``enrollment_not_active`` when it is already closed.",
+        "description": "Close an active enrolment as ``completed`` (default) or ``transferred`` on ``ended_on``\n(default today); the record status is unchanged (``PATCH`` the status of a student who left\nends the enrolment too) (permission\n``student.update_nonidentity``; ``If-Match`` with the enrolment's version). 409\n``enrollment_not_active`` when it is already closed.",
         "operationId": "end_enrollment_api_v1_students__student_id__enrollments__enrollment_id__end_post",
         "parameters": [
           {

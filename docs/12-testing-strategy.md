@@ -309,6 +309,32 @@ Generated from the `is_platform` entries of `apps/api/app/authz/permissions.yaml
 - Privacy: the JSON schema has no free-text fields; a property test fuzzes payloads and asserts every accepted one matches the schema exactly.
 - Staleness: with the clock advanced 20 minutes and no heartbeat, the deployment becomes `unreachable` and an alert event is emitted.
 
+### 4.14 Staging and production paths (NFR-PRD-001..007, wave P1-1)
+
+What settings choose locally and in most tests, what they choose in staging/production, and the test that runs the production choice. `tests/prod_support.py` holds a complete production environment and the stand-ins for the far end of the network (KMS, S3 and SES behind the real boto3 clients; clamd on a loopback port; Cognito's claims). Never a real account or credential.
+
+| Part | Local and most tests | Staging/production | Test that runs it |
+|---|---|---|---|
+| Start-up | `Settings` defaults | `Settings` guards, then `core.startup` (API, worker, beat); web: `loadAuthConfig` | `core/test_startup.py`, `core/test_config.py`, `deploy/test_env_contract.py`; web `server/config.test.ts` |
+| School keys | `LocalDevKeyWrapper` | `KmsKeyWrapper` | `api/test_journey_production.py`, `core/test_production_clients.py`, `tenancy/test_key_wrapping.py`, `test_key_audit.py` |
+| School files | `MemoryStore` or SeaweedFS | `S3ObjectStore`: virtual-hosted, SSE-KMS, multipart, versions | `api/test_journey_production.py`, `core/test_production_clients.py`, `documents/test_storage_*.py` |
+| Invoice and certificate-of-deletion files | `MemoryInvoiceStore` | `S3InvoiceStore` | the same two |
+| Virus scan | `DevNoopScanner` | `ClamAvScanner` (not deployed yet: pilot gate) | `api/test_journey_production.py`, `documents/test_scanning.py`, `documents/test_tasks.py` |
+| Audit archive | Ed25519 signer, no Object Lock | `KmsSigner` (ECDSA P-256), Object Lock COMPLIANCE | `api/test_journey_production.py`, `core/test_production_clients.py`, `audit/test_archive.py` |
+| E-mail | off or `FakeEmailSender` | `SesEmailSender` | `api/test_journey_production.py`, `core/test_production_clients.py`, `notifications/test_email.py` |
+| Sign-in | dev OIDC stub, test issuers | Cognito pools: API `TokenVerifier`, web `createOidcClient` | `api/test_journey_production.py`, `identity/test_tokens.py`; web `server/auth/cognito.test.ts` |
+| Replay, idempotency, counters, rate limits | in memory | Valkey (`RedisReplayStore`, `RedisKV`, `ValkeyRateLimitStore`) | `api/test_journey_production.py` (a real Valkey), `core/test_ratelimit.py` |
+| Web sessions | Valkey without TLS or ACL | Valkey over TLS as the `web` ACL user | web `server/session/redis.test.ts` with `SOS_WEB_TEST_REDIS_URL` (by hand; passed as that ACL user on 2026-12-02); `deploy/test_valkey_acl.py` |
+| WhatsApp | `FakeMessagingProvider` | `MetaCloudProvider` | `messaging/test_meta_cloud_provider.py` |
+| Parent payments | `FakePaymentProvider` | `RazorpayProvider`, `RazorpayMandateProvider` | `fees/test_razorpay_provider_db.py`, `fees/test_online_providers.py`, `fees/test_autopay_providers.py` |
+| SchoolOS invoices online | fake link provider | `platform/link_providers/razorpay.py` | `platform/test_payment_link_providers.py` |
+| Ask, embeddings, rerank | offline fakes | Vertex AI with workload identity federation; Voyage, Anthropic (fallback) | `knowledge/test_gemini_transport.py`, `test_embeddings_vertex.py`, `test_rerank_vertex.py`, `test_embeddings_voyage.py`, `test_gateway_transport.py` |
+| Register photos | `FakeExtractionProvider` | not configured (waits for the owner's OCR choice) | `extraction/test_pipeline.py` |
+| PDFs | Chromium without its sandbox | Chromium sandbox on | `deploy/test_chromium_sandbox.py`, `core/test_pdf.py`; the worker image's smoke test in CI |
+| Fleet heartbeat, WhatsApp relay | in-memory stores, test client | Valkey stores, https only, HMAC both ways | `platform/test_heartbeat*.py`, `messaging/test_relay_host.py` |
+| Cookies, CSP, HSTS | plain http on loopback | `__Host-` cookies, `FILES_ORIGIN`, HSTS | web `server/auth/handlers.test.ts`, `lib/security-headers.test.ts`; `documents/test_storage_origin.py` |
+| Logs, API docs | readable logs, docs on | JSON, SQL and HTTP client logs capped, docs off | `core/test_logging.py`, `core/test_startup.py` |
+
 ## 5. Domain test highlights
 
 | Area | Tests |

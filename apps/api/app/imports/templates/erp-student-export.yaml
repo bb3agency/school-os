@@ -7,7 +7,7 @@
 # (ADR-0041). Values are recorded as source `manual_entry` (office records): the admission
 # register keeps its values and every difference becomes a DQ-030 finding (invariant 6).
 key: erp-student-export
-version: 1
+version: 2
 label_en: Student export from your current ERP
 label_te: మీ ప్రస్తుత ERP నుండి విద్యార్థుల ఎగుమతి
 description_en: >-
@@ -22,6 +22,15 @@ columns:
   - {header: Student Name, target: full_name, aliases: [Name, Full Name, Student Full Name]}
   - {header: Father Name, target: father_name, aliases: [Father's Name, Father]}
   - {header: Mother Name, target: mother_name, aliases: [Mother's Name, Mother]}
+  - {header: Father Mobile, target: father_phone, note: "Restricted.",
+     aliases: [Father Mobile No, Father Phone, Father's Mobile Number, Father Contact No]}
+  - {header: Mother Mobile, target: mother_phone, note: "Restricted.",
+     aliases: [Mother Mobile No, Mother Phone, Mother's Mobile Number, Mother Contact No]}
+  - {header: Guardian Name, target: guardian_name, aliases: [Guardian's Name, Guardian]}
+  - {header: Guardian Mobile, target: guardian_phone, note: "Restricted.",
+     aliases: [Guardian Mobile No, Guardian Phone]}
+  - {header: Contact No, target: contact_phone, note: "One number for the family. Restricted.",
+     aliases: [Contact Number, Mobile No, Mobile Number, Phone No, Parent Mobile, SMS Mobile No]}
   - {header: Date of Birth, target: dob, aliases: [DOB, Birth Date]}
   - {header: Gender, target: gender, aliases: [Sex]}
   - {header: Admission Date, target: admission_date, aliases: [Date of Admission, Joining Date, DOJ]}

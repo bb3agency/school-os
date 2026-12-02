@@ -1,5 +1,5 @@
 output "alb_dns_name" {
-  description = "Point app_domain and admin_domain here (CNAME/alias) when not using Route 53."
+  description = "Point app_domain, admin_domain, public_domain and verify_domain here (CNAME/alias) when not using Route 53."
   value       = module.alb.alb_dns_name
 }
 
@@ -118,6 +118,7 @@ output "github_actions" {
   description = "Role ARNs for GitHub Actions (configure-aws-credentials role-to-assume)."
   value = {
     deploy_role_arn      = module.ci.deploy_role_arn
+    fleet_role_arn       = module.ci.fleet_role_arn # deploy-dedicated.yml (PRODUCTION_FLEET_AWS_ROLE_ARN)
     plan_role_arn        = module.ci.plan_role_arn
     apply_role_arn       = module.ci.apply_role_arn
     deploy_subjects      = module.ci.deploy_subjects

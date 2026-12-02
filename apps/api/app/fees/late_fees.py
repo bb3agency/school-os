@@ -8,6 +8,12 @@ whose fee lines (not the late fee itself, so never compounding) are still due af
 - ``per_day``: one entry per overdue day keyed ``day:<instalment>:<YYYYMMDD>``, until the late
   fees of the instalment reach ``cap`` (the last one is trimmed to the cap).
 
+Only days after the fee was asked for count (FR-WALK-005): when a plan is applied, a new version
+reaches the account, or an add-on or an increase is posted after the due date, the instalment is
+overdue at once, but nobody could have paid it on the days before. A ``per_day`` rule starts the
+day after; a ``flat_per_instalment`` fee belongs to the day the grace ended, so it is not charged
+when that day had passed.
+
 Every entry is dated the day it is posted, also when the run catches up missed nights
 (FR-FEE-283): a past day may be closed and its fee demand already in a Tally file, and neither
 may change afterwards. The day an entry is for stays in its key (the statement shows it). When
@@ -23,6 +29,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from collections.abc import Mapping
 from decimal import Decimal
 from typing import Any
 
@@ -32,7 +39,7 @@ from app.core.ids import new_id
 from app.fees import _common as c
 from app.fees import ledger
 from app.fees import repository as repo
-from app.fees.money import ZERO
+from app.fees.money import IST, ZERO
 
 
 def _posts_for(
@@ -40,7 +47,9 @@ def _posts_for(
     rule: dict[str, Any],
     today: dt.date,
     keys: set[str],
+    *,
     max_days: int,
+    asked_on: Mapping[int, dt.date],
 ) -> list[tuple[int, str, Decimal]]:
     kind = rule.get("kind")
     if kind not in ("flat_per_instalment", "per_day"):
@@ -64,16 +73,17 @@ def _posts_for(
         if owed <= 0 or start is None:
             continue
         first = start + dt.timedelta(days=grace + 1)
-        if first > today:
+        payable = asked_on[inst_no] + dt.timedelta(days=1)  # the first day that can be late
+        if first > today or payable > today:
             continue
         if kind == "flat_per_instalment":
             key = f"flat:{inst_no}"
-            if key not in keys:
+            if key not in keys and first >= payable:
                 out.append((inst_no, key, amount))
             continue
         cap = Decimal(str(rule["cap"]))
         posted = late.get(inst_no, ZERO)
-        day = max(first, today - dt.timedelta(days=max_days - 1))
+        day = max(first, payable, today - dt.timedelta(days=max_days - 1))
         while day <= today and posted < cap:
             key = f"day:{inst_no}:{day:%Y%m%d}"
             if key not in keys:
@@ -101,12 +111,24 @@ def post_for_school(session: Session, *, today: dt.date | None = None) -> dict[s
         return {"accounts": len(accounts), "posted": 0}
     dues = ledger.dues_of(session, accounts, day)
     max_days = c.settings().late_fees.max_catch_up_days
+    increased = repo.last_charged_on(session, [a.id for a in accounts])
     rows: list[dict[str, Any]] = []
     touched: set[uuid.UUID] = set()
     for account in accounts:
         keys = repo.late_fee_keys(session, account.id)
+        # ``updated_at`` moves only when the account gets a plan version (repo.update_account).
+        on_plan = account.updated_at.astimezone(IST).date()
+        asked_on = {
+            b.instalment_no: max(on_plan, increased.get((account.id, b.instalment_no), on_plan))
+            for b, _ in dues[account.id].lines
+        }
         for inst_no, key, amount in _posts_for(
-            dues[account.id], plans[account.plan_id].late_fee_rule, day, keys, max_days
+            dues[account.id],
+            plans[account.plan_id].late_fee_rule,
+            day,
+            keys,
+            max_days=max_days,
+            asked_on=asked_on,
         ):
             touched.add(account.id)
             rows.append(

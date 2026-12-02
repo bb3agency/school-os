@@ -19,7 +19,7 @@ fee_reminder,           something is still due (``fee_paid``); after a part paym
 exam_fee_reminder       carries the amount still due (``amount_changed`` when it cannot be told)
 fee_receipt             the receipt is not cancelled (``receipt_cancelled``)
 ptm_invitation          the meeting is on (``ptm_cancelled``), at the same time for this family
-                        (``ptm_slot_changed``), and not over (``too_late``)
+                        (``ptm_slot_changed``), and that time has not come (``too_late``)
 ptm_cancelled           the meeting is still cancelled (``ptm_not_cancelled``) and this family's
                         invitation really went out (``not_invited``)
 ======================  =====================================================================
@@ -75,6 +75,11 @@ def ptm_time_key(held_on: dt.date, starts_at: dt.time) -> str:
 def ptm_key_time(key: str) -> str:
     """The slot time part of an invitation's dedupe key."""
     return ":".join(key.split(":")[:3])
+
+
+def slot_passed(held_on: dt.date, starts_at: dt.time, now: dt.datetime) -> bool:
+    """The family's own time has come: an invitation to it says nothing any more (FR-PTM-041)."""
+    return dt.datetime.combine(held_on, starts_at, tzinfo=rules.IST) <= now
 
 
 def _live(session: Session, student_ids: Sequence[uuid.UUID]) -> bool:
@@ -149,7 +154,7 @@ def _invitation(session: Session, message: Message, now: dt.datetime) -> Verdict
         return "ptm_cancelled"
     if ptm_time_key(slot.held_on, slot.starts_at) != ptm_key_time(message.dedupe_key):
         return "ptm_slot_changed"
-    return "too_late" if slot.held_on < rules.ist_today(now) else None
+    return "too_late" if slot_passed(slot.held_on, slot.starts_at, now) else None
 
 
 def _cancellation(session: Session, message: Message, now: dt.datetime) -> Verdict:

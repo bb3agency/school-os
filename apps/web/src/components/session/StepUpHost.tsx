@@ -9,6 +9,7 @@ import {
   forgetSessionInfo,
   loadSessionInfo,
   type Navigate,
+  type SessionKind,
 } from "@/lib/bff/session-client";
 import {
   registerStepUpHandler,
@@ -16,6 +17,9 @@ import {
   STEP_UP_COMPLETE,
   stepUpWindowUrl,
 } from "@/lib/bff/step-up";
+
+/** The BFF client kind of the page: a support session uses the school console's ("staff"). */
+type ClientKind = "staff" | "operator";
 
 type Opener = (url: string) => Window | null;
 
@@ -28,9 +32,9 @@ interface Pending {
   who: { name: string | null; tenant: string | null } | null;
 }
 
-async function signedInAs(): Promise<Pending["who"]> {
+async function signedInAs(kind: ClientKind): Promise<Pending["who"]> {
   try {
-    const info = await loadSessionInfo("staff", { fresh: true });
+    const info = await loadSessionInfo(kind, { fresh: true });
     return info.authenticated ? { name: info.display_name, tenant: info.active_tenant_id } : null;
   } catch {
     return null;
@@ -38,8 +42,8 @@ async function signedInAs(): Promise<Pending["who"]> {
 }
 
 /**
- * "Confirm it's you" for step-up actions (ADR-0018, docs/07 §5.2). Registered as the staff
- * step-up handler of the BFF client: when the API answers 428, this dialog offers to sign in
+ * "Confirm it's you" for step-up actions (ADR-0018, docs/07 §5.2), in the school console and
+ * in the platform admin panel. Registered as the page's step-up handler of the BFF client: when the API answers 428, this dialog offers to sign in
  * again in a small window. When that window reports completion (BroadcastChannel, same
  * origin, no data), the original request is sent once more and the form the user was filling
  * in stays as it was. If a different person signed in, nothing is retried and the page
@@ -51,14 +55,15 @@ export function StepUpHost({
   open: openStepUpWindow = openWindow,
 }: {
   /**
-   * Who is signed in to the school console: staff, or SchoolOS support on a break-glass
-   * grant (ADR-0023), which confirms through the support step-up route.
+   * Who is signed in: school staff, SchoolOS support on a break-glass grant (ADR-0023), or an
+   * operator in the platform admin panel. Each confirms through its own step-up route.
    */
-  sessionKind?: "staff" | "support";
+  sessionKind?: SessionKind;
   /** Tests inject navigation and the window opener. */
   navigate?: Navigate;
   open?: Opener;
 }) {
+  const clientKind: ClientKind = sessionKind === "operator" ? "operator" : "staff";
   const t = useTranslations("errors.stepUp");
   const tc = useTranslations("common");
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -84,8 +89,8 @@ export function StepUpHost({
   const confirmed = useCallback(async () => {
     const current = pending.current;
     if (!current) return;
-    forgetSessionInfo("staff");
-    const now = await signedInAs();
+    forgetSessionInfo(clientKind);
+    const now = await signedInAs(clientKind);
     if (
       current.who &&
       now &&
@@ -94,14 +99,14 @@ export function StepUpHost({
       // Someone else signed in at the prompt: never replay this person's action for them.
       pending.current = null;
       current.resolve(false);
-      navigate("/");
+      navigate(clientKind === "operator" ? "/platform" : "/");
       return;
     }
     finish(true);
-  }, [finish, navigate]);
+  }, [clientKind, finish, navigate]);
 
   useEffect(() => {
-    const unregister = registerStepUpHandler("staff", async (fallbackUrl) => {
+    const unregister = registerStepUpHandler(clientKind, async (fallbackUrl) => {
       // One prompt at a time: a second 428 while one is open waits for the same answer.
       if (pending.current) {
         const first = pending.current;
@@ -113,7 +118,7 @@ export function StepUpHost({
           };
         });
       }
-      const who = await signedInAs();
+      const who = await signedInAs(clientKind);
       return new Promise<boolean>((resolve) => {
         pending.current = { fallbackUrl, resolve, who };
         returnFocus.current =
@@ -122,7 +127,7 @@ export function StepUpHost({
       });
     });
     return unregister;
-  }, []);
+  }, [clientKind]);
 
   useEffect(() => {
     if (visible && dialogRef.current && !dialogRef.current.open) dialogRef.current.showModal();

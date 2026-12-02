@@ -215,6 +215,7 @@ def _start(school: Any, n: int, rule: LateFeeRule) -> Case:
         found: Any = s.execute(
             text("SELECT id FROM fin.student_fee_accounts WHERE student_id = :s"), {"s": student}
         ).scalar_one()
+    F.applied_earlier(uuid.UUID(str(found)))
     sponsor = F.call(
         school,
         "accountant",

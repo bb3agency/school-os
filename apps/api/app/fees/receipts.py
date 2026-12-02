@@ -559,10 +559,11 @@ def list_receipts(
     collected_by: uuid.UUID | None,
     status: str | None,
     account_id: uuid.UUID | None,
+    amount: Decimal | None = None,
     limit: int,
     cursor: str | None,
 ) -> Page[ReceiptListItem]:
-    """Receipts newest first; filters are ids and codes only (docs/17 §5.8)."""
+    """Receipts newest first; filters are ids, codes and an exact amount only (docs/17 §5.8)."""
     c.require_on(session, ctx)
     c.require_school_wide(ctx, c.COLLECT, c.READ)
     rows = repo.list_receipts(
@@ -572,6 +573,7 @@ def list_receipts(
         collected_by=collected_by,
         status=status,
         account_id=account_id,
+        amount=amount,
         after=_after(cursor),
         limit=limit + 1,
     )

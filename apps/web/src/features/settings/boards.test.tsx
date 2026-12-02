@@ -3,18 +3,20 @@ import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { expectOneCall, fireTwice } from "@/test/double-submit";
+import { FeesSwitchCard } from "./FeesSwitchCard";
 import { ParentLanguageCard } from "./ParentLanguageCard";
 import { messages, renderWithIntl } from "@/test/render";
 import { BoardsCard, boardsPatch } from "./BoardsCard";
 
+const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();
   return {
     ...actual,
     usePathname: () => "/settings/school",
-    useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn(), prefetch: vi.fn() }),
+    useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh, prefetch: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
     useParams: () => ({ locale: "en" }),
   };
@@ -142,5 +144,57 @@ describe("one PATCH per submit or click (XP-05, FR-TEN-020, FR-LANG-001)", () =>
     const [button] = screen.getAllByRole("button", { name: /Switch to/ });
     fireTwice(button!, "click");
     await expectOneCall(stub, "PATCH /bff/api/v1/tenant");
+  });
+});
+
+describe("the sidebar follows the boards (web audit A2, FR-UX-AUD-014)", () => {
+  it("the page is worked out again on the server after a save, not after a refusal", async () => {
+    refresh.mockClear();
+    stub.routes["PATCH /bff/api/v1/tenant"] = () =>
+      Response.json({ code: "precondition_failed", status: 412 }, { status: 412 });
+    const user = userEvent.setup();
+    renderWithIntl(<BoardsCard tenant={TENANT} manage tenantKey={KEY} />);
+    await user.click(screen.getByRole("checkbox", { name: en.names.BSEAP }));
+    await user.click(screen.getByRole("button", { name: en.save }));
+    await waitFor(() => expect(stub.callsTo("PATCH /bff/api/v1/tenant")).toHaveLength(1));
+    expect(
+      await screen.findByText(messages.en.errors.api.precondition_failed.title),
+    ).toBeInTheDocument();
+    expect(refresh).not.toHaveBeenCalled();
+    stub.routes["PATCH /bff/api/v1/tenant"] = () => Response.json({ ...TENANT, version: 8 });
+    await user.click(screen.getByRole("button", { name: en.save }));
+    expect(await screen.findByText(en.saved)).toBeInTheDocument();
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("the school's switch for fees (FR-FEE-001, FR-LIVE-003)", () => {
+  const feesOn = { ...TENANT, settings: { ...TENANT.settings, fees_enabled: true } };
+  const fees = messages.en.schoolSettings.feesSwitch;
+
+  it("turns fees on with one PATCH of that setting", async () => {
+    stub.routes["PATCH /bff/api/v1/tenant"] = () => Response.json({ ...feesOn, version: 8 });
+    renderWithIntl(<FeesSwitchCard tenant={TENANT} manage tenantKey={KEY} />);
+    fireTwice(screen.getByRole("button", { name: fees.turnOn }), "click");
+    await expectOneCall(stub, "PATCH /bff/api/v1/tenant");
+    const call = stub.callsTo("PATCH /bff/api/v1/tenant")[0];
+    expect(JSON.parse(call?.body ?? "{}")).toEqual({ fees_enabled: true });
+    expect(call?.headers.get("if-match")).toBe('W/"7"');
+  });
+
+  it("says SchoolOS still has to open fees while the fee routes answer 404", async () => {
+    stub.routes["GET /bff/api/v1/fees/status"] = () => problem(404, "module_hidden");
+    renderWithIntl(<FeesSwitchCard tenant={feesOn} manage tenantKey={KEY} />);
+    expect(await screen.findByText(fees.waitingTitle)).toBeInTheDocument();
+  });
+
+  it("says nothing about SchoolOS when the reader may not open fees", async () => {
+    stub.routes["GET /bff/api/v1/fees/status"] = () => problem(403, "forbidden");
+    renderWithIntl(<FeesSwitchCard tenant={feesOn} manage={false} tenantKey={KEY} />);
+    await waitFor(() =>
+      expect(stub.callsTo("GET /bff/api/v1/fees/status").length).toBeGreaterThan(0),
+    );
+    expect(screen.queryByText(fees.waitingTitle)).toBeNull();
+    expect(screen.queryByRole("button", { name: fees.turnOff })).toBeNull();
   });
 });

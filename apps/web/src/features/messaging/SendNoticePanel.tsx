@@ -394,6 +394,7 @@ export function SendNoticePanel({ noticeId }: { noticeId: string }) {
               <Button
                 variant="ghost"
                 size="sm"
+                disabled={pending}
                 onClick={() => {
                   setPreview(null);
                   setSentId(null);

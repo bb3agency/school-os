@@ -184,6 +184,33 @@ def test_FR_ENQ_004_edit_needs_if_match_and_records_changed_fields(
     assert new_phone not in flat
 
 
+def test_FR_UX_ERR_008_an_enquiry_keeps_a_person_who_left_until_another_is_chosen(
+    api: Any, admin_engine: Engine
+) -> None:
+    """The edit form sends the stored person back; that was refused once they had left."""
+    school = S.make_school(admin_engine)
+    S.set_enabled(admin_engine, school.tenant_id, True)
+    gone = school.people["office_admin"].membership_id
+    out = _create(api, school, assigned_membership_id=str(gone))
+    with admin_engine.begin() as conn:
+        conn.execute(
+            text("UPDATE core.memberships SET status = 'suspended' WHERE id = :m"), {"m": gone}
+        )
+    who = school.people["office_staff"]
+    path = f"{BASE}/enquiries/{out['id']}"
+    body = _body(school, phone=out["phone"], assigned_membership_id=str(gone), notes="Called")
+    res = api.call(who, "PUT", path, json=body, headers=_if(out["version"]))
+    assert res.status_code == 200, res.text
+    assert res.json()["assigned"]["membership_id"] == str(gone)
+    # Nobody else is given to someone who left.
+    other = _create(api, school)
+    res = api.call(
+        who, "PUT", f"{BASE}/enquiries/{other['id']}", json=body, headers=_if(other["version"])
+    )
+    assert res.status_code == 422
+    assert res.json()["errors"][0]["code"] == "not_assignable"
+
+
 # --- duplicates and siblings (FR-ENQ-012..FR-ENQ-015) -------------------------------------------
 
 

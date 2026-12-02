@@ -355,3 +355,27 @@ describe("FR-ATT-047 condonation register", () => {
     );
   });
 });
+
+describe("evidence for a condonation request (web audit A2, FR-UX-AUD-016)", () => {
+  it("offers every evidence document, not only the newest page", async () => {
+    signIn([...READ, "attendance_eligibility.manage"]);
+    stub.routes["GET /bff/api/v1/attendance-eligibility"] = () => Response.json(overview());
+    stub.routes[`GET /bff/api/v1/academic-years/${YEAR}/attendance-eligibility/settings`] = () =>
+      Response.json(settings());
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/attendance-eligibility`] = () =>
+      Response.json(section());
+    stub.routes["GET /bff/api/v1/documents"] = (_request, url) =>
+      url.searchParams.get("cursor") === "p2"
+        ? Response.json({ data: [{ id: "d2", title: "Hospital letter" }], next_cursor: null })
+        : Response.json({ data: [{ id: "d1", title: "Team sheet" }], next_cursor: "p2" });
+    renderWithIntl(<EligibilityScreen sectionId={SECTION} belowOnly={false} />);
+    await userEvent.click(await screen.findByRole("button", { name: /Record request/ }));
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByRole("option", { name: "Hospital letter" }),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("option", { name: "Team sheet" })).toBeInTheDocument();
+    const calls = stub.callsTo("GET /bff/api/v1/documents");
+    expect(calls[0]?.url.searchParams.get("purpose")).toBe("evidence");
+  });
+});

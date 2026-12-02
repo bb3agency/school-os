@@ -171,12 +171,17 @@ describe("senior secondary helpers", () => {
     expect(withRequired(["301"], undefined)).toEqual(["301"]);
   });
 
-  it("sends only what changed and never clears a value", () => {
+  it("sends only what changed, and an emptied list to clear it (FR-STU-037)", () => {
     const row = GRID.rows[0]!;
     const before = draftOf(row);
     expect(before.subjects).toBe("301 041 241");
     expect(entryFor(STUDENT, before, before)).toBeNull();
-    expect(entryFor(STUDENT, before, { ...before, subjects: "" })).toBeNull();
+    expect(entryFor(STUDENT, before, { ...before, subjects: "" })).toEqual({
+      student_id: STUDENT,
+      subjects: [],
+    });
+    const none = { ...before, subjects: "" };
+    expect(entryFor(STUDENT, none, none)).toBeNull();
     expect(
       entryFor(STUDENT, before, {
         stream: STREAM_ID,
@@ -356,5 +361,29 @@ describe("Class XI and XII pre-check", () => {
     await user.click(screen.getByRole("radio", { name: sm.precheck.classXii }));
     expect(await screen.findAllByText(/theory 80, practical 20, internal 0/)).not.toHaveLength(0);
     expect(screen.getByText(/cbse-loc-2027/)).toBeInTheDocument();
+  });
+});
+
+describe("a student on a retired stream (web audit A2, FR-UX-AUD-002)", () => {
+  it("their stream is named as retired, and saving other fields leaves it alone", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["student.read_basic", "student.update_nonidentity"]));
+    const OLD = "0192f3a4-0000-7000-8000-00000000c0ff";
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/senior-subjects`] = () =>
+      Response.json({ ...GRID, rows: GRID.rows.map((row) => ({ ...row, stream_id: OLD })) });
+    const user = userEvent.setup();
+    renderWithIntl(<SeniorSubjectsScreen />);
+    await user.selectOptions(
+      await screen.findByRole("combobox", { name: sm.section }),
+      await screen.findByRole("option", { name: /Class XI/ }),
+    );
+    const stream = await screen.findByRole("combobox", { name: "Stream: Synthetica Senior" });
+    expect(stream).toHaveValue(OLD);
+    expect(within(stream).getByRole("option", { name: sm.grid.retiredStream })).toHaveProperty(
+      "selected",
+      true,
+    );
+    await user.selectOptions(stream, STREAM_ID);
+    expect(within(stream).queryByRole("option", { name: sm.grid.retiredStream })).toBeNull();
   });
 });

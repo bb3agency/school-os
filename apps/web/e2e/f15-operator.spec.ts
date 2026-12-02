@@ -75,6 +75,63 @@ test.describe("wave F15 operator detail pages (stand-in IdP)", () => {
     await expect(page).toHaveURL(/\/platform\/subscriptions$/);
   });
 
+  test("a draft invoice for one period shows its days first (FR-UX-ERR-005)", async ({ page }) => {
+    const sent: Array<{ ifMatch: string | undefined; body: unknown }> = [];
+    await page.route(
+      (url) => url.pathname === "/bff/api/v1/platform/invoices",
+      (route) => {
+        const request = route.request();
+        if (request.method() !== "POST") return json(route, { data: [], next_cursor: null });
+        sent.push({ ifMatch: request.headers()["if-match"], body: request.postDataJSON() });
+        return json(
+          route,
+          {
+            id: MISSING_ID,
+            tenant_id: SUBSCRIPTION.tenant_id,
+            subscription_id: SUBSCRIPTION.id,
+            invoice_number: null,
+            status: "draft",
+            period_start: SUBSCRIPTION.current_period_start,
+            period_end: SUBSCRIPTION.current_period_end,
+            total_inr: "4718.82",
+            lines: [],
+            version: 1,
+          },
+          201,
+        );
+      },
+    );
+    await signIn(page, `/platform/subscriptions/${SUBSCRIPTION.id}`, OPERATOR);
+    const open = page.getByRole("button", { name: "Create a draft invoice" });
+    await open.focus();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Create a draft invoice" });
+    await expect(
+      dialog.getByText("The school sees nothing until you issue the draft."),
+    ).toBeVisible();
+    await settle(page);
+    await expectNoAxeViolations(page, "draft invoice dialog");
+    await page.setViewportSize({ width: 375, height: 812 });
+    await settle(page);
+    await expectLayout(page, "draft invoice dialog (phone)");
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await dialog.getByRole("button", { name: "Create draft" }).click();
+    await expect(dialog.getByText("Draft created")).toBeVisible();
+    expect(sent).toEqual([
+      {
+        ifMatch: expect.stringContaining(String(SUBSCRIPTION.version)),
+        body: {
+          subscription_id: SUBSCRIPTION.id,
+          period_start: SUBSCRIPTION.current_period_start,
+        },
+      },
+    ]);
+    await expect(dialog.getByRole("link", { name: "Open the draft" })).toHaveAttribute(
+      "href",
+      new RegExp(`/platform/invoices/${MISSING_ID}$`),
+    );
+  });
+
   test("an unknown subscription says not found with the way back (FR-PLT-121)", async ({
     page,
   }) => {

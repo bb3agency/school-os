@@ -316,6 +316,34 @@ def test_FR_FEE_004_YF_03_second_revision_counts_the_first_revisions_adjustment(
     assert _line(_account(school, account_id), 1, setup.tui).due == D("1300.00")
 
 
+def test_FR_LIVE_010_a_plan_never_charges_a_student_marked_as_left(
+    school: Any, admin_engine: Engine
+) -> None:
+    """The office marked a double entry as "Left school"; its enrolment was still running, and
+    applying the plan charged the record a year's fees."""
+    setup = F.ensure_setup(school)
+    gone, here = F.student(school, "section_9c"), F.student(school, "section_9c")
+    with admin_engine.begin() as conn:
+        conn.execute(text("UPDATE sis.students SET status = 'left' WHERE id = :s"), {"s": gone})
+    F.call(
+        school,
+        "accountant",
+        fees.apply_plan,
+        setup.plan_id,
+        PlanApplyIn(section_ids=[school.ids["section_9c"]]),
+    )
+    with tenant_session(school.tenant_id) as s:
+        charged = set(
+            s.scalars(
+                text(
+                    "SELECT student_id FROM fin.student_fee_accounts WHERE student_id = ANY(:ids)"
+                ),
+                {"ids": [gone, here]},
+            )
+        )
+    assert charged == {here}
+
+
 def test_US_2101_AC2_AC3_apply_is_idempotent_and_skips_past_instalments(school: Any) -> None:
     setup = F.ensure_setup(school)
     sid = F.student(school, "section_9c")
@@ -548,9 +576,15 @@ def test_FR_FEE_021_statement_has_running_balance(school: Any) -> None:
 def test_US_2105_cancellation_is_maker_checker_and_keeps_the_number(
     school: Any, admin_engine: Engine
 ) -> None:
+    def week() -> tuple[int, int, D]:
+        with tenant_session(school.tenant_id) as s:
+            return fees.collected_between(s, F.today(), F.today())
+
     account_id = F.account(school)
     before = _account(school, account_id).totals.balance
+    week_before = week()
     r = F.issue(school, account_id, "400.00", role="accountant")
+    assert week()[:2] == (week_before[0] + 1, week_before[1])
     req = F.call(
         school,
         "accountant",
@@ -573,6 +607,8 @@ def test_US_2105_cancellation_is_maker_checker_and_keeps_the_number(
     )
     assert done.status == "approved"
     assert done.cancelled_on == F.today()
+    # FR-WALK-007: the weekly brief counts the receipts its amount covers.
+    assert week() == (week_before[0], week_before[1] + 1, week_before[2])
     got = F.call(school, "accountant", fees.get_receipt, r.id)
     assert got.status == "cancelled"
     assert got.receipt_number == r.receipt_number
@@ -824,7 +860,9 @@ def test_FR_FEE_007_YF_04_manual_adjustment_stays_within_the_due_and_the_plan(
 # --- late fees (FR-FEE-009) ----------------------------------------------------------------------
 
 
-def _late_plan(school: Any, rule: LateFeeRule, category: str) -> tuple[uuid.UUID, uuid.UUID]:
+def _late_plan(
+    school: Any, rule: LateFeeRule, category: str, *, applied_days_ago: int = 60
+) -> tuple[uuid.UUID, uuid.UUID]:
     setup = F.ensure_setup(school)
     plan = F.call(
         school,
@@ -860,7 +898,136 @@ def _late_plan(school: Any, rule: LateFeeRule, category: str) -> tuple[uuid.UUID
         acc_raw: object = s.execute(
             text("SELECT id FROM fin.student_fee_accounts WHERE student_id = :s"), {"s": sid}
         ).scalar_one()
-    return plan.id, uuid.UUID(str(acc_raw))
+    account_id = uuid.UUID(str(acc_raw))
+    if applied_days_ago:
+        F.applied_earlier(account_id, days=applied_days_ago)
+    return plan.id, account_id
+
+
+def _late_days(school: Any, account_id: uuid.UUID) -> list[Any]:
+    statement = F.call(school, "accountant", fees.statement, account_id)
+    return sorted(e.late_fee_for for e in statement.entries if e.entry_kind == "late_fee")
+
+
+def _post_on(school: Any, day: dt.date) -> None:
+    with tenant_session(school.tenant_id) as s:
+        fees.post_late_fees(s, today=day)
+
+
+def test_FR_WALK_005_no_late_fee_for_days_before_the_plan_was_applied(school: Any) -> None:
+    """A school that starts in the middle of the year applies its plan when instalments are past
+    due. The next night the job posted the late fee of every past day (or the whole flat fee):
+    days on which no family could have paid. Only the days after it was applied count."""
+    today = F.today()
+    _, daily = _late_plan(
+        school,
+        LateFeeRule(kind="per_day", amount=D("10.00"), grace_days=0, cap=D("500.00")),
+        "midyear_daily",
+        applied_days_ago=0,
+    )
+    _, flat = _late_plan(
+        school,
+        LateFeeRule(kind="flat_per_instalment", amount=D("100.00"), grace_days=5),
+        "midyear_flat",
+        applied_days_ago=0,
+    )
+    _post(school)
+    assert _late_days(school, daily) == []
+    _post_on(school, today + dt.timedelta(days=2))
+    assert _late_days(school, daily) == [
+        today + dt.timedelta(days=1),
+        today + dt.timedelta(days=2),
+    ]
+    # The flat fee belongs to the day the grace ended, which was before the plan was applied.
+    assert all(x.head_id is not None for x in _account(school, flat).lines)
+
+
+def test_FR_WALK_005_a_flat_late_fee_counts_when_the_grace_ends_after_applying(school: Any) -> None:
+    first_due = F.ensure_setup(school).first_due
+    grace = (F.today() - first_due).days + 1  # the last day without a late fee is tomorrow
+    _, flat = _late_plan(
+        school,
+        LateFeeRule(kind="flat_per_instalment", amount=D("100.00"), grace_days=grace),
+        "midyear_grace",
+        applied_days_ago=0,
+    )
+    _post_on(school, F.today() + dt.timedelta(days=1))
+    assert all(x.head_id is not None for x in _account(school, flat).lines)
+    _post_on(school, F.today() + dt.timedelta(days=2))
+    assert _line(_account(school, flat), 1, None).late_fee == D("100.00")
+
+
+def test_FR_WALK_005_a_new_version_never_charges_days_before_it_reached_the_student(
+    school: Any,
+) -> None:
+    """The plan had no late fee; its new version has one. The days before the account moved to
+    the new version stay free, although the instalment was unpaid all the time."""
+    plan_id, account_id = _late_plan(school, LateFeeRule(), "rule_added")
+    _post(school)
+    draft = F.call(school, "accountant", fees.new_version, plan_id)
+    draft = F.call(
+        school,
+        "accountant",
+        fees.update_plan,
+        draft.id,
+        FeePlanPatch(
+            late_fee_rule=LateFeeRule(
+                kind="per_day", amount=D("10.00"), grace_days=0, cap=D("500.00")
+            )
+        ),
+        expected_version=draft.version,
+    )
+    active = F.call(
+        school, "accountant", fees.activate_plan, draft.id, expected_version=draft.version
+    )
+    F.call(
+        school,
+        "accountant",
+        fees.propose_adjustments,
+        active.id,
+        ProposeAdjustmentsIn(reason="Late fee rule of the trust"),
+    )
+    _post(school)
+    assert _late_days(school, account_id) == []
+    _post_on(school, F.today() + dt.timedelta(days=1))
+    assert _late_days(school, account_id) == [F.today() + dt.timedelta(days=1)]
+
+
+def test_FR_WALK_005_an_increase_after_the_due_date_is_late_only_from_the_next_day(
+    school: Any,
+) -> None:
+    from app.fees.schemas import ReceiptCreate
+
+    _, account_id = _late_plan(
+        school,
+        LateFeeRule(kind="per_day", amount=D("10.00"), grace_days=0, cap=D("500.00")),
+        "increase_rule",
+    )
+    person = school.people["office_staff"]
+    with tenant_session(school.tenant_id, person.user_id) as s:
+        fees.issue_receipt(
+            s,
+            F.ctx(school, person, "office_staff"),
+            ReceiptCreate(account_id=account_id, amount=D("1000.00"), mode="cash"),
+        )
+    extra = F.call(
+        school,
+        "accountant",
+        fees.request_adjustment,
+        account_id,
+        AdjustmentCreate(
+            instalment_no=1,
+            head_id=F.ensure_setup(school).tui,
+            amount=D("200.00"),
+            reason_code="other",
+            reason="Workbook charged later",
+        ),
+    )
+    _approve_waiver(school, extra.id)
+    _post(school)
+    assert _late_days(school, account_id) == []
+    _post_on(school, F.today() + dt.timedelta(days=1))
+    assert _late_days(school, account_id) == [F.today() + dt.timedelta(days=1)]
 
 
 def _post(school: Any) -> dict[str, int]:

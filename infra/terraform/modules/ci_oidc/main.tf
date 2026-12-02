@@ -57,7 +57,7 @@ resource "aws_iam_role" "deploy" {
   name                 = "${var.name_prefix}-gha-deploy"
   description          = "GitHub Actions deploy for ${local.repo} (${var.deploy_environment})"
   assume_role_policy   = data.aws_iam_policy_document.deploy_trust.json
-  max_session_duration = var.max_session_seconds
+  max_session_duration = max(var.max_session_seconds, 7200) # release.yml's shared-tier job may run 90 minutes
   tags                 = var.tags
 }
 
@@ -159,6 +159,83 @@ resource "aws_iam_role_policy" "deploy" {
   name   = "deploy"
   role   = aws_iam_role.deploy.id
   policy = data.aws_iam_policy_document.deploy.json
+}
+
+# --- Fleet role (dedicated hosts, deploy-dedicated.yml) ------------------------------------
+
+# FR-INF-006: upgrades of the dedicated hosts run through SSM Run Command. Its own role: the deploy role
+# is for release images and has no reason to run commands on a school's host.
+data "aws_iam_policy_document" "fleet_trust" {
+  count = length(var.fleet_workflows) > 0 ? 1 : 0
+
+  statement {
+    actions = ["sts:AssumeRoleWithWebIdentity"]
+    principals {
+      type        = "Federated"
+      identifiers = [local.provider_arn]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:aud"
+      values   = ["sts.amazonaws.com"]
+    }
+    condition {
+      test     = "StringEquals"
+      variable = "token.actions.githubusercontent.com:sub"
+      values   = ["repo:${local.repo}:environment:${var.deploy_environment}"]
+    }
+    condition {
+      test     = "StringLike"
+      variable = "token.actions.githubusercontent.com:job_workflow_ref"
+      values   = [for w in var.fleet_workflows : "${local.repo}/.github/workflows/${w}"]
+    }
+  }
+}
+
+resource "aws_iam_role" "fleet" {
+  count = length(var.fleet_workflows) > 0 ? 1 : 0
+
+  name                 = "${var.name_prefix}-gha-fleet"
+  description          = "GitHub Actions upgrades of dedicated hosts for ${local.repo} (${var.deploy_environment})"
+  assume_role_policy   = data.aws_iam_policy_document.fleet_trust[0].json
+  max_session_duration = 7200 # the job waits up to 90 minutes for the hosts
+  tags                 = var.tags
+}
+
+data "aws_iam_policy_document" "fleet" {
+  count = length(var.fleet_workflows) > 0 ? 1 : 0
+
+  statement {
+    sid       = "RunShellScriptDocument"
+    actions   = ["ssm:SendCommand"]
+    resources = ["arn:${data.aws_partition.current.partition}:ssm:*::document/AWS-RunShellScript"]
+  }
+
+  statement {
+    sid       = "DedicatedHostsOnly"
+    actions   = ["ssm:SendCommand"]
+    resources = ["arn:${data.aws_partition.current.partition}:ec2:*:${data.aws_caller_identity.current.account_id}:instance/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "ssm:resourceTag/schoolos:tier"
+      values   = ["dedicated"]
+    }
+  }
+
+  # These two have no resource-level permissions.
+  statement {
+    sid       = "FollowCommands"
+    actions   = ["ssm:ListCommands", "ssm:ListCommandInvocations"]
+    resources = ["*"]
+  }
+}
+
+resource "aws_iam_role_policy" "fleet" {
+  count = length(var.fleet_workflows) > 0 ? 1 : 0
+
+  name   = "fleet"
+  role   = aws_iam_role.fleet[0].id
+  policy = data.aws_iam_policy_document.fleet[0].json
 }
 
 # --- Plan role (pull requests) ------------------------------------------------------------
@@ -352,6 +429,11 @@ output "oidc_provider_arn" {
 output "deploy_role_arn" {
   description = "Role for the deploy workflow (aws-actions/configure-aws-credentials role-to-assume)."
   value       = aws_iam_role.deploy.arn
+}
+
+output "fleet_role_arn" {
+  description = "Role of deploy-dedicated.yml (null when no fleet_workflows)."
+  value       = one(aws_iam_role.fleet[*].arn)
 }
 
 output "plan_subjects" {

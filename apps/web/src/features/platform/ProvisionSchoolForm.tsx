@@ -22,8 +22,10 @@ import { PK, planLabel, usePlanDirectory } from "./data";
 import {
   PROVISION_STEPS,
   firstStepWith,
+  PROVISION_BOARDS,
   provisionSchema,
   stepErrors,
+  type ProvisionBoard,
   type ProvisionStep,
 } from "./provision-schema";
 
@@ -55,6 +57,7 @@ export function ProvisionSchoolForm() {
   const [stepOnlyErrors, setStepOnlyErrors] = useState<Record<string, string>>({});
   const [review, setReview] = useState<Record<string, string>>({});
   const [tier, setTier] = useState<"shared" | "dedicated">("shared");
+  const [boards, setBoards] = useState<readonly ProvisionBoard[]>([]);
   const [done, setDone] = useState<ProvisionResult | null>(null);
   const [secretShown, setSecretShown] = useState(false);
   const hasNavigated = useRef(false);
@@ -190,7 +193,10 @@ export function ProvisionSchoolForm() {
       rows: [
         { label: t("fields.schoolName"), value: review.school_name ?? "" },
         { label: t("fields.code"), value: review.code ?? "", mono: true },
-        { label: t("fields.boards"), value: review.boards ?? "" },
+        {
+          label: t("fields.boards"),
+          value: boards.map((code) => t(`fields.boardNames.${code}`)).join(", "),
+        },
       ],
     },
     {
@@ -235,6 +241,14 @@ export function ProvisionSchoolForm() {
           mono: true,
         },
         { label: t("fields.billingEmail"), value: review["billing_account.billing_email"] ?? "" },
+        {
+          // Printed on every invoice: the operator checks it here, before the school exists.
+          label: t("reviewAddress"),
+          value: ["address_line1", "address_line2", "city", "district", "postal_code"]
+            .map((field) => (review[`billing_account.${field}`] ?? "").trim())
+            .filter(Boolean)
+            .join(", "),
+        },
       ],
     },
   ];
@@ -301,14 +315,36 @@ export function ProvisionSchoolForm() {
             spellCheck={false}
             maxLength={32}
           />
-          <TextField
-            id={fieldId("boards")}
-            name="boards"
-            label={t("fields.boards")}
-            hint={t("fields.boardsHint")}
-            error={errors.boards}
-            autoComplete="off"
-          />
+          <fieldset className="space-y-2" aria-describedby={`${fieldId("boards")}-hint`}>
+            <legend className="text-sm font-semibold">{t("fields.boards")}</legend>
+            <p id={`${fieldId("boards")}-hint`} className="text-sm text-ink-muted">
+              {t("fields.boardsHint")}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {PROVISION_BOARDS.map((code) => (
+                <label
+                  key={code}
+                  className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-md border border-border-soft bg-surface px-3 text-sm has-checked:border-platform has-checked:bg-platform-soft"
+                >
+                  <input
+                    type="checkbox"
+                    checked={boards.includes(code)}
+                    onChange={(event) => {
+                      const checked = event.currentTarget.checked;
+                      setBoards((current) =>
+                        PROVISION_BOARDS.filter((board) =>
+                          board === code ? checked : current.includes(board),
+                        ),
+                      );
+                    }}
+                    className="size-4 accent-platform"
+                  />
+                  {t(`fields.boardNames.${code}`)}
+                </label>
+              ))}
+            </div>
+            <input type="hidden" name="boards" value={boards.join(",")} />
+          </fieldset>
         </fieldset>
 
         <fieldset hidden={step !== "deployment"} className="space-y-4">

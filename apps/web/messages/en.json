@@ -12,6 +12,7 @@
     "notAvailable": "Not available",
     "loadErrorTitle": "We couldn't load this information",
     "loadErrorBody": "Check your internet connection and try again. If it keeps happening, contact support.",
+    "documentsNotLoaded": "The list of documents could not be loaded. Check your internet connection, then open this again.",
     "retry": "Try again",
     "cancel": "Cancel",
     "close": "Close",
@@ -268,7 +269,7 @@
       "changesWaiting": "Changes waiting for approval",
       "recentImports": "Recent imports",
       "gettingStartedTitle": "Getting started",
-      "gettingStartedBody": "Four steps to get your school ready. Each one opens the screen where you do it.",
+      "gettingStartedBody": "Two steps to bring your records in. Each one opens the screen where you do it.",
       "eyebrow": "Today at your school",
       "greeting": "Hello, {name}. Here is the work waiting for you.",
       "askAction": "Ask the school",
@@ -329,14 +330,6 @@
         "label": "Steps to get started",
         "startHere": "Start here:",
         "next": "Next:",
-        "structure": {
-          "title": "Set up academic years, classes and sections",
-          "body": "Records, registers and reports use this structure."
-        },
-        "users": {
-          "title": "Invite your office staff",
-          "body": "Each person signs in with their own account and gets a role."
-        },
         "import": {
           "title": "Import student records",
           "body": "Upload the admission register as an Excel or CSV file. You can undo an import for 24 hours."
@@ -515,18 +508,27 @@
           "none": "These roles give no permissions.",
           "areasLabel": "Areas and the number of permissions in each",
           "area": {
+            "admissions": "Admissions",
             "apaar": "APAAR consent",
             "attendance": "Attendance",
+            "attendance_eligibility": "Board attendance",
             "audit": "Audit log",
             "breakglass": "Support access",
+            "brief": "Weekly brief",
             "certificate": "Certificates",
             "circular": "Circulars",
+            "committees": "Committees",
+            "completeness": "Entry progress",
+            "compliance": "Compliance certificates",
+            "consent": "Parent consents",
+            "disclosure": "CBSE disclosure",
             "document": "Documents",
             "dq": "Data checks",
             "exam": "Exams",
             "export": "Exports",
             "fee": "Fees",
             "finance": "Finance",
+            "hpc": "Progress cards (HPC)",
             "import": "Imports",
             "insights": "Student insights",
             "kb": "Ask the school",
@@ -535,14 +537,23 @@
             "messaging": "WhatsApp messages",
             "notice": "Notices",
             "payments": "Online payments",
+            "privacy": "Privacy",
+            "ptm": "Parent-teacher meetings",
+            "readiness": "Portal calendar",
             "register": "Registers",
+            "report_card": "Report cards",
             "role": "Roles",
+            "session": "Own account",
+            "staff": "Staff register",
             "student": "Students",
+            "subject": "Subject teachers",
             "support": "Support tickets",
             "tally": "Tally",
             "task": "Tasks",
             "tenant": "School settings",
             "user": "Users",
+            "wellbeing": "Student wellbeing",
+            "year_result": "Year-end results",
             "other": "Other"
           }
         },
@@ -637,6 +648,10 @@
         "rate_limited": {
           "title": "The invitation was sent a few minutes ago",
           "body": "Wait 10 minutes before sending it again, and ask them to check their spam folder."
+        },
+        "invitation_needs_consent": {
+          "title": "They must accept the invitation first",
+          "body": "This person has a SchoolOS account already. Ask them to sign in and accept your school's invitation."
         }
       },
       "inviteForm": {
@@ -822,7 +837,7 @@
     "support": {
       "title": "Support",
       "ticketTitle": "Support ticket",
-      "description": "Ask SchoolOS for help. We reply here and by email.",
+      "description": "Ask SchoolOS for help. We reply here: open the ticket to read the answer.",
       "listTitle": "Your school's tickets",
       "listTitleOwn": "Tickets you opened",
       "ownOnlyNote": "You see the tickets you opened. The owner, principal and office admin see every ticket of the school.",
@@ -1177,7 +1192,8 @@
       "offboardExpires": "If no one approves it by {date}, it expires and must be requested again.",
       "offboardExpiredTitle": "The offboarding request has expired",
       "offboardExpiredBody": "Requested on {date} and not approved in time. Withdraw it, or make a new request.",
-      "resendInviteLiveNote": "Only sent if the owner has not accepted yet. If they already signed in, nothing is sent. A second re-send within 10 minutes is not sent either."
+      "resendInviteLiveNote": "Only sent if the owner has not accepted yet. If they already signed in, nothing is sent. A second re-send within 10 minutes is not sent either.",
+      "invoicesLatest": "Latest 12 invoices"
     },
     "provision": {
       "title": "Provision school",
@@ -1198,7 +1214,12 @@
         "code": "Short code",
         "codeHint": "Lowercase letters, digits and hyphens, for example sri-saraswati. It cannot change later.",
         "boards": "Boards (optional)",
-        "boardsHint": "Comma-separated codes, for example CBSE, STATE_AP.",
+        "boardsHint": "Tick the boards this school prepares students for. Its board checks and protected exam windows follow them; the school can change them in its settings.",
+        "boardNames": {
+          "BSEAP": "AP State Board (SSC)",
+          "CBSE": "CBSE",
+          "CISCE": "CISCE (ICSE and ISC)"
+        },
         "deploymentMode": "Deployment",
         "sharedHint": "Runs on the shared SchoolOS platform in Mumbai. Suits most schools.",
         "dedicatedHint": "One isolated server for this school, with its own storage and keys. You get a heartbeat key for the host.",
@@ -1231,6 +1252,7 @@
       "submit": "Provision school",
       "submitting": "Provisioning…",
       "errorSummary": "{count, plural, one {# field needs attention} other {# fields need attention}}",
+      "reviewAddress": "Invoice address",
       "heartbeatTitle": "Store the heartbeat key",
       "heartbeatBody": "The dedicated host uses this key to sign its heartbeats. Put it in the host's parameter store as described in the runbook.",
       "heartbeatKey": "Heartbeat key",
@@ -1408,7 +1430,23 @@
       "detailNoPermissionBody": "Ask a platform owner for a role that can read subscriptions.",
       "detailNotFoundTitle": "Subscription not found",
       "detailNotFoundBody": "The link may be wrong. Open Subscriptions and choose the school from the list.",
-      "backToSubscriptions": "Back to Subscriptions"
+      "backToSubscriptions": "Back to Subscriptions",
+      "draftInvoice": {
+        "title": "Create a draft invoice",
+        "body": "Bill one period by hand, for example the days after a suspended school came back. SchoolOS already bills the current period in its monthly run.",
+        "start": "First day to bill",
+        "startHint": "The current period's first day is filled in. Choose another for an earlier period.",
+        "plan": "Plan",
+        "price": "Price",
+        "priceValue": "{price} before GST, plus any AI bundle or one-time fee",
+        "confirm": "Create draft",
+        "consequence": "The school sees nothing until you issue the draft.",
+        "coveredTitle": "These days are already billed",
+        "coveredBody": "Invoice {number} covers {from} to {to}. Choose other days, or void that invoice first.",
+        "doneTitle": "Draft created",
+        "doneBody": "It bills {from} to {to}: {total} with GST. Check its lines, then issue it.",
+        "openDraft": "Open the draft"
+      }
     },
     "invoices": {
       "title": "Invoices",
@@ -1686,7 +1724,12 @@
       "turnOnTitle": "Turn on {key} for everyone?",
       "turnOffTitle": "Turn off {key} for everyone?",
       "turnOnBody": "Schools without their own override get this feature, within the rollout percentage. It applies within a minute.",
-      "turnOffBody": "Schools without their own override lose this feature. Schools forced on keep it. It applies within a minute."
+      "turnOffBody": "Schools without their own override lose this feature. Schools forced on keep it. It applies within a minute.",
+      "modules": {
+        "fees": "Fees and receipts",
+        "ask": "Written answers in Ask the school",
+        "tally": "Tally connector"
+      }
     },
     "fleet": {
       "title": "Fleet",
@@ -2679,7 +2722,8 @@
         "column_not_exportable": "One of these columns can't be exported (for example Aadhaar details as printed). Untick it and try again."
       },
       "dq": {
-        "unknown_profile": "This format no longer exists. Reload the page and choose again."
+        "unknown_profile": "This format no longer exists. Reload the page and choose again.",
+        "no_profile_classes": "Your school has none of the classes this check is for, so there is nothing to check."
       },
       "upload_failed": "The file could not be uploaded. Check your internet connection and upload it again.",
       "acl_required_for_scoped_upload": "Choose your own classes or sections under \"Only some staff\".",
@@ -2746,6 +2790,7 @@
       "too_old": "The date is too far back. Choose a later date.",
       "invalid_range": "The start date must be on or before the end date.",
       "leaving_date_before_enrolment": "The leaving date is before the student joined this class. Check the date.",
+      "student_left": "A student who left or finished school is in no class. Leave the section empty, or choose Studying.",
       "nomination_adults_only": "A nomination is made by a parent or a staff member.",
       "staff_sign_in_staff_only": "Staff sign-in checks only a staff member.",
       "guardian_phone_guardians_only": "The phone on record checks only a parent or student.",
@@ -2905,7 +2950,56 @@
       "window_too_short": "The time window is shorter than one slot. Make it longer or the slots shorter.",
       "section_not_found": "One of the sections is not in the current year. Choose again.",
       "date_in_past": "Choose today or a later date.",
-      "review_too_far": "This review date is too far ahead. Choose an earlier date."
+      "review_too_far": "This review date is too far ahead. Choose an earlier date.",
+      "after_start": "Choose a later date.",
+      "changed": "This changed meanwhile. Reload the page and try again.",
+      "not_in_range": "Enter a number in the allowed range.",
+      "one_target": "Choose one student or one section, not both.",
+      "range_too_long": "This period is too long. Choose a shorter one.",
+      "too_many_chosen": "Too many at once. Choose fewer.",
+      "file_unreadable": "The file can't be read. Open it in Excel, save it again as .xlsx or CSV, and upload that.",
+      "file_too_large": "The file is too large. Split it into smaller files.",
+      "empty_file": "The file has no rows with values. Check that you chose the right one.",
+      "header_not_found": "SchoolOS can't find the column headings. Use the file as you downloaded it, with its headings.",
+      "formula_cell": "The file has formulas. Download it again and upload that copy without changing it.",
+      "unsupported_file_type": "This type of file can't be used here. Choose another file.",
+      "document_not_ready": "This file is still being checked. Wait a minute and try again, or choose another.",
+      "before_receipt": "This is before the date of the receipt. Choose a later date.",
+      "class_board_not_declared": "This is not one of the school's boards. Add it to the school's boards first.",
+      "digits12_required": "Enter all 12 digits.",
+      "digits4_required": "Enter only the last 4 digits.",
+      "empty_instalment": "Enter an amount for this instalment, or remove it.",
+      "instalments_do_not_add_up": "The instalments of each fee must add up to its amount for the year.",
+      "evidence_wrong_purpose": "Attach the scan here as evidence. A file uploaded for another purpose can't be used.",
+      "exam_type_incomplete": "Choose both the assessment scheme and the exam type.",
+      "exam_type_taken": "Another exam already counts as this type. Choose another type, or change that exam.",
+      "full_name_required": "Enter the full name.",
+      "holiday": "This is a holiday in the school calendar. Choose another date, or change the calendar first.",
+      "already_saved": "This may already be saved. Reload the page to check before you try again.",
+      "invalid_characters": "This has hidden characters. Type it again instead of pasting it.",
+      "link_or_create": "Choose a parent already in SchoolOS, or type a new one's details. Not both.",
+      "logo_not_an_image": "Choose a PNG or JPG picture.",
+      "logo_too_large": "This picture is too large. Choose a smaller one.",
+      "mapping_incomplete": "Choose a Tally ledger for every line in the Tally settings first.",
+      "name_required": "Enter a name.",
+      "name_fixed": "This name can't be changed. Add a new one instead.",
+      "national_id_in_use": "This number is already on another student's record. Check it, or search by it.",
+      "no_current_year": "No academic year is marked as current. Mark one on the school structure page first.",
+      "not_current_year": "Choose the current academic year.",
+      "no_sections": "Choose at least one section.",
+      "no_students": "No student matches. Choose another section.",
+      "no_working_weekday": "Choose at least one working day.",
+      "not_for_this_request": "This does not go with this kind of request. Reload the page.",
+      "not_identity_attribute": "This field needs no correction request. Change it on the student's record.",
+      "staff_register_off": "The staff register is switched off. Type the number of teachers yourself.",
+      "subject_required": "Choose who the request is about.",
+      "already_extracted": "This photo is already being read. Open it in the list.",
+      "whole_minutes_only": "Enter whole minutes, for example 10:30.",
+      "udise_row_has_admission_no": "This row has an admission number already. Correct it in the file instead.",
+      "upi_one_receipt": "One UPI payment makes one receipt. Enter an amount for one student at a time.",
+      "room_not_in_plan": "This room is not in the seating plan. Reload the page.",
+      "weights_not_100": "The weights must add up to 100.",
+      "no_student_reference": "This row names no student. Add the admission number."
     },
     "api": {
       "year_result_changed": {
@@ -2995,6 +3089,10 @@
       "ticket_closed": {
         "title": "This ticket is closed",
         "body": "Open a new ticket if you still need help."
+      },
+      "runs_into_next_period": {
+        "title": "These days run into the next billing period",
+        "body": "The next period would then never be billed. Bill the whole current period and change the price on the draft instead."
       },
       "tier_change": {
         "title": "Plans can't move between tiers here",
@@ -3164,6 +3262,219 @@
       "idempotency_key_reused": {
         "title": "This may already be saved",
         "body": "Your first try may have reached the server before the connection dropped. Reload the page to check what was saved before you try again."
+      },
+      "active_tenant_required": {
+        "title": "Choose the school first",
+        "body": "You work in more than one school. Choose the school, then open this page again."
+      },
+      "breakglass_grant_inactive": {
+        "title": "SchoolOS support access has ended",
+        "body": "Support sign-in works only while the school's approval is open. Ask the school for a new approval."
+      },
+      "ai_disabled": {
+        "title": "AI is switched off",
+        "body": "The principal can switch it on in school settings. Everything else works as usual."
+      },
+      "ai_budget_exhausted": {
+        "title": "AI budget used up",
+        "body": "The school's AI budget for this month is used up. Ask the principal to raise it, or do this without AI."
+      },
+      "ai_unavailable": {
+        "title": "AI is not available right now",
+        "body": "Try again in a few minutes. Nothing you typed was changed."
+      },
+      "module_hidden": {
+        "title": "This is switched off for your school",
+        "body": "Ask the principal or owner to switch it on in the school's settings."
+      },
+      "module_unavailable": {
+        "title": "WhatsApp messages are not available here",
+        "body": "Your school's SchoolOS does not have WhatsApp messages. Ask SchoolOS support if you need them."
+      },
+      "sensitive_document": {
+        "title": "This file is restricted",
+        "body": "Only staff allowed to see sensitive data, and the person who uploaded it, can open it. Ask your school's office admin if you need it."
+      },
+      "upload_missing": {
+        "title": "The file did not arrive",
+        "body": "Check your internet connection, choose the file again and press upload."
+      },
+      "unsupported_file_type": {
+        "title": "This type of file is not accepted",
+        "body": "Choose a file of the type this screen asks for, and check that its name ends with the right extension, for example .pdf or .xlsx."
+      },
+      "document_not_ready": {
+        "title": "The file can't be opened yet",
+        "body": "It is still being checked for viruses, or the check failed. Wait a few minutes and try again."
+      },
+      "document_archived": {
+        "title": "This document is archived",
+        "body": "Unarchive it on its page in Documents first, then try again."
+      },
+      "document_owner_only": {
+        "title": "Only some staff can change this file",
+        "body": "Ask the person who uploaded it, or your school's office admin."
+      },
+      "file_too_large": {
+        "title": "The file is too large",
+        "body": "Split it into smaller files, or scan it at a lower resolution. Then upload it again."
+      },
+      "file_unreadable": {
+        "title": "The file can't be read",
+        "body": "Open it on your computer to check it, save it again, and upload the new copy."
+      },
+      "empty_file": {
+        "title": "There is nothing in this file",
+        "body": "Check that you chose the right file and that its rows have values, then upload it again."
+      },
+      "header_not_found": {
+        "title": "No column headings were found",
+        "body": "Put the headings in the first row of the sheet, save it, and upload it again."
+      },
+      "file_missing": {
+        "title": "The uploaded file is no longer kept",
+        "body": "Uploaded files are deleted when your school's retention period for import files ends. Upload the file again if you need it."
+      },
+      "import_not_editable": {
+        "title": "The sheet can't be changed any more",
+        "body": "The rows were added, the import was undone, or a check is running. Reload the page to see why."
+      },
+      "import_not_ready": {
+        "title": "The file is still being read",
+        "body": "Try again in a minute."
+      },
+      "export_not_ready": {
+        "title": "The files are not ready yet",
+        "body": "Wait a minute, then try again."
+      },
+      "export_failed": {
+        "title": "The file could not be made",
+        "body": "Make it again. If it fails again, contact support."
+      },
+      "export_expired": {
+        "title": "The files have been deleted",
+        "body": "Files are kept only for a short time. Make them again."
+      },
+      "self_approval_forbidden": {
+        "title": "Someone else must decide this",
+        "body": "You made this request, so another person with the same permission must approve or reject it."
+      },
+      "no_current_year": {
+        "title": "No academic year is marked as current",
+        "body": "Mark the current year on the school structure page, then try again."
+      },
+      "academic_year_overlap": {
+        "title": "The dates overlap another year",
+        "body": "Choose dates that are not already in another academic year."
+      },
+      "already_enrolled": {
+        "title": "The student is already in this section",
+        "body": "Open the student's record to see their class. Nothing was changed."
+      },
+      "identity_change_required": {
+        "title": "This needs a correction request",
+        "body": "The admission register value of an identity field can't be changed directly. Raise a correction request with the evidence, and the principal will approve it."
+      },
+      "exam_locked": {
+        "title": "This exam is locked",
+        "body": "Its marks and what it counts for can't change now. Ask the principal to unlock it first."
+      },
+      "exams_not_locked": {
+        "title": "Lock the exams first",
+        "body": "Every exam of this period must be locked. Lock them, then make the report cards or drafts again."
+      },
+      "no_locked_exams": {
+        "title": "No marks for this period yet",
+        "body": "Enter this section's marks and lock the exam, then try again."
+      },
+      "no_scheme": {
+        "title": "Choose the class's assessment scheme first",
+        "body": "It is chosen on Report cards, under Assessment schemes. If you don't see that button, ask the exam coordinator or the principal."
+      },
+      "remark_drafts_off": {
+        "title": "Remark drafts are switched off",
+        "body": "The principal can switch them on in School settings, under Draft remarks on report cards. You can still type remarks yourself."
+      },
+      "report_cards_approved": {
+        "title": "These report cards are approved",
+        "body": "To change a remark, make the report cards again and ask for a new approval."
+      },
+      "marks_read_required": {
+        "title": "You can't see these marks",
+        "body": "Only staff who can see this section's marks can open this. Ask your school's office admin."
+      },
+      "already_complete": {
+        "title": "Nothing is missing for this section",
+        "body": "Everything is entered, so no reminder was sent."
+      },
+      "no_class_teacher": {
+        "title": "This section has no class teacher",
+        "body": "Give the section a class teacher on Users and roles, then send the reminder."
+      },
+      "reminders_off": {
+        "title": "Reminders are switched off",
+        "body": "Your school has switched these reminders off. Tell the teacher yourself, or ask the principal."
+      },
+      "not_cbse_senior": {
+        "title": "This is only for CBSE Classes XI and XII",
+        "body": "Check the board of Classes XI and XII in school settings."
+      },
+      "school_wide_read_required": {
+        "title": "This counts the whole school",
+        "body": "Only staff who can see every student can open it. Ask the principal or the office."
+      },
+      "preview_stale": {
+        "title": "Check again before you send",
+        "body": "The list or the text has changed since you checked it. Check who will get it again, then send."
+      },
+      "invitation_not_found": {
+        "title": "This invitation is no longer open",
+        "body": "Ask the school to invite you again."
+      },
+      "role_not_grantable": {
+        "title": "You can't give this role",
+        "body": "You can give only roles with no more access than your own. Ask the principal or owner."
+      },
+      "page_not_viewable": {
+        "title": "This file can't be shown here",
+        "body": "Download it and open it on your computer."
+      },
+      "consent_already_decided": {
+        "title": "The family has already decided",
+        "body": "Record their new answer instead."
+      },
+      "consolidated": {
+        "title": "This draft is on the group's invoice",
+        "body": "Change or discard the group's invoice first. Then this draft can be changed."
+      },
+      "group_invoice_lines": {
+        "title": "Change the school's draft instead",
+        "body": "The lines of a group invoice come from its schools. Discard it, correct the school's draft, then make it again."
+      },
+      "usage_month_billed": {
+        "title": "This month's AI answers are already billed",
+        "body": "Another invoice has them. Remove that line here, or void the other invoice first."
+      },
+      "no_legal_holds": {
+        "title": "No legal hold is in force",
+        "body": "The deletion needs no override. Reload the page to continue."
+      },
+      "not_shared": {
+        "title": "Not for a dedicated host",
+        "body": "A dedicated host keeps its own legal holds. Ask the school about them."
+      },
+      "row": "Row {row}: {text}",
+      "document_in_use": {
+        "title": "This document must be kept",
+        "body": "It is used as evidence for a student's record, or the school's retention rules keep it. It cannot be deleted."
+      },
+      "document_published": {
+        "title": "This document is published",
+        "body": "It is on the school's public disclosure page. Take it off there and publish again, then delete it."
+      },
+      "not_versionable": {
+        "title": "This file can't get a new version",
+        "body": "Download it, change it, and upload it as a new file."
       }
     },
     "stepUp": {
@@ -3253,7 +3564,7 @@
     "gstinStateMismatch": "The GSTIN must start with the state code (for Andhra Pradesh, 37).",
     "gstinPanMismatch": "Characters 3 to 12 of the GSTIN must be the PAN.",
     "invalidCode": "Use lowercase letters, digits and hyphens, starting with a letter (for example sri-saraswati).",
-    "invalidBoards": "List up to 8 board codes in capitals, separated by commas, for example CBSE, STATE_AP.",
+    "invalidBoards": "Choose from the boards listed.",
     "noSpaces": "Remove the spaces.",
     "priceNeedsReason": "A negotiated price needs a reason, and a reason needs a price.",
     "invalidSac": "Enter the six-digit SAC code, for example 998314.",
@@ -3365,6 +3676,8 @@
     "description": "You signed in, but no school has given you access.",
     "expiredTitle": "Was your invitation sent a while ago?",
     "expiredBody": "Invitations expire. Ask your school's office to send your invitation again, then choose \"Check again\".",
+    "newSchoolTitle": "Is your school new to SchoolOS?",
+    "newSchoolBody": "You can sign in once SchoolOS has switched your school on. Ask the person at SchoolOS who is setting it up, then choose \"Check again\".",
     "checkAgain": "Check again",
     "checking": "Checking…",
     "stillNone": "Still no access. Ask the office to send the invitation again.",
@@ -3551,6 +3864,7 @@
       "certificatesLink": "Certificates of this student",
       "tabTimeline": "Timeline",
       "apaarConsentLink": "APAAR consent",
+      "messagesLink": "Messages to the family",
       "metaClass": "Class",
       "goTo": "Go to",
       "tabConsents": "Consents",
@@ -3645,6 +3959,10 @@
         "title": "Someone else changed this first",
         "body": "Another person saved a change to this record while you were working. Choose “Reload the latest details”, check their change, then save yours again."
       },
+      "student_left": {
+        "title": "This student left or finished school",
+        "body": "Choose “Change status” and set it to Studying first. Then put the student in a section."
+      },
       "enrollment_not_active": {
         "title": "This enrolment has already ended",
         "body": "Someone ended this enrolment meanwhile, so it can't be ended again or moved to another section. Choose “Reload the latest details” to see it."
@@ -3653,10 +3971,15 @@
     "edit": {
       "statusOpen": "Change status",
       "statusTitle": "Change the record status",
-      "statusDescription": "Use “Left school” when a transfer certificate is issued and “Completed school” after the final year. Nothing else on the record changes.",
+      "statusDescription": "Use “Left school” for a child who went away and “Completed school” after the final year. Issuing a transfer certificate sets “Left school” by itself.",
       "status": "Status",
       "statusHint": "The status decides where the student appears in lists and registers.",
       "statusSubmit": "Save status",
+      "leftOn": "Leaving date",
+      "leftOnHint": "The last day in class. Use {format}. Leave it empty for today.",
+      "leavingEnds": "Their time in {section} ends on this date. They are no longer in its attendance, marks and parent meetings. What is already recorded stays.",
+      "leavingNoClass": "The student is in no class now, so only the status changes.",
+      "backToStudying": "The student is not put back in a class by itself. After saving, choose “Put in a section” under Class and enrolment.",
       "enrolOpen": "Change class or section",
       "enrolOpenNew": "Put in a section",
       "enrolTitle": "Class and section",
@@ -3695,6 +4018,10 @@
       "colDates": "Dates",
       "dates": "{start} to {end}",
       "ongoing": "now",
+      "noClassTitle": "Studying, but in no class",
+      "noClassBody": "The student is missing from attendance, marks and parent meetings. Put them in a section.",
+      "stillInTitle": "Left, but still in a class",
+      "stillInBody": "The student is still listed in {section}, with its attendance, marks and parent meetings. Choose “Change status”, keep the status and enter the leaving date.",
       "unknownSection": "A section no longer listed",
       "emptyTitle": "No enrolments yet",
       "emptyBody": "Put the student in a section with “Put in a section”.",
@@ -3864,7 +4191,9 @@
       "underAnHour": "Less than an hour left to undo",
       "more": "More",
       "uploadAgain": "Upload the file again",
-      "newImport": "Start another import"
+      "newImport": "Start another import",
+      "undoStuckTitle": "The undo is taking longer than it should",
+      "undoStuckBody": "Nothing is half undone. Start it again."
     },
     "failure": {
       "generic": "Something went wrong with this file. Upload it again, or contact support with the time of the import.",
@@ -3885,7 +4214,13 @@
       "commit_failed": "The rows could not be added, and nothing was saved. Try adding them again.",
       "nothing_to_commit": "No row was ready to add, so nothing was saved.",
       "revalidation_errors": "Some rows no longer pass the checks (records changed meanwhile), so nothing was saved. Check the rows again.",
-      "commit_row_failed": "One row was refused while adding, so nothing was saved. Check the rows again and fix the one with an error."
+      "commit_row_failed": "One row was refused while adding, so nothing was saved. Check the rows again and fix the one with an error.",
+      "revert_failed": "The import could not be undone, and nothing was changed. Try again.",
+      "import_has_dependents": "The import was not undone: records from it were changed or used since. Nothing was changed. Correct those records one by one instead.",
+      "import_parents_in_use": "The import was not undone: a parent it added was changed or used since, for example on a join slip or in a message. Nothing was changed. Correct the records one by one instead.",
+      "import_restore_evidence_unavailable": "The import was not undone: an earlier value can't come back because you can't open its evidence document any more. Nothing was changed. Correct the records one by one instead.",
+      "import_restore_id_in_use": "The import was not undone: a PEN or APAAR ID it replaced is now on another student's record. Nothing was changed. Correct that record first.",
+      "import_restore_value_refused": "The import was not undone: an earlier value no longer meets the rules for its field. Nothing was changed. Correct the records one by one instead."
     },
     "stats": {
       "rows": "Rows",
@@ -3899,7 +4234,10 @@
       "updated": "Students updated",
       "skipped": "Rows skipped",
       "title": "Summary",
-      "description": "Counts from the last check of this file."
+      "description": "Counts from the last check of this file.",
+      "parents_new": "Parents added",
+      "parents_shared": "Linked to a brother's or sister's parent",
+      "parent_numbers": "Parents' mobile numbers added"
     },
     "targets": {
       "ignore": "Don't import this column",
@@ -3915,7 +4253,16 @@
       "values": "Values",
       "name": "Template name",
       "columns": "Columns",
-      "document_id": "File"
+      "document_id": "File",
+      "father_phone": "Father's mobile number",
+      "mother_phone": "Mother's mobile number",
+      "guardian_name": "Guardian's name (not the father or mother)",
+      "guardian_phone": "Guardian's mobile number",
+      "contact_phone": "One mobile number for the family",
+      "primary_contact": "Main contact (father, mother or guardian)",
+      "father_address": "Father's address",
+      "mother_address": "Mother's address",
+      "guardian_address": "Guardian's address"
     },
     "issues": {
       "generic": "check this value in the file.",
@@ -3958,7 +4305,22 @@
       "udise_unmatched": "no student has this PEN, or this name, date of birth and class. Choose the student or skip the row.",
       "udise_match_ambiguous": "more than one student has this name, date of birth and class. Choose the student or skip the row.",
       "picked_student_unavailable": "the student you chose is no longer in your classes. Choose again.",
-      "duplicate_student_in_file": "another row (row {row}) is the same student. Keep one of them."
+      "duplicate_student_in_file": "another row (row {row}) is the same student. Keep one of them.",
+      "invalid_phone": "this is not a 10-digit Indian mobile number. Correct it in the file.",
+      "phone_rounded": "Excel shortened this number and the last digits are lost. Format the column as Text, type the number again and upload the file.",
+      "phone_several": "this cell has more than one number. Keep one number per cell.",
+      "parent_name_missing": "the row has a number or address but no name of the person. Add the father's, mother's or guardian's name.",
+      "parent_name_differs": "another name is already on record for this parent. Check who is right and correct the student's page or the file. Nobody is replaced by an import.",
+      "parent_name_kept": "another name is already on record for this parent. The parent on record was not changed.",
+      "parent_phone_kept": "a different number is already on record. The recorded number was kept. Change it on the student's page if it is wrong.",
+      "parent_address_kept": "a different address is already on record. The recorded address was kept.",
+      "parent_late_not_added": "the name says the parent has died, so they were not added as a person to contact.",
+      "parent_shared_out_of_reach": "this parent also has a child outside your classes. Ask the office to add the number.",
+      "contact_phone_not_used": "the main contact has another number in their own column, so this one was not used.",
+      "primary_contact_kept": "this student already has another main contact. It was not changed. Change it on the student's page.",
+      "primary_contact_missing": "the row does not name this person. Add their name, or leave the main contact empty.",
+      "not_a_parent": "write Father, Mother or Guardian.",
+      "parents_not_permitted": "you can't add parents or their numbers for this student. Ask your office admin."
     },
     "mapping": {
       "transferTitle": "The number on a transfer certificate is the previous school's",
@@ -3972,7 +4334,8 @@
       "targetFor": "Field for the column {header}",
       "nothingSaved": "Checking saves nothing to student records.",
       "checking": "Checking…",
-      "submit": "Check the rows"
+      "submit": "Check the rows",
+      "parentNotImported": "Not imported"
     },
     "rows": {
       "title": "Rows",
@@ -4009,7 +4372,8 @@
       "emptyBody": "Choose another option under Show.",
       "pagesLabel": "Pages of rows",
       "errorTag": "Error",
-      "warningTag": "Warning"
+      "warningTag": "Warning",
+      "colParents": "Parents"
     },
     "commit": {
       "open": "Add to student records",
@@ -4019,7 +4383,8 @@
       "summary": "{valid} of {total} rows are ready to add.",
       "sourceLabel": "Source:",
       "skipErrors": "Add only the valid rows and skip the {errors} rows with errors",
-      "undoNote": "You can undo this import within 24 hours if nothing was changed since."
+      "undoNote": "You can undo this import within 24 hours if nothing was changed since.",
+      "parents": "Parents: {parents} added, {numbers} mobile numbers added. This signs nobody up for WhatsApp."
     },
     "revert": {
       "open": "Undo this import",
@@ -4129,6 +4494,14 @@
       "import_exists": {
         "title": "Already being imported",
         "body": "This file is already being imported. Open that import from the imports list."
+      },
+      "import_parents_in_use": {
+        "title": "This import can't be undone",
+        "body": "A parent it added was changed or used since, for example on a join slip, in a message or for another child. Correct the records one by one instead."
+      },
+      "parents_not_permitted": {
+        "title": "You can't add parents or their numbers",
+        "body": "Set those columns to \"Don't import this column\", or ask your office admin to add this file."
       }
     },
     "steps": {
@@ -4169,6 +4542,30 @@
       "description": "Upload the student export from your other school system. SchoolOS updates its office records and lists every difference from the admission register.",
       "registerKept": "Admission register values are never replaced. Each difference becomes a finding for the office to check.",
       "submit": "Upload the ERP export"
+    },
+    "parents": {
+      "noteTitle": "Parents and mobile numbers",
+      "noteNames": "The father's and mother's names fill the register value and also add them as the student's parents. Certificates keep using the register value.",
+      "noteKept": "A parent already on record is never changed. Only a missing number or address is filled in.",
+      "noteConsent": "A number is saved as contact details only. It does not sign anyone up for WhatsApp and records no consent. Parents join themselves with a join slip.",
+      "notPermittedTitle": "Parents' columns will not be imported",
+      "notPermittedBody": "You can't change students' parents. The other columns can be imported. Ask your office admin to import the parents' names and numbers.",
+      "relationship": {
+        "father": "Father",
+        "mother": "Mother",
+        "guardian": "Guardian"
+      },
+      "action": {
+        "new": "new",
+        "share": "same person as a brother's or sister's parent",
+        "fill": "on record, missing details added",
+        "same": "already on record"
+      },
+      "withNumber": "with a mobile number",
+      "mainContact": "main contact",
+      "addedNote": "The numbers are saved, but no parent gets WhatsApp messages yet. Print join slips so parents can agree.",
+      "slips": "Print join slips",
+      "noteSensitive": "You can't see restricted details, so a row with a parent's number or address for a student who is already here is not added. Ask your office admin to import those rows. New students and parents' names are not affected."
     }
   },
   "extraction": {
@@ -5162,6 +5559,26 @@
       "operator_inactive": {
         "title": "The person who asked can no longer sign in",
         "body": "Deny this request. SchoolOS support can send a new one if needed."
+      },
+      "self_approval": {
+        "title": "Someone else must approve this",
+        "body": "You can't approve support access for yourself."
+      },
+      "already_member": {
+        "title": "They already have access to your school",
+        "body": "This person works in your school's SchoolOS, so support access is not needed. Deny the request."
+      },
+      "breakglass_identity_missing": {
+        "title": "SchoolOS support can't sign in to schools yet",
+        "body": "Nothing was opened. Deny this request and ask SchoolOS support to contact you."
+      },
+      "not_breakglass": {
+        "title": "This is not support access",
+        "body": "Change this person's access on Users and roles."
+      },
+      "breakglass_identity_conflict": {
+        "title": "This support sign-in can't be used",
+        "body": "Nothing was opened. Deny this request and ask SchoolOS support to contact you."
       }
     },
     "detail": {
@@ -5420,6 +5837,18 @@
       "students_out_of_scope": {
         "title": "Students outside your reach",
         "body": "Some students in this export are no longer in your classes. Make a new export."
+      },
+      "no_forms": {
+        "title": "No forms to print",
+        "body": "No student of this section matches. Choose another section or decision."
+      },
+      "too_many_forms": {
+        "title": "Too many forms at once",
+        "body": "Print a section at a time, or only the pending students."
+      },
+      "no_purposes": {
+        "title": "No consent purpose is switched on",
+        "body": "Switch on at least one on the Consent purposes page, then print the forms."
       }
     },
     "pdfJob": {
@@ -5528,8 +5957,8 @@
       "classField": "Class",
       "nameField": "Section name",
       "nameHint": "Up to 16 characters, for example A or Rose.",
-      "editTitle": "Rename section {name} of {className}",
-      "editDescribe": "Rename section {name} of {className}",
+      "editTitle": "Change section {name} of {className}",
+      "editDescribe": "Change section {name} of {className}",
       "needYear": "Add an academic year first. Sections are set up for each academic year.",
       "needClass": "Add classes first, then add sections to them.",
       "colTeacher": "Class teacher",
@@ -5870,6 +6299,20 @@
         "en": "English",
         "te": "Telugu"
       }
+    },
+    "feesSwitch": {
+      "title": "Fees and receipts",
+      "description": "Fee heads, plans, counter receipts, dues and day close. Off until your school turns it on.",
+      "current": "Fees are",
+      "on": "On",
+      "off": "Off",
+      "turnOn": "Turn fees on",
+      "turnOff": "Turn fees off",
+      "savedOn": "Fees are turned on. Open Fees in the menu to set up fee heads and plans.",
+      "savedOff": "Fees are turned off.",
+      "offNote": "Turning fees off hides the fee screens. Every receipt and record is kept.",
+      "waitingTitle": "Waiting for SchoolOS",
+      "waitingBody": "Your school has turned fees on, but SchoolOS has not opened them for your school yet. Open a ticket in Support to ask for it."
     }
   },
   "documents": {
@@ -9253,6 +9696,8 @@
         "student_missing": "No admission or roll number.",
         "subject_too_long": "The subject name is longer than 60 characters.",
         "unknown_student": "Not a student of this section.",
+        "not_in_section_then": "Not on this section's list on this day.",
+        "roll_number_reused": "This roll number was another student's on some of these days. Use admission numbers in this sheet.",
         "before_enrolment": "Before the student joined this section.",
         "unknown_subject": "Not a subject of this class. Use the subject's name or code from the subject list.",
         "subject_not_allocated": "You don't teach this subject in this section, so this column was left out.",
@@ -9546,6 +9991,10 @@
       "module_hidden": {
         "title": "The Tally connector is hidden",
         "body": "Your school runs SchoolOS alongside another ERP. Change this in school settings to set up the connector."
+      },
+      "days_not_closed": {
+        "title": "Close the days first",
+        "body": "Every day with receipts in this period must be closed. Close them on Daily collection, then export."
       }
     },
     "vouchers": {
@@ -10358,6 +10807,14 @@
       "payments_not_connected": {
         "title": "Online payments are not connected",
         "body": "Connect online payments in payment settings first, then send payment links."
+      },
+      "contact_change_stale": {
+        "title": "The number has changed since",
+        "body": "The parent's number on the record is no longer the one this request was made from. Reject it, and ask the parent again."
+      },
+      "reopening_already_sent": {
+        "title": "The reopening message was already sent",
+        "body": "Parents got the date. If it has changed, send a new closure message."
       }
     },
     "historyTitle": "Message history",
@@ -10774,7 +11231,7 @@
       "done": "Done"
     },
     "scopedTitle": "Messages are shown per student",
-    "scopedBody": "Open a student of your section and choose Messages to see what was sent to the family."
+    "scopedBody": "Open a student of your section, then choose Go to and Messages to the family."
   },
   "fees": {
     "addons": {
@@ -10893,7 +11350,7 @@
       "beforeExams": "Before exams",
       "autopay": "UPI Autopay",
       "financing": "Fee financing",
-      "financingSettings": "Fee financing",
+      "financingSettings": "Financing partners",
       "sponsors": "Sponsors",
       "siblings": "Sibling concessions",
       "promises": "Promises to pay"
@@ -11005,12 +11462,12 @@
       "nothingDue": "Nothing is due on this account now.",
       "nothingDueTitle": "Nothing to collect",
       "totalDue": "Total due now:",
-      "totalDueNow": "Total due now",
+      "totalDueNow": "Left to pay, all instalments",
       "paymentTitle": "Take the payment",
       "shortcutsLabel": "Keyboard shortcuts",
       "openAccount": "Open the fee account",
       "amount": "Amount (₹)",
-      "amountHint": "Filled with the total due; type a smaller amount for a part payment. Advances are not taken.",
+      "amountHint": "Filled with everything left to pay, also instalments that are not due yet; type a smaller amount for a part payment. Advances are not taken.",
       "mode": "Paid by",
       "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI.",
       "chequeNumber": "Cheque number",
@@ -11120,7 +11577,8 @@
           "not_in_family": "One of the accounts is not of this family any more. Reload the counter and try again.",
           "duplicate": "The same account is listed twice. Reload the counter and try again."
         }
-      }
+      },
+      "overdueNow": "Overdue now:"
     },
     "receipts": {
       "title": "Receipts",
@@ -11273,7 +11731,9 @@
       "withdraw": "Withdraw",
       "withdrawTitle": "Withdraw your request",
       "withdrawConsequence": "The request is closed and nothing changes.",
-      "siblingRule": "Sibling concession: see who qualifies"
+      "siblingRule": "Sibling concession: see who qualifies",
+      "percentOf": "{percent}% of the charge",
+      "moreLines": "and {count} more"
     },
     "daily": {
       "title": "Daily collection",
@@ -11368,7 +11828,7 @@
       "headKind": "Kind",
       "headTaxable": "Taxable (GST)",
       "headTaxableHint": "A taxable head is never collected with a SchoolOS receipt.",
-      "noHeads": "No fee heads yet. Add the heads first, then make a plan.",
+      "noHeads": "Add the heads first, then make a plan.",
       "inactive": "not in use",
       "taxable": "taxable",
       "plansTitle": "Fee plans",
@@ -11398,6 +11858,10 @@
       "appliedTitle": "Plan applied",
       "applySummary": "{students, plural, one {# student} other {# students}} in the class: {created} new accounts, {present} already present, {charges} charges, {skipped} skipped.",
       "applyNow": "Apply now",
+      "applyLate": {
+        "per_day": "Instalments already past their due date show as overdue at once. Late fees count only from the day after you apply the plan, not for the days before.",
+        "flat_per_instalment": "Instalments already past their due date show as overdue at once. No late fee is added where the grace days end before or on the day you apply the plan."
+      },
       "editorTitle": "New fee plan",
       "editorBody": "Enter each head's amount per instalment; the annual amount is the row total.",
       "year": "Academic year",
@@ -11445,7 +11909,12 @@
       "headTax": "GST",
       "headInUse": "Status",
       "exempt": "exempt",
-      "inUse": "In use"
+      "inUse": "In use",
+      "editDraft": "Edit draft",
+      "editTitle": "Change the draft {name}",
+      "stopEditing": "Close without saving",
+      "lateFlatRule": "Late fee: {amount} for each overdue instalment, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}.",
+      "latePerDayRule": "Late fee: {amount} a day, up to {cap}, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}."
     },
     "errors": {
       "addon_in_use": {
@@ -11739,6 +12208,46 @@
       "already_corrected": {
         "title": "This entry was already corrected",
         "body": "Reload the follow-ups and correct the newer entry instead."
+      },
+      "cheque_number_differs": {
+        "title": "The cheque numbers are different",
+        "body": "The bank credit and the receipt have different cheque numbers, so they are not the same payment. Choose another receipt."
+      },
+      "cheque_returned": {
+        "title": "The bank returned this cheque",
+        "body": "It can't be confirmed as paid. Choose the receipt issued in its place."
+      },
+      "cheque_status_order": {
+        "title": "Deposit comes first",
+        "body": "A cheque is deposited, then cleared or returned. Reload the page to see where this one is."
+      },
+      "not_a_cheque": {
+        "title": "This receipt was not paid by cheque",
+        "body": "Open the receipt to see how it was paid."
+      },
+      "not_a_financing_receipt": {
+        "title": "This was not paid through a partner",
+        "body": "Only a receipt paid through a financing partner can be taken back here. Cancel the receipt instead."
+      },
+      "allocations_do_not_add_up": {
+        "title": "The amounts don't add up",
+        "body": "The amounts per fee or student must add up to the amount paid. Correct them and try again."
+      },
+      "receipt_frozen": {
+        "title": "A receipt can't be changed",
+        "body": "Cancel the receipt and make a new one."
+      },
+      "partner_ref_in_use": {
+        "title": "This reference is already used",
+        "body": "Another financed payment has the same partner reference. Check the number in the partner's message."
+      },
+      "addon_head_taken": {
+        "title": "Already on another add-on of this fee",
+        "body": "A student can have one add-on per fee. Change the band of the one they have instead."
+      },
+      "not_collectable": {
+        "title": "This fee needs a tax invoice",
+        "body": "A taxable fee can't be paid with a SchoolOS receipt. Invoice it in Tally instead."
       }
     },
     "upi": {
@@ -12555,7 +13064,7 @@
       "clawedBack": "Taken back",
       "download": "Download CSV",
       "settings": {
-        "title": "Fee financing",
+        "title": "Financing partners",
         "description": "Partners that pay the school upfront while parents repay them in EMIs.",
         "onTitle": "Fee financing is on",
         "offTitle": "Fee financing is off",
@@ -13732,6 +14241,7 @@
     "fees": {
       "title": "Fees",
       "collected": "{amount} collected in the week, {receipts, plural, one {# receipt} other {# receipts}}",
+      "cancelled": "({n} cancelled)",
       "collectedFew": "{amount} collected in the week, fewer than {n} receipts",
       "due": "Still due this year: {balance} ({overdue} overdue); students with a balance: {students}",
       "followupCounts": "Fee follow-ups logged in the week: {logged}; accounts with reminders paused: {paused}; promises due this week: {due}; broken promises: {broken}"
@@ -14135,13 +14645,20 @@
     "emptyBody": "No student waits for a parent's Aadhaar update or a UDISE+ correction for this check.",
     "noneInFilter": "No follow-up matches this filter",
     "waiting": {
-      "parent_aadhaar": "Waiting on parents",
-      "school_udise": "Waiting on the MEO (UDISE+)"
+      "parent_aadhaar": "Contacted, waiting on parents",
+      "school_udise": "Sent, waiting on the MEO (UDISE+)"
     },
-    "waitingNote": "{overdue} overdue, {notStarted} not contacted yet",
+    "waitingNote": {
+      "parent_aadhaar": "{overdue} overdue. {notStarted, plural, =0 {Every parent was contacted} one {# parent still to contact} other {# parents still to contact}}",
+      "school_udise": "{overdue} overdue. {notStarted, plural, =0 {Nothing left to send} other {# still to send}}"
+    },
+    "toDo": {
+      "parent_aadhaar": "Parents to contact: {count}",
+      "school_udise": "To send to the MEO: {count}"
+    },
     "summary": {
-      "parent_aadhaar": "Waiting on parents: {open} ({overdue} overdue)",
-      "school_udise": "Waiting on the MEO: {open} ({overdue} overdue)"
+      "parent_aadhaar": "Waiting on parents: {waiting} ({overdue} overdue)",
+      "school_udise": "Sent, waiting on the MEO: {waiting} ({overdue} overdue)"
     },
     "state": {
       "not_started": "Not contacted yet",
@@ -14385,6 +14902,10 @@
       "snapshot_not_live": {
         "title": "This is not the page shown now",
         "body": "Only the page shown now can be withdrawn. Reload the page to see it."
+      },
+      "certificate_expired": {
+        "title": "A certificate has expired",
+        "body": "Record the renewed certificate on Compliance certificates, or remove it here, before you publish."
       }
     },
     "certificates": {
@@ -14905,7 +15426,11 @@
         "body": "Only an agreement can be withdrawn. Check the student's consents and answer the request."
       },
       "notice_not_current": "The privacy notice changed. Prepare the message again.",
-      "no_parents_notice": "Record the parents' notice first."
+      "no_parents_notice": "Record the parents' notice first.",
+      "purpose_inactive": {
+        "title": "This purpose is switched off",
+        "body": "Switch it on under Consent purposes before recording answers on it."
+      }
     },
     "withdraw": {
       "action": "Mark as withdrawn",
@@ -15334,6 +15859,10 @@
       "row_has_admission_no": {
         "title": "This row has an admission number",
         "body": "It is matched by that number. Correct the number in the sheet instead."
+      },
+      "out_of_scope": {
+        "title": "Student outside your classes",
+        "body": "This finding is about a student outside your classes. Ask someone who looks after that class."
       }
     }
   },
@@ -16577,7 +17106,8 @@
         "title": "The marks changed",
         "body": "Someone entered or changed marks since you checked. Check what changes again, then confirm."
       }
-    }
+    },
+    "readOnlyNote": "You can see the subjects. Only the owner, principal or office admin can add or change them."
   },
   "policyTemplates": {
     "title": "Policy templates",
@@ -16790,6 +17320,7 @@
       "leftOut": "Left out",
       "reasons": {
         "no_slot": "{count} students have no slot yet: make slots first",
+        "slot_passed": "{count} students whose time has already passed",
         "left_section": "{count} students left the section",
         "no_guardian": "{count} students have no parent on record",
         "no_optin": "{count} parents have not agreed to WhatsApp notices",
@@ -16876,6 +17407,10 @@
       "attendance_recorded": {
         "title": "Attendance is already ticked",
         "body": "Attendance was already ticked for this section, so its slots stay as they are."
+      },
+      "families_invited": {
+        "title": "Families of this section were invited",
+        "body": "They would not hear that their time is gone. Keep the section, or cancel the meeting and tell the invited families."
       },
       "ptm_cancelled": {
         "title": "Meeting cancelled",
@@ -17578,7 +18113,10 @@
       "duplicateLine": "{name}, {klass} ({reason, select, phone {same phone} name {similar name} other {same phone and similar name}})",
       "siblingTitle": "This phone belongs to a current parent",
       "siblingBody": "The child may be a sibling. Open the enquiry to link the existing parent, so admission does not create a second copy.",
-      "siblingLine": "{guardian}: {children}"
+      "siblingLine": "{guardian}: {children}",
+      "assignedLeft": "{name} (no longer here)",
+      "assignedSomeone": "A staff member",
+      "assignedLeftHint": "This person can no longer follow up. Choose someone else."
     },
     "filters": {
       "label": "Filter enquiries",
@@ -18606,12 +19144,18 @@
     "progressBody": "Finish the steps marked “To do”. Each one opens the screen that fixes it.",
     "completeBody": "Every step that applies to your school is done.",
     "notApplicableBody": "This part of SchoolOS is switched off for your school, so the step does not apply.",
+    "notOpenedBody": {
+      "fees": "SchoolOS has not opened fees for your school yet, so there is nothing to set up. If your school wants to use fees, ask SchoolOS support to open them.",
+      "ask": "SchoolOS has not opened Ask for your school yet, so it can't answer from your documents. If your school wants to use Ask, ask SchoolOS support to open it."
+    },
+    "askSupport": "Ask SchoolOS support",
     "restrictedBody": "You cannot open the screen behind this step. Ask the principal or the owner to check it.",
     "view": "View",
     "status": {
       "done": "Done",
       "todo": "To do",
       "not_applicable": "Not needed",
+      "not_opened": "Not opened yet",
       "restricted": "Not visible to you"
     },
     "home": {
@@ -18749,6 +19293,8 @@
       "startsAt": "Starts",
       "endsAt": "Ends",
       "warnings": "Warnings",
+      "retired": "Retired subject",
+      "retiredHint": "To remove this paper, clear its date and save.",
       "dateOf": "Date of {paper}",
       "sessionOf": "Session of {paper}",
       "startsOf": "Start time of {paper}",

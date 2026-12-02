@@ -12,7 +12,7 @@ import uuid
 from dataclasses import dataclass
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
@@ -32,6 +32,12 @@ class AuditEventOut(BaseModel):
     resource_id: uuid.UUID | None
     summary: dict[str, Any]
     request_id: str | None
+    actor_name: str | None = Field(
+        default=None,
+        description="Display name of the staff member who acted, read when the log is opened: "
+        "never stored with the event and not in the CSV. Null for the system, for SchoolOS "
+        "operators and for a person who is no member of the school.",
+    )
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,7 +1,9 @@
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { SelectField, type SelectOption } from "./Select";
+import { Select, SelectField, type SelectOption } from "./Select";
 
 /**
  * FR-UX-OFF-002: pickers whose options come from the API (classes, sections, profiles) render
@@ -52,5 +54,30 @@ describe("SelectField with options that load later", () => {
     await userEvent.setup().selectOptions(box(), "a");
     rerender(<Picker options={LOADED.map((option) => ({ ...option }))} />);
     expect(box().value).toBe("a");
+  });
+});
+
+/** A choice made on the server's page before the scripts arrive (slow lines) is the person's. */
+describe("a Select on a page that is not interactive yet", () => {
+  it("keeps what was chosen before hydration (FR-UX-OFF-002)", async () => {
+    const box = (
+      <Select
+        aria-label="Status"
+        defaultValue="open"
+        options={[
+          { value: "open", label: "Open" },
+          { value: "closed", label: "Closed" },
+        ]}
+      />
+    );
+    const container = document.createElement("div");
+    document.body.append(container);
+    container.innerHTML = renderToString(box);
+    const select = container.querySelector("select") as HTMLSelectElement;
+    select.value = "closed";
+    const root = await act(async () => hydrateRoot(container, box));
+    expect(select.value).toBe("closed");
+    act(() => root.unmount());
+    container.remove();
   });
 });

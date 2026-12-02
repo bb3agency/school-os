@@ -96,6 +96,22 @@ def test_FR_BRF_009_minimum_matches_the_ask_count_tools() -> None:
     )
 
 
+@pytest.mark.parametrize(("stored", "shown"), [(0, 0), (4, None), (5, 5)])
+def test_FR_WALK_007_cancelled_receipts_follow_the_small_count_rule(
+    stored: int, shown: int | None
+) -> None:
+    fees = {**_counts()["fees"], "receipts": 18, "cancelled": stored}
+    out = service.render(
+        _ctx(*ALL),
+        _counts(fees=fees),
+        week_start=dt.date(2026, 11, 2),
+        row=None,
+        previous=None,
+    )
+    assert out.fees is not None
+    assert (out.fees.receipts, out.fees.cancelled) == (18, shown)
+
+
 def test_FR_BRF_003_render_shows_change_and_hides_small_cells() -> None:
     before = {
         "week_start": dt.date(2026, 10, 26),
@@ -132,6 +148,7 @@ def test_FR_BRF_003_render_shows_change_and_hides_small_cells() -> None:
     assert out.fees is not None
     assert out.fees.students_owing is None
     assert out.fees.receipts is None  # 4 < 5 (D107)
+    assert out.fees.cancelled == 0  # a brief stored before FR-WALK-007
     assert out.week_end == dt.date(2026, 11, 8)
     assert out.stored is False
     assert out.id is None

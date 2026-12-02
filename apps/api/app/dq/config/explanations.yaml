@@ -39,6 +39,14 @@ routes:
   ROUTE-SCHOOL-CR:
     en: "Correct the school record (change request + evidence)."
     te: "పాఠశాల రికార్డును సరిచేయండి (రుజువు పత్రంతో మార్పు అభ్యర్థన ద్వారా)."
+  # FR-LIVE-008: DQ-008. SchoolOS never merges or deletes a record by itself.
+  ROUTE-DUPLICATE:
+    en: "Open both records. If one child was entered twice, keep the record with the right admission number then mark the other record as Left school, which also ends its enrolment. If they are two children, accept the problem with the reason."
+    te: "రెండు రికార్డులనూ తెరవండి. ఒకే విద్యార్థిని రెండుసార్లు నమోదు చేసి ఉంటే, సరైన అడ్మిషన్ నంబర్ ఉన్న రికార్డును ఉంచి, మరో రికార్డును Left schoolగా గుర్తించండి; దాని నమోదు కూడా ముగుస్తుంది. ఇద్దరు వేర్వేరు విద్యార్థులైతే, కారణంతో సమస్యను అంగీకరించండి."
+  # FR-WALK-004: DQ-012 for a student who left. Nothing is ended by a job.
+  ROUTE-LEFT:
+    en: "Open the student, choose Change status, keep the status and enter the leaving date. This ends the enrolment. If the child is still studying, change the status to Studying."
+    te: "విద్యార్థి పేజీని తెరిచి, Change status ఎంచుకుని, స్థితిని అలాగే ఉంచి, వెళ్లిన తేదీని నమోదు చేయండి. దీనితో నమోదు ముగుస్తుంది. విద్యార్థి ఇంకా చదువుతుంటే, స్థితిని Studyingగా మార్చండి."
   ROUTE-UIDAI:
     en: "Parent should correct Aadhaar with UIDAI."
     te: "తల్లిదండ్రులు UIDAI ద్వారా ఆధార్‌లో సవరణ చేయించుకోవాలి."
@@ -117,6 +125,9 @@ rules:
   DQ-012:
     en: "Student is enrolled twice."
     te: "విద్యార్థి రెండుసార్లు నమోదై ఉన్నారు."
+  DQ-012-LEFT:
+    en: "The student left or finished school but is still in a class."
+    te: "విద్యార్థి పాఠశాల విడిచారు లేదా చదువు పూర్తి చేశారు, కానీ ఇంకా ఒక తరగతిలో ఉన్నారు."
   # ADR-0037 (FR-DQ-021, FR-DQ-022). The APAAR ID itself is never part of a text.
   DQ-021:
     en: "The APAAR ID is not 12 digits."
@@ -228,3 +239,34 @@ rules:
   DQ-031-ADVISORY:
     en: "{field} in {source} differs only slightly ({diff}). Check it, but it does not hold the student back."
     te: "{source} లోని {field} కొద్దిగా మాత్రమే వేరుగా ఉంది ({diff}). సరిచూడండి, కానీ దీని వల్ల విద్యార్థి ఆగిపోరు."
+
+# What each rule checks, in words (FR-LIVE-007): shown in "What SchoolOS checks" and as the name
+# of the rule in filters, where there is no finding to fill the {placeholders} of `rules` from.
+rule_summaries:
+  DQ-005:
+    en: "A field the submission needs is missing or not verified."
+    te: "సమర్పణకు అవసరమైన వివరం లేదు లేదా ధృవీకరించబడలేదు."
+  DQ-006:
+    en: "A name has characters or a length the submission does not accept."
+    te: "పేరులో సమర్పణకు అనుమతి లేని అక్షరాలు లేదా పొడవు ఉంది."
+  DQ-007:
+    en: "The age is unusual for the class."
+    te: "తరగతికి వయస్సు అసాధారణంగా ఉంది."
+  DQ-008:
+    en: "Possible duplicate: another student has the same name, date of birth and parent."
+    te: "నకలు కావచ్చు: మరో విద్యార్థికి అదే పేరు, పుట్టిన తేదీ, తల్లి లేదా తండ్రి పేరు ఉన్నాయి."
+  DQ-012:
+    en: "A student is in two classes at once, or left school but is still in a class."
+    te: "విద్యార్థి ఒకేసారి రెండు తరగతులలో ఉన్నారు, లేదా పాఠశాల విడిచినా ఇంకా తరగతిలో ఉన్నారు."
+  DQ-031:
+    en: "Records do not match exactly for a submission."
+    te: "సమర్పణ కోసం రికార్డులు ఖచ్చితంగా సరిపోలడం లేదు."
+  DQ-032:
+    en: "A board choice, such as a language or subject, is not recorded or not allowed."
+    te: "భాష లేదా సబ్జెక్టు వంటి బోర్డు ఎంపిక నమోదు కాలేదు లేదా అనుమతి లేదు."
+  DQ-033:
+    en: "An internal mark the board asks for is missing or out of range."
+    te: "బోర్డు అడిగే అంతర్గత మార్కు లేదు లేదా పరిధిలో లేదు."
+  DQ-034:
+    en: "The registration for the second board exam is not complete."
+    te: "రెండవ బోర్డు పరీక్ష నమోదు పూర్తి కాలేదు."

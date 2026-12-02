@@ -52,6 +52,9 @@ WORKDIR /app
 COPY --from=build --chown=root:root /repo/apps/web/.next/standalone ./
 # `node` (uid 1000) ships with the official image; never run as root.
 USER node
+# Fargate mounts a volume at /tmp; declared here it keeps the image's mode 1777, so the non-root user
+# can write (apps/api/Dockerfile explains). A tmpfs at /tmp (compose) wins over it.
+VOLUME ["/tmp"]
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
   CMD ["node", "-e", "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]

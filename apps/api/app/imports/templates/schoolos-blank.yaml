@@ -2,7 +2,7 @@
 # Our own format, so it is verified by definition. Headers equal the import synonyms
 # (app/imports/config.yaml), so a filled-in copy also maps without this preset.
 key: schoolos-blank
-version: 1
+version: 2
 label_en: Blank SchoolOS template
 label_te: ఖాళీ SchoolOS టెంప్లేట్
 description_en: >-
@@ -16,8 +16,15 @@ columns:
   - {header: Full name, target: full_name, note: "As written in the admission register."}
   - {header: Date of birth, target: dob, note: "DD/MM/YYYY."}
   - {header: Gender, target: gender, note: "Male, Female or Transgender."}
-  - {header: Father's name, target: father_name}
-  - {header: Mother's name, target: mother_name}
+  - {header: Father's name, target: father_name, note: "Also added as the student's parent."}
+  - {header: Father's mobile number, target: father_phone, note: "10 digits. Restricted."}
+  - {header: Mother's name, target: mother_name, note: "Also added as the student's parent."}
+  - {header: Mother's mobile number, target: mother_phone, note: "10 digits. Restricted."}
+  - {header: Guardian's name, target: guardian_name,
+     note: "Only when someone other than the parents is the guardian."}
+  - {header: Guardian's mobile number, target: guardian_phone, note: "10 digits. Restricted."}
+  - {header: Main contact, target: primary_contact,
+     note: "Father, Mother or Guardian. Empty: the first one with a number."}
   - {header: Date of admission, target: admission_date, note: "DD/MM/YYYY."}
   - {header: Class, target: class, note: "For example 9, IX or Class 9."}
   - {header: Section, target: section, note: "For example A."}

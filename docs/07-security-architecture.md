@@ -152,6 +152,7 @@ Review the model at each milestone and after any incident.
 - CSRF: synchronizer token on all state-changing BFF routes in addition to SameSite.
 - Browser storage holds no tokens and no personal data. The one exception for records is a teacher's unsent attendance day (FT-11, FR-ATT-032): student ids, statuses and the versions read, kept in `localStorage` under `sos.draft.` for at most `draft_keep_hours` (default 24), per membership (another person's drafts are removed unread), and cleared on save, sign-out, Lock now, the idle timeout and the signed-out page. No service worker caches pages or the student list.
 - Users can list and revoke sessions; admins can force sign-out for a user.
+- Signing out also ends the session at the identity provider. Cognito's sign-out page is called with the parameters it knows, `client_id` and `logout_uri` (NFR-PRD-007); with only the standard `post_logout_redirect_uri` it shows an error and the person stays signed in there, so the next person at a shared PC would have been signed in as them.
 
 ## 6. Authorization
 
@@ -195,7 +196,7 @@ Legend: ✓ = school-wide · S = limited to own classes/sections · ✓ᴿ = req
 | student.identity_change.approve | ✓ᴿ | ✓ᴿ | — | — | — | — | — | — | — |
 | student.export (bulk) | ✓ᴿ | ✓ᴿ | ✓ᴿ | — | — | ✓ᴿ | — | — | — |
 | import.run | — | ✓ | ✓ | ✓ | — | ✓ | — | — | — |
-| import.commit (also updates existing students in scope with non-sensitive values, from sheets and the register-photo queue; writing a C3 value to an existing student also needs student.read_sensitive: A-10, owner decision 2026-10-07) | — | ✓ | ✓ | — | — | ✓ | — | — | — |
+| import.commit (also updates existing students in scope with non-sensitive values, from sheets and the register-photo queue; writing a C3 value to an existing student also needs student.read_sensitive: A-10, owner decision 2026-10-07; parents need student.update_nonidentity in the same classes, and a parent's number or address for an existing student also student.read_sensitive reaching that student, as every C3 value: FR-IMP-049) | — | ✓ | ✓ | — | — | ✓ | — | — | — |
 | dq.findings.read | ✓ | ✓ | ✓ | ✓ | — | ✓ | S | — | ✓ |
 | dq.findings.resolve | — | ✓ | ✓ | ✓ | — | ✓ | — | — | — |
 | dq.findings.waive | — | ✓ᴿ | ✓ᴿ | — | — | — | — | — | — |

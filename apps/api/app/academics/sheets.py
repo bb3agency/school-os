@@ -24,7 +24,7 @@ import datetime as dt
 import re
 import unicodedata
 import uuid
-from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from typing import Final, Protocol
@@ -82,11 +82,24 @@ def normalise_key(text: str) -> str:
 
 
 @dataclass(frozen=True, slots=True)
+class LeftStudents:
+    """Students who left the section (or moved) this year, with their days in it (FR-ATT-096)."""
+
+    admission: Mapping[str, uuid.UUID]
+    roll: Mapping[str, frozenset[uuid.UUID]]
+    """Everyone who had a roll number here before leaving: it may be another student's now."""
+    was_here: Callable[[uuid.UUID, dt.date], bool]
+
+
+@dataclass(frozen=True, slots=True)
 class Roster:
     """The section's students by normalised admission number and roll number."""
 
     admission: Mapping[str, uuid.UUID]
     roll: Mapping[str, uuid.UUID]
+
+    left: LeftStudents | None = None
+    """Attendance only: who left the section (or moved) this year (FR-ATT-096)."""
 
     @classmethod
     def build(cls, members: Iterable[tuple[uuid.UUID, str | None, str | None]]) -> Roster:
@@ -220,6 +233,8 @@ def _student(
     *,
     seen: set[uuid.UUID],
     issues: _Issues,
+    dates: Collection[dt.date] = (),
+    starts: Mapping[uuid.UUID, dt.date] | None = None,
 ) -> uuid.UUID | None:
     row_no, cells = row
     column = layout.key_column + 1
@@ -231,8 +246,30 @@ def _student(
     if text is None:
         issues.add(row_no, column, "student_missing")
         return None
+    key = normalise_key(text)
     lookup = roster.admission if layout.key_kind == "admission" else roster.roll
-    student_id = lookup.get(normalise_key(text))
+    student_id = lookup.get(key)
+    if roster.left is not None:
+        if layout.key_kind == "admission":
+            student_id = student_id or roster.left.admission.get(key)
+        else:
+            # Whoever had this roll number on one of the sheet's days. Two of them: the row may be
+            # either child's, so it is refused, never guessed. The student who has it now is not
+            # meant by a sheet that ends before they came.
+            had = {
+                s
+                for s in roster.left.roll.get(key, ())
+                if any(roster.left.was_here(s, d) for d in dates)
+            }
+            start = (starts or {}).get(student_id) if student_id is not None else None
+            if student_id is not None and not (
+                had and start is not None and all(d < start for d in dates)
+            ):
+                had.add(student_id)
+            if len(had) > 1:
+                issues.add(row_no, column, "roll_number_reused")
+                return None
+            student_id = next(iter(had), None)
     if student_id is None:
         issues.add(row_no, column, "unknown_student")
         return None
@@ -320,7 +357,10 @@ def read_attendance(
     after ``today`` (IST). ``starts``: explicit enrolment starts; a cell dated before a
     student's start is an issue ``before_enrolment`` and is left out (FR-ATT-013). ``closed``:
     days that are not working days in the school calendar; a cell on one is an issue
-    ``holiday`` and is left out (FT-06, FR-CAL-007)."""
+    ``holiday`` and is left out (FT-06, FR-CAL-007). With ``roster.left``, a student who left is
+    matched for the days they were in the section (FR-ATT-096); another day is an issue
+    ``not_in_section_then``, a roll number two children had in those days ``roll_number_reused``.
+    """
     cfg = cfg or load_config()
     data = _materialise(rows, cfg)
     _refuse_aadhaar(data)
@@ -333,8 +373,27 @@ def read_attendance(
     max_chars = cfg.sheets.limits.max_cell_chars
     entries: list[AttendanceEntry] = []
     seen: set[uuid.UUID] = set()
+    current = {*roster.admission.values(), *roster.roll.values()}
+
+    def problem(student_id: uuid.UUID, day: dt.date) -> str | None:
+        if roster.left is None or not roster.left.was_here(student_id, day):
+            if student_id not in current:
+                return "not_in_section_then"
+            start = (starts or {}).get(student_id)
+            if start is not None and day < start:
+                return "before_enrolment"
+        return "holiday" if day in closed else None
+
     for row in data[1:]:
-        student_id = _student(roster, layout, row, seen=seen, issues=issues)
+        student_id = _student(
+            roster,
+            layout,
+            row,
+            seen=seen,
+            issues=issues,
+            dates=set(columns.values()),
+            starts=starts,
+        )
         for index, column, cell in _data_cells(layout, row[0], row[1], issues):
             day = columns.get(index)
             if day is None:
@@ -346,11 +405,9 @@ def read_attendance(
                     row[0], column, "bad_code" if len(text) <= max_chars else "cell_too_long"
                 )
             elif student_id is not None:
-                start = (starts or {}).get(student_id)
-                if start is not None and day < start:
-                    issues.add(row[0], column, "before_enrolment")
-                elif day in closed:
-                    issues.add(row[0], column, "holiday")
+                code = problem(student_id, day)
+                if code is not None:
+                    issues.add(row[0], column, code)
                 else:
                     entries.append(AttendanceEntry(student_id, day, status))
     return AttendanceSheet(

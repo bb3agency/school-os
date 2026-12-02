@@ -437,6 +437,8 @@ def insert_account(session: Session, **values: Any) -> StudentFeeAccount:
 def update_account(
     session: Session, account_id: uuid.UUID, values: Mapping[str, Any]
 ) -> StudentFeeAccount:
+    # Late fees read ``updated_at`` as "on this plan version since" (FR-WALK-005): an update that
+    # is not a change of plan needs its own column for that first.
     row: StudentFeeAccount = _update(session, StudentFeeAccount, account_id, values)
     return row
 
@@ -541,6 +543,26 @@ def last_payment_dates(session: Session, account_ids: AccountIds) -> dict[uuid.U
         .group_by(LedgerEntry.account_id)
     )
     return {r[0]: r[1] for r in session.execute(stmt)}
+
+
+def last_charged_on(
+    session: Session, account_ids: Collection[uuid.UUID]
+) -> dict[tuple[uuid.UUID, int], dt.date]:
+    """(account, instalment) -> the last day its fee lines were charged or increased (the late-fee
+    line aside): nobody could pay that part before (FR-WALK-005)."""
+    if not account_ids:
+        return {}
+    stmt = (
+        select(LedgerEntry.account_id, LedgerEntry.instalment_no, func.max(LedgerEntry.entry_date))
+        .where(
+            LedgerEntry.account_id.in_(list(account_ids)),
+            LedgerEntry.head_id.is_not(None),
+            LedgerEntry.entry_kind.in_(("charge", "adjustment")),
+            LedgerEntry.amount > 0,
+        )
+        .group_by(LedgerEntry.account_id, LedgerEntry.instalment_no)
+    )
+    return {(r[0], r[1]): r[2] for r in session.execute(stmt)}
 
 
 def late_fee_keys(session: Session, account_id: uuid.UUID) -> set[str]:
@@ -765,6 +787,18 @@ def allocate_number(session: Session, series: str, financial_year: str) -> int:
     return value
 
 
+def lock_counter(session: Session, series: str, financial_year: str) -> None:
+    """Lock the counter row of :func:`allocate_number` until commit without taking a number."""
+    stmt = text(
+        """
+        INSERT INTO fin.receipt_counters (id, tenant_id, series, financial_year, last_no)
+        VALUES (:id, core.current_tenant(), :s, :fy, 0)
+        ON CONFLICT (tenant_id, series, financial_year) DO UPDATE SET updated_at = now()
+        """
+    )
+    session.execute(stmt, {"id": new_id(), "s": series, "fy": financial_year})
+
+
 def insert_receipt(session: Session, **values: Any) -> Receipt:
     return session.scalars(insert(Receipt).values(**values).returning(Receipt)).one()
 
@@ -815,6 +849,7 @@ def list_receipts(
     collected_by: uuid.UUID | None = None,
     status: str | None = None,
     account_id: uuid.UUID | None = None,
+    amount: Decimal | None = None,
     after: tuple[dt.datetime, uuid.UUID] | None = None,
     limit: int = 50,
 ) -> list[Receipt]:
@@ -829,6 +864,8 @@ def list_receipts(
         stmt = stmt.where(Receipt.status == status)
     if account_id is not None:
         stmt = stmt.where(Receipt.account_id == account_id)
+    if amount is not None:
+        stmt = stmt.where(Receipt.amount == amount)
     if after is not None:
         at, last = after
         stmt = stmt.where(
@@ -997,12 +1034,14 @@ __all__ = [
     "insert_refund",
     "insert_settings",
     "issued_receipt_with_utr",
+    "last_charged_on",
     "last_payment_dates",
     "late_fee_keys",
     "latest_plan_version",
     "list_heads",
     "list_plans",
     "list_receipts",
+    "lock_counter",
     "lock_day",
     "lock_utr",
     "now",

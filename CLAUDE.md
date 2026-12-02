@@ -52,7 +52,7 @@ apps/api/app/
   authz/         roles, permissions, scopes, require() dependency, policy tests
   audit/         hash-chained audit events, verification job
   students/      students, guardians, per-source attribute values, canonical view
-  imports/       Excel/CSV/Sheets import (spreadsheet onboarding, 24-hour revert)
+  imports/       Excel/CSV/Sheets import (spreadsheet onboarding, parents and their numbers, 24-hour revert)
   extraction/    register-photo extraction, verification queue (provider interface, Aadhaar masking)
   dq/            data-quality rules engine, findings, name matching, portal calendar and staff
                  readiness reminders (calendar.py, calendar_service.py, portal_tasks.py; ADR-0053)
@@ -112,9 +112,10 @@ apps/api/app/
                  suppression, config.yaml
   ptm/           parent-teacher meetings: meetings per term, staff-assigned slots (no parent writes,
                  ADR-0046), attendance ticks, the section pack PDF; WhatsApp invites via messaging
+  release.py     python -m app.release check|apply: the idempotent steps after a release's migrations (docs/10 §8.2)
   devtools/      synthetic data generator (make seed-synthetic), demo school (make seed-demo), restore drill
                  (make restore-drill); local/ci only
-apps/api/migrations/  Alembic revisions 0001_baseline … 0142_f16_edge (linear chain; `alembic heads` shows the current head)
+apps/api/migrations/  Alembic revisions 0001_baseline … 0143_p1_findings (linear chain; `alembic heads` shows the current head)
 apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/, tests/perf/)
 apps/api/openapi.json  committed OpenAPI document (make openapi; freshness test)
 apps/worker/     Celery entrypoint (sos_worker.celery_app; imports app.* tasks and beat schedules)

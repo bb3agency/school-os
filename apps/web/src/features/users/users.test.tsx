@@ -1,3 +1,4 @@
+import routePermissions from "@/components/shell/route-permissions.json";
 import type { components } from "@schoolos/api-client";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -168,7 +169,8 @@ describe("users list (US-102, FR-IAM-010..014)", () => {
           .getAllByRole("listitem")
           .map((item) => item.textContent),
     ).toEqual(["Librarian", "Office staff"]);
-    expect(ravi && within(ravi).getByText("None chosen")).toBeInTheDocument();
+    // FR-LIVE-005: office staff reach the whole school without any class chosen.
+    expect(ravi && within(ravi).getByText("Whole school")).toBeInTheDocument();
     expect(ravi && within(ravi).getByText("Invited")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Invite user" })).toHaveAttribute(
       "href",
@@ -179,6 +181,31 @@ describe("users list (US-102, FR-IAM-010..014)", () => {
     for (const call of stub.calls) {
       expect(call.url.search).not.toMatch(/Lakshmi|school\.example/);
     }
+  });
+
+  it("says None chosen only for a role that works in chosen classes (FR-LIVE-005)", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    stub.routes["GET /bff/api/v1/users"] = () =>
+      page([
+        user({ scopes: [] }),
+        user({ id: CREATED, display_name: "Uma Sample", roles: ["principal"], scopes: [] }),
+      ]);
+    renderWithIntl(<UsersScreen />);
+    const row = async (name: string) =>
+      (await screen.findByRole("link", { name })).closest("tr") as HTMLElement;
+    expect(within(await row("Lakshmi Sample")).getByText("None chosen")).toBeInTheDocument();
+    expect(within(await row("Uma Sample")).getByText("Whole school")).toBeInTheDocument();
+  });
+
+  it("names every permission area: never a row of Other (FR-LIVE-005)", () => {
+    const areas = new Set(
+      [...JSON.stringify(routePermissions).matchAll(/"([a-z_]+)\.[a-z_.]+"/g)]
+        .map((match) => match[1] ?? "")
+        .filter((area) => area !== "platform"),
+    );
+    const named = messages.en.school.users.detail.permissions.area;
+    expect(areas.size).toBeGreaterThan(20);
+    expect([...areas].filter((area) => !(area in named))).toEqual([]);
   });
 
   it("marks your own row and people whose profile is shared with another school", async () => {

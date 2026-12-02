@@ -487,6 +487,46 @@ def test_FR_PLT_145_a_p1_ticket_alerts_once_with_ids_only(
     assert len(lines()) == 2
 
 
+def test_FR_PLT_148_raising_a_ticket_moves_its_targets_closer_never_later(
+    api: Api, make_operator: MakeOperator
+) -> None:
+    agent = make_operator("support_agent")
+    _, tid = _deployment()
+
+    def due(ticket: dict[str, Any], field: str) -> dt.datetime:
+        return dt.datetime.fromisoformat(ticket[field])
+
+    first, whole = "first_response_due_at", "resolution_due_at"
+    opened = _ticket(api, agent, tid, "p3")
+    before = dt.datetime.now(dt.UTC)
+    raised = _set(api, agent, opened, priority="p1")
+    after = dt.datetime.now(dt.UTC)
+    # Counted from the change (billing.yaml: P1 answers in 1 hour, resolves in 8).
+    assert before <= due(raised, first) - dt.timedelta(hours=1) <= after
+    assert before <= due(raised, whole) - dt.timedelta(hours=8) <= after
+    changed = _events("support.ticket_updated", opened["id"])[-1]["summary"]
+    assert changed["fields"] == [first, "priority", whole]
+    assert changed["priority"] == "p1"
+    # Down again, or down and up: never later than it was.
+    lowered = _set(api, agent, raised, priority="p4")
+    assert (lowered[first], lowered[whole]) == (raised[first], raised[whole])
+    again = _set(api, agent, lowered, priority="p2")
+    assert (again[first], again[whole]) == (raised[first], raised[whole])
+    # Once answered, the first response's target is history; the resolution's still moves.
+    other = _ticket(api, agent, tid, "p3")
+    res = api.call(
+        "POST",
+        f"/support/tickets/{other['id']}/messages",
+        agent,
+        json={"body": "We are looking into it", "internal_note": False},
+    )
+    assert res.status_code in (200, 201), res.text
+    answered = api.call("GET", f"/support/tickets/{other['id']}", agent).json()
+    up = _set(api, agent, answered, priority="p1")
+    assert up[first] == other[first]
+    assert due(up, whole) < due(other, whole)
+
+
 def test_FR_PLT_145_a_schools_own_p1_ticket_alerts(
     lines: Callable[[], list[dict[str, Any]]],
 ) -> None:

@@ -1096,7 +1096,7 @@ def rules_catalog() -> list[RuleOut]:
     catalog = load_explanations()
     out = []
     for rule in load_rules().values():
-        text = catalog.rules[rule.explanation_key]
+        text = catalog.summary(rule.explanation_key)
         policy = rule.severity
         out.append(
             RuleOut(

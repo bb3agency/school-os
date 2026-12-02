@@ -24,6 +24,7 @@ import {
 } from "../data";
 import { OperatorAccessError } from "../OperatorAccessError";
 import { SubscriptionActions } from "../SubscriptionActions";
+import { CreateDraftInvoice } from "./CreateDraftInvoice";
 
 export const SUBSCRIPTIONS_READ = "platform.subscriptions.read";
 
@@ -129,7 +130,12 @@ function SubscriptionDetail({ sub }: { sub: Subscription }) {
         title={school}
         description={t("detailDescription", { plan: planName(sub.plan_id) })}
         badge={<Badge tone={subscriptionTone[sub.status]}>{tsub(sub.status)}</Badge>}
-        actions={<SubscriptionActions subscription={sub} label={school} />}
+        actions={
+          <>
+            <CreateDraftInvoice subscription={sub} label={school} />
+            <SubscriptionActions subscription={sub} label={school} />
+          </>
+        }
       />
       {sub.status === "past_due" ? (
         <Alert tone="warning" title={t("pastDueTitle")}>
@@ -186,10 +192,15 @@ function SubscriptionDetail({ sub }: { sub: Subscription }) {
             <dd className="num">
               {formatDate(sub.current_period_start)} – {formatDate(sub.current_period_end)}
             </dd>
-            <dt className="text-ink-muted">{t("colTrialEnds")}</dt>
-            <dd className="num">
-              <Value>{formatDateTime(sub.trial_ends_at)}</Value>
-            </dd>
+            {sub.status === "trial" ? (
+              // FR-WALK-010: the date stays stored after the trial; a paid school has no trial end.
+              <>
+                <dt className="text-ink-muted">{t("colTrialEnds")}</dt>
+                <dd className="num">
+                  <Value>{formatDateTime(sub.trial_ends_at)}</Value>
+                </dd>
+              </>
+            ) : null}
             <dt className="text-ink-muted">{t("pastDueSince")}</dt>
             <dd className="num">
               <Value>{formatDate(sub.past_due_since)}</Value>

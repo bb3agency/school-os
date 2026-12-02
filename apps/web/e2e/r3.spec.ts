@@ -263,6 +263,17 @@ test.describe.serial("R3 journeys (stand-in IdP)", () => {
       page.getByRole("heading", { level: 1, name: "CBSE disclosure (Appendix IX)" }),
     ).toBeVisible();
     await expect(page.getByText(DISCLOSURE_SCHOOL).first()).toBeVisible();
+    // The sections of the draft stand apart inside their fieldset (FR-UX-AUD-021: it locks them
+    // while a save runs; with `display: contents` they stuck together).
+    const gaps = await page
+      .locator("form > fieldset")
+      .first()
+      .evaluate((form) => {
+        const boxes = [...form.children].map((child) => child.getBoundingClientRect());
+        return boxes.slice(1).map((box, index) => box.top - (boxes[index]?.bottom ?? 0));
+      });
+    expect(gaps.length).toBeGreaterThan(0);
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(16);
     const trigger = page.getByRole("button", { name: "Publish", exact: true });
     await pressOn(trigger, "Enter", "publish trigger");
     const dialog = page.getByRole("dialog", { name: "Publish the disclosure" });

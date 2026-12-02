@@ -35,6 +35,7 @@ import {
   type Plan,
   type PlanApply,
 } from "./data";
+import { istDay } from "./followups";
 import { FeesGate, NoAccess } from "./parts";
 import { StructureNoticeCard } from "./StructureNotice";
 
@@ -160,17 +161,46 @@ interface Column {
 /** Grace days: a whole number (the API takes 0..90). */
 const GRACE_DAYS = /^\d{1,3}$/;
 
+type LateKind = "none" | "flat_per_instalment" | "per_day";
+
+/** A plan's late-fee rule (the API's own shape) as the editor's and the card's fields. */
+function lateRuleOf(plan: Plan): { kind: LateKind; amount: string; grace: string; cap: string } {
+  const rule = plan.late_fee_rule as Partial<
+    Record<"kind" | "amount" | "grace_days" | "cap", string | number | null>
+  >;
+  const kind = rule.kind === "flat_per_instalment" || rule.kind === "per_day" ? rule.kind : "none";
+  return {
+    kind,
+    amount: String(rule.amount ?? ""),
+    grace: String(rule.grace_days ?? 0),
+    cap: String(rule.cap ?? ""),
+  };
+}
+
+/** A draft's amounts as the editor's grid: `<head id>:<instalment index>` → rupees. */
+function cellsOf(plan: Plan): Record<string, string> {
+  return Object.fromEntries(
+    plan.instalments.flatMap((instalment, i) =>
+      Object.entries(instalment.amounts).map(([headId, amount]) => [`${headId}:${i}`, amount]),
+    ),
+  );
+}
+
 /**
  * The plan editor (docs/17 §5.8): a grid of heads × instalments with live totals; each head's
- * annual amount is the sum of its row (so instalments always add up, FR-FEE-003). Saves a draft.
+ * annual amount is the sum of its row (so instalments always add up, FR-FEE-003). Saves a draft:
+ * a new one, or the changes to `plan` (a draft, also the copy "New version" makes; FR-FEE-004,
+ * FR-LIVE-009). A draft keeps its year, class and category.
  */
 function PlanEditor({
+  plan,
   heads,
   years,
   classes,
   onSaved,
   onCancel,
 }: {
+  plan?: Plan | undefined;
   heads: Head[];
   years: { id: string; label: string; starts_on: string; ends_on: string; is_current: boolean }[];
   classes: { id: string; display_en: string }[];
@@ -181,19 +211,25 @@ function PlanEditor({
   const locale = useLocale() as Locale;
   const api = useBffClient("staff");
   const current = years.find((y) => y.is_current) ?? years[0];
-  const [yearId, setYearId] = useState(current?.id ?? "");
-  const [classId, setClassId] = useState(classes[0]?.id ?? "");
-  const [name, setName] = useState("");
-  const [category, setCategory] = useState("");
-  const [columns, setColumns] = useState<Column[]>([
-    { label: t("term", { no: 1 }), due_on: current?.starts_on ?? "" },
-  ]);
-  const active = heads.filter((h) => h.active);
-  const [cells, setCells] = useState<Record<string, string>>({});
-  const [lateKind, setLateKind] = useState("none");
-  const [lateAmount, setLateAmount] = useState("");
-  const [lateGrace, setLateGrace] = useState("0");
-  const [lateCap, setLateCap] = useState("");
+  const [yearId, setYearId] = useState(plan?.academic_year_id ?? current?.id ?? "");
+  const [classId, setClassId] = useState(plan?.class_id ?? classes[0]?.id ?? "");
+  const [name, setName] = useState(plan?.name ?? "");
+  const [category, setCategory] = useState(plan?.category_code ?? "");
+  const [columns, setColumns] = useState<Column[]>(
+    () =>
+      plan?.instalments.map(({ label, due_on }) => ({ label, due_on })) ?? [
+        { label: t("term", { no: 1 }), due_on: current?.starts_on ?? "" },
+      ],
+  );
+  // A draft made from an older version may still charge a head that is no longer in use.
+  const planned = new Set(plan?.lines.map((line) => line.head_id));
+  const active = heads.filter((h) => h.active || planned.has(h.id));
+  const [cells, setCells] = useState<Record<string, string>>(() => (plan ? cellsOf(plan) : {}));
+  const late = plan ? lateRuleOf(plan) : { kind: "none", amount: "", grace: "0", cap: "" };
+  const [lateKind, setLateKind] = useState<string>(late.kind);
+  const [lateAmount, setLateAmount] = useState(late.amount);
+  const [lateGrace, setLateGrace] = useState(late.grace);
+  const [lateCap, setLateCap] = useState(late.cap);
   const [error, setError] = useState<unknown>(undefined);
   const [problems, setProblems] = useState<SummaryError[]>([]);
   const [attempt, setAttempt] = useState(0);
@@ -204,12 +240,16 @@ function PlanEditor({
   const formId = useId();
   const fieldId = (part: string) => `${formId}-${part}`;
   const invalid = (part: string) => problems.some((p) => p.fieldId === fieldId(part));
-  const dirty =
-    name.trim() !== "" ||
-    category.trim() !== "" ||
-    Object.values(cells).some((v) => v !== "") ||
-    columns.length > 1 ||
-    lateKind !== "none";
+  const typed = JSON.stringify([name, cells, columns, lateKind, lateAmount, lateGrace, lateCap]);
+  const [loaded] = useState(typed);
+  const dirty = plan
+    ? typed !== loaded
+    : name.trim() !== "" ||
+      category.trim() !== "" ||
+      Object.values(cells).some((v) => v !== "") ||
+      columns.length > 1 ||
+      lateKind !== "none";
+  const title = plan ? t("editTitle", { name: plan.name }) : t("editorTitle");
   const cell = (headId: string, col: number) => cells[`${headId}:${col}`] ?? "";
   const rowTotal = (headId: string) =>
     columns.reduce((sum, _, i) => sum + (toPaise(cell(headId, i) || "0") ?? 0), 0);
@@ -283,37 +323,46 @@ function PlanEditor({
       ...{ yearId, classId, category, name, cells, columns },
       ...{ lateKind, lateAmount, lateGrace, lateCap },
     });
+    const content = {
+      name: name.trim(),
+      lines,
+      instalments: columns.map((c, i) => ({
+        instalment_no: i + 1,
+        label: c.label.trim(),
+        due_on: c.due_on,
+        amounts: Object.fromEntries(
+          active
+            .filter((h) => (toPaise(cell(h.id, i) || "0") ?? 0) > 0)
+            .map((h) => [h.id, fromPaise(toPaise(cell(h.id, i)) ?? 0)]),
+        ),
+      })),
+      late_fee_rule:
+        lateKind === "none"
+          ? { kind: "none" as const, grace_days: 0 }
+          : {
+              kind: lateKind as "flat_per_instalment" | "per_day",
+              amount: fromPaise(toPaise(lateAmount) ?? 0),
+              grace_days: Number(lateGrace.trim() || "0"),
+              cap: lateKind === "per_day" ? fromPaise(toPaise(lateCap) ?? 0) : null,
+            },
+    };
     try {
       await unwrap(
-        api.POST("/api/v1/fees/plans", {
-          headers: { "Idempotency-Key": key },
-          body: {
-            academic_year_id: yearId,
-            class_id: classId,
-            category_code: category.trim() || null,
-            name: name.trim(),
-            lines,
-            instalments: columns.map((c, i) => ({
-              instalment_no: i + 1,
-              label: c.label.trim(),
-              due_on: c.due_on,
-              amounts: Object.fromEntries(
-                active
-                  .filter((h) => (toPaise(cell(h.id, i) || "0") ?? 0) > 0)
-                  .map((h) => [h.id, fromPaise(toPaise(cell(h.id, i)) ?? 0)]),
-              ),
-            })),
-            late_fee_rule:
-              lateKind === "none"
-                ? { kind: "none", grace_days: 0 }
-                : {
-                    kind: lateKind as "flat_per_instalment" | "per_day",
-                    amount: fromPaise(toPaise(lateAmount) ?? 0),
-                    grace_days: Number(lateGrace.trim() || "0"),
-                    cap: lateKind === "per_day" ? fromPaise(toPaise(lateCap) ?? 0) : null,
-                  },
-          },
-        }),
+        plan
+          ? api.PATCH("/api/v1/fees/plans/{plan_id}", {
+              params: { path: { plan_id: plan.id } },
+              headers: { "If-Match": ifMatch(plan.version) },
+              body: content,
+            })
+          : api.POST("/api/v1/fees/plans", {
+              headers: { "Idempotency-Key": key },
+              body: {
+                academic_year_id: yearId,
+                class_id: classId,
+                category_code: category.trim() || null,
+                ...content,
+              },
+            }),
       );
       intent.succeeded();
       onSaved();
@@ -327,10 +376,10 @@ function PlanEditor({
   }
 
   return (
-    <Card title={t("editorTitle")} description={t("editorBody")}>
+    <Card title={title} description={t("editorBody")}>
       <form
         noValidate
-        aria-label={t("editorTitle")}
+        aria-label={title}
         onSubmit={(e) => {
           e.preventDefault();
           void save();
@@ -349,6 +398,7 @@ function PlanEditor({
             name="year"
             label={t("year")}
             value={yearId}
+            disabled={plan !== undefined}
             onChange={(e) => setYearId(e.target.value)}
             options={years.map((y) => ({ value: y.id, label: y.label }))}
           />
@@ -356,6 +406,7 @@ function PlanEditor({
             name="class"
             label={t("class")}
             value={classId}
+            disabled={plan !== undefined}
             onChange={(e) => setClassId(e.target.value)}
             options={classes.map((c) => ({ value: c.id, label: c.display_en }))}
           />
@@ -373,6 +424,7 @@ function PlanEditor({
             label={t("category")}
             hint={t("categoryHint")}
             value={category}
+            disabled={plan !== undefined}
             maxLength={32}
             onChange={(e) => setCategory(e.target.value.toLowerCase())}
           />
@@ -540,7 +592,7 @@ function PlanEditor({
             {t("saveDraft")}
           </Button>
           <Button variant="secondary" onClick={onCancel} disabled={saving}>
-            {t("discard")}
+            {plan ? t("stopEditing") : t("discard")}
           </Button>
         </SaveBar>
       </form>
@@ -548,7 +600,15 @@ function PlanEditor({
   );
 }
 
-function PlanRow({ plan, classes }: { plan: Plan; classes: Map<string, string> }) {
+function PlanRow({
+  plan,
+  classes,
+  onEdit,
+}: {
+  plan: Plan;
+  classes: Map<string, string>;
+  onEdit: () => void;
+}) {
   const t = useTranslations("fees.setup");
   const locale = useLocale() as Locale;
   const can = useStaffCan();
@@ -559,6 +619,7 @@ function PlanRow({ plan, classes }: { plan: Plan; classes: Map<string, string> }
   const [applying, setApplying] = useState(false);
   const invalidate = [KEYS.all] as const;
   const manage = can(MANAGE);
+  const late = lateRuleOf(plan);
   async function apply(dryRun: boolean) {
     setError(undefined);
     setApplying(true);
@@ -624,8 +685,23 @@ function PlanRow({ plan, classes }: { plan: Plan; classes: Map<string, string> }
           </TBody>
         </Table>
       </TableScroll>
+      <p className="num text-sm text-ink-muted">
+        {late.kind === "none"
+          ? t("lateNone")
+          : t(late.kind === "per_day" ? "latePerDayRule" : "lateFlatRule", {
+              amount: formatInr(late.amount, locale) ?? "",
+              cap: formatInr(late.cap, locale) ?? "",
+              days: Number(late.grace),
+            })}
+      </p>
       {manage ? (
         <div className="flex flex-wrap gap-2">
+          {plan.status === "draft" ? (
+            <Button variant="secondary" onClick={onEdit}>
+              {t("editDraft")}
+              <span className="sr-only">: {plan.name}</span>
+            </Button>
+          ) : null}
           {plan.status === "draft" ? (
             <ActionDialog
               triggerLabel={t("activate")}
@@ -718,6 +794,13 @@ function PlanRow({ plan, classes }: { plan: Plan; classes: Map<string, string> }
               skipped: summary.skipped.length,
             })}
           </p>
+          {summary.dry_run &&
+          summary.charges_posted > 0 &&
+          late.kind !== "none" &&
+          plan.instalments.some((i) => i.due_on < istDay()) ? (
+            // FR-WALK-005: nobody could have paid before the plan was applied.
+            <p className="mt-1">{t(`applyLate.${late.kind}`)}</p>
+          ) : null}
           {summary.dry_run ? (
             <Button className="mt-2" loading={applying} onClick={() => void apply(false)}>
               {t("applyNow")}
@@ -763,7 +846,7 @@ export function SetupScreen() {
       ),
     [classes],
   );
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState<"new" | Plan | null>(null);
   const canNewPlan = can(MANAGE) && !editing && heads.status === "ready" && heads.data.length > 0;
   const header = (
     <PageHeader
@@ -772,7 +855,7 @@ export function SetupScreen() {
       breadcrumb={[{ label: tn("home"), href: "/" }, { label: t("title") }]}
       actions={
         canNewPlan ? (
-          <Button onClick={() => setEditing(true)}>
+          <Button onClick={() => setEditing("new")}>
             <Icon name="plus" className="size-4" />
             {t("newPlan")}
           </Button>
@@ -906,7 +989,12 @@ export function SetupScreen() {
                   ) : (
                     <ul className="divide-y divide-border">
                       {list.map((p) => (
-                        <PlanRow key={p.id} plan={p} classes={classNames} />
+                        <PlanRow
+                          key={p.id}
+                          plan={p}
+                          classes={classNames}
+                          onEdit={() => setEditing(p)}
+                        />
                       ))}
                     </ul>
                   )
@@ -919,14 +1007,16 @@ export function SetupScreen() {
             ) : null}
             {editing && years.status === "ready" && classes.status === "ready" ? (
               <PlanEditor
+                key={editing === "new" ? "new" : `${editing.id}:${editing.version}`}
+                plan={editing === "new" ? undefined : editing}
                 heads={rows}
                 years={years.data.data}
                 classes={classes.data.data}
                 onSaved={() => {
-                  setEditing(false);
+                  setEditing(null);
                   void queryClient.invalidateQueries({ queryKey: KEYS.plans });
                 }}
-                onCancel={() => setEditing(false)}
+                onCancel={() => setEditing(null)}
               />
             ) : null}
           </>

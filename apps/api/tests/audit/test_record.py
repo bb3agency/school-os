@@ -13,8 +13,8 @@ from sqlalchemy import Engine, text
 from sqlalchemy.exc import ProgrammingError
 
 from app.audit.hashing import chain_hash, tenant_event_dict
-from app.audit.schemas import ZERO_HASH, AuditEvent, SummaryError
-from app.audit.service import AuditContextError, record, verify_chain
+from app.audit.schemas import ZERO_HASH, AuditEvent, AuditEventInput, SummaryError
+from app.audit.service import AuditContextError, record, record_many, verify_chain
 from app.core.db import context_free_session, tenant_session
 
 pytestmark = pytest.mark.db
@@ -259,3 +259,25 @@ def test_FR_AUD_001_invalid_input_is_rejected_before_writing(
     with pytest.raises((ValidationError, SummaryError)), tenant_session(tenant) as s:
         _record(s, **kwargs)
     assert _head(tenant) is None
+
+
+def test_FR_IMP_050_record_many_writes_the_same_chain_as_one_by_one(app_engine: Engine) -> None:
+    tenant = uuid.uuid4()
+    items = [
+        AuditEventInput(
+            action="guardian.linked",
+            resource_type="guardian",
+            resource_id=uuid.uuid4(),
+            summary={"relationship": "father", "position": i},
+            actor_type="system",
+        )
+        for i in range(3)
+    ]
+    with tenant_session(tenant) as s:
+        _record(s, actor_type="system")
+        record_many(s, items)
+        record_many(s, [])
+        _record(s, actor_type="system")
+    assert _seqs(tenant) == [1, 2, 3, 4, 5]
+    with tenant_session(tenant) as s:
+        assert verify_chain(s, tenant).ok

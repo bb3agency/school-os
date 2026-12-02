@@ -40,6 +40,13 @@ data "aws_iam_policy_document" "pre_token" {
     actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
     resources = ["${aws_cloudwatch_log_group.pre_token.arn}:*"]
   }
+
+  # tracing_config Active: without these the function's traces are dropped (no resource-level control).
+  statement {
+    sid       = "Tracing"
+    actions   = ["xray:PutTraceSegments", "xray:PutTelemetryRecords"]
+    resources = ["*"]
+  }
 }
 
 resource "aws_iam_role_policy" "pre_token" {

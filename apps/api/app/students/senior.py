@@ -474,6 +474,13 @@ def save_section(
     if errors:
         raise ValidationFailed(errors)
     recorded, unchanged = record_planned(session, ctx, planned, data.source)
+    for entry in data.rows:
+        if entry.subjects is None:
+            continue
+        stored = stored_values(entry.subjects)
+        emptied = [k for k in (FIRST_KEY, REST_KEY) if k not in stored]
+        if emptied:
+            recorded += svc.withdraw_values(session, ctx, entry.student_id, emptied)
     current = srepo.student_streams(session, [sid for sid, _ in stream_plan])
     streams_recorded = sum(
         1

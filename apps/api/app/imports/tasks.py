@@ -1,8 +1,9 @@
 """Celery tasks for imports (FR-IMP-001..007). IDs, codes and counts only in arguments/results.
 
-- ``imports.parse`` / ``imports.validate`` / ``imports.commit`` (queue ``ingest``): consumers of
-  the outbox events ``import.parse_requested`` / ``import.validate_requested`` /
-  ``import.commit_requested``; each is idempotent (the batch status gates the work).
+- ``imports.parse`` / ``imports.validate`` / ``imports.commit`` / ``imports.revert`` (queue
+  ``ingest``): consumers of the outbox events ``import.parse_requested`` /
+  ``import.validate_requested`` / ``import.commit_requested`` / ``import.revert_requested``;
+  each is idempotent (the batch status gates the work).
 - ``imports.purge_raw_files`` (beat, daily, queue ``maintenance``): raw files 90 days after
   commit, one tenant session per school (FR-IMP-007).
 
@@ -114,6 +115,21 @@ def commit(tenant_id: str, event_id: str, payload: dict[str, Any]) -> str:
         user_id=a["user_id"],
         membership_id=a["membership_id"],
         skip_error_rows=bool(payload.get("skip_error_rows", False)),
+    )
+
+
+@shared_task(name=service.REVERT_TASK, base=TenantTask, queue="ingest", acks_late=True)
+def revert(tenant_id: str, event_id: str, payload: dict[str, Any]) -> str:
+    """A large undo (FR-IMP-055). Not retried automatically, as ``imports.commit``: a failed run
+    rolls back and the batch is ``committed`` again with the reason. A worker that dies sends the
+    message back (``acks_late``); a lost message is asked for again after 30 minutes."""
+    a = _args(tenant_id, payload)
+    return service.run_revert(
+        a["tenant_id"],
+        a["batch_id"],
+        job_id=a["job_id"],
+        user_id=a["user_id"],
+        membership_id=a["membership_id"],
     )
 
 

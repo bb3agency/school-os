@@ -63,6 +63,8 @@ def test_SEC_007_audit_chain_alarms_match_the_worker_log_lines(lines: io.StringI
         ("fleet.heartbeat.rejected", API / "app" / "platform" / "fleet.py"),
         ("platform.operator.denied", API / "app" / "platform" / "auth.py"),
         ("http.request", API / "app" / "core" / "middleware.py"),
+        # FR-INF-008: an archive that cannot be written is seen the same night.
+        ("audit.archive.failed", API / "app" / "audit" / "archive.py"),
         (
             "refresh_token_reuse_detected",
             ROOT / "apps" / "web" / "src" / "server" / "auth" / "refresh.ts",
@@ -105,6 +107,7 @@ def test_docs07_s15_every_filter_event_is_pinned_here() -> None:
     pinned = {
         "audit.chain.verified",
         "audit.chain.broken",
+        "audit.archive.failed",
         "fleet.heartbeat.rejected",
         "platform.operator.denied",
         "http.request",

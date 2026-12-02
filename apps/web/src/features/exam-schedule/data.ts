@@ -79,7 +79,8 @@ export function hhmm(value: string | null | undefined): string {
   return value ? value.slice(0, 5) : "";
 }
 
-/** The grid's cells from the saved schedule (one per class and catalogue subject). */
+/** The grid's cells from the saved schedule (one per class and subject; a retired subject is
+ * listed while it has a paper). */
 export function gridCells(schedule: ExamSchedule): Map<string, Cell> {
   const saved = new Map(schedule.entries.map((e) => [cellKey(e.class_id, e.subject_id), e]));
   const out = new Map<string, Cell>();
@@ -123,11 +124,18 @@ export function scheduleBody(cells: Iterable<Cell>): ScheduleEntryIn[] {
   return out;
 }
 
-export function saveSchedule(api: ApiClient, examId: string, cells: Iterable<Cell>) {
+/** The save replaces the whole date sheet; `version` (as read) makes the API refuse it when
+ * someone else added, changed or removed a paper since (412 `schedule_changed`). */
+export function saveSchedule(
+  api: ApiClient,
+  examId: string,
+  version: string,
+  cells: Iterable<Cell>,
+) {
   return unwrap(
     api.PUT("/api/v1/exams/{exam_id}/schedule", {
       params: { path: { exam_id: examId } },
-      body: { entries: scheduleBody(cells) },
+      body: { expected_schedule_version: version, entries: scheduleBody(cells) },
     }),
   );
 }

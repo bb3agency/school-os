@@ -288,6 +288,11 @@ def delete_document_chunks(session: Session, document_id: uuid.UUID) -> int:
     return _rowcount(result)
 
 
+def has_passages(session: Session) -> bool:
+    """Whether the current school has any chunk (RLS)."""
+    return bool(session.execute(select(select(DocumentChunk.id).exists())).scalar_one())
+
+
 def indexed_document_ids(session: Session) -> list[uuid.UUID]:
     """Every document of the current school that has chunks (RLS), in id order."""
     rows = session.execute(
@@ -542,6 +547,17 @@ def insert_query(session: Session, values: Mapping[str, Any]) -> None:
 def update_query(session: Session, query_id: uuid.UUID, values: Mapping[str, Any]) -> None:
     """Complete (or cancel) a streamed question's row: ciphertext, codes and counts only."""
     session.execute(update(Query).where(Query.id == query_id).values(**values))
+
+
+def set_followups(session: Session, query_id: uuid.UUID, blob: bytes) -> bool:
+    """Store a question's follow-ups while its answer is still stored. False when the answer
+    was erased since (its document was deleted): nothing that rests on it is stored."""
+    result = session.execute(
+        update(Query)
+        .where(Query.id == query_id, Query.answer_ciphertext.is_not(None))
+        .values(followups_ciphertext=blob)
+    )
+    return _rowcount(result) == 1
 
 
 def delete_queries_before(session: Session, cutoff: dt.datetime) -> int:

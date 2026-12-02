@@ -65,15 +65,30 @@ export function useRoleLabel(roles: readonly StaffRole[] | undefined): (key: str
     roleName(roles, key, locale) ?? (isSystemRole(key) ? t(`roles.${key}`) : key);
 }
 
-/** "Whole school", "1 class and 2 sections" or "None chosen". */
-export function useScopeSummary(): (scopes: readonly StaffScope[]) => string {
+/** The built-in roles that work only in chosen classes, while GET /roles is not read. */
+const SCOPED_SYSTEM_ROLES: readonly string[] = ["class_teacher", "teacher"];
+
+/**
+ * "Whole school", "1 class and 2 sections" or "None chosen". A person with no classes chosen but
+ * a role that is not tied to classes (principal, office staff, accountant) works across the whole
+ * school: "None chosen" beside a principal read as "sees nobody" (FR-LIVE-005).
+ */
+export function useScopeSummary(
+  roles: readonly StaffRole[] | undefined,
+): (scopes: readonly StaffScope[], held: readonly string[]) => string {
   const t = useTranslations("school.users");
   const locale = useLocale() as Locale;
-  return (scopes) => {
+  const schoolWide = (key: string) => {
+    const known = roles?.find((role) => role.key === key);
+    return known ? !known.scoped : isSystemRole(key) && !SCOPED_SYSTEM_ROLES.includes(key);
+  };
+  return (scopes, held) => {
     if (scopes.some((scope) => scope.type === "school")) return t("scopeSchool");
     const classes = scopes.filter((scope) => scope.type === "class").length;
     const sections = scopes.filter((scope) => scope.type === "section").length;
-    if (classes === 0 && sections === 0) return t("scopeNone");
+    if (classes === 0 && sections === 0) {
+      return t(held.some(schoolWide) ? "scopeSchool" : "scopeNone");
+    }
     const parts = [
       ...(classes > 0 ? [t("scopeClasses", { count: classes })] : []),
       ...(sections > 0 ? [t("scopeSections", { count: sections })] : []),

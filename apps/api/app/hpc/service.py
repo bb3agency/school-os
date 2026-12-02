@@ -1080,6 +1080,7 @@ def batch_print_page(session: Session, ctx: UserContext, batch_id: uuid.UUID) ->
         title=f"Progress cards {pairs[0][0].class_label if pairs else ''}".strip(),
         draft=draft,
         approved_on=_approved_on(batch),
+        date_pattern=tenancy.date_pattern(session),
     )
     _audit(
         session, "hpc.print_viewed", "hpc_batch", batch.id, {"cards": len(pairs), "draft": draft}
@@ -1098,6 +1099,7 @@ def card_print_page(session: Session, ctx: UserContext, card_id: uuid.UUID) -> s
         title=f"Progress card {content.class_label}",
         draft=draft,
         approved_on=_approved_on(batch),
+        date_pattern=tenancy.date_pattern(session),
     )
     _audit(
         session,
@@ -1168,6 +1170,7 @@ def render_pdf(  # noqa: PLR0911 - each early return is one idempotency case
             title=f"Progress card {content.class_label}",
             draft=False,
             approved_on=_approved_on(batch),
+            date_pattern=tenancy.date_pattern(session),
             for_pdf=True,
         )
         title = (

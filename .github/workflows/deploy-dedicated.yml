@@ -6,13 +6,19 @@
 #
 # Hosts are selected by EC2 tags that the Terraform `dedicated_host` module must set:
 #   schoolos:tier          = dedicated
-#   schoolos:deployment-id = <deployment id, e.g. dep-7k2m9x>
+#   schoolos:deployment-id = <deployment id (UUID), as the operator console shows it>
 #
 # Repository variables:
-#   PRODUCTION_AWS_ROLE_ARN   IAM role assumed via GitHub OIDC; trust policy should require
-#                             sub = repo:<owner>/<repo>:environment:production. It needs only
-#                             ssm:SendCommand (AWS-RunShellScript, instances tagged
-#                             schoolos:tier=dedicated), ssm:ListCommands, ssm:ListCommandInvocations.
+#   PRODUCTION_FLEET_AWS_ROLE_ARN  terraform output github_actions.fleet_role_arn (envs/prod): a role of
+#                             its own, not the release role. It trusts this file on a release tag in
+#                             the `production` environment and may only run AWS-RunShellScript on
+#                             instances tagged schoolos:tier=dedicated and follow the command.
+#
+# Start it from a release tag, not from main (Actions -> deploy-dedicated -> "Use workflow from" ->
+# Tags, or `gh workflow run deploy-dedicated.yml --ref 2026.10.1 -f version=2026.10.1 -f deployment=all`):
+# the role and the environment refuse any other ref. Not for going back: an older version's migrate
+# step stops on the newer schema and the host stays on its release (deploy/dedicated/README.md, "Going
+# back later").
 # Optional:
 #   DEDICATED_INSTALL_DIR     default /opt/schoolos (checkout of deploy/dedicated on the host)
 #   DEDICATED_SSM_LOG_GROUP   CloudWatch log group for command output, default /schoolos/dedicated/deploy
@@ -27,7 +33,7 @@ on:
         required: true
         type: string
       deployment:
-        description: Deployment id (e.g. dep-7k2m9x) or "all" for every dedicated host
+        description: Deployment id (the UUID the operator console shows) or "all" for every dedicated host
         required: true
         type: string
       hotfix:
@@ -61,16 +67,16 @@ jobs:
       - name: Check deploy configuration
         id: config
         env:
-          PRODUCTION_AWS_ROLE_ARN: ${{ vars.PRODUCTION_AWS_ROLE_ARN }}
+          PRODUCTION_FLEET_AWS_ROLE_ARN: ${{ vars.PRODUCTION_FLEET_AWS_ROLE_ARN }}
         run: |
-          if [[ -z "$PRODUCTION_AWS_ROLE_ARN" ]]; then
+          if [[ -z "$PRODUCTION_FLEET_AWS_ROLE_ARN" ]]; then
             echo "enabled=false" >> "$GITHUB_OUTPUT"
             {
               echo "### Dedicated deploy skipped"
-              echo "Repository variable \`PRODUCTION_AWS_ROLE_ARN\` is not configured."
+              echo "Repository variable \`PRODUCTION_FLEET_AWS_ROLE_ARN\` is not configured."
               echo "See the header of \`.github/workflows/deploy-dedicated.yml\`."
             } >> "$GITHUB_STEP_SUMMARY"
-            echo "::notice::Dedicated deploy skipped; PRODUCTION_AWS_ROLE_ARN is not set"
+            echo "::notice::Dedicated deploy skipped; PRODUCTION_FLEET_AWS_ROLE_ARN is not set"
           else
             echo "enabled=true" >> "$GITHUB_OUTPUT"
           fi
@@ -152,8 +158,9 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
-          role-to-assume: ${{ vars.PRODUCTION_AWS_ROLE_ARN }}
+          role-to-assume: ${{ vars.PRODUCTION_FLEET_AWS_ROLE_ARN }}
           role-session-name: gha-dedicated-${{ github.run_id }}
+          role-duration-seconds: 7200 # longer than this job: the hosts upgrade one after another
           aws-region: ${{ env.AWS_REGION }}
           mask-aws-account-id: true
 

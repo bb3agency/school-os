@@ -36,7 +36,7 @@ export function UsersScreen() {
   const list = useUserList(pages.cursor, allowed);
   const roles = useRoles(allowed && can(USER_PERM.manage));
   const roleLabel = useRoleLabel(roles.data);
-  const scopeSummary = useScopeSummary();
+  const scopeSummary = useScopeSummary(roles.data);
 
   if (me.data && !allowed) {
     return (
@@ -87,7 +87,7 @@ export function UsersScreen() {
       header: t("colRoles"),
       cell: (row) => <RoleTags roles={row.roles} label={roleLabel} />,
     },
-    { key: "scope", header: t("colScope"), cell: (row) => scopeSummary(row.scopes) },
+    { key: "scope", header: t("colScope"), cell: (row) => scopeSummary(row.scopes, row.roles) },
     {
       key: "status",
       header: t("colStatus"),

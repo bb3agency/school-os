@@ -75,7 +75,7 @@ from app.documents import service as documents
 from app.identity import service as identity
 from app.ops import service as ops
 from app.public import service as public
-from app.students import crypto
+from app.students import crypto, import_parents
 from app.students import repository as repo
 from app.students import senior_repository as senior_repo
 from app.students.board_catalogue import (  # FO-10 board candidate catalogue (re-exports)
@@ -110,6 +110,21 @@ from app.students.definitions import (
     phone_display,
     reject_full_aadhaar,
     validate_value,
+)
+from app.students.import_parents import (  # FR-IMP-043 parents of an import (re-exports)
+    ParentFacts as ParentFacts,  # noqa: PLC0414
+)
+from app.students.import_parents import (
+    ParentItem as ParentItem,  # noqa: PLC0414
+)
+from app.students.import_parents import (
+    ParentOutcome as ParentOutcome,  # noqa: PLC0414
+)
+from app.students.import_parents import (
+    ParentsAdded as ParentsAdded,  # noqa: PLC0414
+)
+from app.students.import_parents import (
+    ParentsRevertPlan as ParentsRevertPlan,  # noqa: PLC0414
 )
 from app.students.models import AttributeDefinition, AttributeValue, Guardian, Student
 from app.students.schemas import (
@@ -979,6 +994,8 @@ def create_student(
             ],
             student_id=None,
         )
+    if data.section_id is not None and data.status not in repo.LIVE_STATUSES:
+        raise ValidationFailed([error("section_id", "student_left")])  # FR-WALK-003
     section = _enrolment_target(session, data.section_id) if data.section_id else None
     tenant_id = repo.current_tenant_id(session)
     with _db_errors():
@@ -1144,6 +1161,44 @@ def record_value(  # noqa: PLR0917 - signature fixed by the M1 build contract
         superseded=previous.id if previous is not None else None,
         student_version=student.version,
     )
+
+
+def withdraw_values(
+    session: Session, ctx: UserContext, student_id: uuid.UUID, attribute_keys: Collection[str]
+) -> int:
+    """Leave NON-identity attributes without a value (FR-STU-037): every current value of them,
+    whatever its source, is marked ``rejected`` (kept in history, never canonical, as when an
+    import is undone), and the next value recorded replaces it. For a choice that was taken back
+    (board subjects), under the same permission and scope as recording one
+    (``student.update_nonidentity``). Returns how many were withdrawn; none: nothing changes.
+    Audit: ``student.values.withdrawn`` (keys and counts)."""
+    student = _visible_student(
+        session, ctx, student_id, permission=UPDATE, structure=_structure(session), lock=True
+    )
+    defs = _definitions(session)
+    for key in attribute_keys:
+        if _definition_for(defs, key, "attribute_key").is_identity:
+            raise IdentityChangeRequired()
+    current = [
+        v.id
+        for v in repo.current_values(session, [student_id], attribute_keys)
+        if v.verification_status != "rejected"
+    ]
+    if not current:
+        return 0
+    with _db_errors():
+        gone = repo.reject_current_values(session, current, ctx.user_id)
+    _touch(session, student, defs)
+    keys = sorted({v.attribute_key for v in gone})
+    _values_changed(session, student_id, keys)
+    _audit(
+        session,
+        action="student.values.withdrawn",
+        resource_type="student",
+        resource_id=student_id,
+        summary={"attribute_keys": keys, "value_count": len(gone), "reason": "choice_cleared"},
+    )
+    return len(gone)
 
 
 def record_value_in(
@@ -1330,18 +1385,30 @@ def update_student_status(
     status: str,
     *,
     expected_version: int,
+    left_on: dt.date | None = None,
 ) -> StudentOut:
     """Change the record status (active, left, graduated, provisional); ``If-Match`` required.
 
+    ``left`` and ``graduated`` end every open enrolment on ``left_on`` (default today) in this
+    transaction (FR-WALK-001), as a transfer certificate and a promotion do: ``transferred`` for
+    a student who left, ``completed`` for one who finished. That holds for a record that already
+    has the status too, so an enrolment left open earlier is closed the same way. Making a record
+    live again opens nothing: the office puts the student in a section itself.
+
     Making a left or graduated record active or provisional again is refused with 422
     ``national_id_in_use`` (field ``status``) while another live record holds its PEN or APAAR
-    ID (FR-STU-018). Audit: ``student.status_changed`` with {from, to}.
+    ID (FR-STU-018). Audit: ``student.status_changed`` with {from, to, enrollment_ids (ended)}.
     """
     structure = _structure(session)
     student = _visible_student(
         session, ctx, student_id, permission=UPDATE, structure=structure, lock=True
     )
     previous = student.status
+    leaving = status not in repo.LIVE_STATUSES
+    if left_on is not None and not leaving:
+        raise ValidationFailed([error("left_on", "not_allowed")])
+    if left_on is not None and left_on > _today():
+        raise ValidationFailed([error("left_on", "date_in_future")])
     if status in repo.LIVE_STATUSES and previous not in repo.LIVE_STATUSES:
         # FR-STU-018 (audit L-02): a left or graduated record freed its PEN and APAAR ID;
         # making it live again must not give the school two live records with one number.
@@ -1358,6 +1425,17 @@ def update_student_status(
         )
     if updated is None:
         raise PreconditionFailed("The student was changed by someone else. Reload and try again.")
+    ended = (
+        _end_open_enrolments(
+            session,
+            student_id,
+            left_on=left_on or _today(),
+            status="transferred" if status == "left" else "completed",
+            date_field="left_on",
+        )
+        if leaving
+        else []
+    )
     defs = _definitions(session)
     updated = _refresh_projection(session, updated, defs)
     _audit(
@@ -1365,9 +1443,48 @@ def update_student_status(
         action="student.status_changed",
         resource_type="student",
         resource_id=student_id,
-        summary={"from": previous, "to": status},
+        summary={
+            "from": previous,
+            "to": status,
+            **({"enrollment_ids": ended} if ended else {}),
+        },
     )
+    if ended:
+        _values_changed(session, student_id, [ENROLLMENT_KEY])
     return _student_out(session, ctx, updated, structure, defs)
+
+
+def _end_open_enrolments(
+    session: Session,
+    student_id: uuid.UUID,
+    *,
+    left_on: dt.date,
+    status: str,
+    date_field: str,
+) -> list[uuid.UUID]:
+    """End every active enrolment of a student (its row locked by the caller) on ``left_on``: the
+    one rule of the record status and of a transfer certificate (FR-WALK-001). 422
+    ``leaving_date_before_enrolment`` when the student joined a class after that day. An
+    enrolment that has not begun (next year's, after a promotion) ends on its own first day."""
+    active = [e for e in repo.enrollments_of(session, student_id) if e.status == "active"]
+    today = _today()
+    ends: list[tuple[uuid.UUID, int, dt.date]] = []
+    for enrollment in active:
+        start = enrollment.started_on
+        if start is not None and left_on < start <= today:
+            raise ValidationFailed([error(date_field, "leaving_date_before_enrolment")])
+        ends.append((enrollment.id, enrollment.version, max(left_on, start or left_on)))
+    for enrollment_id, version, ended_on in ends:
+        with _db_errors():
+            done = repo.update_enrollment(
+                session,
+                enrollment_id,
+                expected_version=version,
+                values={"status": status, "ended_on": ended_on},
+            )
+        if done is None:
+            raise PreconditionFailed("The enrolment was changed meanwhile. Try again.")
+    return [e.id for e in active]
 
 
 # --- enrolments ------------------------------------------------------------------------------
@@ -1472,11 +1589,17 @@ def enrol(
     ``transferred``. Permission ``student.update_nonidentity``. 409 ``structure_archived`` when
     the section, its class or its year is archived (the rows stay share-locked until commit,
     so a concurrent archive fails instead). Audit: ``enrollment.created``
-    (+ ``enrollment.transferred``)."""
+    (+ ``enrollment.transferred``). 409 ``student_left`` for a record marked left or completed:
+    its status is changed first (FR-WALK-003)."""
     structure = _structure(session)
     student = _visible_student(
         session, ctx, student_id, permission=UPDATE, structure=structure, lock=True
     )
+    if student.status not in repo.LIVE_STATUSES:
+        raise Conflict(
+            "This student's record says they left. Change the status to Studying first.",
+            code="student_left",
+        )
     section = _enrolment_target(session, data.section_id)
     # The target section must be in reach too, as for PATCH (SEC-015).
     allowed = _allowed_sections(ctx, UPDATE, structure)
@@ -1608,9 +1731,10 @@ def end_enrollment(
     expected_version: int,
 ) -> EnrollmentOut:
     """Close an active enrolment as ``completed`` or ``transferred`` on ``ended_on`` (default
-    today), ``If-Match``: enrolment version. The student's record status is not changed (use
-    ``PATCH /students/{id}`` for ``left``). Permission ``student.update_nonidentity``.
-    Audit: ``enrollment.ended`` ({status, section_id, academic_year_id})."""
+    today), ``If-Match``: enrolment version. The student's record status is not changed (for a
+    student who left, :func:`update_student_status` does both). Permission
+    ``student.update_nonidentity``. Audit: ``enrollment.ended`` ({status, section_id,
+    academic_year_id})."""
     student, enrollment = _owned_enrollment(session, ctx, student_id, enrollment_id)
     if enrollment.status != "active":
         raise Conflict("This enrolment is already closed.", code="enrollment_not_active")
@@ -1672,22 +1796,9 @@ def withdraw_for_transfer_certificate(
     student = repo.get_student(session, student_id, lock=True)
     if student is None:
         raise NotFound("Student not found")
-    active = [e for e in repo.enrollments_of(session, student_id) if e.status == "active"]
-    for enrollment in active:
-        if enrollment.started_on is not None and left_on < enrollment.started_on:
-            raise ValidationFailed([error("leaving_date", "leaving_date_before_enrolment")])
-    ended: list[uuid.UUID] = []
-    with _db_errors():
-        for enrollment in active:
-            updated = repo.update_enrollment(
-                session,
-                enrollment.id,
-                expected_version=enrollment.version,
-                values={"status": "transferred", "ended_on": left_on},
-            )
-            if updated is None:  # pragma: no cover - the student row is locked
-                raise PreconditionFailed("The enrolment was changed meanwhile. Try again.")
-            ended.append(enrollment.id)
+    ended = _end_open_enrolments(
+        session, student_id, left_on=left_on, status="transferred", date_field="leaving_date"
+    )
     previous = student.status
     target = previous if previous in ("left", "graduated") else "left"
     defs = _definitions(session)
@@ -2277,6 +2388,15 @@ def _import_has_dependents() -> Conflict:
         "Records from this import were changed after it was added, so it cannot be reverted. "
         "Correct the records instead.",
         code="import_has_dependents",
+    )
+
+
+def _import_parents_in_use() -> Conflict:
+    return Conflict(
+        "A parent from this import was changed or used since (for example a join slip, a "
+        "message or another child), so the import cannot be reverted. Correct the records "
+        "instead.",
+        code="import_parents_in_use",
     )
 
 
@@ -3017,6 +3137,92 @@ def remove_guardian(
             summary={"student_id": student_id, "reason": "no_linked_students"},
         )
     _touch(session, student, _definitions(session))
+
+
+# --- parents of a spreadsheet import (FR-IMP-043..FR-IMP-054; called by app.imports only) --------
+
+
+def _parent_sections(ctx: UserContext, structure: _Structure) -> frozenset[uuid.UUID] | None:
+    read = _allowed_sections(ctx, READ, structure)
+    change = _allowed_sections(ctx, UPDATE, structure)
+    if read is None or change is None:
+        return change if read is None else read
+    return read & change
+
+
+def _guardian_reach(session: Session, ctx: UserContext) -> import_parents.Reach:
+    """The students among the given ones whose parents ``ctx`` may add and change: basic read and
+    ``student.update_nonidentity``, as :func:`add_guardian` needs for one student."""
+    structure = _structure(session)
+    allowed = _parent_sections(ctx, structure)
+
+    def reach(student_ids: Collection[uuid.UUID]) -> Collection[uuid.UUID]:
+        if allowed is None:
+            return student_ids
+        if structure.year_id is None or not allowed:
+            return ()
+        return repo.students_in_sections(
+            session, student_ids, academic_year_id=structure.year_id, section_ids=allowed
+        )
+
+    return reach
+
+
+def parent_sections(session: Session, ctx: UserContext) -> frozenset[uuid.UUID] | None:
+    """Current-year sections where ``ctx`` may add parents (``None`` = the whole school), for new
+    students of a file that have no record yet."""
+    return _parent_sections(ctx, _structure(session))
+
+
+def students_for_parents(
+    session: Session, ctx: UserContext, student_ids: Collection[uuid.UUID]
+) -> set[uuid.UUID]:
+    """Which of ``student_ids`` may get parents from ``ctx`` (an import's preview)."""
+    return set(_guardian_reach(session, ctx)(student_ids))
+
+
+def parent_facts(
+    session: Session,
+    ctx: UserContext,
+    *,
+    student_ids: Collection[uuid.UUID],
+    phones: Collection[str],
+    addresses: bool,
+) -> ParentFacts:
+    """The parents an import compares its rows with, all within ``ctx``'s reach: those of
+    ``student_ids``, and parents of current students whose number is one of ``phones``. Holds
+    decrypted numbers for the comparison: never show, store or log them."""
+    reach = _guardian_reach(session, ctx)
+    return import_parents.facts(
+        session, reach, student_ids=student_ids, phones=phones, addresses=addresses
+    )
+
+
+def add_import_parents(
+    session: Session, ctx: UserContext, items: Sequence[ParentItem]
+) -> ParentsAdded:
+    """Write the parents of a checked import in the caller's transaction (permission and reach
+    of :func:`add_guardian`; 404 otherwise). Contact details only: never an opt-in."""
+    with _db_errors():
+        return import_parents.add(session, _guardian_reach(session, ctx), items)
+
+
+def plan_parents_revert(session: Session, outcomes: Sequence[ParentOutcome]) -> ParentsRevertPlan:
+    """Whether the parents an import added can be taken back (409 ``import_parents_in_use`` when
+    one was changed, linked to another child, or anything names them since)."""
+    return import_parents.plan_revert(session, outcomes, refused=_import_parents_in_use)
+
+
+def revert_import_parents(
+    session: Session,
+    batch_id: uuid.UUID,
+    plan: ParentsRevertPlan,
+    *,
+    removed_students: Collection[uuid.UUID],
+) -> int:
+    """Take back what :func:`plan_parents_revert` checked; run before :func:`revert_import`, which
+    deletes the students. Returns how many parents were removed."""
+    return import_parents.revert(session, batch_id, plan, removed=removed_students)
 
 
 # --- R2-1C messaging: guardian lookups for WhatsApp (ADR-0043 decision 8; FR-MSG-019) ----------

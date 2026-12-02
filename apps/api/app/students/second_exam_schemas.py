@@ -74,14 +74,15 @@ class SecondExamGridOut(BaseModel):
 
 class SecondExamEntryIn(BaseModel):
     """One student's registration; a field left out (null) is not changed. ``registered: false``
-    withdraws (the old choice stays as history and is not printed)."""
+    withdraws (the old choice stays as history and is not printed). ``subjects: []`` clears the
+    choice (FR-STU-037)."""
 
     model_config = ConfigDict(extra="forbid")
 
     student_id: uuid.UUID
     registered: bool | None = None
     subjects: list[Annotated[str, Field(max_length=16, pattern=_CODE)]] | None = Field(
-        default=None, min_length=1, max_length=5
+        default=None, max_length=5
     )
 
 

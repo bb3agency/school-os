@@ -34,7 +34,7 @@ schoolos/
 ├── deploy/
 │   └── dedicated/           compose.yaml + Caddyfile for dedicated-tier hosts
 ├── docs/                    documentation, ADRs, guides, runbooks
-├── scripts/                 dev.py (make dev-host), web budget and npm audit checks, check_doc_links.py, check_requirement_tests.py
+├── scripts/                 dev.py (make dev-host), web budget and npm audit checks, check_doc_links.py, check_requirement_tests.py, check_error_texts.py (every API error code has its text in the web)
 ├── .github/                 workflows, PR template, CODEOWNERS
 ├── CLAUDE.md  README.md  SECURITY.md  Makefile  .env.example  docker-compose.yml  .importlinter
 ```

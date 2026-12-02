@@ -28,7 +28,7 @@ import { aadhaarDisplay, containsFullAadhaar, verhoeffValid } from "./aadhaar";
 import { CreateStudentForm, createBody, createStudentSchema } from "./CreateStudent";
 import { toIsoDate } from "./dates";
 import { permissionsFrom } from "./me";
-import { StudentDetailScreen, StudentDetailView } from "./StudentDetail";
+import { relatedLinks, StudentDetailScreen, StudentDetailView } from "./StudentDetail";
 import { PAGE_SIZE, StudentsScreen, apaarDigits, cleanFilters } from "./StudentList";
 
 const push = vi.fn();
@@ -593,5 +593,14 @@ describe("US-301: a student's values with their sources", () => {
       screen.getByRole("heading", { level: 1, name: sm.detail.loadingTitle }),
     ).toBeInTheDocument();
     expect(screen.getByText(messages.en.errors.load.not_found)).toBeInTheDocument();
+  });
+});
+
+describe("the student record's Go to menu", () => {
+  it("FR-UX-AUD-009: who may read messages reaches this student's from here", () => {
+    const links = (permissions: string[]) =>
+      relatedLinks("s-1", permissionsFrom(permissions), (key) => key).map((link) => link.href);
+    expect(links(["student.read_basic", "message.read"])).toEqual(["/messages?student_id=s-1"]);
+    expect(links(["student.read_basic"])).toEqual([]);
   });
 });

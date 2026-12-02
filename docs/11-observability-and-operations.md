@@ -86,6 +86,7 @@ Error budget policy: if a month's budget is exhausted, freeze feature work and p
 | LLM failures | error rate > 10% or circuit open | P3 | R4 |
 | AI budget | tenant at 80% / 100% | Info / P4 | — |
 | Audit chain broken | verification failure | **P1 security** | R5 |
+| Audit archive not written | `audit.archive.failed`: a school's signed daily archive failed; alarm `<prefix>-audit-archive-failed`, both tiers (FR-INF-008) | P2 security | R5 |
 | Tenant-context/RLS errors | any in prod | **P1 security** | R5 |
 | Break-glass used | any | Info (notify) | — |
 | Bulk export spike | > N exports/hour per tenant | P2 security | R5 |

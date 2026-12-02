@@ -33,6 +33,7 @@ import datetime as dt
 import hashlib
 import uuid
 from collections import Counter, defaultdict
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Final
 
@@ -139,7 +140,12 @@ def _plan(session: Session, ctx: UserContext, ptm_id: uuid.UUID, data: PtmInvite
     names = students.first_names(session, student_ids)
     current = mrepo.current_optins(session, sorted({b.guardian_id for b in briefs}))
     sent = _already_invited(session, plan)
+    now = mrepo.now(session)
     for item in audience.items:
+        if recheck.slot_passed(audience.held_on, item.starts_at, now):
+            # A day already over is the meeting's own block (``ptm_passed``).
+            plan.skipped_students["slot_passed"] += 1
+            continue
         guardians = by_student.get(item.student_id, {})
         if not guardians or item.student_id not in names:
             plan.skipped_students["no_guardian"] += 1
@@ -156,6 +162,28 @@ def _plan(session: Session, ctx: UserContext, ptm_id: uuid.UUID, data: PtmInvite
                 continue
             plan.items.append((item, guardian_id))
     return plan
+
+
+def _keeps_section(
+    session: Session, ptm_id: uuid.UUID, slot_ids: Sequence[uuid.UUID]
+) -> str | None:
+    """``ptm.SECTION_REMOVAL_GUARDS`` (FR-PTM-042): a family was really invited to one of these
+    slots, or is being invited now, and no later message told them that the meeting is off. Once
+    the slots are gone nobody could be told."""
+    told: dict[uuid.UUID, dt.datetime] = {}
+    for guardian, status, queued_at in repo.ptm_cancellations(session, ptm_id):
+        if guardian is not None and status in recheck.PTM_WENT_OUT:
+            told[guardian] = max(queued_at, told.get(guardian, queued_at))
+    for row in repo.ptm_invitations(session, slot_ids):
+        if row.guardian_id is None or not (row.status in recheck.PTM_WENT_OUT or row.in_flight):
+            continue
+        if row.guardian_id not in told or told[row.guardian_id] < row.queued_at:
+            return "families_invited"
+    return None
+
+
+if _keeps_section not in ptm.SECTION_REMOVAL_GUARDS:
+    ptm.SECTION_REMOVAL_GUARDS.append(_keeps_section)
 
 
 def _event_block(session: Session, audience: ptm.InvitationAudience) -> str | None:

@@ -143,13 +143,14 @@ Format: **US-ID · As a … I want … so that …** followed by acceptance crit
 
 ### C4 · Onboarding & import
 
-**US-401** · As an office admin, I want to import our Excel/Google Sheets class lists so that I don't retype them. [FR-IMP-001..009]
+**US-401** · As an office admin, I want to import our Excel/Google Sheets class lists so that I don't retype them. [FR-IMP-001..009, FR-IMP-043..054]
 - AC1: I upload a file, map columns to fields (the system suggests mappings from headers in English/Telugu), and preview.
 - AC2: Validation shows row-level errors (missing fields, bad dates, duplicates) before anything is saved.
 - AC3: Commit is all-or-nothing per batch, attributed to the chosen source (e.g., `udise_plus`), and reversible within 24 hours.
 - AC4: 2,000 rows validate in under 60 seconds.
 - AC5: Before commit I can see the uploaded file as a sheet (every column with the field it fills, each row with its check result) and correct cells in place; a checked file re-checks the row at once, the uploaded file itself is kept as it was, every edit is recorded with who and when, and the commit adds the edited values. Restricted (C3) columns are never shown or edited there, a full Aadhaar number is refused, and nothing can be edited once the rows were added (corrections then go through the student profile or a change request). *(Written from the implementation; to be confirmed by the product owner.)*
 - AC6: I can download the sheet with my edits as CSV or XLSX (one header row, the data rows) after confirming it's me (MFA within 5 minutes). Aadhaar-like numbers are masked, formulas are neutralised, restricted columns are empty unless I may see sensitive data, and every download is audited. *(Written from the implementation; to be confirmed by the product owner.)*
+- AC7: The same file can bring the parents: names, mobile numbers, addresses and who the main contact is. The father's and mother's names fill the register value and add them as parents. I see per row who is added, who is the parent of a brother or sister already, and what differs from the record; a parent on record is never changed, only a missing number is filled in. The screen says that a number signs nobody up for WhatsApp and points to the join slips. The undo takes the parents back too, unless one was changed or used since. [FR-IMP-043..054] *(Lead decision D109, PO to confirm.)*
 
 **US-402** · As an office admin, I want to photograph admission register pages so that old entries become searchable records. [FR-IMP-020..026]
 - AC1: I upload photos; the system extracts rows (admission no., name, DOB, parent names, dates) into a verification queue with the image beside each row.
@@ -1292,7 +1293,7 @@ The school's own exams (half-yearly, annual, unit tests) need a date sheet, room
 | DQ-009 | Aadhaar last 4 digits / as-printed fields missing where APAAR is needed, for a student without a verified APAAR ID | medium | "Aadhaar details needed to generate APAAR." |
 | DQ-010 | Board registration value differs from register | high | "Board record differs from admission register." |
 | DQ-011 | UDISE+ value differs from register | medium | "UDISE+ differs from admission register." |
-| DQ-012 | Enrolment gaps (student active in two sections/years) | high | "Student is enrolled twice." |
+| DQ-012 | Enrolment gaps (student active in two sections/years; since v2 also a student who left or finished whose enrolment is still open, FR-WALK-004) | high | "Student is enrolled twice." |
 | DQ-021 | APAAR ID not 12 digits, or one APAAR ID on two students of the school (FR-DQ-021; the second case reads "Same APAAR ID as {student}. One of them is wrong.") | blocker | "The APAAR ID is not 12 digits." |
 | DQ-022 | UDISE+ name, date of birth or gender differs from Aadhaar-as-printed, for a student without a verified APAAR ID (FR-DQ-022) | high | "UDISE+ details differ from Aadhaar. APAAR generation will fail until these match." |
 | DQ-030 | Office records (source `manual_entry`, including a refresh from the school's current ERP) differ from the register for name, date of birth, gender or a parent's name (FR-DQ-033, ADR-0041) | medium | "Office records (or your other school system) differ from the admission register." |
@@ -1303,7 +1304,7 @@ The school's own exams (half-yearly, annual, unit tests) need a date sheet, room
 
 Every finding stores: rule, severity, attribute, sources compared, masked values, match class, explanation (EN; TE deferred per ADR-0036), suggested route, status (`open`, `resolved`, `waived`, `reopened`), resolver, timestamps.
 
-**Suggested routes** (text shown to users): "Correct the school record (change request + evidence)", "Parent should correct Aadhaar with UIDAI", "Update UDISE+ after correcting the school record", "Raise a correction request on the board portal", "Check the APAAR ID on the UDISE+ portal or the APAAR card, then record and verify the right one", "Correct the value in your other school system (ERP) to match the admission register, then refresh from its export", "Record the board choice on the board candidates screen from the parent's form", "Enter or correct the mark in marks entry for the exam chosen on the board marks screen (ask the principal to unlock a locked exam)", "Set the board code on the class's subject in the subject catalogue", "Correct the registration on the second board exam screen from the parent's form".
+**Suggested routes** (text shown to users): "Correct the school record (change request + evidence)", "Parent should correct Aadhaar with UIDAI", "Update UDISE+ after correcting the school record", "Raise a correction request on the board portal", "Check the APAAR ID on the UDISE+ portal or the APAAR card, then record and verify the right one", "Correct the value in your other school system (ERP) to match the admission register, then refresh from its export", "Record the board choice on the board candidates screen from the parent's form", "Enter or correct the mark in marks entry for the exam chosen on the board marks screen (ask the principal to unlock a locked exam)", "Set the board code on the class's subject in the subject catalogue", "Correct the registration on the second board exam screen from the parent's form", "Open both records. If one child was entered twice, keep the record with the right admission number then mark the other record as Left school, which also ends its enrolment. If they are two children, accept the problem with the reason", "Open the student, choose Change status, keep the status and enter the leaving date. This ends the enrolment. If the child is still studying, change the status to Studying".
 
 ## 6. Name-matching specification (AP naming conventions)
 

@@ -36,17 +36,21 @@ SELECT 'CREATE ROLE sos_purger NOLOGIN'
  WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sos_purger') \gexec
 
 -- Enforce attributes every run (fail closed even if a role pre-existed with other attributes).
-ALTER ROLE sos_owner    NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION;
-ALTER ROLE sos_definer  NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION;
-ALTER ROLE sos_migrator LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION
-  PASSWORD :'migrator_password';
-ALTER ROLE sos_app      LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION
-  PASSWORD :'app_password';
-ALTER ROLE sos_platform LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION
-  PASSWORD :'platform_password';
-ALTER ROLE sos_readonly LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION
-  PASSWORD :'readonly_password';
-ALTER ROLE sos_purger   NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE NOREPLICATION;
+-- Only a superuser may name SUPERUSER, BYPASSRLS or REPLICATION in ALTER ROLE, even to take them
+-- away, and the RDS master user is not one: so those three are removed only from a role that has
+-- them (as a non-superuser that fails and stops the script) and are not mentioned otherwise.
+SELECT format('ALTER ROLE %I NOSUPERUSER NOBYPASSRLS NOREPLICATION', rolname)
+  FROM pg_roles
+ WHERE rolname IN ('sos_owner', 'sos_definer', 'sos_migrator', 'sos_app', 'sos_platform',
+                   'sos_readonly', 'sos_purger')
+   AND (rolsuper OR rolbypassrls OR rolreplication) \gexec
+ALTER ROLE sos_owner    NOLOGIN NOCREATEDB NOCREATEROLE;
+ALTER ROLE sos_definer  NOLOGIN NOCREATEDB NOCREATEROLE;
+ALTER ROLE sos_migrator LOGIN NOCREATEDB NOCREATEROLE PASSWORD :'migrator_password';
+ALTER ROLE sos_app      LOGIN NOCREATEDB NOCREATEROLE PASSWORD :'app_password';
+ALTER ROLE sos_platform LOGIN NOCREATEDB NOCREATEROLE PASSWORD :'platform_password';
+ALTER ROLE sos_readonly LOGIN NOCREATEDB NOCREATEROLE PASSWORD :'readonly_password';
+ALTER ROLE sos_purger   NOLOGIN NOCREATEDB NOCREATEROLE;
 
 -- The admin running this script must be able to act as sos_owner (needed on RDS).
 GRANT sos_owner TO CURRENT_USER;

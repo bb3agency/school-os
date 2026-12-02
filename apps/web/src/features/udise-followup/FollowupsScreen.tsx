@@ -294,13 +294,13 @@ export function FollowupsScreen({
             <KpiCard
               key={owner}
               label={t(`waiting.${owner}`)}
-              value={counts ? count(counts.open) : null}
+              value={counts ? count(counts.open - counts.not_started) : null}
               unavailableLabel={tc("notAvailable")}
               comparison={
                 counts
-                  ? t("waitingNote", {
+                  ? t(`waitingNote.${owner}`, {
                       overdue: count(counts.overdue),
-                      notStarted: count(counts.not_started),
+                      notStarted: counts.not_started,
                     })
                   : undefined
               }

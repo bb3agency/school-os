@@ -265,6 +265,23 @@ describe("feature flags: switch with confirmation (FR-PLT-022)", () => {
     version: 3,
   };
 
+  it("a new flag whose key exists is said to exist, and nothing is sent (FR-UX-AUD-032)", async () => {
+    stub.routes["GET /bff/api/v1/platform/flags"] = () => page([FLAG]);
+    const user = userEvent.setup();
+    renderWithIntl(<FlagsScreen />);
+    await screen.findByRole("switch", { name: /ask\.citations_v2/ });
+    await user.click(screen.getByRole("button", { name: pm.flags.newFlag }));
+    const dialog = within(screen.getByRole("dialog", { name: pm.flags.newFlag }));
+    await user.type(dialog.getByRole("textbox", { name: new RegExp(pm.flags.colKey) }), FLAG.key);
+    await user.type(
+      dialog.getByRole("textbox", { name: new RegExp(pm.flags.colDescription) }),
+      "Again",
+    );
+    await user.click(dialog.getByRole("button", { name: cm.save }));
+    expect(await dialog.findByText(messages.en.errors.api.duplicate.title)).toBeVisible();
+    expect(stub.calls.filter((call) => call.method === "PUT")).toHaveLength(0);
+  });
+
   it("flipping the switch changes nothing until confirmed, then keeps the other settings", async () => {
     stub.routes["GET /bff/api/v1/platform/flags"] = () => page([FLAG]);
     stub.routes["PUT /bff/api/v1/platform/flags/ask.citations_v2"] = () => Response.json({});

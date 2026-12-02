@@ -20,7 +20,7 @@ import { KEYS as INSIGHT_KEYS } from "@/features/insights/data";
 import { RC_KEYS } from "@/features/report-cards/data";
 import { LoadGate } from "./LoadGate";
 import { newIdempotencyKey, useBffClient } from "@/lib/bff/query";
-import { useStaffCan } from "@/lib/bff/staff-me";
+import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import * as z from "@/lib/zod";
 import {
   BOARDS,
@@ -565,6 +565,7 @@ export function SubjectsScreen() {
   const t = useTranslations("subjects");
   const tn = useTranslations("school.nav");
   const can = useStaffCan();
+  const meLoaded = useStaffMe() !== undefined;
   const manage = can(SUBJECT_PERM.manage);
   const map = can(SUBJECT_PERM.map);
   const { years } = useStructureLists();
@@ -606,6 +607,7 @@ export function SubjectsScreen() {
         options={yearList.map((y) => ({ value: y.id, label: y.label }))}
       />
       {manage && yearId ? <DefaultsCard yearId={yearId} /> : null}
+      {meLoaded && !manage ? <Alert tone="info">{t("readOnlyNote")}</Alert> : null}
       {noYear ? (
         <NoYearNote />
       ) : (

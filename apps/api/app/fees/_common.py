@@ -133,12 +133,15 @@ def check_version(row: Any, expected: int | None) -> None:
 # --- gate and permissions ------------------------------------------------------------------------
 
 
+def opened(session: Session, tenant_id: uuid.UUID) -> bool:
+    """Whether SchoolOS opened fees for the school (the per-school flag; FR-FEE-001)."""
+    return feature_flags.is_enabled(settings().flag, tenant_id, session=session)
+
+
 def fees_on(session: Session, tenant_id: uuid.UUID) -> bool:
     """FR-FEE-001: the per-school flag AND the school's own switch (``fees_enabled``, which the
     alongside mode leaves off: ``tenancy.module_enabled``)."""
-    return feature_flags.is_enabled(
-        settings().flag, tenant_id, session=session
-    ) and tenancy.module_enabled(session, MODULE)
+    return opened(session, tenant_id) and tenancy.module_enabled(session, MODULE)
 
 
 def require_on(session: Session, ctx: UserContext) -> None:

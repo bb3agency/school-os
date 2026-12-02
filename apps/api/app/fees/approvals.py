@@ -1296,6 +1296,18 @@ def approvals(session: Session, ctx: UserContext) -> list[ApprovalItem]:
         {r.requested_by for rows in pending.values() for r in rows}
         | {r.requested_by for r in sponsorships},
     )
+    labels = {
+        (i.plan_id, i.instalment_no): i.label
+        for i in repo.plan_instalments(session, {a.plan_id for a in accounts.values()})
+    }
+    heads = repo.heads_by_id(session)
+
+    def line(account_id: uuid.UUID, instalment_no: int, head_id: uuid.UUID | None) -> str:
+        account = accounts.get(account_id)
+        term = labels.get((account.plan_id, instalment_no)) if account else None
+        head = heads.get(head_id) if head_id is not None else None
+        return " · ".join(x for x in (term or str(instalment_no), head.name if head else None) if x)
+
     items: list[ApprovalItem] = []
 
     def add(
@@ -1306,6 +1318,8 @@ def approvals(session: Session, ctx: UserContext) -> list[ApprovalItem]:
         amount: Decimal | None,
         code: str,
         receipt: Receipt | None,
+        percent: Decimal | None = None,
+        lines: Sequence[str] = (),
     ) -> None:
         account = accounts.get(account_id)
         if account is None:
@@ -1321,6 +1335,8 @@ def approvals(session: Session, ctx: UserContext) -> list[ApprovalItem]:
                 student_name=student.display_name if student else None,
                 class_section=student.class_section if student else None,
                 amount=amount,
+                percent=percent,
+                lines=list(lines),
                 summary_code=code,
                 reason=row.reason,
                 requested_by=row.requested_by,
@@ -1342,6 +1358,11 @@ def approvals(session: Session, ctx: UserContext) -> list[ApprovalItem]:
             amount=row.value if row.basis == "amount" else None,
             code=f"{row.concession_type}:{row.basis}",
             receipt=None,
+            percent=row.value if row.basis == "percent" else None,
+            lines=[
+                line(row.account_id, int(x["instalment_no"]), uuid.UUID(str(x["head_id"])))
+                for x in row.targets
+            ],
         )
     for row in pending["adjustment"]:
         add(
@@ -1351,6 +1372,7 @@ def approvals(session: Session, ctx: UserContext) -> list[ApprovalItem]:
             amount=row.amount,
             code=row.reason_code,
             receipt=None,
+            lines=[line(row.account_id, row.instalment_no, row.head_id)],
         )
     for row in pending["cancellation"]:
         receipt = cancellation_receipts.get(row.receipt_id)
@@ -1381,6 +1403,7 @@ def approvals(session: Session, ctx: UserContext) -> list[ApprovalItem]:
             amount=row.value if row.basis == "amount" else None,
             code=f"{sponsor.sponsor_type if sponsor else 'other'}:{row.basis}",
             receipt=None,
+            percent=row.value if row.basis == "percent" else None,
         )
     items.sort(key=lambda i: (i.requested_at, str(i.id)))
     return items

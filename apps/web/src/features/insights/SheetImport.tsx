@@ -153,7 +153,7 @@ export function SheetImport<E, P extends SheetPreview<E>>({
             {translateOr(t, `fileProblem.${problem}`, "fileProblem.fileType")}
           </Alert>
         ) : null}
-        <ApiErrorAlert error={error} />
+        <ApiErrorAlert error={error} fieldTexts={false} />
         <ProblemList error={error} />
         {sheet ? (
           <div className="space-y-3" aria-live="polite">

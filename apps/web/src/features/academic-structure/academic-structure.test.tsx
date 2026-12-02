@@ -441,7 +441,7 @@ describe("academic structure screen (US-202, FR-TEN-010)", () => {
       .getByText("A")
       .closest("tr") as HTMLElement;
     await userEvent.click(within(row).getByRole("button", { name: "Edit" }));
-    const edit = screen.getByRole("dialog", { name: "Rename section A of Class 6" });
+    const edit = screen.getByRole("dialog", { name: "Change section A of Class 6" });
     const name = within(edit).getByLabelText("Section name");
     await userEvent.clear(name);
     await userEvent.type(name, "A1");
@@ -758,7 +758,7 @@ describe("class teacher picker (US-202, FR-TEN-010: section class teacher)", () 
     expect(await within(row).findByText("Bhavani Teacher")).toBeInTheDocument();
 
     await userEvent.click(within(row).getByRole("button", { name: "Edit" }));
-    let edit = screen.getByRole("dialog", { name: "Rename section A of Class 6" });
+    let edit = screen.getByRole("dialog", { name: "Change section A of Class 6" });
     expect(within(edit).getByLabelText("Class teacher")).toHaveValue(TEACHER_B.membership_id);
     await userEvent.click(within(edit).getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
@@ -769,7 +769,7 @@ describe("class teacher picker (US-202, FR-TEN-010: section class teacher)", () 
     ).toEqual({ name: "A" });
 
     await userEvent.click(within(row).getByRole("button", { name: "Edit" }));
-    edit = screen.getByRole("dialog", { name: "Rename section A of Class 6" });
+    edit = screen.getByRole("dialog", { name: "Change section A of Class 6" });
     await userEvent.selectOptions(within(edit).getByLabelText("Class teacher"), "");
     await userEvent.click(within(edit).getByRole("button", { name: "Save changes" }));
     await waitFor(() =>
@@ -790,7 +790,7 @@ describe("class teacher picker (US-202, FR-TEN-010: section class teacher)", () 
       "tr",
     ) as HTMLElement;
     await userEvent.click(within(row).getByRole("button", { name: "Edit" }));
-    const edit = screen.getByRole("dialog", { name: "Rename section A of Class 6" });
+    const edit = screen.getByRole("dialog", { name: "Change section A of Class 6" });
     expect(
       await within(edit).findByText(messages.en.academicStructure.sections.teacherUnavailable),
     ).toBeInTheDocument();
@@ -870,7 +870,7 @@ describe("rows in use and invited staff (US-202, FR-TEN-010)", () => {
       await within(row).findByText("Chandra Office (invited, has not signed in yet)"),
     ).toBeInTheDocument();
     await userEvent.click(within(row).getByRole("button", { name: "Edit" }));
-    const edit = screen.getByRole("dialog", { name: "Rename section A of Class 6" });
+    const edit = screen.getByRole("dialog", { name: "Change section A of Class 6" });
     expect(
       within(within(edit).getByLabelText("Class teacher"))
         .getAllByRole("option")

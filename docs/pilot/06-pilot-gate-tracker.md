@@ -27,15 +27,34 @@ principal), **Eng** (engineering), **Ops** (someone with AWS and Google Cloud ac
 | 7b | Production accounts set up | Prod Terraform applied; operator accounts created | Ops | `infra/terraform/envs/prod` |
 | 7c | Break-glass tested | One support access requested, approved by a synthetic school, used and seen in its audit log, in prod; then purged | Owner, Ops | `apps/api/app/breakglass/` |
 | 7d | Two active platform owners | A second `platform_owner`, appointed ≥ 7 days before needed | Owner | `apps/api/app/platform/roles.yaml` |
+| 7e | Virus scanner running | `SOS_AV_SCANNER=clamav` in staging and prod with a clamd the worker reaches, and one clean and one EICAR test file scanned. Without it no upload and no generated PDF (certificate, receipt) becomes available. **Owner decides** the cost: a clamd service needs about 2 GB of memory (shared tier: a small Fargate service, not in Terraform yet; dedicated host: `t3.large`) | Owner, Eng, Ops | [docs/10 §11.2](../10-infrastructure-and-devops.md) |
 | 8 | Invoice number format and GST confirmed | CA's written answer on `SOS/26-27/000123`, GST registration, SAC and invoice wording; `billing.yaml` changed only after it | Owner, CA | `apps/api/app/platform/billing.yaml` |
 | 9a | Data-handling permission documented | The letter signed as DPA Annex E, its (to confirm) points settled | Owner, School | [01-data-handling-permission.md](01-data-handling-permission.md) |
 | 9b | Synthetic data purged from prod | Output of `make synthetic-check` in prod, exit 0, kept | Ops | `apps/api/app/devtools/synthetic_check.py` |
 | 10a | Staff training done | Training session held with the pilot school's office from the role guides; attendance noted | Owner, School | [docs/guides/](../guides/README.md) |
 | 10b | Support channel and escalation defined | The one-page support sheet with real numbers and names given to the school | Owner | [05-support-and-escalation.md](05-support-and-escalation.md) |
 
+## What only Terraform or a live AWS account can show
+
+Read and unit-tested in wave P1 (docs/03 §3.96), never run. Tick each in staging before prod.
+
+- [ ] `terraform fmt -check`, `validate`, `tflint` and `terraform test` pass in CI on the P1 changes (Terraform is not installed on the development PC).
+- [ ] The `db-bootstrap` task succeeds with the RDS master user, then the migrate task (tested here with a non-superuser admin, not on RDS).
+- [ ] The api, worker, beat and web tasks can write to `/tmp` on Fargate (`VOLUME ["/tmp"]` in the images) and reach the healthy state.
+- [ ] One audit archive with its signature is written to the Object Lock bucket, its retain-until date is the bucket's period, and `audit.verify_all_chains` reads it back.
+- [ ] Asking S3 for a file that does not exist (an upload never sent) gives the normal "not uploaded" answer, not an error (roles may list only under a prefix).
+- [ ] A document upload from the browser, its scan, a PDF export and an invoice PDF all work with the task roles; CloudTrail shows no `AccessDenied` from a SchoolOS role.
+- [ ] Each metric filter counts a synthetic log line, each alarm reaches the on-call e-mail, and the two "missing run" alarms clear after the first night.
+- [ ] A deployment of beat stops the old task before the new one starts.
+- [ ] A job longer than 2 minutes that is cut off by a deploy (Fargate stops a task after 120 s, jobs may run 15 minutes) runs again after the 2-hour broker time-out. If that is too long for the school, decide on Celery's soft shutdown.
+- [ ] The first release tag: `release.yml` stops when `production` has no required reviewer, and waits for an approval when it has one (FR-REL-006; required reviewers on a private repository need GitHub Enterprise, **owner decides** before the first tag).
+- [ ] `deploy-dedicated.yml`, started from a release tag, assumes the fleet role, upgrades a test host and its output appears in `/schoolos/dedicated/deploy`.
+- [ ] Parent pages answer on `public_domain`, certificate checks on `verify_domain`, and neither answers on the staff host.
+- [ ] Operators sign in on the staff host (`https://<app_domain>/platform`). `admin_domain` reaches the same app, but a sign-in started there ends on the staff host without its cookie; redirect it or drop the name.
+
 ## What the owner can do this week without AWS
 
 Rows 3b, 4a-4c, 5a, 7d, 8, 9a and 10b need only decisions, signatures and a CA. Rows 1, 2,
-5b, 6, 7a-7c and 9b need AWS or Google Cloud. Row 3a needs the second operator (7d) first.
+5b, 6, 7a-7c, 7e and 9b need AWS or Google Cloud. Row 3a needs the second operator (7d) first.
 Rows 5b and 6 can be skipped for the pilot if "Ask the school" stays off (**DECIDE**), but
 docs/14 §3 lists them, so the lead must then reword or waive them.

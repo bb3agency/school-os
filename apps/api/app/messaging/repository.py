@@ -51,6 +51,12 @@ def now(session: Session) -> dt.datetime:
     return value
 
 
+def clock(session: Session) -> dt.datetime:
+    """The database's time at this moment; :func:`now` is when the transaction began."""
+    value: dt.datetime = session.execute(select(func.clock_timestamp())).scalar_one()
+    return value
+
+
 def current_tenant_id(session: Session) -> uuid.UUID:
     value: object = session.execute(text("SELECT core.current_tenant()")).scalar_one()
     if value is None:
@@ -363,6 +369,18 @@ def update_message(session: Session, message_id: uuid.UUID, values: Mapping[str,
         .execution_options(synchronize_session=False)
     )
     session.flush()
+
+
+def set_message_phone(
+    session: Session, message_id: uuid.UUID, *, digest: bytes, key_version: int, last4: str
+) -> None:
+    """The number a queued message is being sent to now (FR-MSG-125)."""
+    session.execute(
+        update(Message)
+        .where(Message.id == message_id)
+        .values(phone_bidx=digest, phone_key_version=key_version, phone_last4=last4)
+        .execution_options(synchronize_session=False)
+    )
 
 
 def open_handle_ids(session: Session) -> list[uuid.UUID]:

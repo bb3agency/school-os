@@ -36,7 +36,7 @@ import json
 import re
 import time
 import uuid
-from collections.abc import Generator, Iterator, Mapping, MutableMapping
+from collections.abc import Generator, Iterator, Mapping, MutableMapping, Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from decimal import Decimal
@@ -45,7 +45,7 @@ from typing import TYPE_CHECKING, Any, Final
 from sqlalchemy.exc import IntegrityError
 
 from app.audit import service as audit
-from app.core import holds, languages, ratelimit, retention
+from app.core import feature_flags, holds, languages, ratelimit, retention
 from app.core import purge as purging
 from app.core.db import tenant_session
 from app.core.errors import (
@@ -189,7 +189,7 @@ from app.knowledge.subjects import erase_for_subject, subject_report
 from app.knowledge.tools.access import acl_keys
 from app.knowledge.tools.due import TASK_READERS, TaskReader
 from app.knowledge.tools.registry import offered
-from app.knowledge.visibility import SourceVisibility
+from app.knowledge.visibility import SourceVisibility, source_deleted
 from app.ops import service as ops
 from app.students import crypto
 from app.students import rotation as key_rotation
@@ -760,16 +760,25 @@ class SchoolKnowledgeService:
         replaced: bool,
         streamed: bool = True,
         cached_from: uuid.UUID | None = None,
-    ) -> None:
+    ) -> bool:
         """A question finished: the row gets the validated answer and its numbered citations
         (both encrypted), codes and counts; audit ``kb.query.completed`` in the same
-        transaction."""
+        transaction. When a document it was given was deleted meanwhile, only the codes and
+        counts are stored (FR-KB-137). Returns whether the text was stored."""
+        used = [*result.provided, *(c.source for c in result.cited)]
+        kept = not self._sources_deleted(session, query_id, used)
         repo.update_query(
             session,
             query_id,
             {
-                "answer_ciphertext": self._encrypt_answer(session, query_id, result.text),
-                "citations_ciphertext": self._encrypt_citations(session, query_id, result),
+                **(
+                    {
+                        "answer_ciphertext": self._encrypt_answer(session, query_id, result.text),
+                        "citations_ciphertext": self._encrypt_citations(session, query_id, result),
+                    }
+                    if kept
+                    else {"cache_invalidated_at": dt.datetime.now(dt.UTC)}
+                ),
                 **self._outcome_values(result, latency_ms),
             },
         )
@@ -783,10 +792,20 @@ class SchoolKnowledgeService:
                 "streamed": streamed,
                 "replaced": replaced,
                 "cached": cached_from is not None,
+                **({} if kept else {"source_deleted": True}),
             },
             request_id=ctx.request_id,
         )
         self._log_answered(ctx, query_id, result, latency_ms)
+        return kept
+
+    @staticmethod
+    def _sources_deleted(session: Session, query_id: uuid.UUID, used: Sequence[str]) -> bool:
+        """A document behind the question's sources was deleted since it was asked; the rest
+        are held until the caller's transaction ends (FR-KB-137)."""
+        row = repo.query_by_id(session, query_id)
+        since = row.created_at if row is not None else dt.datetime.now(dt.UTC)
+        return source_deleted(session, used, since=since)
 
     def end_stream_early(
         self,
@@ -804,11 +823,14 @@ class SchoolKnowledgeService:
         ``kb.query.cancelled`` or ``kb.query.failed`` (codes and counts only)."""
         turns = progress.turns
         with tenant_session(ctx.tenant_id, ctx.user_id) as session:
+            kept = not self._sources_deleted(session, query_id, progress.provided.order)
             repo.update_query(
                 session,
                 query_id,
                 {
-                    "answer_ciphertext": self._encrypt_answer(session, query_id, progress.text),
+                    "answer_ciphertext": self._encrypt_answer(
+                        session, query_id, progress.text if kept else ""
+                    ),
                     "status": status,
                     "error": error_code,
                     "tools": [
@@ -833,6 +855,7 @@ class SchoolKnowledgeService:
                     "tool_calls": len(progress.runs),
                     "sources_provided": len(progress.provided.order),
                     "shown_chars": len(progress.text),
+                    **({} if kept else {"source_deleted": True}),
                 },
                 request_id=ctx.request_id,
             )
@@ -1643,6 +1666,8 @@ class _Run:
         self.progress = Progress()
         self.followups: tuple[str, ...] = ()
         self.memory_event: MemoryEvent | None = None
+        self.stored = True
+        """False: a document the answer rests on was deleted meanwhile (FR-KB-137)."""
 
     def meta(self) -> MetaEvent:
         plan = self.plan
@@ -1682,7 +1707,7 @@ class _Run:
         latency = elapsed_ms(self.started)
         replaced = was_replaced(self.progress.text, result)
         svc = self.service
-        svc.complete_stream(
+        self.stored = svc.complete_stream(
             session,
             self.ctx,
             plan.query_id,
@@ -1855,8 +1880,11 @@ class _Run:
         ``session`` before they are sent: ``followups`` (always, possibly empty), then
         ``memory`` when an item was saved or suggested."""
         plan, svc = self.plan, self.service
+        if not self.stored:
+            self.followups = ()
         if (
-            plan.hit is None
+            self.stored
+            and plan.hit is None
             and plan.remember is None
             and result.status == "answered"
             and (result.mode == "full")
@@ -1882,7 +1910,8 @@ class _Run:
                 column=conversations.FOLLOWUPS_COLUMN,
                 row_id=plan.query_id,
             )
-            repo.update_query(session, plan.query_id, {"followups_ciphertext": blob})
+            if not repo.set_followups(session, plan.query_id, blob):
+                self.followups = ()
         yield FollowupsEvent(questions=self.followups)
         if self.memory_event is not None:
             yield self.memory_event
@@ -2096,6 +2125,12 @@ def billable_answers_this_month(session: Session, now: dt.datetime) -> tuple[int
         excluded_routes=bundle.excluded_routes,
     )
     return used, tenancy.ai_answer_allowance(session)
+
+
+def ask_opened(session: Session, tenant_id: uuid.UUID) -> bool:
+    """Whether SchoolOS opened Ask for the school (the per-school flag), whatever the school's own
+    AI setting says, for the go-live checklist (FR-WALK-014)."""
+    return feature_flags.is_enabled(policy.ASK_FLAG, tenant_id, session=session)
 
 
 def indexed_document_count(session: Session) -> int:

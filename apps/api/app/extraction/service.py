@@ -392,6 +392,9 @@ def _read_page(tenant_id: uuid.UUID, page: _PageRef) -> bytes | None:
             return documents.read_document_object(s, obj)
         except (NotFound, Conflict):
             return None
+        except documents.ObjectStoreError as exc:
+            # The store did not answer: the task tries this page again, the batch is not stuck.
+            raise ExtractionUnavailable("storage_unavailable") from exc
 
 
 def _page_failed(tenant_id: uuid.UUID, batch_id: uuid.UUID, page_id: uuid.UUID, code: str) -> None:

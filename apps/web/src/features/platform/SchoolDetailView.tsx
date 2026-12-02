@@ -36,6 +36,7 @@ import {
 } from "./data";
 import { DeploymentActions } from "./DeploymentActions";
 import { InvoiceTable } from "./InvoiceTable";
+import { CursorPagination, usePagedList as useCursorPages } from "@/features/students/paging";
 import {
   ProvisioningLabel,
   ProvisioningStatus,
@@ -78,7 +79,8 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
   const api = useBffClient("operator");
   const can = useCan();
   // SEC-029 (WP-01): the operator who asked for offboarding cannot approve it (409 same_operator).
-  const meId = useOperatorMe()?.operator_id;
+  const me = useOperatorMe();
+  const meId = me?.operator_id;
   const path = { tenant_id: schoolId };
   const detail = useApiQuery(PK.tenant(schoolId), () =>
     unwrap(api.GET("/api/v1/platform/tenants/{tenant_id}", { params: { path } })),
@@ -308,7 +310,15 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
       case "subscription":
         return <SubscriptionTab school={school} />;
       case "invoices":
-        return <InvoiceTable invoices={ready(school.invoices)} caption={t("tabs.invoices")} />;
+        // The detail holds the latest 12; an operator who may read invoices pages through all.
+        return me?.permissions.includes("platform.invoices.read") ? (
+          <SchoolInvoices schoolId={schoolId} />
+        ) : (
+          <div className="space-y-3">
+            <p className="text-sm text-ink-muted">{t("invoicesLatest")}</p>
+            <InvoiceTable invoices={ready(school.invoices)} caption={t("tabs.invoices")} />
+          </div>
+        );
       case "usage":
         return <UsageTab schoolId={schoolId} planId={school.subscription?.plan_id ?? null} />;
       case "deployment":
@@ -640,10 +650,14 @@ function SubscriptionTab({ school }: { school: TenantDetail }) {
         <dd>
           {formatDate(sub.current_period_start)} – {formatDate(sub.current_period_end)}
         </dd>
-        <dt className="text-ink-muted">{t("colTrialEnds")}</dt>
-        <dd>
-          <Value>{formatDate(sub.trial_ends_at)}</Value>
-        </dd>
+        {sub.status === "trial" ? (
+          <>
+            <dt className="text-ink-muted">{t("colTrialEnds")}</dt>
+            <dd>
+              <Value>{formatDate(sub.trial_ends_at)}</Value>
+            </dd>
+          </>
+        ) : null}
         <dt className="text-ink-muted">{t("pastDueSince")}</dt>
         <dd>
           <Value>{formatDate(sub.past_due_since)}</Value>
@@ -793,6 +807,22 @@ function FleetTableState({ state }: { state: Loadable<unknown> }) {
   );
 }
 
+/**
+ * The modules that stay off for a school until an operator opens them, with the flag each one
+ * reads (FR-LIVE-004). They are listed even when nobody created the flag yet: a new school's
+ * Flags tab was empty and the keys had to be known by heart.
+ */
+const MODULE_FLAGS = (["fees", "ask", "tally"] as const).map((name) => ({
+  name,
+  // In parts: a dotted literal such as the Tally key reads as a message key (client-messages.test).
+  key: [
+    ...{ fees: ["fees"], ask: ["kb", "ask"], tally: ["tally", "connector"] }[name],
+    "enabled",
+  ].join("."),
+}));
+
+type SchoolFlagRow = Pick<FeatureFlag, "key" | "enabled" | "rollout_percent">;
+
 /** Effective flags for this school: its override wins, else the global value (§5.11). */
 function FlagsTab({ school }: { school: TenantDetail }) {
   const t = useTranslations("platform.flags");
@@ -805,13 +835,28 @@ function FlagsTab({ school }: { school: TenantDetail }) {
   );
   const manage = can("platform.flags.manage");
   const invalidate = [PK.flags, PK.tenant(school.tenant_id)] as const;
-  const globals: Loadable<readonly FeatureFlag[]> =
-    flags.status === "ready" ? ready(flags.data.filter((flag) => flag.tenant_id === null)) : flags;
-  const columns: Column<FeatureFlag>[] = [
+  const globals: Loadable<readonly SchoolFlagRow[]> =
+    flags.status === "ready"
+      ? ready([
+          ...MODULE_FLAGS.filter(
+            ({ key }) => !flags.data.some((flag) => flag.tenant_id === null && flag.key === key),
+          ).map(({ key }) => ({ key, enabled: false, rollout_percent: null })),
+          ...flags.data.filter((flag) => flag.tenant_id === null),
+        ])
+      : flags;
+  const columns: Column<SchoolFlagRow>[] = [
     {
       key: "key",
       header: t("colKey"),
-      cell: (row) => <code className="font-mono text-xs">{row.key}</code>,
+      cell: (row) => {
+        const waiting = MODULE_FLAGS.find(({ key }) => key === row.key);
+        return (
+          <span className="flex flex-col gap-0.5">
+            {waiting ? <span className="text-sm">{t(`modules.${waiting.name}`)}</span> : null}
+            <code className="font-mono text-xs">{row.key}</code>
+          </span>
+        );
+      },
     },
     {
       key: "global",
@@ -842,7 +887,7 @@ function FlagsTab({ school }: { school: TenantDetail }) {
           {
             key: "actions",
             header: tc("actions"),
-            cell: (row: FeatureFlag) => {
+            cell: (row: SchoolFlagRow) => {
               const path = { key: row.key, tenant_id: school.tenant_id };
               // This school's override row, whose version goes in If-Match (AA-13).
               const existing =
@@ -965,6 +1010,27 @@ function TicketsTab({ schoolId }: { schoolId: string }) {
     <div className="space-y-4">
       <TicketTable tickets={ticketList.state} caption={t("title")} />
       <ShowMore list={ticketList} />
+    </div>
+  );
+}
+
+/** Every invoice of the school, newest first, a page at a time (FR-UX-ERR-006). */
+function SchoolInvoices({ schoolId }: { schoolId: string }) {
+  const t = useTranslations("platform.schoolDetail");
+  const ti = useTranslations("platform.invoices");
+  const api = useBffClient("operator");
+  const query = { tenant_id: schoolId, limit: 25 };
+  const { rows, pager } = useCursorPages([...PK.invoices, "school", schoolId], (cursor) =>
+    unwrap(
+      api.GET("/api/v1/platform/invoices", {
+        params: { query: { ...query, ...(cursor ? { cursor } : {}) } },
+      }),
+    ),
+  );
+  return (
+    <div className="space-y-4">
+      <InvoiceTable invoices={rows} caption={t("tabs.invoices")} />
+      <CursorPagination label={ti("pagesLabel")} pageSize={query.limit} {...pager} />
     </div>
   );
 }

@@ -105,6 +105,26 @@ def test_FR_IMP_007_uncommitted_file_can_be_deleted_and_the_batch_then_fails(
     assert (batch["status"], batch["error_code"]) == ("validated", "file_missing")
 
 
+def test_NFR_PRD_002_a_commit_whose_file_cannot_be_read_can_be_tried_again(
+    world: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The commit task is not retried; a store that timed out while the file was read left the
+    batch ``committing``, where neither commit nor delete is offered."""
+    rows, _ = S.class_list(1)
+    batch_id = S.start(admin_engine, world.a, S.xlsx_bytes(rows))
+    S.request_commit(world.a, batch_id)
+
+    def no_answer(*_: Any, **__: Any) -> bytes:
+        raise documents.ObjectStoreError("read_failed")
+
+    with monkeypatch.context() as m:
+        m.setattr(documents, "read_document_object", no_answer)
+        assert S.run_commit(world.a, batch_id) == "failed"
+    batch = S.batch(admin_engine, batch_id)
+    assert (batch["status"], batch["error_code"]) == ("validated", "commit_failed")
+    assert S.commit(world.a, batch_id) == "committed"
+
+
 def test_FR_IMP_007_purge_is_a_system_delete_and_one_refusal_does_not_stop_the_rest(
     world: Any, admin_engine: Engine
 ) -> None:

@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { QueryClient } from "@tanstack/react-query";
@@ -76,8 +76,8 @@ const SCHEDULE: ExamSchedule = {
       class_id: CLASS,
       class_label: "Class IX",
       subjects: [
-        { id: ENG, code: "ENG", name: "English" },
-        { id: MAT, code: "MAT", name: "Mathematics" },
+        { id: ENG, code: "ENG", name: "English", retired: false },
+        { id: MAT, code: "MAT", name: "Mathematics", retired: false },
       ],
       sections: [{ id: SECTION, label: "Class IX A" }],
     },
@@ -87,6 +87,7 @@ const SCHEDULE: ExamSchedule = {
     { session: "AN", label: "Afternoon", starts_at: "14:00:00", ends_at: "17:00:00" },
   ],
   warnings: 1,
+  schedule_version: "v1",
   can_manage: true,
 };
 
@@ -307,23 +308,48 @@ describe("the date sheet and seating plans do not lose work (web audit A2, FR-UX
     const saved = { ...SCHEDULE, entries: [{ ...SCHEDULE.entries[0]!, version: 3 }], warnings: 1 };
     stub.routes[`PUT /bff/api/v1/exams/${EXAM}/schedule`] = () => Response.json(saved);
     renderWithIntl(<ScheduleScreen examId={EXAM} />);
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Save date sheet" }));
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole("button", { name: "Save date sheet" }));
     expect(await screen.findByText(/^Saved/)).toBeInTheDocument();
+    // Not any more once a paper is changed again.
+    const [date] = document.querySelectorAll<HTMLInputElement>('input[type="date"]');
+    fireEvent.change(date!, { target: { value: "2026-10-21" } });
+    expect(screen.queryByText(/^Saved/)).toBeNull();
   });
 
-  it("never deletes a paper someone else added since the page was opened", async () => {
+  it("never deletes a paper someone else added since the page was opened (FR-EXM-051)", async () => {
     school(MANAGE);
+    const path = `PUT /bff/api/v1/exams/${EXAM}/schedule` as const;
+    stub.routes[path] = () =>
+      Response.json({ title: "Changed", status: 412, code: "schedule_changed" }, { status: 412 });
     renderWithIntl(<ScheduleScreen examId={EXAM} />);
-    const save = await screen.findByRole("button", { name: "Save date sheet" });
-    stub.routes[`GET /bff/api/v1/exams/${EXAM}/schedule`] = () =>
-      Response.json({
-        ...SCHEDULE,
-        entries: [...SCHEDULE.entries, { ...SCHEDULE.entries[0]!, id: id("x2"), subject_id: MAT }],
-      });
-    stub.routes[`PUT /bff/api/v1/exams/${EXAM}/schedule`] = () => Response.json(SCHEDULE);
-    await userEvent.setup().click(save);
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Save date sheet" }));
     expect(await screen.findByText("Someone else changed the date sheet")).toBeInTheDocument();
-    expect(stub.callsTo(`PUT /bff/api/v1/exams/${EXAM}/schedule`)).toHaveLength(0);
+    const [call] = stub.callsTo(path);
+    expect(JSON.parse(String(call!.body))).toMatchObject({ expected_schedule_version: "v1" });
+  });
+
+  it("shows the paper of a retired subject, and clearing its date removes it (FR-EXM-052)", async () => {
+    school(MANAGE);
+    const retired = {
+      ...SCHEDULE,
+      classes: SCHEDULE.classes.map((c) => ({
+        ...c,
+        subjects: c.subjects.map((s) => (s.id === ENG ? { ...s, retired: true } : s)),
+      })),
+    };
+    stub.routes[`GET /bff/api/v1/exams/${EXAM}/schedule`] = () => Response.json(retired);
+    stub.routes[`PUT /bff/api/v1/exams/${EXAM}/schedule`] = () => Response.json(SCHEDULE);
+    renderWithIntl(<ScheduleScreen examId={EXAM} />);
+    expect(await screen.findByText("Retired subject")).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.clear(screen.getByLabelText("Date of Class IX English"));
+    await user.click(screen.getByRole("button", { name: "Save date sheet" }));
+    await waitFor(() =>
+      expect(stub.callsTo(`PUT /bff/api/v1/exams/${EXAM}/schedule`)).toHaveLength(1),
+    );
+    const [call] = stub.callsTo(`PUT /bff/api/v1/exams/${EXAM}/schedule`);
+    expect((JSON.parse(String(call!.body)) as { entries: unknown[] }).entries).toHaveLength(0);
   });
 
   it("a remade plan replaces the cached one, which had the old seats and version", async () => {

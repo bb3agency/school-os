@@ -6,6 +6,7 @@ opt-out. Synthetic data only: synthetic numbers, the fake provider (no network).
 from __future__ import annotations
 
 import datetime as dt
+import re
 import sys
 import uuid
 from typing import Any
@@ -13,12 +14,15 @@ from typing import Any
 import pytest
 from sqlalchemy import Engine, text
 
+from app.core.crypto import KeyServiceUnavailable
 from app.core.db import tenant_session
 from app.messaging import config, number_stops, service
 from app.messaging import repository as repo
 from app.messaging.providers.fake import STATE
+from app.students import rotation
 
 pytestmark = pytest.mark.db
+W = sys.modules["sos_test_api_world"]
 S = sys.modules["sos_test_messaging_sends_support"]
 M = sys.modules["sos_test_messaging_support"]
 D = sys.modules["sos_test_documents_support"]
@@ -207,3 +211,100 @@ def test_FR_MSG_120_a_late_join_does_not_lift_a_newer_stop(
     message["timestamp"] = str(int((dt.datetime.now(dt.UTC) - dt.timedelta(hours=1)).timestamp()))
     M.deliver_webhook(api, school, late)
     assert _confirmation(school, mobile) == ("skipped", "opted_out")
+
+
+def _join_code(api: Any, school: Any, student: uuid.UUID) -> str:
+    slips = api.call(
+        school.people["office_staff"],
+        "POST",
+        "/api/v1/messaging/join-slips",
+        json={"student_ids": [str(student)], "categories": ["notices"]},
+    )
+    assert slips.status_code == 200, slips.text
+    found: str = re.findall(r"JOIN ([A-Z0-9]{8})", slips.text)[0]
+    return found
+
+
+def _post(api: Any, waba: str, mobile: str, words: str, *, minutes_ago: int) -> None:
+    """Meta's delivery is stored; the worker applies it later."""
+    payload = M.inbound(waba, "91" + mobile, text_body=words)
+    sent = dt.datetime.now(dt.UTC) - dt.timedelta(minutes=minutes_ago)
+    message = payload["entry"][0]["changes"][0]["value"]["messages"][0]
+    message["timestamp"] = str(int(sent.timestamp()))
+    assert M.post(api.client, payload).status_code == 200
+
+
+def test_FR_MSG_120_a_stop_and_a_join_applied_together_count_in_the_order_they_were_sent(
+    send_school: Any, api: Any, admin_engine: Engine, fake_state: Any
+) -> None:
+    """The worker was away for a while (a release, a backlog), so both words of a parent are
+    applied in one transaction, after both were sent. The later word wins."""
+    school = send_school
+    waba = _waba(admin_engine, school)
+    student, guardian, mobile = S.opted_guardian(api, school, "notices")
+    code = _join_code(api, school, student)
+    back, gone = M.synthetic_mobile(), M.synthetic_mobile()
+    _post(api, waba, mobile, "STOP", minutes_ago=10)
+    _post(api, waba, back, "STOP", minutes_ago=10)
+    _post(api, waba, gone, "JOIN", minutes_ago=10)
+    _post(api, waba, mobile, f"JOIN {code}", minutes_ago=8)
+    _post(api, waba, back, "JOIN", minutes_ago=8)
+    _post(api, waba, gone, "STOP", minutes_ago=8)
+    service.process_inbox(school.tenant_id)
+
+    state = _states(api, school.people["office_staff"], guardian)["notices"]
+    assert (state["status"], state["stopped_by_parent"]) == ("opted_in", False)
+    assert _confirmation(school, back) == ("sent", None)
+    assert _confirmation(school, gone) == ("skipped", "opted_out")
+
+
+def test_FR_MSG_120_a_join_outlives_its_inbound_row_when_the_key_changed_in_between(
+    send_school: Any, api: Any, admin_engine: Engine, fake_state: Any
+) -> None:
+    """The STOP was stored under the old key and can never be matched with the JOIN again: once
+    the JOIN's row is purged, the recorded opt-in must still count."""
+    school = send_school
+    waba = _waba(admin_engine, school)
+    student, guardian, mobile = S.opted_guardian(api, school, "notices")
+    code = _join_code(api, school, student)
+    M.deliver_webhook(api, school, M.inbound(waba, "91" + mobile, text_body="STOP"))
+    rotation.rotate(school.tenant_id, wrapper=W.wrapper(), new_hmac_key=True)
+    rotation.run_reencryption(school.tenant_id)
+    M.deliver_webhook(api, school, M.inbound(waba, "91" + mobile, text_body=f"JOIN {code}"))
+    staff = school.people["office_staff"]
+    assert _states(api, staff, guardian)["notices"]["status"] == "opted_in"
+    with admin_engine.begin() as c:
+        c.execute(
+            text("DELETE FROM msg.inbound_events WHERE tenant_id = :t AND kind = 'join'"),
+            {"t": school.tenant_id},
+        )
+    state = _states(api, staff, guardian)["notices"]
+    assert (state["status"], state["stopped_by_parent"]) == ("opted_in", False)
+    # A STOP after it binds again.
+    M.deliver_webhook(api, school, M.inbound(waba, "91" + mobile, text_body="STOP"))
+    assert _states(api, staff, guardian)["notices"]["status"] == "opted_out"
+
+
+def test_FR_MSG_010_a_stop_is_kept_when_the_token_cannot_be_read(
+    send_school: Any,
+    api: Any,
+    admin_engine: Engine,
+    fake_state: Any,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """KMS does not answer while the answers are sent: the STOP counts, the answers are lost."""
+    school = send_school
+    waba = _waba(admin_engine, school)
+    _, guardian, mobile = S.opted_guardian(api, school, "notices")
+    _post(api, waba, mobile, "STOP", minutes_ago=0)
+    _post(api, waba, M.synthetic_mobile(), "Hello", minutes_ago=0)
+
+    def no_answer(*_: Any) -> str:
+        raise KeyServiceUnavailable("ReadTimeoutError")
+
+    monkeypatch.setattr(service, "_token", no_answer)
+    service.process_inbox(school.tenant_id)
+    state = _states(api, school.people["office_staff"], guardian)["notices"]
+    assert (state["status"], state["stopped_by_parent"]) == ("opted_out", True)
+    (confirmation,) = S.message_rows(admin_engine, guardian_id=guardian)
+    assert (confirmation["status"], confirmation["error_code"]) == ("failed", "provider_error")

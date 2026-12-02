@@ -83,7 +83,7 @@ from app.knowledge.sealed import (
     title_of,
     unseal,
 )
-from app.knowledge.visibility import SourceVisibility
+from app.knowledge.visibility import SourceVisibility, source_deleted
 from app.ops import service as ops
 
 if TYPE_CHECKING:
@@ -397,6 +397,7 @@ def summarise(
     conversation still stands where it was read). Returns an outcome code."""
     cfg = config()
     conversation_id = uuid.UUID(str(payload["conversation_id"]))
+    started = dt.datetime.now(dt.UTC)
     with session_factory(tenant_id) as session:
         found = _summary_input(session, payload, cfg)
     if found is None:
@@ -426,6 +427,10 @@ def summarise(
         return "empty"
     user_id = uuid.UUID(str(payload["user_id"]))
     with session_factory(tenant_id) as session:
+        # The documents first, then the conversation, as a delete takes them: the other way round
+        # the two wait for each other and the database ends one of them, perhaps the delete.
+        if source_deleted(session, found.sources, since=started):
+            return "source_deleted"  # asked again after the next answer, without its text
         conversation = repo.get_conversation(session, conversation_id, user_id, for_update=True)
         if conversation is None or conversation.summary_through != found.previous_through:
             return "superseded"

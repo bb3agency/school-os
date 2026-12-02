@@ -1417,7 +1417,8 @@ export interface paths {
          * @description School audit log, newest first (permission ``audit.read``).
          *
          *     Filters: acting user, resource type/id, action, and a time range ``[from, to)``. Each event
-         *     shows a summary of IDs, field names and codes only.
+         *     shows a summary of IDs, field names and codes only, and the display name of the school's
+         *     member who acted (``actor_name``, looked up now; FR-WALK-012).
          */
         get: operations["list_audit_events_api_v1_audit_events_get"];
         put?: never;
@@ -5304,7 +5305,9 @@ export interface paths {
         /**
          * Save Schedule
          * @description Save the whole schedule (``exam.schedule.manage``): papers with an ``id`` are updated
-         *     (their ``expected_version``), new ones added, those left out removed. Clashes and holidays
+         *     (their ``expected_version``), new ones added, those left out removed. Send the
+         *     ``schedule_version`` read as ``expected_schedule_version``: then nobody's newer paper is lost
+         *     (412). Clashes and holidays
          *     are warnings. Errors: 409 ``seating_plan_locked``; 412 ``schedule_changed``; 422
          *     ``class_not_found``, ``subject_not_in_catalogue``, ``duplicate_paper``, ``invalid_window``,
          *     ``entry_not_found``, ``class_changed``, ``too_many``. Audited.
@@ -9657,7 +9660,13 @@ export interface paths {
          *     ``import_has_dependents`` when records from it were changed or are used since, 409
          *     ``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /
          *     ``import_restore_value_refused`` when a value it replaced cannot come back, and 409
-         *     ``revert_window_closed`` after 24 hours. A refused undo changes nothing.
+         *     ``revert_window_closed`` after 24 hours, 409 ``import_parents_in_use`` when a parent it added
+         *     was changed or used since. A refused undo changes nothing.
+         *
+         *     A small import answers with status ``reverted``. A larger one answers ``reverting``: a worker
+         *     undoes it and the import then shows ``reverted``, or ``committed`` again with the reason in
+         *     ``error_code`` (the codes above, ``permission_revoked`` or ``revert_failed``). Asking again
+         *     while it runs changes nothing.
          */
         post: operations["revert_import_api_v1_imports__import_id__revert_post"];
         delete?: never;
@@ -17381,8 +17390,12 @@ export interface paths {
         head?: never;
         /**
          * Update Student
-         * @description Change the record status, e.g. ``left`` (permission ``student.update_nonidentity``;
-         *     ``If-Match`` required).
+         * @description Change the record status (permission ``student.update_nonidentity``; ``If-Match``
+         *     required). ``left`` and ``graduated`` end the student's open enrolments on ``left_on``
+         *     (default today) in the same transaction, so the child leaves attendance, marks and meetings
+         *     too; also for a record that already has the status. ``active`` and ``provisional`` never
+         *     enrol again by themselves: ``POST …/enrollments``. 422 ``leaving_date_before_enrolment``,
+         *     ``date_in_future`` or (with a live status) ``not_allowed`` on ``left_on``.
          */
         patch: operations["update_student_api_v1_students__student_id__patch"];
         trace?: never;
@@ -17671,7 +17684,8 @@ export interface paths {
         /**
          * End Enrollment
          * @description Close an active enrolment as ``completed`` (default) or ``transferred`` on ``ended_on``
-         *     (default today); the record status is unchanged (permission
+         *     (default today); the record status is unchanged (``PATCH`` the status of a student who left
+         *     ends the enrolment too) (permission
          *     ``student.update_nonidentity``; ``If-Match`` with the enrolment's version). 409
          *     ``enrollment_not_active`` when it is already closed.
          */
@@ -20958,8 +20972,18 @@ export interface components {
              * @enum {string}
              */
             kind: "concession" | "adjustment" | "cancellation" | "refund" | "sponsorship";
+            /**
+             * Lines
+             * @description The fee lines a concession or adjustment changes, for example ``Term 2 · Tuition fee`` (the school's own names; FR-LIVE-012).
+             */
+            lines?: string[];
             /** Mine */
             mine: boolean;
+            /**
+             * Percent
+             * @description A percentage concession or sponsorship (``amount`` is null).
+             */
+            percent?: string | null;
             /** Reason */
             reason: string;
             /** Receipt Id */
@@ -21714,6 +21738,11 @@ export interface components {
             action: string;
             /** Actor Id */
             actor_id: string | null;
+            /**
+             * Actor Name
+             * @description Display name of the staff member who acted, read when the log is opened: never stored with the event and not in the CSV. Null for the system, for SchoolOS operators and for a person who is no member of the school.
+             */
+            actor_name?: string | null;
             /** Actor Type */
             actor_type: string;
             /**
@@ -30205,6 +30234,11 @@ export interface components {
             exam_id: string;
             /** Exam Name */
             exam_name: string;
+            /**
+             * Schedule Version
+             * @description Changes whenever a paper is added, changed or removed (send it back as ``expected_schedule_version``).
+             */
+            schedule_version: string;
             /** Session Rules */
             session_rules: components["schemas"]["SessionRuleOut"][];
             /** Sessions */
@@ -30239,6 +30273,12 @@ export interface components {
             id: string;
             /** Name */
             name: string;
+            /**
+             * Retired
+             * @description No longer a subject of the class; listed while this exam has a paper of it.
+             * @default false
+             */
+            retired: boolean;
         };
         /**
          * ExamUnlockIn
@@ -31266,6 +31306,12 @@ export interface components {
              */
             balance: string;
             /**
+             * Cancelled
+             * @description Receipts cancelled in the week; null when fewer than ``small_cell_min``.
+             * @default 0
+             */
+            cancelled: number | null;
+            /**
              * Collected
              * @description Net collected over the week (rupees).
              */
@@ -31276,7 +31322,7 @@ export interface components {
             overdue: string;
             /**
              * Receipts
-             * @description Receipts of the week; null when fewer than ``small_cell_min``.
+             * @description Receipts of the week that the amount covers (not the cancelled ones); null when fewer than ``small_cell_min``.
              */
             receipts: number | null;
             /** Students Owing */
@@ -32332,6 +32378,12 @@ export interface components {
              * @description Stable step code (steps.yaml), e.g. ``students``.
              */
             key: string;
+            /**
+             * Opened
+             * @description False when SchoolOS has not opened the module behind the step for the school yet (fees, Ask): the step is ``not_applicable`` and only SchoolOS can change it.
+             * @default true
+             */
+            opened: boolean;
             /**
              * Status
              * @description ``done`` / ``todo``; ``not_applicable`` when the module behind the step is switched off for the school; ``restricted`` when the reader cannot open the screen behind the step (no counts are given then).
@@ -33654,6 +33706,12 @@ export interface components {
             kind: string;
             /** Mapping Template Id */
             mapping_template_id: string | null;
+            /**
+             * Parents
+             * @description Whether this file may add parents and their mobile numbers (FR-IMP-043): ``allowed``; ``not_permitted`` without ``student.update_nonidentity``; ``not_offered`` for this source.
+             * @enum {string}
+             */
+            parents: "allowed" | "not_permitted" | "not_offered";
             /** Raw File Deleted At */
             raw_file_deleted_at: string | null;
             /** Revert Deadline */
@@ -33696,6 +33754,11 @@ export interface components {
             errors: components["schemas"]["Issue"][];
             /** Match Basis */
             match_basis?: ("admission_no" | "picked" | "pen_verified" | "pen" | "name_dob_class" | "skipped") | null;
+            /**
+             * Parents
+             * @default []
+             */
+            parents: components["schemas"]["RowParentOut"][];
             /** Roll No */
             roll_no: string | null;
             /** Row No */
@@ -41300,7 +41363,7 @@ export interface components {
         ProvisionIn: {
             billing_account: components["schemas"]["BillingAccountIn"];
             /** Boards */
-            boards?: string[];
+            boards?: ("BSEAP" | "CBSE" | "CISCE")[];
             /** Code */
             code: string;
             /** Custom Domain */
@@ -44827,6 +44890,38 @@ export interface components {
             /** Student Id */
             student_id?: string | null;
         };
+        /**
+         * RowParentOut
+         * @description What adding the row does for one parent. Numbers and addresses are never shown.
+         */
+        RowParentOut: {
+            /**
+             * Action
+             * @description ``new``: a new person; ``share``: the same person as a brother's or sister's parent (same name and number); ``fill``: adds a missing number or address; ``same``: already on record.
+             * @enum {string}
+             */
+            action: "new" | "share" | "fill" | "same";
+            /**
+             * Has Phone
+             * @description The row adds a mobile number for this parent.
+             */
+            has_phone: boolean;
+            /**
+             * Name
+             * @description As the file writes it; null once the rows were added (open the student).
+             */
+            name: string | null;
+            /**
+             * Primary
+             * @description Becomes the student's main contact.
+             */
+            primary: boolean;
+            /**
+             * Relationship
+             * @enum {string}
+             */
+            relationship: "father" | "mother" | "guardian";
+        };
         /** RuleCount */
         RuleCount: {
             /** Count */
@@ -45056,11 +45151,15 @@ export interface components {
         };
         /**
          * ScheduleWrite
-         * @description The whole schedule of the exam: papers left out are removed.
+         * @description The whole schedule of the exam: papers left out are removed. ``expected_schedule_version``:
+         *     the ``schedule_version`` it was made from, so a paper someone else added or removed since
+         *     is never undone by this save (412 ``schedule_changed``; FR-EXM-051).
          */
         ScheduleWrite: {
             /** Entries */
             entries: components["schemas"]["ScheduleEntryIn"][];
+            /** Expected Schedule Version */
+            expected_schedule_version?: string | null;
         };
         /**
          * SchemeAttendanceListOut
@@ -45732,7 +45831,8 @@ export interface components {
         /**
          * SecondExamEntryIn
          * @description One student's registration; a field left out (null) is not changed. ``registered: false``
-         *     withdraws (the old choice stays as history and is not printed).
+         *     withdraws (the old choice stays as history and is not printed). ``subjects: []`` clears the
+         *     choice (FR-STU-037).
          */
         SecondExamEntryIn: {
             /** Registered */
@@ -46153,7 +46253,7 @@ export interface components {
         /**
          * SeniorEntryIn
          * @description One student's changes; a field left out (null) is not changed. Subjects are the whole
-         *     ordered list (the first five are the main subjects); values are never cleared.
+         *     ordered list (the first five are the main subjects); an empty list clears it (FR-STU-037).
          */
         SeniorEntryIn: {
             /** Exam Medium */
@@ -49123,8 +49223,14 @@ export interface components {
             /** Version */
             version: number;
         };
-        /** StudentPatch */
+        /**
+         * StudentPatch
+         * @description ``left_on`` goes with ``left`` and ``graduated`` (default today, India time): the student's
+         *     open enrolments end on it in the same step (FR-WALK-001).
+         */
         StudentPatch: {
+            /** Left On */
+            left_on?: string | null;
             /**
              * Status
              * @enum {string}
@@ -70088,6 +70194,8 @@ export interface operations {
         parameters: {
             query?: {
                 account_id?: string | null;
+                /** @description Receipts of exactly this amount (matching a bank credit by hand, FR-FEE-128). */
+                amount?: number | string | null;
                 collected_by?: string | null;
                 /** @description Opaque cursor from next_cursor. */
                 cursor?: string | null;

@@ -212,6 +212,7 @@ const BLOCKED = [
 ] as const;
 const REASONS = [
   "no_slot",
+  "slot_passed",
   "left_section",
   "no_guardian",
   "no_optin",

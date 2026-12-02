@@ -23,9 +23,10 @@ from typing import TYPE_CHECKING, Final, Protocol
 
 import boto3
 from botocore.config import Config
-from botocore.exceptions import ClientError
+from botocore.exceptions import BotoCoreError, ClientError
 
 from app.core.config import Settings, get_settings
+from app.core.s3 import head_object
 
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
@@ -33,6 +34,8 @@ if TYPE_CHECKING:
 PDF_MIME: Final = "application/pdf"
 MAX_URL_TTL_S: Final = 300
 SSE_KMS: Final = "aws:kms"
+# An S3 error answer, or no answer at all (as app.documents.storage; NFR-PRD-002).
+_FAILURES: Final = (ClientError, BotoCoreError)
 
 
 class InvoiceStoreError(RuntimeError):
@@ -102,25 +105,21 @@ class S3InvoiceStore:
                 ContentType=PDF_MIME,
                 **extra,  # type: ignore[arg-type]
             )
-        except ClientError as exc:
+        except _FAILURES as exc:
             raise InvoiceStoreError("put_failed") from exc
 
     def exists(self, key: str) -> bool:
         _check_key(key)
         try:
-            self._client.head_object(Bucket=self._bucket, Key=key)
-        except ClientError as exc:
-            code = str(exc.response.get("Error", {}).get("Code", ""))
-            if code in ("404", "NoSuchKey", "NotFound"):
-                return False
+            return head_object(self._client, self._bucket, key) is not None
+        except _FAILURES as exc:
             raise InvoiceStoreError("head_failed") from exc
-        return True
 
     def delete(self, key: str) -> None:
         _check_key(key)
         try:
             self._client.delete_object(Bucket=self._bucket, Key=key)
-        except ClientError as exc:
+        except _FAILURES as exc:
             raise InvoiceStoreError("delete_failed") from exc
 
     def presigned_get(self, key: str, *, filename: str, expires_s: int) -> tuple[str, dt.datetime]:

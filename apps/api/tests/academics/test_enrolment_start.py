@@ -304,6 +304,36 @@ def test_FR_ATT_089_a_student_who_left_before_an_implicit_start_keeps_marked_day
         _save(own, "section_10a", principal, _entry(sid, days[2], "present"))
 
 
+# --- a paper month that includes a student who left (wave P1, D108; FR-ATT-096) -------------------
+
+
+def _read_sheet(admin: Engine, school: Any, section: str, text_: str) -> Any:
+    doc = S.sheet_document(admin, school, text_.encode(), section_key=section, uploader="principal")
+    return academics.preview_attendance_sheet(
+        S.principal_ctx(school), school.ids[section], SheetIn(document_id=doc)
+    )
+
+
+def test_FR_ATT_096_a_sheet_matches_a_student_who_left_for_their_days_here(
+    own: Any, admin_engine: Engine
+) -> None:
+    days = S.school_days(8)
+    sid = _create(own, "SLEFT", admitted=None, onboarding=True, section="section_10a")
+    _leave(own, sid, days[3])
+    head = "Adm No," + ",".join(d.strftime("%d/%m/%Y") for d in (days[1], days[3], days[5]))
+    out = _read_sheet(admin_engine, own, "section_10a", f"{head}\nSYN-SLEFT,P,A,P\n")
+    assert [(i.row, i.column, i.code) for i in out.issues] == [(2, 4, "not_in_section_then")]
+    assert [(e.student_id, e.on_date, e.status) for e in out.entries] == [
+        (sid, days[1], "present"),
+        (sid, days[3], "absent"),
+    ]
+    # What the preview returns is what the save takes.
+    assert _save(own, "section_10a", S.principal_ctx(own), *out.entries).written == 2
+    # Another section's sheet still does not know the student.
+    other = _read_sheet(admin_engine, own, "section_9c", f"{head}\nSYN-SLEFT,P,A,P\n")
+    assert [i.code for i in other.issues] == ["unknown_student"]
+
+
 # --- the month register after a student left (wave A2, D107; FR-ATT-095) --------------------------
 
 

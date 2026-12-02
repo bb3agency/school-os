@@ -70,11 +70,6 @@ OWNER_INVITE_RESENT_EVENT: Final = "tenant.owner_invite_resent"
 """School-chain copy of an operator's owner-invite re-send (``platform.tenant_audit``)."""
 _OWNER_ROLE: Final = "owner"
 ops.register_outbox_route(EMAIL_EVENT, EMAIL_TASK)
-_DATE_FORMATS: Final = {
-    "DD/MM/YYYY": "%d/%m/%Y",
-    "DD-MM-YYYY": "%d-%m-%Y",
-    "YYYY-MM-DD": "%Y-%m-%d",
-}
 IST: Final = ZoneInfo("Asia/Kolkata")
 
 
@@ -662,7 +657,7 @@ def send_requested_email(
         # No URL carries a locale (ADR-0036 note, 2026-09-30): the web app's home, whose
         # language comes from the browser's cookie or Accept-Language, never the link.
         "sign_in_url": _app_url("/"),
-        "expires_on": expires.strftime(_DATE_FORMATS[school.settings.date_format]),
+        "expires_on": expires.strftime(tenancy.strftime_pattern(school.settings.date_format)),
     }
     content = email.render_email(template_key, params, user.preferred_language)
     return _deliver(

@@ -266,9 +266,15 @@ def update_student(
     version: IfMatch,
     response: Response,
 ) -> StudentOut:
-    """Change the record status, e.g. ``left`` (permission ``student.update_nonidentity``;
-    ``If-Match`` required)."""
-    out = students.update_student_status(db, ctx, student_id, body.status, expected_version=version)
+    """Change the record status (permission ``student.update_nonidentity``; ``If-Match``
+    required). ``left`` and ``graduated`` end the student's open enrolments on ``left_on``
+    (default today) in the same transaction, so the child leaves attendance, marks and meetings
+    too; also for a record that already has the status. ``active`` and ``provisional`` never
+    enrol again by themselves: ``POST …/enrollments``. 422 ``leaving_date_before_enrolment``,
+    ``date_in_future`` or (with a live status) ``not_allowed`` on ``left_on``."""
+    out = students.update_student_status(
+        db, ctx, student_id, body.status, expected_version=version, left_on=body.left_on
+    )
     response.headers["ETag"] = etag(out.version)
     return out
 
@@ -461,7 +467,8 @@ def end_enrollment(
     response: Response,
 ) -> EnrollmentOut:
     """Close an active enrolment as ``completed`` (default) or ``transferred`` on ``ended_on``
-    (default today); the record status is unchanged (permission
+    (default today); the record status is unchanged (``PATCH`` the status of a student who left
+    ends the enrolment too) (permission
     ``student.update_nonidentity``; ``If-Match`` with the enrolment's version). 409
     ``enrollment_not_active`` when it is already closed."""
     out = students.end_enrollment(

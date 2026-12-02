@@ -9,7 +9,7 @@ each other.
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from datetime import UTC, datetime
 from typing import Any
 
@@ -34,12 +34,14 @@ __all__ = [
     "PLATFORM_EVENT_HOOKS",
     "AuditContextError",
     "AuditEvent",
+    "AuditEventInput",
     "PlatformAuditEvent",
     "PlatformEventHook",
     "VerifyResult",
     "on_platform_event",
     "platform_event_hooks",
     "record",
+    "record_many",
     "record_platform",
     "verify_chain",
     "verify_events",
@@ -133,6 +135,54 @@ def record(
     repository.insert_event(session, row)
     repository.advance_head(session, tenant_id, row["seq"], row["hash"])
     return AuditEvent.model_validate(row)
+
+
+def record_many(session: Session, items: Sequence[AuditEventInput]) -> None:
+    """Append several events of one bulk action in order, as :func:`record` would one by one, with
+    the context read and the chain head locked once (a spreadsheet import adds thousands of
+    parents, each with the same events as a parent added by hand; NFR-PERF-004). The same summary
+    rules and the same chain: the head moves with every event, as the database demands
+    (``audit.guard_event_append``), in the caller's transaction."""
+    if not items:
+        return
+    tenant_id = repository.current_tenant(session)
+    if tenant_id is None:
+        raise AuditContextError("audit.record must run inside tenant_session (no tenant context)")
+    user_id = repository.current_user_id(session)
+    seq, prev_hash = repository.lock_head(session, tenant_id)
+    for data in items:
+        seq += 1
+        actor = data.actor_id
+        if actor is None and data.actor_type == "user":
+            actor = user_id
+        row: dict[str, Any] = {
+            "id": new_id(),
+            "tenant_id": tenant_id,
+            "seq": seq,
+            "occurred_at": _now(),
+            "actor_type": data.actor_type,
+            "actor_id": actor,
+            "action": data.action,
+            "resource_type": data.resource_type,
+            "resource_id": data.resource_id,
+            "summary": data.summary,
+            "request_id": data.request_id,
+            "ip_hash": data.ip_hash,
+            "prev_hash": prev_hash,
+        }
+        row["hash"] = prev_hash = chain_hash(prev_hash, tenant_event_dict(row))
+        repository.insert_event(session, row)
+        repository.advance_head(session, tenant_id, seq, prev_hash)
+
+
+def has_event(session: Session, action: str, summary: Mapping[str, Any]) -> bool:
+    """Whether the current school's chain already has an ``action`` event whose summary contains
+    these keys and values: the chain is append-only, so it is the record that a once-per-school
+    step was done (``python -m app.release``). Must run inside ``tenant_session``."""
+    tenant_id = repository.current_tenant(session)
+    if tenant_id is None:
+        raise AuditContextError("audit.has_event must run inside tenant_session")
+    return repository.event_exists(session, tenant_id, action, summary)
 
 
 def record_platform(

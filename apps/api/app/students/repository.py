@@ -30,6 +30,7 @@ from sqlalchemy import (
     select,
     text,
     true,
+    tuple_,
     update,
 )
 from sqlalchemy.dialects.postgresql import REGCONFIG
@@ -1264,6 +1265,163 @@ def guardian_links_of(
         .order_by(StudentGuardian.student_id, StudentGuardian.is_primary.desc(), Guardian.id)
     ).all()
     return [(g, link) for g, link in rows]
+
+
+# --- parents added by a spreadsheet import (FR-IMP-043) ----------------------------------------
+
+
+def insert_guardians(session: Session, rows: Sequence[Mapping[str, Any]]) -> None:
+    """Many guardians at once; every row has the same keys."""
+    if rows:
+        session.execute(insert(Guardian), [dict(r) for r in rows])
+
+
+def link_guardians(session: Session, rows: Sequence[Mapping[str, Any]]) -> None:
+    if rows:
+        session.execute(insert(StudentGuardian), [dict(r) for r in rows])
+
+
+def guardians_by_id(
+    session: Session, guardian_ids: Collection[uuid.UUID], *, lock: bool = False
+) -> dict[uuid.UUID, Guardian]:
+    if not guardian_ids:
+        return {}
+    stmt = select(Guardian).where(Guardian.id.in_(list(guardian_ids))).order_by(Guardian.id)
+    rows = session.scalars(
+        stmt.with_for_update() if lock else stmt, execution_options={"populate_existing": True}
+    )
+    return {g.id: g for g in rows}
+
+
+def guardian_links(session: Session, guardian_ids: Collection[uuid.UUID]) -> list[StudentGuardian]:
+    """Every link of the guardians, to any student (the caller checks reach)."""
+    if not guardian_ids:
+        return []
+    return list(
+        session.scalars(
+            select(StudentGuardian)
+            .where(StudentGuardian.guardian_id.in_(list(guardian_ids)))
+            .order_by(StudentGuardian.guardian_id, StudentGuardian.student_id),
+            execution_options={"populate_existing": True},
+        )
+    )
+
+
+def guardians_with_phone_index(
+    session: Session, key_version: int, digests: Collection[bytes]
+) -> list[Guardian]:
+    """Guardians whose number is one of ``digests`` under ``key_version``."""
+    if not digests:
+        return []
+    return list(
+        session.scalars(
+            select(Guardian)
+            .where(
+                Guardian.key_version == key_version, Guardian.phone_blind_index.in_(list(digests))
+            )
+            .order_by(Guardian.created_at, Guardian.id)
+        )
+    )
+
+
+def live_students_among(session: Session, student_ids: Collection[uuid.UUID]) -> set[uuid.UUID]:
+    if not student_ids:
+        return set()
+    stmt = select(Student.id).where(
+        Student.id.in_(list(student_ids)), Student.status.in_(LIVE_STATUSES)
+    )
+    return set(session.scalars(stmt))
+
+
+def bump_students(session: Session, student_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """New version (ETag) of each student whose parents changed."""
+    if not student_ids:
+        return {}
+    rows = session.execute(
+        update(Student)
+        .where(Student.id.in_(list(student_ids)))
+        .values(version=Student.version + 1)
+        .returning(Student.id, Student.version),
+        execution_options={"synchronize_session": False},
+    ).all()
+    return {r.id: int(r.version) for r in rows}
+
+
+def unlink_guardians(session: Session, links: Collection[tuple[uuid.UUID, uuid.UUID]]) -> int:
+    """Remove (student, guardian) links."""
+    if not links:
+        return 0
+    result = session.execute(
+        delete(StudentGuardian)
+        .where(tuple_(StudentGuardian.student_id, StudentGuardian.guardian_id).in_(list(links)))
+        .returning(StudentGuardian.guardian_id),
+        execution_options={"synchronize_session": False},
+    )
+    return len(result.all())
+
+
+def delete_guardians(session: Session, guardian_ids: Collection[uuid.UUID]) -> int:
+    if not guardian_ids:
+        return 0
+    result = session.execute(
+        delete(Guardian).where(Guardian.id.in_(list(guardian_ids))).returning(Guardian.id),
+        execution_options={"synchronize_session": False},
+    )
+    return len(result.all())
+
+
+# Every foreign key to a guardian except the student link: what would lose its parent when an
+# import is undone (an opt-in, a message, a join slip, a consent, a privacy request ...). Read
+# from the catalog, so a table added later is covered by itself; names come quoted from Postgres.
+_GUARDIAN_REFERENCES = text(
+    """
+    SELECT n.nspname AS schema_name,
+           format('%I.%I', n.nspname, c.relname) AS table_name,
+           format('%I', a.attname) AS guardian_column,
+           EXISTS (SELECT 1 FROM pg_catalog.pg_attribute s
+                   WHERE s.attrelid = c.oid AND s.attname = 'student_id' AND NOT s.attisdropped)
+             AS has_student
+    FROM pg_catalog.pg_constraint k
+    JOIN pg_catalog.pg_class c ON c.oid = k.conrelid
+    JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum = ANY (k.conkey)
+    WHERE k.contype = 'f' AND k.conparentid = 0
+      AND k.confrelid = 'sis.guardians'::regclass
+      AND k.conrelid <> 'sis.student_guardians'::regclass
+      AND a.attname <> 'tenant_id'
+    ORDER BY 2, 3
+    """
+)
+
+
+@dataclass(frozen=True, slots=True)
+class GuardianReference:
+    """A record that names a guardian (ids only)."""
+
+    schema: str
+    table: str
+    guardian_id: uuid.UUID
+    student_id: uuid.UUID | None
+
+
+def guardian_references(
+    session: Session, guardian_ids: Collection[uuid.UUID]
+) -> list[GuardianReference]:
+    """Records of any kind that name one of the guardians (this school's, by RLS)."""
+    if not guardian_ids:
+        return []
+    out: list[GuardianReference] = []
+    for ref in session.execute(_GUARDIAN_REFERENCES).all():
+        student = "student_id" if ref.has_student else "NULL::uuid"
+        stmt = (
+            f"SELECT DISTINCT {ref.guardian_column} AS guardian_id, {student} AS student_id "  # noqa: S608 - names quoted by the catalog query, ids bound
+            f"FROM {ref.table_name} WHERE {ref.guardian_column} = ANY (:ids)"
+        )
+        out.extend(
+            GuardianReference(ref.schema_name, ref.table_name, r.guardian_id, r.student_id)
+            for r in session.execute(text(stmt), {"ids": list(guardian_ids)})
+        )
+    return out
 
 
 def ensure_found[T](value: T | None, what: str) -> T:

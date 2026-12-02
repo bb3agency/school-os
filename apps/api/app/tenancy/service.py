@@ -1095,6 +1095,24 @@ def get_tenant(session: Session) -> TenantOut:
     return _tenant_out(tenant)
 
 
+_STRFTIME: Final = {
+    "DD/MM/YYYY": "%d/%m/%Y",
+    "DD-MM-YYYY": "%d-%m-%Y",
+    "YYYY-MM-DD": "%Y-%m-%d",
+}
+
+
+def strftime_pattern(date_format: str) -> str:
+    """A school's ``settings.date_format`` (FR-TEN-012) as a ``strftime`` pattern."""
+    return _STRFTIME[date_format]
+
+
+def date_pattern(session: Session) -> str:
+    """The caller's school's date format as a ``strftime`` pattern, for a page or message a person
+    reads (FR-WALK-011). Files for portals keep their own layout's format."""
+    return strftime_pattern(get_tenant(session).settings.date_format)
+
+
 def _guard_parent_language(current: dict[str, Any], changes: dict[str, Any]) -> None:
     """FP-10 go-live guard (FR-LANG-010; D23): with Telugu switched on, no school starts
     writing to parents in Telugu while a parent-facing Telugu text is unreviewed."""

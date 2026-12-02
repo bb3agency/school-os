@@ -23,8 +23,30 @@ variable "admin_domain" {
   type        = string
 }
 
+variable "public_domain" {
+  description = "Hostname of the parent pages (/p, /d), e.g. my.schoolos.in (SOS_PUBLIC_BASE_URL, web PUBLIC_BASE_URL; ADR-0046). Null = parent pages off."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.public_domain == null || try(!contains([var.app_domain, var.admin_domain], var.public_domain) && can(regex("^[a-z0-9.-]+$", var.public_domain)), false)
+    error_message = "public_domain is a host name of its own: never the staff or operator host (no staff cookie may reach it)."
+  }
+}
+
+variable "verify_domain" {
+  description = "Hostname of the certificate checks (/v), e.g. verify.schoolos.in (SOS_VERIFY_BASE_URL, web VERIFY_BASE_URL; D29). Null = verification off."
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.verify_domain == null || try(!contains(compact([var.app_domain, var.admin_domain, var.public_domain]), var.verify_domain) && can(regex("^[a-z0-9.-]+$", var.verify_domain)), false)
+    error_message = "verify_domain is a host name of its own, different from app_domain, admin_domain and public_domain (D29)."
+  }
+}
+
 variable "route53_zone_id" {
-  description = "Route 53 hosted zone for both domains (null = manage DNS elsewhere; see outputs)."
+  description = "Route 53 hosted zone for all the domains (null = manage DNS elsewhere; see outputs)."
   type        = string
   default     = null
 }
@@ -280,6 +302,35 @@ variable "operator_secret_env" {
   default = {
     SOS_ANTHROPIC_API_KEY  = "anthropic_api_key"
     SOS_EMBEDDINGS_API_KEY = "embeddings_api_key"
+  }
+}
+
+# --- Feature settings (docs/10 §11.2) ----------------------------------------------------------
+# Non-secret SOS_* switches of the api and worker, off until an operator sets them here. Secrets go
+# through operator_secrets and operator_secret_env. The names are checked against
+# apps/api/app/core/config.py by apps/api/tests/deploy/test_env_contract.py.
+
+variable "app_settings" {
+  description = "Non-secret feature settings for the api and worker: SOS_* name => value (docs/10 §11.2)."
+  type        = map(string)
+  default     = {}
+
+  validation {
+    condition = length(setsubtract(keys(var.app_settings), [
+      "SOS_AV_SCANNER", "SOS_CLAMAV_HOST", "SOS_CLAMAV_PORT", "SOS_KB_ENABLED", "SOS_KB_CONTEXTUAL_CHUNKS",
+      "SOS_KB_RERANK", "SOS_LLM_GCP_PROJECT", "SOS_LLM_GCP_LOCATION", "SOS_LLM_GCP_CREDENTIALS_SOURCE",
+      "SOS_LLM_ZDR_CONFIRMED", "SOS_MESSAGING_ENABLED", "SOS_MESSAGING_MANUAL_TOKEN_ALLOWED",
+      "SOS_WHATSAPP_RELAY_SERVER_ENABLED", "SOS_META_APP_ID", "SOS_META_EMBEDDED_SIGNUP_CONFIG_ID",
+      "SOS_META_GRAPH_API_VERSION", "SOS_RAZORPAY_PARTNER_CLIENT_ID", "SOS_RAZORPAY_OAUTH_REDIRECT_URI",
+      "SOS_RAZORPAY_OAUTH_MODE", "SOS_RAZORPAY_MANUAL_KEYS_ALLOWED", "SOS_PLATFORM_PAYMENTS_ENABLED",
+      "SOS_PLATFORM_RAZORPAY_KEY_ID", "SOS_HEARTBEAT_ACCEPT_V1_SIGNATURE",
+    ])) == 0
+    error_message = "app_settings: only the non-secret feature settings listed in modules/shared_platform/variables.tf."
+  }
+
+  validation {
+    condition     = lookup(var.app_settings, "SOS_AV_SCANNER", "clamav") == "clamav" && contains(keys(var.app_settings), "SOS_AV_SCANNER") == contains(keys(var.app_settings), "SOS_CLAMAV_HOST")
+    error_message = "app_settings: SOS_AV_SCANNER = clamav and SOS_CLAMAV_HOST go together (the dev scanner is refused in staging/prod)."
   }
 }
 

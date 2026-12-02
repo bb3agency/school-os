@@ -35,16 +35,22 @@ export function Select({
 }: SelectProps) {
   const element = useRef<HTMLSelectElement>(null);
   const settled = useRef(false);
+  const mounted = useRef(false);
   const start =
     props.value === undefined && typeof defaultValue === "string" && defaultValue !== ""
       ? defaultValue
       : null;
   useLayoutEffect(() => {
+    const late = mounted.current;
+    mounted.current = true;
     const select = element.current;
     if (settled.current || start === null || !select) return;
     const option = [...select.options].find((item) => item.value === start);
     if (!option) return;
     settled.current = true;
+    // There from the start: React chose it, or the person has changed the box since on the
+    // server's page (before it was interactive).
+    if (!late) return;
     // `selected` first: changing `defaultSelected` alone would not move a box already shown.
     option.selected = true;
     option.defaultSelected = true;

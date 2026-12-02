@@ -2,10 +2,12 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { createBffClient } from "@/lib/bff/fetch";
 import { me } from "@/test/records-fixtures";
 import { messages, renderWithIntl } from "@/test/render";
 import { BoardMarksScreen } from "./BoardMarksScreen";
 import {
+  fetchFindings,
   markText,
   secondDraftOf,
   secondEntryFor,
@@ -175,6 +177,12 @@ describe("board marks helpers", () => {
       registered: true,
       subjects: ["041"],
     });
+    // The last subject unticked clears the choice (FR-STU-037).
+    const chosen = { registered: true, subjects: ["041"] };
+    expect(secondEntryFor(STUDENT, chosen, { registered: true, subjects: [] })).toEqual({
+      student_id: STUDENT,
+      subjects: [],
+    });
   });
 });
 
@@ -255,5 +263,32 @@ describe("second exam screen", () => {
       rows: [{ student_id: STUDENT, registered: true, subjects: ["041"] }],
     });
     expect(await screen.findByText("2 values saved.")).toBeInTheDocument();
+  });
+});
+
+describe("findings of a large section (web audit A2, FR-UX-AUD-002)", () => {
+  it("every page is read", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["dq.findings.read", "marks.read"]));
+    const finding = (id: string, name: string) => ({
+      id,
+      rule_id: "DQ-033",
+      severity: "blocker",
+      status: "open",
+      message: `Marks missing: ${name}`,
+      student: { student_id: STUDENT, full_name: name, admission_no: id },
+    });
+    stub.routes["GET /bff/api/v1/dq/findings"] = (_request, url) =>
+      url.searchParams.get("cursor") === "p2"
+        ? page([finding("f2", "Synthetica Second")])
+        : Response.json({ data: [finding("f1", "Synthetica First")], next_cursor: "p2" });
+    const found = await fetchFindings(
+      createBffClient({ kind: "staff", locale: "en" }),
+      IA.key,
+      SECTION,
+    );
+    expect(found.map((f) => f.id)).toEqual(["f1", "f2"]);
+    const calls = stub.callsTo("GET /bff/api/v1/dq/findings");
+    expect(calls.map((c) => c.url.searchParams.get("cursor"))).toEqual([null, "p2"]);
+    expect(calls[1]?.url.searchParams.getAll("rule_id")).toEqual(["DQ-033", "DQ-034"]);
   });
 });

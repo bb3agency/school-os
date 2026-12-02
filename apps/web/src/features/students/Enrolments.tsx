@@ -4,6 +4,7 @@ import type { components } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
 import * as z from "@/lib/zod";
+import { Alert } from "@/components/ui/Alert";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { SelectField } from "@/components/ui/Select";
@@ -18,7 +19,7 @@ import { toIsoDate } from "./dates";
 import { GuardedTextField } from "./fields";
 import { FormDialog } from "./FormDialog";
 import { PERM, type Permissions } from "./me";
-import { EnrolmentDialog, etag, isStaleConflict, ReloadAction } from "./StudentEdit";
+import { EnrolmentDialog, etag, isStaleConflict, isStudying, ReloadAction } from "./StudentEdit";
 import { useSchoolStructure } from "./StudentList";
 import { problemCode } from "./ProblemAlert";
 import type { Student } from "./types";
@@ -315,6 +316,12 @@ export function EnrolmentsCard({
       .filter(Boolean)
       .join(", ");
 
+  const studying = isStudying(student.status);
+  const stillIn =
+    !studying && enrolments.status === "ready"
+      ? enrolments.data.find((row) => row.status === "active")
+      : undefined;
+
   const columns: ColumnV2<Enrolment>[] = [
     {
       key: "year",
@@ -377,9 +384,19 @@ export function EnrolmentsCard({
     <Card
       title={td("classTitle")}
       description={t("description")}
-      actions={canEdit ? <EnrolmentDialog student={student} /> : null}
+      actions={canEdit && studying ? <EnrolmentDialog student={student} /> : null}
     >
       <div className="space-y-4">
+        {stillIn ? (
+          // FR-WALK-004: marked as left before the status ended the enrolment too.
+          <Alert tone="warning" title={t("stillInTitle")}>
+            {t("stillInBody", { section: rowLabel(stillIn) })}
+          </Alert>
+        ) : studying && !student.enrollment ? (
+          <Alert tone="info" title={t("noClassTitle")}>
+            {t("noClassBody")}
+          </Alert>
+        ) : null}
         {student.enrollment ? (
           <dl className="grid grid-cols-label-value gap-x-4 gap-y-2 text-sm">
             <dt className="text-ink-muted">{td("classSection")}</dt>

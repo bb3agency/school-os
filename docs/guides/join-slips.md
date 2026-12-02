@@ -12,6 +12,9 @@ carries a one-time **JOIN** code (valid for 30 days), a QR code and the line tha
 parent's choice and their child's place at school does not depend on it. WhatsApp must be
 connected for the school first.
 
+Parents and their mobile numbers can come from the spreadsheet import ([office guide](office.md),
+section 1). An imported number is only a contact detail: the parent still joins with the slip.
+
 ## 1. Slips for a whole section
 
 1. Open **Messages** and select **Print join slips**.

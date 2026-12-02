@@ -87,7 +87,32 @@ def today() -> dt.date:
 # --- switching fees on (FR-FEE-001) --------------------------------------------------------------
 
 
+_ADMIN: list[Engine] = []
+
+
+def applied_earlier(account_id: uuid.UUID, *, days: int = 60) -> None:
+    """Move the plan and everything charged so far on this account ``days`` back: late fees count
+    only days after the fee was asked for (FR-WALK-005). The ledger is append-only for the app."""
+    with _ADMIN[0].begin() as c:
+        c.execute(text("SET LOCAL session_replication_role = replica"))
+        values = {"a": account_id, "d": days}
+        c.execute(
+            text(
+                "UPDATE fin.student_fee_accounts SET created_at = created_at - make_interval("
+                "days => :d), updated_at = updated_at - make_interval(days => :d) WHERE id = :a"
+            ),
+            values,
+        )
+        c.execute(
+            text(
+                "UPDATE fin.ledger_entries SET entry_date = entry_date - :d WHERE account_id = :a"
+            ),
+            values,
+        )
+
+
 def set_flag(admin: Engine, tenant_id: uuid.UUID, *, enabled: bool) -> None:
+    _ADMIN[:] = [admin]
     with admin.begin() as c:
         c.execute(
             text(

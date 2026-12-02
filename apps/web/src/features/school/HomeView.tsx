@@ -36,7 +36,7 @@ import { READINESS_KEYS } from "@/features/readiness/data";
 import { DQ_KEYS } from "@/features/findings/data";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { toLoadable, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { ApiError, toLoadable, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffMeQuery } from "@/lib/bff/staff-me";
 import { cn } from "@/lib/cn";
 import { formatCount, formatDateTime, formatInr } from "@/lib/format";
@@ -52,7 +52,6 @@ export const HOME_PERM = {
   changes: ["student.identity_change.request", "student.identity_change.approve"],
   imports: "import.run",
   ask: "kb.ask",
-  users: "user.manage",
   addStudent: "student.create",
   attendance: "attendance.record",
   // A subject teacher enters the marks of their own subjects (ADR-0060).
@@ -68,7 +67,7 @@ export const HOME_PERM = {
 const PENDING_PAGE = 200;
 const RECENT_IMPORTS = 3;
 
-type StepId = "structure" | "users" | "import" | "checks";
+type StepId = "import" | "checks";
 
 /**
  * Which "Today" the person gets (research report §2, §7.4). One page; the role only orders
@@ -700,36 +699,35 @@ export function HomeView({ data }: { data: HomeData }) {
       </>
     );
 
-  // Getting started: shown until we know the school has imported records (office staff and
-  // principals set the school up; teachers and accountants never get these steps).
+  // Getting started: shown until we know the school has imported records, to people who can do
+  // it (office staff). It listed the structure and staff steps too, as "Start here", to an
+  // auditor or exam coordinator who may do neither and when both were long done (FR-LIVE-006);
+  // whoever does those steps reads the go-live checklist instead.
   // FA-11 (FR-ONB-019): those who can read the go-live checklist get its progress instead,
   // until every step that applies is done.
   const goLive = data.goLive?.status === "ready" ? data.goLive.data : null;
   const showGoLive = goLive !== null && !goLive.complete;
   const isNew = !imports || imports.length === 0;
-  const showSetup = !data.goLive && isNew && (role === "office" || role === "principal");
-  const stepList: ReadonlyArray<{ id: StepId; href: string; perm: string | null }> = [
-    // School structure is open to every member (read); editing it is checked on that screen.
-    { id: "structure", href: "/settings/structure", perm: null },
-    { id: "users", href: "/settings/users", perm: HOME_PERM.users },
+  const stepList: ReadonlyArray<{ id: StepId; href: string; perm: string }> = [
     { id: "import", href: "/imports", perm: HOME_PERM.imports },
     { id: "checks", href: "/findings", perm: HOME_PERM.findings },
   ];
+  const showSetup =
+    !data.goLive && isNew && (role === "office" || role === "principal") && can(HOME_PERM.imports);
   const steps: TimelineItem[] = stepList.map((step, index): TimelineItem => ({
     id: step.id,
     status: index === 0 ? "current" : "pending",
     statusLabel: index === 0 ? t("steps.startHere") : t("steps.next"),
-    title:
-      step.perm === null || can(step.perm) ? (
-        <Link
-          href={step.href}
-          className="text-primary underline underline-offset-4 hover:no-underline"
-        >
-          {t(`steps.${step.id}.title`)}
-        </Link>
-      ) : (
-        t(`steps.${step.id}.title`)
-      ),
+    title: can(step.perm) ? (
+      <Link
+        href={step.href}
+        className="text-primary underline underline-offset-4 hover:no-underline"
+      >
+        {t(`steps.${step.id}.title`)}
+      </Link>
+    ) : (
+      t(`steps.${step.id}.title`)
+    ),
     body: t(`steps.${step.id}.body`),
   }));
 
@@ -815,8 +813,23 @@ function GoLiveCard({ goLive }: { goLive: GoLive }) {
   );
 }
 
-/** Loads what the home shows, each part only with the permission its screen needs. */
+/**
+ * The home page. While the school is paused (or leaving) every other route refuses, so the cards
+ * would each say "could not be loaded" under the banner that already says it and links to what
+ * still works (`SuspendedBanner`): only the title stays, and nothing is asked (FR-WALK-009).
+ */
 export function HomeScreen() {
+  const t = useTranslations("school.home");
+  const me = useStaffMeQuery();
+  const refused = me.error instanceof ApiError && me.error.code === "tenant_suspended";
+  if (refused || (me.data?.tenant_status ?? "active") !== "active") {
+    return <PageHeader title={t("title")} eyebrow={t("eyebrow")} />;
+  }
+  return <OpenHome />;
+}
+
+/** Loads what the home shows, each part only with the permission its screen needs. */
+function OpenHome() {
   const api = useBffClient("staff");
   const me = useStaffMeQuery();
   const permissions = me.data?.permissions ?? null;

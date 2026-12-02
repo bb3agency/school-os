@@ -6,7 +6,7 @@ import sys
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 
 from app.audit import verification
 
@@ -33,6 +33,7 @@ def test_FR_AUD_005_filters_and_cursor(world: Any, api: Any, admin_engine: Engin
             "occurred_at",
             "actor_type",
             "actor_id",
+            "actor_name",
             "action",
             "resource_type",
             "resource_id",
@@ -51,6 +52,17 @@ def test_FR_AUD_005_filters_and_cursor(world: Any, api: Any, admin_engine: Engin
     ).json()["data"]
     assert by_actor
     assert all(e["actor_id"] == str(owner.user_id) for e in by_actor)
+    # FR-WALK-012: who acted is named when the log is read; nothing is stored with the event.
+    with admin_engine.connect() as c:
+        name: Any = c.execute(
+            text("SELECT display_name FROM core.users WHERE id = :u"), {"u": owner.user_id}
+        ).scalar_one()
+        stored: Any = c.execute(
+            text("SELECT count(*) FROM audit.events e WHERE tenant_id = :t AND e::text LIKE :n"),
+            {"t": world.a.tenant_id, "n": f"%{name}%"},
+        ).scalar_one()
+    assert {e["actor_name"] for e in by_actor} == {name}
+    assert stored == 0
     window = api.call(
         owner,
         "GET",

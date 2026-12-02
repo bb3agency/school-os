@@ -241,9 +241,10 @@ source_modules =
     app.dq
     app.students
     app.documents
-    # Every notifications module except quota_sync: the sanctioned bridge that pulls the control
-    # plane's AI answer quota alerts through app.platform.service (ADR-0038 follow-up, docs/16
-    # §19 Q16), like app.privacy.breach_sync.
+    # Every notifications module except quota_sync and support_sync: the sanctioned bridges that
+    # pull the control plane's AI answer quota alerts (ADR-0038 follow-up, docs/16 §19 Q16) and
+    # answers to support tickets (FR-WALK-006) through app.platform.service, like
+    # app.privacy.breach_sync.
     app.notifications.api
     app.notifications.email
     app.notifications.models
@@ -763,6 +764,7 @@ source_modules =
     app.imports.validation
     app.imports.config
     app.imports.presets
+    app.imports.parents
 forbidden_modules =
     sqlalchemy
     fastapi

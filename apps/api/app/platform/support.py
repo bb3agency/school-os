@@ -23,6 +23,7 @@ import uuid
 from typing import Any, Final
 
 from sqlalchemy import delete, func, select
+from sqlalchemy.dialects.postgresql import distinct_on
 
 from app.core.db import platform_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
@@ -48,6 +49,7 @@ from app.platform.schemas import (
     TicketMessageOut,
     TicketOut,
     TicketPatch,
+    TicketReplyNotice,
 )
 
 log = get_logger(__name__)
@@ -74,6 +76,20 @@ def _sla(priority: str, at: dt.datetime) -> tuple[dt.datetime, dt.datetime]:
         at + dt.timedelta(hours=int(hours["first_response"])),
         at + dt.timedelta(hours=int(hours["resolution"])),
     )
+
+
+def _sooner_targets(row: Any, priority: str) -> dict[str, dt.datetime]:
+    """FR-PLT-148: the targets of a ticket whose priority goes up, counted from now and never
+    later than they were. The first response's target stays once the school was answered."""
+    if priority >= row["priority"]:  # p1 is the highest
+        return {}
+    first_due, resolution_due = _sla(priority, now())
+    moved = {}
+    if row["first_responded_at"] is None and first_due < row["first_response_due_at"]:
+        moved["first_response_due_at"] = first_due
+    if resolution_due < row["resolution_due_at"]:
+        moved["resolution_due_at"] = resolution_due
+    return moved
 
 
 def _alert_p1(row: Any, outcome: str) -> None:
@@ -291,6 +307,7 @@ def update_ticket(
         raised = changes.get("priority") == "p1" and row["priority"] != "p1"
         if "priority" in changes and changes["priority"] is not None:
             values["priority"] = changes["priority"]
+            values |= _sooner_targets(row, changes["priority"])
         if "assigned_to" in changes:
             assignee = changes["assigned_to"]
             if assignee is not None:
@@ -315,7 +332,11 @@ def update_ticket(
             "support.ticket_updated",
             "support_ticket",
             ticket_id,
-            {"fields": sorted(values), "status": row["status"]},
+            {
+                "fields": sorted(values),
+                "status": row["status"],
+                **({"priority": row["priority"]} if "priority" in values else {}),
+            },
             tenant_id=row["tenant_id"],
         )
         if values.get("personal_data_flagged"):
@@ -478,6 +499,34 @@ def get_tenant_ticket(
         if row is None or not _visible_to(row, tenant_id, viewer):
             raise NotFound("Ticket not found")
         return _out(s, row, include_internal=False)
+
+
+def replies_since(since: dt.datetime) -> list[TicketReplyNotice]:
+    """The newest operator answer per ticket written after ``since`` (pulled by the school side,
+    ``app.notifications.support_sync``; FR-WALK-006). Internal notes are not answers, nor is the
+    first text of a ticket an operator opened for the school."""
+    t, msg = m.support_tickets.c, m.support_messages.c
+    stmt = (
+        select(
+            t.tenant_id,
+            t.id.label("ticket_id"),
+            t.ticket_no,
+            t.opened_by_user_id,
+            msg.id.label("message_id"),
+            msg.created_at.label("replied_at"),
+        )
+        .select_from(m.support_messages.join(m.support_tickets, t.id == msg.ticket_id))
+        .where(
+            msg.author_type == "operator",
+            msg.internal_note.is_(False),
+            msg.created_at > since,
+            msg.created_at > t.created_at,
+        )
+        .ext(distinct_on(t.id))
+        .order_by(t.id, msg.created_at.desc(), msg.id.desc())
+    )
+    with platform_session() as s:
+        return [TicketReplyNotice.model_validate(dict(r)) for r in s.execute(stmt).mappings()]
 
 
 def reply_from_tenant(

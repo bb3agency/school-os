@@ -137,7 +137,7 @@ def test_ADR_0057_tenant_board_codes_returns_codes_only(
 ) -> None:
     res = api.call("POST", "/tenants", owner, json=provision_payload(make_plan()))
     tid = uuid.UUID(res.json()["tenant_id"])
-    assert tenancy.tenant_board_codes(tid) == ["SSC"]
+    assert tenancy.tenant_board_codes(tid) == ["BSEAP"]
 
 
 @pytest.mark.db
@@ -157,7 +157,7 @@ def test_ADR_0057_collector_syncs_board_changes_and_audits_codes_only(
     assert len(events) == 1
     assert events[0]["actor_type"] == "system"
     assert events[0]["resource_type"] == "deployment"
-    assert events[0]["summary"] == {"boards": ["BSEAP", "CBSE"], "previous": ["SSC"]}
+    assert events[0]["summary"] == {"boards": ["BSEAP", "CBSE"], "previous": ["BSEAP"]}
 
     assert usage.sync_boards(tid) is False  # idempotent
     # Order is not a change: the same set in another order writes nothing.

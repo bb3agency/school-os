@@ -51,18 +51,44 @@ Use this at the start, and whenever you get a fresh list from your old software.
 5. Look at the rows with errors. Fix them in the spreadsheet and **Upload the file again**.
 6. **Add** (office admin): select **Add rows**, read the summary, then confirm.
 
+**Parents and mobile numbers.** Keep these columns in the file: **Father's name**, **Father's mobile
+number**, **Mother's name**, **Mother's mobile number**, and if needed **Guardian's name**,
+**Guardian's mobile number** and **Main contact** (Father, Mother or Guardian). If your list has one
+number for the family, use a column headed **Contact No**. The blank template has the columns.
+
+- The father's and mother's names fill the admission register value and also add them as the
+  student's parents. Certificates use the register value.
+- Format the number columns as **Text** in Excel before you type. If Excel shows `9.87E+09`, the last
+  digits are lost: type the number again.
+- The same name with the same number on several rows is one parent with several children. A shared
+  number with different names stays separate people.
+- A parent already on record is never changed. A missing number is filled in. If the number is
+  different, the row shows a warning and the recorded number stays. If the name is different, you
+  decide: correct the student's page or the file.
+- A number does not sign anyone up for WhatsApp. After adding, select **Print join slips** so
+  parents can agree ([join slips](join-slips.md)).
+- If the columns show **Not imported**, you can't change students' parents. Ask the office admin.
+
+Importing the same file again adds nothing twice, so you can fix the rows with errors and upload the
+whole file again.
+
 **A list from transfer certificates.** The admission number on a child's transfer certificate is
 the previous school's number. SchoolOS saves it as that, and never uses it to find the student. Add
 the child to the admission register first. Then put a column headed **Our admission number** (or the
 PEN) in the file. A row without either, or with a number nobody here has, is not added, and the page
 says what to add. A transfer certificate list never creates a student.
 
+**Numbers for students already here.** You also need permission to see restricted details of that
+student. Without it the row shows an error and nothing of it is added; ask the office admin.
+
 **The 24-hour undo.** After rows are added, the import page shows "If something is wrong, you can
 undo this import until …". Select **Undo import** to remove what it added. Undo is refused once the
-24 hours have passed, when someone has already changed or checked those records, or when an earlier
-value cannot come back (the message says why). Nothing changes then; correct individual records
+24 hours have passed, when someone has already changed or checked those records, when a parent it
+added was changed or used (a join slip, a message, another child), or when an earlier value cannot
+come back (the message says why). Nothing changes then; correct individual records
 instead. A value that the undo took back can be entered again as if it was never there; a name or
-date that was already on the register still needs a correction request.
+date that was already on the register still needs a correction request. Undoing more than 50 rows
+runs in the background: the page says so, and you get a notice when it is done or was refused.
 
 **Register photos.** Reading photographed register pages is not switched on for schools yet (no
 reading service is chosen). Until it is, type the register into a spreadsheet and import it. Once

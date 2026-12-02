@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.core.crypto import KeyServiceUnavailable
 from app.core.logging import get_logger
 from app.core.redaction import redact
 
@@ -201,6 +202,19 @@ def install_error_handlers(app: FastAPI) -> None:
     async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:
         code = {404: "not_found", 405: "method_not_allowed"}.get(exc.status_code, "http_error")
         return problem(request, status=exc.status_code, code=code, title=str(exc.detail))
+
+    @app.exception_handler(KeyServiceUnavailable)
+    async def _key_service(request: Request, exc: KeyServiceUnavailable) -> JSONResponse:
+        # KMS is slow or refused the call (logged where it happened); nothing was changed.
+        del exc
+        error = ServiceUnavailable
+        return problem(
+            request,
+            status=error.status,
+            code=error.code,
+            title=error.title,
+            detail="SchoolOS can't read protected data right now. Try again in a minute.",
+        )
 
     async def _database(request: Request, exc: Exception) -> JSONResponse:
         # Runs inside the middleware (Starlette's ExceptionMiddleware), so the request-context

@@ -503,7 +503,7 @@ export function UserDetailScreen({ userId }: { userId: string }) {
   const state = useUser(userId);
   const roles = useRoles(can(USER_PERM.manage));
   const roleLabel = useRoleLabel(roles.data);
-  const scopeSummary = useScopeSummary();
+  const scopeSummary = useScopeSummary(roles.data);
 
   const back = (
     <Link href="/settings/users" className="text-sm text-primary underline underline-offset-4">
@@ -674,7 +674,7 @@ export function UserDetailScreen({ userId }: { userId: string }) {
         {canAssign ? (
           <ScopesForm user={user} isSelf={isSelf} />
         ) : (
-          <p className="font-semibold">{scopeSummary(user.scopes)}</p>
+          <p className="font-semibold">{scopeSummary(user.scopes, user.roles)}</p>
         )}
       </Card>
     </div>

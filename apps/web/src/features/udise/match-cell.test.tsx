@@ -73,4 +73,37 @@ describe("UDISE+ row pick (FR-UDI-012)", () => {
       await within(dialog).findByText(um.errors.row_has_admission_no.title),
     ).toBeInTheDocument();
   });
+
+  it("Cancel forgets the picked student (FR-UX-ERR-009)", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(
+      <MatchCell
+        importId={IMPORT}
+        version={2}
+        editable
+        onChanged={() => undefined}
+        row={
+          {
+            row_no: 4,
+            status: "error",
+            errors: [{ code: "udise_unmatched" }],
+            values: { full_name: "Synthetica Kiran" },
+            match_basis: null,
+          } as unknown as Parameters<typeof MatchCell>[0]["row"]
+        }
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: um.match.pick.trigger }));
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.type(dialog.getByRole("combobox"), "Synthetica");
+    await user.click(await dialog.findByRole("option", { name: /Synthetica Kiran/ }));
+    expect(dialog.getByRole("button", { name: um.match.pick.confirm })).toBeEnabled();
+    await user.click(dialog.getByRole("button", { name: messages.en.common.cancel }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.click(screen.getByRole("button", { name: um.match.pick.trigger }));
+    const again = within(await screen.findByRole("dialog"));
+    expect(again.getByRole("combobox")).toHaveValue("");
+    expect(again.getByRole("button", { name: um.match.pick.confirm })).toBeDisabled();
+    expect(stub.callsTo(PUT)).toHaveLength(0);
+  });
 });

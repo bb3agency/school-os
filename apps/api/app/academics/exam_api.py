@@ -86,7 +86,9 @@ def save_schedule(
     ctx: Manager, db: TenantDB, exam_id: uuid.UUID, body: ScheduleWrite
 ) -> ExamScheduleOut:
     """Save the whole schedule (``exam.schedule.manage``): papers with an ``id`` are updated
-    (their ``expected_version``), new ones added, those left out removed. Clashes and holidays
+    (their ``expected_version``), new ones added, those left out removed. Send the
+    ``schedule_version`` read as ``expected_schedule_version``: then nobody's newer paper is lost
+    (412). Clashes and holidays
     are warnings. Errors: 409 ``seating_plan_locked``; 412 ``schedule_changed``; 422
     ``class_not_found``, ``subject_not_in_catalogue``, ``duplicate_paper``, ``invalid_window``,
     ``entry_not_found``, ``class_changed``, ``too_many``. Audited."""

@@ -12,8 +12,8 @@ import uuid
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
-from sqlalchemy import delete, func, insert, select, text, update
-from sqlalchemy.dialects.postgresql import distinct_on
+from sqlalchemy import ColumnElement, Text, cast, delete, func, insert, select, text, update
+from sqlalchemy.dialects.postgresql import ARRAY, distinct_on
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
@@ -22,6 +22,8 @@ from app.core.record_tables import dump_table
 from app.core.records import RecordTable
 from app.imports.models import ImportBatch, ImportCellEdit, ImportMappingTemplate, ImportRow
 
+# Its records stand: added, also while an undo runs (it may still be refused; FR-IMP-055).
+STANDING_STATUSES = ("committed", "reverting")
 LIVE_STATUSES = ("parsing", "validating", "committing", "reverting")
 
 
@@ -206,7 +208,7 @@ def later_live_rows(
             (ImportBatch.tenant_id == ImportRow.tenant_id) & (ImportBatch.id == ImportRow.batch_id),
         )
         .where(
-            ImportBatch.status == "committed",
+            ImportBatch.status.in_(STANDING_STATUSES),
             ImportBatch.source == batch.source,
             ImportBatch.id != batch.id,
             ImportBatch.committed_at > batch.committed_at,
@@ -215,6 +217,39 @@ def later_live_rows(
         )
     )
     return list(session.execute(stmt).scalars())
+
+
+def later_rows_naming_guardians(
+    session: Session, batch: ImportBatch, guardian_ids: Collection[uuid.UUID]
+) -> list[ImportRow]:
+    """Rows of later imports that still stand and name one of these parents (added, linked or
+    found on record; FR-IMP-051)."""
+    if not guardian_ids or batch.committed_at is None:
+        return []
+    named = func.jsonb_path_query_array(ImportRow.parsed, text("'$.parents[*].guardian_id'"))
+    stmt = (
+        select(ImportRow)
+        .join(
+            ImportBatch,
+            (ImportBatch.tenant_id == ImportRow.tenant_id) & (ImportBatch.id == ImportRow.batch_id),
+        )
+        .where(
+            ImportBatch.status.in_(STANDING_STATUSES),
+            ImportBatch.id != batch.id,
+            ImportBatch.committed_at > batch.committed_at,
+            ImportRow.status == "committed",
+            named.op("?|")(cast([str(g) for g in guardian_ids], ARRAY(Text))),
+        )
+    )
+    return list(session.execute(stmt).scalars())
+
+
+def batches_for_guardian(
+    session: Session, guardian_id: uuid.UUID, *, limit: int
+) -> tuple[list[tuple[ImportBatch, int]], int]:
+    """The committed or undone batches that added, linked or found this parent (FR-IMP-053)."""
+    names = ImportRow.parsed.contains({"parents": [{"guardian_id": str(guardian_id)}]})
+    return _batches_where(session, names, limit)
 
 
 def rows_by_no(session: Session, batch_id: uuid.UUID, row_nos: Sequence[int]) -> list[ImportRow]:
@@ -261,9 +296,15 @@ def batches_for_student(
 ) -> tuple[list[tuple[ImportBatch, int]], int]:
     """The batches whose rows name ``student_id`` (newest first, at most ``limit``) with the
     number of such rows in each, and the total number of such batches (FR-DPDP-009)."""
+    return _batches_where(session, ImportRow.student_id == student_id, limit)
+
+
+def _batches_where(
+    session: Session, names: ColumnElement[bool], limit: int
+) -> tuple[list[tuple[ImportBatch, int]], int]:
     per_batch = (
         select(ImportRow.batch_id, func.count().label("n"))
-        .where(ImportRow.student_id == student_id)
+        .where(names)
         .group_by(ImportRow.batch_id)
         .subquery()
     )
