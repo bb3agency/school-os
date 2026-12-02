@@ -311,7 +311,6 @@ Stored in `kb.document_chunks.embedding` (pgvector). Index: HNSW (cosine). Filte
 
 | Cache | Store | TTL | Key includes tenant? |
 |---|---|---|---|
-| JWKS keys | in-process | 1 h | n/a |
 | Permission snapshot per session | Valkey | 60 s (invalidated on change) | yes |
 | Embedding of identical chunk text | Postgres (hash → vector) | permanent per model | yes (never shared across tenants) |
 | Query embedding | Valkey | 10 min | yes |
