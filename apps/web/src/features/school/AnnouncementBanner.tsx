@@ -112,16 +112,18 @@ export function AnnouncementBanner({
           >
             <Icon name={tone.icon} className="mt-1 size-4.5 shrink-0" />
             {/* Three lines at most (a normal notice on a phone), so a long one does not push the
-                day's work off the screen. */}
-            <ExpandableText lines={3} label={title} className="min-w-0 flex-1 py-0.5">
-              <span className="font-semibold">{title}</span>{" "}
-              <span lang={locale} className="text-ink">
-                {body}
-              </span>{" "}
-              <span className="num text-xs whitespace-nowrap">
+                day's work off the screen; its end time is never cut. */}
+            <div className="min-w-0 flex-1 py-0.5 sm:flex sm:flex-wrap sm:items-baseline sm:gap-x-2">
+              <ExpandableText lines={3} label={title} className="min-w-0">
+                <span className="font-semibold">{title}</span>{" "}
+                <span lang={locale} className="text-ink">
+                  {body}
+                </span>
+              </ExpandableText>
+              <p className="num text-xs">
                 {t("until", { date: formatDateTime(item.ends_at) ?? "" })}
-              </span>
-            </ExpandableText>
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => dismissId(item.id)}

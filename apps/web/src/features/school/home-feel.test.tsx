@@ -191,8 +191,10 @@ describe("the announcement line", () => {
     renderWithIntl(<AnnouncementBanner />);
     const title = await screen.findByText("Maintenance on Sunday");
     expect(title.parentElement).toHaveTextContent(
-      "Maintenance on Sunday SchoolOS is unavailable from 06:00 to 07:00. Shown until 06/12/2099 07:00",
+      "Maintenance on Sunday SchoolOS is unavailable from 06:00 to 07:00.",
     );
+    // Outside the part that may be cut.
+    expect(screen.getByText("Shown until 06/12/2099 07:00").closest(".line-clamp-3")).toBeNull();
     expect(screen.getByRole("button", { name: "Hide: Maintenance on Sunday" })).toBeVisible();
   });
 });
