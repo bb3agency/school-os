@@ -257,6 +257,25 @@ describe("school detail actions (FR-PLT-004..005, SEC-027)", () => {
     expect(next?.url.searchParams.get("tenant_id")).toBe(T);
   });
 
+  it("a new school's Flags tab names the modules that wait for SchoolOS (FR-LIVE-004)", async () => {
+    stub.routes["GET /bff/api/v1/platform/flags"] = () => page([]);
+    stub.routes[`PUT /bff/api/v1/platform/flags/fees.enabled/tenants/${T}`] = () =>
+      Response.json({ key: "fees.enabled", tenant_id: T, enabled: true, version: 1 });
+    const user = userEvent.setup();
+    renderWithIntl(<SchoolDetailScreen schoolId={T} tab="flags" />);
+    const cell = await screen.findByText(pm.flags.modules.fees);
+    expect(screen.getByText(pm.flags.modules.ask)).toBeVisible();
+    expect(screen.getByText(pm.flags.modules.tally)).toBeVisible();
+    const row = cell.closest("tr") as HTMLElement;
+    await user.click(within(row).getByRole("button", { name: pm.flags.setOverride }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("radio", { name: pm.flags.forcedOn }));
+    await user.click(within(dialog).getByRole("button", { name: messages.en.common.save }));
+    const key = `PUT /bff/api/v1/platform/flags/fees.enabled/tenants/${T}`;
+    await waitFor(() => expect(stub.callsTo(key)).toHaveLength(1));
+    expect(JSON.parse(stub.callsTo(key)[0]?.body ?? "{}")).toEqual({ enabled: true });
+  });
+
   it("school tabs: only those the role may open (FR-UX-AUD-027)", async () => {
     // billing_admin: neither fleet, flags nor support.
     stub.routes["GET /bff/api/v1/platform/me"] = () =>

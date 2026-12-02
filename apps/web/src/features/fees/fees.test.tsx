@@ -884,6 +884,19 @@ describe("new fee plan: the late fee is checked before saving (WD-01, FR-FEE-009
   });
 });
 
+it("the counter shows the overdue part beside everything left to pay (FR-LIVE-011)", async () => {
+  signedIn([COLLECT]);
+  stub.routes["GET /bff/api/v1/fees/status"] = () => Response.json(STATUS);
+  const value = account();
+  const totals = { ...value.totals, collectable: "24500.00", overdue: "12000.00" };
+  stub.routes[`GET /bff/api/v1/fees/accounts/${ACCOUNT}`] = () =>
+    Response.json({ ...value, totals });
+  renderWithIntl(<CounterScreen initialAccountId={ACCOUNT} />);
+  const total = (await screen.findByText(en.counter.totalDueNow)).closest("p");
+  expect(total).toHaveTextContent("₹24,500.00");
+  expect(total).toHaveTextContent(`${en.counter.overdueNow} ₹12,000.00`);
+});
+
 describe("two Enter presses in one frame record one payment (WD-06, FR-FEE-010)", () => {
   it("the counter sends one receipt for two synchronous submits", async () => {
     signedIn([COLLECT]);

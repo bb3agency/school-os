@@ -21,6 +21,7 @@ from app.core.languages import contains_telugu
 from app.core.pdf import FONT_FAMILY, FONT_URL
 from app.core.redaction import verhoeff_check_digit
 from app.students import service as students
+from app.students.schemas import ValueIn
 
 pytestmark = pytest.mark.db
 C = sys.modules["sos_test_certificates_support"]
@@ -1020,6 +1021,40 @@ def test_tc_approval_needs_the_preparer_to_still_be_an_active_member(
         expected_version=tc.version,
     )
     assert rejected.status == "rejected"
+
+
+def test_FR_LIVE_014_the_class_of_admission_is_never_guessed(school: Any) -> None:
+    """A child admitted in 2021 whose first class in SchoolOS is this year's imported class: the
+    TC said "Class to which admitted: Class VI B (2026-27)", a false statement on a legal paper."""
+    old = C.student(
+        school,
+        extra=[
+            ValueIn(attribute_key="admission_date", source="admission_register", value="2019-06-14")
+        ],
+    )
+    tc = C.approve(school, C.pending_tc(school, old))
+    assert tc.content is not None
+    details = {d.key: d.value for d in tc.content.details}
+    assert details["admission_class"] is None
+    assert details["class_at_leaving"]
+    study = C.issue(
+        school,
+        C.student(
+            school,
+            extra=[
+                ValueIn(
+                    attribute_key="admission_date", source="admission_register", value="2019-06-14"
+                )
+            ],
+        ),
+        "study",
+    )
+    assert study.content is not None
+    assert {d.key: d.value for d in study.content.details}["study_from"] == "14/06/2019"
+    # Admitted inside the first year SchoolOS knows: the class is known and printed.
+    fresh = C.approve(school, C.pending_tc(school))
+    assert fresh.content is not None
+    assert {d.key: d.value for d in fresh.content.details}["admission_class"]
 
 
 def test_US_1104_duplicate_reason_is_required(school: Any) -> None:

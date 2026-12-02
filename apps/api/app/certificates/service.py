@@ -147,7 +147,8 @@ REGISTER_KEYS: Final = (
     "admission_no",
     "admission_date",
 )
-DATE_KEYS: Final = frozenset({"dob", "admission_date"})
+ADMISSION_DATE_KEY: Final = "admission_date"
+DATE_KEYS: Final = frozenset({"dob", ADMISSION_DATE_KEY})
 GENDER_LABELS: Final = {
     "male": "Male / పురుషుడు",
     "female": "Female / స్త్రీ",
@@ -545,6 +546,8 @@ class _Record:
     identifiers: dict[str, PrintedField]
     restricted: dict[str, str | None]
     print_restricted: bool
+    # The admission register's date, for what the certificate may say about the first class.
+    admitted_on: dt.date | None = None
 
     @property
     def current_enrolment(self) -> EnrollmentOut | None:
@@ -630,7 +633,10 @@ def _record(
     catalog = {a.key: a for a in students.attribute_catalog(session)}
     # FR-CERT-009: never a restricted (C3) attribute, whatever the configuration says.
     keys = [k for k in layout.printed if k in catalog and catalog[k].classification != "C3"]
-    canonical = students.canonical_values(session, [student_id], keys).get(student_id, {})
+    canonical = students.canonical_values(
+        session, [student_id], list({*keys, ADMISSION_DATE_KEY})
+    ).get(student_id, {})
+    joined = canonical.get(ADMISSION_DATE_KEY)
     fields: list[PrintedField] = []
     raw: dict[str, str | None] = {}
     blockers: list[Blocker] = []
@@ -687,6 +693,7 @@ def _record(
         identifiers=_identifiers(session, student_id, catalog) if layout.fmt is not None else {},
         restricted=restricted,
         print_restricted=print_restricted,
+        admitted_on=_iso_date(joined.value if joined is not None else None),
     )
     if structure.current is None:
         blockers.append(Blocker(code="no_current_year"))
@@ -1088,6 +1095,28 @@ def _letterhead(session: Session) -> dict[str, str]:
     }
 
 
+def _iso_date(value: str | None) -> dt.date | None:
+    try:
+        return dt.date.fromisoformat(value) if value else None
+    except ValueError:
+        return None
+
+
+def _before_first_year(
+    structure: _Structure, first: EnrollmentOut | None, admitted: dt.date | None
+) -> bool:
+    """The child joined the school in a year SchoolOS has no enrolment of (FR-LIVE-014): the
+    admission date is before the academic year of the earliest enrolment. The class the child was
+    admitted to is then not known here, and is never guessed from the first imported class."""
+    year = structure.years.get(first.academic_year_id) if first is not None else None
+    return year is not None and admitted is not None and admitted < year.starts_on
+
+
+def _admitted_before_records(record: _Record) -> bool:
+    first = record.enrolments[0] if record.enrolments else None
+    return _before_first_year(record.structure, first, record.admitted_on)
+
+
 def _both(en: str, te: str) -> str:
     """``English / Telugu``; English only while Telugu is hidden (ADR-0036)."""
     return en if not te or te == en or not telugu_enabled() else f"{en} / {te}"
@@ -1123,7 +1152,8 @@ def _details(
     first_en, first_te = _class_and_year(record, first)
     last_en, last_te = _class_and_year(record, last)
     if record.certificate_type == "transfer":
-        add("admission_class", _both(first_en, first_te) if first else None)
+        known = first is not None and not _admitted_before_records(record)
+        add("admission_class", _both(first_en, first_te) if known else None)
         add("class_at_leaving", _both(last_en, last_te) if last else None)
         dob = record.raw.get("dob")
         add("dob_in_words", templates.date_in_words(dt.date.fromisoformat(dob)) if dob else None)
@@ -1134,6 +1164,9 @@ def _details(
         add("remarks", inputs.get("remarks") or "—")
         return lines
     studying = last is not None and last.status == LIVE_ENROLMENT
+    if _admitted_before_records(record) and record.admitted_on is not None:
+        # From the admission date of the register, not from the first class SchoolOS knows.
+        first_en = first_te = templates.format_date(record.admitted_on)
     add("study_from", first_en)
     add("study_to", f"{last_en}, still studying" if studying else last_en)
     lines.append(ContentLine(key="study_from_te", label_en="", label_te="", value=first_te))
@@ -1172,6 +1205,8 @@ def _derived(record: _Record, name: str) -> str | None:
     if name == "dob_in_words":
         dob = record.raw.get("dob")
         return templates.date_in_words(dt.date.fromisoformat(dob)) if dob else None
+    if name == "admission_class" and _admitted_before_records(record):
+        return None
     enrolment = (
         (record.enrolments[0] if record.enrolments else None)
         if name == "admission_class"
@@ -2640,6 +2675,9 @@ def admission_register_page(
     for sid in ordered:
         hist = histories.get(sid, [])
         first = hist[0] if hist else None
+        joined = values.get(sid, {}).get(ADMISSION_DATE_KEY)
+        if _before_first_year(structure, first, _iso_date(joined.value if joined else None)):
+            first = None  # left blank, to copy from the paper register (FR-LIVE-014)
         tc = tcs.get(sid)
         ended = [e for e in hist if e.status != LIVE_ENROLMENT and e.ended_on is not None]
         last_left = (
