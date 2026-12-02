@@ -702,6 +702,20 @@ describe("issue a certificate (US-1101, US-1102, FR-CERT-002)", () => {
     expect(call?.headers.get("idempotency-key")).toBeTruthy();
   });
 
+  it("a suggested TC date reads DD/MM/YYYY, not the stored form (FR-LIVE-011)", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me([ISSUE]));
+    stub.routes[`GET /bff/api/v1/students/${STUDENT}/certificates/preview`] = () =>
+      Response.json(
+        preview({
+          certificate_type: "transfer",
+          requires_approval: true,
+          input_suggestions: [{ key: "leaving_date", value: "2026-12-02", source: "tc_request" }],
+        }),
+      );
+    renderWithIntl(<IssueCertificateScreen studentId={STUDENT} initialType="transfer" />);
+    expect(await screen.findByText(/From SchoolOS: 02\/12\/2026/)).toBeVisible();
+  });
+
   it("a transfer certificate goes for approval and warns that the student leaves the rolls", async () => {
     stub.routes["GET /bff/api/v1/me"] = () => Response.json(me([ISSUE]));
     stub.routes[`GET /bff/api/v1/students/${STUDENT}/certificates/preview`] = () =>

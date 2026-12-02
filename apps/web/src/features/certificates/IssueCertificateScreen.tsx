@@ -421,7 +421,7 @@ function IssueForm({
                     valueLabel={
                       choice
                         ? localLabel(choice, locale)
-                        : input.type === "date"
+                        : input.kind === "date"
                           ? (formatDate(suggestion?.value) ?? "")
                           : (suggestion?.value ?? "")
                     }

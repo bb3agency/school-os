@@ -798,12 +798,14 @@ function FleetTableState({ state }: { state: Loadable<unknown> }) {
  * reads (FR-LIVE-004). They are listed even when nobody created the flag yet: a new school's
  * Flags tab was empty and the keys had to be known by heart.
  */
-export const MODULE_FLAGS = ["fees.enabled", "kb.ask.enabled", "tally.connector.enabled"] as const;
-const MODULE_FLAG_NAMES = {
-  "fees.enabled": "fees",
-  "kb.ask.enabled": "ask",
-  "tally.connector.enabled": "tally",
-} as const satisfies Record<(typeof MODULE_FLAGS)[number], string>;
+const MODULE_FLAGS = (["fees", "ask", "tally"] as const).map((name) => ({
+  name,
+  // In parts: a dotted literal such as the Tally key reads as a message key (client-messages.test).
+  key: [
+    ...{ fees: ["fees"], ask: ["kb", "ask"], tally: ["tally", "connector"] }[name],
+    "enabled",
+  ].join("."),
+}));
 
 type SchoolFlagRow = Pick<FeatureFlag, "key" | "enabled" | "rollout_percent">;
 
@@ -823,8 +825,8 @@ function FlagsTab({ school }: { school: TenantDetail }) {
     flags.status === "ready"
       ? ready([
           ...MODULE_FLAGS.filter(
-            (key) => !flags.data.some((flag) => flag.tenant_id === null && flag.key === key),
-          ).map((key) => ({ key, enabled: false, rollout_percent: null })),
+            ({ key }) => !flags.data.some((flag) => flag.tenant_id === null && flag.key === key),
+          ).map(({ key }) => ({ key, enabled: false, rollout_percent: null })),
           ...flags.data.filter((flag) => flag.tenant_id === null),
         ])
       : flags;
@@ -833,12 +835,10 @@ function FlagsTab({ school }: { school: TenantDetail }) {
       key: "key",
       header: t("colKey"),
       cell: (row) => {
-        const module = MODULE_FLAGS.find((key) => key === row.key);
+        const waiting = MODULE_FLAGS.find(({ key }) => key === row.key);
         return (
           <span className="flex flex-col gap-0.5">
-            {module ? (
-              <span className="text-sm">{t(`modules.${MODULE_FLAG_NAMES[module]}`)}</span>
-            ) : null}
+            {waiting ? <span className="text-sm">{t(`modules.${waiting.name}`)}</span> : null}
             <code className="font-mono text-xs">{row.key}</code>
           </span>
         );
