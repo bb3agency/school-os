@@ -256,7 +256,8 @@ def ordered_codes(values: Mapping[str, str | None]) -> list[str]:
 
 def stored_values(codes: Sequence[str]) -> dict[str, str | list[str]]:
     """The FO-10 attribute values of an ordered subject list (the reverse of
-    :func:`ordered_codes`). An empty list stores nothing; one code stores subject 1 only."""
+    :func:`ordered_codes`). A key left out has no value: one code stores subject 1 only, an
+    empty list nothing (the caller withdraws what was stored there, FR-STU-037)."""
     clean = list(dict.fromkeys(c.strip().upper() for c in codes if c.strip()))
     out: dict[str, str | list[str]] = {}
     if clean:

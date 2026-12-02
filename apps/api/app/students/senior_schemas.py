@@ -168,13 +168,13 @@ class SeniorGridOut(BaseModel):
 
 class SeniorEntryIn(BaseModel):
     """One student's changes; a field left out (null) is not changed. Subjects are the whole
-    ordered list (the first five are the main subjects); values are never cleared."""
+    ordered list (the first five are the main subjects); an empty list clears it (FR-STU-037)."""
 
     model_config = ConfigDict(extra="forbid")
 
     student_id: uuid.UUID
     stream_id: uuid.UUID | None = None
-    subjects: list[_SUBJECT] | None = Field(default=None, min_length=1, max_length=10)
+    subjects: list[_SUBJECT] | None = Field(default=None, max_length=10)
     exam_medium: str | None = Field(default=None, max_length=16)
     photo_signature_ready: bool | None = None
 

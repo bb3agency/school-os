@@ -175,6 +175,12 @@ describe("board marks helpers", () => {
       registered: true,
       subjects: ["041"],
     });
+    // The last subject unticked clears the choice (FR-STU-037).
+    const chosen = { registered: true, subjects: ["041"] };
+    expect(secondEntryFor(STUDENT, chosen, { registered: true, subjects: [] })).toEqual({
+      student_id: STUDENT,
+      subjects: [],
+    });
   });
 });
 

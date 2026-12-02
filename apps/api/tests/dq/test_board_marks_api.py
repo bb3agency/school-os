@@ -405,6 +405,40 @@ def test_FR_EXP_042_register_students_with_subjects(school: Any, api: Any) -> No
     )
 
 
+def test_FR_STU_037_the_last_second_exam_subject_can_be_cleared(school: Any, api: Any) -> None:
+    """Whatever source holds the choice (a parent's form and the office), nothing is left."""
+    path = _second_path(school.ids["section_10a"])
+    office = school.people["office_admin"]
+    x1 = str(school.ids["x1"])
+
+    def save(source: str, subjects: list[str]) -> dict[str, Any]:
+        body = {
+            "source": source,
+            "rows": [{"student_id": x1, "registered": True, "subjects": subjects}],
+        }
+        res = api.call(office, "PUT", path, json=body)
+        assert res.status_code == 200, res.text
+        row: dict[str, Any] = next(r for r in res.json()["grid"]["rows"] if r["student_id"] == x1)
+        return row
+
+    save("parent_form", ["041", "086"])
+    assert save("manual_entry", ["041"])["subjects"] == ["041"]
+    row = save("manual_entry", [])
+    assert row["subjects"] == []
+    # What depends on the choice: still registered, so the list says the subjects are missing.
+    assert [i["reason"] for i in row["issues"]] == ["missing"]
+    assert row["ready"] is False
+    sheet = api.call(
+        school.people["exam"],
+        "GET",
+        f"/api/v1/exports/second-exam/{SECOND}/sheet"
+        f"?section_id={school.ids['section_10a']}&format=csv",
+    )
+    assert sheet.status_code == 200, sheet.text
+    assert "041" not in sheet.text
+    assert save("manual_entry", ["041"])["subjects"] == ["041"]
+
+
 def test_FR_EXP_047_second_exam_sheet_and_best_of_two(school: Any, api: Any) -> None:
     api.call(
         school.people["office_admin"],

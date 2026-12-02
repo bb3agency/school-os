@@ -154,7 +154,8 @@ export function draftOf(row: SeniorRow): Draft {
   };
 }
 
-/** The changes between the recorded draft and the edited one (null: none). */
+/** The changes between the recorded draft and the edited one (null: none). An emptied list
+ * clears the student's subjects (FR-STU-037). */
 export function entryFor(studentId: string, before: Draft, after: Draft): SeniorEntry | null {
   const entry: SeniorEntry = { student_id: studentId };
   let changed = false;
@@ -164,7 +165,7 @@ export function entryFor(studentId: string, before: Draft, after: Draft): Senior
   }
   const was = parseCodes(before.subjects).join(",");
   const now = parseCodes(after.subjects);
-  if (now.length > 0 && now.join(",") !== was) {
+  if (now.join(",") !== was) {
     entry.subjects = now;
     changed = true;
   }

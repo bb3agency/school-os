@@ -171,12 +171,17 @@ describe("senior secondary helpers", () => {
     expect(withRequired(["301"], undefined)).toEqual(["301"]);
   });
 
-  it("sends only what changed and never clears a value", () => {
+  it("sends only what changed, and an emptied list to clear it (FR-STU-037)", () => {
     const row = GRID.rows[0]!;
     const before = draftOf(row);
     expect(before.subjects).toBe("301 041 241");
     expect(entryFor(STUDENT, before, before)).toBeNull();
-    expect(entryFor(STUDENT, before, { ...before, subjects: "" })).toBeNull();
+    expect(entryFor(STUDENT, before, { ...before, subjects: "" })).toEqual({
+      student_id: STUDENT,
+      subjects: [],
+    });
+    const none = { ...before, subjects: "" };
+    expect(entryFor(STUDENT, none, none)).toBeNull();
     expect(
       entryFor(STUDENT, before, {
         stream: STREAM_ID,
