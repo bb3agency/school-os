@@ -10,6 +10,7 @@ certificate (a read, not a write).
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import sys
 import uuid
@@ -17,6 +18,7 @@ from decimal import Decimal
 from pathlib import Path
 from types import ModuleType
 from typing import Any
+from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
@@ -26,6 +28,7 @@ from app.core import ratelimit as rl
 from app.core.db import tenant_session
 from app.fees import service as fees
 from app.fees import tax_certificates
+from app.fees.money import financial_year
 from app.fees.schemas import AllocationIn
 from app.fees.tax_schemas import TaxCertificateIssue
 from app.public import service, tokens
@@ -36,7 +39,7 @@ P = sys.modules["sos_test_public_support"]
 W = sys.modules["sos_test_api_world"]
 TESTS = Path(__file__).resolve().parents[1]
 TAX = "/api/v1/public/links/current/tax-certificate"
-FY = "2026-27"
+FY = financial_year(dt.datetime.now(ZoneInfo("Asia/Kolkata")).date())
 
 
 def _load(name: str, path: Path) -> ModuleType:

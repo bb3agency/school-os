@@ -35,7 +35,7 @@ F: Any = __import__("sys").modules["sos_test_fees_support"]
 W = F.W
 D = Decimal
 
-OLD_DUE = (dt.date(2025, 7, 15), dt.date(2025, 12, 15))
+OLD_DUE = (W.OLD_YEAR_STARTS + dt.timedelta(days=44), W.OLD_YEAR_STARTS + dt.timedelta(days=197))
 _OLD_PLANS: dict[uuid.UUID, uuid.UUID] = {}
 
 
@@ -53,7 +53,7 @@ def _old_plan(school: Any) -> uuid.UUID:
         FeePlanCreate(
             academic_year_id=school.ids["old_year"],
             class_id=school.ids["class_ix"],
-            name="Class IX 2025-26",
+            name=f"Class IX {W.OLD_YEAR_LABEL}",
             lines=[
                 PlanLineIn(head_id=setup.tui, annual_amount=D("4000.00")),
                 PlanLineIn(head_id=setup.exm, annual_amount=D("800.00")),
@@ -139,11 +139,11 @@ def test_FR_FEE_031_dues_list_has_earlier_years_with_a_year_column(
     out = F.call(school, "accountant", fees.dues_list, section_id=None, class_id=None)
     rows = {r.account_id: r for r in out.rows}
     assert rows[old].earlier_year is True
-    assert rows[old].academic_year_label == "2025-26"
+    assert rows[old].academic_year_label == W.OLD_YEAR_LABEL
     assert rows[old].overdue == D("4800.00")
     assert rows[old].oldest_due_on == OLD_DUE[0]
     assert rows[current].earlier_year is False
-    assert rows[current].academic_year_label == "2026-27"
+    assert rows[current].academic_year_label == W.YEAR_LABEL
     # Tiles: students are counted once; arrears cover earlier-year accounts only.
     assert out.students == len({r.student_id for r in out.rows})
     assert out.arrears_total == sum((r.overdue for r in out.rows if r.earlier_year), D("0"))
@@ -179,8 +179,8 @@ def test_FR_FEE_033_csv_has_the_year_and_is_audited(
     assert res.status_code == 200, res.text
     header = res.text.lstrip("﻿").splitlines()[0]
     assert "academic_year" in header
-    assert "2025-26" in res.text
-    assert "2026-27" not in res.text
+    assert W.OLD_YEAR_LABEL in res.text
+    assert W.YEAR_LABEL not in res.text
     events = W.audit_events(admin_engine, school.tenant_id, "fee.report.downloaded")
     assert any(
         e["summary"].get("report") == "dues" and e["summary"].get("arrears_only") is True
@@ -422,7 +422,7 @@ def test_FR_FEE_039_parent_dues_show_earlier_years(school: Any, admin_engine: En
     with tenant_session(school.tenant_id) as s:
         found = fees.parent_dues(s, current)
     assert found is not None
-    assert [(e.label, e.due) for e in found.earlier_years] == [("2025-26", D("4800.00"))]
+    assert [(e.label, e.due) for e in found.earlier_years] == [(W.OLD_YEAR_LABEL, D("4800.00"))]
 
 
 # --- write-off (FR-FEE-041..043) ----------------------------------------------------------------

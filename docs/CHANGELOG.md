@@ -6,7 +6,7 @@ Each release has the same five parts. Write them when the change is merged, unde
 
 ## Next release (first tag, draft of 2026-12-02)
 
-No release has been tagged yet and nothing is deployed yet (no AWS account, owner decision D2), so this is everything built so far and staging and production both start new. Database: migrations up to `0144_b1_sends`.
+No release has been tagged yet and nothing is deployed yet (no AWS account, owner decision D2), so this is everything built so far and staging and production both start new. Database: migrations up to `0145_b1_jobs`.
 
 ### What schools get
 
@@ -34,6 +34,7 @@ For people who know the demo or the guides of November: screens or numbers behav
 - **Attendance and marks.** Past attendance can be corrected after a student left or moved, and the month register keeps listing them up to their last day. Report cards rank on the percentage that is printed.
 - **Imports.** The number in a transfer certificate from another school is never matched with a number here.
 - **Certificates.** A cancelled certificate cannot be printed again.
+- **Work in the background.** An import, a PDF, an export or a document that stopped half way because a server restarted starts again by itself, normally within half an hour. Before, "preparing" could stay for ever.
 - **Support tickets.** A resolved ticket closes by itself, and a P1 ticket alerts the person on call.
 - **Operator console.** Two people who prepare the same request no longer block each other, and lists and filters show what they say. Changing a plan, creating, issuing or discarding a draft invoice and removing a school's flag are refused when somebody changed the record meanwhile: reload and look again. A draft invoice can be created by hand on the subscription's page.
 - **Provisioning a school with the real encryption key works.** Before 2026-12-02 the audit log refused the key's name, so no school could have been created in staging or production.
@@ -49,6 +50,7 @@ Automatic steps are not listed: the deploy does them or its last check tells you
 5. Each school already connected to WhatsApp: press "Sync now" on its WhatsApp page. Meta must approve `absence_alert` version 3, `late_arrival`, `school_closure` version 2, `school_reopening` and the fee, report card, meeting and attendance letter messages before they can be sent.
 6. Schools whose roles were made before student insights existed still let the owner open single students' flags. Look at `python -m app.identity.sync_system_roles --prune` (it only lists), then add `--apply`. No school is in production yet, so only local and demo databases have this. Schools there also need `python -m app.release apply` once (new role grants, documents indexed again).
 7. Saved log searches for sign-in events: the names changed to `identity.<thing>.<action>` on 2026-11-21.
+8. Watch the log for `ops.outbox.undelivered`: a piece of background work was tried for two days and never finished. The event name says which; docs/04 §6.1 says what it was for.
 
 ### Stays off until somebody decides
 

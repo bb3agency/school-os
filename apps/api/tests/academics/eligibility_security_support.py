@@ -8,6 +8,7 @@ the call (synthetic data only).
 
 from __future__ import annotations
 
+import datetime as dt
 import importlib.util
 import sys
 import uuid
@@ -104,9 +105,14 @@ def matrix_specs() -> dict[tuple[str, str], Any]:
         return build
 
     def save_settings(w: Any, r: str, a: Engine) -> Request:
+        year = sys.modules["sos_test_api_world"]
         return (
             settings_path(w),
-            {"starts_on": "2026-06-01", "ends_on": "2027-01-01", "class_codes": ["X", "XII"]},
+            {
+                "starts_on": year.YEAR_STARTS.isoformat(),
+                "ends_on": (year.YEAR_STARTS + dt.timedelta(days=214)).isoformat(),
+                "class_codes": ["X", "XII"],
+            },
             {"If-Match": f'W/"{_settings_version(a, w.a)}"'},
         )
 

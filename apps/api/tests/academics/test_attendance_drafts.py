@@ -75,7 +75,7 @@ def _recorded(admin: Engine, s: Any, day: str) -> int:
 
 
 def test_FR_ATT_026_the_day_says_how_long_a_draft_is_kept(ds: Any, api: Any) -> None:
-    got = api.call(ds.people["ct"], "GET", _path(ds), params={"date": _day(70)})
+    got = api.call(ds.people["ct"], "GET", _path(ds), params={"date": _day(30)})
     assert got.status_code == 200, got.text
     assert got.json()["draft_keep_hours"] == load_config().attendance.draft_keep_hours == 24
 
@@ -90,7 +90,7 @@ def test_FR_ATT_026_draft_keep_hours_is_bounded() -> None:
 def test_FR_ATT_027_a_retried_save_is_replayed_once(
     ds: Any, api: Any, admin_engine: Engine
 ) -> None:
-    day, ct = _day(71), ds.people["ct"]
+    day, ct = _day(31), ds.people["ct"]
     body = {"entries": [_entry(ds.ids["a1"], day, "absent")], "source": "mark"}
     key = {"Idempotency-Key": f"att-{uuid.uuid4()}"}
     first = api.call(ct, "POST", _path(ds), json=body, headers=key)
@@ -110,7 +110,7 @@ def test_FR_ATT_028_a_replay_never_overwrites_a_newer_save(
 ) -> None:
     """The teacher's first save went through but the answer was lost; the principal corrected
     the day; the teacher's phone then retries: the replay answers without saving again."""
-    day, ct, principal = _day(72), ds.people["ct"], ds.people["principal"]
+    day, ct, principal = _day(32), ds.people["ct"], ds.people["principal"]
     sid = ds.ids["a1"]
     body = {"entries": [_entry(sid, day, "absent")], "source": "mark"}
     key = {"Idempotency-Key": f"att-{uuid.uuid4()}"}
@@ -133,7 +133,7 @@ def test_FR_ATT_029_a_stale_draft_is_refused_and_saves_nothing(
 ) -> None:
     """A draft read at version 0 meets the principal's newer save: 412 and nothing stored, also
     when the phone retries the same draft (a failure is not kept for replay)."""
-    day, ct, principal = _day(73), ds.people["ct"], ds.people["principal"]
+    day, ct, principal = _day(33), ds.people["ct"], ds.people["principal"]
     a1, a2 = ds.ids["a1"], ds.ids["a2"]
     saved = api.call(
         principal,
@@ -154,7 +154,7 @@ def test_FR_ATT_029_a_stale_draft_is_refused_and_saves_nothing(
 
 
 def test_FR_ATT_030_a_changed_draft_needs_a_new_key(ds: Any, api: Any) -> None:
-    day, ct = _day(74), ds.people["ct"]
+    day, ct = _day(34), ds.people["ct"]
     key = {"Idempotency-Key": f"att-{uuid.uuid4()}"}
     first = {"entries": [_entry(ds.ids["a1"], day, "absent")], "source": "mark"}
     assert api.call(ct, "POST", _path(ds), json=first, headers=key).status_code == 200
@@ -170,7 +170,7 @@ def test_FR_ATT_030_a_changed_draft_needs_a_new_key(ds: Any, api: Any) -> None:
 def test_FR_ATT_031_authz_with_a_key(ds: Any, api: Any, world: Any) -> None:
     """Allowed role 200 (above); a role without ``attendance.record`` 403; a class teacher of
     another section and another school's principal 404 (a replay key changes none of this)."""
-    day = _day(75)
+    day = _day(35)
     body = {"entries": [_entry(ds.ids["a1"], day, "absent")], "source": "mark"}
     key = {"Idempotency-Key": f"att-{uuid.uuid4()}"}
     denied = api.call(ds.people["accountant"], "POST", _path(ds), json=body, headers=key)

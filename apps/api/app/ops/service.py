@@ -20,6 +20,7 @@ from datetime import UTC, datetime
 from typing import Any, Final, Literal
 
 from celery import Task
+from celery.exceptions import Retry
 from sqlalchemy.orm import Session
 
 from app.audit.schemas import sanitize_summary
@@ -29,7 +30,7 @@ from app.core.db import context_free_session, tenant_session
 from app.core.errors import NotFound
 from app.core.logging import get_logger
 from app.ops import repository as repo
-from app.ops.config import load_config
+from app.ops.config import OpsConfig, load_config
 from app.tenancy import service as tenancy
 
 log = get_logger(__name__)
@@ -99,6 +100,106 @@ def dispatch_outbox(send: SendTask, *, batch: int = 100) -> DispatchResult:
                 raise
             sent += 1
     return DispatchResult(len(rows), sent, unrouted)
+
+
+# --- lost messages: send again what nobody finished (FR-OPS-030, lead decision D110) -----------
+#
+# The queue (Valkey) is a copy; ``ops.outbox`` is the record. ``dispatched_at`` says the event was
+# relayed, :class:`TenantTask` stamps ``consumed_at`` when its consumer returned. Somebody waits
+# for an event that was relayed and never finished: the message was lost with Valkey, the worker
+# died, or the task ended with an error it does not handle (the database was away). Consumers are
+# idempotent, so the same event (same ``event_id``: the leases below still count) is relayed again.
+
+
+@dataclass(frozen=True, slots=True)
+class RedeliveryResult:
+    tenants: int
+    sent: int
+    gave_up: int
+    failed: int
+
+
+def redeliver_unfinished(send: SendTask) -> RedeliveryResult:
+    """Every few minutes: relay again the events nobody finished, one ``tenant_session`` per
+    school. Suspended and offboarding schools only get what :data:`RUN_WHILE_SUSPENDED` allows
+    (their other work is held, not lost). After ``max_redeliveries`` an event is reported once as
+    an error and left for an operator."""
+    cfg = load_config()
+    with context_free_session() as s:
+        running = tenancy.list_tenant_ids(s, ("provisioning", "active"))
+        held = tenancy.list_tenant_ids(s, tuple(sorted(_HELD_STATUSES)))
+    always = sorted(event for event, task in OUTBOX_ROUTES.items() if task in RUN_WHILE_SUSPENDED)
+    sent = gave_up = failed = 0
+    for tenant_id, event_types in [*((t, None) for t in running), *((t, always) for t in held)]:
+        try:
+            again, over = _redeliver_school(send, cfg, tenant_id, event_types)
+        except Exception as exc:  # database or broker: this school only, retried next run
+            failed += 1
+            log.warning(
+                "ops.outbox.redelivery_failed",
+                tenant_id=str(tenant_id),
+                error_type=type(exc).__name__,
+            )
+            continue
+        sent += again
+        gave_up += over
+    if sent:
+        log.warning("ops.outbox.redelivered", count=sent)
+    return RedeliveryResult(len(running) + len(held), sent, gave_up, failed)
+
+
+def _redeliver_school(
+    send: SendTask, cfg: OpsConfig, tenant_id: uuid.UUID, event_types: list[str] | None
+) -> tuple[int, int]:
+    sent = gave_up = 0
+    with tenant_session(tenant_id) as session:
+        for row in repo.take_unfinished(
+            session,
+            event_types=event_types,
+            first_wait_minutes=cfg.redelivery_first_wait_minutes,
+            wait_factor=cfg.redelivery_wait_factor,
+            max_redeliveries=cfg.redelivery_max,
+            limit=cfg.redelivery_batch,
+        ):
+            task = OUTBOX_ROUTES.get(row["event_type"])
+            if task is None or row["redeliveries"] > cfg.redelivery_max:
+                gave_up += 1
+                log.error(
+                    "ops.outbox.undelivered",
+                    tenant_id=str(tenant_id),
+                    resource_id=str(row["id"]),
+                    action=row["event_type"],
+                )
+                continue
+            # Inside the counting transaction: a broker that refuses rolls the count back.
+            send(
+                task,
+                {
+                    "tenant_id": str(tenant_id),
+                    "event_id": str(row["id"]),
+                    "payload": dict(row["payload"]),
+                },
+            )
+            sent += 1
+    return sent, gave_up
+
+
+def _event_step(tenant_id: Any, event_id: Any, step: Callable[[Session, uuid.UUID], Any]) -> Any:
+    """One small step on the event's own row. It only decides whether the event is relayed again,
+    so a failure is logged and never fails the work itself."""
+    try:
+        with tenant_session(uuid.UUID(str(tenant_id))) as session:
+            return step(session, uuid.UUID(str(event_id)))
+    except Exception as exc:  # the database, or an id that is no event
+        log.warning("ops.task.event_record_failed", error_type=type(exc).__name__)
+        return None
+
+
+def _retry_seconds(exc: Retry) -> float:
+    when = exc.when
+    if isinstance(when, datetime):
+        return max(0.0, (when - datetime.now(when.tzinfo)).total_seconds())
+    return float(when or 0)
 
 
 # --- suspended schools: hold queued work (audit 2026-10-05 A-12) -------------------------------
@@ -216,6 +317,9 @@ def school_work_decision(tenant_id: uuid.UUID, task_name: str) -> WorkDecision:
     return "run"
 
 
+_DEFERRED: Final = object()  # another run holds the event: it is not finished
+
+
 class TenantTask(Task):  # type: ignore[type-arg]
     """Base class of every outbox consumer (``tenant_id``, ``event_id``, ``payload``).
 
@@ -238,9 +342,34 @@ class TenantTask(Task):  # type: ignore[type-arg]
                     outcome="school_" + decision,
                 )
                 return None
-            if self.name in DEDUPE_BY_EVENT:
-                return self._run_once(args, kwargs)
+            return self._run_event(args, kwargs)
         return super().__call__(*args, **kwargs)
+
+    def _run_event(self, args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
+        """Run the event and record on its outbox row that it is finished (FR-OPS-030). An error
+        leaves it unfinished, so :func:`redeliver_unfinished` relays it again."""
+        tenant_id, event_id = kwargs["tenant_id"], kwargs["event_id"]
+        if _event_step(tenant_id, event_id, repo.begin_event) is False:
+            log.info(
+                "ops.task.duplicate",
+                action=self.name,
+                resource_id=str(event_id),
+                outcome="skipped",
+            )
+            return None
+        try:
+            if self.name in DEDUPE_BY_EVENT:
+                result = self._run_once(args, kwargs)
+            else:
+                result = super().__call__(*args, **kwargs)
+        except Retry as exc:
+            seconds = _retry_seconds(exc)
+            _event_step(tenant_id, event_id, lambda s, e: repo.expect_event(s, e, seconds))
+            raise
+        if result is _DEFERRED:
+            return None
+        _event_step(tenant_id, event_id, repo.finish_event)
+        return result
 
     def _run_once(self, args: tuple[Any, ...], kwargs: dict[str, Any]) -> Any:
         event_id = str(kwargs["event_id"])
@@ -253,7 +382,7 @@ class TenantTask(Task):  # type: ignore[type-arg]
                 # runs once a dead run's lease has ended.
                 self.apply_async(args=args, kwargs=kwargs, countdown=HOLD_COUNTDOWN_SECONDS)
                 log.info("ops.task.deferred", action=self.name, outcome="lease_held")
-                return None
+                return _DEFERRED
             log.info("ops.task.duplicate", action=self.name, outcome="skipped")
             return None
         try:
@@ -434,6 +563,7 @@ __all__ = [
     "DispatchResult",
     "JobRun",
     "OutboxPurgeResult",
+    "RedeliveryResult",
     "TenantTask",
     "claim_event_consumer",
     "dispatch_outbox",
@@ -443,6 +573,7 @@ __all__ = [
     "purge_delivered_outbox",
     "purge_idempotency_keys",
     "purge_tenant_data",
+    "redeliver_unfinished",
     "register_outbox_route",
     "release_event_consumer",
     "school_work_decision",

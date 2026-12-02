@@ -32,7 +32,7 @@ def test_US_1101_issue_over_http_returns_location_etag_and_replays(school: Any, 
     assert res.status_code == 201, res.text
     out = res.json()
     assert out["status"] == "issued"
-    assert out["serial"].startswith("BC/2026-27/")
+    assert out["serial"].startswith(f"BC/{C.W.YEAR_LABEL}/")
     assert res.headers["Location"] == f"/api/v1/certificates/{out['id']}"
     assert res.headers["ETag"] == 'W/"2"'
     again = _issue(api, school, sid, body, headers=key)

@@ -155,4 +155,8 @@ def test_AA_14_control_plane_in_progress_marker_expires_after_a_minute() -> None
 
 def test_FR_OPS_004_beat_entries() -> None:
     tasks = {v["task"] for v in beat_schedule().values()}
-    assert tasks == {"ops.dispatch_outbox", "ops.purge_idempotency_keys"}
+    assert tasks == {
+        "ops.dispatch_outbox",
+        "ops.redeliver_unfinished",  # FR-OPS-030
+        "ops.purge_idempotency_keys",
+    }

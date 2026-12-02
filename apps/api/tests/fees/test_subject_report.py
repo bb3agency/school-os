@@ -135,7 +135,7 @@ def test_FR_DPDP_009_fees_report_has_account_receipts_concessions_refunds(
     for title in ("Fee accounts", "Fee receipts", "Fee concessions", "Fee refunds"):
         assert by[title].class_key == "financial_records"
     (account,) = by["Fee accounts"].rows
-    assert account[0] == "2026-27"
+    assert account[0] == F.W.YEAR_LABEL
     assert account[1] == "Class IX 2026-27"
     assert account[3] == "₹9,000.00"
     receipts = by["Fee receipts"].rows

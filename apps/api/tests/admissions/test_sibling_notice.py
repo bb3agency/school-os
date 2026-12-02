@@ -86,7 +86,7 @@ def test_FR_FEE_266_admitting_a_younger_sibling_tells_the_office(
             "full_name": "Synthetica Younger Notice",
             "date_of_birth": "2014-05-01",
             "admission_no": f"N/{uuid.uuid4().hex[:6]}",
-            "admission_date": "2026-06-10",
+            "admission_date": S.ADMITTED.isoformat(),
             "section_id": str(school.ids["section_9a"]),
             "relationship": "father",
             "link_sibling_guardian": True,

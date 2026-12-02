@@ -587,7 +587,7 @@ def test_FR_HPC_036_access_report_lists_the_students_own_entries_and_cards(schoo
     entries = sections[0]
     assert entries.rows == (
         (
-            "2026-27",
+            S.W.YEAR_LABEL,
             "T1",
             "Teacher's assessment",
             "Mathematics: Works with numbers and operations",

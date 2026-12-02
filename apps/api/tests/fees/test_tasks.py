@@ -11,6 +11,7 @@ from app.core.db import tenant_session
 from app.core.errors import Conflict
 from app.fees import service as fees
 from app.fees import tasks
+from app.fees.money import financial_year
 
 pytestmark = pytest.mark.db
 
@@ -57,7 +58,7 @@ def test_FR_FEE_011_render_stores_a_fee_receipt_document(school: Any, admin_engi
             {"d": document_id},
         )
     link = F.call(school, "accountant", fees.download_url, receipt.id)
-    assert link.filename.startswith("receipt-RCT-2026-27-")
+    assert link.filename.startswith(f"receipt-RCT-{financial_year(F.today())}-")
 
 
 def test_FR_FEE_011_failed_render_is_marked_and_retried(school: Any) -> None:

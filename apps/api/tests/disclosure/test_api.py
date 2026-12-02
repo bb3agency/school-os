@@ -105,7 +105,9 @@ def test_US_2901_AC1_derived_values_come_from_schoolos(api: Any, school: Any) ->
     assert derived["teachers_total"]["value"] == "2"  # one teacher, one class teacher
     assert derived["teacher_section_ratio"]["value"] == "0.67"
     assert derived["principal_name"]["value"] == school.people["principal"].display_name
-    assert derived["academic_session"]["value"].startswith("2026-27 (01 Jun 2026")
+    assert derived["academic_session"]["value"].startswith(
+        f"{S.W.YEAR_LABEL} ({S.W.YEAR_STARTS:%d %b %Y}"
+    )
     categories = dict(map(tuple, derived["staff_by_category"]["table"]["rows"]))
     assert categories["Principal"] == "1"
     assert "staff_by_role" not in derived  # version 1 only; version 2 has staff by category

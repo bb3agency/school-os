@@ -123,7 +123,7 @@ def cbse(world: Any, admin_engine: Engine) -> Any:
     """A CBSE school with a calendar, a window of 2..27 November and Class X students with 10 of
     10 (x1, eligible), 7 of 10 (x2, at_risk), 2 of 10 (x3, short), 0 of 10 (x4, short) and 7 of 9
     (x5, enrolled from 3 November: 77.8%, watch) attended days."""
-    s = S.insights_school(admin_engine)
+    s = S.insights_school(admin_engine, S.W.FIXED_YEAR)
     _boards(admin_engine, s.tenant_id, ["CBSE"])
     principal = S.principal_ctx(s)
     with tenant_session(s.tenant_id, principal.user_id) as db:

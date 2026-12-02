@@ -821,9 +821,9 @@ class AppFakeAdapter:
             year = tenancy.create_academic_year(
                 db,
                 AcademicYearCreate(
-                    label="2026-27",
-                    starts_on=dt.date(2026, 6, 1),
-                    ends_on=dt.date(2027, 3, 31),
+                    label=world.YEAR_LABEL,
+                    starts_on=world.YEAR_STARTS,
+                    ends_on=world.YEAR_ENDS,
                     is_current=True,
                 ),
             )
@@ -1623,7 +1623,7 @@ class AppFakeAdapter:
             fees.create_head,
             HeadCreate(code="TUI", name="Tuition fee", kind="tuition", gst_exempt=True),
         ).id
-        due_on = max(dt.date(2026, 6, 1), support.today() - dt.timedelta(days=30))
+        due_on = max(self.K.W.YEAR_STARTS, support.today() - dt.timedelta(days=30))
         sections: dict[str, set[str]] = {}
         for s in case.students:
             if case.account(s.key) is not None:
@@ -1635,7 +1635,7 @@ class AppFakeAdapter:
                 FeePlanCreate(
                     academic_year_id=school.ids["year"],
                     class_id=school.ids[f"class:{number}"],
-                    name=f"Class {number} 2026-27",
+                    name=f"Class {number} {self.K.W.YEAR_LABEL}",
                     lines=[PlanLineIn(head_id=head, annual_amount=case.plan_amount)],
                     instalments=[
                         InstalmentIn(
@@ -1806,9 +1806,9 @@ class AppFakeAdapter:
             year = tenancy.create_academic_year(
                 db,
                 AcademicYearCreate(
-                    label="2026-27",
-                    starts_on=dt.date(2026, 6, 1),
-                    ends_on=dt.date(2027, 3, 31),
+                    label=world.YEAR_LABEL,
+                    starts_on=world.YEAR_STARTS,
+                    ends_on=world.YEAR_ENDS,
                     is_current=True,
                 ),
             )

@@ -97,7 +97,7 @@ def _run(task: Task[Any, Any], name: str, document_id: uuid.UUID, work: Callable
                 resource_type="document",
                 resource_id=document_id,
             )
-            return "failed"
+            raise  # unfinished: the sweep asks again later (FR-OPS-030)
         raise task.retry(exc=exc, countdown=min(30 * 2**task.request.retries, 900)) from exc
 
 
@@ -323,7 +323,7 @@ def settle_spend(
                 error_type=type(exc).__name__,
                 action=SETTLE_TASK,
             )
-            return "failed"
+            raise  # the bill is not lost: the sweep asks again later (FR-OPS-030)
         raise self.retry(exc=exc, countdown=min(30 * 2**self.request.retries, 900)) from exc
 
 

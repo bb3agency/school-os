@@ -118,7 +118,7 @@ def test_FR_ENQ_002_create_encrypts_contact_and_audits_no_personal_data(
     assert phone.encode() not in bytes(stored["phone_ciphertext"])
     assert b"Synthetic Parent" not in bytes(stored["guardian_name_ciphertext"])
     assert stored["phone_bidx"] is not None
-    assert stored["season_closes_on"] == dt.date(2026, 6, 1) + dt.timedelta(days=90)
+    assert stored["season_closes_on"] == W.YEAR_STARTS + dt.timedelta(days=90)
     events = W.audit_events(admin_engine, school.tenant_id, "admissions.enquiry.created")
     assert len(events) == 1
     flat = str(events[0]["summary"])
@@ -463,7 +463,7 @@ def test_FR_ENQ_024_admit_creates_the_student_and_guardian(
         "date_of_birth": "2012-05-01",
         "gender": "female",
         "admission_no": preview["proposed_admission_no"],
-        "admission_date": "2026-06-10",
+        "admission_date": S.ADMITTED.isoformat(),
         "section_id": str(school.ids["section_9a"]),
         "relationship": "mother",
     }
@@ -535,7 +535,7 @@ def test_FR_ENQ_041_admit_with_parents_names_unblocks_the_tc(
         "date_of_birth": "2012-03-04",
         "gender": "female",
         "admission_no": f"P/{uuid.uuid4().hex[:6]}",
-        "admission_date": "2026-06-10",
+        "admission_date": S.ADMITTED.isoformat(),
         "section_id": str(school.ids["section_9a"]),
         "relationship": "mother",
         "father_name": "Synthetic Father Ravi",
@@ -594,7 +594,7 @@ def test_FR_ENQ_026_admit_links_the_confirmed_siblings_guardian(api: Any, school
         json={
             "full_name": "Synthetica Younger",
             "admission_no": f"S/{uuid.uuid4().hex[:6]}",
-            "admission_date": "2026-06-10",
+            "admission_date": S.ADMITTED.isoformat(),
             "relationship": "father",
             "link_sibling_guardian": True,
         },
@@ -609,7 +609,7 @@ def _admit(api: Any, school: Any, enquiry_id: str, **over: Any) -> dict[str, Any
     body = {
         "full_name": "Synthetica Admitted",
         "admission_no": f"G/{uuid.uuid4().hex[:6]}",
-        "admission_date": "2026-06-10",
+        "admission_date": S.ADMITTED.isoformat(),
         **over,
     }
     who = school.people["principal"]
@@ -713,7 +713,7 @@ def test_FR_ENQ_024_admitting_needs_student_create_for_the_whole_school(
     data = AdmitIn(
         full_name="Synthetica Scoped",
         admission_no=f"C/{uuid.uuid4().hex[:6]}",
-        admission_date=dt.date(2026, 6, 10),
+        admission_date=S.ADMITTED,
         section_id=school.ids["section_9a"],
     )
     with (
@@ -740,7 +740,7 @@ def test_FR_ENQ_029_admit_takes_the_admission_fee_when_fees_are_on(
     body = {
         "full_name": "Synthetica Fee Child",
         "admission_no": f"FEE/{uuid.uuid4().hex[:6]}",
-        "admission_date": "2026-06-10",
+        "admission_date": S.ADMITTED.isoformat(),
         "fee": {"plan_id": str(setup.plan_id), "amount": "1000.00", "mode": "cash"},
     }
     path = f"{BASE}/enquiries/{out['id']}:admit"
@@ -1080,7 +1080,7 @@ def test_FR_ENQ_036_retention_deletes_old_unadmitted_and_clears_admitted_contact
         json={
             "full_name": "Mala Synthetica",
             "admission_no": f"R/{uuid.uuid4().hex[:6]}",
-            "admission_date": "2026-06-10",
+            "admission_date": S.ADMITTED.isoformat(),
         },
         headers=IF1,
     )

@@ -20,6 +20,7 @@ from sqlalchemy import Engine, text
 
 from app.core.errors import Forbidden, NotFound, StepUpRequired, ValidationFailed
 from app.fees import service as fees
+from app.fees.money import financial_year
 from app.fees.reports_config import load_config
 from app.fees.schemas import (
     AdjustmentCreate,
@@ -37,7 +38,7 @@ F: Any = __import__("sys").modules["sos_test_fees_support"]
 W = F.W
 D = Decimal
 BASE = "/api/v1/fees/reports"
-OLD_DUE = (dt.date(2025, 7, 15), dt.date(2025, 12, 15))
+OLD_DUE = (W.OLD_YEAR_STARTS + dt.timedelta(days=44), W.OLD_YEAR_STARTS + dt.timedelta(days=197))
 
 
 def _today_query() -> str:
@@ -295,7 +296,7 @@ def test_FR_FEE_064_dcb_by_class_and_section_with_write_offs(
     assert out.totals.balance == sum((r.balance for r in out.rows), D("0"))
     # Earlier-year dues (FM-01) with the write-off apart.
     old_year = next(e for e in out.earlier_years if e.academic_year_id == school.ids["old_year"])
-    assert old_year.academic_year_label == "2025-26"
+    assert old_year.academic_year_label == W.OLD_YEAR_LABEL
     assert old_year.written_off >= D("1500.00")
     assert old_year.balance >= D("3300.00")
     assert out.earlier_years_balance == sum((e.balance for e in out.earlier_years), D("0"))
@@ -324,7 +325,7 @@ def test_FR_FEE_066_registers_label_write_offs_and_keep_reasons_out(
     entry = next(a for a in out.adjustments if a.adjustment_id == adjustment)
     assert entry.reason_code == "write_off"
     assert entry.reason_label == "Written off by management"
-    assert entry.academic_year_label == "2025-26"
+    assert entry.academic_year_label == W.OLD_YEAR_LABEL
     assert entry.approved_by_name is not None
     assert out.written_off_total >= D("700.00")
     assert cancellation in {x.cancellation_id for x in out.cancellations}
@@ -379,16 +380,17 @@ def test_FR_FEE_070_series_check_reports_first_last_and_missing(
     assert rct.used >= 1
     assert rct.missing_count == 0
     assert rct.counter == int(str(rct.last_number).rsplit("/", 1)[1])
+    last_fy = f"{int(fy[:4]) - 1}-{fy[2:4]}"
     # A counter ahead of the receipts (numbers taken and never issued) is reported.
     with admin_engine.begin() as c:
         c.execute(
             text(
                 "INSERT INTO fin.receipt_counters (id, tenant_id, series, financial_year, last_no)"
-                " VALUES (:i, :t, 'RCT', '2025-26', 2) ON CONFLICT DO NOTHING"
+                " VALUES (:i, :t, 'RCT', :fy, 2) ON CONFLICT DO NOTHING"
             ),
-            {"i": uuid.uuid4(), "t": school.tenant_id},
+            {"i": uuid.uuid4(), "t": school.tenant_id, "fy": last_fy},
         )
-    past = F.call(school, "accountant", fees.series_check, "2025-26")
+    past = F.call(school, "accountant", fees.series_check, last_fy)
     assert past.gap_free is False
     assert next(s for s in past.series if s.series == "receipt").missing == [1, 2]
     for bad, code in (("2026-28", "invalid"), ("2031-32", "in_future")):
@@ -414,7 +416,12 @@ def test_FR_FEE_071_year_end_pack_zip(school: Any, admin_engine: Engine, api: An
             "register-cancellations.csv",
             "receipt-series.csv",
         } <= names
-        assert any(n.startswith("dcb-") for n in names)
+        # One per school year that began in the financial year: none in April and May while the
+        # synthetic year still runs from June to July.
+        began = {
+            W.year_label(d) for d in (W.YEAR_STARTS, W.OLD_YEAR_STARTS) if financial_year(d) == fy
+        }
+        assert {n for n in names if n.startswith("dcb-")} == {f"dcb-{label}.csv" for label in began}
         assert any(n.startswith("ageing-") for n in names)
         assert receipt.receipt_number in zf.read("collections-receipts.csv").decode("utf-8")
         assert f"Financial year: {fy}" in zf.read("README.txt").decode("utf-8")

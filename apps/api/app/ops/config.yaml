@@ -7,3 +7,15 @@ outbox:
   # days after delivery by the nightly ops purge (beat ops.purge_idempotency_keys, 02:40 IST).
   # Undelivered events are kept until the dispatcher relays them.
   delivered_retention_days: 30
+
+  # FR-OPS-030 (lead decision D110): an event that was relayed to the queue but that no worker
+  # finished is relayed again. Valkey lost the message, the worker died, or the task ended with an
+  # error it does not handle. The waits after the last sign of life are 30 minutes, 2 h, 8 h and
+  # 32 h; then the sweep gives up and logs ``ops.outbox.undelivered`` (an error) once.
+  # The first wait must be longer than a task may run (15 minutes, ``sos_worker.celery_app``).
+  redelivery:
+    first_wait_minutes: 30
+    wait_factor: 4
+    max_redeliveries: 4
+    sweep_seconds: 300
+    batch: 200

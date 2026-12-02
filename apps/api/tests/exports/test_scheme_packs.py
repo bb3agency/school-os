@@ -48,7 +48,7 @@ def test_FR_EXP_021_percent_one_decimal() -> None:
 
 @pytest.fixture(scope="module")
 def pack_school(world: Any, admin_engine: Engine) -> Any:
-    s = EX.build_school(admin_engine)
+    s = EX.build_school(admin_engine, EX.W.FIXED_YEAR)
     s.people["class_teacher_9a"] = s.people["class_teacher"]
     marked = EX.student(s, roll_no="1")
     unmarked = EX.student(s, roll_no="2")
@@ -136,11 +136,12 @@ def test_FR_EXP_020_period_and_scheme_errors(pack_school: Any, world: Any, api: 
     )
     assert bad.status_code == 422
     assert bad.json()["errors"][0]["code"] == "invalid_period"
+    tomorrow = academics.today_ist() + dt.timedelta(days=1)
     future = api.call(
         office,
         "GET",
         f"{BASE}/attendance",
-        params=_params(pack_school, to_date="2027-03-01"),
+        params=_params(pack_school, to_date=tomorrow.isoformat()),
     )
     assert future.status_code == 422
     unknown = api.call(

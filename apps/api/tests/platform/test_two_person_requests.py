@@ -460,15 +460,18 @@ def test_hardening_manual_draft_refuses_an_overlapping_period(
             ),
             {"s": sub},
         ).scalar_one()
-    inside = (start + dt.timedelta(days=10)).isoformat()
-    res = api.call(
-        "POST",
-        "/invoices",
-        billing_admin,
-        json={"subscription_id": sub, "period_start": inside},
-        headers=api.if_match(f"/subscriptions/{sub}", billing_admin),
-    )
-    assert (res.status_code, res.json()["code"]) == (409, "duplicate"), res.text
+    # Ten days earlier the draft would end inside the invoiced period, ten days later it would start
+    # in it. Both are invoiced already, which is said before "runs into the next" (FR-PLT-149).
+    for days in (-10, 10):
+        first = (start + dt.timedelta(days=days)).isoformat()
+        res = api.call(
+            "POST",
+            "/invoices",
+            billing_admin,
+            json={"subscription_id": sub, "period_start": first},
+            headers=api.if_match(f"/subscriptions/{sub}", billing_admin),
+        )
+        assert (res.status_code, res.json()["code"]) == (409, "duplicate"), res.text
 
 
 def test_hardening_offboarding_ends_the_subscription_and_its_invoicing(

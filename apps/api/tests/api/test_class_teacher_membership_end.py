@@ -9,7 +9,6 @@ used to be a section's class teacher reaches it only through their own membershi
 
 from __future__ import annotations
 
-import datetime as dt
 import sys
 import uuid
 from typing import Any
@@ -122,7 +121,7 @@ def test_FR_TEN_014_SEC_015_former_class_teacher_gets_no_section_reach(
     )
     _link(school, school.people["owner"], school.ids["section_10a"], moved.membership_id)
     for suffix in ("/attendance", "/absence-replies"):
-        params = {"on_date": dt.date(2026, 7, 1).isoformat()}
+        params = {"on_date": W.YEAR_STARTS.isoformat()}
         hidden = api.call(
             moved, "GET", f"/api/v1/sections/{school.ids['section_10a']}{suffix}", params=params
         )

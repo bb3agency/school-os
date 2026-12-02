@@ -10,6 +10,8 @@ from typing import Any
 import pytest
 from sqlalchemy import Engine
 
+from app.fees.money import financial_year
+
 pytestmark = pytest.mark.db
 
 F: Any = __import__("sys").modules["sos_test_fees_support"]
@@ -318,7 +320,7 @@ def test_status_says_today_and_fy(school: Any, api: Any) -> None:
     assert res.status_code == 200
     body = res.json()
     assert body["enabled"] is True
-    assert body["financial_year"] == "2026-27"
+    assert body["financial_year"] == financial_year(F.today())
 
 
 def test_approvals_inbox_marks_mine(school: Any, api: Any) -> None:

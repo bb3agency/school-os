@@ -31,6 +31,7 @@ import sys
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
+from itertools import batched
 from typing import TYPE_CHECKING, Final
 
 from app.audit import service as audit
@@ -40,7 +41,7 @@ from app.core.logging import get_logger
 from app.documents import service as documents
 from app.knowledge import repository as repo
 from app.knowledge.config.chunking import load_chunking_config
-from app.knowledge.ingestion.documents_source import DocumentsServiceSource, system_context
+from app.knowledge.ingestion.documents_source import system_context
 from app.knowledge.ingestion.hooks import READY_EVENT
 from app.knowledge.store import RULES_ACTION, SqlChunkStore, index_rules
 from app.ops import service as ops
@@ -52,6 +53,7 @@ if TYPE_CHECKING:
 log = get_logger(__name__)
 
 PAGE: Final = 200
+FACTS_BATCH: Final = 1000
 EXIT_REFUSED: Final = 2
 AUDIT_IDS: Final = 100
 """At most this many document ids in the ``kb.backfill.pruned`` summary."""
@@ -65,20 +67,21 @@ class SchoolBackfill:
     pruned: int = 0
 
 
-def not_indexable(session: Session, tenant_id: uuid.UUID) -> list[uuid.UUID]:
+def not_indexable(session: Session) -> list[uuid.UUID]:
     """Documents of the school that have chunks but may not be indexed now (YK-02): gone, an
     excluded purpose, or a sensitivity that is not indexed."""
     rules = load_chunking_config().extraction
-    source = DocumentsServiceSource()
     out: list[uuid.UUID] = []
-    for document_id in repo.indexed_document_ids(session):
-        facts = source.document(session, tenant_id, document_id)
-        if (
-            facts is None
-            or facts.purpose in rules.excluded_purposes
-            or facts.sensitivity not in rules.indexed_sensitivities
-        ):
-            out.append(document_id)
+    for ids in batched(repo.indexed_document_ids(session), FACTS_BATCH):
+        facts = documents.purposes_and_sensitivities(session, ids)
+        for document_id in ids:
+            purpose, sensitivity = facts.get(document_id, (None, None))
+            if (
+                purpose is None
+                or purpose in rules.excluded_purposes
+                or sensitivity not in rules.indexed_sensitivities
+            ):
+                out.append(document_id)
     return out
 
 
@@ -174,7 +177,7 @@ def reindex_school(tenant_id: uuid.UUID, *, apply: bool) -> SchoolReindex:
         if not indexed and not found:
             return SchoolReindex(tenant_id, in_line=True)
         found += [x for x in ready_versions(s, tenant_id, status="archived") if x[0] in indexed]
-        prune = not_indexable(s, tenant_id)
+        prune = not_indexable(s)
         if apply:
             _write(s, tenant_id, found, prune)
             audit.record(
@@ -197,7 +200,7 @@ def reindex_school(tenant_id: uuid.UUID, *, apply: bool) -> SchoolReindex:
 def backfill_school(tenant_id: uuid.UUID, *, apply: bool) -> SchoolBackfill:
     with tenant_session(tenant_id) as s:
         found = ready_versions(s, tenant_id)
-        prune = not_indexable(s, tenant_id)
+        prune = not_indexable(s)
         if apply:
             _write(s, tenant_id, found, prune)
     enqueued = len(found) if apply else 0
