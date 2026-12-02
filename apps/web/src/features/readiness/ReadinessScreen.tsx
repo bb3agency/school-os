@@ -1,6 +1,5 @@
 "use client";
 
-import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, type ReactNode } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
@@ -20,8 +19,7 @@ import { TabNav } from "@/components/ui/TabNav";
 import { Value } from "@/components/ui/Value";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { useSectionOptions } from "@/features/findings/data";
-import { isRunFinished, RunProgress } from "@/features/findings/RunChecks";
-import type { DqRun } from "@/features/findings/types";
+import { RunProgress } from "@/features/findings/RunChecks";
 import { ApaarBoardLine } from "@/features/apaar-board/ApaarBoardScreen";
 import { PdfJobButton } from "@/features/exports/PdfJobButton";
 import { NextWindow } from "@/features/portal-calendar/NextWindow";
@@ -31,12 +29,7 @@ import type { Locale } from "@/i18n/routing";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatCount, formatDateTime } from "@/lib/format";
-import {
-  READINESS_KEYS,
-  useReadinessProfiles,
-  useReadinessSummary,
-  useSectionReadiness,
-} from "./data";
+import { useReadinessProfiles, useReadinessSummary, useSectionReadiness } from "./data";
 import { OwnerBadge, ReadinessBadge, ReadyBar } from "./parts";
 import { ReadinessOverview } from "./ReadinessOverview";
 import { SensitiveSlipLink } from "./SensitiveSlipLink";
@@ -73,18 +66,6 @@ function Block({
   );
 }
 
-/** Reloads the readiness screen once a check it started has finished. */
-function RefreshWhenDone({ run, profile }: { run: DqRun; profile: string }) {
-  const queryClient = useQueryClient();
-  const finished = isRunFinished(run.status);
-  useEffect(() => {
-    if (!finished) return;
-    void queryClient.invalidateQueries({ queryKey: [...READINESS_KEYS.all, profile] });
-    void queryClient.invalidateQueries({ queryKey: READINESS_KEYS.overview });
-  }, [finished, profile, queryClient]);
-  return null;
-}
-
 /** "Check now" for one readiness profile: the section shown, or the profile's classes. */
 function RunReadinessDialog({ profile, sectionId }: { profile: string; sectionId: string | null }) {
   const t = useTranslations("readiness.run");
@@ -111,7 +92,6 @@ function RunReadinessDialog({ profile, sectionId }: { profile: string; sectionId
       renderResult={(run, close) => (
         <>
           <RunProgress runId={run.id} initial={run} />
-          <RefreshWhenDone run={run} profile={profile} />
           <div className="flex justify-end">
             <Button variant="secondary" onClick={close}>
               {tc("close")}

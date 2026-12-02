@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
@@ -26,6 +27,7 @@ import type { Locale } from "@/i18n/routing";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatBytes, formatCount, formatDateTime } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
+import { useMountedRef } from "@/lib/use-mounted";
 import {
   MAX_PHOTO_BYTES,
   MAX_PHOTOS,
@@ -35,6 +37,8 @@ import {
 } from "./types";
 
 export const EXTRACTION_KEY = ["staff", "extraction"] as const;
+/** The list of register photo batches with their counts. */
+export const BATCHES_KEY = [...EXTRACTION_KEY, "batches"] as const;
 const ACCEPT = ".jpg,.jpeg,.png,image/jpeg,image/png";
 /** The upload card's id: the header's primary action jumps to it. */
 const UPLOAD_ANCHOR = "upload-photos";
@@ -91,6 +95,8 @@ export function UploadPhotos({ onStarted }: { onStarted: (batch: ExtractionBatch
   const [error, setError] = useState<unknown>(undefined);
   const busy = progress !== null;
   const uploadKeys = useUploadKeys();
+  const queryClient = useQueryClient();
+  const mounted = useMountedRef();
 
   async function start(files: readonly File[]) {
     const ids: string[] = [];
@@ -131,6 +137,9 @@ export function UploadPhotos({ onStarted }: { onStarted: (batch: ExtractionBatch
     start(files)
       .then((batch) => {
         uploadKeys.succeeded();
+        // The new batch is in the list at once, not after the cache time (FR-UX-OFF-011).
+        void queryClient.invalidateQueries({ queryKey: BATCHES_KEY });
+        if (!mounted.current) return;
         form.reset();
         setProgress(null);
         onStarted(batch);
@@ -365,7 +374,7 @@ export function RegisterPhotosScreen() {
   const permissions = useStaffPermissions();
   const pages = useCursorStack();
   const query = { limit: BATCH_PAGE_SIZE, ...(pages.cursor ? { cursor: pages.cursor } : {}) };
-  const list = useApiQuery([...EXTRACTION_KEY, "batches", query], () =>
+  const list = useApiQuery([...BATCHES_KEY, query], () =>
     unwrap(api.GET("/api/v1/extraction-batches", { params: { query } })),
   );
   const batches: Loadable<readonly ExtractionBatch[]> =

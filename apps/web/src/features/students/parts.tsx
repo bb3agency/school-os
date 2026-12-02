@@ -6,6 +6,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { RetryFailed } from "@/lib/bff/retry-failed";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
@@ -143,7 +144,8 @@ export function LoadGate<T>({ state }: { state: Loadable<T> }) {
   if (state.status === "error") {
     return (
       <Alert tone="danger" title={tc("loadErrorTitle")}>
-        {state.reason ? te(`load.${state.reason}`) : tc("loadErrorBody")}
+        <p>{state.reason ? te(`load.${state.reason}`) : tc("loadErrorBody")}</p>
+        {state.reason ? null : <RetryFailed />}
       </Alert>
     );
   }

@@ -18,9 +18,10 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Timeline, type TimelineItem } from "@/components/ui/Timeline";
 import { Value } from "@/components/ui/Value";
-import { DQ_KEYS } from "@/features/findings/data";
+import { DQ_WRITE_INVALIDATES } from "@/features/findings/data";
 import { SourceChip } from "@/features/findings/parts";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { RetryFailed } from "@/lib/bff/retry-failed";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
 import { CR_KEYS } from "./ChangeRequestsScreen";
@@ -132,12 +133,7 @@ function Decisions({ request, mode }: { request: ChangeRequest; mode: "decide" |
   const t = useTranslations("changeRequests.detail");
   const api = useBffClient("staff");
   // An approval writes the new value onto the student (FR-CR-003): its pages refresh (XS-02).
-  const invalidate = [
-    CR_KEYS.all,
-    DQ_KEYS.findings,
-    DQ_KEYS.summary,
-    ["staff", "students"],
-  ] as const;
+  const invalidate = [CR_KEYS.all, ...DQ_WRITE_INVALIDATES, ["staff", "students"]] as const;
   const path = { change_request_id: request.id };
   const headers = { "If-Match": ifMatch(request.version) };
   const decide = mode === "decide";
@@ -274,9 +270,12 @@ export function ChangeRequestDetailScreen({ changeRequestId }: { changeRequestId
       <div className="space-y-5">
         <PageHeader breadcrumb={crumbs(t("nav"))} title={t("nav")} />
         <Alert tone="danger" title={tc("loadErrorTitle")}>
-          {request.status === "error" && request.reason
-            ? te(`load.${request.reason}`)
-            : tc("loadErrorBody")}
+          <p>
+            {request.status === "error" && request.reason
+              ? te(`load.${request.reason}`)
+              : tc("loadErrorBody")}
+          </p>
+          {request.status === "error" && !request.reason ? <RetryFailed /> : null}
         </Alert>
       </div>
     );

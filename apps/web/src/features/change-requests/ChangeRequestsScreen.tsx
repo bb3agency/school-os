@@ -4,6 +4,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { Alert } from "@/components/ui/Alert";
+import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -197,7 +198,12 @@ export function ChangeRequestsScreen({ filters }: { filters: ChangeRequestFilter
         caption={t("title")}
         captionHidden
         columns={columns}
-        state={toLoadable({ ...list, data: rows })}
+        // A failed next page keeps the rows shown; its error sits by Show more (as XO-05).
+        state={toLoadable({
+          ...list,
+          isError: list.isError && !list.isFetchNextPageError,
+          data: rows,
+        })}
         rowKey={(row) => row.id}
         chips={chips}
         onRemoveChip={() => router.push(changeRequestsHref({ ...filters, studentId: null }))}
@@ -207,7 +213,10 @@ export function ChangeRequestsScreen({ filters }: { filters: ChangeRequestFilter
         noResultsTitle={emptyTitle}
         footer={
           list.hasNextPage ? (
-            <div className="flex justify-center">
+            <div className="flex flex-col items-center gap-2">
+              {list.isFetchNextPageError ? (
+                <ApiErrorAlert error={list.error} namespace="changeRequests" />
+              ) : null}
               <Button
                 variant="secondary"
                 onClick={() => void list.fetchNextPage()}

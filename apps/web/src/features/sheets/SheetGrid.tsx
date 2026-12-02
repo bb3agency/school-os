@@ -124,9 +124,14 @@ export interface SheetGridProps {
   /**
    * Called with the new value (`null` clears the cell) when the user saves a changed cell.
    * Resolves once the parent has handled it; the grid then puts focus back on the cell (or,
-   * after Tab, leaves it where Tab went).
+   * after Tab, leaves it where Tab went). `false` means it was not saved: the cell opens again
+   * with what was typed, so a failed save on a patchy line costs one Enter (FR-UX-OFF-005).
    */
-  onCommit?: (rowNo: number, column: number, value: string | null) => Promise<void> | void;
+  onCommit?: (
+    rowNo: number,
+    column: number,
+    value: string | null,
+  ) => Promise<boolean | void> | boolean | void;
 }
 
 interface Position {
@@ -264,10 +269,15 @@ export function SheetGrid({
     if (leave && table.current) focusOutside(table.current, leave === "forward");
     else if (unchanged) setFocusRequest((n) => n + 1);
     if (unchanged) return;
+    let kept = true;
     try {
-      await onCommit(target.rowNo, column.index, value);
+      kept = (await onCommit(target.rowNo, column.index, value)) !== false;
     } finally {
-      if (!leave) setFocusRequest((n) => n + 1);
+      if (!leave && kept) setFocusRequest((n) => n + 1);
+    }
+    if (!kept) {
+      setActive({ row: current.row, col: current.col });
+      setEditing({ ...current, problem: null });
     }
   }
 

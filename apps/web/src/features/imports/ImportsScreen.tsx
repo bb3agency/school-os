@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 import * as z from "@/lib/zod";
@@ -26,6 +27,7 @@ import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formValues } from "@/lib/forms";
 import { formatBytes, formatCount, formatDateTime } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
+import { useMountedRef } from "@/lib/use-mounted";
 import {
   CREATING_SOURCES,
   type ImportBatch,
@@ -38,6 +40,8 @@ import { ERP_PRESET, TemplateLibrary } from "./presets";
 import { extensionOf, uploadDocument, useUploadKeys, type UploadProgress } from "./upload";
 
 export const IMPORTS_KEY = ["staff", "imports"] as const;
+/** Every list of imports (the imports page and the home's recent imports). */
+export const IMPORTS_LIST_KEY = ["staff", "imports", "list"] as const;
 /** FR-IMP-001: XLSX or CSV (a Google Sheets download), at most 10 MB. */
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
 /** The upload card's id: the header's upload link jumps to it (the form's submit is the primary). */
@@ -154,6 +158,8 @@ export function UploadSpreadsheet({
   const [error, setError] = useState<unknown>(undefined);
   const busy = progress !== null;
   const uploadKeys = useUploadKeys();
+  const queryClient = useQueryClient();
+  const mounted = useMountedRef();
 
   async function start(file: File, source: ImportSource) {
     // The same file and source tried again after a lost answer reuse their keys (WD-07).
@@ -198,6 +204,9 @@ export function UploadSpreadsheet({
     start(file, parsed.data.source)
       .then((batch) => {
         uploadKeys.succeeded();
+        // The new import is in the list at once, not after the cache time (FR-UX-OFF-011).
+        void queryClient.invalidateQueries({ queryKey: IMPORTS_LIST_KEY });
+        if (!mounted.current) return;
         form.reset();
         setProgress(null);
         onStarted(batch);

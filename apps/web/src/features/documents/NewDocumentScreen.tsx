@@ -17,6 +17,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { newIdempotencyKey, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
 import { useApiForm } from "@/lib/forms";
+import { useMountedRef } from "@/lib/use-mounted";
 import { DOCUMENT_KEYS } from "./data";
 import { chosenFile, newDocumentSchema, storageFailure } from "./forms";
 import { aclBody, aclExtra, AclFields, documentFieldMap, summaryErrors } from "./parts";
@@ -68,6 +69,7 @@ export function NewDocumentScreen() {
   const api = useBffClient("staff");
   const router = useRouter();
   const keys = useRef(createUploadKeys(newIdempotencyKey));
+  const mounted = useMountedRef();
   const telugu = useTeluguEnabled();
   // Each failed submit moves focus to the error summary again.
   const [attempt, setAttempt] = useState(0);
@@ -110,7 +112,10 @@ export function NewDocumentScreen() {
         throw storageFailure(failure);
       }
     },
-    onSuccess: (document) => router.push(`/documents/${document.id}`),
+    onSuccess: (document) => {
+      // A long upload ends after the person opened another page: never pull them back.
+      if (mounted.current) router.push(`/documents/${document.id}`);
+    },
   });
 
   if (me.isPending) return <LoadingState label={tc("loading")} />;

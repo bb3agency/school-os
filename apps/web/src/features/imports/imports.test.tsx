@@ -129,6 +129,38 @@ describe("FR-IMP-001: which files can be imported", () => {
     });
   });
 
+  it("refreshes the list and, once the clerk left, does not pull them back (FR-UX-OFF-010, FR-UX-OFF-011)", async () => {
+    stub.routes["POST /bff/api/v1/documents/uploads"] = () =>
+      Response.json(
+        { upload_id: ID.upload, url: "https://files.schoolos.example/u", fields: {} },
+        { status: 201 },
+      );
+    stub.routes["POST /bff/api/v1/documents"] = () => Response.json({ id: ID.doc });
+    stub.routes[`GET /bff/api/v1/documents/${ID.doc}`] = () =>
+      Response.json({ id: ID.doc, current_version: { status: "ready" } });
+    let answer: (response: Response) => void = () => undefined;
+    stub.routes["POST /bff/api/v1/imports"] = () =>
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      });
+    setStoragePostForTesting(async () => undefined);
+    const started = vi.fn();
+    const client = testQueryClient();
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const user = userEvent.setup();
+    const { unmount } = renderWithIntl(<UploadSpreadsheet onStarted={started} />, "en", client);
+    await user.upload(screen.getByLabelText(im.upload.file), file("class9.csv", 1024, "text/csv"));
+    await user.click(screen.getByRole("button", { name: im.upload.submit }));
+    await waitFor(() => expect(stub.callsTo("POST /bff/api/v1/imports")).toHaveLength(1));
+    unmount();
+    answer(Response.json(importBatch(), { status: 202 }));
+    // The new import shows in the list at once, not after the 30 s cache time.
+    await waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({ queryKey: ["staff", "imports", "list"] }),
+    );
+    expect(started).not.toHaveBeenCalled();
+  });
+
   it("a retry after a lost answer reuses the upload and register keys, so one document is made (WD-07, FR-IMP-001)", async () => {
     stub.routes["POST /bff/api/v1/documents/uploads"] = () =>
       Response.json(

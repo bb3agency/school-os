@@ -17,7 +17,7 @@ import { pollFailed, unwrap, useBffClient } from "@/lib/bff/query";
 import { formatCount, formatDateTime } from "@/lib/format";
 import { formList } from "@/lib/forms";
 import { uuid } from "@/lib/validation";
-import { DQ_KEYS, useProfiles, useSectionOptions } from "./data";
+import { DQ_KEYS, DQ_WRITE_INVALIDATES, useProfiles, useSectionOptions } from "./data";
 import { runPollDelay } from "@/lib/poll-delay";
 import type { DqRun, RunStatus } from "./types";
 
@@ -77,8 +77,9 @@ export function RunProgress({
   useEffect(() => {
     if (!finished || announced.current) return;
     announced.current = true;
-    void queryClient.invalidateQueries({ queryKey: DQ_KEYS.findings });
-    void queryClient.invalidateQueries({ queryKey: DQ_KEYS.summary });
+    for (const queryKey of DQ_WRITE_INVALIDATES) {
+      void queryClient.invalidateQueries({ queryKey });
+    }
   }, [finished, queryClient]);
 
   const count = (value: number | null) => formatCount(value ?? 0, locale) ?? "0";

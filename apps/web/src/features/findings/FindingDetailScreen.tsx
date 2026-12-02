@@ -20,12 +20,14 @@ import { CR_APPROVE, CR_REQUEST, ifMatch } from "@/features/change-requests/type
 import { useTeluguEnabled } from "@/i18n/LanguagesProvider";
 import { Link } from "@/i18n/navigation";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { RetryFailed } from "@/lib/bff/retry-failed";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
 import { optionalText, text, UUID_PATTERN } from "@/lib/validation";
 import {
   attributeLabel,
   DQ_KEYS,
+  DQ_WRITE_INVALIDATES,
   profileLabel,
   ruleText,
   useAttributes,
@@ -205,9 +207,12 @@ export function FindingDetailScreen({ findingId }: { findingId: string }) {
           title={td("problem")}
         />
         <Alert tone="danger" title={tc("loadErrorTitle")}>
-          {finding.status === "error" && finding.reason
-            ? te(`load.${finding.reason}`)
-            : tc("loadErrorBody")}
+          <p>
+            {finding.status === "error" && finding.reason
+              ? te(`load.${finding.reason}`)
+              : tc("loadErrorBody")}
+          </p>
+          {finding.status === "error" && !finding.reason ? <RetryFailed /> : null}
         </Alert>
       </div>
     );
@@ -220,7 +225,7 @@ export function FindingDetailScreen({ findingId }: { findingId: string }) {
   // change request that corrects the record closes it without that.
   const blocker = data.severity === "blocker";
   const canResolve = can("dq.findings.resolve") && (!blocker || can("dq.findings.waive"));
-  const invalidate = [DQ_KEYS.findings, DQ_KEYS.summary] as const;
+  const invalidate = DQ_WRITE_INVALIDATES;
   const suggestsRequest = data.routes.some((route) => route.code === SCHOOL_RECORD_ROUTE);
   const pending = (requests.data ?? []).filter(
     (item) => item.status === "pending" || item.status === "approved",

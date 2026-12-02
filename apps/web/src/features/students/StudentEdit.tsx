@@ -399,6 +399,9 @@ export function GuardianDialog({
             aria-required="true"
           />
           <SelectField
+            // After "Reload" (412) the box shows the latest value, as the text fields do: the
+            // old one would otherwise be sent back over another person's change (FR-UX-OFF-012).
+            key={`relationship-${guardian?.relationship ?? ""}`}
             name="relationship"
             label={t("relationshipLabel")}
             placeholder={tc("chooseOne")}

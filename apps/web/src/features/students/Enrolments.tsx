@@ -171,6 +171,8 @@ function CorrectEnrolmentDialog({
         <>
           {canMove ? (
             <SelectField
+              // After "Reload" (412) the box shows the latest section (FR-UX-OFF-012).
+              key={enrolment.section_id}
               name="section_id"
               label={t("section")}
               hint={t("sectionHint")}

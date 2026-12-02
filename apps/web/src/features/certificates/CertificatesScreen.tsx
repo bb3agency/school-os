@@ -208,6 +208,8 @@ export function CertificatesScreen({ filters }: { filters: CertificateFilters })
         rowKey={(row) => row.id}
         toolbar={
           <form
+            // New URL filters (a removed chip) start the boxes again (FR-UX-OFF-004).
+            key={hrefWithout(null)}
             method="get"
             aria-label={t("filtersTitle")}
             className="flex w-full flex-wrap items-end gap-3"

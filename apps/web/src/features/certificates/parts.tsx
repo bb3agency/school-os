@@ -6,6 +6,7 @@ import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { formatDate } from "@/lib/format";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import {
   CERT_KEYS,
@@ -73,8 +74,8 @@ export function inputText(
   const choice = input?.choices.find((one) => one.value === value);
   if (choice) return localLabel(choice, locale);
   if (input?.kind === "date" && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
-    const [y, m, d] = value.split("-");
-    return `${d}/${m}/${y}`;
+    // The school's date format, as on every other screen (FR-TEN-012).
+    return formatDate(value) ?? value;
   }
   return value;
 }

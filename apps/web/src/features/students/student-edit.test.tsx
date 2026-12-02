@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import type { components } from "@schoolos/api-client";
+import { useState, type ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import {
@@ -19,7 +20,12 @@ import { messages, renderWithIntl } from "@/test/render";
 import { permissionsFrom } from "./me";
 import { StudentDetailView } from "./StudentDetail";
 import { endEnrolmentSchema, enrolmentPatchBody, enrolmentPatchSchema } from "./Enrolments";
-import { enrolmentSchema, guardianCreateBody, guardianPatchBody } from "./StudentEdit";
+import {
+  GuardianDialog,
+  enrolmentSchema,
+  guardianCreateBody,
+  guardianPatchBody,
+} from "./StudentEdit";
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();
@@ -443,6 +449,52 @@ describe("US-301 / FR-STU-004: parents and guardians", () => {
       await within(dialog).findByText(sm.errors.precondition_failed.title),
     ).toBeInTheDocument();
     expect(within(dialog).getByRole("button", { name: sm.edit.reload })).toBeInTheDocument();
+  });
+});
+
+describe("US-301: after Reload the dialog never sends an old value back (FR-UX-OFF-012)", () => {
+  function Reloading({ before, after }: { before: ReactNode; after: ReactNode }) {
+    const [fresh, setFresh] = useState(false);
+    return (
+      <>
+        <button type="button" onClick={() => setFresh(true)}>
+          fresh data
+        </button>
+        {fresh ? after : before}
+      </>
+    );
+  }
+
+  it("keeps a relationship someone else corrected meanwhile", async () => {
+    const PATCH = `PATCH /bff/api/v1/students/${ID.student}/guardians/${ID.guardian}`;
+    let attempts = 0;
+    stub.routes[PATCH] = () =>
+      (attempts += 1) === 1 ? problem(412, "precondition_failed") : Response.json(guardian());
+    const user = userEvent.setup();
+    renderWithIntl(
+      <Reloading
+        before={<GuardianDialog studentId={ID.student} guardian={guardian()} />}
+        after={
+          <GuardianDialog
+            studentId={ID.student}
+            guardian={guardian({ relationship: "guardian", version: 9 })}
+          />
+        }
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: new RegExp(`^${sm.guardians.edit}`) }));
+    const dialog = screen.getByRole("dialog");
+    const phone = within(dialog).getByLabelText(sm.guardians.phone);
+    await user.type(phone, "9876543210");
+    await user.click(within(dialog).getByRole("button", { name: sm.guardians.editSubmit }));
+    await within(dialog).findByText(sm.errors.precondition_failed.title);
+    fireEvent.click(screen.getByText("fresh data"));
+    expect(within(dialog).getByLabelText(sm.guardians.relationshipLabel)).toHaveValue("guardian");
+    expect(phone).toHaveValue("9876543210");
+    await user.click(within(dialog).getByRole("button", { name: sm.guardians.editSubmit }));
+    await waitFor(() => expect(stub.callsTo(PATCH)).toHaveLength(2));
+    expect(stub.callsTo(PATCH)[1]?.headers.get("if-match")).toBe('W/"9"');
+    expect(JSON.parse(stub.callsTo(PATCH)[1]?.body ?? "{}")).toEqual({ phone: "9876543210" });
   });
 });
 

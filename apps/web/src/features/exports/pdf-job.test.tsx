@@ -1,5 +1,6 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, renderWithIntl } from "@/test/render";
@@ -123,5 +124,38 @@ describe("PDF of slips and forms (FR-DQ-047, FR-APC-007)", () => {
     expect(await screen.findByText("The PDF could not be made.")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Make it again" }));
     expect(screen.getByRole("button", { name: "Make PDF of the form" })).toBeInTheDocument();
+  });
+
+  it("another section chosen: never offers the first section's PDF (FR-UX-OFF-006)", async () => {
+    stub.routes[SLIPS] = () => Response.json(slipsRow("ready"), { status: 202 });
+    stub.routes[ONE] = () => Response.json(slipsRow("ready"));
+    function Picker() {
+      const [section, setSection] = useState(SECTION);
+      return (
+        <>
+          <button type="button" onClick={() => setSection(STUDENT)}>
+            other section
+          </button>
+          <PdfJobButton
+            label="Make PDF"
+            request={{
+              kind: "readiness_slips",
+              body: {
+                profile_key: "bseap-ssc-2027",
+                section_id: section,
+                include_ready: true,
+                include_sensitive: false,
+              },
+            }}
+          />
+        </>
+      );
+    }
+    renderWithIntl(<Picker />);
+    await userEvent.click(screen.getByRole("button", { name: "Make PDF" }));
+    expect(await screen.findByRole("button", { name: "Download PDF" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "other section" }));
+    expect(screen.queryByRole("button", { name: "Download PDF" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Make PDF" })).toBeInTheDocument();
   });
 });

@@ -6,7 +6,7 @@ import { useState } from "react";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { unwrap, useBffClient } from "@/lib/bff/query";
-import { useIntentKey } from "@/lib/forms";
+import { intentSignature, useIntentKey } from "@/lib/forms";
 import { EXPORT_KEYS, startDownload, useExport } from "./data";
 import type {
   ConsentFormsCreate,
@@ -127,7 +127,10 @@ export function PdfJobButton({
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
   const tc = useTranslations("common");
-  const [exportId, setExportId] = useState<string | null>(null);
+  // The job belongs to what it was asked for: with another section (or period) chosen the
+  // button starts again, so the first one's PDF is never offered as this one's (FR-UX-OFF-006).
+  const signature = intentSignature(request);
+  const [job, setJob] = useState<{ id: string; signature: string } | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
   const intent = useIntentKey();
@@ -155,7 +158,7 @@ export function PdfJobButton({
                   api.POST("/api/v1/exports/consent-forms", { headers, body: request.body }),
                 );
       intent.succeeded();
-      setExportId(created.id);
+      setJob({ id: created.id, signature });
       void queryClient.invalidateQueries({ queryKey: EXPORT_KEYS.all });
     } catch (failure) {
       intent.failed(failure);
@@ -165,8 +168,8 @@ export function PdfJobButton({
     }
   }
 
-  if (exportId) {
-    return <PdfJobStatus exportId={exportId} onRestart={() => setExportId(null)} />;
+  if (job?.signature === signature) {
+    return <PdfJobStatus key={job.id} exportId={job.id} onRestart={() => setJob(null)} />;
   }
   return (
     <span className="flex flex-col gap-2">
