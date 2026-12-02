@@ -29,6 +29,7 @@ pytestmark = pytest.mark.db
 
 F: Any = sys.modules["sos_test_fees_support"]
 P: Any = sys.modules["sos_test_fees_online_support"]
+W: Any = F.W
 
 
 def _rzp(prefix: str) -> str:
@@ -155,6 +156,20 @@ class Razorpay:
             },
             "created_at": int(time.time()),
         }
+
+
+@pytest.fixture
+def school(world: Any, admin_engine: Engine) -> Any:
+    """Its own school: the shared one has links of other tests (of the fake provider), which are
+    cancelled and reconciled here as soon as it is connected to this provider."""
+    F.install()
+    s = W.School(W.provision_school())
+    s.people["owner"] = W.add_member(admin_engine, s.tenant_id, ["owner"])
+    W.build_structure(s, s.people["owner"])
+    for role in ("principal", "office_admin", "office_staff", "accountant"):
+        s.people[role] = W.add_member(admin_engine, s.tenant_id, [role])
+    F.enable(admin_engine, s.tenant_id)
+    return s
 
 
 @pytest.fixture
