@@ -32,6 +32,7 @@ from app.core.crypto import (
     KeyWrapper,
     generate_tenant_keys,
     get_key_wrapper,
+    key_reference,
 )
 from app.core.db import platform_session, tenant_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
@@ -217,7 +218,7 @@ def initialise_tenant(
                 action="tenant.key.created",
                 resource_type="tenant",
                 resource_id=tenant_id,
-                summary={"key_version": key_version, "key_id": key_id},
+                summary={"key_version": key_version, "key_id": key_reference(key_id)},
                 system=True,
             )
         for hook in POST_PROVISION_HOOKS:
@@ -311,7 +312,7 @@ def create_key_version(
         summary={
             "key_version": key.key_version,
             "previous_key_version": previous.key_version,
-            "key_id": key.kms_key_arn,
+            "key_id": key_reference(key.kms_key_arn),
             "hmac_key": "new" if new_hmac_key else "carried",
         },
         system=True,

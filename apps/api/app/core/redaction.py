@@ -72,6 +72,7 @@ __all__ = [
     "contains_full_aadhaar",
     "contains_grouped_aadhaar",
     "find_aadhaar",
+    "hex_as_letters",
     "mask_aadhaar",
     "redact",
     "redact_log",
@@ -80,6 +81,19 @@ __all__ = [
 ]
 
 EMAIL_MASK = "[redacted-email]"
+
+_HEX_AS_LETTERS = str.maketrans("0123456789abcdef", "abcdefghijklmnop")
+
+
+def hex_as_letters(value: str) -> str:
+    """A lower-case hex hash written with the letters a-p (``0`` -> ``a`` ... ``f`` -> ``p``).
+
+    For references in audit summaries and logs: about 3% of 16-hex values have ten digits in a
+    row and others read as a mobile or Aadhaar number, so the summary check refuses them (a 500)
+    and ``redact_log`` masks them. One to one, so nothing is lost.
+    """
+    return value.translate(_HEX_AS_LETTERS)
+
 
 # --- Verhoeff (dihedral group D5) ---------------------------------------------------------
 
