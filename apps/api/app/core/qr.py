@@ -11,7 +11,6 @@ set-up.
 from __future__ import annotations
 
 import re
-from html import escape
 from typing import Final
 
 import segno
@@ -23,7 +22,8 @@ def svg(data: str, *, label: str) -> str:
     """An inline SVG of the QR code for ``data``, with an accessible name."""
     code = segno.make(data, error="m", micro=False)
     inline = code.svg_inline(scale=3, border=2, dark="#000", light="#fff", svgclass="qr")
-    return _SVG_OPEN.sub(f'<svg role="img" aria-label="{escape(label)}"', inline, count=1)
+    name = label.replace("&", "&amp;").replace('"', "&quot;").replace("<", "&lt;")
+    return _SVG_OPEN.sub(f'<svg role="img" aria-label="{name}"', inline, count=1)
 
 
 __all__ = ["svg"]
