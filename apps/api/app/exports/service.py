@@ -2003,6 +2003,25 @@ def module_document_state(
     return _module_state(row)
 
 
+def keep_module_document(
+    session: Session, export_id: uuid.UUID, *, kind: str, until: dt.datetime
+) -> bool:
+    """Keep the file of a ready module document until ``until`` (the owning module's own rule:
+    an access report for 24 hours after its release). False when the file has expired or was
+    deleted: nothing changes. The row is locked, so a purge running now cannot take the file."""
+    row = repo.get_export(session, export_id, lock=True)
+    if (
+        row is None
+        or row.kind != kind
+        or row.status != "ready"
+        or row.files_deleted_at is not None
+        or (row.expires_at is not None and row.expires_at <= repo.now(session))
+    ):
+        return False
+    repo.update_export(session, row.id, {"expires_at": until})
+    return True
+
+
 def module_document_scope(session: Session, export_id: uuid.UUID) -> Mapping[str, Any]:
     """What a module document was made from (ids and keys only; empty when unknown)."""
     row = repo.get_export(session, export_id)
@@ -2129,6 +2148,7 @@ def purge_expired(tenant_id: uuid.UUID, *, now: dt.datetime | None = None) -> in
             now=at,
             failed_before=at - FAILED_ORPHAN_AGE,
             ready_before=at - dt.timedelta(days=keep),
+            own_period=(SUBJECT_REPORT,),
         ):
             deleted = documents.delete_export_files(session, row.id)
             repo.update_export(
@@ -2174,6 +2194,7 @@ __all__ = [
     "abandon",
     "download_url",
     "get_export",
+    "keep_module_document",
     "list_exports",
     "list_profiles",
     "member_context",

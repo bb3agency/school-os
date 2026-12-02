@@ -14746,7 +14746,9 @@ export interface paths {
          * Release Report
          * @description Release the ready access report (FR-DPDP-010; permission ``privacy.request.decide``,
          *     step-up; not the person who logged the request: 403 ``self_approval_forbidden``; 409
-         *     ``not_verified``, ``report_not_ready``). It can be downloaded for 24 hours.
+         *     ``not_verified``, ``report_not_ready``, ``report_already_released``, ``report_expired``
+         *     (the file is deleted 24 hours after it was built: build the report again)). It can be
+         *     downloaded for 24 hours from the release.
          */
         post: operations["release_report_api_v1_privacy_requests__request_id__report_release_post"];
         delete?: never;
@@ -31176,8 +31178,11 @@ export interface components {
             followups?: components["schemas"]["FeeFollowupsOut"] | null;
             /** Overdue */
             overdue: string;
-            /** Receipts */
-            receipts: number;
+            /**
+             * Receipts
+             * @description Receipts of the week; null when fewer than ``small_cell_min``.
+             */
+            receipts: number | null;
             /** Students Owing */
             students_owing: number | null;
         };
@@ -31699,11 +31704,12 @@ export interface components {
         };
         /**
          * FindingsOut
-         * @description Open data-check findings of the whole school (work counts, not hidden).
+         * @description Open data-check findings of the whole school. ``blockers`` is hidden with the count of
+         *     students it describes: null when ``students_with_blockers`` is, or when it is small itself.
          */
         FindingsOut: {
             /** Blockers */
-            blockers: number;
+            blockers: number | null;
             /** Students With Blockers */
             students_with_blockers: number | null;
             /** Warnings */

@@ -1598,7 +1598,8 @@ def purge_closed(tenant_id: uuid.UUID) -> dict[str, int]:
     """Daily retention, one school: enquiries not admitted are deleted ``retention_days`` after
     their season closed; admitted enquiries lose their contact fields then (the student's record
     holds them). In batches, each in its own transaction. A legal hold on the record class keeps
-    everything; one on a student keeps that student's enquiry. Counts only."""
+    everything; one on a student keeps that student's enquiry and its duplicates. Counts
+    only."""
     cfg = load_config().season
     totals = {"deleted": 0, "cleared": 0}
     while True:
@@ -1609,13 +1610,18 @@ def purge_closed(tenant_id: uuid.UUID) -> dict[str, int]:
             if held.whole_class:
                 return totals
             before = today(session) - dt.timedelta(days=cfg.retention_days)
-            ids = repo.expired_unadmitted(session, before, PURGE_BATCH)
+            # Held enquiries are left out by the queries: held rows that sort first would
+            # otherwise fill every batch and stop the later ones for good.
+            ids = repo.expired_unadmitted(
+                session, before, PURGE_BATCH, keep_students=held.student_ids
+            )
             deleted = repo.delete_enquiries(session, ids)
-            admitted = repo.expired_admitted_contacts(session, before, PURGE_BATCH)
+            admitted = repo.expired_admitted_contacts(
+                session, before, PURGE_BATCH, keep_students=held.student_ids
+            )
             rows = repo.get_many(session, admitted)
-            keep = [i for i in admitted if not held.keeps_student(rows[i].student_id)]
-            cleared = repo.clear_contact(session, keep, repo.now(session))
-            for enquiry_id in keep:
+            cleared = repo.clear_contact(session, admitted, repo.now(session))
+            for enquiry_id in admitted:
                 _event(session, rows[enquiry_id], "contact_cleared", actor=None)
         totals["deleted"] += deleted
         totals["cleared"] += cleared
@@ -1873,10 +1879,14 @@ def erase_for_subject(
     student record an admission created is not touched (it is an official record)."""
     if RECORD_CLASS not in class_keys or subject.kind not in ("student", "guardian"):
         return []
-    rows = _subject_rows(session, subject)
+    ids = [r.id for r in _subject_rows(session, subject)]
+    # A guardian's erasure keeps the enquiries about a child under a legal hold (ADR-0059).
+    held = holds.check(session, job="privacy.erasure", record_class=RECORD_CLASS)
+    kept = set(ids) if held.whole_class else repo.about_students(session, ids, held.student_ids)
+    ids = [i for i in ids if i not in kept]
     if dry_run:
-        return [ErasureOutcome(RECORD_CLASS, len(rows))]
-    count = repo.delete_enquiries(session, [r.id for r in rows])
+        return [ErasureOutcome(RECORD_CLASS, len(ids), held=len(kept))]
+    count = repo.delete_enquiries(session, ids)
     audit.record(
         session,
         action=ERASED_EVENT,
@@ -1885,7 +1895,7 @@ def erase_for_subject(
         summary={"class": RECORD_CLASS, "count": count},
         request_id=_request_id(),
     )
-    return [ErasureOutcome(RECORD_CLASS, count)]
+    return [ErasureOutcome(RECORD_CLASS, count, held=len(kept))]
 
 
 __all__ = [
