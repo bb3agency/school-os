@@ -27,7 +27,7 @@ from typing import Any, Final
 
 from app.core.config import DeploymentMode, Settings
 from app.core.logging import get_logger
-from app.messaging.config import classify, load_config, reply_code
+from app.messaging.config import asks_to_join, classify, load_config, reply_code
 from app.messaging.runtime import settings as messaging_settings
 from app.public.config import WebhookProvider
 from app.public.service import ResolvedHandle
@@ -216,7 +216,12 @@ def _inbound_event(message: dict[str, Any]) -> ParsedEvent | None:
         event_key=f"in:{message_id}",
         event_type="inbound_message",
         event_at=_ts(message.get("timestamp")),
-        payload={"wa_id": sender, "kind": keyword, "code": code},
+        payload={
+            "wa_id": sender,
+            "kind": keyword,
+            "code": code,
+            "asks_to_join": keyword == "join" and asks_to_join(text),
+        },
     )
 
 

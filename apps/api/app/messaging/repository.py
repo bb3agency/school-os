@@ -12,10 +12,10 @@ import uuid
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any, Final
 
-from sqlalchemy import Date, and_, cast, delete, func, or_, select, text, update
+from sqlalchemy import Date, and_, cast, delete, exists, func, or_, select, text, update
 from sqlalchemy.dialects.postgresql import distinct_on, insert
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from app.core.errors import DomainError, PreconditionFailed, ValidationFailed
 from app.core.record_tables import dump_table
@@ -226,6 +226,18 @@ def current_optins(
         .order_by(Optin.guardian_id, Optin.category, Optin.seq.desc())
     )
     return {(r.guardian_id, r.category): r for r in session.scalars(stmt)}
+
+
+def optins_of(
+    session: Session, guardian_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, list[Optin]]:
+    """Every decision of each guardian, newest first per category."""
+    out: dict[uuid.UUID, list[Optin]] = {gid: [] for gid in guardian_ids}
+    if out:
+        stmt = select(Optin).where(Optin.guardian_id.in_(list(out))).order_by(Optin.seq.desc())
+        for row in session.scalars(stmt):
+            out[row.guardian_id].append(row)
+    return out
 
 
 def insert_optin(session: Session, **values: Any) -> Optin:
@@ -442,6 +454,30 @@ def replies_since(session: Session, phone_bidx: bytes, since: dt.datetime) -> in
     return value
 
 
+def stop_key_versions(session: Session) -> list[int]:
+    """Key versions the school's inbound STOPs were indexed under."""
+    stmt = select(InboundEvent.phone_key_version).where(InboundEvent.kind == "stop").distinct()
+    return list(session.scalars(stmt.order_by(InboundEvent.phone_key_version)))
+
+
+def last_inbound_at(
+    session: Session,
+    digests: Collection[bytes],
+    *,
+    kind: str,
+    outcomes: Collection[str] | None = None,
+) -> dt.datetime | None:
+    """When the newest inbound message of ``kind`` (with one of ``outcomes``) came from a number
+    (its blind index under one or more key versions)."""
+    stmt = select(func.max(InboundEvent.received_at)).where(
+        InboundEvent.phone_bidx.in_(list(digests)), InboundEvent.kind == kind
+    )
+    if outcomes is not None:
+        stmt = stmt.where(InboundEvent.outcome.in_(list(outcomes)))
+    value: dt.datetime | None = session.execute(stmt).scalar_one()
+    return value
+
+
 def mark_inbound(session: Session, event_id: uuid.UUID, *, replied: bool, outcome: str) -> None:
     session.execute(
         update(InboundEvent)
@@ -451,8 +487,28 @@ def mark_inbound(session: Session, event_id: uuid.UUID, *, replied: bool, outcom
     )
 
 
-def purge_inbound(session: Session, before: dt.datetime, batch: int) -> int:
-    ids = select(InboundEvent.id).where(InboundEvent.received_at < before).limit(batch)
+def purge_inbound(
+    session: Session, before: dt.datetime, batch: int, *, lifting_outcomes: Collection[str]
+) -> int:
+    """Delete inbound rows older than ``before``, oldest first. The STOP that still blocks its
+    number is kept (FR-MSG-120): a STOP goes only once the same number sent a newer STOP or asked
+    to join again."""
+    later = aliased(InboundEvent)
+    newer = exists().where(
+        later.tenant_id == InboundEvent.tenant_id,
+        later.phone_bidx == InboundEvent.phone_bidx,
+        later.received_at > InboundEvent.received_at,
+        or_(
+            later.kind == "stop",
+            and_(later.kind == "join", later.outcome.in_(list(lifting_outcomes))),
+        ),
+    )
+    ids = (
+        select(InboundEvent.id)
+        .where(InboundEvent.received_at < before, or_(InboundEvent.kind != "stop", newer))
+        .order_by(InboundEvent.received_at, InboundEvent.id)
+        .limit(batch)
+    )
     result = session.execute(
         delete(InboundEvent)
         .where(InboundEvent.id.in_(ids))

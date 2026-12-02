@@ -76,7 +76,7 @@ from app.documents import service as documents
 from app.identity import service as identity
 from app.messaging import catalogue as cat
 from app.messaging import eligibility as rules
-from app.messaging import replies, slips, spend
+from app.messaging import number_stops, replies, slips, spend
 from app.messaging import repository as repo
 from app.messaging import webhook as meta_webhook
 from app.messaging.config import OPTIN_CATEGORIES, OptinCategory, load_config
@@ -1146,18 +1146,25 @@ def _for_current_number(session: Session, guardian_id: uuid.UUID, row: Optin | N
 
 
 def _category_states(
-    session: Session, guardian_id: uuid.UUID, current: Mapping[tuple[uuid.UUID, str], Optin]
+    session: Session, guardian_id: uuid.UUID, history: Sequence[Optin]
 ) -> list[CategoryStateOut]:
+    """The guardian's state per category from every decision. ``stopped_by_parent``: the parent's
+    STOP still binds, also under a later staff opt-out (FR-MSG-010) and when it came from this
+    number before the guardian was on record (FR-MSG-120); nothing is sent then."""
+    number_stopped = number_stops.guardian_stopped_at(session, guardian_id, history) is not None
     out: list[CategoryStateOut] = []
     for category in OPTIN_CATEGORIES:
-        row = current.get((guardian_id, category))
+        mine = [r for r in history if r.category == category]
+        row = max(mine, key=lambda r: r.seq, default=None)
+        status = row.status if row is not None else "not_asked"
         out.append(
             CategoryStateOut(
                 category=category,
-                status=row.status if row is not None else "not_asked",
+                status="opted_out" if number_stopped and status == "opted_in" else status,
                 method=row.method if row is not None else None,
                 decided_on=row.decided_on if row is not None else None,
-                stopped_by_parent=row is not None and row.method == "whatsapp_stop",
+                stopped_by_parent=number_stopped
+                or _binding_parent_stop(history, category) is not None,
                 for_current_number=_for_current_number(session, guardian_id, row),
             )
         )
@@ -1171,7 +1178,6 @@ def _optins_out(session: Session, guardian_id: uuid.UUID) -> GuardianOptinsOut:
     )
     phone = students.guardian_phone_index(session, guardian_id)
     own = students.guardian_language(session, guardian_id)
-    current = repo.current_optins(session, [guardian_id])
     return GuardianOptinsOut(
         id=guardian_id,
         guardian_id=guardian_id,
@@ -1179,7 +1185,7 @@ def _optins_out(session: Session, guardian_id: uuid.UUID) -> GuardianOptinsOut:
         phone_last4=phone.last4 if phone is not None else None,
         preferred_language=own,
         effective_language=parent_language(tenancy.parent_language(session), own),
-        categories=_category_states(session, guardian_id, current),
+        categories=_category_states(session, guardian_id, history),
         history=[
             OptinEntryOut(
                 id=r.id,
@@ -1220,8 +1226,10 @@ def optin_states(
     ``messaging.optin.record``). Empty when messaging is off on this host."""
     if not available() or not guardian_ids:
         return {}
-    current = repo.current_optins(session, guardian_ids)
-    return {gid: _category_states(session, gid, current) for gid in guardian_ids}
+    return {
+        gid: _category_states(session, gid, history)
+        for gid, history in repo.optins_of(session, guardian_ids).items()
+    }
 
 
 def _insert_decision(
@@ -1330,11 +1338,15 @@ def record_optin(
     if problems:
         raise ValidationFailed(problems)
     parent_stop = _binding_parent_stop(history, data.category)
+    number_stop = number_stops.guardian_stopped_at(session, guardian_id, history)
+    stop_days = [parent_stop.decided_on] if parent_stop is not None else []
+    if number_stop is not None:  # FR-MSG-120: a STOP from this number, whoever it was then
+        stop_days.append(number_stop.astimezone(IST).date())
     if (
         data.status == "opted_in"
-        and parent_stop is not None
+        and stop_days
         # YM-04: a form signed before the STOP is not a new parent action.
-        and (data.method not in _PARENT_ACTIONS or data.decided_on < parent_stop.decided_on)
+        and (data.method not in _PARENT_ACTIONS or data.decided_on < max(stop_days))
     ):
         raise OptedOutByParent(
             "The parent stopped messages from WhatsApp. Record a new signed form, or ask the "
@@ -1657,6 +1669,20 @@ def _optin_state(
     return rules.OptinState(row.status, _for_current_number(session, guardian_id, row))
 
 
+def _number_stopped(session: Session, guardian_id: uuid.UUID | None, phone: str | None) -> bool:
+    """FR-MSG-120: the person behind the number this message would go to sent STOP and has not
+    opted in again. Checked for every template message at the moment it is sent, also those that
+    need no opt-in of a guardian (an admission appointment)."""
+    if guardian_id is None:
+        return number_stops.stopped_at(session, phone) is not None
+    return (
+        number_stops.guardian_stopped_at(
+            session, guardian_id, repo.optin_history(session, guardian_id)
+        )
+        is not None
+    )
+
+
 def _stale_url_origin(row: MessageTemplate, key: str, version: int | None) -> bool:
     """ADR-0072 (FR-DED-020): a URL-button template created for another parent origin than
     today's ``SOS_PUBLIC_BASE_URL`` would send the parent to a host that no longer serves the
@@ -1704,6 +1730,8 @@ def _prepare(
             else None
         )
     )
+    if message.kind == "template" and _number_stopped(session, message.guardian_id, phone):
+        return "opted_out"
     reason = rules.skip_reason(
         account=account_state,
         template=template_state,
@@ -2352,6 +2380,7 @@ def _apply_inbound(  # noqa: PLR0911 - one return per inbound outcome
         received_at=repo.now(session),
     )
     school = tenancy.school_display_name(session)
+    answered, limited = "auto_reply", "reply_limit"
     if kind == "reply" and _apply_absence_reply(
         session,
         inbound.id,
@@ -2402,6 +2431,13 @@ def _apply_inbound(  # noqa: PLR0911 - one return per inbound outcome
                 outbox.deliveries.append((queued.message_id, mobile, None))
             repo.mark_inbound(session, inbound.id, replied=True, outcome=outcome)
             return "processed"
+        reopened = (
+            outcome not in ("join_other_number", "join_before_stop")
+            and not guardian_ids
+            and bool(payload.get("asks_to_join"))
+            and (stopped := number_stops.stopped_at(session, mobile)) is not None
+            and (sent_at is None or sent_at >= stopped.replace(microsecond=0))
+        )
         if outcome in ("join_other_number", "join_before_stop"):
             repo.mark_inbound(session, inbound.id, replied=False, outcome=outcome)
             return "processed"
@@ -2417,10 +2453,14 @@ def _apply_inbound(  # noqa: PLR0911 - one return per inbound outcome
         ):
             return "processed"
         # A join without a valid code is answered like any other message.
+        if reopened:
+            # FR-MSG-120: the person asks for messages again. Nobody is opted in by it: it only
+            # lifts their own STOP, and it is answered like any other message.
+            answered, limited = number_stops.REOPENED, number_stops.REOPENED
     # Any other message: at most one automatic reply a day per number (FR-MSG-018).
     start = dt.datetime.combine(today, dt.time(0), tzinfo=IST)
     if repo.replies_since(session, index.digest, start) >= load_config().auto_reply_per_day:
-        repo.mark_inbound(session, inbound.id, replied=False, outcome="reply_limit")
+        repo.mark_inbound(session, inbound.id, replied=False, outcome=limited)
         return "processed"
     settings_row = repo.get_settings(session)
     office = settings_row.office_phone if settings_row is not None else None
@@ -2432,7 +2472,7 @@ def _apply_inbound(  # noqa: PLR0911 - one return per inbound outcome
         else cat.render_text("auto_reply_no_phone", language, school_name=school)
     )
     outbox.replies.append((wa_id, body))
-    repo.mark_inbound(session, inbound.id, replied=True, outcome="auto_reply")
+    repo.mark_inbound(session, inbound.id, replied=True, outcome=answered)
     del event_id
     return "processed"
 
@@ -2644,7 +2684,13 @@ def purge_expired(tenant_id: uuid.UUID) -> dict[str, int]:
     out: Counter[str] = Counter()
     jobs: list[tuple[str, Callable[[Session, dt.datetime, int], int], int]] = [
         ("provider_events", repo.purge_provider_events, cfg.provider_events_days),
-        ("inbound_events", repo.purge_inbound, cfg.inbound_events_days),
+        (
+            "inbound_events",
+            lambda s, at, n: repo.purge_inbound(
+                s, at, n, lifting_outcomes=number_stops.LIFTING_OUTCOMES
+            ),
+            cfg.inbound_events_days,
+        ),
         ("absence_replies", replies.purge_expired, cfg.absence_replies_days),
         ("message_vars", repo.erase_message_vars, cfg.message_vars_days),
         ("messages", repo.purge_messages, cfg.messages_days),
@@ -2864,7 +2910,7 @@ def parent_optin_state(
     the guardian's current number. No permission check: the caller holds a live opt-in link."""
     if not available():
         return None
-    current = repo.current_optins(session, [guardian_id])
+    history = repo.optin_history(session, guardian_id)
     return tuple(
         ParentCategoryState(
             category=state.category,
@@ -2875,7 +2921,7 @@ def parent_optin_state(
             ),
             stopped_by_parent=state.stopped_by_parent,
         )
-        for state in _category_states(session, guardian_id, current)
+        for state in _category_states(session, guardian_id, history)
     )
 
 

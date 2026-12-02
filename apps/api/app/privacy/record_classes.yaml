@@ -633,8 +633,8 @@ classes:
     tables: [msg.inbound_events, msg.provider_events]
     classification: C2
     docs_row: Inbound message kinds
-    retention: 90 days
-    basis: The kind and time of a reply (such as STOP); reply text is never stored.
+    retention: 90 days; the newest STOP of a number is kept until that person asks for messages again
+    basis: The kind and time of a reply (such as STOP); reply text is never stored. A STOP is kept (without the number itself) so that the school never writes to that number again.
     erasure: allowed_after_retention
     source: Sent by parents to the school's WhatsApp number
 
