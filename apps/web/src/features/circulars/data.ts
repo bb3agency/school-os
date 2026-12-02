@@ -126,7 +126,7 @@ export function useCirculars(enabled: boolean): Loadable<Paged<Circular>> {
     queryKey: KEYS.circularList,
     // Every page: "To review" and the pickers filter in the browser, and a first page only
     // (50) said "Nothing to review" and hid older circulars.
-    queryFn: async (context) => ({
+    queryFn: async (context): Promise<Paged<Circular>> => ({
       data: await listAll((cursor) =>
         unwrap(
           api.GET("/api/v1/circulars", {

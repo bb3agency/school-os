@@ -236,8 +236,8 @@ describe("an added suggestion's attendance warning stays (web audit A2, FR-UX-AU
     signedIn(["student.read_basic", "tenant.structure.manage"]);
     const listed = stub.routes[`GET ${BASE}/suggestions`]!;
     let added = false;
-    stub.routes[`GET ${BASE}/suggestions`] = async (request) => {
-      const response = await listed(request);
+    stub.routes[`GET ${BASE}/suggestions`] = async (request, url) => {
+      const response = await listed(request, url);
       if (!added) return response;
       return Response.json({ ...((await response.json()) as object), items: [] });
     };

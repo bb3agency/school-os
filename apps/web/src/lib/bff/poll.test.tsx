@@ -90,7 +90,7 @@ const cases: [string, string, object, () => void][] = [
     "circular list",
     "GET /bff/api/v1/circulars",
     page({ reading_status: "running" }),
-    () => useCirculars(undefined, true),
+    () => useCirculars(true),
   ],
   ["notice", `GET /bff/api/v1/notices/${ID}`, { status: "drafting" }, () => useNotice(ID, true)],
   ["notice list", "GET /bff/api/v1/notices", page({ status: "drafting" }), () => useNotices(true)],

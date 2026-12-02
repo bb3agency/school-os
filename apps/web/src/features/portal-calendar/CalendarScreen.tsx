@@ -222,13 +222,7 @@ function WindowFields({
  * If-Match, so a refetch behind the open dialog never hides someone else's change. Opening it
  * again starts from the event as it is now (after a save the version has moved on).
  */
-function ConfirmFields({
-  event,
-  errors,
-}: {
-  event: CalendarEvent;
-  errors: Record<string, string | undefined>;
-}) {
+function ConfirmFields({ event, errors }: { event: CalendarEvent; errors: FieldErrors }) {
   const [opened] = useState(event);
   return (
     <>
