@@ -102,6 +102,27 @@ templates:
       title: మీరు జోడించిన ఫైల్ వెనక్కి తీసుకోబడింది
       body: "మీరు జోడించిన ఫైల్‌ను మరో సిబ్బంది వెనక్కి తీసుకున్నారు. {rows, plural, =0 {ఏ వరుసలూ మారలేదు.} one {# వరుస విద్యార్థి రికార్డుల నుండి తీసివేయబడింది.} other {# వరుసలు విద్యార్థి రికార్డుల నుండి తీసివేయబడ్డాయి.}} వివరాల కోసం దిగుమతిని తెరవండి."
 
+  # A large undo ran in the background (FR-IMP-055): how it ended, for the person who asked.
+  import.undo_finished:
+    params: [import_id, rows]
+    resource_type: import_batch
+    en:
+      title: Your import was undone
+      body: "{rows, plural, one {# row was} other {# rows were}} taken back out of the student records."
+    te:
+      title: మీ దిగుమతి వెనక్కి తీసుకోబడింది
+      body: "{rows, plural, one {# వరుస} other {# వరుసలు}} విద్యార్థి రికార్డుల నుండి తీసివేయబడ్డాయి."
+
+  import.undo_refused:
+    params: [import_id]
+    resource_type: import_batch
+    en:
+      title: Your import could not be undone
+      body: "Nothing was changed. Open the import to see why."
+    te:
+      title: మీ దిగుమతిని వెనక్కి తీసుకోలేకపోయాం
+      body: "ఏమీ మారలేదు. ఎందుకో చూడటానికి దిగుమతిని తెరవండి."
+
   export.ready:
     params: [export_id, students]
     resource_type: export

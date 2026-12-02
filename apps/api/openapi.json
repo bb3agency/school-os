@@ -36758,6 +36758,16 @@
             ],
             "title": "Mapping Template Id"
           },
+          "parents": {
+            "description": "Whether this file may add parents and their mobile numbers (FR-IMP-043): ``allowed``; ``not_permitted`` without ``student.update_nonidentity``; ``not_offered`` for this source.",
+            "enum": [
+              "allowed",
+              "not_permitted",
+              "not_offered"
+            ],
+            "title": "Parents",
+            "type": "string"
+          },
           "raw_file_deleted_at": {
             "anyOf": [
               {
@@ -36859,7 +36869,8 @@
           "raw_file_deleted_at",
           "version",
           "can_commit",
-          "can_revert"
+          "can_revert",
+          "parents"
         ],
         "title": "ImportOut",
         "type": "object"
@@ -36929,6 +36940,14 @@
               }
             ],
             "title": "Match Basis"
+          },
+          "parents": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RowParentOut"
+            },
+            "title": "Parents",
+            "type": "array"
           },
           "roll_no": {
             "anyOf": [
@@ -65715,6 +65734,62 @@
           "decision"
         ],
         "title": "RowMatchIn",
+        "type": "object"
+      },
+      "RowParentOut": {
+        "description": "What adding the row does for one parent. Numbers and addresses are never shown.",
+        "properties": {
+          "action": {
+            "description": "``new``: a new person; ``share``: the same person as a brother's or sister's parent (same name and number); ``fill``: adds a missing number or address; ``same``: already on record.",
+            "enum": [
+              "new",
+              "share",
+              "fill",
+              "same"
+            ],
+            "title": "Action",
+            "type": "string"
+          },
+          "has_phone": {
+            "description": "The row adds a mobile number for this parent.",
+            "title": "Has Phone",
+            "type": "boolean"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "As the file writes it; null once the rows were added (open the student).",
+            "title": "Name"
+          },
+          "primary": {
+            "description": "Becomes the student's main contact.",
+            "title": "Primary",
+            "type": "boolean"
+          },
+          "relationship": {
+            "enum": [
+              "father",
+              "mother",
+              "guardian"
+            ],
+            "title": "Relationship",
+            "type": "string"
+          }
+        },
+        "required": [
+          "relationship",
+          "name",
+          "has_phone",
+          "action",
+          "primary"
+        ],
+        "title": "RowParentOut",
         "type": "object"
       },
       "RuleCount": {
@@ -123496,7 +123571,7 @@
     },
     "/api/v1/imports/{import_id}/revert": {
       "post": {
-        "description": "Undo an added import within 24 hours (permission ``import.commit``). Refused with 409\n``import_has_dependents`` when records from it were changed or are used since, 409\n``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /\n``import_restore_value_refused`` when a value it replaced cannot come back, and 409\n``revert_window_closed`` after 24 hours. A refused undo changes nothing.",
+        "description": "Undo an added import within 24 hours (permission ``import.commit``). Refused with 409\n``import_has_dependents`` when records from it were changed or are used since, 409\n``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /\n``import_restore_value_refused`` when a value it replaced cannot come back, and 409\n``revert_window_closed`` after 24 hours, 409 ``import_parents_in_use`` when a parent it added\nwas changed or used since. A refused undo changes nothing.\n\nA small import answers with status ``reverted``. A larger one answers ``reverting``: a worker\nundoes it and the import then shows ``reverted``, or ``committed`` again with the reason in\n``error_code`` (the codes above, ``permission_revoked`` or ``revert_failed``). Asking again\nwhile it runs changes nothing.",
         "operationId": "revert_import_api_v1_imports__import_id__revert_post",
         "parameters": [
           {

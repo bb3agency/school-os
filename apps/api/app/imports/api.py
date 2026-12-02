@@ -272,7 +272,13 @@ def revert_import(ctx: Committer, db: TenantDB, import_id: uuid.UUID) -> ImportO
     ``import_has_dependents`` when records from it were changed or are used since, 409
     ``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /
     ``import_restore_value_refused`` when a value it replaced cannot come back, and 409
-    ``revert_window_closed`` after 24 hours. A refused undo changes nothing."""
+    ``revert_window_closed`` after 24 hours, 409 ``import_parents_in_use`` when a parent it added
+    was changed or used since. A refused undo changes nothing.
+
+    A small import answers with status ``reverted``. A larger one answers ``reverting``: a worker
+    undoes it and the import then shows ``reverted``, or ``committed`` again with the reason in
+    ``error_code`` (the codes above, ``permission_revoked`` or ``revert_failed``). Asking again
+    while it runs changes nothing."""
     return service.revert(db, ctx, import_id)
 
 

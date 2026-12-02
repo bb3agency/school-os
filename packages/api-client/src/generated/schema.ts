@@ -9660,7 +9660,13 @@ export interface paths {
          *     ``import_has_dependents`` when records from it were changed or are used since, 409
          *     ``import_restore_evidence_unavailable`` / ``import_restore_id_in_use`` /
          *     ``import_restore_value_refused`` when a value it replaced cannot come back, and 409
-         *     ``revert_window_closed`` after 24 hours. A refused undo changes nothing.
+         *     ``revert_window_closed`` after 24 hours, 409 ``import_parents_in_use`` when a parent it added
+         *     was changed or used since. A refused undo changes nothing.
+         *
+         *     A small import answers with status ``reverted``. A larger one answers ``reverting``: a worker
+         *     undoes it and the import then shows ``reverted``, or ``committed`` again with the reason in
+         *     ``error_code`` (the codes above, ``permission_revoked`` or ``revert_failed``). Asking again
+         *     while it runs changes nothing.
          */
         post: operations["revert_import_api_v1_imports__import_id__revert_post"];
         delete?: never;
@@ -33700,6 +33706,12 @@ export interface components {
             kind: string;
             /** Mapping Template Id */
             mapping_template_id: string | null;
+            /**
+             * Parents
+             * @description Whether this file may add parents and their mobile numbers (FR-IMP-043): ``allowed``; ``not_permitted`` without ``student.update_nonidentity``; ``not_offered`` for this source.
+             * @enum {string}
+             */
+            parents: "allowed" | "not_permitted" | "not_offered";
             /** Raw File Deleted At */
             raw_file_deleted_at: string | null;
             /** Revert Deadline */
@@ -33742,6 +33754,11 @@ export interface components {
             errors: components["schemas"]["Issue"][];
             /** Match Basis */
             match_basis?: ("admission_no" | "picked" | "pen_verified" | "pen" | "name_dob_class" | "skipped") | null;
+            /**
+             * Parents
+             * @default []
+             */
+            parents: components["schemas"]["RowParentOut"][];
             /** Roll No */
             roll_no: string | null;
             /** Row No */
@@ -44872,6 +44889,38 @@ export interface components {
             decision: "student" | "skip" | "clear";
             /** Student Id */
             student_id?: string | null;
+        };
+        /**
+         * RowParentOut
+         * @description What adding the row does for one parent. Numbers and addresses are never shown.
+         */
+        RowParentOut: {
+            /**
+             * Action
+             * @description ``new``: a new person; ``share``: the same person as a brother's or sister's parent (same name and number); ``fill``: adds a missing number or address; ``same``: already on record.
+             * @enum {string}
+             */
+            action: "new" | "share" | "fill" | "same";
+            /**
+             * Has Phone
+             * @description The row adds a mobile number for this parent.
+             */
+            has_phone: boolean;
+            /**
+             * Name
+             * @description As the file writes it; null once the rows were added (open the student).
+             */
+            name: string | null;
+            /**
+             * Primary
+             * @description Becomes the student's main contact.
+             */
+            primary: boolean;
+            /**
+             * Relationship
+             * @enum {string}
+             */
+            relationship: "father" | "mother" | "guardian";
         };
         /** RuleCount */
         RuleCount: {

@@ -39,6 +39,7 @@ BatchStatus = Literal[
 RowStatus = Literal["valid", "error", "committed", "skipped", "reverted"]
 MatchBasis = Literal["admission_no", "picked", "pen_verified", "pen", "name_dob_class", "skipped"]
 RowFilter = Literal["valid", "error", "committed", "skipped", "reverted", "warning"]
+ParentColumns = Literal["allowed", "not_permitted", "not_offered"]
 Target = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{1,63}$")]
 
 
@@ -73,7 +74,9 @@ class ImportCreate(_In):
 
 class ColumnMap(_In):
     index: int = Field(ge=0, le=59)
-    target: Target  # an attribute key, class / section / class_section / roll_no, or "ignore"
+    # An attribute key, class / section / class_section / roll_no, a parent column
+    # (parents.PARENT_TARGETS: father_phone, guardian_name, contact_phone ...), or "ignore".
+    target: Target
 
 
 class MappingIn(_In):
@@ -137,6 +140,11 @@ class ImportOut(_Out):
     version: int
     can_commit: bool
     can_revert: bool
+    parents: ParentColumns = Field(
+        description="Whether this file may add parents and their mobile numbers (FR-IMP-043): "
+        "``allowed``; ``not_permitted`` without ``student.update_nonidentity``; ``not_offered`` "
+        "for this source."
+    )
 
 
 class ImportSummary(_Out):
@@ -149,6 +157,22 @@ class ImportSummary(_Out):
     created_at: dt.datetime
     committed_at: dt.datetime | None
     reverted_at: dt.datetime | None
+
+
+class RowParentOut(_Out):
+    """What adding the row does for one parent. Numbers and addresses are never shown."""
+
+    relationship: Literal["father", "mother", "guardian"]
+    name: str | None = Field(
+        description="As the file writes it; null once the rows were added (open the student)."
+    )
+    has_phone: bool = Field(description="The row adds a mobile number for this parent.")
+    action: Literal["new", "share", "fill", "same"] = Field(
+        description="``new``: a new person; ``share``: the same person as a brother's or sister's "
+        "parent (same name and number); ``fill``: adds a missing number or address; ``same``: "
+        "already on record."
+    )
+    primary: bool = Field(description="Becomes the student's main contact.")
 
 
 class ImportRowOut(_Out):
@@ -166,6 +190,7 @@ class ImportRowOut(_Out):
     roll_no: str | None
     # FO-04 (FR-UDI-012): how a row of a UDISE+ list found its student; null for other imports.
     match_basis: MatchBasis | None = None
+    parents: list[RowParentOut] = []
     errors: list[Issue]
     warnings: list[Issue]
 

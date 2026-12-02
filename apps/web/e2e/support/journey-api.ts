@@ -330,6 +330,9 @@ const HEADERS: Array<[string, string | null, number]> = [
   ["Gender", "gender", 100],
   ["Class", "class_section", 88],
   ["Remarks", null, 0],
+  // FR-IMP-044: the parents' columns of the same list.
+  ["Father's Name", "father_name", 100],
+  ["Father Mobile", "father_phone", 100],
 ];
 
 function newBatch(): ImportOut {
@@ -364,6 +367,7 @@ function newBatch(): ImportOut {
     version: 1,
     can_commit: false,
     can_revert: false,
+    parents: "allowed",
   };
 }
 
@@ -409,6 +413,7 @@ function row(
     section_id: class_section.endsWith("A") ? SECTION_A : SECTION_B,
     class_section,
     roll_no: null,
+    parents: [],
     errors: [],
     warnings: [],
     ...extra,
@@ -418,9 +423,21 @@ function row(
 function importRows(committed: boolean): ImportRowOut[] {
   const done = (id: string): Partial<ImportRowOut> =>
     committed ? { status: "committed", student_id: id } : {};
+  // FR-IMP-050: the name is shown until the rows are added, the number never.
+  const father = (action: "new" | "share"): Schemas["RowParentOut"] => ({
+    relationship: "father",
+    name: committed ? null : "Synthetica Ramana",
+    has_phone: true,
+    action,
+    primary: true,
+  });
   return [
-    row(2, "SYN-2026-101", "Synthetica Anjali Devi", "6A", done(IDS.student)),
+    row(2, "SYN-2026-101", "Synthetica Anjali Devi", "6A", {
+      ...done(IDS.student),
+      parents: [father("new")],
+    }),
     row(3, "SYN-2026-102", "Synthetica Kiran Kumar", "6A", {
+      parents: [father("share")],
       warnings: [
         {
           field: "dob",
@@ -729,7 +746,18 @@ export function journeyAnswer(
       state.batch = {
         ...batch,
         status: "validated",
-        stats: { rows: 3, valid: 2, errors: 1, warnings: 1, create: 2, update: 0 },
+        stats: {
+          rows: 3,
+          valid: 2,
+          errors: 1,
+          warnings: 1,
+          create: 2,
+          update: 0,
+          // FR-IMP-043, FR-IMP-048: both children have one father, with one number.
+          ...(batch.columns.some((column) => column.target === "father_phone")
+            ? { parents_new: 1, parents_shared: 1, parent_numbers: 1 }
+            : {}),
+        },
         error_count: 1,
         can_commit: true,
         version: batch.version + 1,

@@ -274,6 +274,7 @@ export function importBatch(extra: Partial<Schemas["ImportOut"]> = {}): Schemas[
     version: 3,
     can_commit: false,
     can_revert: false,
+    parents: "allowed",
     ...extra,
   };
 }
@@ -290,6 +291,7 @@ export function importRow(extra: Partial<Schemas["ImportRowOut"]> = {}): Schemas
     section_id: ID.section,
     class_section: "9A",
     roll_no: "12",
+    parents: [],
     errors: [],
     warnings: [],
     ...extra,

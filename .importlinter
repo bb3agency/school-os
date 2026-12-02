@@ -764,6 +764,7 @@ source_modules =
     app.imports.validation
     app.imports.config
     app.imports.presets
+    app.imports.parents
 forbidden_modules =
     sqlalchemy
     fastapi

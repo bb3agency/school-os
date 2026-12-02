@@ -42,7 +42,7 @@ def test_FR_IMP_020_presets_are_listed_and_templates_download(world: Any, api: A
     assert got.headers["content-type"].startswith(
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
     )
-    assert "schoolos-schoolos-blank-v1.xlsx" in got.headers["content-disposition"]
+    assert "schoolos-schoolos-blank-v2.xlsx" in got.headers["content-disposition"]
     sheet = load_workbook(io.BytesIO(got.content)).active
     assert sheet is not None
     assert [c.value for c in sheet[1]][:2] == ["Admission number", "Full name"]

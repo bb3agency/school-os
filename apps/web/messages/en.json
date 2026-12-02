@@ -4191,7 +4191,9 @@
       "underAnHour": "Less than an hour left to undo",
       "more": "More",
       "uploadAgain": "Upload the file again",
-      "newImport": "Start another import"
+      "newImport": "Start another import",
+      "undoStuckTitle": "The undo is taking longer than it should",
+      "undoStuckBody": "Nothing is half undone. Start it again."
     },
     "failure": {
       "generic": "Something went wrong with this file. Upload it again, or contact support with the time of the import.",
@@ -4212,7 +4214,13 @@
       "commit_failed": "The rows could not be added, and nothing was saved. Try adding them again.",
       "nothing_to_commit": "No row was ready to add, so nothing was saved.",
       "revalidation_errors": "Some rows no longer pass the checks (records changed meanwhile), so nothing was saved. Check the rows again.",
-      "commit_row_failed": "One row was refused while adding, so nothing was saved. Check the rows again and fix the one with an error."
+      "commit_row_failed": "One row was refused while adding, so nothing was saved. Check the rows again and fix the one with an error.",
+      "revert_failed": "The import could not be undone, and nothing was changed. Try again.",
+      "import_has_dependents": "The import was not undone: records from it were changed or used since. Nothing was changed. Correct those records one by one instead.",
+      "import_parents_in_use": "The import was not undone: a parent it added was changed or used since, for example on a join slip or in a message. Nothing was changed. Correct the records one by one instead.",
+      "import_restore_evidence_unavailable": "The import was not undone: an earlier value can't come back because you can't open its evidence document any more. Nothing was changed. Correct the records one by one instead.",
+      "import_restore_id_in_use": "The import was not undone: a PEN or APAAR ID it replaced is now on another student's record. Nothing was changed. Correct that record first.",
+      "import_restore_value_refused": "The import was not undone: an earlier value no longer meets the rules for its field. Nothing was changed. Correct the records one by one instead."
     },
     "stats": {
       "rows": "Rows",
@@ -4226,7 +4234,10 @@
       "updated": "Students updated",
       "skipped": "Rows skipped",
       "title": "Summary",
-      "description": "Counts from the last check of this file."
+      "description": "Counts from the last check of this file.",
+      "parents_new": "Parents added",
+      "parents_shared": "Linked to a brother's or sister's parent",
+      "parent_numbers": "Parents' mobile numbers added"
     },
     "targets": {
       "ignore": "Don't import this column",
@@ -4242,7 +4253,16 @@
       "values": "Values",
       "name": "Template name",
       "columns": "Columns",
-      "document_id": "File"
+      "document_id": "File",
+      "father_phone": "Father's mobile number",
+      "mother_phone": "Mother's mobile number",
+      "guardian_name": "Guardian's name (not the father or mother)",
+      "guardian_phone": "Guardian's mobile number",
+      "contact_phone": "One mobile number for the family",
+      "primary_contact": "Main contact (father, mother or guardian)",
+      "father_address": "Father's address",
+      "mother_address": "Mother's address",
+      "guardian_address": "Guardian's address"
     },
     "issues": {
       "generic": "check this value in the file.",
@@ -4285,7 +4305,22 @@
       "udise_unmatched": "no student has this PEN, or this name, date of birth and class. Choose the student or skip the row.",
       "udise_match_ambiguous": "more than one student has this name, date of birth and class. Choose the student or skip the row.",
       "picked_student_unavailable": "the student you chose is no longer in your classes. Choose again.",
-      "duplicate_student_in_file": "another row (row {row}) is the same student. Keep one of them."
+      "duplicate_student_in_file": "another row (row {row}) is the same student. Keep one of them.",
+      "invalid_phone": "this is not a 10-digit Indian mobile number. Correct it in the file.",
+      "phone_rounded": "Excel shortened this number and the last digits are lost. Format the column as Text, type the number again and upload the file.",
+      "phone_several": "this cell has more than one number. Keep one number per cell.",
+      "parent_name_missing": "the row has a number or address but no name of the person. Add the father's, mother's or guardian's name.",
+      "parent_name_differs": "another name is already on record for this parent. Check who is right and correct the student's page or the file. Nobody is replaced by an import.",
+      "parent_name_kept": "another name is already on record for this parent. The parent on record was not changed.",
+      "parent_phone_kept": "a different number is already on record. The recorded number was kept. Change it on the student's page if it is wrong.",
+      "parent_address_kept": "a different address is already on record. The recorded address was kept.",
+      "parent_late_not_added": "the name says the parent has died, so they were not added as a person to contact.",
+      "parent_shared_out_of_reach": "this parent also has a child outside your classes. Ask the office to add the number.",
+      "contact_phone_not_used": "the main contact has another number in their own column, so this one was not used.",
+      "primary_contact_kept": "this student already has another main contact. It was not changed. Change it on the student's page.",
+      "primary_contact_missing": "the row does not name this person. Add their name, or leave the main contact empty.",
+      "not_a_parent": "write Father, Mother or Guardian.",
+      "parents_not_permitted": "you can't add parents or their numbers for this student. Ask your office admin."
     },
     "mapping": {
       "transferTitle": "The number on a transfer certificate is the previous school's",
@@ -4299,7 +4334,8 @@
       "targetFor": "Field for the column {header}",
       "nothingSaved": "Checking saves nothing to student records.",
       "checking": "Checking…",
-      "submit": "Check the rows"
+      "submit": "Check the rows",
+      "parentNotImported": "Not imported"
     },
     "rows": {
       "title": "Rows",
@@ -4336,7 +4372,8 @@
       "emptyBody": "Choose another option under Show.",
       "pagesLabel": "Pages of rows",
       "errorTag": "Error",
-      "warningTag": "Warning"
+      "warningTag": "Warning",
+      "colParents": "Parents"
     },
     "commit": {
       "open": "Add to student records",
@@ -4346,7 +4383,8 @@
       "summary": "{valid} of {total} rows are ready to add.",
       "sourceLabel": "Source:",
       "skipErrors": "Add only the valid rows and skip the {errors} rows with errors",
-      "undoNote": "You can undo this import within 24 hours if nothing was changed since."
+      "undoNote": "You can undo this import within 24 hours if nothing was changed since.",
+      "parents": "Parents: {parents} added, {numbers} mobile numbers added. This signs nobody up for WhatsApp."
     },
     "revert": {
       "open": "Undo this import",
@@ -4456,6 +4494,14 @@
       "import_exists": {
         "title": "Already being imported",
         "body": "This file is already being imported. Open that import from the imports list."
+      },
+      "import_parents_in_use": {
+        "title": "This import can't be undone",
+        "body": "A parent it added was changed or used since, for example on a join slip, in a message or for another child. Correct the records one by one instead."
+      },
+      "parents_not_permitted": {
+        "title": "You can't add parents or their numbers",
+        "body": "Set those columns to \"Don't import this column\", or ask your office admin to add this file."
       }
     },
     "steps": {
@@ -4496,6 +4542,30 @@
       "description": "Upload the student export from your other school system. SchoolOS updates its office records and lists every difference from the admission register.",
       "registerKept": "Admission register values are never replaced. Each difference becomes a finding for the office to check.",
       "submit": "Upload the ERP export"
+    },
+    "parents": {
+      "noteTitle": "Parents and mobile numbers",
+      "noteNames": "The father's and mother's names fill the register value and also add them as the student's parents. Certificates keep using the register value.",
+      "noteKept": "A parent already on record is never changed. Only a missing number or address is filled in.",
+      "noteConsent": "A number is saved as contact details only. It does not sign anyone up for WhatsApp and records no consent. Parents join themselves with a join slip.",
+      "notPermittedTitle": "Parents' columns will not be imported",
+      "notPermittedBody": "You can't change students' parents. The other columns can be imported. Ask your office admin to import the parents' names and numbers.",
+      "relationship": {
+        "father": "Father",
+        "mother": "Mother",
+        "guardian": "Guardian"
+      },
+      "action": {
+        "new": "new",
+        "share": "same person as a brother's or sister's parent",
+        "fill": "on record, missing details added",
+        "same": "already on record"
+      },
+      "withNumber": "with a mobile number",
+      "mainContact": "main contact",
+      "addedNote": "The numbers are saved, but no parent gets WhatsApp messages yet. Print join slips so parents can agree.",
+      "slips": "Print join slips",
+      "noteSensitive": "You can't see restricted details, so a row with a parent's number or address for a student who is already here is not added. Ask your office admin to import those rows. New students and parents' names are not affected."
     }
   },
   "extraction": {
