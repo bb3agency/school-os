@@ -6,7 +6,7 @@ import { API_PORT } from "./support/stand-in";
 
 /**
  * Browser acceptance of unsaved entry recovery in the marks grid (ADR-0078, lead decision D95;
- * FR-MRK-061..FR-MRK-066, FR-ATT-081, FR-ATT-088) against the stand-in IdP and the canned F12
+ * FR-MRK-061..FR-MRK-066, FR-ATT-081, FR-ATT-088) against the canned F12
  * API (e2e/support/f12-api.ts; synthetic data only).
  *
  * The browser goes offline (`context.setOffline`), the teacher types marks by keyboard, the save
@@ -59,7 +59,7 @@ async function openGrid(page: Page) {
   await expect(page.getByLabel(`Marks of ${F12_TEXT.kiran}`)).toBeVisible();
 }
 
-test.describe("wave F12 unsaved entry recovery (stand-in IdP)", () => {
+test.describe("wave F12 unsaved entry recovery (stand-in API)", () => {
   test.skip(!STAND_IN, "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
 
   test.beforeEach(async ({ page }) => {

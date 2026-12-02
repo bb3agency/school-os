@@ -39,7 +39,7 @@
     "working": "Working…",
     "reason": "Reason",
     "reasonHint": "At least 10 characters. Say why, without any student's personal details.",
-    "stepUpNote": "For your security, you may be asked to sign in again to confirm it's you.",
+    "stepUpNote": "For your security, you may be asked for your password to confirm it's you.",
     "istHint": "Indian Standard Time (IST).",
     "secret": {
       "onceTitle": "Shown only once",
@@ -51,7 +51,53 @@
       "stored": "I have stored this key safely"
     },
     "dateHintFormat": "Use {format}, for example {example}.",
-    "breadcrumb": "You are here"
+    "breadcrumb": "You are here",
+    "password": {
+      "show": "Show",
+      "hide": "Hide",
+      "showLabel": "Show password",
+      "newPassword": "New password",
+      "repeat": "Type the new password again",
+      "rules": "At least 12 characters. A few words you can remember work well, and spaces are fine.",
+      "hideLabel": "Hide password",
+      "nowShown": "Your password is visible.",
+      "nowHidden": "Your password is hidden.",
+      "capsLock": "Caps Lock is on.",
+      "advice": {
+        "more": "{count, plural, one {# more character} other {# more characters}} to go.",
+        "digits": "Only numbers are easy to guess. Add a word or two.",
+        "repeats": "The same few characters repeat. Use different words.",
+        "good": "Long enough."
+      }
+    },
+    "twoStep": {
+      "qrAlt": "QR code for your authenticator app",
+      "noCamera": "Can't scan it? Type a key instead",
+      "typeKey": "In the app, choose to enter a key by hand. Use any account name, and choose “time based”.",
+      "copyKey": "Copy the key",
+      "copied": "Copied.",
+      "copyFailed": "Your browser didn't allow copying. Print the codes or write them down.",
+      "fileTitle": "SchoolOS recovery codes. Each code works once.",
+      "codesIntro": "If you lose your phone, one of these codes lets you sign in. Each works once.",
+      "codesLabel": "Recovery codes",
+      "print": "Print",
+      "saveFile": "Save as a file",
+      "savedFile": "Saved to this computer's downloads. Move it somewhere private if others use this computer.",
+      "copy": "Copy",
+      "codesWarning": "You won't see these codes again. Keep them somewhere only you can reach, not with your phone.",
+      "savedCheck": "I have saved or printed these codes",
+      "onThisPhone": "Setting this up on the phone in your hand?",
+      "openApp": "Open it in the app"
+    },
+    "code": {
+      "label": "Six-digit code from your app",
+      "hint": "From your authenticator app. It changes every 30 seconds.",
+      "hintSends": "We check it when you type the last digit.",
+      "recovery": "Recovery code",
+      "recoveryHint": "One of the codes you saved or printed. Each works once.",
+      "useRecovery": "Use a recovery code instead",
+      "useApp": "Use the code from the app instead"
+    }
   },
   "shell": {
     "menu": "Menu",
@@ -407,7 +453,16 @@
       "gettingStartedTitle": "Getting started",
       "gettingStartedBody": "Two steps to bring your records in. Each one opens the screen where you do it.",
       "eyebrow": "Today at your school",
-      "greeting": "Hello, {name}. Here is the work waiting for you.",
+      "hello": {
+        "morning": "Good morning, {name}",
+        "afternoon": "Good afternoon, {name}",
+        "evening": "Good evening, {name}"
+      },
+      "summary": {
+        "plain": "Here is the work waiting for you.",
+        "count": "{count, plural, =0 {Nothing is waiting for you.} one {1 thing is waiting for you.} other {# things are waiting for you.}}"
+      },
+      "shortcuts": "Start something",
       "askAction": "Ask the school",
       "kpi": {
         "label": "Key numbers",
@@ -723,7 +778,7 @@
           "dialogBody": "This clears SchoolOS's count of failed sign-ins for this person, from any address and from this office's address. It does not change their password.",
           "consequence": "They can try to sign in again straight away. The unlock is recorded in the audit log.",
           "unlockedTitle": "Sign-in unlocked",
-          "unlockedBody": "{name} can sign in again now. If the sign-in page still refuses their password, the sign-in service's own lock ends on its own after a short while.",
+          "unlockedBody": "{name} can sign in again now. If they don't know their password, give them a new one.",
           "notLockedTitle": "This person was not locked out",
           "notLockedBody": "Nothing needed unlocking. If {name} still cannot sign in, check their e-mail address and that they have set up their sign-in code."
         }
@@ -793,8 +848,8 @@
       "inviteForm": {
         "title": "Invite user",
         "description": "Add a staff member and choose what they can do. They get access when they first sign in.",
-        "stepUpTitle": "You may need to sign in again",
-        "stepUpBody": "Inviting staff is a sensitive action. SchoolOS may ask you to confirm it's you with your second step (MFA) before it sends the invitation.",
+        "stepUpTitle": "You may need your password",
+        "stepUpBody": "Inviting staff is a sensitive action. SchoolOS may ask for your password to confirm it's you before it sends the invitation.",
         "personTitle": "Who",
         "name": "Name",
         "nameHint": "As the staff will see it, for example \"Lakshmi K\".",
@@ -949,7 +1004,7 @@
       "filterByUser": "Show only events by {who}",
       "clearFilters": "Clear filters",
       "exporting": "Preparing the file…",
-      "exportNote": "The file holds the events the filters select, oldest first. You may be asked to sign in again to confirm it's you. Every download is recorded in this audit log.",
+      "exportNote": "The file holds the events the filters select, oldest first. You may be asked for your password to confirm it's you. Every download is recorded in this audit log.",
       "exported": "Downloaded {name}.",
       "errors": {
         "too_many_events": {
@@ -1041,6 +1096,7 @@
       "title": "Platform dashboard",
       "description": "Revenue, schools and fleet health across SchoolOS. Counts only, never student data.",
       "kpisLabel": "Key numbers",
+      "otherNumbers": "More numbers",
       "mrr": "Monthly recurring revenue",
       "arr": "Annual recurring revenue",
       "activeSchools": "Active schools",
@@ -2837,7 +2893,7 @@
     "load": {
       "forbidden": "You don't have access to this. Ask your school's office admin if you need it.",
       "active_tenant_required": "You work in more than one school. Choose the school first, then open this page again.",
-      "mfa_required": "Your role needs two-step verification (MFA). Set it up, then sign in again.",
+      "mfa_required": "Your role needs two-step sign-in. Turn it on in “Your account”, then try again.",
       "tenant_suspended": "This school's access is paused. The owner can contact SchoolOS support.",
       "not_found": "We couldn't find this. It may have been removed, or the link is wrong."
     },
@@ -3151,7 +3207,20 @@
       "upi_one_receipt": "One UPI payment makes one receipt. Enter an amount for one student at a time.",
       "room_not_in_plan": "This room is not in the seating plan. Reload the page.",
       "weights_not_100": "The weights must add up to 100.",
-      "no_student_reference": "This row names no student. Add the admission number."
+      "no_student_reference": "This row names no student. Add the admission number.",
+      "password_too_short": "This is too short. Use at least 12 characters, for example three or four words.",
+      "password_too_long": "This is too long. Use a shorter password.",
+      "password_common_password": "Many people use this password, so it is easy to guess. Choose another one.",
+      "password_context_word": "This has your name, your school's name or your e-mail in it. Choose another one.",
+      "password_low_variety": "This repeats the same few characters. Use different words or characters.",
+      "password_repeated_pattern": "This repeats the same pattern. Use different words instead.",
+      "password_sequence": "This is a sequence like 123456 or qwerty. Use words instead.",
+      "password_refused": "This password can't be used. Choose another one, for example three or four words.",
+      "wrong_password": "That is not your password. Type it again.",
+      "invalid_code": "That code is not right. Wait for the app to show a new one, then type it here.",
+      "code_required": "Enter the code from your app.",
+      "password_same_as_before": "This is the password you have now. Choose a different one.",
+      "sign_in_name_invalid": "Use 3 to 64 small letters, digits, dots and dashes. Start and end with a letter or digit."
     },
     "api": {
       "year_result_changed": {
@@ -3279,8 +3348,8 @@
         "body": "Non-payment suspensions go through the school's subscription, not this button."
       },
       "mfa_required": {
-        "title": "Two-step verification is needed",
-        "body": "Set up two-step verification (MFA) for your account, then sign in again."
+        "title": "Two-step sign-in is needed",
+        "body": "Turn on two-step sign-in in “Your account”, then try again."
       },
       "tenant_suspended": {
         "title": "This school's access is paused",
@@ -3333,7 +3402,7 @@
       "openExistingFile": "Open the existing file",
       "step_up_cancelled": {
         "title": "Not done: we still need to confirm it's you",
-        "body": "This action needs a fresh sign-in with your second step (MFA). Try again and choose \"Sign in again\"."
+        "body": "You closed the question before confirming. Try again and enter your password. What you typed is still here."
       },
       "breakglass_read_only": {
         "title": "Support access is read-only",
@@ -3643,9 +3712,48 @@
       "subscription_exists": {
         "title": "This school already has a subscription",
         "body": "Reload the page to see it."
+      },
+      "two_step_needed": {
+        "title": "Two-step sign-in is needed",
+        "body": "This action is only for people who sign in with two steps. Turn it on in “Your account”, then try again. What you typed is still here."
+      },
+      "account_disabled": {
+        "title": "This account is switched off",
+        "body": "Switch the account on first, then try again."
+      },
+      "account_not_found": {
+        "title": "This person has no sign-in account",
+        "body": "Reload the page. If it stays like this, ask SchoolOS support."
+      },
+      "email_taken": {
+        "title": "This e-mail address is already used",
+        "body": "Use another address, or find the person who already has it."
+      },
+      "sign_in_name_taken": {
+        "title": "This sign-in name is already used",
+        "body": "Choose another one, for example with a number at the end."
       }
     },
     "stepUp": {
+      "title": "Confirm it's you",
+      "body": "Enter your password to go on. What you typed on this page is kept.",
+      "pageBody": "Enter your password to go on.",
+      "password": "Password",
+      "confirm": "Confirm",
+      "checking": "Checking…",
+      "wait": "Too many attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+      "offline": "We can't reach SchoolOS. Check your internet connection, then try again.",
+      "unavailable": "We couldn't check this right now. Try again in a minute.",
+      "asWho": "Signed in as {name}.",
+      "notYou": "Not you? Press Cancel, then “Lock now”."
+    },
+    "review_not_after_today": "Choose a review date after today.",
+    "review_too_far": "Choose a review date within the next 60 days.",
+    "reminders_off": "Reminders are switched off for this school.",
+    "no_class_teacher": "This section has no class teacher to remind. Set one in the school structure.",
+    "already_complete": "Nothing is missing for this section any more.",
+    "exam_required": "Choose the exam first.",
+    "supportStepUp": {
       "title": "Confirm it's you",
       "body": "For your security, this action needs you to sign in again with your second step (MFA). A small window will open. What you typed on this page is kept.",
       "signIn": "Sign in again",
@@ -3658,13 +3766,7 @@
       "completeTitle": "You have signed in again",
       "completeBody": "Go back to the SchoolOS window. Your action continues there. You can close this window.",
       "closeWindow": "Close this window"
-    },
-    "review_not_after_today": "Choose a review date after today.",
-    "review_too_far": "Choose a review date within the next 60 days.",
-    "reminders_off": "Reminders are switched off for this school.",
-    "no_class_teacher": "This section has no class teacher to remind. Set one in the school structure.",
-    "already_complete": "Nothing is missing for this section any more.",
-    "exam_required": "Choose the exam first."
+    }
   },
   "auth": {
     "signedInAs": "Signed in as {name}",
@@ -3673,11 +3775,9 @@
     "signOut": "Sign out",
     "signingOut": "Signing out…",
     "signOutFailed": "We couldn't sign you out. Check your internet connection, then try again.",
-    "signOutEverywhere": "Sign out everywhere",
-    "signOutEverywhereHint": "Sign out on every computer and phone where you are signed in, including this one.",
     "idle": {
       "title": "Are you still there?",
-      "body": "To keep school records safe on shared computers, you will be signed out in about 1 minute.",
+      "body": "To keep school records safe on shared computers, you will be signed out in about 2 minutes.",
       "stay": "Stay signed in",
       "signOut": "Sign out now",
       "unreachable": "We can't reach SchoolOS right now, so you are still signed in. Check your internet connection.",
@@ -3702,7 +3802,7 @@
       "signin_expired": "Signing in took too long. Sign in again.",
       "signin_failed": "We couldn't sign you in. Sign in again. If it keeps happening, contact your school's office admin.",
       "signin_unavailable": "Sign-in is not available right now. Try again in a few minutes.",
-      "mfa_required": "Your account needs two-step verification (MFA). Set it up, then sign in again.",
+      "mfa_required": "Your role needs two-step sign-in. Sign in again and we will help you set it up.",
       "step_up_failed": "We couldn't confirm it's you. Sign in again to continue.",
       "support_not_allowed": "Support access could not be opened. Only the operator who asked can use an approved request, and only while it is active. Check the request in the admin panel.",
       "support_ended": "This support access has ended or the school revoked it. Ask the school to approve a new request.",
@@ -3792,7 +3892,9 @@
     "hostLabel": "Use lower-case letters, digits and hyphens, for example ded-school-01.",
     "timesInOrder": "The times must run: backup point, failure, restore start, restore finish.",
     "failedCheck": "A drill with a failed check is recorded as failed.",
-    "chooseStudent": "Search for the student and choose one from the list."
+    "chooseStudent": "Search for the student and choose one from the list.",
+    "passwordsDiffer": "The two passwords are different. Type the same one in both boxes.",
+    "sixDigits": "Type all six digits."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -5908,7 +6010,7 @@
     },
     "new": {
       "stepUpTitle": "You will be asked to confirm it's you",
-      "stepUpBody": "Exports carry many students' personal details. When you press the button at the end, SchoolOS asks you to sign in again with your second step (MFA) if you have not done so in the last 5 minutes. Your choices on this page are kept, and the export starts as soon as you have confirmed.",
+      "stepUpBody": "Exports carry many students' personal details. When you press the button at the end, SchoolOS asks for your password if you have not entered it in the last 5 minutes. Your choices on this page are kept, and the export starts as soon as you have confirmed.",
       "language": "Language of the file",
       "languageHint": "Headings and labels in the file use this language. Student details stay as recorded.",
       "studentsTitle": "Students",
@@ -6061,41 +6163,6 @@
       "pick": "Pick students and files",
       "check": "SchoolOS checks and makes the files",
       "download": "Download"
-    }
-  },
-  "devSignIn": {
-    "title": "Dev sign-in",
-    "link": "Dev sign-in (local only)",
-    "localOnly": "Local development only. This page does not exist in staging or production, and it does not skip any sign-in check.",
-    "steps": {
-      "copy": "Copy the subject of the person you want to be.",
-      "signIn": "Select Sign in. The local sign-in page opens.",
-      "paste": "Paste the subject in the user box and select Sign-in. Leave the claims box empty."
-    },
-    "mfaNote": "The local sign-in page marks every sign-in as two-step verified (MFA), so owner, principal and office admin work without extra claims. SchoolOS still checks MFA as in production.",
-    "school": "School {code}",
-    "tableCaption": "Synthetic staff of school {code}",
-    "columns": {
-      "role": "Role",
-      "subject": "Subject",
-      "actions": "Actions"
-    },
-    "more": "{count} people: change the last number (1 to {count})",
-    "copy": "Copy",
-    "copied": "Copied",
-    "copyFailed": "Could not copy. Select the subject and copy it yourself.",
-    "signIn": "Sign in",
-    "signInAs": "Sign in as {role} of {code}",
-    "stepUp": {
-      "title": "Confirming it's you (step-up)",
-      "body": "Some actions ask you to sign in again. The local sign-in page does not add the sign-in time by itself, so copy these claims just before, paste them in its claims box and sign in with the same subject. They are valid for 5 minutes.",
-      "copy": "Copy step-up claims"
-    },
-    "operators": {
-      "title": "Platform operators",
-      "body": "make seed-synthetic adds one operator per platform role. Copy a subject, select Sign in and type it at the local sign-in page of the operator console.",
-      "tableCaption": "Synthetic platform operators",
-      "signInAs": "Sign in as {role} (operator console)"
     }
   },
   "academicStructure": {
@@ -20016,5 +20083,194 @@
     "retrying": "Retrying…",
     "leaveWarning": "You have entries that are not saved yet. Leave this page anyway?",
     "switchWarning": "Some entries are not saved yet and will be lost. Change anyway?"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "intro": "Use the sign-in name your school office gave you.",
+    "operatorTitle": "Operator sign-in",
+    "operatorIntro": "For people who run SchoolOS.",
+    "identifier": "Sign-in name or e-mail",
+    "identifierHint": "For example lakshmi.sunrise",
+    "operatorIdentifierHint": "The one you set up your account with",
+    "password": "Password",
+    "submit": "Sign in",
+    "forgotLink": "Forgot your password?",
+    "noAccount": "No sign-in name yet? Your school office makes one for you.",
+    "startAgain": "Start again with your name and password",
+    "backToSignIn": "Back to sign in",
+    "shell": {
+      "home": "SchoolOS home",
+      "aside": "About this page",
+      "staffLine": "Your school's records, in one place.",
+      "staffNote": "On a shared computer, press “Lock now” before you leave your desk.",
+      "operatorBadge": "Platform admin",
+      "operatorLine": "This is not the school sign-in.",
+      "operatorNote": "Work at a school?",
+      "operatorSchoolLink": "Go to the school sign-in"
+    },
+    "errors": {
+      "invalid_credentials": "That sign-in name and password don't match. Check both, and that Caps Lock is off, then try again.",
+      "too_many_attempts": "Too many attempts. Wait a few minutes, then try again.",
+      "waitSeconds": "Too many attempts. Wait {seconds, plural, one {# second} other {# seconds}}, then try again.",
+      "waitMinutes": "Too many attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}. It unlocks by itself; nobody has to do anything.",
+      "signin_expired": "This took longer than 10 minutes, so we stopped for safety. Sign in again.",
+      "signin_unavailable": "Signing in is not available right now. Your password is fine. Try again in a few minutes.",
+      "link_invalid": "This link no longer works. Ask for a new one.",
+      "mfa_required": "Your new role needs two-step sign-in. Sign in again and we will help you set it up.",
+      "csrf_failed": "Something blocked this page. Reload it and try again.",
+      "offline": "We can't reach SchoolOS. Check your internet connection, then try again.",
+      "busy": "Many people are signing in at this moment. Wait a few seconds, then try again.",
+      "email_in_use": "Another SchoolOS account already uses this e-mail. Choose a different address in “Your account”."
+    },
+    "twoStep": {
+      "title": "Enter your code",
+      "intro": "Open the authenticator app on your phone and type the code it shows for SchoolOS.",
+      "submit": "Continue",
+      "lost": "No phone and no codes? Ask your school office to turn off your two-step sign-in.",
+      "lostOperator": "No phone and no codes? Ask a platform owner to reset your two-step sign-in."
+    },
+    "setUp": {
+      "title": "Set up two-step sign-in",
+      "intro": "Your role can change school records, so it needs a code from your phone as well as your password. It takes about two minutes.",
+      "stepApp": "On your phone, install an authenticator app, for example Google Authenticator or Microsoft Authenticator.",
+      "stepScan": "In the app, add an account and scan this picture.",
+      "stepCode": "Type the six-digit code the app shows",
+      "submit": "Turn on two-step sign-in",
+      "codesTitle": "Save your recovery codes",
+      "continue": "Continue to SchoolOS"
+    },
+    "newPassword": {
+      "title": "Choose your own password",
+      "intro": "The password from your school office works once. From now on you use the one you choose here.",
+      "submit": "Save and continue"
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "intro": "We can e-mail you a link to choose a new one.",
+      "identifier": "Sign-in name or e-mail",
+      "submit": "Send the link",
+      "sentTitle": "Check your e-mail",
+      "sentBody": "If this sign-in name has a confirmed e-mail, we have sent a link to it. The link works for 30 minutes. Look in the spam folder too.",
+      "noEmailTitle": "No e-mail with SchoolOS?",
+      "noEmailBody": "Ask your school office for a new password. They can make one for you in a minute."
+    },
+    "link": {
+      "title": "Your SchoolOS link",
+      "checking": "Checking your link…",
+      "deadTitle": "This link no longer works",
+      "deadBody": "It was used already, or its time ran out. Ask for a new one.",
+      "askAgain": "Ask for a new link",
+      "deadOffice": "If your school office sent it to set up your account, ask them to send it again.",
+      "setupTitle": "Welcome to SchoolOS",
+      "setupIntro": "Choose a password to finish setting up your account.",
+      "resetTitle": "Choose a new password",
+      "resetIntro": "Your old password stops working when you save this one, and you are signed out everywhere else.",
+      "yourName": "Your sign-in name",
+      "yourNameHint": "You need it every time you sign in. Write it down.",
+      "submit": "Save password",
+      "emailTitle": "Confirm your e-mail",
+      "emailIntro": "Then you can sign in with it, and get a link there if you forget your password.",
+      "emailSubmit": "Yes, this is my e-mail",
+      "emailDoneTitle": "Your e-mail is confirmed",
+      "emailDoneBody": "You can close this page. Next time you can sign in with your e-mail too.",
+      "cutTitle": "This link is missing its end",
+      "cutBody": "Part of it got cut off on the way. The link itself may still work.",
+      "cutHow": "Open it from the original e-mail, or copy all of it into the address bar."
+    }
+  },
+  "account": {
+    "title": "Your account",
+    "description": "How you sign in, and where you are signed in. Only you can see this.",
+    "loadFailed": "We couldn't load this. Check your internet connection, then reload the page.",
+    "details": {
+      "title": "Signing in",
+      "name": "Sign-in name",
+      "nameHint": "You can't change it. You need it every time you sign in.",
+      "password": "Password",
+      "passwordChanged": "Last changed on {date}",
+      "passwordSet": "Set",
+      "changePassword": "Change password",
+      "changePasswordHint": "You stay signed in here.",
+      "currentPassword": "Your password now",
+      "savePassword": "Save password",
+      "passwordConsequence": "You are signed out on every other computer and phone.",
+      "passwordDone": "Your password is changed. Use the new one from now on.",
+      "email": "E-mail",
+      "noEmail": "None yet",
+      "emailHint": "With a confirmed e-mail you can sign in with it, and reset your password yourself.",
+      "emailConfirmHint": "Open the link we sent you, or ask for a new one.",
+      "emailConfirmed": "Confirmed",
+      "emailNotConfirmed": "Not confirmed",
+      "addEmail": "Add an e-mail",
+      "confirmEmail": "Send the link again",
+      "changeEmail": "Change e-mail",
+      "emailTitle": "Confirm your e-mail",
+      "emailDialog": "We send a link to this address. Use one that only you read, not the school's shared mailbox.",
+      "sendLink": "Send the link",
+      "emailSent": "We have sent you a link. Open it to confirm your e-mail."
+    },
+    "twoStep": {
+      "title": "Two-step sign-in",
+      "description": "A code from your phone as well as your password, so a stolen password is not enough.",
+      "on": "On",
+      "off": "Off",
+      "app": "Authenticator app",
+      "appOn": "You are asked for a code when you sign in.",
+      "appOff": "You sign in with your password only.",
+      "appNeeded": "Your role needs it. Turn it on now, or you will be asked at your next sign-in.",
+      "turnOn": "Turn on two-step sign-in",
+      "turnOnBody": "Install an authenticator app on your phone (for example Google Authenticator), add an account in it and scan this picture.",
+      "newPhone": "Use a new phone",
+      "newPhoneBody": "Scan this picture with the app on your new phone. The old phone stops working when you finish.",
+      "code": "Six-digit code from the app",
+      "confirmCode": "Check the code",
+      "turnOff": "Turn off",
+      "turnOffTitle": "Turn off two-step sign-in?",
+      "turnOffBody": "Anyone who learns your password can then sign in as you. Your recovery codes stop working too.",
+      "codes": "Recovery codes",
+      "codesLeft": "{count, plural, one {# code left} other {# codes left}}",
+      "codesFew": "Make new ones before they run out.",
+      "newCodes": "Make new recovery codes",
+      "newCodesBody": "You get ten new codes. The old ones stop working at once.",
+      "makeCodes": "Make new codes",
+      "codesDone": "Done"
+    },
+    "places": {
+      "title": "Where you are signed in",
+      "description": "If you don't recognise one, sign it out and change your password.",
+      "unknownDevice": "Another browser",
+      "here": "This one",
+      "times": "Since {since}, last used {seen}",
+      "end": "Sign out",
+      "endOne": "Sign out {device}",
+      "everywhere": "Sign out everywhere",
+      "everywhereBody": "You are signed out on every computer and phone, including this one."
+    },
+    "errors": {
+      "two_step_required": {
+        "title": "Your role needs two-step sign-in",
+        "body": "It can't be turned off. If you have a new phone, choose “Use a new phone”."
+      },
+      "email_disabled": {
+        "title": "E-mail is not set up here yet",
+        "body": "SchoolOS can't send you a link right now. If you forget your password, your school office can give you a new one."
+      },
+      "too_many_attempts": {
+        "title": "Too many attempts",
+        "body": "Wait a few minutes, then try again."
+      },
+      "ticket_invalid": {
+        "title": "This took too long",
+        "body": "Close this and start again."
+      },
+      "two_step_off": {
+        "title": "Two-step sign-in is off",
+        "body": "Turn it on first; you get recovery codes then."
+      },
+      "busy": {
+        "title": "SchoolOS is busy",
+        "body": "Many people are signing in at this moment. Wait a few seconds, then try again."
+      }
+    }
   }
 }

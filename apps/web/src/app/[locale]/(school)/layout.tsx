@@ -1,8 +1,9 @@
-import type { Me, SchoolChoices, TenantProfile } from "@schoolos/api-client";
+import type { AnnouncementBrief, Me, SchoolChoices, TenantProfile } from "@schoolos/api-client";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { StepUpHost } from "@/components/session/StepUpHost";
+import { SupportStepUpHost } from "@/components/session/SupportStepUpHost";
 import { SchoolShell } from "@/components/shell/SchoolShell";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { ClientMessages } from "@/i18n/ClientMessages";
@@ -74,11 +75,13 @@ export default async function SchoolLayout({ children }: { children: ReactNode }
   const supportEnded = "/signed-out?kind=support&error=support_ended";
   if (!session.activeTenantId) redirect(support ? supportEnded : picker);
 
-  // The school's name for the sidebar comes from the picker's list (no personal data); both
-  // calls run at once. Without it the sidebar simply shows no name.
-  const [me, schools] = await Promise.all([
+  // The school's name for the sidebar comes from the picker's list (no personal data); the
+  // calls run at once. Without it the sidebar simply shows no name. The announcements are part of
+  // the first HTML, so they never push the page down after it has been drawn (FR-UI-051).
+  const [me, schools, announcements] = await Promise.all([
     apiGetAsSession<Me>("staff", "/api/v1/me"),
     apiGetAsSession<SchoolChoices>("staff", "/api/v1/me/schools"),
+    apiGetAsSession<AnnouncementBrief[]>("staff", "/api/v1/announcements"),
   ]);
   // The grant ended or was revoked: the API refuses the support session everywhere.
   if (support && me && (me.status === 401 || me.status === 403)) redirect(supportEnded);
@@ -185,8 +188,8 @@ export default async function SchoolLayout({ children }: { children: ReactNode }
           <>
             {support ? <SupportAccessBanner /> : null}
             <SuspendedBanner initialStatus={schoolStatus} />
-            <AnnouncementBanner />
-            <StepUpHost sessionKind={support ? "support" : "staff"} />
+            <AnnouncementBanner initial={announcements?.data ?? null} />
+            {support ? <SupportStepUpHost /> : <StepUpHost />}
           </>
         }
       >

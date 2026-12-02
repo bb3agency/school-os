@@ -7,7 +7,7 @@
  * completeness (FT-14), follow-up counts (FT-13), the flag's "Next review" (FT-12) and the
  * closure screen's reopening message (FP-02 follow-up).
  *
- * Answered only for the stand-in IdP subject `F3_OFFICE`, so the other journeys and their
+ * Answered only for the stand-in sign-in name `F3_OFFICE`, so the other journeys and their
  * /me stay as they were. Everything else this subject asks for is answered by the R1 office
  * stand-in (students, readiness), the R2 cashier stand-in (the fee counter) and the shared
  * stand-in (structure, exams), see `isF3Subject` in stand-in.ts.

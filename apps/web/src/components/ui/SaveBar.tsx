@@ -63,7 +63,11 @@ export function SaveBar({
               <span className="font-semibold text-warning-ink">{t("unsaved")}</span>
             </>
           ) : savedLabel ? (
-            <span className="text-ink-muted">{savedLabel}</span>
+            // Right beside the button that did it, once per save (docs/17 §5.5).
+            <>
+              <Icon name="checkCircle" className="saved-tick size-4 shrink-0 text-success" />
+              <span className="text-ink-muted">{savedLabel}</span>
+            </>
           ) : (
             <span className="text-ink-muted">{t("noChanges")}</span>
           )}

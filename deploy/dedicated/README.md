@@ -15,7 +15,7 @@ control plane (HMAC-signed heartbeat, sent by `beat`). The control plane never p
 internet ──80/443──▶ caddy ──edge──▶ web (BFF) ──app──▶ api ─┐
                                         │                    ├─data (internal, no egress)─▶ db (PostgreSQL 16 + pgvector)
                                         └────────────────────┤                            ▶ valkey 8.1
-                              worker, beat ──app (egress: S3, KMS, Cognito, LLM, heartbeat)┘
+                              worker, beat ──app (egress: S3, KMS, LLM, heartbeat)┘
 ```
 
 Only `caddy` publishes ports. `/api/v1/fleet/*` and `/metrics` answer 404 at the edge. The API is reachable
@@ -62,6 +62,7 @@ only on the internal network, where the BFF calls it with the signed service tok
 | Release `release_version` + `bundle_sha256` (from CI release notes) | tfvars |
 | Shared prod outputs: `buckets.artifacts` (`artifacts_bucket`), `kms_key_arns.artifacts` (`artifacts_kms_key_arn`: the artifacts bucket's own key, never the data key), `alarm_topic_arn` (`security_alarm_topic_arn`: the host's security alarms), `control_plane_url` | tfvars |
 | Heartbeat key ID + key (shown once by the panel); when the school has AI: the Vertex AI credential JSON `SOS_LLM_GCP_CREDENTIALS_JSON` (workload identity config, ADR-0033; docs/10 §11.1) and, only for an Anthropic fallback role, the Anthropic API key (ZDR organisation) | Secrets Manager, after apply |
+| Sign-in secret of this host (`python -m app.identity.make_keys dedicated`, docs/10 §11.4) with the control plane's public break-glass keys, and its sealed copy | Secrets Manager (`terraform output auth_secret_arn`), after apply |
 
 Terraform writes the non-secret host settings to `/etc/schoolos/host.env` under the names the app reads
 (`apps/api/app/core/config.py`; list in `.env.template`): `SOS_KMS_DATA_KEY_ARN` (the school's CMK, wraps
@@ -81,10 +82,8 @@ start-up checks. `apps/api/tests/deploy/test_env_contract.py` fails CI if a name
    terraform init -reconfigure -backend-config=schools/<code>.backend.hcl
    terraform apply -var-file=schools/<code>.tfvars
    ```
-   Break-glass support sign-in (ADR-0023) is off unless the tfvars set `operator_user_pool_id` (prod
-   output `oidc.platform_user_pool_id`); then the host gets its own support app client in the operator pool
-   (docs/10 §15.6).
-3. **Operator secrets** (the host waits up to 2 h for them):
+   Nobody signs in through another service: this host has its own accounts (ADR-0080).
+3. **Operator secrets and the sign-in secret** (the host waits up to 2 h for them):
    ```bash
    aws secretsmanager put-secret-value --secret-id "$(terraform output -raw operator_secret_arn)" \
      --secret-string file://operator.json
@@ -92,6 +91,12 @@ start-up checks. `apps/api/tests/deploy/test_env_contract.py` fails CI if a name
    # with AI (ADR-0033): add "SOS_LLM_GCP_CREDENTIALS_JSON":"<jq -c of the workload identity config>" and set
    # SOS_LLM_GCP_PROJECT, SOS_LLM_GCP_CREDENTIALS_SOURCE=workload-identity, SOS_LLM_ZDR_CONFIRMED=true in host.env
    shred -u operator.json
+   # The sign-in secret (docs/10 §11.4). Without --support-public-keys break-glass stays off on this host.
+   uv run python -m app.identity.make_keys dedicated --out auth.json --support-public-keys <support_public_keys of prod>
+   aws secretsmanager put-secret-value --secret-id "$(terraform output -raw auth_secret_arn)" \
+     --secret-string file://auth.json
+   # First the sealed copy docs/10 §11.4 asks for: without this value nobody can sign in to the school.
+   shred -u auth.json
    ```
 4. **DNS:** `terraform output dns_instructions`. Create the platform A record, or let Route 53 do it.
    The school adds an A record for its custom domain (a CNAME to the platform name also works).
@@ -102,8 +107,8 @@ start-up checks. `apps/api/tests/deploy/test_env_contract.py` fails CI if a name
    the systemd units, fetches secrets, runs `db-bootstrap` (`infra/db/bootstrap.sql`) and `migrate`, and starts
    `schoolos.service`. Follow it with
    `aws ssm start-session --target <instance-id>` → `sudo journalctl -t schoolos-bootstrap -f`.
-6. **School and owner:** create the owner's account in this host's user pool first (its `sub` is the
-   `--owner-subject`), then, on the host:
+6. **School and owner** (the owner's account and its set-up link arrive with wave I1-4; until then
+   `--owner-subject` is the id of an account made on this host). On the host:
    ```bash
    cd /opt/schoolos/deploy/dedicated
    sudo scripts/compose.sh run --rm api python -m app.platform.provision_dedicated \
@@ -218,14 +223,15 @@ existing hosts (cloud-init renders it only at first boot) and re-run `scripts/bo
 sudo scripts/restore.sh --latest          # or --from s3://<backup>/daily/.../x.dump
 ```
 
-The drill restores into a scratch database, counts tables and rows, and runs `python -m app.audit.verify_all`
-on the copy. It uploads a timing report to `restore-drills/`, then drops the scratch database (`--keep` keeps it).
+The drill restores into a scratch database, counts tables and rows, runs `python -m app.audit.verify_all` on the
+copy and checks that this host's sign-in secret is the one the copy's passwords were made with (exit 1 otherwise). It uploads a timing report to `restore-drills/`, then drops the scratch database (`--keep` keeps it).
 
 **Disaster restore** (approved incident only):
 `sudo scripts/restore.sh --production --from s3://… --yes-i-understand`. It takes a safety dump, stops the app,
 keeps the old database as `schoolos_replaced_<ts>`, restores, re-runs bootstrap and migrations, and restarts.
 If the host itself is lost, re-apply Terraform (a new host with an empty data volume), then run the
-disaster restore with the latest dump.
+disaster restore with the latest dump. The sign-in secret in Secrets Manager outlives the host: keep it. If the
+account is lost too, set it from its copy in ap-south-2 or the sealed envelope before anybody signs in.
 
 ### RPO / RTO (dedicated tier)
 
@@ -240,9 +246,9 @@ NFR-AVL-002 (RPO ≤ 15 min) is met only with WAL-G. docs/10 §15.3 lists WAL-G 
 
 | Secret | How |
 |---|---|
-| Generated credentials (DB roles, Valkey, service token key, session secret) | Bump `generated_secret_version` in Terraform and apply (a new value is written to Secrets Manager, never to state). On the host: `systemctl stop schoolos`, `scripts/fetch-secrets.sh`, `scripts/compose.sh up -d --wait db valkey`, `scripts/compose.sh run --rm db-bootstrap` (sets the role passwords), then `systemctl start schoolos`. Changing `POSTGRES_PASSWORD` also needs `ALTER ROLE postgres PASSWORD …` inside the db container first. Users must sign in again after a `SESSION_SECRET` change. |
+| Generated credentials (DB roles with `sos_auth`, Valkey, service token key, session secret) | Bump `generated_secret_version` in Terraform and apply (a new value is written to Secrets Manager, never to state). On the host: `systemctl stop schoolos`, `scripts/fetch-secrets.sh`, `scripts/compose.sh up -d --wait db valkey`, `scripts/compose.sh run --rm db-bootstrap` (sets the role passwords), then `systemctl start schoolos`. Changing `POSTGRES_PASSWORD` also needs `ALTER ROLE postgres PASSWORD …` inside the db container first. Users must sign in again after a `SESSION_SECRET` change. |
 | Anthropic API key / heartbeat key | `put-secret-value` on the operator secret (for the heartbeat, both `SOS_HEARTBEAT_KEY_ID` and `SOS_HEARTBEAT_KEY`), then `systemctl restart schoolos`. For the heartbeat key, follow the panel's 7-day overlap. |
-| OIDC client secret | Recreate the Cognito app client (taint it), apply, restart. The support client (ADR-0023) likewise (`module.support[0].aws_cognito_user_pool_client.this`), then `scripts/fetch-secrets.sh`. Secrets Manager gets a new client secret only when the module's `client_secret_version` changes (write-only value). |
+| Sign-in secret, signing keys, pinned break-glass keys | Never by `generated_secret_version`, and never by writing a fresh value: every password depends on the old one. Follow docs/10 §11.4 (`make_keys add`, `use`, `drop`, with a restart after each); it signs nobody out. |
 | TLS certificates | Automatic (Caddy/ACME). Expiry is reported in the heartbeat. |
 | KMS | Data and backup keys: annual automatic rotation. The audit signing key is asymmetric (ECC_NIST_P256), which AWS KMS cannot rotate: to replace it, create a new key, point `SOS_AUDIT_SIGNING_KEY_ARN` at it, and keep the old key (or its exported public key) to verify older archives. |
 
@@ -269,7 +275,7 @@ After offboarding approval (docs/16 §13.4):
 |---|---|
 | `compose.yaml` | services: caddy, web, api, worker, beat, db, valkey; one-off `migrate`, `db-bootstrap` (profile `tools`) |
 | `compose.walg.yaml` | WAL-G overlay for db |
-| `Caddyfile` | TLS, security headers, edge path blocks, log redaction of OIDC `code`/`state` |
+| `Caddyfile` | TLS, security headers, edge path blocks, log redaction of credentials in a query string |
 | `.env.template` | every variable the stack reads (no secrets) |
 | `scripts/` | `bootstrap-host.sh`, `fetch-secrets.sh`, `app-credentials.sh`, `compose.sh`, `upgrade.sh`, `release.sh`, `sync-system-roles.sh`, `backup.sh`, `restore.sh`, `package.sh` (CI), `lib.sh` |
 | `systemd/` | `schoolos.service`, `schoolos-app-credentials.{service,timer}`, `schoolos-backup.{service,timer}`, `schoolos-monthly-reboot.{service,timer}`, unattended-upgrades schedule drop-in |

@@ -29,7 +29,7 @@ schoolos/
 ├── evals/                   RAG evaluation harness (package sos_evals): synthetic datasets, baselines, gates.toml
 ├── infra/
 │   ├── terraform/           bootstrap/ + modules/ (incl. shared_platform, dedicated_host) + envs/ (staging, prod, dedicated-template)
-│   ├── docker/              local-only: db init script, dev OIDC stub config, SeaweedFS config
+│   ├── docker/              local-only: db init script, SeaweedFS config
 │   └── db/                  bootstrap.sql (roles, schemas, extensions; run as DB admin)
 ├── deploy/
 │   └── dedicated/           compose.yaml + Caddyfile for dedicated-tier hosts

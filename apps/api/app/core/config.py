@@ -219,6 +219,25 @@ DEV_SUPPLIER_GSTIN = "37AAAAA0000A1Z5"
 DEV_SUPPLIER_ADDRESS = "Synthetic supplier address (dev); Vijayawada 520001, Andhra Pradesh"
 
 
+# Audiences (``aud``) of access tokens: the web app's staff and operator sides (ADR-0080).
+STAFF_AUDIENCE = "schoolos-staff"
+OPERATOR_AUDIENCE = "schoolos-operator"
+DEV_AUTH_SECRET = "dev-only-auth-secret-never-used-outside-a-laptop-or-ci"  # noqa: S105
+MIN_AUTH_SECRET_CHARS = 32
+
+
+def auth_secret_entries(raw: str) -> tuple[str, ...]:
+    """The entries of a comma-separated ``SOS_AUTH_SECRET`` ring, newest first. Never echoed."""
+    entries = tuple(e.strip() for e in raw.split(",") if e.strip())
+    if not entries or any(len(e) < MIN_AUTH_SECRET_CHARS for e in entries):
+        raise ValueError(
+            f"every entry of SOS_AUTH_SECRET must have at least {MIN_AUTH_SECRET_CHARS} characters"
+        )
+    if len(set(entries)) != len(entries):
+        raise ValueError("SOS_AUTH_SECRET lists the same entry twice")
+    return entries
+
+
 class Settings(BaseSettings):
     """Typed settings; env prefix ``SOS_``."""
 
@@ -325,6 +344,12 @@ class Settings(BaseSettings):
         # ADR-0072: the parent origin, empty on a dedicated host without a parent host.
         "public_base_url",
         "verify_base_url",
+        # ADR-0080: not given to processes that sign nobody in.
+        "auth_secret",
+        "auth_signing_keys",
+        "auth_staff_issuer",
+        "auth_operator_issuer",
+        "support_assertion_keys",
         mode="before",
     )
     @classmethod
@@ -341,18 +366,32 @@ class Settings(BaseSettings):
     kb_contextual_chunks: Literal["off", "on"] | None = None
     kb_rerank: Literal["off", "voyage", "vertex"] | None = None
 
-    oidc_issuer: str = "http://localhost:8080/schoolos"
-    oidc_audience: str = "schoolos-web"
-    platform_oidc_issuer: str = "http://localhost:8080/platform"
-    platform_oidc_audience: str = "schoolos-platform"
-    # Optional explicit JWKS URLs (skip discovery). Locally the issuer URL uses localhost, which
-    # is not reachable from inside the api container, so compose points these at the stub.
-    oidc_jwks_uri: str | None = None
-    platform_oidc_jwks_uri: str | None = None
+    # --- Accounts and sign-in (ADR-0080; FR-ACC-001..029; SEC-056) ------------------------------
+    # SchoolOS signs people in itself. Role ``sos_auth`` reaches only schema ``auth``. The secret
+    # is a ring, comma separated: every entry (32 characters or more) still verifies, the first
+    # is used for new values. The signing keys are a JWK Set (ES256, with ``d``): the first signs,
+    # every one verifies. Both come from Secrets Manager and only the processes that need them
+    # have them; unset, staging/prod refuse where they are used (``checked_auth_*``) and the API
+    # refuses to start (app/core/startup.py). Local and CI have built-in dev-only values. The
+    # issuers default to the app's own address; a change of the staff issuer orphans
+    # core.users.idp_issuer, so production sets them once.
+    auth_database_url: SecretStr = SecretStr(
+        "postgresql+psycopg://sos_auth:dev-only-auth@localhost:5432/schoolos"
+    )
+    auth_secret: SecretStr | None = None
+    auth_signing_keys: SecretStr | None = None
+    auth_staff_issuer: str | None = None
+    auth_operator_issuer: str | None = None
+    # ``assumed`` (local and CI only): a right password counts as two-step, so a demo needs no
+    # phone.
+    auth_local_mfa: Literal["required", "assumed"] = "required"
+    # Break-glass hand-over (ADR-0080 decision 11): the control plane's JWK Set with private
+    # keys; on a dedicated host the public keys only (empty: break-glass is off there).
+    support_assertion_keys: SecretStr | None = None
     # SchoolOS support sign-in to a school during break-glass (ADR-0023 option C): a dedicated
     # app client in the OPERATOR pool. Off unless the audience (support app client ID) is set;
     # a host without it keeps break-glass access unusable (fail closed). The issuer defaults to
-    # SOS_PLATFORM_OIDC_ISSUER (same pool); set it on dedicated hosts.
+    # the operator issuer. (ADR-0080 decision 11 replaces this with the hand-over.)
     support_oidc_issuer: str | None = None
     support_oidc_audience: str | None = None
     support_oidc_jwks_uri: str | None = None
@@ -460,13 +499,6 @@ class Settings(BaseSettings):
     platform_razorpay_key_secret: SecretStr | None = None
     platform_razorpay_webhook_secret: SecretStr | None = None
 
-    # --- F12 Cognito sign-in events (ADR-0077; FR-IAM-019..030, SEC-055) ----------------------
-    # Shared HMAC-SHA256 key of the Cognito trigger Lambda that posts password-reset and lockout
-    # events to POST /api/v1/webhooks/cognito-auth-events (Secrets Manager; the same secret is
-    # given to the Lambda). Unset: the route answers 404 (fail closed). Staging/prod: at least 32
-    # characters, never a dev-only value.
-    cognito_auth_events_secret: SecretStr | None = None
-
     # Control plane / fleet (docs/16 §10, §12; ADR-0015). Supplier identity for GST invoices.
     billing_supplier_legal_name: str = DEV_SUPPLIER_NAME
     billing_supplier_gstin: str = DEV_SUPPLIER_GSTIN
@@ -526,6 +558,64 @@ class Settings(BaseSettings):
             raise ValueError(f"SOS_MIGRATOR_DATABASE_URL uses a dev-only default in {self.env}")
         return url
 
+    # --- accounts and sign-in (ADR-0080) ---------------------------------------------------------
+
+    @property
+    def app_origin(self) -> str:
+        return (self.email_app_url or "http://localhost:3000").rstrip("/")
+
+    @property
+    def staff_issuer(self) -> str:
+        """``iss`` of staff access tokens and ``core.users.idp_issuer`` of staff accounts."""
+        return (self.auth_staff_issuer or f"{self.app_origin}/auth/staff").strip()
+
+    @property
+    def operator_issuer(self) -> str:
+        """``iss`` of operator access tokens."""
+        return (self.auth_operator_issuer or f"{self.app_origin}/auth/operator").strip()
+
+    def checked_auth_database_url(self) -> str:
+        url = self.auth_database_url.get_secret_value()
+        if self.is_production_like and "dev-only" in url:
+            raise ValueError(f"SOS_AUTH_DATABASE_URL is not set in {self.env}")
+        return url
+
+    def checked_auth_secret(self) -> tuple[str, ...]:
+        """The entries of the ``SOS_AUTH_SECRET`` ring, newest first."""
+        if self.auth_secret is None:
+            if self.is_production_like:
+                raise ValueError(f"SOS_AUTH_SECRET is not set in {self.env}")
+            return (DEV_AUTH_SECRET,)
+        return auth_secret_entries(self.auth_secret.get_secret_value())
+
+    def checked_auth_signing_keys(self) -> str | None:
+        """The JWK Set that signs access tokens; ``None`` = the built-in local/CI key."""
+        if self.auth_signing_keys is None:
+            if self.is_production_like:
+                raise ValueError(f"SOS_AUTH_SIGNING_KEYS is not set in {self.env}")
+            return None
+        return self.auth_signing_keys.get_secret_value()
+
+    def _guard_auth(self) -> None:
+        """What was given is usable everywhere; staging/prod refuse dev-only and weak values. What
+        is missing is refused where it is used (several processes never sign anyone in)."""
+        if self.staff_issuer.rstrip("/") == self.operator_issuer.rstrip("/"):
+            raise ValueError("SOS_AUTH_OPERATOR_ISSUER must differ from SOS_AUTH_STAFF_ISSUER")
+        if self.auth_secret is not None:
+            entries = auth_secret_entries(self.auth_secret.get_secret_value())
+            if self.is_production_like and any("dev-only" in e for e in entries):
+                raise ValueError(f"SOS_AUTH_SECRET uses a dev-only value in {self.env}")
+        if not self.is_production_like:
+            return
+        if self.auth_local_mfa != "required":
+            raise ValueError(f"SOS_AUTH_LOCAL_MFA must be required in {self.env}")
+        for name, value in (
+            ("SOS_AUTH_STAFF_ISSUER", self.auth_staff_issuer),
+            ("SOS_AUTH_OPERATOR_ISSUER", self.auth_operator_issuer),
+        ):
+            if value is not None and not _is_public_https(value):
+                raise ValueError(f"{name} must be a public https URL in {self.env}")
+
     @property
     def support_enabled(self) -> bool:
         """True when the break-glass support app client is configured (ADR-0023)."""
@@ -535,7 +625,7 @@ class Settings(BaseSettings):
     def resolved_support_issuer(self) -> str:
         """The operator pool issuer that support tokens and operator identities come from."""
         value = (self.support_oidc_issuer or "").strip()
-        return value or self.platform_oidc_issuer
+        return value or self.operator_issuer
 
     def _guard_support_client(self) -> None:
         """ADR-0023: the support client lives in the operator pool and is never one of the other
@@ -544,16 +634,16 @@ class Settings(BaseSettings):
             return
         issuer = self.resolved_support_issuer
         audience = (self.support_oidc_audience or "").strip()
-        if issuer.rstrip("/") == self.oidc_issuer.rstrip("/"):
+        if issuer.rstrip("/") == self.staff_issuer.rstrip("/"):
             raise ValueError("SOS_SUPPORT_OIDC_ISSUER must not be the staff issuer")
-        if audience in (self.oidc_audience, self.platform_oidc_audience):
+        if audience in (STAFF_AUDIENCE, OPERATOR_AUDIENCE):
             raise ValueError(
                 "SOS_SUPPORT_OIDC_AUDIENCE must be a dedicated app client "
                 "(not the staff or operator admin client)"
             )
         if self.deployment_mode is DeploymentMode.SHARED and issuer.rstrip(
             "/"
-        ) != self.platform_oidc_issuer.rstrip("/"):
+        ) != self.operator_issuer.rstrip("/"):
             raise ValueError("SOS_SUPPORT_OIDC_ISSUER must be the operator pool issuer")
         if self.is_production_like:
             for name, url in (
@@ -882,18 +972,6 @@ class Settings(BaseSettings):
             if raw is None or "dev-only" in raw or len(raw) < 16:
                 raise ValueError(f"{name} must be the real secret in {self.env}")
 
-    def _guard_cognito_auth_events(self) -> None:
-        """F12 (SEC-055, ADR-0077): in staging/prod the Cognito event key, when set, is a real
-        secret (at least 32 characters, no dev-only value)."""
-        secret = self.cognito_auth_events_secret
-        if secret is None or not self.is_production_like:
-            return
-        raw = secret.get_secret_value()
-        if "dev-only" in raw or len(raw) < 32:
-            raise ValueError(
-                f"SOS_COGNITO_AUTH_EVENTS_SECRET must be the real secret in {self.env}"
-            )
-
     def _guard_postgres_tls(self) -> None:
         """Shared tier, staging/prod: the database is RDS across the VPC, so TLS must check the
         server's certificate and host name (audit 2026-10-05; Terraform writes
@@ -902,9 +980,14 @@ class Settings(BaseSettings):
         database on the host's own compose network."""
         if self.deployment_mode is not DeploymentMode.SHARED:
             return
-        for name in ("database_url", "platform_database_url", "migrator_database_url"):
+        for name in (
+            "database_url",
+            "platform_database_url",
+            "migrator_database_url",
+            "auth_database_url",
+        ):
             url = getattr(self, name).get_secret_value()
-            if name == "migrator_database_url" and "dev-only" in url:
+            if name in ("migrator_database_url", "auth_database_url") and "dev-only" in url:
                 continue
             if not _postgres_tls_verified(url):
                 raise ValueError(f"SOS_{name.upper()} must set sslmode=verify-full in {self.env}")
@@ -920,6 +1003,7 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def _guard_production(self) -> Settings:
         """Fail closed: dev-only conveniences can never run in staging or production."""
+        self._guard_auth()
         self._guard_support_client()
         self._guard_email()
         self._guard_llm_credentials()
@@ -927,7 +1011,6 @@ class Settings(BaseSettings):
         self._guard_messaging()
         self._guard_payments()
         self._guard_platform_payments()
-        self._guard_cognito_auth_events()
         if self.is_production_like:
             # Anti-automation is a production control (OWASP API4:2023, ASVS 2.2.1).
             if not self.rate_limit_enabled:

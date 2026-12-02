@@ -202,12 +202,20 @@
   --radius-3xl: 1rem; /* 16px: defined so rounded-3xl exists; the marketing bands use it */
   --radius-full: 9999px;
 
-  /* Flat, hairline structure: cards carry no shadow (the token stays so `shadow-card` still
-     compiles), a selected segment gets a 1px lift, and only overlays (popover, menu, palette,
-     dialog, drawer, toast) cast a real shadow. */
-  --shadow-card: 0 0 #0000;
-  --shadow-raised: 0 1px 2px oklch(0.22 0.006 85 / 0.08);
-  --shadow-popover: 0 1px 2px oklch(0 0 0 / 0.06), 0 8px 24px oklch(0 0 0 / 0.1);
+  /* Elevation, four steps, all neutral ink (docs/17 §3.6, owner request 2026-12-03):
+     card: at rest, a hairline plus a breath of shadow, so white separates from the near-white
+     canvas; raised: the selected segment, filled buttons; lift: a card that is a link, under the
+     pointer; popover: everything that floats (menu, palette, dialog, drawer, toast), layered so
+     the edge stays crisp and the fall-off soft. */
+  --shadow-card: 0 1px 2px oklch(0.22 0.006 85 / 0.04);
+  --shadow-raised: 0 1px 2px oklch(0.22 0.006 85 / 0.1);
+  --shadow-lift:
+    0 1px 2px oklch(0.22 0.006 85 / 0.05), 0 4px 8px -2px oklch(0.22 0.006 85 / 0.06),
+    0 12px 20px -8px oklch(0.22 0.006 85 / 0.1);
+  --shadow-popover:
+    0 1px 1px -0.5px oklch(0.22 0.006 85 / 0.07), 0 3px 3px -1.5px oklch(0.22 0.006 85 / 0.07),
+    0 6px 6px -3px oklch(0.22 0.006 85 / 0.07), 0 12px 12px -6px oklch(0.22 0.006 85 / 0.07),
+    0 24px 32px -12px oklch(0.22 0.006 85 / 0.12);
 
   /* Latin UI font. While Telugu is switched on (ADR-0036), /fonts/telugu/noto-sans-telugu.css
      redefines the sans and mono stacks with the Telugu font as the fallback for Telugu
@@ -355,6 +363,7 @@
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --duration-swap: 120ms;
   --duration-press: 140ms;
   --duration-quick: 150ms;
   --duration-enter: 200ms;
@@ -460,7 +469,9 @@
     background-color: var(--color-canvas);
     color: var(--color-ink);
     font-family: var(--font-sans);
-    font-feature-settings: "cv11", "ss01";
+    /* No font-feature-settings here: PP Mori's "ss01" is a set of hairline punctuation, so
+       switching it on (it was meant for Inter) drew + ? ( ) % @ - and quotes as thin scratches in
+       every weight: "UDISE+", every question mark (FR-UI-065; fonts.test.ts). */
     line-height: 1.5;
     min-height: 100vh;
     min-height: 100dvh;
@@ -495,6 +506,7 @@
   }
 
   .platform-chrome {
+    --edge: var(--color-platform);
     --color-focus: var(--color-platform-accent);
     --scrollbar-thumb: oklch(1 0 0 / 0.22);
     --scrollbar-thumb-hover: oklch(1 0 0 / 0.4);
@@ -507,6 +519,68 @@
   meter {
     inline-size: 100%;
     block-size: 0.75rem;
+  }
+}
+
+/* CodeInput (docs/17 §4.4): one input whose digits fall into six boxes. The box size follows the
+   width of the field, down to a 320px phone. The input is a little wider than the boxes, so the
+   last digit never scrolls; the wrapper cuts that off. */
+@utility code-input {
+  --code-gap: 0.5rem;
+  container-type: inline-size;
+  position: relative;
+  max-width: 19rem;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  & > div,
+  & > input {
+    --code-box: min(2.75rem, calc((100cqw - 5 * var(--code-gap)) / 6));
+  }
+  & > div {
+    display: grid;
+    grid-template-columns: repeat(6, var(--code-box));
+    gap: var(--code-gap);
+  }
+  & > div > span {
+    height: 3.25rem;
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-muted);
+  }
+  & > div > span[data-filled] {
+    background-color: var(--color-surface);
+  }
+  &:focus-within > div > span[data-next] {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 0;
+  }
+  &:has(input[aria-invalid="true"]) > div > span {
+    border: 2px solid var(--color-danger);
+  }
+  & > input {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: calc(6 * (var(--code-box) + var(--code-gap)) + 2rem);
+    padding-inline: calc((var(--code-box) - 1ch) / 2) 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-ink);
+    font-family: var(--font-figures);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.5rem;
+    letter-spacing: calc(var(--code-box) + var(--code-gap) - 1ch);
+    outline: none;
+  }
+  /* All six in: the ring goes round the last box, so the focus is never out of sight. */
+  &:focus-within > div:not(:has([data-next])) > span:last-child {
+    outline: 3px solid var(--color-focus);
+  }
+  @media (forced-colors: active) {
+    & > input:focus {
+      outline: 3px solid Highlight;
+      outline-offset: -3px;
+    }
   }
 }
 
@@ -955,6 +1029,180 @@
 }
 
 /*
+ * The feel of the app (docs/17 §5.5, FR-UI-040..054; wave U1-3). What CSS does of it; the rest is
+ * lib/use-feel.ts. Transform and opacity only, after a user action only, nothing under reduced
+ * motion.
+ */
+@layer components {
+  /* A card that is a link (a KPI with its list behind it, a task): the whole card takes the press
+     through the link's own ::after, so there is one link and one name. Other controls inside need
+     `relative z-[1]`. Under a mouse it lifts: the shadow sits on ::before and only its opacity
+     changes. */
+  .card-link {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .card-link::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    border-radius: inherit;
+    box-shadow: var(--shadow-lift);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .card-link a::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: var(--radius-xl);
+  }
+
+  /* The ring goes round the card, not round the words. */
+  .card-link a:focus-visible {
+    outline: none;
+  }
+
+  .card-link a:focus-visible::after {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .card-link:hover {
+      border-color: var(--color-border-soft);
+    }
+
+    .card-link:hover::before {
+      opacity: 1;
+    }
+
+    .card-link:hover a {
+      text-decoration: none;
+    }
+  }
+
+  .card-link:active {
+    background-color: var(--color-surface-hover);
+  }
+
+  /* Something further along (a wide table, the menu): a soft shade at the edge that still has
+     content past it, gone when that end is reached. Two covers scroll with the content and hide
+     two shades that stay put; no script. `--edge` is the colour of the surface underneath. */
+  .table-scroll {
+    background-image:
+      linear-gradient(to right, var(--edge, var(--color-surface)) 30%, transparent),
+      linear-gradient(to left, var(--edge, var(--color-surface)) 30%, transparent),
+      linear-gradient(to right, oklch(0.22 0.006 85 / 0.1), transparent),
+      linear-gradient(to left, oklch(0.22 0.006 85 / 0.1), transparent);
+    background-position:
+      left center,
+      right center,
+      left center,
+      right center;
+    background-repeat: no-repeat;
+    background-size:
+      2rem 100%,
+      2rem 100%,
+      0.625rem 100%,
+      0.625rem 100%;
+    background-attachment: local, local, scroll, scroll;
+  }
+
+  /* The sidebar's menu: the last visible row fades into the edge while more is below it. */
+  .menu-edge {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    display: block;
+    height: 1.5rem;
+    margin-top: -0.5rem;
+    background-image: linear-gradient(to top, var(--edge, var(--color-canvas)), transparent);
+    pointer-events: none;
+  }
+
+  /* The next page is on its way (LinkPending): shows after 120ms, then breathes. */
+  .link-pending {
+    opacity: 0;
+    animation: fade-in 1ms linear 120ms forwards;
+  }
+
+  /* Touch screens: the browser's grey flash becomes a light accent tint on plain links and rows;
+     controls with their own press feedback need none. */
+  a,
+  button,
+  summary,
+  label {
+    -webkit-tap-highlight-color: oklch(0.5 0.13 258 / 0.1);
+  }
+
+  .pressable {
+    -webkit-tap-highlight-color: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card-link::before {
+    transition: opacity var(--duration-quick) ease;
+  }
+
+  .link-pending {
+    animation:
+      fade-in 1ms linear 120ms forwards,
+      link-breathe 900ms var(--ease-in-out) 120ms infinite alternate;
+  }
+
+  /* "Saved", beside the button that saved. */
+  .saved-tick {
+    animation: tick-in var(--duration-enter) var(--ease-out);
+  }
+
+  /* Milestone: the tick lands, then one ring leaves it. Seen a few times a day at most, so it may
+     take longer than the interface's own motion; the words never wait for it. */
+  [data-celebrate] .milestone-mark {
+    animation: tick-in 240ms var(--ease-out) both;
+  }
+
+  [data-celebrate] .milestone-ring {
+    animation: ring-out 600ms var(--ease-out) 120ms both;
+  }
+}
+
+@keyframes link-breathe {
+  from {
+    transform: scaleY(1);
+  }
+  to {
+    transform: scaleY(0.45);
+  }
+}
+
+@keyframes tick-in {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes ring-out {
+  from {
+    opacity: 0.5;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+/*
  * Console motion (docs/17 §5.5). Every rule here runs only without prefers-reduced-motion;
  * under it the element simply appears. CSS only (no style attributes, SEC-010); exits are
  * played by src/lib/dialog-motion.ts with the Web Animations API, then the dialog closes.
@@ -1282,6 +1530,15 @@
 
   .canvas-neutral {
     background: #ffffff !important;
+  }
+
+  .table-scroll {
+    background-image: none;
+  }
+
+  .card-link a::after,
+  .link-pending {
+    display: none;
   }
 
   /* Registers (students × days) print on A4 landscape through a named page. Browsers without

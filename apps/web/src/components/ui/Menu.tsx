@@ -18,6 +18,7 @@ import {
 } from "react";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
+import { useLeave } from "@/lib/use-feel";
 import { Icon, type IconName } from "./Icon";
 import { useKeepInViewport } from "./keep-in-view";
 
@@ -101,6 +102,8 @@ export function Menu({
   const menuId = useId();
   // On a narrow phone the panel is nudged back inside the screen (docs/17 §5.7).
   useKeepInViewport(menuRef, open);
+  // It leaves towards its button after a pointer press; a key press closes it at once.
+  const present = useLeave(open, menuRef);
 
   const close = useCallback((returnFocus: boolean) => {
     setOpen(false);
@@ -206,9 +209,10 @@ export function Menu({
       >
         {trigger ?? <Icon name="more" className="size-4.5" />}
       </button>
-      {open ? (
+      {present ? (
         <div
           ref={menuRef}
+          inert={!open}
           id={menuId}
           role="menu"
           aria-label={label}

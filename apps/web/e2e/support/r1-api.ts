@@ -5,7 +5,7 @@
  * transfer-in PEN check in the new-student form (FR-STU-018), the school's boards and operating
  * mode (FR-TEN-020..022) and the import template library (FR-IMP-030..032, ADR-0041).
  *
- * Answered only for the stand-in IdP subject `office` (an office admin of a BSEAP school), so
+ * Answered only for the stand-in sign-in name `office` (an office admin of a BSEAP school), so
  * the other journeys and their /me stay as they were. Stateful only where a journey needs it
  * (boards saved, a PDF queued then ready, the school's form language); `resetR1()` (POST
  * /__e2e/reset on the stand-in API) starts again.
@@ -21,7 +21,7 @@ import { FILES_PREFIX } from "./journey-api";
 type Schemas = components["schemas"];
 type Body = Record<string, unknown>;
 
-/** Stand-in IdP subject of the R1 screens. */
+/** Stand-in sign-in name of the R1 screens. */
 export const OFFICE = "office";
 
 const T1 = "0192f3a4-0000-7000-8000-000000000001";

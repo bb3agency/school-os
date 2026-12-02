@@ -74,6 +74,9 @@ source_modules =
 forbidden_modules =
     app.identity.repository
     app.identity.models
+    # ADR-0080: schema auth; others call app.identity.accounts
+    app.identity.auth_repository
+    app.identity.auth_models
 allow_indirect_imports = True
 
 [importlinter:contract:tenancy-internals]

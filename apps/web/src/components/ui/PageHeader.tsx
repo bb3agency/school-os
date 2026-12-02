@@ -50,7 +50,7 @@ export function Breadcrumb({ items, label }: { items: readonly Crumb[]; label?: 
 
 /**
  * Top of every page (docs/17 v1.0): a plain header row on the canvas, no card: the page's one
- * `<h1>` (22px semibold), a badge, a one-line description and the actions on the right (one
+ * `<h1>` (24px semibold), a badge, a one-line description and the actions on the right (one
  * primary, the rest secondary or in a menu). Inside the console the top bar already shows
  * where the page sits (section and page), so a two-crumb trail ("Home › This page") is not
  * repeated here; a deeper trail (a record under its list) still shows above the title.
@@ -93,12 +93,14 @@ export function PageHeader({
         {sticky ? null : trail}
         {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <h1 className="min-w-0 text-xl font-semibold break-anywhere text-ink sm:text-[1.375rem] sm:leading-7">
+          <h1 className="min-w-0 text-xl font-semibold text-balance break-anywhere text-ink sm:text-2xl">
             {title}
           </h1>
           {badge}
         </div>
-        {description ? <div className="text-ink-muted">{description}</div> : null}
+        {description ? (
+          <div className="text-sm text-pretty text-ink-muted sm:text-base">{description}</div>
+        ) : null}
       </div>
       {actions ? (
         <div className="flex max-w-full min-w-0 flex-wrap items-center gap-2" data-print="hide">

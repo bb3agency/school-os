@@ -108,23 +108,6 @@ variable "route53_zone_id" {
   default     = null
 }
 
-variable "cognito_domain_prefix" {
-  description = "Globally unique Cognito hosted-domain prefix."
-  type        = string
-}
-
-variable "ses_email_identity_arn" {
-  description = "Verified SES identity for Cognito emails (recommended in prod)."
-  type        = string
-  default     = null
-}
-
-variable "from_email_address" {
-  description = "From address for Cognito emails."
-  type        = string
-  default     = null
-}
-
 variable "alarm_emails" {
   description = "Alarm recipients."
   type        = list(string)

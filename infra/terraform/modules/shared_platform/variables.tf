@@ -51,35 +51,6 @@ variable "route53_zone_id" {
   default     = null
 }
 
-variable "cognito_domain_prefix" {
-  description = "Globally unique prefix for Cognito hosted domains (\"-schools\" and \"-ops\" are appended)."
-  type        = string
-}
-
-variable "bff_callback_path" {
-  description = "BFF OIDC callback path for school staff (apps/web: /bff/auth/callback)."
-  type        = string
-  default     = "/bff/auth/callback"
-}
-
-variable "platform_callback_path" {
-  description = "BFF OIDC callback path for platform operators, on app_domain like every BFF route (apps/web: /bff/auth/platform/callback)."
-  type        = string
-  default     = "/bff/auth/platform/callback"
-}
-
-variable "ses_email_identity_arn" {
-  description = "Verified SES identity for Cognito emails (null = Cognito default sender)."
-  type        = string
-  default     = null
-}
-
-variable "from_email_address" {
-  description = "From address for Cognito emails when SES is used."
-  type        = string
-  default     = null
-}
-
 # --- Network ---------------------------------------------------------------------------
 
 variable "nat_mode" {
@@ -303,6 +274,20 @@ variable "operator_secret_env" {
     SOS_ANTHROPIC_API_KEY  = "anthropic_api_key"
     SOS_EMBEDDINGS_API_KEY = "embeddings_api_key"
   }
+
+  validation {
+    condition     = alltrue([for name in keys(var.operator_secret_env) : !startswith(name, "SOS_AUTH_") && name != "SOS_SUPPORT_ASSERTION_KEYS"])
+    error_message = "operator_secret_env reaches the api and the worker alike: main.tf gives each of them its own part of the sign-in secrets (SOS_AUTH_*, SOS_SUPPORT_ASSERTION_KEYS; ADR-0080)."
+  }
+}
+
+variable "auth_secrets_replica" {
+  description = "Second region (ap-south-2) and its CMK for a copy of the sign-in secrets, apart from the database and its backups (docs/10 §11.4). Null = no copy."
+  type = object({
+    region      = string
+    kms_key_arn = string
+  })
+  default = null
 }
 
 # --- Feature settings (docs/10 §11.2) ----------------------------------------------------------

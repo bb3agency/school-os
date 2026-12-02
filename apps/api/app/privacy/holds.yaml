@@ -69,4 +69,5 @@ exempt_jobs:
   changes.expire_requests: Marks old pending corrections as expired; deletes nothing.
   offboarding.process: The school's own exit (ADR-0029); a school with an active hold is warned in the offboarding checklist (follow-up, ADR-0059).
   platform.purge_tenant_audit: Control-plane copy of a deleted school's audit chain (ADR-0029).
+  identity.purge_auth: Expired sign-in tickets, links and sessions, and delivered sign-in events (ids and codes) whose copies stay in the schools' audit chains (ADR-0080).
   support.purge_closed: Control-plane support tickets; no student data (ADR-0020).

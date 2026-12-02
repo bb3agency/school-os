@@ -17,9 +17,10 @@ import {
   SECURITY_OPERATOR,
 } from "./support/r3-api";
 import { API_PORT } from "./support/stand-in";
+import { signInByKeyboard as typeSignIn } from "./support/sign-in";
 
 /**
- * R3 journeys (roadmap R3-2F, "E2E (Playwright)" in the R3 test plan) against the stand-in IdP
+ * R3 journeys (roadmap R3-2F, "E2E (Playwright)" in the R3 test plan) against the stand-in API
  * and the canned R3 API (e2e/support/r3-api.ts; synthetic data only):
  *
  * 1. Access report, keyboard only at 1366×768: log → verify → build → release by a second
@@ -40,14 +41,9 @@ import { API_PORT } from "./support/stand-in";
 const STAND_IN = process.env.E2E_STAND_IN === "1";
 const STAND_IN_REASON = "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)";
 
-/** Sign in on the stand-in IdP form with the keyboard only (type the subject, Enter submits). */
+/** Sign in with the keyboard only, and land on the page asked for. */
 async function signInByKeyboard(page: Page, path: string, subject: string) {
-  await page.goto(path);
-  const field = page.getByLabel("Subject");
-  await field.focus();
-  await page.keyboard.press("ControlOrMeta+A");
-  await page.keyboard.type(subject);
-  await page.keyboard.press("Enter");
+  await typeSignIn(page, path, subject);
   await expect(page).toHaveURL((url) => url.pathname === path);
 }
 
@@ -74,7 +70,7 @@ async function setStandInClock(page: Page, now: Date | null) {
   expect(answer.status()).toBe(204);
 }
 
-test.describe.serial("R3 journeys (stand-in IdP)", () => {
+test.describe.serial("R3 journeys (stand-in API)", () => {
   test.skip(!STAND_IN, STAND_IN_REASON);
 
   test.beforeEach(async ({ page }) => {

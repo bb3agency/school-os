@@ -14,6 +14,7 @@ import { JobProgress } from "@/components/ui/JobProgress";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { BarList } from "@/components/charts/BarList";
 import { Textarea } from "@/components/ui/Input";
+import { Milestone } from "@/components/ui/Milestone";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SaveBar } from "@/components/ui/SaveBar";
 import { SelectField } from "@/components/ui/Select";
@@ -27,6 +28,7 @@ import { ApiError, newIdempotencyKey, useApiMutation, useBffClient } from "@/lib
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import { openFileUrl } from "@/lib/open-file-url";
+import { useJustDone } from "@/lib/use-feel";
 import { NARROW_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import {
   RC_KEYS,
@@ -834,6 +836,7 @@ function BatchCard({ batch }: { batch: Batch }) {
   });
   const [downloadError, setDownloadError] = useState<unknown>(undefined);
   const approved = batch.status === "approved";
+  const justApproved = useJustDone(`report-cards:${batch.id}`, approved);
   async function download(cardId: string) {
     setDownloadError(undefined);
     try {
@@ -864,6 +867,12 @@ function BatchCard({ batch }: { batch: Batch }) {
       }
     >
       <div className="space-y-4">
+        {approved && justApproved ? (
+          <Milestone
+            celebrate
+            title={t("approvedOn", { date: formatDate(batch.approved_at) ?? "" })}
+          />
+        ) : null}
         {!approved ? (
           <Alert tone="info" title={t("draftTitle")}>
             {t("draftBody")}

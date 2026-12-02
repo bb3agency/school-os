@@ -154,7 +154,7 @@ variable "auth_failures_per_5min" {
 }
 
 variable "sign_in_failures_per_5min" {
-  description = "Refused sign-in or step-up callbacks in the BFF in 5 minutes that alarm (P2-07)."
+  description = "Refused sign-ins or step-ups in the BFF in 5 minutes that alarm (P2-07)."
   type        = number
   default     = 30
 }

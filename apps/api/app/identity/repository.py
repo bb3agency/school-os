@@ -752,3 +752,16 @@ def clear_sole_profiles(session: Session, *, placeholder: str) -> int:
     ``users_in_tenant_update``; column grants of ``sos_app``). Returns rows changed."""
     result = session.execute(_CLEAR_SOLE_PROFILES, {"placeholder": placeholder})
     return int(getattr(result, "rowcount", 0) or 0)
+
+
+def sole_member_subjects(session: Session, *, issuer: str) -> list[str]:
+    """Subjects of the staff accounts whose only membership is the current school."""
+    rows = session.execute(
+        text(
+            "SELECT u.idp_subject FROM core.users AS u JOIN core.memberships AS m "
+            "ON m.user_id = u.id WHERE m.tenant_id = core.current_tenant() "
+            "AND u.idp_issuer = :issuer AND core.user_membership_count(u.id) = 1"
+        ),
+        {"issuer": issuer},
+    )
+    return [str(row[0]) for row in rows]

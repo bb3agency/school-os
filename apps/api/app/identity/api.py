@@ -39,6 +39,7 @@ from app.authz.resolver import AuthzResolver
 from app.core import ratelimit
 from app.core.errors import DomainError, Forbidden, ValidationFailed
 from app.identity import service as identity
+from app.identity import throttle
 from app.identity.principal import Principal, get_principal
 from app.identity.schemas import (
     AcceptedInvitationsOut,
@@ -263,15 +264,16 @@ def unlock_sign_in(
 ) -> SignInUnlockOut:
     """Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,
     step-up). Clears their count from any address and from this office's address; audits
-    ``auth.login.unlocked``. Cognito's own password lockout expires on its own (ADR-0075).
-    Another school's member: 404. As for suspending them, a member with more access than you:
-    403 ``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409
-    ``invalid_state`` (FR-IAM-032)."""
+    ``auth.login.unlocked``. Also ends the wait after wrong passwords (ADR-0080). Another school's
+    member: 404. As for suspending them, a member with more access than you: 403
+    ``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409 ``invalid_state``
+    (FR-IAM-032)."""
     return identity.unlock_sign_in(
         db,
         ctx,
         user_id,
         clear=lambda key: ratelimit.clear_sign_in_lock(request, principal=key),
+        clear_password=lambda keys: throttle.clear_password_waits(request, keys),
     )
 
 

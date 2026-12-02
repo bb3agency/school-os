@@ -62,10 +62,15 @@ export async function expectVisibleFocusOnEveryStop(page: Page, label: string, m
     const stop = await page.evaluate((index) => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
-      const style = getComputedStyle(el);
-      const ring =
-        (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-        style.boxShadow !== "none";
+      // A choice card draws the ring round the whole card, which is its radio's label.
+      const ring = [el, el.closest("label")].some((node) => {
+        if (!node) return false;
+        const style = getComputedStyle(node);
+        return (
+          (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+          style.boxShadow !== "none"
+        );
+      });
       const text = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30);
       return { id: `${index}:${el.tagName.toLowerCase()}[${text}]`, ring };
     }, i);
@@ -117,9 +122,4 @@ export async function expectFocusInsideOpenDialog(page: Page) {
     .toBe(true);
 }
 
-/** Sign in through the stand-in IdP's login form (plain HTML; not part of SchoolOS). */
-export async function signIn(page: Page, path: string, subject: string) {
-  await page.goto(path);
-  await page.getByLabel("Subject").fill(subject);
-  await page.getByRole("button", { name: "Sign in" }).click();
-}
+export { signIn } from "./sign-in";

@@ -6,7 +6,7 @@ import { API_PORT } from "./support/stand-in";
 
 /**
  * Journey Q4-3, people and compliance (wave Q4, lead decisions D103), driven from the shell
- * navigation the way the principal and the owner drive it (stand-in IdP and canned API,
+ * navigation the way the principal and the owner drive it (stand-in API,
  * E2E_STAND_IN=1; synthetic data only):
  *
  * 1. The staff register is off: its menu entry is hidden, and the switch has its own entry,

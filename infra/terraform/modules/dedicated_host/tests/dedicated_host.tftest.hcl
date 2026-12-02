@@ -34,27 +34,24 @@ mock_provider "aws" {
 }
 
 variables {
-  school_code            = "demo-school"
-  deployment_id          = "01923f4e-5b6c-7d8e-9f00-112233445566"
-  tenant_id              = "01923f4e-5b6c-7d8e-9f00-aabbccddeeff"
-  vpc_id                 = "vpc-0123456789abcdef0"
-  subnet_id              = "subnet-00000000000000001"
-  kms_key_arn            = "arn:aws:kms:ap-south-1:111122223333:key/00000000-0000-0000-0000-000000000001"
-  public_host            = "demo-school.example.test"
-  acme_email             = "ops@example.test"
-  release_version        = "2026.10.1"
-  ecr_registry           = "111122223333.dkr.ecr.ap-south-1.amazonaws.com"
-  ecr_repository_arns    = ["arn:aws:ecr:ap-south-1:111122223333:repository/schoolos/api"]
-  bundle_s3_prefix       = "s3://sos-prod-artifacts-111122223333/dedicated"
-  artifacts_bucket_arn   = "arn:aws:s3:::sos-prod-artifacts-111122223333"
-  artifacts_kms_key_arn  = "arn:aws:kms:ap-south-1:111122223333:key/00000000-0000-0000-0000-000000000002"
-  backup_bucket_name     = "sos-ded-demo-school-backup-111122223333"
-  backup_bucket_arn      = "arn:aws:s3:::sos-ded-demo-school-backup-111122223333"
-  backup_kms_key_arn     = "arn:aws:kms:ap-south-2:111122223333:key/00000000-0000-0000-0000-000000000003"
-  oidc_issuer            = "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_example"
-  oidc_client_id         = "exampleclientid"
-  oidc_client_secret_arn = "arn:aws:secretsmanager:ap-south-1:111122223333:secret:sos/dedicated/demo-school/oidc-AbCdEf"
-  control_plane_url      = "https://app.example.test"
+  school_code           = "demo-school"
+  deployment_id         = "01923f4e-5b6c-7d8e-9f00-112233445566"
+  tenant_id             = "01923f4e-5b6c-7d8e-9f00-aabbccddeeff"
+  vpc_id                = "vpc-0123456789abcdef0"
+  subnet_id             = "subnet-00000000000000001"
+  kms_key_arn           = "arn:aws:kms:ap-south-1:111122223333:key/00000000-0000-0000-0000-000000000001"
+  public_host           = "demo-school.example.test"
+  acme_email            = "ops@example.test"
+  release_version       = "2026.10.1"
+  ecr_registry          = "111122223333.dkr.ecr.ap-south-1.amazonaws.com"
+  ecr_repository_arns   = ["arn:aws:ecr:ap-south-1:111122223333:repository/schoolos/api"]
+  bundle_s3_prefix      = "s3://sos-prod-artifacts-111122223333/dedicated"
+  artifacts_bucket_arn  = "arn:aws:s3:::sos-prod-artifacts-111122223333"
+  artifacts_kms_key_arn = "arn:aws:kms:ap-south-1:111122223333:key/00000000-0000-0000-0000-000000000002"
+  backup_bucket_name    = "sos-ded-demo-school-backup-111122223333"
+  backup_bucket_arn     = "arn:aws:s3:::sos-ded-demo-school-backup-111122223333"
+  backup_kms_key_arn    = "arn:aws:kms:ap-south-2:111122223333:key/00000000-0000-0000-0000-000000000003"
+  control_plane_url     = "https://app.example.test"
 
   security_alarm_topic_arn = "arn:aws:sns:ap-south-1:111122223333:sos-prod-alarms"
 }
@@ -67,7 +64,7 @@ run "security_alarms_on_the_host_log_group" {
 
   assert {
     condition = length(setsubtract(
-      ["audit_chain_broken", "audit_chain_checked", "api_auth_failures", "api_auth_failed", "refresh_token_reuse", "breakglass_session", "api_rate_limited", "rate_limiter_unavailable", "sign_in_failed", "bff_auth_rate_limited"],
+      ["audit_chain_broken", "audit_chain_checked", "api_auth_failures", "api_auth_failed", "refresh_token_reuse", "breakglass_session", "api_rate_limited", "rate_limiter_unavailable", "sign_in_failed", "bff_auth_rate_limited", "api_auth_locked", "auth_refresh_reuse", "auth_failures_high", "auth_event_delivery_failed"],
       keys(aws_cloudwatch_log_metric_filter.security),
     )) == 0
     error_message = "The host log group feeds the audit-chain, auth, session-theft, break-glass and rate-limit filters."
@@ -314,65 +311,38 @@ run "backups_only_in_hyderabad" {
   expect_failures = [var.backup_region]
 }
 
-# ADR-0023 option C (US-103, SEC-021): support sign-in is off unless the host gets its own support
-# client; then host.env carries it under the Settings/BFF names and the secret stays in Secrets Manager.
-run "support_sign_in_off_by_default" {
+# ADR-0080, FR-ACC-050..052: the sign-in secret is a secret of its own (rotating the generated ones must
+# never throw the password pepper away), with a copy in Hyderabad; host.env names it and holds no value.
+run "sign_in_secret_is_its_own_secret" {
+  command = apply # the copy's status is only known after it
+
+  assert {
+    condition     = aws_secretsmanager_secret.auth.name == "sos/dedicated/demo-school/auth" && aws_secretsmanager_secret.auth.kms_key_id == var.kms_key_arn
+    error_message = "One sign-in secret per school, under the school's CMK."
+  }
+
+  assert {
+    condition     = length(setintersection(["SOS_AUTH_SECRET", "SOS_AUTH_SIGNING_KEYS"], local.generated_keys)) == 0
+    error_message = "generated_secret_version never regenerates the sign-in secret."
+  }
+
+  assert {
+    condition     = one(aws_secretsmanager_secret.auth.replica).region == "ap-south-2" && one(aws_secretsmanager_secret.auth.replica).kms_key_id == var.backup_kms_key_arn
+    error_message = "The copy is in Hyderabad, under the school's key there."
+  }
+}
+
+run "host_env_names_the_sign_in_secret_only" {
   command = apply
 
   assert {
     condition = (
-      strcontains(aws_instance.host.user_data, "SOS_SUPPORT_OIDC_AUDIENCE=\n")
-      && strcontains(aws_instance.host.user_data, "SUPPORT_OIDC_CLIENT_ID=\n")
-      && !strcontains(aws_instance.host.user_data, "SUPPORT_OIDC_CLIENT_SECRET=")
+      !strcontains(aws_instance.host.user_data, "SOS_AUTH_")
+      && !strcontains(aws_instance.host.user_data, "OIDC")
+      && strcontains(aws_instance.host.user_data, "SOS_SECRET_JSON_IDS=")
     )
-    error_message = "Without a support client, host.env leaves it empty (fail closed) and fetches no support secret."
+    error_message = "host.env carries the secrets' ARNs, never a sign-in value."
   }
-}
-
-run "support_sign_in_configured" {
-  command = apply
-  # Own state: the host ignores user_data changes after creation (lifecycle), so it must be a new host.
-  state_key = "support"
-
-  variables {
-    support_oidc_issuer            = "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_OperatorPool"
-    support_oidc_client_id         = "supportclientid"
-    support_oidc_client_secret_arn = "arn:aws:secretsmanager:ap-south-1:111122223333:secret:sos/dedicated/demo-school/oidc/support-client-secret-AbCdEf"
-  }
-
-  assert {
-    condition = alltrue([
-      for line in [
-        "SOS_SUPPORT_OIDC_ISSUER=https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_OperatorPool",
-        "SOS_SUPPORT_OIDC_AUDIENCE=supportclientid",
-        "SUPPORT_OIDC_CLIENT_ID=supportclientid",
-        " SUPPORT_OIDC_CLIENT_SECRET=arn:aws:secretsmanager:ap-south-1:111122223333:secret:sos/dedicated/demo-school/oidc/support-client-secret-AbCdEf\"",
-      ] : strcontains(aws_instance.host.user_data, line)
-    ])
-    error_message = "host.env carries the support issuer and client ID; the secret is fetched from Secrets Manager by ARN."
-  }
-}
-
-run "support_settings_all_or_none" {
-  command = plan
-
-  variables {
-    support_oidc_client_id = "supportclientid"
-  }
-
-  expect_failures = [var.support_oidc_client_id]
-}
-
-run "support_issuer_is_never_the_staff_pool" {
-  command = plan
-
-  variables {
-    support_oidc_issuer            = "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_example"
-    support_oidc_client_id         = "supportclientid"
-    support_oidc_client_secret_arn = "arn:aws:secretsmanager:ap-south-1:111122223333:secret:x-AbCdEf"
-  }
-
-  expect_failures = [var.support_oidc_issuer]
 }
 
 # Audit W3-06: the api and the worker have separate roles; the internet-facing api can never tag or

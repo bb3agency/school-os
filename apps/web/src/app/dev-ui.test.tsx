@@ -22,38 +22,36 @@ vi.mock("next/navigation", async (importOriginal) => {
 
 import DevUiPage, { generateMetadata } from "./[locale]/dev/ui/page";
 
-const REAL_ISSUER = "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_SYNTHETIC";
-
 afterEach(() => {
   vi.unstubAllEnvs();
 });
 
 /**
- * The design-system reference page is local development only, with the dev sign-in guard
- * (SEC-004): a 404 in production builds and with a real issuer. When shown it is CSP-safe
+ * The design-system reference page is local development only (features/dev-ui/enabled.ts):
+ * a 404 in production builds and on any address but this computer. When shown it is CSP-safe
  * (SEC-010: no style attributes, images or scripts) and complete in both languages
  * (NFR-I18N-001).
  */
 describe("dev UI reference (/[locale]/dev/ui)", () => {
-  it("is a 404 in a production build, even with the local stub issuer", async () => {
+  it("is a 404 in a production build, even on this computer", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("OIDC_ISSUER", "http://localhost:8080/schoolos");
+    vi.stubEnv("APP_BASE_URL", "http://localhost:3000");
     expect(() => DevUiPage()).toThrow("NEXT_NOT_FOUND");
     await expect(generateMetadata({ params: Promise.resolve({ locale: "en" }) })).resolves.toEqual(
       {},
     );
   });
 
-  it("is a 404 under next dev with a real issuer", () => {
+  it("is a 404 under next dev on any other address", () => {
     vi.stubEnv("NODE_ENV", "development");
-    vi.stubEnv("OIDC_ISSUER", REAL_ISSUER);
+    vi.stubEnv("APP_BASE_URL", "https://app.schoolos.example");
     expect(() => DevUiPage()).toThrow("NEXT_NOT_FOUND");
   });
 
   for (const locale of ["en", "te"] as const) {
     it(`renders every section, CSP-safe, no missing keys [${locale}]`, () => {
       vi.stubEnv("NODE_ENV", "development");
-      vi.stubEnv("OIDC_ISSUER", "http://localhost:8080/schoolos");
+      vi.stubEnv("APP_BASE_URL", "http://localhost:3000");
       // The Telugu render needs Telugu switched on explicitly (ADR-0036).
       if (locale === "te") vi.stubEnv("SOS_TELUGU_ENABLED", "true");
       const { container } = renderWithIntl(DevUiPage(), locale);
@@ -74,7 +72,7 @@ describe("dev UI reference (/[locale]/dev/ui)", () => {
 
   it("shows the Telugu sample only when Telugu is switched on (ADR-0036)", () => {
     vi.stubEnv("NODE_ENV", "development");
-    vi.stubEnv("OIDC_ISSUER", "http://localhost:8080/schoolos");
+    vi.stubEnv("APP_BASE_URL", "http://localhost:3000");
     const off = renderWithIntl(DevUiPage());
     expect(off.container.querySelector("#ui-telugu")).toBeNull();
     expect(off.container.textContent ?? "").not.toMatch(/Telugu|[\u0C00-\u0C7F]/);

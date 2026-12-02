@@ -55,28 +55,22 @@ Sign in at `http://localhost:3000/dev/sign-in` and type a subject of the form
 Other class teachers: VII-A is `class_teacher|31`, VIII-A `35`, X-A `43`, XII-A `51`
 (`app.devtools.demo_modules.class_teacher_ordinal`). Every e-mail is under `.example.invalid`.
 
-### If ports 8000 or 8080 are busy
+### If port 8000 is busy
 
-Another project on the laptop may already use 8000 (an API) or 8080 (a web app). Do not stop it:
+Another project on the laptop may already use 8000 (an API) or 3000 (a web app). Do not stop it:
 SchoolOS moves out of its way by itself.
 
 1. Run `make dev-host` and leave it running. If a port is busy it picks the next free one, saves
    it in `.env` and says so, for example `api :8000 is taken (in use by another program); using
    8001 and saving SOS_API_PORT=8001 in .env`. Every address follows: the sign-in page, the links
-   between the web app and the API.
-2. If it also says **"the sign-in port changed"**, run `make dev-restamp-issuer` in a second
-   terminal before signing in: people are tied to the sign-in address, so people made on the old
-   port cannot sign in on the new one until they are moved to it. It moves only the synthetic and
-   demo people and keeps every school as it is (FR-DEMO-041). `make demo-reset` works too, but
-   only for the demo school, and it takes a few minutes.
-3. Sign in at the dev sign-in page it prints (`http://localhost:3000/dev/sign-in` unless 3000 was
-   busy too).
+   between the web app and the API. Nobody's account changes.
+2. Sign in at the address it prints at the end.
 
 The chosen ports are kept in `.env`, so the next run uses the same ones. To choose them yourself,
-set `SOS_API_PORT`, `SOS_WEB_PORT` or `SOS_OIDC_PORT` in `.env`; `SOS_AUTO_PORTS=0` makes
-`make dev-host` stop and name the setting instead of picking. `make dev` (everything in
-containers) cannot pick ports. The settings are read only on the laptop; they change nothing in a
-school's deployment (docs/10 §11 "Local ports").
+set `SOS_API_PORT` or `SOS_WEB_PORT` in `.env`; `SOS_AUTO_PORTS=0` makes `make dev-host` stop and
+name the setting instead of picking. `make dev` (everything in containers) cannot pick ports. The
+settings are read only on the laptop; they change nothing in a school's deployment (docs/10 §11
+"Local ports").
 
 ### If something goes wrong
 
@@ -89,7 +83,6 @@ Every message ends with what to do next. The common ones:
 | "... is taken: set SOS_... in .env to a free port" | Another program holds that port. Set the named line in `.env` to the example value it gives, then run the same command again. |
 | "The database could not be brought up to date" | Check that Docker Desktop is running and run the same command again; if it fails twice, send the lines above it to the developer. |
 | "The demo school was not finished: run make demo-reset ..." | Run `make demo-reset`. A half-made demo school, even one stuck in "provisioning" from an earlier failed run, is cleaned up by the reset through the normal offboarding purge (FR-DEMO-039). |
-| The demo school's people cannot sign in after the sign-in port changed | Run `make dev-restamp-issuer` (see above). `make dev-restamp-issuer ARGS=--dry-run` only counts. |
 | Ask shows only matching passages and no written answer, or finds nothing | Check that `make dev-host` printed "Ask the school is on" (if not, `.env` sets `SOS_KB_ENABLED`: remove that line or set it to true, then restart). The documents are indexed by the worker: keep `make dev-host` running a minute after `make demo-reset`, then ask again. Documents made while Ask was off are queued again by `make seed-demo` (FR-DEMO-044). |
 | "WARNING: PDFs (certificates, report cards, invoices) cannot be printed on this machine" | The browser that prints PDFs is missing for the project's Python (the worker logs `pdf.render_failed`, for example `platform.invoice_pdf.render_failed`). A developer runs `uv run python -m playwright install chromium` once (a download); everything else works without it (FR-DEMO-042). |
 

@@ -56,6 +56,7 @@ PROGRAM_ONLY: dict[str, str] = {
     "not_local": "local development only",
     "operator_required": "every route behind it is an operator's; only a job could meet it",
     "purge_owner_missing": "a mistake in a release, caught by the deletion job's own tests",
+    "session_ended": _SIGN_IN,
     "step_up_required": _SIGN_IN,
     "tasks_not_allowed": "an Ask tool; the answer says what it could not read",
     "telugu_texts_unreviewed": "only with SOS_TELUGU_ENABLED on, which is hidden (ADR-0036)",

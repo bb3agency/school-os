@@ -1,7 +1,9 @@
 "use client";
 
-import { useId, useState, type ChangeEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
+import { useSlidingThumb } from "@/lib/use-feel";
+import { SegmentThumb } from "./SegmentThumb";
 
 export interface SegmentOption {
   value: string;
@@ -34,7 +36,7 @@ export interface SegmentedControlProps {
  * One choice among 2–5 options shown side by side ("Both speakers | Customer | Agent"):
  * a `<fieldset>` of native radio buttons, so arrow keys, Tab order, form submission and
  * screen-reader announcements work without custom code. The checked segment is the
- * white raised one (`:has(:checked)`; Baseline widely available). For switching panels
+ * white raised one (`SegmentThumb`: it slides over after a pointer press, never after a key). For switching panels
  * of content use `Tabs`; for switching pages use `TabNav`.
  */
 export function SegmentedControl({
@@ -53,6 +55,8 @@ export function SegmentedControl({
   const groupName = name ?? `segment-${generated}`;
   const [internal, setInternal] = useState(defaultValue ?? options[0]?.value ?? "");
   const current = value ?? internal;
+  const trackRef = useRef<HTMLDivElement>(null);
+  useSlidingThumb(trackRef, current);
 
   function onChange(event: ChangeEvent<HTMLInputElement>) {
     if (value === undefined) setInternal(event.target.value);
@@ -65,8 +69,9 @@ export function SegmentedControl({
         {legend}
       </legend>
       <div
+        ref={trackRef}
         className={cn(
-          "max-w-full flex-wrap gap-1 rounded-lg bg-surface-sunken p-1",
+          "isolate max-w-full flex-wrap gap-1 rounded-lg bg-surface-sunken p-1",
           block === true
             ? "flex w-full"
             : block === "phone"
@@ -80,7 +85,7 @@ export function SegmentedControl({
             className={cn(
               "relative inline-flex cursor-pointer items-center justify-center rounded-md border border-transparent text-center font-semibold text-ink-muted transition-colors",
               "hover:text-ink",
-              "has-checked:border-border has-checked:bg-surface has-checked:text-ink has-checked:shadow-raised",
+              "has-checked:text-ink",
               "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
               "has-disabled:cursor-not-allowed has-disabled:opacity-60",
               size === "sm" ? "min-h-8 px-3 text-xs" : "min-h-9 px-4 text-sm",
@@ -98,6 +103,7 @@ export function SegmentedControl({
               onChange={onChange}
               className="sr-only"
             />
+            {current === option.value ? <SegmentThumb /> : null}
             {option.label}
           </label>
         ))}

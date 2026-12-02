@@ -22,8 +22,5 @@ control_plane_url     = "https://app.<your-domain>"
 # Prod output alarm_topic_arn: receives this host's security alarms (audit 2026-10-05).
 security_alarm_topic_arn = "arn:aws:sns:ap-south-1:<PROD_ACCOUNT_ID>:sos-prod-alarms"
 
-# Break-glass support sign-in (ADR-0023): prod output oidc.platform_user_pool_id; null = off.
-operator_user_pool_id = null
-
 route53_zone_id = null
 walg_enabled    = false

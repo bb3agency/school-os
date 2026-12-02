@@ -6,11 +6,10 @@
 data "aws_caller_identity" "current" {}
 
 locals {
-  name           = "sos-ded-${var.school_code}"
-  ecr_account    = coalesce(var.ecr_account_id, var.aws_account_id)
-  ecr_region     = var.aws_region
-  ecr_repos      = ["api", "worker", "web"]
-  callback_hosts = compact([var.domain, var.custom_domain])
+  name        = "sos-ded-${var.school_code}"
+  ecr_account = coalesce(var.ecr_account_id, var.aws_account_id)
+  ecr_region  = var.aws_region
+  ecr_repos   = ["api", "worker", "web"]
 }
 
 # --- Keys (per school) ---------------------------------------------------------------------
@@ -70,83 +69,41 @@ module "network" {
   log_kms_key_arn     = module.kms.key_arns["data"]
 }
 
-# --- Identity (per-school user pool; no platform pool on dedicated hosts) --------------------------
-
-module "cognito" {
-  source = "../../modules/cognito"
-
-  name_prefix          = local.name
-  tenant_domain_prefix = local.name
-  tenant_callback_urls = [for h in local.callback_hosts : "https://${h}/bff/auth/callback"]
-  tenant_logout_urls   = [for h in local.callback_hosts : "https://${h}/signed-out"]
-  create_platform_pool = false
-  secrets_kms_key_arn  = module.kms.key_arns["data"]
-  secret_name_prefix   = "sos/dedicated/${var.school_code}"
-  logs_kms_key_arn     = module.kms.key_arns["data"]
-}
-
-# --- Break-glass support sign-in (ADR-0023 option C) ------------------------------------------------
-# The host's own support app client in the prod OPERATOR pool (same account and region as this root;
-# pool ID = prod output oidc.platform_user_pool_id). Operators sign in to this school's app with it
-# only during an approved break-glass grant; MFA comes from the operator pool. Null pool ID = no
-# client: break-glass access cannot be used on this host (fail closed). Destroying this root removes
-# the client.
-
-module "support" {
-  source = "../../modules/cognito_support_client"
-  count  = var.operator_user_pool_id == null ? 0 : 1
-
-  name                = "${local.name}-support"
-  user_pool_id        = var.operator_user_pool_id
-  callback_urls       = [for h in local.callback_hosts : "https://${h}/bff/auth/support/callback"]
-  logout_urls         = [for h in local.callback_hosts : "https://${h}/signed-out?kind=support"]
-  secret_name         = "sos/dedicated/${var.school_code}/oidc/support-client-secret"
-  secrets_kms_key_arn = module.kms.key_arns["data"]
-  tags                = { school_code = var.school_code }
-}
-
 # --- Host ----------------------------------------------------------------------------------------
 
 module "host" {
   source = "../../modules/dedicated_host"
 
-  school_code            = var.school_code
-  deployment_id          = var.deployment_id
-  tenant_id              = var.tenant_id
-  vpc_id                 = module.network.vpc_id
-  subnet_id              = module.network.public_subnet_ids[0]
-  instance_type          = var.instance_type
-  data_volume_gb         = var.data_volume_gb
-  kms_key_arn            = module.kms.key_arns["data"]
-  public_host            = var.domain
-  custom_domain          = var.custom_domain
-  parent_host            = var.parent_host
-  parent_host_in_zone    = var.parent_host_in_zone
-  acme_email             = var.acme_email
-  release_version        = var.release_version
-  ecr_registry           = "${local.ecr_account}.dkr.ecr.${local.ecr_region}.amazonaws.com"
-  ecr_repository_arns    = [for r in local.ecr_repos : "arn:aws:ecr:${local.ecr_region}:${local.ecr_account}:repository/schoolos/${r}"]
-  bundle_s3_prefix       = "s3://${var.artifacts_bucket}/dedicated"
-  bundle_sha256          = var.bundle_sha256
-  artifacts_bucket_arn   = "arn:aws:s3:::${var.artifacts_bucket}"
-  artifacts_kms_key_arn  = var.artifacts_kms_key_arn
-  backup_bucket_name     = module.backup_bucket.id
-  backup_bucket_arn      = module.backup_bucket.arn
-  backup_kms_key_arn     = module.kms_backup.key_arns["backup"]
-  backup_region          = var.backup_region
-  oidc_issuer            = module.cognito.tenant_issuer
-  oidc_client_id         = module.cognito.tenant_client_id
-  oidc_client_secret_arn = module.cognito.tenant_client_secret_arn
-  # Empty strings = support sign-in off (dedicated_host validates all-or-none).
-  support_oidc_issuer            = try(module.support[0].issuer, "")
-  support_oidc_client_id         = try(module.support[0].client_id, "")
-  support_oidc_client_secret_arn = try(module.support[0].client_secret_arn, "")
-  control_plane_url              = var.control_plane_url
-  security_alarm_topic_arn       = var.security_alarm_topic_arn
-  walg_enabled                   = var.walg_enabled
-  imds_hop_limit                 = var.imds_hop_limit
-  termination_protection         = var.termination_protection
-  route53_zone_id                = var.route53_zone_id
+  school_code              = var.school_code
+  deployment_id            = var.deployment_id
+  tenant_id                = var.tenant_id
+  vpc_id                   = module.network.vpc_id
+  subnet_id                = module.network.public_subnet_ids[0]
+  instance_type            = var.instance_type
+  data_volume_gb           = var.data_volume_gb
+  kms_key_arn              = module.kms.key_arns["data"]
+  public_host              = var.domain
+  custom_domain            = var.custom_domain
+  parent_host              = var.parent_host
+  parent_host_in_zone      = var.parent_host_in_zone
+  acme_email               = var.acme_email
+  release_version          = var.release_version
+  ecr_registry             = "${local.ecr_account}.dkr.ecr.${local.ecr_region}.amazonaws.com"
+  ecr_repository_arns      = [for r in local.ecr_repos : "arn:aws:ecr:${local.ecr_region}:${local.ecr_account}:repository/schoolos/${r}"]
+  bundle_s3_prefix         = "s3://${var.artifacts_bucket}/dedicated"
+  bundle_sha256            = var.bundle_sha256
+  artifacts_bucket_arn     = "arn:aws:s3:::${var.artifacts_bucket}"
+  artifacts_kms_key_arn    = var.artifacts_kms_key_arn
+  backup_bucket_name       = module.backup_bucket.id
+  backup_bucket_arn        = module.backup_bucket.arn
+  backup_kms_key_arn       = module.kms_backup.key_arns["backup"]
+  backup_region            = var.backup_region
+  control_plane_url        = var.control_plane_url
+  security_alarm_topic_arn = var.security_alarm_topic_arn
+  walg_enabled             = var.walg_enabled
+  imds_hop_limit           = var.imds_hop_limit
+  termination_protection   = var.termination_protection
+  route53_zone_id          = var.route53_zone_id
 }
 
 # --- Locked copy of the files bucket (ap-south-2; audit W3-06 (b)) -----------------------------

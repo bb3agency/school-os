@@ -13,7 +13,9 @@ import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Eyebrow } from "@/components/ui/Eyebrow";
 import { Icon, ICON_NAMES } from "@/components/ui/Icon";
+import { CodeInput } from "@/components/ui/CodeInput";
 import { SearchInput, TextField } from "@/components/ui/Input";
+import { PasswordInput } from "@/components/ui/PasswordInput";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ProgressRing } from "@/components/ui/ProgressRing";
@@ -27,7 +29,12 @@ import { Tabs } from "@/components/ui/Tabs";
 import { Timeline } from "@/components/ui/Timeline";
 import { Toggle } from "@/components/ui/Toggle";
 import { ChatPreview } from "@/features/ask/ChatPreview";
-import { ConsoleReference, FiguresReference, IllustrationsReference } from "./ConsoleReference";
+import {
+  ConsoleReference,
+  FeelReference,
+  FiguresReference,
+  IllustrationsReference,
+} from "./ConsoleReference";
 
 /*
  * Synthetic fixture content for the component gallery (invariant 11: no real data).
@@ -361,6 +368,20 @@ export function UiReference({ telugu = false }: { telugu?: boolean }) {
           <div className="grid gap-4 md:grid-cols-2">
             <TextField label="School name" name="school" hint="As parents know it." />
             <TextField label="Email" name="email" error="Fill in this field." />
+            <PasswordInput label="New password" name="pw" autoComplete="new-password" advice />
+            <PasswordInput
+              label="Password"
+              name="pw-refused"
+              autoComplete="current-password"
+              error="That is not your password. Type it again."
+            />
+            <CodeInput label="Six-digit code from your app" submitWhenFull={false} />
+            <CodeInput
+              label="Code (refused)"
+              name="code-refused"
+              submitWhenFull={false}
+              error="That code is not right. Wait for the app to show a new one, then type it here."
+            />
             <SelectField
               label="Class"
               name="class"
@@ -546,6 +567,7 @@ export function UiReference({ telugu = false }: { telugu?: boolean }) {
           />
           <LoadingState label="Loading…" rows={2} />
           <LoadingState label="Loading…" rows={3} variant="cards" />
+          <FeelReference />
         </Section>
 
         <Section id="people" title={t("sections.people")}>

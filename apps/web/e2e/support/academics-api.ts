@@ -4,7 +4,7 @@
  * readiness (FR-RC-011), and one admissions enquiry that is admitted with the admission fee
  * (FR-ENQ-024, FR-ENQ-029), leading to the student record and the fee receipt.
  *
- * Answered only for the stand-in IdP subject below; everything else this subject asks for is
+ * Answered only for the stand-in sign-in name below; everything else this subject asks for is
  * answered by the shared stand-in (paged empty lists, the school, the year). `resetAcademics()`
  * (POST /__e2e/reset) starts again. Synthetic data only; never used outside tests.
  */

@@ -43,6 +43,11 @@ def test_SEC_007_dedicated_hosts_watch_audit_chains_sessions_and_sign_ins() -> N
         "signin_failed",
         "step_up_failed",
         "security.rate_limited",
+        # FR-ACC-055 (ADR-0080): a host runs its own sign-in, so it watches it like the shared tier.
+        "security.auth.locked",
+        "security.auth.refresh_reuse",
+        "security.auth.sign_in_failures_high",
+        "security.auth.event_delivery_failed",
     } <= _events(DEDICATED)
     # Control-plane events never happen on a dedicated host.
     assert not {"fleet.heartbeat.rejected", "platform.operator.denied"} & _events(DEDICATED)

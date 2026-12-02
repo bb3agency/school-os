@@ -45,7 +45,7 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/ask",
       "/ask/c/0192f3a4-0000-7000-8000-00000000c001",
       "/platform/schools",
-      "/dev/sign-in",
+      "/sign-in",
       "/welcome",
       "/features",
       "/signed-out?kind=operator&error=signin_failed",

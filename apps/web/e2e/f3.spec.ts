@@ -14,7 +14,7 @@ import { API_PORT } from "./support/stand-in";
 
 /**
  * Browser acceptance of the wave F3 screens (NFR-A11Y-001; CLAUDE.md §8, §10) against the
- * stand-in IdP and the canned F3 API (e2e/support/f3-api.ts; synthetic data only):
+ * stand-in and the canned F3 API (e2e/support/f3-api.ts; synthetic data only):
  *
  * 1. Every screen at 1366×768: its heading and data, no WCAG 2.2 AA axe violations, no sideways
  *    page scroll, nothing clipped or past its card, no target under 24px, and a visible focus
@@ -97,7 +97,7 @@ async function expectPrintPage(page: Page, link: Locator, title: string) {
   await view.close();
 }
 
-test.describe("wave F3 screens (stand-in IdP)", () => {
+test.describe("wave F3 screens (stand-in API)", () => {
   test.skip(!STAND_IN, "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
 
   test.beforeEach(async ({ page }) => {

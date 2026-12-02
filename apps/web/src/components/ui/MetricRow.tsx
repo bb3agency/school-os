@@ -38,12 +38,15 @@ export function MetricRow({
   label,
   items,
   unavailableLabel,
+  dense = false,
   className,
 }: {
   /** Names the list. */
   label: string;
   items: readonly MetricItem[];
   unavailableLabel: string;
+  /** Narrower numbers: six of them fit on one line of an office PC beside the menu. */
+  dense?: boolean;
   className?: string;
 }) {
   return (
@@ -56,7 +59,12 @@ export function MetricRow({
     >
       <dl
         aria-label={label}
-        className="-mr-px -mb-px grid grid-cols-2 sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]"
+        className={cn(
+          "-mr-px -mb-px grid grid-cols-2",
+          dense
+            ? "sm:grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))]"
+            : "sm:grid-cols-[repeat(auto-fit,minmax(14rem,1fr))]",
+        )}
       >
         {items.map((item) => (
           <div

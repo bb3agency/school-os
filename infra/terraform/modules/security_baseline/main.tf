@@ -573,8 +573,8 @@ resource "aws_accessanalyzer_analyzer" "this" {
   tags          = local.tags
 }
 
-# Only the break-glass IAM users have passwords (people sign in through IAM Identity Center or
-# Cognito); CIS 1.8 and 1.9. No forced expiry (NIST SP 800-63B, CIS v3 dropped it).
+# Only the break-glass IAM users have passwords (people sign in to AWS through IAM Identity Center);
+# CIS 1.8 and 1.9. No forced expiry (NIST SP 800-63B, CIS v3 dropped it).
 resource "aws_iam_account_password_policy" "this" {
   count = var.iam_password_policy ? 1 : 0
 

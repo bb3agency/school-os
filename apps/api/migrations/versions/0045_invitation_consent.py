@@ -151,9 +151,9 @@ COMMENT ON FUNCTION core.accept_invitations(text) IS NULL;
 
 
 def _staff_issuer() -> str:
-    value = get_settings().oidc_issuer.strip()
+    value = get_settings().staff_issuer.strip()
     if not _ISSUER.fullmatch(value):
-        raise RuntimeError("SOS_OIDC_ISSUER is not a usable issuer URL for migration 0045")
+        raise RuntimeError("SOS_AUTH_STAFF_ISSUER is not a usable issuer URL for migration 0045")
     return value
 
 

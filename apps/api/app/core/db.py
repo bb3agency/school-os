@@ -8,6 +8,7 @@ COMMIT/ROLLBACK, so a pooled connection never carries a previous tenant's contex
 Three separate engines keep privileges apart (ADR-0013):
 - app engine      -> role ``sos_app`` (RLS enforced, no BYPASSRLS)
 - platform engine -> role ``sos_platform`` (schema ``platform`` only; cannot read tenant data)
+- auth engine     -> role ``sos_auth`` (schema ``auth`` only: accounts and sign-in, ADR-0080)
 """
 
 from __future__ import annotations
@@ -33,11 +34,16 @@ _SET_CONTEXT = text(
 _SET_TIMEOUT = text("SELECT set_config('statement_timeout', :timeout, true)")
 
 
-def _make_engine(url: str, settings: Settings) -> Engine:
+# Sign-in needs few connections: each transaction is a handful of short statements.
+AUTH_POOL_SIZE = 5
+
+
+def _make_engine(url: str, settings: Settings, *, pool_size: int | None = None) -> Engine:
+    size = pool_size or settings.db_pool_size
     return create_engine(
         url,
-        pool_size=settings.db_pool_size,
-        max_overflow=settings.db_pool_size,
+        pool_size=size,
+        max_overflow=size,
         pool_pre_ping=True,
         pool_recycle=1800,
         future=True,
@@ -45,18 +51,22 @@ def _make_engine(url: str, settings: Settings) -> Engine:
 
 
 def get_engine(kind: str = "app", settings: Settings | None = None) -> Engine:
-    """Return (and cache) the engine for ``kind`` in {"app", "platform"}."""
+    """Return (and cache) the engine for ``kind`` in {"app", "platform", "auth"}."""
     settings = settings or get_settings()
     with _lock:
         engine = _engines.get(kind)
         if engine is None:
+            pool_size: int | None = None
             if kind == "app":
                 url = settings.database_url.get_secret_value()
             elif kind == "platform":
                 url = settings.platform_database_url.get_secret_value()
+            elif kind == "auth":
+                url = settings.checked_auth_database_url()
+                pool_size = min(settings.db_pool_size, AUTH_POOL_SIZE)
             else:
                 raise ValueError(f"unknown engine kind: {kind}")
-            engine = _make_engine(url, settings)
+            engine = _make_engine(url, settings, pool_size=pool_size)
             _engines[kind] = engine
         return engine
 
@@ -136,6 +146,22 @@ def platform_session(
     """A transaction as ``sos_platform`` (control plane). It cannot see tenant schemas."""
     timeout = statement_timeout_ms or get_settings().db_statement_timeout_ms
     engine = engine or get_engine("platform")
+    with Session(engine, expire_on_commit=False, autoflush=False) as session, session.begin():
+        session.execute(_SET_TIMEOUT, {"timeout": str(timeout)})
+        yield session
+
+
+@contextmanager
+def auth_session(
+    *, statement_timeout_ms: int | None = None, engine: Engine | None = None
+) -> Iterator[Session]:
+    """A transaction as ``sos_auth`` (ADR-0080): accounts, credentials, authenticators, sessions.
+
+    Reaches schema ``auth`` only; it cannot see a school's tables or the control plane, and no
+    other role can see schema ``auth``. Only ``app.identity`` opens it
+    (tests/identity/test_auth_grants.py)."""
+    timeout = statement_timeout_ms or get_settings().db_statement_timeout_ms
+    engine = engine or get_engine("auth")
     with Session(engine, expire_on_commit=False, autoflush=False) as session, session.begin():
         session.execute(_SET_TIMEOUT, {"timeout": str(timeout)})
         yield session

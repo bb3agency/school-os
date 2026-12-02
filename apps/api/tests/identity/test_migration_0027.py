@@ -175,7 +175,7 @@ def test_ADR_0023_expand_backfills_issuers_and_swaps_functions(
     issuers = _issuers(admin)
     settings = get_settings()
     assert issuers.pop(operator_user) == settings.resolved_support_issuer
-    assert set(issuers.values()) == {settings.oidc_issuer}, "staff identities: staff issuer"
+    assert set(issuers.values()) == {settings.staff_issuer}, "staff identities: staff issuer"
     column = next(
         c for c in inspect(admin).get_columns("users", "core") if c["name"] == "idp_issuer"
     )

@@ -20,7 +20,7 @@ import { API_PORT } from "./support/stand-in";
 
 /**
  * Browser acceptance of the wave F4 screens (D87; NFR-A11Y-001; CLAUDE.md §8, §10) against the
- * stand-in IdP and the canned F4 API (e2e/support/f4-api.ts; synthetic data only):
+ * stand-in and the canned F4 API (e2e/support/f4-api.ts; synthetic data only):
  *
  * - FO-10 board candidates: the per-section grid (scheme, medium, languages, subjects, photo
  *   tick, save, what is missing), read-only for a role that can read but not save, and the
@@ -92,7 +92,7 @@ async function choose(
   await select.selectOption(value);
 }
 
-test.describe("wave F4 screens (stand-in IdP)", () => {
+test.describe("wave F4 screens (stand-in API)", () => {
   test.skip(!STAND_IN, "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
 
   test.beforeEach(async ({ page }) => {
