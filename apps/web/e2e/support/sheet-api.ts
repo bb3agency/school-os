@@ -156,6 +156,7 @@ function importRows(): Schemas["ImportRowOut"][] {
 function importSheet(): Schemas["ImportSheetOut"] {
   return {
     import_id: SHEET_IDS.import,
+    source: "admission_register",
     status: "validated",
     version: state.version,
     editable: true,

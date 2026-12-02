@@ -48,9 +48,33 @@ export const MAPPING_EDITABLE: ReadonlySet<ImportStatus> = new Set(["parsed", "v
 export const SPECIAL_TARGETS = ["class", "section", "class_section", "roll_no"] as const;
 export type SpecialTarget = (typeof SPECIAL_TARGETS)[number];
 
+/**
+ * Sources whose admission number is another school's (imports/config.yaml
+ * other_school_number_sources): this school's number has a column of its own, and only that
+ * number or the PEN finds the student (FR-IMP-040).
+ */
+export const OTHER_SCHOOL_NUMBER_SOURCES: readonly string[] = ["tc_incoming"];
+export const OWN_ADMISSION_NO = "own_admission_no";
+
+/** Sources whose rows may match by PEN or name (imports/config.yaml pen_match_sources). */
+const PEN_MATCH_SOURCES: readonly string[] = ["udise_plus"];
+
+/**
+ * The `imports.issues` key to show when no chosen column can find the students, as the API
+ * decides it (`_has_match_key`); null when the rows can be checked.
+ */
+export function matchProblem(
+  source: string,
+  targets: readonly string[],
+): "admission_no_not_mapped" | "tc_match_not_mapped" | null {
+  const has = (...keys: string[]) => keys.some((key) => targets.includes(key));
+  if (OTHER_SCHOOL_NUMBER_SOURCES.includes(source)) {
+    return has(OWN_ADMISSION_NO, "udise_pen") ? null : "tc_match_not_mapped";
+  }
+  if (has("admission_no")) return null;
+  if (PEN_MATCH_SOURCES.includes(source) && has("udise_pen", "full_name")) return null;
+  return "admission_no_not_mapped";
+}
+
 /** Sources whose rows may create students (imports/config.yaml creating_sources). */
-export const CREATING_SOURCES: readonly ImportSource[] = [
-  "admission_register",
-  "tc_incoming",
-  "manual_entry",
-];
+export const CREATING_SOURCES: readonly ImportSource[] = ["admission_register", "manual_entry"];

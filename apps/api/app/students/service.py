@@ -43,7 +43,7 @@ import itertools
 import json
 import re
 import uuid
-from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal
@@ -722,7 +722,8 @@ def _identity_guard(
 ) -> None:
     """Identity values change only through a change request (invariant 6, BR-01): no write may
     set a decision, replace the admission-register value, or supersede a value that was verified
-    (e.g. by an approved change request at ``birth_certificate``; audit 2026-10-05 A-05)."""
+    (e.g. by an approved change request at ``birth_certificate``; audit 2026-10-05 A-05). A value
+    withdrawn by undoing its import is not a register value (FR-IMP-042): callers pass None."""
     if not definition.is_identity:
         return
     if verification != "unverified":
@@ -1090,7 +1091,10 @@ def record_value(  # noqa: PLR0917 - signature fixed by the M1 build contract
             superseded=None,
             student_version=student.version,
         )
-    _identity_guard(definition, source, verification, previous)
+    withdrawn = previous is not None and bool(
+        definition.is_identity and withdrawn_register_values(session, [previous.id])
+    )
+    _identity_guard(definition, source, verification, None if withdrawn else previous)
     if (
         attribute_key in NATIONAL_ID_KEYS
         and verification != "rejected"
@@ -2289,6 +2293,40 @@ def _withdrawn_by_revert(session: Session, row: AttributeValue) -> bool:
     )
 
 
+def withdrawn_register_values(
+    session: Session, value_ids: Iterable[uuid.UUID], *, besides: Collection[uuid.UUID] = ()
+) -> frozenset[uuid.UUID]:
+    """Which of ``value_ids`` were withdrawn by undoing their import and stand alone: every other
+    value their student, attribute and source ever had (except ``besides``) was withdrawn the
+    same way (FR-IMP-042). Such a value is not the register value: recording it again is an
+    ordinary first recording. When any other value was ever recorded there (a person's decision,
+    a change request, a value that stood), nothing is lifted and the change request stays
+    required (invariant 6, BR-01)."""
+    rows = [r for r in repo.get_values(session, value_ids) if r.verification_status == "rejected"]
+    if not rows:
+        return frozenset()
+    undone: dict[uuid.UUID | None, bool] = {}
+
+    def withdrawn(row: AttributeValue) -> bool:
+        if row.verification_status != "rejected":
+            return False
+        if row.import_batch_id not in undone:
+            undone[row.import_batch_id] = _withdrawn_by_revert(session, row)
+        return undone[row.import_batch_id]
+
+    candidates = [r for r in rows if withdrawn(r)]
+    stood = {
+        (v.student_id, v.attribute_key, v.source)
+        for v in repo.values_ever(
+            session, {r.student_id for r in candidates}, {r.attribute_key for r in candidates}
+        )
+        if v.id not in besides and not withdrawn(v)
+    }
+    return frozenset(
+        r.id for r in candidates if (r.student_id, r.attribute_key, r.source) not in stood
+    )
+
+
 @dataclass(frozen=True, slots=True)
 class ImportRevertPlan:
     """What reverting one import batch changes (built by :func:`plan_import_revert`)."""
@@ -2332,6 +2370,14 @@ def plan_import_revert(
         raise _import_has_dependents()
     priors = repo.superseded_by_any(session, [v.id for v in values])
     defs = _definitions(session)
+    # A register value an earlier undo withdrew is nothing to bring back (FR-IMP-042): the batch's
+    # own value is withdrawn like one that replaced nothing.
+    gone = withdrawn_register_values(
+        session,
+        [p.id for p in priors if p.attribute_key in defs and defs[p.attribute_key].is_identity],
+        besides={v.id for v in values},
+    )
+    priors = [p for p in priors if p.id not in gone]
     for prior in priors:
         definition = defs.get(prior.attribute_key)
         if definition is None or (

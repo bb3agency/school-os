@@ -67,7 +67,6 @@ export function ImportSheetScreen({ importId }: { importId: string }) {
   const queryClient = useQueryClient();
   const permissions = useStaffPermissions();
   const attributes = useAttributes();
-  const label = useTargetLabel(attributes);
   const pages = useCursorStack();
   const key = importSheetKey(importId, pages.cursor);
   const query = { limit: PAGE_SIZE, ...(pages.cursor ? { cursor: pages.cursor } : {}) };
@@ -77,6 +76,10 @@ export function ImportSheetScreen({ importId }: { importId: string }) {
         params: { path: { import_id: importId }, query },
       }),
     ),
+  );
+  const label = useTargetLabel(
+    attributes,
+    sheet.status === "ready" ? sheet.data.source : undefined,
   );
   const [status, setStatus] = useState<Status>(null);
   const [failure, setFailure] = useState<unknown>(undefined);

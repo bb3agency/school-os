@@ -20,6 +20,9 @@ mapping:
   # rapidfuzz score (0-100) a header needs to be suggested for a target when no synonym matches
   # exactly; exact synonym matches score 100.
   suggest_threshold: 86
+  # Targets suggested only for a heading that equals a synonym: the column decides whose record a
+  # row is, and "Old admission no" is close to "Our admission no" (FR-IMP-041).
+  exact_headers: [own_admission_no]
 
 revert_window_hours: 24             # FR-IMP-005
 
@@ -35,7 +38,13 @@ raw_file_retention_days: 90         # FR-IMP-007 (docs/05 §13: import raw files
 # Sources whose rows may CREATE students (the admission number can be recorded from them). Rows
 # of other sources (UDISE+, board registration, Aadhaar-as-printed, ...) attach observations to
 # existing students matched by admission number.
-creating_sources: [admission_register, tc_incoming, manual_entry]
+creating_sources: [admission_register, manual_entry]
+
+# FR-IMP-040: sources whose admission number is ANOTHER school's (the incoming transfer
+# certificate). It is recorded as that source's value and never finds a student: a row is matched
+# by the `own_admission_no` column (this school's number), else by a PEN held in SchoolOS; any
+# other row is an error and never creates a student. Lead decision D107, PO to confirm.
+other_school_number_sources: [tc_incoming]
 
 # FO-04 (FR-UDI-011..FR-UDI-016): sources whose rows may match a student WITHOUT an admission
 # number, in this order: a verified PEN held in SchoolOS, then any PEN held, then one exact
@@ -72,6 +81,13 @@ synonyms:
   gender: [gender, sex, boy girl, లింగం]
   admission_no: [adm no, admn no, adm number, admission no, admission number, admission num,
                  ad no, admission, ప్రవేశ సంఖ్య, అడ్మిషన్ నంబర్, ప్రవేశ నంబర్]
+  # This school's number in a sheet of incoming transfer certificates (FR-IMP-041). Exact
+  # headings only, never a near match: see `exact_headers`.
+  own_admission_no: [our admission no, our admission number, our adm no, our school admission no,
+                     our school admission number, admission no in this school,
+                     admission number in this school, this school admission no,
+                     this school admission number, this schools admission number,
+                     new admission no, new admission number]
   admission_date: [date of admission, admission date, doa, date of joining, joining date,
                    ప్రవేశ తేదీ]
   mother_tongue: [mother tongue, mothertongue, మాతృభాష]

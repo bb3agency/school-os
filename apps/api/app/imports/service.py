@@ -68,6 +68,7 @@ from app.imports import repository as repo
 from app.imports.config import import_config
 from app.imports.mapping import (
     IGNORE,
+    OWN_ADMISSION_NO,
     header_signature,
     mapping_from_template,
     suggest,
@@ -411,8 +412,12 @@ def _structure(session: Session) -> _Structure:
     )
 
 
-def _sheet_admission_keys(sheet: Sheet, mapping: Mapping[str, str]) -> set[str]:
-    index = next((int(k) for k, v in mapping.items() if v == "admission_no"), None)
+def _sheet_admission_keys(sheet: Sheet, mapping: Mapping[str, str], source: str) -> set[str]:
+    """This school's admission numbers named in the file. In a file of incoming transfer
+    certificates they are in a column of their own (FR-IMP-040)."""
+    other = source in import_config().other_school_number_sources
+    target = OWN_ADMISSION_NO if other else "admission_no"
+    index = next((int(k) for k, v in mapping.items() if v == target), None)
     if index is None:
         return set()
     keys: set[str] = set()
@@ -457,11 +462,22 @@ def _existing_students(
                 if sid in wanted_ids:
                     section_of[sid] = section.id
     out: dict[str, ExistingStudent] = {}
+    withdrawn = students.withdrawn_register_values(
+        session,
+        (
+            v[ANCHOR_SOURCE].value_id
+            for per in recorded.values()
+            for v in per.values()
+            if ANCHOR_SOURCE in v and v[ANCHOR_SOURCE].verification_status == "rejected"
+        ),
+    )
     for key, sid in matched.items():
         anchors = {
             attr: v[ANCHOR_SOURCE].value
             for attr, v in recorded.get(sid, {}).items()
-            if ANCHOR_SOURCE in v and v[ANCHOR_SOURCE].value is not None
+            if ANCHOR_SOURCE in v
+            and v[ANCHOR_SOURCE].value is not None
+            and v[ANCHOR_SOURCE].value_id not in withdrawn
         }
         same_source = recorded.get(sid, {}).get("admission_no", {}).get(source)
         out[key] = ExistingStudent(
@@ -548,9 +564,13 @@ def _validation_context(
         )
     targets = set(batch.mapping.values())
     national_ids = _national_ids(session, sheet, batch.mapping)
-    wanted = _sheet_admission_keys(sheet, batch.mapping)
+    wanted = _sheet_admission_keys(sheet, batch.mapping, batch.source)
     by_pen = batch.source in import_config().pen_match_sources
-    match = _pen_match(session, ctx, structure, national_ids) if by_pen else None
+    # FR-IMP-040: a transfer certificate row may also find its student by PEN.
+    tc_by_pen = batch.source in import_config().other_school_number_sources and bool(
+        national_ids.get("udise_pen")
+    )
+    match = _pen_match(session, ctx, structure, national_ids) if by_pen or tc_by_pen else None
     return ValidationContext(
         source=batch.source,
         specs=specs,
@@ -917,8 +937,11 @@ def _start_job(session: Session, ctx: UserContext, task: str, batch_id: uuid.UUI
 
 def _has_match_key(source: str, mapping: Mapping[str, str]) -> bool:
     """Rows can find their students: the admission number is mapped or, for a UDISE+ list
-    (FO-04, FR-UDI-011), the PEN or the student's name is."""
+    (FO-04, FR-UDI-011), the PEN or the student's name is. For incoming transfer certificates
+    (FR-IMP-041): this school's own number or the PEN."""
     targets = set(mapping.values())
+    if source in import_config().other_school_number_sources:
+        return bool({OWN_ADMISSION_NO, "udise_pen"} & targets)
     if "admission_no" in targets:
         return True
     return source in import_config().pen_match_sources and bool(
@@ -933,7 +956,9 @@ def request_validation(session: Session, ctx: UserContext, batch_id: uuid.UUID) 
     if batch.status not in EDITABLE:
         raise Conflict("This import is not ready to be checked.", code="import_not_editable")
     if not _has_match_key(batch.source, batch.mapping):
-        raise ValidationFailed([issue("columns", "admission_no_not_mapped")])
+        other = batch.source in import_config().other_school_number_sources
+        code = "tc_match_not_mapped" if other else "admission_no_not_mapped"
+        raise ValidationFailed([issue("columns", code)])
     job = _start_job(session, ctx, VALIDATE_TASK, batch.id)
     updated = repo.update_batch(
         session, batch.id, status="validating", job_id=job.id, error_code=None
@@ -1159,6 +1184,7 @@ def get_sheet(
     more = offset + limit < len(sheet.rows)
     return ImportSheetOut(
         import_id=batch.id,
+        source=batch.source,
         status=batch.status,
         version=batch.version,
         editable=reason is None,
@@ -1735,7 +1761,11 @@ def run_parse(
         targets = allowed_targets(specs, batch.source)
         template = repo.find_template(s, header_signature(sheet.headers), batch.source)
         suggestions = suggest(
-            sheet.headers, cfg.synonyms, allowed_targets=targets, threshold=cfg.suggest_threshold
+            sheet.headers,
+            cfg.synonyms,
+            allowed_targets=targets,
+            threshold=cfg.suggest_threshold,
+            exact=cfg.exact_headers,
         )
         if template is not None:
             mapping = mapping_from_template(sheet.headers, template.mapping, targets)

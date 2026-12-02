@@ -51,11 +51,18 @@ Use this at the start, and whenever you get a fresh list from your old software.
 5. Look at the rows with errors. Fix them in the spreadsheet and **Upload the file again**.
 6. **Add** (office admin): select **Add rows**, read the summary, then confirm.
 
+**A list from transfer certificates.** The admission number on a child's transfer certificate is
+the previous school's number. SchoolOS saves it as that, and never uses it to find the student. Add
+the child to the admission register first. Then put a column headed **Our admission number** (or the
+PEN) in the file. A row without either, or with a number nobody here has, is not added, and the page
+says what to add. A transfer certificate list never creates a student.
+
 **The 24-hour undo.** After rows are added, the import page shows "If something is wrong, you can
 undo this import until …". Select **Undo import** to remove what it added. Undo is refused once the
 24 hours have passed, when someone has already changed or checked those records, or when an earlier
 value cannot come back (the message says why). Nothing changes then; correct individual records
-instead.
+instead. A value that the undo took back can be entered again as if it was never there; a name or
+date that was already on the register still needs a correction request.
 
 **Register photos.** Reading photographed register pages is not switched on for schools yet (no
 reading service is chosen). Until it is, type the register into a spreadsheet and import it. Once

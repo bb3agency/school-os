@@ -255,6 +255,7 @@ class ImportSheetOut(_Out):
     ``If-Match`` to edit)."""
 
     import_id: uuid.UUID
+    source: str
     status: BatchStatus
     version: int
     editable: bool

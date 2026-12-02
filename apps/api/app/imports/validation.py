@@ -22,6 +22,12 @@ spaces ignored), date of birth and class (``name_dob_class``). Anything else is 
 (``udise_unmatched``, ``udise_match_ambiguous``) that waits for a person; such rows never create a
 student (BR-01) and every match only records ``udise_plus`` values (invariant 6).
 
+FR-IMP-040: the admission number of an ``other_school_number_sources`` file (incoming transfer
+certificates) is the PREVIOUS school's: it is recorded as that source's value and never compared
+with this school's numbers. Such a row finds its student by the ``own_admission_no`` column (this
+school's number), else by a PEN held in SchoolOS; otherwise it is a row error
+(``tc_no_matching_student``, ``tc_student_unknown``) and never creates a student.
+
 Errors and warnings are ``{"field", "code", "message_key"}`` (+ ``"ref"`` = another row number).
 """
 
@@ -34,8 +40,8 @@ from dataclasses import dataclass, field
 from typing import Any, Final, Literal
 
 from app.core.redaction import contains_full_aadhaar
-from app.imports.config import ImportConfig
-from app.imports.mapping import IGNORE, SPECIAL_TARGETS
+from app.imports.config import ImportConfig, import_config
+from app.imports.mapping import IGNORE, OWN_ADMISSION_NO, SPECIAL_TARGETS
 from app.imports.sheet import Cell, Sheet, SheetRow
 from app.imports.values import (
     ClassResolver,
@@ -66,6 +72,8 @@ SKIP: Final = "skip"
 UNMATCHED_CODE: Final = "udise_unmatched"
 AMBIGUOUS_CODE: Final = "udise_match_ambiguous"
 PICK_GONE_CODE: Final = "picked_student_unavailable"
+TC_UNKNOWN_CODE: Final = "tc_student_unknown"
+TC_NO_MATCH_CODE: Final = "tc_no_matching_student"
 REVIEW_CODES: Final = frozenset({UNMATCHED_CODE, AMBIGUOUS_CODE, PICK_GONE_CODE})
 Issue = dict[str, str]
 
@@ -165,13 +173,18 @@ class ValidationContext:
     row_matches: Mapping[int, str] = field(default_factory=dict)
 
     @property
-    def creates(self) -> bool:
+    def other_school_number(self) -> bool:
+        """The file's admission number is another school's (FR-IMP-040)."""
+        return self.source in self.config.other_school_number_sources
+
+    @property
+    def records_admission_no(self) -> bool:
         spec = self.specs.get("admission_no")
-        return (
-            self.source in self.config.creating_sources
-            and spec is not None
-            and spec.allows(self.source)
-        )
+        return spec is not None and spec.allows(self.source)
+
+    @property
+    def creates(self) -> bool:
+        return self.source in self.config.creating_sources and self.records_admission_no
 
 
 def admission_key(value: str) -> str:
@@ -186,10 +199,13 @@ def name_key(value: str) -> str:
 
 def allowed_targets(specs: Mapping[str, AttributeSpec], source: str) -> set[str]:
     """Attributes the source may record, the structure columns, and always the admission
-    number (the match key, even when this source cannot record it)."""
+    number (the match key, even when this source cannot record it). A source whose number is
+    another school's has this school's number as a column of its own (FR-IMP-040)."""
     targets = {k for k, s in specs.items() if s.allows(source)} | set(SPECIAL_TARGETS)
     if "admission_no" in specs:
         targets.add("admission_no")
+    if source in import_config().other_school_number_sources:
+        targets.add(OWN_ADMISSION_NO)
     return targets
 
 
@@ -434,6 +450,27 @@ class _RowValidator:
 
     # -- row ----------------------------------------------------------------------------------
 
+    def _find_student(self, row: SheetRow, poisoned: set[int], result: RowResult) -> None:
+        """The row's student by admission number, else (a UDISE+ list) by PEN, name or pick."""
+        ctx = self.ctx
+        admission = result.values.get("admission_no")
+        adm_index = self.by_target.get("admission_no")
+        adm_poisoned = adm_index is not None and adm_index in poisoned
+        unmatched = (
+            admission is None
+            and not adm_poisoned
+            and not any(e["field"] == "admission_no" for e in result.errors)
+        )
+        if unmatched and ctx.match_by_pen:
+            self._match(row.row_no, result)
+            if result.skipped:
+                return
+        elif unmatched:
+            result.errors.append(issue("admission_no", "missing"))
+        result.admission_no = admission
+        if admission is not None:
+            self._by_admission(admission, result)
+
     def row(self, row: SheetRow) -> RowResult:
         ctx = self.ctx
         result = RowResult(row_no=row.row_no)
@@ -452,35 +489,51 @@ class _RowValidator:
             result.roll_no = self._text("roll_no", roll, result)
         self._section(row, poisoned, result)
 
-        admission = result.values.get("admission_no")
-        adm_index = self.by_target.get("admission_no")
-        adm_poisoned = adm_index is not None and adm_index in poisoned
-        unmatched = (
-            admission is None
-            and not adm_poisoned
-            and not any(e["field"] == "admission_no" for e in result.errors)
-        )
-        if unmatched and ctx.match_by_pen:
-            self._match(row.row_no, result)
-            if result.skipped:
-                # Skipped by a person: nothing of it is added, so only a full Aadhaar number in
-                # the file still counts against the row (invariant 4).
-                result.errors = [e for e in result.errors if e["code"] == AADHAAR_CODE]
-                result.warnings = []
-                return result
-        elif unmatched:
-            result.errors.append(issue("admission_no", "missing"))
-        result.admission_no = admission
-        if admission is not None:
-            self._by_admission(admission, result)
+        if ctx.other_school_number:
+            self._by_own_number(row, poisoned, result)
+        else:
+            self._find_student(row, poisoned, result)
+        if result.skipped:
+            # Skipped by a person: nothing of it is added, so only a full Aadhaar number in the
+            # file still counts against the row (invariant 4).
+            result.errors = [e for e in result.errors if e["code"] == AADHAAR_CODE]
+            result.warnings = []
+            return result
         self._national_ids(result)
-        if not ctx.creates and "admission_no" in result.values:
+        if not ctx.records_admission_no and "admission_no" in result.values:
             # Match key only: the admission number cannot be recorded from this source.
             result.values.pop("admission_no")
         for key in self.cfg.required_always:
             if key != "admission_no" and key not in result.values and not _has_error(result, key):
                 result.errors.append(issue(key, "missing"))
         return result
+
+    def _by_own_number(self, row: SheetRow, poisoned: set[int], result: RowResult) -> None:
+        """FR-IMP-040: the file's admission number is another school's, so the student is found by
+        this school's number in its own column, else by a PEN held here; never by a guess and
+        never as a new record."""
+        ctx = self.ctx
+        index = self.by_target.get(OWN_ADMISSION_NO)
+        if index is not None and index in poisoned:
+            return  # the cell already has its error (a formula or a full Aadhaar number)
+        cell = self._cell(row, OWN_ADMISSION_NO, poisoned)
+        if cell is not None:
+            spec = ctx.specs.get("admission_no")
+            own = self._text(OWN_ADMISSION_NO, cell, result, spec.max_length if spec else None)
+            if own is None:
+                return
+            result.admission_no = own
+            existing = ctx.existing.get(admission_key(own))
+            if existing is not None:
+                result.match_basis = "admission_no"
+                self._update_row(existing, result)
+            elif admission_key(own) in ctx.unreachable_admission_keys:
+                result.errors.append(issue(OWN_ADMISSION_NO, "student_out_of_scope"))
+            else:
+                result.errors.append(issue(OWN_ADMISSION_NO, TC_NO_MATCH_CODE))
+            return
+        if not self._by_pen(result):
+            result.errors.append(issue(OWN_ADMISSION_NO, TC_UNKNOWN_CODE))
 
     def _by_admission(self, admission: str, result: RowResult) -> None:
         ctx = self.ctx
@@ -510,15 +563,7 @@ class _RowValidator:
             result.match_basis = "picked"
             self._update_row(picked, result)
             return
-        pen = result.values.get("udise_pen")
-        holder = ctx.national_ids.get("udise_pen", {}).get(pen) if pen else None
-        if holder is not None:
-            existing = ctx.reachable.get(holder)
-            if existing is None:
-                result.errors.append(issue("udise_pen", "student_out_of_scope"))
-                return
-            result.match_basis = "pen_verified" if pen in ctx.verified_pens else "pen"
-            self._update_row(existing, result)
+        if self._by_pen(result):
             return
         name, dob = result.values.get("full_name"), result.values.get("dob")
         class_id = self.class_of_section.get(result.section_id or "")
@@ -532,6 +577,21 @@ class _RowValidator:
             result.errors.append(issue("student", AMBIGUOUS_CODE, "errors.udise_match_ambiguous"))
         else:
             result.errors.append(issue("student", UNMATCHED_CODE, "errors.udise_unmatched"))
+
+    def _by_pen(self, result: RowResult) -> bool:
+        """Match the row to the current student holding its PEN; False when nobody here does."""
+        ctx = self.ctx
+        pen = result.values.get("udise_pen")
+        holder = ctx.national_ids.get("udise_pen", {}).get(pen) if pen else None
+        if holder is None:
+            return False
+        existing = ctx.reachable.get(holder)
+        if existing is None:
+            result.errors.append(issue("udise_pen", "student_out_of_scope"))
+            return True
+        result.match_basis = "pen_verified" if pen in ctx.verified_pens else "pen"
+        self._update_row(existing, result)
+        return True
 
     def _national_ids(self, result: RowResult) -> None:
         """FR-IMP-010: a PEN or APAAR ID already on another active record of the school is a row
@@ -608,7 +668,9 @@ def validate_sheet(
 ) -> ValidationResult:
     validator = _RowValidator(sheet, mapping, ctx)
     rows = [validator.row(r) for r in sheet.rows]
-    _duplicate_admission_numbers(rows)
+    _duplicate_admission_numbers(
+        rows, OWN_ADMISSION_NO if ctx.other_school_number else "admission_no"
+    )
     _same_student_twice(rows)
     # FR-IMP-010: one PEN or APAAR ID on two rows is one child entered twice.
     for key in NATIONAL_ID_KEYS:
@@ -652,7 +714,7 @@ def _status(result: RowResult) -> RowStatus:
     return "skipped" if result.skipped else "valid"
 
 
-def _duplicate_admission_numbers(rows: Sequence[RowResult]) -> None:
+def _duplicate_admission_numbers(rows: Sequence[RowResult], field_name: str) -> None:
     groups: dict[str, list[RowResult]] = {}
     for result in rows:
         if result.admission_no:
@@ -662,7 +724,7 @@ def _duplicate_admission_numbers(rows: Sequence[RowResult]) -> None:
             continue
         for result in members:
             other = next(m.row_no for m in members if m.row_no != result.row_no)
-            result.errors.append(issue("admission_no", "duplicate_in_file", ref=other))
+            result.errors.append(issue(field_name, "duplicate_in_file", ref=other))
 
 
 def _same_student_twice(rows: Sequence[RowResult]) -> None:
@@ -707,6 +769,8 @@ __all__ = [
     "PICK_GONE_CODE",
     "REVIEW_CODES",
     "SKIP",
+    "TC_NO_MATCH_CODE",
+    "TC_UNKNOWN_CODE",
     "UNMATCHED_CODE",
     "AttributeSpec",
     "ExistingStudent",
