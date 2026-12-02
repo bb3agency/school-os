@@ -12,7 +12,7 @@ blocks with ``sos://conversation/{id}#q{query_id}`` sources, validated like any 
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping
+from collections.abc import Callable, Iterable, Mapping
 from typing import TYPE_CHECKING, Final
 from zoneinfo import ZoneInfo
 
@@ -119,9 +119,19 @@ def score(query: str, text: str) -> float:
 class SearchMyConversationsTool:
     """:class:`~app.knowledge.interfaces.RecordTool` ``search_my_conversations``."""
 
-    def __init__(self, config: ToolConfig) -> None:
+    def __init__(
+        self,
+        config: ToolConfig,
+        *,
+        tools_available: Callable[[UserContext, Session], Iterable[str]] | None = None,
+    ) -> None:
+        """``tools_available``: the names of the tools the caller is offered now (the registry
+        gives its own). An earlier answer built on a tool's count, fee, task, certificate or
+        aggregate is repeated only while that tool is still offered; without this, never
+        (fail closed)."""
         if config.description is None:
             raise ValueError("search_my_conversations needs a description in tools.yaml")
+        self._tools_available = tools_available
         self._max = config.max_results or 5
         self._conversations = config.max_conversations or 30
         self._spec = ToolSpec(
@@ -157,7 +167,12 @@ class SearchMyConversationsTool:
             c.id: c for c in repo.recent_conversations(session, ctx.user_id, self._conversations)
         }
         titles = {cid: title_of(session, c) for cid, c in conversations.items()}
-        visibility = SourceVisibility(session, ctx)
+        available = self._tools_available
+        visibility = SourceVisibility(
+            session,
+            ctx,
+            tools_available=(lambda: available(ctx, session)) if available else None,
+        )
         found: list[tuple[float, SearchResultBlock]] = []
         for row in repo.thread_messages(session, list(conversations), ctx.user_id):
             if row.status not in repo.EARLIER_STATUSES or row.conversation_id is None:

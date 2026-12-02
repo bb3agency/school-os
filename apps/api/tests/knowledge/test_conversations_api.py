@@ -10,6 +10,7 @@ suggestions in logs), 7 (audit), 8 (sources re-checked before history is shown o
 
 from __future__ import annotations
 
+import dataclasses
 import importlib.util
 import json
 import sys
@@ -24,7 +25,7 @@ from sqlalchemy import Engine, text
 from structlog.testing import capture_logs
 
 from app.core.db import tenant_session
-from app.knowledge import composition, conversations, service
+from app.knowledge import composition, conversations, service, sources
 from app.knowledge import repository as repo
 from app.knowledge.config.conversations import load_conversations_config
 from app.knowledge.config.llm import load_llm_config
@@ -782,6 +783,36 @@ def test_invariant_8_an_earlier_chat_is_a_source_only_while_what_it_cited_is_vis
     K.pipeline().refresh_acl(world.a.tenant_id, doc)
     with tenant_session(world.a.tenant_id, who.user_id) as s:
         assert not SourceVisibility(s, ctx).visible(source)
+
+
+def test_search_my_conversations_repeats_a_counted_answer_only_while_the_tool_is_offered(
+    world: Any, admin_engine: Engine, fake: Any
+) -> None:
+    """An earlier answer that cites a ``count_students`` total is found again by the person who
+    can still count the same students, and only its question once they cannot (invariant 8)."""
+    who = _person(admin_engine, world)
+    ctx = K.SW.ctx_for(world.a.tenant_id, who, "office_staff")
+    cid = K.conversation_row(world.a, who, "How many okapi scholars are enrolled?")
+    reach = sources.scope_fingerprint(ctx.scope_for("student.read_basic"))
+    source = sources.student_count(uuid.uuid4(), scope=reach)
+    tool = composition.runtime().tools["search_my_conversations"]
+    with tenant_session(world.a.tenant_id, who.user_id) as s:
+        row = repo.conversation_messages(s, cid, who.user_id)[0]
+        answer, _ = conversations.seal(
+            s,
+            "There are 412 of them [1]",
+            table=conversations.QUERIES_TABLE,
+            column=conversations.ANSWER_COLUMN,
+            row_id=row.id,
+        )
+        repo.update_query(
+            s, row.id, {"answer_ciphertext": answer, "citations": [{"source": source}]}
+        )
+        found = tool.run(s, ctx, "call-1", {"query": "okapi scholars"})
+        assert "412" in found.blocks[0].text
+        less = dataclasses.replace(ctx, permissions=ctx.permissions - {"student.read_basic"})
+        hidden = tool.run(s, less, "call-2", {"query": "okapi scholars"})
+        assert hidden.blocks[0].text == "You asked: How many okapi scholars are enrolled?"
 
 
 # --- logs ---------------------------------------------------------------------------------------
