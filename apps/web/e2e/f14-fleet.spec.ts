@@ -45,7 +45,7 @@ async function expectLayout(page: Page, label: string) {
   expect(problems(await measure(page)), `${label} layout`).toEqual([]);
 }
 
-test.describe("wave F14 deployment page (stand-in IdP)", () => {
+test.describe("wave F14 deployment page (stand-in API)", () => {
   test.skip(process.env.E2E_STAND_IN !== "1", "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
 
   test.beforeEach(async ({ page }) => {

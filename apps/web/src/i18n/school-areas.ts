@@ -28,6 +28,7 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
+  account: ["account", "auth", "common", "errors", "ui", "validation"],
   admissions: [
     "admissions",
     "common",

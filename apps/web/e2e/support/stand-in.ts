@@ -1,10 +1,8 @@
 /**
- * Stand-ins for the e2e run with sign-in (E2E_STAND_IN=1): a scripted OIDC provider (the
- * in-process fake from src/test/fake-idp.ts served over HTTP, with a tiny login form) and a
- * canned API that answers with the generated OpenAPI shapes (the M1 journeys' stateful part
- * lives in journey-api.ts; POST /__e2e/reset starts it again). Synthetic data only; never
- * used outside tests. The real API and the dev OIDC stub are exercised manually
- * (apps/web/README.md).
+ * The stand-in API of the e2e run with sign-in (E2E_STAND_IN=1): a canned API that answers with
+ * the generated OpenAPI shapes (the M1 journeys' stateful part lives in journey-api.ts, signing in
+ * in auth-api.ts; POST /__e2e/reset starts them again). Synthetic data only; never used outside
+ * tests. The real API is exercised manually (apps/web/README.md).
  */
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { components } from "@schoolos/api-client";
@@ -12,7 +10,7 @@ import { a11yAnswer, a11yFallback } from "./a11y-api";
 import { academicsAnswer, lastAcademicsAdmit, resetAcademics } from "./academics-api";
 import { phoneAnswer, phoneSaves, resetPhone, someoneElsesRemark } from "./phone-api";
 import { q4Answer } from "./admissions-journey-api";
-import { createFakeIdp, type FakeIdp } from "../../src/test/fake-idp";
+import { authAnswer, makeStale, resetAuth } from "./auth-api";
 import { askAnswer, askEvents, resetAsk } from "./ask-api";
 import { examsAnswer, resetExams } from "./exams-api";
 import { askJourneyAnswer, resetAskJourney } from "./ask-journey-api";
@@ -37,15 +35,7 @@ import {
 } from "./r3-api";
 import { resetSheets, sheetAnswer } from "./sheet-api";
 
-export const IDP_PORT = Number(process.env.E2E_IDP_PORT ?? 8089);
 export const API_PORT = Number(process.env.E2E_API_PORT ?? 8099);
-export const IDP_BASE = `http://localhost:${IDP_PORT}`;
-/** Same placeholder secrets as playwright.config.ts (dev-only, accepted only on localhost). */
-const devOnly = (name: string) => `dev-only-e2e-${name}-${"x".repeat(32)}`;
-export const CLIENTS = {
-  staff: { id: "schoolos-web", secret: devOnly("staff-client") },
-  operator: { id: "schoolos-platform", secret: devOnly("operator-client") },
-} as const;
 
 const T1 = "0192f3a4-0000-7000-8000-000000000001";
 const T2 = "0192f3a4-0000-7000-8000-000000000002";
@@ -67,72 +57,6 @@ async function readBody(request: IncomingMessage): Promise<string> {
 function send(response: ServerResponse, status: number, body: unknown, type = "application/json") {
   response.writeHead(status, { "content-type": type, "cache-control": "no-store" });
   response.end(typeof body === "string" ? body : JSON.stringify(body));
-}
-
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-}
-
-function loginForm(issuerPath: string, authorizeUrl: string): string {
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Stand-in sign-in</title></head>
-<body><main><h1>Stand-in sign-in (${escapeHtml(issuerPath)})</h1>
-<form method="post" action="/${escapeHtml(issuerPath)}/login">
-<input type="hidden" name="authorize" value="${escapeHtml(authorizeUrl)}">
-<label for="sub">Subject</label> <input id="sub" name="sub" value="clerk">
-<label><input type="checkbox" name="mfa" value="true" checked> MFA</label>
-<button type="submit">Sign in</button></form></main></body></html>`;
-}
-
-async function startIdp(): Promise<Server> {
-  const idps: Record<string, FakeIdp> = {
-    schoolos: await createFakeIdp({
-      issuer: `${IDP_BASE}/schoolos`,
-      clients: { [CLIENTS.staff.id]: CLIENTS.staff.secret },
-    }),
-    platform: await createFakeIdp({
-      issuer: `${IDP_BASE}/platform`,
-      clients: { [CLIENTS.operator.id]: CLIENTS.operator.secret },
-    }),
-  };
-  const server = createServer(async (request, response) => {
-    const url = new URL(request.url ?? "/", IDP_BASE);
-    const [, issuerPath = "", rest = ""] = url.pathname.split("/");
-    const idp = idps[issuerPath];
-    if (!idp) return send(response, 404, { error: "not_found" });
-    if (rest === "authorize")
-      return send(response, 200, loginForm(issuerPath, url.href), "text/html");
-    if (rest === "login" && request.method === "POST") {
-      const form = new URLSearchParams(await readBody(request));
-      const back = idp.authorize(form.get("authorize") ?? "", {
-        sub: form.get("sub") ?? "clerk",
-        name: `Synthetic ${form.get("sub") ?? "user"}`,
-        mfa: form.get("mfa") === "true",
-      });
-      response.writeHead(302, { location: back.href });
-      return response.end();
-    }
-    if (rest === "endsession") {
-      const target = url.searchParams.get("post_logout_redirect_uri") ?? "/";
-      response.writeHead(302, { location: target });
-      return response.end();
-    }
-    const body = request.method === "POST" ? await readBody(request) : undefined;
-    const options = {
-      method: request.method ?? "GET",
-      headers: new Headers(),
-      redirect: "manual",
-      ...(body !== undefined ? { body } : {}),
-    } as unknown as Parameters<FakeIdp["fetch"]>[1];
-    const answer = await idp.fetch(url.href, options);
-    send(
-      response,
-      answer.status,
-      await answer.text(),
-      answer.headers.get("content-type") ?? "text/plain",
-    );
-  });
-  await new Promise<void>((resolve) => server.listen(IDP_PORT, resolve));
-  return server;
 }
 
 function subjectOf(request: IncomingMessage): string {
@@ -916,6 +840,11 @@ async function startApi(): Promise<Server> {
       resetExams();
       resetOnboarding();
       resetPeople();
+      resetAuth();
+      return send(response, 204, "");
+    }
+    if (url.pathname === "/__e2e/auth/stale" && method === "POST") {
+      makeStale();
       return send(response, 204, "");
     }
     if (url.pathname === "/__e2e/r3/clock" && method === "POST") {
@@ -960,6 +889,16 @@ async function startApi(): Promise<Server> {
       body = raw ? (JSON.parse(raw) as Record<string, unknown>) : {};
     } catch {
       body = {};
+    }
+    const auth = authAnswer(method, url.pathname, body, subjectOf(request));
+    if (auth) {
+      const [status, answer] = auth;
+      if (status === 204) {
+        response.writeHead(204, { "cache-control": "no-store" });
+        return void response.end();
+      }
+      const type = status >= 400 ? "application/problem+json" : "application/json";
+      return send(response, status, answer, type);
     }
     if (url.pathname === "/api/v1/knowledge/ask" && method === "POST") {
       const question = typeof body.question === "string" ? body.question : "";
@@ -1119,7 +1058,7 @@ async function startApi(): Promise<Server> {
 }
 
 export async function startStandIns(): Promise<() => Promise<void>> {
-  const servers = [await startIdp(), await startApi()];
+  const servers = [await startApi()];
   return async () => {
     await Promise.all(
       servers.map((server) => new Promise<void>((resolve) => server.close(() => resolve()))),

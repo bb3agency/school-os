@@ -10,12 +10,13 @@ import {
 } from "./support/phone-api";
 import { measure, problems, settle, smallTouchTargets } from "./support/responsive";
 import { API_PORT } from "./support/stand-in";
+import { fillSignIn } from "./support/sign-in";
 
 /**
  * Wave Y1-3 (lead decision D111, docs/03 §3.112): a class teacher's school days and the
  * principal's decisions on an Android phone (360×800, touch) over a connection that drops.
  * Requests are cut off before they leave, or after the school has answered (the save was stored
- * but the phone never heard), with Playwright's own network control against the stand-in IdP and
+ * but the phone never heard), with Playwright's own network control against the stand-in and
  * the canned API of e2e/support/phone-api.ts, which checks versions and Idempotency-Keys like the
  * API. Synthetic data only. Needs E2E_STAND_IN=1.
  */
@@ -72,7 +73,7 @@ async function openMarks(page: Page) {
   await page.getByLabel("Subject", { exact: true }).selectOption("Mathematics");
 }
 
-test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in IdP)", () => {
+test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in API)", () => {
   test.skip(!STAND_IN, "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
 
   test("attendance: three taps from home, a double tap and a lost answer save once (FR-PHN-004)", async ({
@@ -174,8 +175,7 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in IdP)
     await context.clearCookies();
     await page.getByRole("button", { name: "Save marks" }).tap();
     await page.waitForURL((url) => url.pathname !== "/marks");
-    await page.getByLabel("Subject").fill(PHONE_TEACHER);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await fillSignIn(page, PHONE_TEACHER);
     await expect(page).toHaveURL((url) => url.pathname === "/marks");
 
     const waiting = page.getByText("Marks not saved yet");

@@ -529,7 +529,7 @@ describe("export detail and download (FR-EXP-003..004, SEC-005, ADR-0021)", () =
     });
     renderWithIntl(<ExportDetailScreen exportId={EXPORT_ID} />);
     expect(await screen.findByRole("button", { name: /Download PDF/ })).toBeInTheDocument();
-    expect(screen.getByText(/you may be asked to sign in again/)).toBeInTheDocument();
+    expect(screen.getByText(/you may be asked for your password/)).toBeInTheDocument();
   });
 
   it("explains 403 not_own_export and 409 export_expired from the download link", async () => {

@@ -6,7 +6,7 @@ import { API_PORT } from "./support/stand-in";
 
 /**
  * Journey Q3-1, onboarding and go-live (wave Q3, lead decisions D98), driven as the people who
- * do it, through the shell navigation and each screen's own links (stand-in IdP and canned API,
+ * do it, through the shell navigation and each screen's own links (stand-in API,
  * E2E_STAND_IN=1; synthetic data only):
  *
  * 1. The operator provisions a school with the wizard (US-1301, FR-PLT-002), opens its page and

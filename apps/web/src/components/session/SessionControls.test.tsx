@@ -101,27 +101,21 @@ async function flush() {
 }
 
 describe("SessionControls (docs/07 §5.2 shared-PC mode)", () => {
-  it("signs out everywhere: ends every session of the person, with CSRF (audit 2026-10-05)", async () => {
-    const navigate = vi.fn();
-    logoutRedirect = "https://idp.example/staff/endsession?client_id=staff-client";
-    renderWithIntl(
-      <SessionControls
-        kind="staff"
-        displayName="Office Clerk"
-        navigate={navigate}
-        variant="sidebar"
-      />,
-      "en",
-    );
-    const everywhere = screen.getByRole("button", { name: messages.en.auth.signOutEverywhere });
-    await act(async () => {
-      fireEvent.click(everywhere);
-    });
-    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(logoutRedirect));
-    const call = requests.find((r) => r.url.includes("/bff/auth/sessions"));
-    expect(call?.method).toBe("DELETE");
-    expect(new URL(call!.url).search).toBe("?kind=staff&all=1");
-    expect(call?.headers.get("x-csrf-token")).toBe(CSRF);
+  it.each([
+    ["staff", "/account"],
+    ["operator", "/platform/account"],
+  ] as const)(
+    "FR-ACC-039: %s reach 'Your account' from their name in the sidebar",
+    (kind, href) => {
+      renderWithIntl(<SessionControls kind={kind} displayName="Office Clerk" variant="sidebar" />);
+      const link = screen.getByRole("link", { name: /Office Clerk.*Your account/ });
+      expect(link).toHaveAttribute("href", href);
+    },
+  );
+
+  it("a SchoolOS support session has no account here", () => {
+    renderWithIntl(<SessionControls kind="support" displayName="Operator" variant="sidebar" />);
+    expect(screen.queryByRole("link")).toBeNull();
   });
 
   it("shows who is signed in and a visible Lock now button that signs out at once", async () => {
@@ -148,7 +142,7 @@ describe("SessionControls (docs/07 §5.2 shared-PC mode)", () => {
     expect(screen.getByRole("button", { name: messages.en.auth.signOut })).toBeInTheDocument();
   });
 
-  it("warns 1 minute before the idle timeout and signs out when nobody answers", async () => {
+  it("warns 2 minutes before the idle timeout and signs out when nobody answers", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     expiresInMs = 5 * MINUTE;
     const navigate = vi.fn();

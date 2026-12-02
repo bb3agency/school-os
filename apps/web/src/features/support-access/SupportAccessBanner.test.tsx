@@ -18,7 +18,7 @@ describe("SchoolOS support access in the school app (ADR-0023, SEC-021)", () => 
 
   it("signed-out page for an ended support session links back to the admin panel only", () => {
     renderWithIntl(
-      <SignedOutView operator={false} support idle={false} error="support_ended" devSignIn />,
+      <SignedOutView operator={false} support idle={false} error="support_ended" />,
       "en",
     );
     expect(screen.getByRole("alert")).toHaveTextContent("This support access has ended");

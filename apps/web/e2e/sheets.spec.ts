@@ -20,7 +20,7 @@ import { API_PORT } from "./support/stand-in";
 
 /**
  * Sheet editor, view → edit → export (US-401 AC5/AC6, US-701 AC5; FR-IMP-008, FR-IMP-009,
- * FR-DOC-009..011; docs/17 §4.1), signed in through the stand-in IdP with the canned API in
+ * FR-DOC-009..011; docs/17 §4.1), signed in with the canned API in
  * e2e/support/sheet-api.ts (E2E_STAND_IN=1; synthetic data only).
  *
  * Keyboard only for the grid (WAI-ARIA grid: one tab stop, arrows, Enter/F2 to edit, Enter to

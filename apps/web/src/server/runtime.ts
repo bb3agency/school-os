@@ -1,6 +1,14 @@
 import "server-only";
+import { AuthApi } from "@/server/auth/auth-api";
+import {
+  createOidcClient,
+  oidcTokenClient,
+  type CustomFetch,
+  type OidcClient,
+} from "@/server/auth/oidc";
+import { StepCodec } from "@/server/auth/step";
+import type { TokenClient } from "@/server/auth/token-client";
 import { TransactionCodec } from "@/server/auth/transaction";
-import { createOidcClient, type CustomFetch, type OidcClient } from "@/server/auth/oidc";
 import { TokenRefresher } from "@/server/auth/refresh";
 import { AuthLimiter } from "@/server/auth/rate-limit";
 import { loadAuthConfig, type AuthConfig, type SessionKind } from "@/server/config";
@@ -15,8 +23,15 @@ import { SessionStore } from "@/server/session/store";
 export interface AuthRuntime {
   config: AuthConfig;
   store: SessionStore;
-  oidc: Record<SessionKind, OidcClient>;
+  /** SchoolOS's own sign-in routes (ADR-0080). */
+  authApi: AuthApi;
+  /** Break-glass support sign-in (ADR-0023); null while it is off. */
+  supportOidc: OidcClient | null;
+  /** Who renews and ends each kind of session's tokens. */
+  tokenClients: Record<SessionKind, TokenClient>;
   refresher: TokenRefresher;
+  /** Sealed cookies between the steps of one sign-in. */
+  steps: StepCodec;
   transactions: TransactionCodec;
   /** Per-IP limits and failure backoff on the sign-in routes (P2-07). */
   authLimiter: AuthLimiter;
@@ -28,7 +43,6 @@ export interface AuthRuntime {
 export interface RuntimeDependencies {
   kv: KeyValue;
   oidcFetch?: CustomFetch;
-  oidc?: Partial<Record<SessionKind, OidcClient>>;
   apiFetch?: typeof fetch;
   now?: () => number;
   refreshPollMs?: number;
@@ -37,26 +51,36 @@ export interface RuntimeDependencies {
 export function createAuthRuntime(config: AuthConfig, deps: RuntimeDependencies): AuthRuntime {
   const now = deps.now ?? Date.now;
   const store = new SessionStore(deps.kv, config.sessionSecret, { now });
-  const oidcOptions = { now, ...(deps.oidcFetch ? { fetch: deps.oidcFetch } : {}) };
-  const oidc: Record<SessionKind, OidcClient> = {
-    staff: deps.oidc?.staff ?? createOidcClient(config.staff, oidcOptions),
-    operator: deps.oidc?.operator ?? createOidcClient(config.operator, oidcOptions),
-    // Lazy (discovery on first use); never used while config.supportEnabled is false.
-    support: deps.oidc?.support ?? createOidcClient(config.support, oidcOptions),
+  const apiFetch = deps.apiFetch ?? fetch;
+  const authApi = new AuthApi({ config, apiFetch, now });
+  const supportOidc = config.support
+    ? createOidcClient(config.support, {
+        now,
+        ...(deps.oidcFetch ? { fetch: deps.oidcFetch } : {}),
+      })
+    : null;
+  const tokenClients: Record<SessionKind, TokenClient> = {
+    staff: authApi,
+    operator: authApi,
+    // Without the support client there are no support sessions; the API refuses any leftover.
+    support: supportOidc ? oidcTokenClient(supportOidc) : authApi,
   };
   return {
     config,
     store,
-    oidc,
+    authApi,
+    supportOidc,
+    tokenClients,
     refresher: new TokenRefresher({
       store,
-      oidc,
+      clients: tokenClients,
       now,
       ...(deps.refreshPollMs !== undefined ? { pollMs: deps.refreshPollMs } : {}),
     }),
+    steps: new StepCodec(config.sessionSecret, now),
     transactions: new TransactionCodec(config.sessionSecret, now),
     authLimiter: new AuthLimiter(deps.kv, now),
-    apiFetch: deps.apiFetch ?? fetch,
+    apiFetch,
     now,
   };
 }

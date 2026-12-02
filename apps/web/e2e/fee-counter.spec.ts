@@ -6,24 +6,16 @@ import {
 } from "./support/a11y-helpers";
 import { CASHIER, R2_IDS, R2_RECEIPT_NUMBER, R2_STUDENT } from "./support/r2-api";
 import { API_PORT } from "./support/stand-in";
+import { signInByKeyboard } from "./support/sign-in";
 
 /**
  * The fee counter, keyboard only at 1366×768 (roadmap R2-3I; US-2102; FR-FEE-010, FR-FEE-022;
- * docs/17 §5.8; NFR-A11Y-001). Stand-in IdP and canned API (E2E_STAND_IN=1; synthetic data
+ * docs/17 §5.8; NFR-A11Y-001). Canned stand-in API (E2E_STAND_IN=1; synthetic data
  * only, e2e/support/r2-api.ts): a cashier with `fee.collect` opens /fees/collect, finds the
  * student by typing and the arrow keys, sees what is due, types a part payment, tries the mode
  * keys, saves with Enter, lands on Print (focused), opens the print view with P and starts the
- * next student with N. No mouse click anywhere after sign-in (the stand-in IdP's login form is
- * not part of SchoolOS, and it is submitted with Enter too).
+ * next student with N. No mouse click anywhere, signing in included.
  */
-
-/** Sign in through the stand-in IdP's login form with the keyboard. */
-async function signInByKeyboard(page: Page, path: string, subject: string) {
-  await page.goto(path);
-  const field = page.getByLabel("Subject");
-  await field.fill(subject);
-  await field.press("Enter");
-}
 
 test.describe.serial("fee counter: keyboard only at 1366×768 (US-2102, FR-FEE-010)", () => {
   test.skip(process.env.E2E_STAND_IN !== "1", "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");

@@ -1,5 +1,4 @@
 import { SIGN_IN_ERRORS, SignedOutView } from "@/features/auth/SignedOutView";
-import { isDevSignInEnabled } from "@/features/dev-sign-in/enabled";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = pageMetadata((t) => t("auth.signedOut.title"));
@@ -23,7 +22,6 @@ export default async function SignedOutPage({ searchParams }: Props) {
       idle={params.reason === "idle"}
       error={error}
       retryMinutes={retry >= 1 && retry <= 1440 ? retry : undefined}
-      devSignIn={isDevSignInEnabled()}
     />
   );
 }

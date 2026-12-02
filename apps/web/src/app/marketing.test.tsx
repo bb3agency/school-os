@@ -629,7 +629,7 @@ describe("the signed-out page links to the public home page", () => {
     renderWithIntl(await SignedOutPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("link", { name: messages.en.auth.signedOut.signIn })).toHaveAttribute(
       "href",
-      "/bff/auth/login",
+      "/sign-in",
     );
     expect(
       bare(

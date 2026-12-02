@@ -5,6 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import {
   ACTIVITY_EVENT,
@@ -14,21 +15,20 @@ import {
   SESSION_INFO_EVENT,
   sessionEnded,
   signOut,
-  signOutEverywhere,
   type Navigate,
   type SessionInfo,
   type SessionKind,
 } from "@/lib/bff/session-client";
 
 /** Warn this long before the idle timeout signs the user out. */
-export const IDLE_WARNING_MS = 60_000;
+export const IDLE_WARNING_MS = 120_000;
 /** A server deadline this close is treated as reached (clock and network slack). */
 const RECHECK_SLACK_MS = 5_000;
 /** While the server cannot be reached, ask again this often (and as soon as back online). */
 export const IDLE_RETRY_MS = 30_000;
 const RETRY_MS = IDLE_RETRY_MS;
 
-/** Add reason=idle to our own signed-out page (the IdP's end-session URL is left alone). */
+/** Add reason=idle to our own signed-out page (a support IdP's end-session URL is left alone). */
 function idleTarget(target: string): string {
   if (!target.startsWith("/signed-out")) return target;
   return `${target}${target.includes("?") ? "&" : "?"}reason=idle`;
@@ -83,44 +83,58 @@ export function SessionControls({
     }
   }, [kind, navigate]);
 
-  const everywhere = useCallback(async () => {
-    setBusy(true);
-    setFailed(false);
-    try {
-      await signOutEverywhere(kind, navigate);
-    } catch {
-      setFailed(true);
-      setBusy(false);
-    }
-  }, [kind, navigate]);
-  const everywhereHintId = useId();
-
   const lockLabel = busy ? t("signingOut") : kind === "staff" ? t("lockNow") : t("signOut");
   const dark = tone === "dark";
 
   if (variant === "sidebar") {
+    const who = (
+      <>
+        <Avatar name={displayName ?? ""} decorative />
+        <span className="min-w-0 flex-1 collapsed:sr-only">
+          <span
+            className={cn(
+              "block text-sm font-semibold break-anywhere",
+              dark ? "text-platform-ink" : "text-ink",
+            )}
+          >
+            {/* Heard as "Signed in as …"; seen as the name. */}
+            <span className="sr-only">{t("signedInAs", { name: displayName ?? "" })}</span>
+            <span aria-hidden="true">{displayName}</span>
+          </span>
+          {role ? (
+            <span className={cn("block text-xs", dark ? "text-platform-muted" : "text-ink-subtle")}>
+              {role}
+            </span>
+          ) : null}
+          {kind === "support" ? null : (
+            <span
+              className={cn(
+                "block text-xs font-semibold",
+                dark ? "text-platform-ink" : "text-primary",
+              )}
+            >
+              {ts("account")}
+            </span>
+          )}
+        </span>
+      </>
+    );
     return (
       <section aria-label={ts("account")} className="space-y-2.5" data-print="hide">
-        {displayName ? (
+        {displayName && kind !== "support" ? (
+          <Link
+            href={kind === "operator" ? "/platform/account" : "/account"}
+            data-tooltip={ts("account")}
+            className={cn(
+              "flex min-h-10 min-w-0 items-center gap-2.5 rounded-md p-1 transition-colors collapsed:justify-center",
+              dark ? "hover:bg-platform-hover" : "hover:bg-surface-muted",
+            )}
+          >
+            {who}
+          </Link>
+        ) : displayName ? (
           <div className="flex min-w-0 items-center gap-2.5 px-1 collapsed:justify-center collapsed:px-0">
-            <Avatar name={displayName} decorative />
-            <div className="min-w-0 flex-1 collapsed:sr-only">
-              <p
-                className={cn(
-                  "text-sm font-semibold break-anywhere",
-                  dark ? "text-platform-ink" : "text-ink",
-                )}
-              >
-                {/* Heard as "Signed in as …"; seen as the name under "Your account". */}
-                <span className="sr-only">{t("signedInAs", { name: displayName })}</span>
-                <span aria-hidden="true">{displayName}</span>
-              </p>
-              {role ? (
-                <p className={cn("text-xs", dark ? "text-platform-muted" : "text-ink-subtle")}>
-                  {role}
-                </p>
-              ) : null}
-            </div>
+            {who}
           </div>
         ) : null}
         <button
@@ -142,24 +156,6 @@ export function SessionControls({
         </button>
         <span id={hintId} className="sr-only">
           {t("lockNowHint")}
-        </span>
-        {/* Compact sidebar: hidden, not sr-only. A visually hidden button still takes focus,
-            so a keyboard user would land on an invisible 1px control (WCAG 2.4.7, 2.5.8);
-            widening the sidebar brings it back. */}
-        <button
-          type="button"
-          onClick={() => void everywhere()}
-          disabled={busy}
-          aria-describedby={everywhereHintId}
-          className={cn(
-            "min-h-10 w-full rounded-md px-3 py-2 text-sm underline-offset-2 hover:underline disabled:opacity-60 collapsed:hidden",
-            dark ? "text-platform-muted" : "text-ink-subtle",
-          )}
-        >
-          {t("signOutEverywhere")}
-        </button>
-        <span id={everywhereHintId} className="sr-only">
-          {t("signOutEverywhereHint")}
         </span>
         {failed ? (
           <p
@@ -206,8 +202,8 @@ export function SessionControls({
 }
 
 /**
- * Native <dialog> shown 1 minute before the idle timeout. "Stay signed in" slides the
- * server-side timeout; doing nothing signs the user out (and ends the IdP session).
+ * Native <dialog> shown 2 minutes before the idle timeout. "Stay signed in" slides the
+ * server-side timeout; doing nothing signs the user out.
  * Every successful BFF call counts as activity (the server slides the timeout too).
  * Mount exactly one per page: the header SessionControls includes it; the consoles mount it
  * through AppShell's `session` slot.

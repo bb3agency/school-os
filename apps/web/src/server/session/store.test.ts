@@ -100,16 +100,14 @@ describe("SessionStore (SEC-004, SEC-006, FR-IAM-003)", () => {
     expect(session.absoluteExpiresAt - session.createdAt).toBe(8 * 60 * MINUTE);
   });
 
-  it("lists and revokes a person's own sessions by public handle", async () => {
+  it("lists a person's own sessions only", async () => {
     const a = await store.create(staff());
     const b = await store.create(staff());
     await store.create(staff({ subject: "someone-else" }));
     const mine = await store.listFor(a.session);
     expect(mine.map((s) => s.handle).sort()).toEqual([a.session.handle, b.session.handle].sort());
 
-    expect(await store.revokeByHandle(a.session, "unknown")).toBeNull();
-    const revoked = await store.revokeByHandle(a.session, b.session.handle);
-    expect(revoked?.id).toBe(b.session.id);
+    await store.revoke(b.session.id);
     expect(await store.load(b.cookieValue, { touch: false })).toBeNull();
     expect(await store.load(a.cookieValue, { touch: false })).not.toBeNull();
   });

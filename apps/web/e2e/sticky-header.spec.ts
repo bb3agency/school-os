@@ -7,7 +7,7 @@ import { settle, signInAs } from "./support/responsive";
  * record at 1366×768 the header (name, class, admission number, actions) stays right under the
  * top bar while the page scrolls, without moving anything else; Tab never hides a control under
  * it; with reduced motion nothing animates; print and phones get a plain header.
- * Needs E2E_STAND_IN=1 (scripted IdP; the layout fixtures answer the record's GETs).
+ * Needs E2E_STAND_IN=1 (canned API; the layout fixtures answer the record's GETs).
  */
 
 const standIn = process.env.E2E_STAND_IN === "1";

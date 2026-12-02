@@ -510,6 +510,68 @@
   }
 }
 
+/* CodeInput (docs/17 §4.4): one input whose digits fall into six boxes. The box size follows the
+   width of the field, down to a 320px phone. The input is a little wider than the boxes, so the
+   last digit never scrolls; the wrapper cuts that off. */
+@utility code-input {
+  --code-gap: 0.5rem;
+  container-type: inline-size;
+  position: relative;
+  max-width: 19rem;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  & > div,
+  & > input {
+    --code-box: min(2.75rem, calc((100cqw - 5 * var(--code-gap)) / 6));
+  }
+  & > div {
+    display: grid;
+    grid-template-columns: repeat(6, var(--code-box));
+    gap: var(--code-gap);
+  }
+  & > div > span {
+    height: 3.25rem;
+    border: 1px solid var(--color-border-control);
+    border-radius: var(--radius-md);
+    background-color: var(--color-surface-muted);
+  }
+  & > div > span[data-filled] {
+    background-color: var(--color-surface);
+  }
+  &:focus-within > div > span[data-next] {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 0;
+  }
+  &:has(input[aria-invalid="true"]) > div > span {
+    border: 2px solid var(--color-danger);
+  }
+  & > input {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    width: calc(6 * (var(--code-box) + var(--code-gap)) + 2rem);
+    padding-inline: calc((var(--code-box) - 1ch) / 2) 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-ink);
+    font-family: var(--font-figures);
+    font-variant-numeric: tabular-nums;
+    font-size: 1.5rem;
+    letter-spacing: calc(var(--code-box) + var(--code-gap) - 1ch);
+    outline: none;
+  }
+  /* All six in: the ring goes round the last box, so the focus is never out of sight. */
+  &:focus-within > div:not(:has([data-next])) > span:last-child {
+    outline: 3px solid var(--color-focus);
+  }
+  @media (forced-colors: active) {
+    & > input:focus {
+      outline: 3px solid Highlight;
+      outline-offset: -3px;
+    }
+  }
+}
+
 /* Figures: amounts, counts, KPIs and numeric cells (docs/17 §3.1). */
 @utility num {
   font-family: var(--font-figures);

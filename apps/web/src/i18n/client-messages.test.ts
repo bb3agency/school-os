@@ -52,6 +52,7 @@ const share = (scope: ClientScope) => size(pickMessages(en, CLIENT_NAMESPACES[sc
  */
 const AREA_BUDGET: Record<SchoolArea, number> = {
   home: 0.16, // 0.129
+  account: 0.1, // 0.076 (FR-ACC-039, 2026-12-03)
   admissions: 0.11, // 0.080 (ADR-0061, 2026-11-15)
   apaar: 0.16, // 0.128
   ask: 0.19, // 0.158

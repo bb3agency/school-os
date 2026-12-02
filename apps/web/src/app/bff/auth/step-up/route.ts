@@ -1,7 +1,9 @@
-import { handleStepUp } from "@/server/auth/handlers";
+import { handleStepUpPage } from "@/server/auth/handlers";
+import { handleStepUp } from "@/server/auth/sign-in";
 import { withRuntime } from "@/server/bff/route";
 
-/** Step-up re-authentication for staff (prompt=login; SEC-005, ADR-0018). */
+/** "Confirm it's you" for staff (SEC-005): POST from the dialog, GET leads to the whole page. */
 export const dynamic = "force-dynamic";
 
-export const GET = withRuntime((request, runtime) => handleStepUp(request, runtime, "staff"));
+export const GET = withRuntime((request, runtime) => handleStepUpPage(request, runtime, "staff"));
+export const POST = withRuntime((request, runtime) => handleStepUp(request, runtime, "staff"));
