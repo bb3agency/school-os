@@ -42,6 +42,21 @@ def test_FR_DPDP_033_record_a_breach_with_the_description_encrypted(
     assert "bus" not in str(event["summary"])
 
 
+def test_FR_UX_AUD_018_containment_can_be_taken_out(world: Any, api: Any) -> None:
+    """A wrong "steps taken" text must not stay in the record and the notice drafts."""
+    owner = world.person("owner")
+    out = P.create_breach(api, owner, containment="Asked the wrong depot to search.")
+    path = f"{BASE}/{out['id']}"
+    kept = api.call(owner, "PATCH", path, json={"approx_staff": 3}, headers={"If-Match": 'W/"1"'})
+    assert kept.status_code == 200, kept.text
+    assert kept.json()["containment"] == "Asked the wrong depot to search."
+    cleared = api.call(
+        owner, "PATCH", path, json={"containment": None}, headers={"If-Match": 'W/"2"'}
+    )
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["containment"] is None
+
+
 def test_FR_DPDP_033_writes_need_manage_with_step_up(world: Any, api: Any) -> None:
     body = P.breach_body()
     stale = api.call(world.person("owner"), "POST", BASE, json=body, auth_age_s=301)

@@ -334,15 +334,15 @@ def _check(
     ctx: UserContext,
     *,
     title: str,
-    document_id: uuid.UUID,
+    document_id: uuid.UUID | None,
     review_due: dt.date | None,
     ack_roles: Sequence[str],
 ) -> None:
     errors: list[dict[str, str]] = []
     if contains_full_aadhaar(title):
         errors.append(_error("title", "aadhaar_full_number_rejected"))
-    ready = documents.is_visible(session, ctx, document_id)
-    if ready:
+    ready = document_id is None or documents.is_visible(session, ctx, document_id)
+    if ready and document_id is not None:
         doc = documents.get_document(session, ctx, document_id)
         ready = (
             doc.purpose == POLICY_PURPOSE
@@ -447,7 +447,12 @@ def update(
         session,
         ctx,
         title=data.title,
-        document_id=data.document_id,
+        # A policy whose file was archived can still be retired: the link does not change.
+        document_id=(
+            None
+            if data.status == "retired" and data.document_id == row.document_id
+            else data.document_id
+        ),
         review_due=data.review_due if data.review_due != row.review_due else None,
         ack_roles=roles,
     )
