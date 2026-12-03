@@ -12,7 +12,7 @@ rows the newest stays as it is; the others become ``other`` certificates named a
 and what they cover (nothing is deleted), then the old index returns and the column is dropped.
 
 Revision ID: 0155_n1_comply
-Revises: 0149_x1_invites
+Revises: 0153_n1_portals
 Create Date: 2026-12-03
 """
 
@@ -21,7 +21,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0155_n1_comply"
-down_revision = "0149_x1_invites"
+down_revision = "0153_n1_portals"
 branch_labels = None
 depends_on = None
 

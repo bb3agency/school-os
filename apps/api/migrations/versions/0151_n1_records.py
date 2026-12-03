@@ -20,8 +20,8 @@ every value write like ``father_name_norm``), with a trigram index like the name
 Expand only. Downgrade deletes the new definitions (recorded values are kept and hidden, as in 0104),
 restores 0104's ``exam_medium`` and drops the two columns (lossy: relation details).
 
-Revision ID: 0150_n1_records
-Revises: 0149_x1_invites
+Revision ID: 0151_n1_records
+Revises: 0150_i1_send_queue
 """
 
 from __future__ import annotations
@@ -35,8 +35,8 @@ import sqlalchemy as sa
 import yaml
 from alembic import op
 
-revision = "0150_n1_records"
-down_revision = "0149_x1_invites"
+revision = "0151_n1_records"
+down_revision = "0150_i1_send_queue"
 branch_labels = None
 depends_on = None
 

@@ -3,7 +3,7 @@
 #
 # Seeded as global rows (tenant_id NULL) by migration 0008_sis_students (its keys) and later
 # migrations for the keys they add (0042_apaar_id: udise_pen, apaar_id; 0051_apaar_consent_pen
-# re-seeds udise_pen with the 11-digit format; 0150_n1_records adds the other columns of the
+# re-seeds udise_pen with the 11-digit format; 0151_n1_records adds the other columns of the
 # admission register). Schools can add their
 # own attributes later (tenant rows); global rows are read-only for the app (policy attrdef_*).
 # Change this file only together with a migration that re-seeds it.
@@ -131,7 +131,7 @@ attributes:
       show_conflicts_from: []
     label_en: Date of admission
     label_te: ప్రవేశ తేదీ
-  # --- other columns of the admission register (wave N1-1, FR-FIT-001; 0150_n1_records) --------
+  # --- other columns of the admission register (wave N1-1, FR-FIT-001; 0151_n1_records) --------
   # What an Andhra Pradesh office writes in the register beside the identity fields. Not identity
   # fields: typed or corrected by the office, each with its source. The official AP register form
   # was not found; the columns are the ones the SSC nominal roll is checked against (marks of
@@ -297,7 +297,7 @@ attributes:
   # candidates, as codes of app/students/board_catalogue.yaml (verified: false). DQ-032 checks
   # them against the school's board scheme; nothing is corrected automatically. The photograph
   # and signature are never stored: photo_signature_ready is a staff tick only.
-  # Every class has a medium (admission register, UDISE+ 4.2.3), so 0150_n1_records also takes it
+  # Every class has a medium (admission register, UDISE+ 4.2.3), so 0151_n1_records also takes it
   # from the admission register and drops "(board)" from the label.
   exam_medium:
     data_type: enum

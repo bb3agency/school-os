@@ -7,7 +7,7 @@ Downgrade: the old code knows no PARTIAL, so those findings become what they wer
 (DIFFERENT, the same explanation code in ``details``); the next check sets their severity again.
 
 Revision ID: 0153_n1_portals
-Revises: 0149_x1_invites
+Revises: 0151_n1_records
 """
 
 from __future__ import annotations
@@ -15,7 +15,7 @@ from __future__ import annotations
 from alembic import op
 
 revision = "0153_n1_portals"
-down_revision = "0149_x1_invites"
+down_revision = "0151_n1_records"
 branch_labels = None
 depends_on = None
 
