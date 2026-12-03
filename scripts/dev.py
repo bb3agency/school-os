@@ -678,7 +678,6 @@ def print_sign_in(env: dict[str, str]) -> None:
     print(f"    {'':<18} {OPERATORS}")
     given = env.get("SOS_DEMO_PASSWORD")
     print(f"  Password of all of them: {given or DEMO_PASSWORD}")
-    print("  The demo school is there after make demo-reset (docs/guides/demo-school.md).")
 
 
 # --- services ----------------------------------------------------------------------------
@@ -1089,6 +1088,7 @@ def announce(env: dict[str, str], outbox: Path | None) -> None:
     with _lock:
         print(paint("  " + "-" * 70, "2"))
         print_sign_in(env)
+        print("  The demo school is there after make demo-reset (docs/guides/demo-school.md).")
         if outbox is not None:
             print(f"  E-mails are not sent: each one is a text file in {outbox}")
         print(paint("  Ctrl-C stops everything; `make dev-stop` stops the containers.", "2"))
