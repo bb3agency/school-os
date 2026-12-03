@@ -758,7 +758,10 @@ def test_FR_ACC_050_no_deploy_file_names_an_outside_sign_in_provider() -> None:
         files += [p for p in (REPO / folder).rglob("*") if p.is_file()]
     found = []
     for path in files:
-        if {"ci_oidc", ".terraform"} & set(path.parts) or path.suffix == ".pem":
+        # __pycache__: left beside deploy/dedicated/security/derive-seccomp.py by the test loading
+        # it, unless Python is told to write no bytecode (FR-QA5-003).
+        ignored = {"ci_oidc", ".terraform", "__pycache__"}
+        if ignored & set(path.parts) or path.suffix == ".pem":
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if "strcontains(" in line:
