@@ -603,8 +603,10 @@ class RateLimiter:
 
     def ip_hash(self, ip: str) -> str:
         """Keyed hash of an address, 16 letters: it goes into audit summaries and logs, which
-        refuse or mask values that read as a number."""
-        digest = hmac.new(self._hash_key, f"sos-ip-hash-v1|{ip}".encode(), hashlib.sha256)
+        refuse or mask values that read as a number. An IPv6 address counts as its /64 network: one
+        connection has all 2^64 of them (FR-ACC-027)."""
+        named = _one_network(ip)
+        digest = hmac.new(self._hash_key, f"sos-ip-hash-v1|{named}".encode(), hashlib.sha256)
         return hex_as_letters(digest.hexdigest()[:16])
 
     def _spec(self, bucket: Bucket) -> BucketSpec:
@@ -786,6 +788,14 @@ def _parse_ip(value: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | Non
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         return ip.ipv4_mapped
     return ip
+
+
+def _one_network(ip: str) -> str:
+    """The address as limits count it: IPv4 as it is, IPv6 without its last 64 bits."""
+    parsed = _parse_ip(ip)
+    if isinstance(parsed, ipaddress.IPv6Address):
+        return f"{ipaddress.IPv6Address(int(parsed) >> 64 << 64)}/64"
+    return ip if parsed is None else str(parsed)
 
 
 def _trusted(value: str, networks: Iterable[Network]) -> bool:
