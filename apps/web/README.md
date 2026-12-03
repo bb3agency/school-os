@@ -38,7 +38,7 @@ else: `src/features/dev-ui/enabled.ts`).
 | `src/features/documents/`          | Documents (US-701, FR-DOC-001..008): list/filters in the URL, presigned upload, versions, who can see it, edit details, archive, uploader (`/documents/*`)                                                                                                                                                 |
 | `src/features/ask/`                | Ask the school (US-801..803): `/ask` streams SSE via the BFF (Stop aborts), text answers with source chips, feedback; `/ask/search`, `/ask/verified`                                                                                                                                                       |
 | `src/features/auth/`               | School picker (`/choose-school`), "no access yet" re-check, signed-out view                                                                                                                                                                                                                                |
-| `src/features/dev-ui/`             | Dev-only design-system reference (`/dev/ui`, only with `next dev`)                                                                                                                                                                                                                              |
+| `src/features/dev-ui/`             | Dev-only design-system reference (`/dev/ui`, only with `next dev`)                                                                                                                                                                                                                                         |
 | `src/features/marketing/`          | Public marketing site (docs/17 §5.6): `/welcome` home, `/features`, `/security`, `/pricing`, `/about`; `MarketingShell`, `SiteHeader`, `Reveal`, sample-data mockups, settings (`settings.ts`, server only); no session                                                                                    |
 | `src/lib/forms.ts`                 | `useApiForm`: native `<form>` + zod, server 422 `errors[].field` → inputs, Idempotency-Key per intent                                                                                                                                                                                                      |
 | `src/lib/api-errors.ts`            | Problem `code` → plain-language message keys (`errors.api.*`, en/te), incl. `same_operator`, 428 step-up                                                                                                                                                                                                   |
@@ -89,14 +89,14 @@ Pages: `/sign-in`, `/sign-in/{two-step, set-up-two-step, new-password, confirm}`
 `/platform/account` ("Your account"). Code: `src/features/sign-in`, `src/features/account`,
 `src/components/session/credentials.tsx`; server side `src/server/auth/`:
 
-| File                                      | What                                                                              |
-| ----------------------------------------- | --------------------------------------------------------------------------------- |
-| `auth-api.ts`                             | Typed client of `/api/v1/auth/*` (service token, client address, answers checked) |
-| `sign-in.ts`                              | Sign-in, the steps, forgotten passwords, links, "Confirm it's you"                |
-| `step.ts`                                 | The sealed cookies between steps (`__Host-sos_sign_in`, `__Host-sos_link`)        |
-| `account.ts`                              | `/bff/auth/account/*`: the allowlist of the API's own-account routes              |
-| `handlers.ts`                             | Login redirect, logout, session facts, own sessions, active school                |
-| `support.ts` | Break-glass: the hand-over from the operator console (ADR-0080 decision 11) |
+| File          | What                                                                              |
+| ------------- | --------------------------------------------------------------------------------- |
+| `auth-api.ts` | Typed client of `/api/v1/auth/*` (service token, client address, answers checked) |
+| `sign-in.ts`  | Sign-in, the steps, forgotten passwords, links, "Confirm it's you"                |
+| `step.ts`     | The sealed cookies between steps (`__Host-sos_sign_in`, `__Host-sos_link`)        |
+| `account.ts`  | `/bff/auth/account/*`: the allowlist of the API's own-account routes              |
+| `handlers.ts` | Login redirect, logout, session facts, own sessions, active school                |
+| `support.ts`  | Break-glass: the hand-over from the operator console (ADR-0080 decision 11)       |
 
 Credential posts need `Origin`/`Sec-Fetch-Site` of this site (there is no CSRF token yet), count
 per client address, and are refused for a while after too many wrong ones
