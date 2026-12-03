@@ -29,7 +29,9 @@ You cannot see student identity details beyond what fees need.
    **Late fee** rule.
 3. Select **Activate**. An active plan cannot be edited; changes are made with **New version**.
 4. Select **Apply to class…**, check the **Preview of applying the plan**, then **Apply now**.
-5. In **Fee settings**, set the receipt paper, the GST line and the reminder days. On **UPI QR**,
+5. In **Fee settings**, set the receipt paper, the GST line and the reminder days. The paper can be
+   A5, A5 twice (parent's and school's copy), A4, A4 cut in two with both copies, or an 80 mm
+   receipt roll. Receipts already written keep the paper they were written on. On **UPI QR**,
    enter the school's UPI details so the counter can show a QR.
 
 If a plan changes mid-year, make a **New version**, activate it, then **Propose differences**: each
@@ -46,28 +48,52 @@ whose plan is still a draft is marked DRAFT.
 
 1. Open **Collect fees**. Press **/** or **F2** for the search box.
 2. Type at least two letters of the name or the admission number (for example SYN-0042).
-3. Check **What is due**. The amount is the **Total due now**; type less for a part payment
-   (advances are not taken).
+   The parent's name beside each student tells two children of one name apart.
+3. Check **What is due**. The amount starts with what is overdue, or the next instalment. Press
+   **Up** for one instalment more, choose **Everything**, or type what the parent pays (advances are
+   not taken).
 4. Choose **Paid by**: **C** cash, **Q** cheque (number, bank and date), **B** bank transfer (bank
-   reference), **U** UPI (the 12-digit UTR from the parent's phone).
+   reference), **U** UPI (the 12-digit UTR from the parent's phone), **D** card machine (the approval
+   code on the slip, never the card number). When the parent paid cash in at the bank, choose **B**,
+   tick **The parent paid cash in at the bank** and type the number and date of the pay-in slip.
 5. **Where the money goes** uses the oldest due first; select **Change allocation** to change it.
-6. Select **Save and print**, hand over the receipt, then **Next student**.
+   **Someone else brought the money, or a note** prints that person's name or a short note.
+6. Select **Save and print**, then **P**: the print dialog opens by itself. Hand over the receipt,
+   then **N** for the next student.
+
+A parent asks for the bus, books or an ID card: select **Add a fee** below what is due, choose the
+fee and collect it with the rest. (The fees come from **Add-on fees**.)
+
+Brothers and sisters: open **One payment for the family**, change what is paid for each child and
+save. **Print all receipts** prints them in one go. When one UPI payment covers all the children,
+choose **Bank transfer** there and type the 12-digit UPI reference.
+
+A cheque dated later is taken like any other. It waits in **Cheques** until its date; a cheque older
+than three months is refused. When the bank returns a cheque, **Returned by bank** can also ask the
+family for what the bank charged.
+
+Somebody lost a receipt, or asks about one: type the number on it (the last digits are enough) in
+**Receipts**. **More > Print a duplicate copy** prints it marked DUPLICATE.
 
 ## 3. Every day: close the day
 
 1. Open **Daily collection** for today.
-2. Count the cash drawer against **Cash to hand over** and the cheques against
-   **Cheques to hand over**. Check **By mode** and **By collector**.
-3. Select **Print (A4)** for the file, and **Download day book (CSV)** if you need it in a sheet.
-4. Select **Close day** and confirm. After closing, no more receipts can be dated today; payments go
+2. Check **By mode**, **By fee head** (tuition, bus, books: as the day book is written) and
+   **By collector**, and the cheques against **Cheques to hand over**.
+3. Select **Close day**. Type how many of each note you counted: SchoolOS says at once whether it
+   agrees with the receipts. When it does not, write why. Say where the cash goes: the bank, the
+   management or the safe. Counting here is optional.
+4. Confirm. Select **Print (A4)** for the file: the count is on it. **Download day book (CSV)** gives
+   it as a sheet. After closing, no more receipts can be dated today; payments go
    to the next day.
 
 ## 4. Concessions, cancellations and refunds
 
 Ask (anyone with the permission):
 
-- **Concession**: on the student's **Fee account**, select **Request concession**, choose the fee
-  line, an amount or a percentage, and the reason.
+- **Concession**: on the student's **Fee account**, select **Request concession**, choose an amount
+  or a percentage and what it is for: one fee line, every instalment of a fee still to pay, or all
+  fees still to pay. In the reason, say who agreed to it and when.
 - **Adjustment**: **Request adjustment** on the fee account.
 - **Cancellation**: open the receipt on **Receipts**, select **Request cancellation**, choose the
   reason and explain what happened.
@@ -83,6 +109,11 @@ Nothing changes on the account until the request is approved. An approved refund
 voucher today.
 
 ## 5. Dues and follow-up
+
+**Due slips to send home**: in **Fee dues**, select **More > Print due slips to send home…**, choose
+the class (or all) and the day, for example the next due date. Six slips come on one A4 sheet, with
+a new sheet for each section for its class teacher. A student's **Fee account** prints one slip or
+the whole **fee statement** (for a loan, an employer or the auditor) under **More**.
 
 **Fee dues** lists overdue fees by student and class, with the oldest due date and the last payment.
 Filter by class and print it for the principal. The principal can then **Send reminder** or
@@ -175,8 +206,9 @@ there is no matching record you may see; SchoolOS does not guess.
 - "Today's collection is closed": the day was closed. Receipts start again tomorrow.
 - "No student with a fee account matches": check the spelling or admission number; a new student may
   not have a plan applied yet (section 1, step 4).
-- A receipt has the wrong amount or mode: never re-issue on top. Request a cancellation, wait for
-  approval, then issue a correct receipt.
+- A receipt has the wrong amount or way of paying: never re-issue on top. Request a cancellation,
+  wait for approval, then open the cancelled receipt and select **Write the right receipt at the
+  counter**.
 - The counted cash does not match: do not close the day. Check **By collector** and the receipts of
   the day first.
 - "Someone else must decide this": you made the request; another approver must decide it.
@@ -187,8 +219,10 @@ there is no matching record you may see; SchoolOS does not guess.
 
 | I want to… | Go to | Press |
 |---|---|---|
-| Take a fee | **Collect fees** | **/** or **F2** → search → **C/Q/B/U** → **Save and print** → **Next student** |
-| Close the day | **Daily collection** | count cash → **Print (A4)** → **Close day** |
+| Take a fee | **Collect fees** | **/** or **F2** → search → **C/Q/B/U/D** → **Enter** → **P** → **N** |
+| Find a receipt | **Receipts** | type its last digits → **Enter** |
+| Send slips home | **Fee dues** | **More** → **Print due slips to send home…** |
+| Close the day | **Daily collection** | **Close day** → type the notes → **Close day** → **Print (A4)** |
 | Give a concession | student's **Fee account** | **Request concession** (someone else approves) |
 | Cancel a wrong receipt | **Receipts** → receipt | **Request cancellation** |
 | Refund | **Receipts** → receipt | **Request refund** |

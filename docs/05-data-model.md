@@ -1655,6 +1655,10 @@ Transport bands, hostel and optional activities charged per student on top of th
 - `fin.cheque_status_events` (append-only): `receipt_id`, `status` `deposited` / `cleared` / `returned` (unique per receipt and status), `event_date`, `source` `manual` / `statement` (`statement_line_id` iff statement; statement only for `cleared`), `cancellation_id` (composite FK to `fin.receipt_cancellations`; iff returned, and that request has reason `cheque_dishonoured`), `recorded_by`, `recorded_at`. Trigger `cheque_status_events_check`: cheque receipts only, order deposited -> cleared -> returned, a statement `cleared` needs its confirmation. RLS ENABLE + FORCE `tenant_isolation`, `offboarding_purge` for `sos_purger`, nothing for `sos_platform`; record class `financial_records` (C2, 8 years); full data export `fees_cheque_status_events`; purged first by the `fees` data owner.
 - Downgrade refuses while a cheque or bank transfer confirmation exists (the 0060 checks cannot hold it).
 
+### 15.1c-2 The fee counter as schools work it (`fin`; FR-FIT-040..058; migration `0152_n1_fees`)
+
+Wider CHECKs only: `receipts.mode` and `sponsor_payments.mode` also `card` (`receipts_card_details`: `mode_details.approval_code`, never a card number); `receipt_cancellations.reason_code` also `wrong_mode`; `adjustments.reason_code` also `cheque_return_charge` (no head, above zero: `adjustments_waiver_shape`); `fee_settings.paper_size` also `A5_2`, `A4_2`, `ROLL80`. Without a column: a receipt of template `v2` freezes `student.parent_name`, `payer` (`kind: person`), `note`, `cheque_note` and `balance_after` in `content`; a pay-in slip adds `paid_in_on` to `mode_details`; `day_closes.totals` may hold `cash_count`, `cash_counted`, `cash_difference`, `handed_to` and `note`.
+
 ### 15.1d Fee financing partner settlements (`fin`; ADR-0063, FR-FEE-160..179; migration `0115_fee_financing`)
 
 - `fin.receipts.mode` also allows `financing` (CHECK `receipts_financing_details`: `mode_details` carries `partner_id`, `method` = `financing:<partner key>`, `reference`; also `partner`, `settlement_date`); `fin.receipt_cancellations.reason_code` also allows `financing_clawback`.
