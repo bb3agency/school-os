@@ -153,7 +153,8 @@ def _session(account_id: uuid.UUID) -> None:
 def test_FR_ACC_082_changed_roles_end_sessions_and_deactivating_deletes_the_account(
     api: Api, owner: Operator, email_on: None
 ) -> None:
-    op_id = _invite(api, owner).json()["id"]
+    email = f"again-{uuid.uuid4().hex[:10]}@example.test"
+    op_id = _invite(api, owner, email=email).json()["id"]
     account_id = _subject(op_id)
 
     def sessions() -> int | None:
@@ -171,11 +172,6 @@ def test_FR_ACC_082_changed_roles_end_sessions_and_deactivating_deletes_the_acco
     assert api.call("POST", f"/operators/{op_id}/deactivate", owner).status_code == 200
     assert accounts.get_account(account_id) is None
     # Coming back is a new account, never the old password.
-    email = next(
-        o["email"]
-        for o in api.call("GET", "/operators?limit=200", owner).json()["data"]
-        if o["id"] == op_id
-    )
     back = _invite(api, owner, email=email)
     assert (back.status_code, back.json()["id"]) == (201, op_id)
     assert _subject(op_id) != account_id

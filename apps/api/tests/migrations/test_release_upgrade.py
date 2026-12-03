@@ -53,6 +53,7 @@ NEW_SINCE_OLD = (
     "platform.drills.read",
     "platform.drills.manage",
     "platform.incidents.contact",
+    "platform.identity.recover",
     # 0106's, missing from every database that was past 0004 then (0140 repairs it)
     "marks.subject.record",
     "marks.subject.read",

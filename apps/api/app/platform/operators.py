@@ -299,7 +299,7 @@ def recover_operator(email: str) -> None:
         )
         account_id = _account_id(row) if row is not None else None
         if row is None or account_id is None:
-            raise NotFound("No active operator has this address.", code="operator_not_found")
+            raise NotFound("No active operator has this address.")
         others = [i for i in repo.active_owner_ids(s, lock=True) if i != row["id"]]
         if len(others) >= 2:
             raise Conflict(

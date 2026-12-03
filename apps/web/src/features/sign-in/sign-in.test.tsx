@@ -250,7 +250,7 @@ describe("before the scripts arrive", () => {
       </QueryClientProvider>,
     );
     const page = new DOMParser().parseFromString(html, "text/html");
-    expect(page.querySelector('button[type="submit"]')).toBeDisabled();
+    expect(page.querySelector('button[type="submit"]')?.hasAttribute("disabled")).toBe(true);
     renderWithIntl(form);
     expect(
       screen.getByRole("button", { name: /^(Save and continue|Send the link)$/ }),
