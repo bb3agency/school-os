@@ -4233,7 +4233,9 @@
     "passwordsDiffer": "The two passwords are different. Type the same one in both boxes.",
     "sixDigits": "Type all six digits.",
     "tickToGoOn": "Tick this only when it is done.",
-    "invalidSignInName": "Use small letters, digits, dots and dashes, starting with a letter or digit."
+    "invalidSignInName": "Use small letters, digits, dots and dashes, starting with a letter or digit.",
+    "nameForPhone": "Write whose number this is, or remove the number.",
+    "fillOne": "Fill in at least one of the fields below."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -4341,7 +4343,28 @@
       "ews": "EWS",
       "obc": "OBC / BC",
       "sc": "SC",
-      "st": "ST"
+      "st": "ST",
+      "oc": "OC",
+      "bc_a": "BC-A",
+      "bc_b": "BC-B",
+      "bc_c": "BC-C",
+      "bc_d": "BC-D",
+      "bc_e": "BC-E",
+      "a_pos": "A+",
+      "a_neg": "A-",
+      "b_pos": "B+",
+      "b_neg": "B-",
+      "ab_pos": "AB+",
+      "ab_neg": "AB-",
+      "o_pos": "O+",
+      "o_neg": "O-",
+      "english": "English",
+      "telugu": "Telugu",
+      "urdu": "Urdu",
+      "hindi": "Hindi",
+      "tamil": "Tamil",
+      "kannada": "Kannada",
+      "odia": "Odia"
     },
     "sensitive": {
       "show": "Show",
@@ -4352,13 +4375,13 @@
     },
     "list": {
       "title": "Students",
-      "description": "Find a student by name in English or Telugu, admission number, class and section, or a parent's name.",
+      "description": "Find a student by name, admission number, class, village, or the father's or mother's name.",
       "add": "Add a student",
       "import": "Import from a spreadsheet",
       "print": "Print this list",
       "searchTitle": "Find students",
-      "searchLabel": "Name, admission number or class",
-      "searchHint": "For example venkat sai 9b, 2019/0457",
+      "searchLabel": "Name, admission number, class or village",
+      "searchHint": "Type what you heard, for example sai 9b, lakshmi tenali, sai venkateswarlu (child and father) or 457",
       "filterClass": "Class",
       "filterSection": "Section",
       "filterStatus": "Status",
@@ -4388,20 +4411,22 @@
       "chipSectionChosen": "Chosen section",
       "moreFilters": "More filters: status, APAAR ID, PEN",
       "blockedTitle": "Nothing was searched",
-      "blockedBody": "Correct the search above, then select Search again."
+      "blockedBody": "Correct the search above, then select Search again.",
+      "childOf": "Father: {father}",
+      "rollNo": "Roll {number}"
     },
     "create": {
       "title": "Add a student",
-      "description": "Enter the details as written on the source you have in hand. Each value remembers where it came from.",
+      "description": "Copy the admission form, top to bottom. Fill in what you have; the rest can be added later.",
       "noPermissionTitle": "You can't add students",
       "noPermissionBody": "Ask your school's office admin if you need to add students.",
       "source": "Where are these details from?",
       "sourceHint": "Usually the admission register. It is the legal record of the school.",
-      "detailsLegend": "Student details",
+      "detailsLegend": "Admission register",
       "admissionNo": "Admission number",
       "admissionNoHint": "Letters, digits and / . _ - only, for example 2019/0457.",
       "fullName": "Full name",
-      "fullNameHint": "Exactly as written on the source, including initials.",
+      "fullNameHint": "As in the register, surname first if it is written so.",
       "dob": "Date of birth",
       "gender": "Gender",
       "fatherName": "Father's name",
@@ -4426,7 +4451,29 @@
       "penSource": "Where the PEN comes from",
       "clashTitle": "This number is already on a record",
       "clashBody": "Open the existing record instead of creating a second one.",
-      "openExisting": "Open the existing record"
+      "openExisting": "Open the existing record",
+      "admissionNoNext": "The next number in SchoolOS. Check it against the register.",
+      "admissionDate": "Date of admission",
+      "admissionClass": "Class in which admitted",
+      "admissionClassHint": "The class the child joined in. For an older record, not today's class.",
+      "recordLegend": "About this record",
+      "parentsLegend": "Parents and address",
+      "parentsDescription": "Mobile numbers are restricted: only staff allowed to see them can show them later.",
+      "fatherPhone": "Father's mobile number",
+      "motherPhone": "Mother's mobile number",
+      "guardianName": "Guardian's name",
+      "guardianPhone": "Guardian's mobile number",
+      "addGuardian": "Someone else looks after the child",
+      "mainContact": "Call first",
+      "villageHint": "The village, town or colony only. You can search by it.",
+      "columnsLegend": "Other columns of the register",
+      "columnsDescription": "All optional. Community, caste, religion and blood group are restricted.",
+      "submitNext": "Add and type the next child",
+      "savedTitle": "{name} is added. Admission number: {number}",
+      "openSaved": "Open this student",
+      "sameParentsTitle": "The same parents will be used",
+      "sameParentsBody": "{parents}. Also parents of {children}. Nothing is written twice; a new number is changed once for all the children.",
+      "sameParentsUndo": "They are other people"
     },
     "detail": {
       "loadingTitle": "Student",
@@ -4540,7 +4587,10 @@
       "removeTitle": "Remove {name} from this student?",
       "removeBody": "They will no longer be listed as this student's parent or guardian. If no other student is linked to them, their details, phone number and address are deleted for good.",
       "removeNote": "Brothers and sisters linked to the same parent or guardian keep them. The change is recorded in the audit log.",
-      "removeSubmit": "Remove"
+      "removeSubmit": "Remove",
+      "relationDetail": "Who is the guardian?",
+      "relationDetailHint": "For example Grandmother, Uncle, Hostel warden.",
+      "alsoParentOf": "Brothers and sisters here:"
     },
     "errors": {
       "identity_change_required": {
@@ -4699,6 +4749,37 @@
           "title": "No PEN given",
           "body": "Search UDISE+ by name and date of birth before creating a new UDISE+ record."
         }
+      }
+    },
+    "birthDate": {
+      "age": "{years, plural, =0 {} one {# year } other {# years }}{months, plural, one {# month} other {# months}}"
+    },
+    "entry": {
+      "sameChildTitle": "Is this child already here?",
+      "sameChildBody": "Open the record and compare before you add a second one. A child who left and came back keeps the old record.",
+      "sameChildReason": {
+        "birth_date": "Same date of birth",
+        "father": "Same father's name"
+      },
+      "familyByPhone": "This number is on record with {children}",
+      "familyByNames": "The same parents' names are on record with {children}",
+      "familyParents": "Parents on record: {parents}.",
+      "useFamily": "Brother or sister: use the same parents",
+      "moreChildren": "{count, plural, one {# more} other {# more}}"
+    },
+    "fill": {
+      "open": "{count, plural, one {Fill in # empty field} other {Fill in # empty fields}}",
+      "title": "Fill in the empty fields",
+      "description": "Copy from the paper you have in hand. Fields you leave empty stay empty.",
+      "source": "Which paper are you copying from?",
+      "submit": "Save",
+      "hiddenHint": "Restricted: you can't see whether it is already filled in. Leave it empty to keep what is there.",
+      "groups": {
+        "identity": "Admission register",
+        "register": "Other columns of the register",
+        "place": "Address",
+        "community": "Religion and community",
+        "previous": "Previous school"
       }
     }
   },
@@ -4879,7 +4960,8 @@
       "primary_contact": "Main contact (father, mother or guardian)",
       "father_address": "Father's address",
       "mother_address": "Mother's address",
-      "guardian_address": "Guardian's address"
+      "guardian_address": "Guardian's address",
+      "surname": "Surname or initial (written before the name)"
     },
     "issues": {
       "generic": "check this value in the file.",
@@ -4937,7 +5019,9 @@
       "primary_contact_kept": "this student already has another main contact. It was not changed. Change it on the student's page.",
       "primary_contact_missing": "the row does not name this person. Add their name, or leave the main contact empty.",
       "not_a_parent": "write Father, Mother or Guardian.",
-      "parents_not_permitted": "you can't add parents or their numbers for this student. Ask your office admin."
+      "parents_not_permitted": "you can't add parents or their numbers for this student. Ask your office admin.",
+      "short_year": "the year has 2 digits. It was read as 20..: check it.",
+      "father_in_name": "the cell also named the father (S/o, D/o). The child's name was kept without it: check it."
     },
     "mapping": {
       "transferTitle": "The number on a transfer certificate is the previous school's",

@@ -204,6 +204,8 @@ ANSWERS = {
     ("GET", "/api/v1/senior-secondary/streams"),
     ("GET", "/api/v1/students"),
     ("POST", "/api/v1/students/search"),
+    # FR-FIT-006/007: look-alikes and families among the children in reach only.
+    ("POST", "/api/v1/students/entry-check"),
     ("GET", "/api/v1/subject-allocations/mine"),
     ("GET", "/api/v1/support/tickets"),
     ("POST", "/api/v1/support/tickets"),

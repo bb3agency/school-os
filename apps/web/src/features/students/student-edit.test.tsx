@@ -379,6 +379,7 @@ describe("US-301 / FR-STU-004: parents and guardians", () => {
       guardianCreateBody({
         full_name: " Lakshmi K. ",
         relationship: "mother",
+        relation_detail: "",
         phone: "98765 43210",
         address: "",
         is_primary: false,
@@ -396,6 +397,7 @@ describe("US-301 / FR-STU-004: parents and guardians", () => {
       guardianPatchBody(current, {
         full_name: "Ramana K.",
         relationship: "father",
+        relation_detail: "",
         phone: "",
         address: "",
         is_primary: true,
@@ -407,6 +409,7 @@ describe("US-301 / FR-STU-004: parents and guardians", () => {
       guardianPatchBody(current, {
         full_name: "Ramana Kumar",
         relationship: "guardian",
+        relation_detail: "Uncle",
         phone: "9876543210",
         address: "",
         is_primary: false,
@@ -416,6 +419,7 @@ describe("US-301 / FR-STU-004: parents and guardians", () => {
     ).toEqual({
       full_name: "Ramana Kumar",
       relationship: "guardian",
+      relation_detail: "Uncle",
       phone: "9876543210",
       is_primary: false,
     });
