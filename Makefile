@@ -209,7 +209,8 @@ ifneq ($(HAS_WEB),)
 endif
 
 security: ## gitleaks, semgrep, pip-audit, npm audit, trivy (fs + config)
-	$(GITLEAKS) git --no-banner --redact --config .gitleaks.toml .
+	# --verbose names each finding (commit, file, line); --redact hides its value.
+	$(GITLEAKS) git --no-banner --redact --verbose --config .gitleaks.toml .
 	$(UV) run --with-requirements $(SEMGREP_REQUIREMENTS) --no-project semgrep scan --error --metrics=off $(SEMGREP_ARGS) \
 	  --config .semgrep --config p/python --config p/typescript --config p/owasp-top-ten \
 	  --exclude .venv --exclude node_modules --exclude docs --exclude .claude \
