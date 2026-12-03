@@ -4070,6 +4070,24 @@ The owner opens SchoolOS on a phone for two minutes in the evening. The principa
 
 *As built (2026-12-03):* no migration, no new permission, setting or audit action. API: `app/brief/today.py` (`GET /brief/today`, reads `academics.school_day`, `fees.daily_report`, `fees.ask_school_fees`, `fees.approvals_inbox`, `changes.waiting_for`, `certificates.waiting_for`, `circulars.tasks_today`, `dq.windows_closing`); `students.search` (phone); `documents.list_documents` (`library`, `query`); `notifications.register_subject_names` (titles of tasks and circulars, registered by `app.circulars`); `CircularOut.given_to`, `CircularDetail.whole_school`, `NotificationOut.about`. Web: `features/school/TodayCard.tsx`, `components/shell/{daily-menu,nav-words,record-search,shell-pages}.ts`, `components/ui/menu-folds.ts`, `features/circulars/GiveCard.tsx`, `features/documents/names.ts`, `features/ask/WhereToLook.tsx`. Which pages count as daily per role is our judgement, kept in `daily-menu.ts`. Clerks (`office_staff`) hold no `student.read_sensitive` and so cannot search by phone number *(Lead decision D114, PO to confirm)*. Tests: `tests/brief/test_today.py`, `tests/fees/test_today_and_numbers.py`, `tests/{students/test_search_api,certificates/test_api,documents/test_documents_gaps,circulars/test_api}.py`; `today-card.test.tsx`, `daily-menu.test.tsx`, `record-search.test.tsx`, `where-to-look.test.tsx`, the circulars, documents and notifications suites; `e2e/home-day.spec.ts`.
 
+### 3.133 The automatic checks on GitHub tell the truth (FR-QA5-001..009) (wave Q5-1; lead decision D115)
+
+`ci` had never been green on `main`: every job stopped at its first problem, so nobody saw what was
+behind it, and two jobs ran into their time limit. Read from run 47103682630 (commit 6705a07f) and the
+nightly run of 2026-12-02; docs/10 §7 and docs/12 §9 describe the result.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-QA5-001 | `make lint` and `make security` MUST go on after a failure and fail at the end, so one run names every problem. | T |
+| FR-QA5-002 | `make typecheck` MUST check the Tally agent as on Windows (where it runs) and as on Linux (where CI runs), without `type: ignore`. | I |
+| FR-QA5-003 | A check MUST give the same answer on every PC: CI uses the Python that uv manages, not the older one of the runner; no check depends on how a Python release prints code, or on compiled files another test left. Found with it, in the product: a CSV file whose first 64 KB hold no doubled quote MUST still be read correctly below (`"Ravi ""Bunny"", K"` was cut at its comma, and the rest of the row moved one column). | T |
+| FR-QA5-004 | The three images MUST build from what their ignore files send: everything `next build` type-checks comes with what it imports. The stages that ship MUST take Debian's security fixes, and the web image MUST NOT hold npm. | T |
+| FR-QA5-005 | The shared platform module MUST pass tflint with the defaults of its variables, and the `terraform` job MUST look at every folder and at the configuration scan, also after a finding. | I |
+| FR-QA5-006 | A secret finding in the git history MUST be read by a person before it is ignored, by its fingerprint, with a reason. The only pattern is the names (with a year) of portal calendar entries and board profiles. The log MUST name each finding and hide its value. | T |
+| FR-QA5-007 | The Python suite runs in parts side by side. Every test file MUST be in exactly one part, also in a folder made today, and the coverage gate MUST apply to all parts together. The required check `ci-ok` MUST need every other job. The long nightly jobs run only after a new commit and on Sundays, and do not repeat what `ci` ran on the same commit. *(Lead decision D115, PO to confirm.)* | T |
+| FR-QA5-008 | After a failed check of a form the cursor goes to the first field to correct, but MUST NOT be taken out of a field the person has gone on to: on a busy PC the jump came late and the rest of the word was typed into another field. | T |
+| FR-QA5-009 | Where GitHub does not offer code scanning (a private repository without Code Security), CodeQL and the dependency review MUST say that they did not run, never pass without a word; semgrep stays the static analysis that fails the required check. | T |
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
