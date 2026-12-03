@@ -31,6 +31,14 @@ class SignInIn(_In):
     realm: Realm
     identifier: Identifier = Field(description="Sign-in name, or a confirmed e-mail address.")
     password: Password
+    address_wait_s: int = Field(
+        default=0,
+        ge=0,
+        le=86_400,
+        description="Seconds the web server still makes this address wait because of wrong "
+        "sign-ins there. Only a person known at this address passes (FR-ACC-076); anybody else "
+        "gets `429 too_many_attempts` with no shorter wait.",
+    )
 
 
 class TicketIn(_In):

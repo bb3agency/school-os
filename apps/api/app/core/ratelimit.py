@@ -267,6 +267,10 @@ class RateLimitStore(Protocol):
         """Count one failure; returns ``(failures, delay_ms)`` (0 = no delay yet)."""
         ...
 
+    def count(self, count_key: str) -> int:
+        """Failures counted under ``count_key`` (0: none, or long ago). Changes nothing."""
+        ...
+
     def clear(self, *keys: str) -> None: ...
 
 
@@ -355,6 +359,10 @@ class InMemoryRateLimitStore:
             delay = _delay_ms(count, backoff)
             self._put(block_key, now + delay, now + delay, now)
             return count, delay
+
+    def count(self, count_key: str) -> int:
+        with self._lock:
+            return int(self._get(count_key, self.clock()) or 0)
 
     def clear(self, *keys: str) -> None:
         with self._lock:
@@ -506,6 +514,12 @@ class ValkeyRateLimitStore:
         except redis.RedisError as exc:
             raise StoreUnavailable("valkey failure count failed") from exc
         return int(count), int(delay)
+
+    def count(self, count_key: str) -> int:
+        try:
+            return int(self._client.get(count_key) or 0)
+        except redis.RedisError as exc:
+            raise StoreUnavailable("valkey failure read failed") from exc
 
     def clear(self, *keys: str) -> None:
         if not keys:
@@ -710,6 +724,15 @@ class RateLimiter:
             _note_unavailable()
             count, delay = self.fallback.fail(count_key, block_key, backoff)
         return count, _ceil_s(delay)
+
+    def failures(self, scope: FailureScope, partition: str) -> int:
+        """Failed authentications counted now (until ``reset_after_s`` after the last one)."""
+        count_key = self._failure_keys(scope, partition)[0]
+        try:
+            return self.store.count(count_key)
+        except StoreUnavailable:
+            _note_unavailable()
+            return self.fallback.count(count_key)
 
     def blocked_for(self, scope: FailureScope, partition: str) -> int:
         """Seconds this backoff still refuses (0 = not blocked). Charges nothing."""

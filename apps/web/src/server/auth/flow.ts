@@ -59,14 +59,19 @@ export function clientHash(request: Request, runtime: AuthRuntime): string {
 /**
  * Per-address limit and failure backoff (P2-07, ASVS 2.2.1): seconds to wait, 0 to go ahead.
  * A refusal is logged as `auth_rate_limited` with the address's keyed hash only.
+ * `ownProof`: the request carries proof that this person gave the right password (a sealed step, a
+ * session), so what others typed at this address does not hold it up (FR-ACC-076).
  */
 export async function addressWait(
   request: Request,
   runtime: AuthRuntime,
   kind: SessionKind,
   hash: string,
+  ownProof = false,
 ): Promise<number> {
-  const retryAfter = await runtime.authLimiter.check(hash);
+  const retryAfter = ownProof
+    ? await runtime.authLimiter.checkWindow(hash)
+    : await runtime.authLimiter.check(hash);
   if (retryAfter > 0) {
     logEvent("auth_rate_limited", {
       kind,

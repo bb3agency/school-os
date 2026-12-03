@@ -23,7 +23,14 @@ from sqlalchemy.exc import ProgrammingError
 pytestmark = pytest.mark.db
 
 EXPECTED_UPDATE: dict[str, set[str]] = {
-    "core.memberships": {"status", "expires_at", "version", "updated_at"},
+    # invitation_withdrawn_at (0149, FR-ACC-075): set only while the status is "removed" (CHECK).
+    "core.memberships": {
+        "status",
+        "expires_at",
+        "version",
+        "updated_at",
+        "invitation_withdrawn_at",
+    },
     "ops.break_glass_grants": {
         "status",
         "starts_at",

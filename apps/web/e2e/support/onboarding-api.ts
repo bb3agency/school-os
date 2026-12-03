@@ -377,6 +377,7 @@ function schoolAnswer(
       last_login_at: null,
       created_at: now,
       contact_hidden: false,
+      invitation_withdrawn: false,
       profile_shared: false,
       version: 1,
     };

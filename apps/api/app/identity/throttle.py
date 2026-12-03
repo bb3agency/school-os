@@ -9,13 +9,24 @@ wait says nothing), per name and address, per address, and overall (an alarm, ne
 - ``password_address``: this name from this address;
 - ``password``: this name from any address. Not applied to an address the person signed in from
   before (30 days): otherwise an outsider could keep someone out of their own office;
-- ``sign_in_address``: any names from this address;
+- ``sign_in_address``: any names from this address. A whole school office is often one address, so
+  somebody there could stop everybody by typing wrong names. A **known pair** (this name finished a
+  sign-in from this address in the last 30 days) with no failure of its own in the last hour still
+  passes, 5 times in 15 minutes (``sign_in_known_address``; FR-ACC-076). Everybody else waits;
 - ``sign_in_attempts``: at most 10 checks a minute per name, taken before the check, so a burst of
   parallel guesses cannot pass while none has been counted yet.
 
 Codes are counted per **account** (``code``): only someone who typed the right password gets there.
 
-Every wait ends by itself. IDs, codes and hashes only in log lines.
+Every wait ends by itself (the rule of 100 failures in a row is no wait: ``sign_in._capped``). An
+admin may end one person's waits, a few times a day. IDs, codes and hashes only in log lines.
+
+**What the known pair tells.** From another address: nothing, no pair is known there. From the same
+address, while it waits: a name that passes gets the usual answer (401) instead of 429, so whoever
+types a name learns that this person signed in from this network before. Once per name and hour: the
+wrong password they typed is a failure of the pair, and from then on it waits like any other. Every
+name, known or not, costs the same reads (``tests/identity/test_auth_same_network.py`` counts them
+and compares the answers).
 """
 
 from __future__ import annotations
@@ -34,6 +45,8 @@ from app.identity.auth_config import auth_config
 log = get_logger(__name__)
 
 ATTEMPTS: Final = "sign_in_attempts"
+KNOWN_PASSES: Final = "sign_in_known_address"
+UNLOCKS: Final = "sign_in_unlocks"
 _OVERALL: Final = "all"
 Scope = Literal["account", "account_address", "address", "until_reset"]
 
@@ -48,6 +61,20 @@ class TooManyAttempts(RateLimited):
         wait = f"{seconds} seconds" if seconds < 120 else f"{-(-seconds // 60)} minutes"
         super().__init__(f"Too many attempts. Wait {wait} and try again.", retry_after_s=seconds)
         self.extensions = {"retry_after_s": seconds}
+
+
+class UnlockLimit(RateLimited):
+    """429 ``sign_in_unlock_limit``: this person's wait was ended too often today (FR-ACC-077)."""
+
+    code, title = "sign_in_unlock_limit", "Unlocked too often today"
+
+    def __init__(self, times: int, retry_after_s: int) -> None:
+        super().__init__(
+            f"This person's wait was already ended {times} times in the last day. Let it end by "
+            "itself: it takes at most 30 minutes. If they forgot their password, give them a new "
+            "one-time password.",
+            retry_after_s=retry_after_s,
+        )
 
 
 class Lockout:
@@ -97,25 +124,44 @@ def is_known_address(request: Request, partition: str) -> bool:
     return _is_known(partition, _address(ratelimit.get_rate_limiter(), request))
 
 
-def before_password(request: Request, partition: str) -> None:
-    """Before the password is checked: refuse while this name, this address or both wait."""
+def before_password(request: Request, partition: str, *, address_wait_s: int = 0) -> None:
+    """Before the password is checked: refuse while this name, this address or both wait.
+
+    ``address_wait_s``: how long the web server itself still makes this address wait. It counts as
+    the address's own wait, so one rule decides who passes (module docstring)."""
     limiter = ratelimit.get_rate_limiter()
     if not limiter.enabled:
         return
     ip = _address(limiter, request)
-    blocks = [
-        limiter.block_key("password_address", f"{partition}:{ip}"),
-        limiter.block_key("sign_in_address", ip),
-    ]
-    # A known address has its own budget too: what others spend on this name is not taken from it.
-    budget = f"{partition}:{ip}"
-    if not _is_known(partition, ip):
+    pair = f"{partition}:{ip}"
+    # The same reads for every name; nothing here is looked up in the database.
+    known = _is_known(partition, ip)
+    clean = limiter.failures("password_address", pair) == 0
+    waits = max(address_wait_s, limiter.blocked_for("sign_in_address", ip))
+    blocks = [limiter.block_key("password_address", pair)]
+    if not known:
         blocks.append(limiter.block_key("password", partition))
-        budget = partition
-    bucket = Bucket(limiter.config.policy(ATTEMPTS), budget)
-    decision = limiter.check([bucket], blocks)
+    # A known address has its own budget too: what others spend on this name is not taken from it.
+    buckets = [Bucket(limiter.config.policy(ATTEMPTS), pair if known else partition)]
+    passes = known and clean
+    if waits and passes:
+        buckets.append(Bucket(limiter.config.policy(KNOWN_PASSES), pair))
+    else:
+        blocks.append(limiter.block_key("sign_in_address", ip))
+    stays_out = waits > 0 and not passes
+    decision = limiter.check([] if stays_out else buckets, blocks)
+    if stays_out or not decision.allowed:
+        raise _refuse(request, max(decision.retry_after_s, waits), "password_wait", ip)
+
+
+def spend_unlock(person: str) -> None:
+    """One more of the few times a day that admins may end this person's waits (FR-ACC-077).
+    ``person``: a keyed hash of the identity, so two schools of one person share the number."""
+    limiter = ratelimit.get_rate_limiter()
+    policy = limiter.config.policy(UNLOCKS)
+    decision = limiter.check([Bucket(policy, person)])
     if not decision.allowed:
-        raise _refuse(request, decision.retry_after_s, "password_wait", ip)
+        raise UnlockLimit(policy.quota, decision.retry_after_s)
 
 
 def password_failed(request: Request, partition: str, *, reason: str) -> Lockout | None:
@@ -241,6 +287,7 @@ def _log_failure(
 __all__ = [
     "Lockout",
     "TooManyAttempts",
+    "UnlockLimit",
     "before_code",
     "before_password",
     "clear_password_waits",
@@ -251,4 +298,5 @@ __all__ = [
     "password_failed",
     "password_right",
     "remember_address",
+    "spend_unlock",
 ]

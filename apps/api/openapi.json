@@ -53079,6 +53079,12 @@
             "title": "Id",
             "type": "string"
           },
+          "invitation_withdrawn": {
+            "default": false,
+            "description": "The invitation ended before the person answered it (``status`` is ``removed``). The school can invite them again with their sign-in name (FR-ACC-074).",
+            "title": "Invitation Withdrawn",
+            "type": "boolean"
+          },
           "last_login_at": {
             "anyOf": [
               {
@@ -73341,6 +73347,14 @@
       "SignInIn": {
         "additionalProperties": false,
         "properties": {
+          "address_wait_s": {
+            "default": 0,
+            "description": "Seconds the web server still makes this address wait because of wrong sign-ins there. Only a person known at this address passes (FR-ACC-076); anybody else gets `429 too_many_attempts` with no shorter wait.",
+            "maximum": 86400.0,
+            "minimum": 0.0,
+            "title": "Address Wait S",
+            "type": "integer"
+          },
           "identifier": {
             "description": "Sign-in name, or a confirmed e-mail address.",
             "maxLength": 254,
@@ -85384,6 +85398,12 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "invitation_withdrawn": {
+            "default": false,
+            "description": "The invitation ended before the person answered it (``status`` is ``removed``). The school can invite them again with their sign-in name (FR-ACC-074).",
+            "title": "Invitation Withdrawn",
+            "type": "boolean"
           },
           "last_login_at": {
             "anyOf": [
@@ -163749,7 +163769,7 @@
     },
     "/api/v1/users/{user_id}/sign-in-unlock": {
       "post": {
-        "description": "Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,\nstep-up). Clears their count from any address and from this office's address; audits\n``auth.login.unlocked``. Also ends the wait after wrong passwords (ADR-0080). Another school's\nmember: 404. As for suspending them, a member with more access than you: 403\n``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409 ``invalid_state``\n(FR-IAM-032).",
+        "description": "Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,\nstep-up). Clears their count from any address and from this office's address; audits\n``auth.login.unlocked``. Also ends the wait after wrong passwords (ADR-0080). Another school's\nmember: 404. As for suspending them, a member with more access than you: 403\n``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409 ``invalid_state``\n(FR-IAM-032). At most 5 times a day for one person, whoever asks: 429\n``sign_in_unlock_limit`` (FR-ACC-077).",
         "operationId": "unlock_sign_in_api_v1_users__user_id__sign_in_unlock_post",
         "parameters": [
           {

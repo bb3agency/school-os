@@ -51,10 +51,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         tenant_id, owner = _owner(args.sign_in_name)
         by = Actor("system", tenant_id=tenant_id)
         if args.what == "two-step":
-            owner_access.remove_authenticator(owner, by)
+            owner_access.remove_authenticator(tenant_id, owner, by)
             sys.stdout.write("Done. They sign in with their password and set up a new app.\n")
             return 0
-        given = owner_access.give_one_time_password(owner, by)
+        given = owner_access.give_one_time_password(tenant_id, owner, by)
     except DomainError as exc:
         sys.stderr.write(f"refused: {exc.detail or exc.title} ({exc.code})\n")
         return 1

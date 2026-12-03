@@ -172,8 +172,17 @@ export class AuthApi implements TokenClient {
     return result.data;
   }
 
-  signIn(browser: Request, realm: Realm, identifier: string, password: string) {
-    return this.parsed(signInResult, "sign-in", { realm, identifier, password }, browser);
+  /** `addressWaitS`: what is left of this address's wait; the API passes only who is known there. */
+  signIn(
+    browser: Request,
+    realm: Realm,
+    identifier: string,
+    password: string,
+    addressWaitS: number,
+  ) {
+    const payload = { realm, identifier, password };
+    const waiting = addressWaitS > 0 ? { address_wait_s: addressWaitS } : {};
+    return this.parsed(signInResult, "sign-in", { ...payload, ...waiting }, browser);
   }
 
   mfa(browser: Request, ticket: string, code: string) {

@@ -414,7 +414,8 @@
       "invited": "Invited",
       "active": "Active",
       "suspended": "Suspended",
-      "removed": "Removed"
+      "removed": "Removed",
+      "withdrawn": "Invitation ended"
     }
   },
   "deploymentMode": {
@@ -655,6 +656,8 @@
         "invitedTitle": "Has not signed in yet",
         "invitedBody": "Their access starts the first time they sign in. If they lost their slip, give them a new password below.",
         "contactHidden": "This person already had a SchoolOS sign-in, so they accept or decline the invitation themselves the next time they sign in. Their email appears here only after they accept.",
+        "withdrawnTitle": "Their invitation is no longer open",
+        "withdrawnBody": "It ended before they answered it. You can invite them again: choose Add person, then \"They already sign in to SchoolOS at another school\" and type their sign-in name.",
         "removedTitle": "This person has been removed",
         "removedBody": "They can no longer use this school. To give them access again, add them as a new person.",
         "aboutTitle": "About",
@@ -828,6 +831,10 @@
         "was_removed": {
           "title": "This person was removed from your school",
           "body": "Add them as a new person, with a new sign-in name."
+        },
+        "sign_in_unlock_limit": {
+          "title": "Their wait was ended too often today",
+          "body": "SchoolOS does this only a few times a day for one person, because each time whoever guesses starts again. The wait ends by itself after 30 minutes at most. If they forgot their password, give them a new one-time password."
         },
         "works_elsewhere": {
           "title": "They also work at another school",
@@ -3142,7 +3149,7 @@
       "authenticatorGone": "The authenticator is removed. They sign in with their password and set up a new one.",
       "emptyTitle": "Nobody is waiting",
       "emptyBody": "Requests to help an operator or a school's owner who is locked out appear here.",
-      "tabIntro": "Only for an owner nobody in the school can help. A wrong password or a lock ends by itself, and an owner with a confirmed e-mail can use “Forgot your password?”.",
+      "tabIntro": "Only for an owner nobody in the school can help. A wait after wrong passwords ends by itself, and an owner with a confirmed e-mail can use “Forgot your password?”.",
       "ownersCaption": "Owners of this school",
       "colOwner": "Owner",
       "colPassword": "Password",

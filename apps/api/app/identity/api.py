@@ -278,11 +278,13 @@ def unlock_sign_in(
     ``auth.login.unlocked``. Also ends the wait after wrong passwords (ADR-0080). Another school's
     member: 404. As for suspending them, a member with more access than you: 403
     ``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409 ``invalid_state``
-    (FR-IAM-032)."""
+    (FR-IAM-032). At most 5 times a day for one person, whoever asks: 429
+    ``sign_in_unlock_limit`` (FR-ACC-077)."""
     return identity.unlock_sign_in(
         db,
         ctx,
         user_id,
+        spend=throttle.spend_unlock,
         clear=lambda key: ratelimit.clear_sign_in_lock(request, principal=key),
         clear_password=lambda keys: throttle.clear_password_waits(request, keys),
     )

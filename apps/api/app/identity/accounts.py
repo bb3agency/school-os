@@ -261,6 +261,25 @@ def check_ready_for_another_school(account_id: uuid.UUID) -> None:
         repo.void_links(session, account.id, "setup", "reset", "verify_email")
 
 
+_HANDED_OVER: Final = (
+    "auth.password.one_time_issued",
+    "auth.password.reset_requested",
+    "auth.password.setup_link_sent",
+    "auth.two_step.reset",
+)
+
+
+def handed_over_since(subject: str, since: dt.datetime, *, school: uuid.UUID) -> bool:
+    """Whether somebody other than the person, and not for ``school``, gave this account a new
+    password or link or took its authenticator off after ``since``: an invitation to ``school``
+    from before that must open nothing (FR-ACC-075)."""
+    account_id = subject_id(subject)
+    if account_id is None:
+        return False
+    with auth_session() as session:
+        return repo.others_event_since(session, account_id, _HANDED_OVER, since, school)
+
+
 def sign_in_lock_partitions(subject: str) -> list[str]:
     """Throttle partitions of the names that sign this person in (an admin's unlock clears them, a
     finished sign-in makes the address known for them). Never an unconfirmed address: it may be
@@ -626,6 +645,7 @@ __all__ = [
     "enable_account",
     "end_sessions",
     "get_account",
+    "handed_over_since",
     "identifier_partition",
     "issue_one_time_password",
     "make_setup_link",

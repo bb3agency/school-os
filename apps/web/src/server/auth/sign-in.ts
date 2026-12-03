@@ -189,10 +189,13 @@ class Attempt {
     return this.runtime.config.secureCookies;
   }
 
-  /** Refuse before any work: another site's post, or an address that has to wait. */
-  async guard(realm: Realm): Promise<Response | null> {
+  /**
+   * Refuse before any work: another site's post, or an address that has to wait (`ownProof`: for
+   * its own number of requests only, `addressWait`).
+   */
+  async guard(realm: Realm, ownProof = false): Promise<Response | null> {
     if (!sameOriginPost(this.request, this.runtime)) return csrfFailed(this.requestId);
-    const wait = await addressWait(this.request, this.runtime, realm, this.hash);
+    const wait = await addressWait(this.request, this.runtime, realm, this.hash, ownProof);
     if (wait === 0) return null;
     return this.reply(realm, { status: 429, code: "too_many_attempts", retryAfterS: wait });
   }
@@ -232,6 +235,18 @@ class Attempt {
     if (refusal.retryAfterS) params.set("retry", String(retryMinutes(refusal.retryAfterS)));
     if (next && next !== DEFAULT_NEXT[realm]) params.set("next", next);
     return seeOther(this.runtime, `${page}?${params.toString()}`, cookies);
+  }
+
+  /** This address waits, and the API does not know the person here (FR-ACC-076). */
+  mustWait(realm: Realm, retryAfterS: number, next: string): Response {
+    logEvent("auth_rate_limited", {
+      kind: realm,
+      ip_hash: this.hash,
+      retry_after_s: retryAfterS,
+      request_id: this.requestId,
+    });
+    const refusal = { status: 429, code: "too_many_attempts", retryAfterS };
+    return this.reply(realm, refusal, [], signInPath(realm), next);
   }
 
   /** An API refusal: logged without personal data, and counted when it was a guess. */
@@ -359,18 +374,26 @@ export async function handleSignIn(request: Request, runtime: AuthRuntime) {
   const body = await readBody(request);
   const realm = realmOf(body.realm);
   if (kindDisabled(runtime, realm)) return platformDisabled(attempt.requestId);
-  const stopped = await attempt.guard(realm);
+  // The API decides who passes while the address waits (FR-ACC-076): it knows who was here before.
+  const stopped = await attempt.guard(realm, true);
   if (stopped) return stopped;
+  const addressWaitS = await runtime.authLimiter.failureWait(attempt.hash);
   const next = safeNext(text(body, "next", 2048), realm);
   try {
     const identifier = text(body, "identifier", 254).trim();
     const password = text(body, "password");
     // An empty field never reaches the API, and is answered like any other wrong pair.
-    if (!identifier || !password) throw new AuthApiError(401, "invalid_credentials", 0, []);
-    const result = await runtime.authApi.signIn(request, realm, identifier, password);
+    if (!identifier || !password) {
+      if (addressWaitS > 0) return attempt.mustWait(realm, addressWaitS, next);
+      throw new AuthApiError(401, "invalid_credentials", 0, []);
+    }
+    const result = await runtime.authApi.signIn(request, realm, identifier, password, addressWaitS);
     const done = await attempt.advance(realm, result, next);
     return attempt.go(done.next, done.cookies);
   } catch (error) {
+    if (addressWaitS > 0 && error instanceof AuthApiError && error.status === 429) {
+      return attempt.mustWait(realm, Math.max(addressWaitS, error.retryAfterS), next);
+    }
     return attempt.refuse(realm, error, { next, impossible: "invalid_credentials" });
   }
 }
@@ -386,9 +409,9 @@ async function ticketStep(
   const body = await readBody(request);
   const realm = realmOf(body.realm);
   if (kindDisabled(runtime, realm)) return platformDisabled(attempt.requestId);
-  const stopped = await attempt.guard(realm);
-  if (stopped) return stopped;
   const step = attempt.step(realm, status);
+  const stopped = await attempt.guard(realm, step !== null);
+  if (stopped) return stopped;
   if (!step) return attempt.expired(realm);
   try {
     return await work(attempt, step, body);
@@ -589,7 +612,7 @@ export async function handleStepUp(request: Request, runtime: AuthRuntime, kind:
       request_id: requestId,
     });
   }
-  const wait = accountWait || (await addressWait(request, runtime, kind, hash));
+  const wait = accountWait || (await addressWait(request, runtime, kind, hash, true));
   if (wait > 0) {
     return refusalResponse(requestId, {
       status: 429,

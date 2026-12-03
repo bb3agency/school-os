@@ -41,6 +41,8 @@ export function createFakeAuth(now: () => number = Date.now) {
   const refresh = new Map<string, FakePerson>();
   const access = new Map<string, FakePerson>();
   const links = new Map<string, { person: FakePerson; purpose: string; realm: string }>();
+  /** Who finished a sign-in here before: the API lets them through while the address waits. */
+  const knownHere = new Set<string>();
   const handovers = new Map<string, FakeHandover>();
   const calls: Request[] = [];
   const revoked: string[] = [];
@@ -48,6 +50,7 @@ export function createFakeAuth(now: () => number = Date.now) {
   const scripted = new Map<string, () => Response>();
 
   function tokens(person: FakePerson) {
+    knownHere.add(person.sub);
     const accessToken = `eyJ-access-${random()}`;
     const refreshToken = `rt-${random()}`;
     access.set(accessToken, person);
@@ -79,13 +82,17 @@ export function createFakeAuth(now: () => number = Date.now) {
       return script();
     }
     if (!request.headers.get("x-service-token")) return problem(404, "not_found");
-    const body = (await request.json()) as Record<string, string>;
+    const sent = (await request.json()) as Record<string, string> & { address_wait_s?: number };
+    const { address_wait_s: addressWaitS = 0, ...body } = sent;
     const ticket = tickets.get(body.ticket ?? "");
     const step = (work: (found: NonNullable<typeof ticket>) => Response) =>
       ticket ? work(ticket) : problem(401, "ticket_invalid");
     const spend = () => tickets.delete(body.ticket ?? "");
     switch (path) {
       case "sign-in": {
+        if (addressWaitS > 0 && !knownHere.has(body.identifier ?? "")) {
+          return problem(429, "too_many_attempts", { retry_after_s: addressWaitS });
+        }
         const person = people.get(`${body.realm}:${body.identifier}`);
         if (!person || body.password !== TEST_PASSWORD) return problem(401, "invalid_credentials");
         const steps = [...(person.askCode ? ["mfa_required"] : []), ...(person.first ?? [])];

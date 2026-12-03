@@ -1,10 +1,11 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHarness, type Harness } from "@/test/bff-harness";
-import { TEST_PASSWORD } from "@/test/fake-auth";
+import { TEST_CODE, TEST_PASSWORD } from "@/test/fake-auth";
 import { callApi } from "@/server/bff/upstream";
 import { MemoryKeyValue, type KeyValue } from "@/server/session/kv";
-import { handleSignIn, handleStepUp } from "./sign-in";
+import { clientHash } from "./flow";
+import { handleMfa, handleSignIn, handleStepUp } from "./sign-in";
 import {
   AUTH_RATE_LIMITS,
   AuthLimiter,
@@ -143,7 +144,6 @@ describe("sign-in routes", () => {
     expect(JSON.stringify(failed)).not.toMatch(/198\.51\.100\.7|lakshmi|not-the-password/);
     expect(failed.at(-1)?.retry_after_s).toBe(AUTH_RATE_LIMITS.failures.baseDelayS);
 
-    const asked = h.auth.calls.length;
     const waiting = await wrong("198.51.100.7");
     expect(waiting.status).toBe(429);
     expect(waiting.headers.get("retry-after")).toBe("1");
@@ -151,11 +151,73 @@ describe("sign-in routes", () => {
       code: "too_many_attempts",
       retry_after_s: 1,
     });
-    // The API is not asked while the address waits.
-    expect(h.auth.calls.length).toBe(asked);
+    // The API is told of the wait, and only it can let somebody through (FR-ACC-076).
+    await expect(h.auth.calls.at(-1)?.json()).resolves.toMatchObject({ address_wait_s: 1 });
     expect(events("auth_rate_limited")).toHaveLength(1);
     // Another address is not affected (no lockout of other people).
     expect((await wrong("198.51.100.8")).status).toBe(401);
+  });
+
+  it("FR-ACC-076: wrong names from the school's own address stop nobody who signed in there before", async () => {
+    const here = { "x-forwarded-for": "198.51.100.7" };
+    const signIn = (sub: string, password = TEST_PASSWORD) =>
+      handleSignIn(
+        h.post("/bff/auth/sign-in", { realm: "staff", identifier: sub, password }, here),
+        h.runtime,
+      );
+    h.auth.addPerson("staff", { sub: "office.sample" });
+    h.auth.addPerson("staff", { sub: "owner.sample", askCode: true, mfa: true });
+    h.auth.addPerson("staff", { sub: "new.sample" });
+    expect((await signIn("office.sample")).status).toBe(200);
+    expect((await handleMfaAfter(await signIn("owner.sample"))).status).toBe(200);
+    const type = async () => {
+      for (let i = 0; i < AUTH_RATE_LIMITS.failures.free + 4; i += 1) {
+        await h.runtime.authLimiter.fail(clientHash(h.post("/x", {}, here), h.runtime));
+      }
+    };
+    await type();
+
+    expect((await signIn("office.sample")).status).toBe(200); // and this ends the address's wait
+    await type();
+    const [unknown, stranger] = [await signIn("new.sample"), await signIn("nobody.sample")];
+    const answer = async (res: Response) => ({ ...(await res.json()), request_id: "" });
+    expect([unknown.status, stranger.status]).toEqual([429, 429]);
+    expect(await answer(unknown)).toEqual(await answer(stranger));
+    expect((await signIn("", "")).status).toBe(429);
+
+    // The code after a right password does not wait for what others typed meanwhile.
+    const halfway = await signIn("owner.sample");
+    expect(halfway.status).toBe(200);
+    await type();
+    expect((await handleMfaAfter(halfway)).status).toBe(200);
+    await type();
+    const withoutStep = h.post("/bff/auth/mfa", { realm: "staff", code: TEST_CODE }, here);
+    withoutStep.headers.delete("cookie");
+    expect((await handleMfa(withoutStep, h.runtime)).status).toBe(429);
+
+    async function handleMfaAfter(signedIn: Response): Promise<Response> {
+      const cookie = signedIn.headers.getSetCookie().map((line) => line.split(";")[0]);
+      const headers = { ...here, cookie: cookie.join("; ") };
+      return handleMfa(
+        h.post("/bff/auth/mfa", { realm: "staff", code: TEST_CODE }, headers),
+        h.runtime,
+      );
+    }
+  });
+
+  it("FR-ACC-076: the number of requests per address holds for everybody", async () => {
+    const here = { "x-forwarded-for": "198.51.100.9" };
+    h.auth.addPerson("staff", { sub: "office.sample" });
+    const hash = clientHash(h.post("/x", {}, here), h.runtime);
+    for (let i = 0; i < AUTH_RATE_LIMITS.perIp.limit; i += 1) {
+      await h.runtime.authLimiter.checkWindow(hash);
+    }
+    const body = { realm: "staff", identifier: "office.sample", password: TEST_PASSWORD };
+    const asked = h.auth.calls.length;
+    expect((await handleSignIn(h.post("/bff/auth/sign-in", body, here), h.runtime)).status).toBe(
+      429,
+    );
+    expect(h.auth.calls.length).toBe(asked);
   });
 
   it("locks one person's step-up across addresses after wrong passwords (FR-IAM-015)", async () => {

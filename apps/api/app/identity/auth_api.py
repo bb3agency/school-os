@@ -85,6 +85,7 @@ def post_sign_in(body: SignInIn, request: Request) -> Response | SignInResult:
             realm=body.realm,
             identifier=body.identifier,
             password=body.password.get_secret_value(),
+            address_wait_s=body.address_wait_s,
             request_id=_request_id(request),
         )
     except sign_in.InvalidCredentials as refused:
