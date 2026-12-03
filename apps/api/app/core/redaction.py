@@ -67,6 +67,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 __all__ = [
@@ -479,14 +480,15 @@ _BEARER_RE = re.compile(r"(?i)\b(bearer|basic)\s+[A-Za-z0-9._~+/=-]+")
 _JWT_RE = re.compile(r"\beyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*")
 # ``name=value`` pairs whose value is a credential (query strings, form bodies, headers echoed
 # in an exception message). The name is kept so the line still says what was there.
-_PAIR_RE = re.compile(
+_PAIR_NAME = (
     r"(?i)(?<![A-Za-z0-9_])("
     r"code|state|token|access_token|refresh_token|id_token|client_secret|secret|password|"
     r"new_password|current_password|one_time_password|ticket|identifier|sign_in_name|"
     r"signature|sig|sha256|key|api_key|key_secret|hub\.verify_token|hub\.challenge|"
     r"razorpay_signature|razorpay_payment_id|razorpay_payment_link_id|utr|rrn"
-    r")([=:]\s?)([^\s&\"',;]+)"
+    r")([=:]\s?)"
 )
+_PAIR_RE = re.compile(_PAIR_NAME + r"([^\s&\"',;]+)")
 _META_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9])EAA[A-Za-z0-9]{20,}")
 # Razorpay entity ids and key ids: a known prefix and 14 base62 characters (at least one digit
 # or capital, so snake_case names such as ``order_received`` stay readable).
@@ -524,6 +526,18 @@ _CERT_CODE_RE = re.compile(
 _LONG_NUMBER_RE = re.compile(r"(?<![0-9A-Za-z])[0-9]{12,22}(?![0-9A-Za-z])")
 
 
+# A credential in one piece: long, with a letter in it (so never an Aadhaar or mobile number, whose
+# own masks keep the last four digits).
+_WHOLE_PAIR_RE = re.compile(_PAIR_NAME + r"((?=[^\s&\"',;]*[A-Za-z])[A-Za-z0-9._~+/=-]{16,})")
+
+
+def _mask_whole_secrets(segment: str) -> str:
+    """Before the Aadhaar mask: a signature can hold 12 digits that look like one, and cut in two
+    by that mask its second half would stay in the log."""
+    segment = _WHOLE_PAIR_RE.sub(lambda m: f"{m.group(1)}{m.group(2)}{_SECRET_MASK}", segment)
+    return _HEX_SECRET_RE.sub(TOKEN_MASK, segment)
+
+
 def _mask_credentials(segment: str) -> str:
     segment = _BEARER_RE.sub(lambda m: f"{m.group(1)} {TOKEN_MASK}", segment)
     segment = _JWT_RE.sub(TOKEN_MASK, segment)
@@ -543,14 +557,17 @@ def redact_log(text: str) -> str:
 
     For log lines, tracebacks and span names only. UUIDs are kept verbatim (they are the ids
     logs are meant to carry). Idempotent: ``redact_log(redact_log(x)) == redact_log(x)``."""
-    out = redact(text)
+    return _outside_uuids(redact(_outside_uuids(text, _mask_whole_secrets)), _mask_credentials)
+
+
+def _outside_uuids(text: str, mask: Callable[[str], str]) -> str:
     pieces: list[str] = []
     cursor = 0
-    for m in _UUID_RE.finditer(out):
-        pieces.append(_mask_credentials(out[cursor : m.start()]))
+    for m in _UUID_RE.finditer(text):
+        pieces.append(mask(text[cursor : m.start()]))
         pieces.append(m.group(0))
         cursor = m.end()
-    pieces.append(_mask_credentials(out[cursor:]))
+    pieces.append(mask(text[cursor:]))
     return "".join(pieces)
 
 
