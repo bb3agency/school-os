@@ -764,9 +764,11 @@ def _record(
 def _class_name(structure: _Structure, value: str) -> str:
     """A class written in the record as the school names it (``VI`` -> ``Class VI``)."""
     wanted = value.strip().casefold()
-    return next(
-        (c.display_en for c in structure.classes.values() if c.code.casefold() == wanted), value
+    named = next(
+        (c.display_en for c in structure.classes.values() if c.code.casefold() == wanted), None
     )
+    # A class the school no longer runs is still a class.
+    return named or (f"Class {value.strip()}" if study.class_in_words(value) else value)
 
 
 def _study_years(record: _Record) -> list[StudyYearOut]:
@@ -2800,9 +2802,7 @@ def serial_numbers(session: Session) -> list[SerialNumberOut]:
     ]
 
 
-def set_serial_start(
-    session: Session, certificate_type: str, data: SerialStartIn
-) -> list[SerialNumberOut]:
+def set_serial_start(session: Session, data: SerialStartIn) -> list[SerialNumberOut]:
     """Carry on from the school's certificate book: the first number SchoolOS gives this academic
     year (``tenant.settings.manage``, step-up). Only before the first certificate of that type is
     issued in the year, and never lower than a start already set (the number may have been written
@@ -2811,6 +2811,7 @@ def set_serial_start(
     year = tenancy.get_current_academic_year(session)
     if year is None:
         raise NoCurrentYear()
+    certificate_type = data.certificate_type
     # The counter row is locked first, so a certificate issued meanwhile is seen below.
     before = repo.set_serial_start(session, certificate_type, year.id, 0)
     if certificate_type in repo.types_issued_in(session, year.id):

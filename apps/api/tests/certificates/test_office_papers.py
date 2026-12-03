@@ -8,6 +8,7 @@ import json
 import sys
 import uuid
 from collections.abc import Iterator
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -156,7 +157,7 @@ def test_FR_FIT_022_a_study_certificate_lists_every_year_and_asks_for_the_earlie
 ) -> None:
     sid = C.student(office, extra=[_register("admission_date", "2024-06-14")])
     rows = _preview(office, sid, "study").study_years
-    assert [(r.academic_year_label, r.class_label, r.input_key) for r in rows] == [
+    assert [(r.academic_year_label, r.class_label, r.input_name) for r in rows] == [
         ("2024-25", None, "class_in_2024"),
         ("2025-26", None, "class_in_2025"),
         ("2026-27", "Class IX A", None),
@@ -201,20 +202,13 @@ def test_FR_FIT_022_the_class_of_admission_is_typed_only_when_it_is_not_known(of
 
 def test_FR_FIT_022_years_before_the_records_count_back_one_class_a_year() -> None:
     """Pure: the suggestion is the class list counted back, and stops at its first class."""
-    from app.students.schemas import EnrollmentOut
-    from app.tenancy.schemas import AcademicYearOut, ClassOut
-
-    year = AcademicYearOut.model_construct(
-        id=uuid.uuid4(), label="2026-27", starts_on=dt.date(2026, 6, 12)
-    )
-    classes = [
-        ClassOut.model_construct(
-            id=uuid.uuid4(), code=code, display_en=name, sort_order=n, archived_at=None
-        )
+    year: Any = SimpleNamespace(id=uuid.uuid4(), label="2026-27", starts_on=dt.date(2026, 6, 12))
+    classes: list[Any] = [
+        SimpleNamespace(id=uuid.uuid4(), code=code, display_en=name, sort_order=n, archived_at=None)
         for n, (code, name) in enumerate([("UKG", "UKG"), ("I", "Class I"), ("II", "Class II")])
     ]
     section = uuid.uuid4()
-    row = EnrollmentOut.model_construct(academic_year_id=year.id, section_id=section)
+    row: Any = SimpleNamespace(academic_year_id=year.id, section_id=section)
     rows = study.study_years(
         [row],
         years={year.id: year},
@@ -351,7 +345,7 @@ def test_FR_FIT_029_a_class_is_printed_on_one_page_in_the_order_given(
     places = [body.index(str(c.serial)) for c in certs]
     assert places == sorted(places, reverse=True)
     with admin_engine.connect() as c:
-        viewed = c.execute(
+        viewed: int = c.execute(
             text(
                 "SELECT count(DISTINCT resource_id) FROM audit.events WHERE tenant_id = :t "
                 "AND action = 'certificate.print_viewed' AND resource_id = ANY(:ids)"
@@ -479,7 +473,7 @@ def test_FR_FIT_027_what_the_childs_own_record_says_comes_first(
                 )
         return out
 
-    monkeypatch.setattr(certificates.students, "canonical_values", canonical)
+    monkeypatch.setattr(students, "canonical_values", canonical)
     sid = C.student(office, extra=[_register("admission_date", "2023-06-14")])
     assert not _preview(office, sid, "transfer").ask_admission_class
     assert _preview(office, sid, "study").study_years[0].suggested == "Class VI"
@@ -528,18 +522,23 @@ def test_FR_FIT_028_numbers_carry_on_from_the_certificate_book(
     before = {n["certificate_type"]: n for n in api.call(clerk, "GET", path).json()}
     assert before["transfer"]["next_number"] == 1
     assert before["transfer"]["can_set_start"] is True
-    res = api.call(owner, "PUT", f"{path}/transfer", json={"next_number": 413})
+    res = api.call(owner, "PUT", path, json={"certificate_type": "transfer", "next_number": 413})
     assert res.status_code == 200, res.text
     after = {n["certificate_type"]: n for n in res.json()}
     assert after["transfer"]["next_serial"] == f"TC/{C.W.YEAR_LABEL}/0413"
-    lower = api.call(owner, "PUT", f"{path}/transfer", json={"next_number": 5})
+    lower = api.call(owner, "PUT", path, json={"certificate_type": "transfer", "next_number": 5})
     assert lower.status_code == 422, "a number may have been written on paper since"
     assert C.issued_tc(fresh).serial == f"TC/{C.W.YEAR_LABEL}/0413"
-    late = api.call(owner, "PUT", f"{path}/transfer", json={"next_number": 900})
+    late = api.call(owner, "PUT", path, json={"certificate_type": "transfer", "next_number": 900})
     assert (late.status_code, late.json()["code"]) == (409, "serial_start_taken")
-    assert api.call(clerk, "PUT", f"{path}/study", json={"next_number": 2}).status_code == 403
+    assert (
+        api.call(
+            clerk, "PUT", path, json={"certificate_type": "study", "next_number": 2}
+        ).status_code
+        == 403
+    )
     with admin_engine.connect() as c:
-        summary = c.execute(
+        summary: dict[str, Any] = c.execute(
             text(
                 "SELECT summary FROM audit.events WHERE tenant_id = :t "
                 "AND action = 'certificate.serial_start_set'"
@@ -561,7 +560,8 @@ def test_FR_FIT_028_another_schools_numbers_do_not_move(office: Any, school: Any
         start = next(r for r in certificates.serial_numbers(db) if r.certificate_type == "conduct")
         if start.can_set_start:
             certificates.set_serial_start(
-                db, "conduct", SerialStartIn(next_number=start.next_number + 700)
+                db,
+                SerialStartIn(certificate_type="conduct", next_number=start.next_number + 700),
             )
     assert number() == before
 

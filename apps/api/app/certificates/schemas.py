@@ -250,14 +250,14 @@ class StudyYear(_Out):
 
 
 class StudyYearOut(_Out):
-    """One line of the class-by-class table of a study certificate. ``input_key`` is set for a
+    """One line of the class-by-class table of a study certificate. ``input_name`` is set for a
     year before the school's records in SchoolOS: the class is typed from the admission register
-    (``inputs[input_key]``); left empty it is printed as a blank to fill by hand. ``suggested``
+    (``inputs[input_name]``); left empty it is printed as a blank to fill by hand. ``suggested``
     counts back one class a year: something to check, never filled in by itself."""
 
     academic_year_label: str
     class_label: str | None
-    input_key: str | None = None
+    input_name: str | None = None
     suggested: str | None = None
 
 
@@ -395,6 +395,7 @@ class SerialStartIn(_In):
     """The first number SchoolOS gives this academic year: the last number used in the school's
     certificate book, plus one."""
 
+    certificate_type: CertificateType
     next_number: int = Field(ge=1, le=999_999)
 
 

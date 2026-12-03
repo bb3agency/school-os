@@ -1904,13 +1904,13 @@ function certificatePreview(type: string, studentName: string): Schemas["Certifi
             {
               academic_year_label: "2024-25",
               class_label: null,
-              input_key: "class_in_2024",
+              input_name: "class_in_2024",
               suggested: "Class 8",
             },
             {
               academic_year_label: "2025-26",
               class_label: null,
-              input_key: "class_in_2025",
+              input_name: "class_in_2025",
               suggested: "Class 9",
             },
             { academic_year_label: "2026-27", class_label: "Class 10 · B (Telugu medium)" },

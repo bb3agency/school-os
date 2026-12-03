@@ -382,7 +382,7 @@ function StudyYears({
   errors: Partial<Record<string, string>>;
 }) {
   const t = useTranslations("certificates.issue.study");
-  const open = years.filter((year) => year.input_key);
+  const open = years.filter((year) => year.input_name);
   const guesses = open.filter((year) => year.suggested);
   return (
     <fieldset className="space-y-3">
@@ -394,7 +394,7 @@ function StudyYears({
           size="sm"
           onClick={() => {
             for (const year of guesses) {
-              fillControl(inputId(year.input_key ?? ""), year.suggested ?? "", false);
+              fillControl(inputId(year.input_name ?? ""), year.suggested ?? "", false);
             }
           }}
         >
@@ -404,13 +404,13 @@ function StudyYears({
       <ol className="divide-y divide-border">
         {years.map((year) => (
           <li key={year.academic_year_label} className="py-2">
-            {year.input_key ? (
+            {year.input_name ? (
               <TextField
-                id={inputId(year.input_key)}
-                name={year.input_key}
+                id={inputId(year.input_name)}
+                name={year.input_name}
                 label={t("classIn", { year: year.academic_year_label })}
                 placeholder={t("placeholder")}
-                error={errors[year.input_key]}
+                error={errors[year.input_name]}
                 maxLength={40}
                 autoComplete="off"
               />
@@ -463,7 +463,7 @@ function IssueForm({
     schema: buildInputSchema({
       inputs: [
         ...inputs,
-        ...studyYears.flatMap((year) => (year.input_key ? [textInput(year.input_key, "")] : [])),
+        ...studyYears.flatMap((year) => (year.input_name ? [textInput(year.input_name, "")] : [])),
       ],
     }),
     fieldMap: (serverField) => serverField.replace(/^inputs\./, ""),

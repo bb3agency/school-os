@@ -215,15 +215,15 @@ def list_serial_numbers(ctx: Reader, db: TenantDB) -> list[SerialNumberOut]:
     return service.serial_numbers(db)
 
 
-@router.put("/certificates/serial-numbers/{certificate_type}", response_model=list[SerialNumberOut])
+@router.put("/certificates/serial-numbers", response_model=list[SerialNumberOut])
 def set_serial_start(
-    ctx: SettingsManager, db: TenantDB, certificate_type: CertificateType, body: SerialStartIn
+    ctx: SettingsManager, db: TenantDB, body: SerialStartIn
 ) -> list[SerialNumberOut]:
     """Carry on from the school's certificate book: the first number SchoolOS gives this academic
     year (permission ``tenant.settings.manage``, MFA within 5 minutes). Only before the first one
     of the type is issued, never lower than a start already set. Errors: ``serial_start_taken``,
     ``no_current_academic_year`` (409); ``too_small`` (422)."""
-    return service.set_serial_start(db, certificate_type, body)
+    return service.set_serial_start(db, body)
 
 
 @router.get("/certificates/{certificate_id}", response_model=CertificateOut)

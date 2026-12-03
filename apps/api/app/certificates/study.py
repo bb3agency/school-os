@@ -99,7 +99,7 @@ def study_years(
                 StudyYearOut(
                     academic_year_label=_label(start),
                     class_label=None,
-                    input_key=f"{INPUT_PREFIX}{start}",
+                    input_name=f"{INPUT_PREFIX}{start}",
                     suggested=admission_class
                     if n == 0 and admission_class
                     else (order[guess].display_en if guess >= 0 else None),
@@ -113,7 +113,7 @@ def study_years(
 
 
 def earlier_inputs(rows: Sequence[StudyYearOut]) -> dict[str, InputSpec]:
-    return {r.input_key: EARLIER_INPUT for r in rows if r.input_key is not None}
+    return {r.input_name: EARLIER_INPUT for r in rows if r.input_name is not None}
 
 
 def printed_years(rows: Sequence[StudyYearOut], inputs: Mapping[str, str]) -> list[StudyYear]:
@@ -122,8 +122,8 @@ def printed_years(rows: Sequence[StudyYearOut], inputs: Mapping[str, str]) -> li
         StudyYear(
             academic_year_label=r.academic_year_label,
             class_label=r.class_label
-            if r.input_key is None
-            else (re.sub(r"\s+", " ", inputs.get(r.input_key, "")).strip() or None),
+            if r.input_name is None
+            else (re.sub(r"\s+", " ", inputs.get(r.input_name, "")).strip() or None),
         )
         for r in rows
     ]

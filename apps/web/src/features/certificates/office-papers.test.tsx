@@ -200,13 +200,13 @@ describe("issuing at the counter", () => {
         {
           academic_year_label: "2024-25",
           class_label: null,
-          input_key: "class_in_2024",
+          input_name: "class_in_2024",
           suggested: "Class VII",
         },
         {
           academic_year_label: "2025-26",
           class_label: null,
-          input_key: "class_in_2025",
+          input_name: "class_in_2025",
           suggested: "Class VIII",
         },
         { academic_year_label: "2026-27", class_label: "Class IX A" },
@@ -418,7 +418,7 @@ describe("school settings for certificates", () => {
     });
     stub.routes["GET /bff/api/v1/certificates/serial-numbers"] = () =>
       Response.json([number("transfer", true), number("bonafide", false)]);
-    stub.routes["PUT /bff/api/v1/certificates/serial-numbers/transfer"] = () => Response.json([]);
+    stub.routes["PUT /bff/api/v1/certificates/serial-numbers"] = () => Response.json([]);
     renderWithIntl(<SerialNumbersCard manage />);
     expect(await screen.findByText("Already in use this year")).toBeVisible();
     const open = screen.getAllByRole("button", { name: "Carry on from our book" });
@@ -426,8 +426,11 @@ describe("school settings for certificates", () => {
     await userEvent.click(open[0] as HTMLElement);
     await userEvent.type(await screen.findByLabelText("First number to use here"), "413");
     await userEvent.click(screen.getByRole("button", { name: "Set this number" }));
-    const path = "PUT /bff/api/v1/certificates/serial-numbers/transfer";
+    const path = "PUT /bff/api/v1/certificates/serial-numbers";
     await waitFor(() => expect(stub.callsTo(path)).toHaveLength(1));
-    expect(JSON.parse(stub.callsTo(path)[0]?.body ?? "{}")).toEqual({ next_number: 413 });
+    expect(JSON.parse(stub.callsTo(path)[0]?.body ?? "{}")).toEqual({
+      certificate_type: "transfer",
+      next_number: 413,
+    });
   });
 });

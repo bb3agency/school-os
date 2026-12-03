@@ -71222,6 +71222,16 @@
         "additionalProperties": false,
         "description": "The first number SchoolOS gives this academic year: the last number used in the school's\ncertificate book, plus one.",
         "properties": {
+          "certificate_type": {
+            "enum": [
+              "transfer",
+              "bonafide",
+              "study",
+              "conduct"
+            ],
+            "title": "Certificate Type",
+            "type": "string"
+          },
           "next_number": {
             "maximum": 999999.0,
             "minimum": 1.0,
@@ -71230,6 +71240,7 @@
           }
         },
         "required": [
+          "certificate_type",
           "next_number"
         ],
         "title": "SerialStartIn",
@@ -79210,7 +79221,7 @@
         "type": "object"
       },
       "StudyYearOut": {
-        "description": "One line of the class-by-class table of a study certificate. ``input_key`` is set for a\nyear before the school's records in SchoolOS: the class is typed from the admission register\n(``inputs[input_key]``); left empty it is printed as a blank to fill by hand. ``suggested``\ncounts back one class a year: something to check, never filled in by itself.",
+        "description": "One line of the class-by-class table of a study certificate. ``input_name`` is set for a\nyear before the school's records in SchoolOS: the class is typed from the admission register\n(``inputs[input_name]``); left empty it is printed as a blank to fill by hand. ``suggested``\ncounts back one class a year: something to check, never filled in by itself.",
         "properties": {
           "academic_year_label": {
             "title": "Academic Year Label",
@@ -79227,7 +79238,7 @@
             ],
             "title": "Class Label"
           },
-          "input_key": {
+          "input_name": {
             "anyOf": [
               {
                 "type": "string"
@@ -79236,7 +79247,7 @@
                 "type": "null"
               }
             ],
-            "title": "Input Key"
+            "title": "Input Name"
           },
           "suggested": {
             "anyOf": [
@@ -97281,29 +97292,10 @@
         "tags": [
           "certificates"
         ]
-      }
-    },
-    "/api/v1/certificates/serial-numbers/{certificate_type}": {
+      },
       "put": {
         "description": "Carry on from the school's certificate book: the first number SchoolOS gives this academic\nyear (permission ``tenant.settings.manage``, MFA within 5 minutes). Only before the first one\nof the type is issued, never lower than a start already set. Errors: ``serial_start_taken``,\n``no_current_academic_year`` (409); ``too_small`` (422).",
-        "operationId": "set_serial_start_api_v1_certificates_serial_numbers__certificate_type__put",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "certificate_type",
-            "required": true,
-            "schema": {
-              "enum": [
-                "transfer",
-                "bonafide",
-                "study",
-                "conduct"
-              ],
-              "title": "Certificate Type",
-              "type": "string"
-            }
-          }
-        ],
+        "operationId": "set_serial_start_api_v1_certificates_serial_numbers_put",
         "requestBody": {
           "content": {
             "application/json": {
@@ -97322,7 +97314,7 @@
                   "items": {
                     "$ref": "#/components/schemas/SerialNumberOut"
                   },
-                  "title": "Response Set Serial Start Api V1 Certificates Serial Numbers  Certificate Type  Put",
+                  "title": "Response Set Serial Start Api V1 Certificates Serial Numbers Put",
                   "type": "array"
                 }
               }
@@ -97357,7 +97349,7 @@
               "Retry-After": {
                 "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
                 "schema": {
-                  "minimum": 1,
+                  "minimum": 1.0,
                   "type": "integer"
                 }
               }

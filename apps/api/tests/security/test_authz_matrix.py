@@ -1091,6 +1091,7 @@ def _cert() -> ModuleType:
     return sys.modules[name]
 
 
+_SERIAL_STARTS = itertools.count(1000)
 _CERT_ISSUERS = ("principal", "office_admin", "office_staff")
 
 
@@ -2061,9 +2062,10 @@ SPECS: dict[tuple[str, str], Builder] = {
         None,
         {},
     ),
-    ("PUT", "/api/v1/certificates/serial-numbers/{certificate_type}"): lambda w, r, a: (
-        "/api/v1/certificates/serial-numbers/study",
-        {"next_number": 0},  # 422 for an allowed role: nothing is changed
+    ("PUT", "/api/v1/certificates/serial-numbers"): lambda w, r, a: (
+        "/api/v1/certificates/serial-numbers",
+        # No conduct certificate is issued in this school; each call starts a little higher.
+        {"certificate_type": "conduct", "next_number": next(_SERIAL_STARTS)},
         {},
     ),
     ("GET", "/api/v1/certificates/{certificate_id}"): _cert_path(),

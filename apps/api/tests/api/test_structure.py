@@ -261,6 +261,15 @@ def test_FR_TEN_012_settings_read_and_update(school: Any, api: Any, admin_engine
             "address_te": "",
             "affiliation": "",
             "place": "",
+            "contact": "",
+            "mandal_district": "",
+        },
+        # FR-FIT-021: plain A4 paper until the school says otherwise.
+        "certificate_paper": {
+            "letterhead": "plain",
+            "top_mm": 45,
+            "bottom_mm": 10,
+            "small_paper": "a4",
         },
         # FR-TEN-021, FR-TEN-022 (ADR-0041): no class boards, full SchoolOS until changed.
         "class_boards": {},

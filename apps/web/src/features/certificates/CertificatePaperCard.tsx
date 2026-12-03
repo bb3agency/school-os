@@ -194,9 +194,8 @@ export function SerialNumbersCard({ manage }: { manage: boolean }) {
       invalidate={[CERT_KEYS.serials]}
       submit={(input) =>
         unwrap(
-          api.PUT("/api/v1/certificates/serial-numbers/{certificate_type}", {
-            params: { path: { certificate_type: item.certificate_type } },
-            body: input,
+          api.PUT("/api/v1/certificates/serial-numbers", {
+            body: { certificate_type: item.certificate_type, ...input },
           }),
         )
       }

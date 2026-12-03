@@ -2416,22 +2416,6 @@ export interface paths {
          *     approve permission; FR-FIT-028).
          */
         get: operations["list_serial_numbers_api_v1_certificates_serial_numbers_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/certificates/serial-numbers/{certificate_type}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
         /**
          * Set Serial Start
          * @description Carry on from the school's certificate book: the first number SchoolOS gives this academic
@@ -2439,7 +2423,7 @@ export interface paths {
          *     of the type is issued, never lower than a start already set. Errors: ``serial_start_taken``,
          *     ``no_current_academic_year`` (409); ``too_small`` (422).
          */
-        put: operations["set_serial_start_api_v1_certificates_serial_numbers__certificate_type__put"];
+        put: operations["set_serial_start_api_v1_certificates_serial_numbers_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -47966,6 +47950,11 @@ export interface components {
          *     certificate book, plus one.
          */
         SerialStartIn: {
+            /**
+             * Certificate Type
+             * @enum {string}
+             */
+            certificate_type: "transfer" | "bonafide" | "study" | "conduct";
             /** Next Number */
             next_number: number;
         };
@@ -51033,9 +51022,9 @@ export interface components {
         };
         /**
          * StudyYearOut
-         * @description One line of the class-by-class table of a study certificate. ``input_key`` is set for a
+         * @description One line of the class-by-class table of a study certificate. ``input_name`` is set for a
          *     year before the school's records in SchoolOS: the class is typed from the admission register
-         *     (``inputs[input_key]``); left empty it is printed as a blank to fill by hand. ``suggested``
+         *     (``inputs[input_name]``); left empty it is printed as a blank to fill by hand. ``suggested``
          *     counts back one class a year: something to check, never filled in by itself.
          */
         StudyYearOut: {
@@ -51043,8 +51032,8 @@ export interface components {
             academic_year_label: string;
             /** Class Label */
             class_label: string | null;
-            /** Input Key */
-            input_key?: string | null;
+            /** Input Name */
+            input_name?: string | null;
             /** Suggested */
             suggested?: string | null;
         };
@@ -60218,13 +60207,11 @@ export interface operations {
             };
         };
     };
-    set_serial_start_api_v1_certificates_serial_numbers__certificate_type__put: {
+    set_serial_start_api_v1_certificates_serial_numbers_put: {
         parameters: {
             query?: never;
             header?: never;
-            path: {
-                certificate_type: "transfer" | "bonafide" | "study" | "conduct";
-            };
+            path?: never;
             cookie?: never;
         };
         requestBody: {

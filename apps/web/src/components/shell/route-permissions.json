@@ -6392,7 +6392,7 @@
       ],
       "school_wide": true
     },
-    "PUT /api/v1/certificates/serial-numbers/{certificate_type}": {
+    "PUT /api/v1/certificates/serial-numbers": {
       "any_of": [
         "tenant.settings.manage"
       ],
