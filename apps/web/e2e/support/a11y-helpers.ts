@@ -62,15 +62,15 @@ export async function expectVisibleFocusOnEveryStop(page: Page, label: string, m
     const stop = await page.evaluate((index) => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
-      // A choice card draws the ring round the whole card, which is its radio's label.
-      const ring = [el, el.closest("label")].some((node) => {
-        if (!node) return false;
-        const style = getComputedStyle(node);
-        return (
-          (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-          style.boxShadow !== "none"
-        );
-      });
+      const drawn = (style: CSSStyleDeclaration) =>
+        (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+        style.boxShadow !== "none";
+      // A choice card draws the ring round the whole card, which is its radio's label; a link
+      // stretched over its card draws it on the stretched part (::after).
+      const after = getComputedStyle(el, "::after");
+      const ring =
+        [el, el.closest("label")].some((node) => node !== null && drawn(getComputedStyle(node))) ||
+        (after.content !== "none" && drawn(after));
       const text = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30);
       return { id: `${index}:${el.tagName.toLowerCase()}[${text}]`, ring };
     }, i);

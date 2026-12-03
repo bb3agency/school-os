@@ -203,7 +203,7 @@ export function SourceCard({ citation, id }: { citation: AskCitation; id: string
           {ref && ref.kind !== "count" && href ? (
             <Link
               href={href}
-              className="font-semibold text-primary underline underline-offset-4 break-anywhere hover:no-underline"
+              className="inline-block min-h-6 font-semibold text-primary underline underline-offset-4 break-anywhere hover:no-underline"
               // The visible title starts the name (WCAG 2.5.3); the rest says what opens.
               aria-label={`${name} (${ref.kind === "fee" ? tt("sourceOpen") : openLabel(ref, t)})`}
             >

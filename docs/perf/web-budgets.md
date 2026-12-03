@@ -98,3 +98,14 @@ on their own; pages that do not are 40.6 KB lighter.
   F12-F, so they were not touched here. Split its request dialogs (concession, refund,
   cancellation) behind `next/dynamic` when fees is next changed.
 - **`/students/[studentId]` (326 KB).** The student record's tabs could load per tab. Follow-up.
+
+## Raised with a reason
+
+- **Wave U2-3 (2026-12-03), five routes, 2% over what they measure now:** `/students/[studentId]`,
+  `/messages/closures`, `/compliance/wellbeing`, `/compliance/wellbeing/referrals` and
+  `/exam-schedule/[examId]`. Their native date inputs, long checkbox lists and pasted ids became the
+  kit's `DateField`, `MultiSelect`, `Combobox` and `FileField` (docs/17 §4.6: 2 to 5 KB each, once a
+  page). What is rare was taken out of the first load instead: the sheet imports of attendance and
+  marks, a new exam, a new task and its edit fields, planning a parent-teacher meeting, and the
+  date and file of a guardian's WhatsApp decision load when they are used; the student page no
+  longer carries the whole flag screen, nor `/messages` the send panel.

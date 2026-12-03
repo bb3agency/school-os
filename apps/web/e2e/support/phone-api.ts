@@ -33,6 +33,7 @@ export const PHONE_IDS = {
   class9: id(0x010),
   section9A: id(0x020),
   exam: id(0x030),
+  exam2: id(0x031),
   maths: id(0x040),
   english: id(0x041),
   meeting: id(0x050),
@@ -241,6 +242,13 @@ const EXAM: Schemas["ExamOut"] = {
   held_on: "2026-07-01",
   locked: false,
   ...STAMP,
+};
+/** A second exam: with one only, the page chooses it by itself (FR-UI-092). */
+const EXAM2: Schemas["ExamOut"] = {
+  ...EXAM,
+  id: PHONE_IDS.exam2,
+  name: "Synthetica Formative 2",
+  held_on: "2026-09-01",
 };
 const SUBJECTS = [
   { id: PHONE_IDS.maths, name: "Mathematics", code: "MAT" },
@@ -574,7 +582,7 @@ export function phoneAnswer(
       "/api/v1/me": () => me(subject),
       "/api/v1/classes": () => page(CLASSES),
       "/api/v1/sections": () => page(SECTIONS),
-      "/api/v1/exams": () => [EXAM],
+      "/api/v1/exams": () => [EXAM, EXAM2],
       [`${section}/attendance`]: () => attendanceDay(date),
       [marks]: grid,
       [`${marks}/history`]: () => ({ section: SECTION_OUT, exam: EXAM, changes: [] }),

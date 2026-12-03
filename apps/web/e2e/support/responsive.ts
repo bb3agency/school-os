@@ -339,9 +339,17 @@ export function detectLayout({ vw }: { vw: number }): LayoutReport {
       // Third exception (docs/17 §4.4, CodeInput): the transparent input is wider than the six
       // boxes behind it, so that the last digit never scrolls; only empty space is cut off.
       const codeInput = el.classList.contains("code-input");
+      // Fourth exception (docs/17 §4.7, ExpandableText): long words cut to a few lines on
+      // purpose, with the button beside them that shows all of them.
+      const expandable =
+        el.id !== "" &&
+        document.querySelector(
+          `button[aria-expanded="false"][aria-controls="${CSS.escape(el.id)}"]`,
+        ) !== null;
       if (
         !decorative &&
         !codeInput &&
+        !expandable &&
         /(hidden|clip)/.test(s.overflowX) &&
         el.scrollWidth > el.clientWidth + 1 &&
         !fullTextKept
@@ -349,7 +357,12 @@ export function detectLayout({ vw }: { vw: number }): LayoutReport {
         out.clipped.push(
           `${s.textOverflow === "ellipsis" ? "ellipsis " : ""}x ${el.scrollWidth}>${el.clientWidth} ${desc(el)}`,
         );
-      if (!decorative && /(hidden|clip)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1)
+      if (
+        !decorative &&
+        !expandable &&
+        /(hidden|clip)/.test(s.overflowY) &&
+        el.scrollHeight > el.clientHeight + 1
+      )
         out.clipped.push(`y ${el.scrollHeight}>${el.clientHeight} ${desc(el)}`);
     }
     if (el.matches(TARGETS)) {

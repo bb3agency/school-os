@@ -898,7 +898,7 @@ export function AttendanceScreen() {
           <div data-print="hide">
             <Card padding="sm">
               {/* On a phone the pickers take two rows, so the class starts on the first screen. */}
-              <div className="grid grid-cols-2 items-end gap-3 sm:flex sm:flex-wrap sm:gap-4">
+              <div className="grid grid-cols-[minmax(0,1fr)_10rem] items-end gap-3 sm:flex sm:flex-wrap sm:gap-4">
                 <SectionPicker
                   label={t("section")}
                   value={section}

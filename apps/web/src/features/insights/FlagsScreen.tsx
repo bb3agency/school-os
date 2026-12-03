@@ -318,7 +318,7 @@ export function FlagsScreen() {
         <span className="flex flex-col gap-0.5">
           <Link
             href={`/flags/${flag.id}`}
-            className="font-semibold break-words text-primary underline-offset-4 hover:underline"
+            className="inline-block min-h-6 font-semibold break-words text-primary underline-offset-4 hover:underline"
           >
             {flag.student.full_name ?? t("unnamed")}
           </Link>
