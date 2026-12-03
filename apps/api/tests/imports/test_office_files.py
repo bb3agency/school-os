@@ -4,6 +4,7 @@ printed page, dates typed as text, "S/o" in the name, a surname column, one sect
 
 from __future__ import annotations
 
+import dataclasses
 import datetime as dt
 import io
 from typing import Any
@@ -18,6 +19,7 @@ from app.imports.presets import load_presets, preset_mapping
 from app.imports.sheet import Sheet, read_sheet
 from app.imports.validation import (
     AttributeSpec,
+    ExistingStudent,
     SectionInfo,
     ValidationContext,
     allowed_targets,
@@ -70,7 +72,9 @@ def _ctx() -> ValidationContext:
     return ValidationContext(
         source="admission_register",
         specs=SPECS,
-        classes=ClassResolver(CLASSES, CFG.class_aliases, CFG.class_noise_words),
+        classes=ClassResolver(
+            CLASSES, CFG.class_aliases, CFG.class_noise_words, CFG.section_noise_words
+        ),
         sections=SECTIONS,
         has_current_year=True,
         allowed_sections=None,
@@ -300,3 +304,151 @@ def test_FR_FIT_010_the_usual_register_headings_are_all_recognised() -> None:
     sheet = _xlsx(list(expected), ["1", *["x"] * 11])
     found = _mapped(sheet)
     assert {sheet.headers[int(i)]: t for i, t in found.items()} == expected
+
+
+# --- wave Q5: what an audit of ugly files found --------------------------------------------------
+
+REGISTER = ["Adm No", "Name of the Student", "Father Name", "DOB"]
+
+
+def _failed(row: Any) -> set[str]:
+    return {f"{e['field']}:{e['code']}" for e in row.errors}
+
+
+def test_FR_QA5_025_a_dash_or_na_is_never_recorded_as_a_value() -> None:
+    head = [*REGISTER, "Mother Name", "TC No", "TC Date", "Category", "Roll No"]
+    rows = _check(
+        head,
+        ["0457", "K. Ravi", "-", "14/03/2012", "NA", "N.A.", "-", "--", "—"],
+        ["0458", "Nil", "Nil Kumar", "15/03/2012", "nil", "12", "23/04/2026", "BC-B", "7"],
+        ["-", "K. Sai", "K. Rao", "16/03/2012", None, None, None, None, None],
+        ["0459", "-", "K. Rao", "-", None, None, None, None, None],
+    )
+    assert rows[0].values == {"admission_no": "0457", "full_name": "K. Ravi", "dob": "2012-03-14"}
+    assert (rows[0].errors, rows[0].roll_no) == ([], None)
+    # A child may be called Nil, and a word is only nothing when it is the whole cell.
+    assert (rows[1].values["full_name"], rows[1].values["father_name"]) == ("Nil", "Nil Kumar")
+    assert "mother_name" not in rows[1].values
+    assert rows[1].values["previous_tc_date"] == "2026-04-23"
+    assert _failed(rows[2]) == {"admission_no:missing"}
+    assert _failed(rows[3]) == {"full_name:missing", "dob:missing"}
+
+
+@pytest.mark.parametrize(
+    ("klass", "section", "label"),
+    [
+        ("IX-A", None, "IX-A"),
+        ("9 (B)", None, "IX-B"),
+        ("9th A", None, "IX-A"),
+        ("IXth", "B", "IX-B"),
+        ("IX Sec A", None, "IX-A"),
+        ("9-B", "B", "IX-B"),
+        ("VI A", None, "VI-A"),
+        ("IX", "Sec A", "IX-A"),
+        ("IX", "'B'", "IX-B"),
+        ("IX", "b section", "IX-B"),
+        ("VI", "-", "VI-A"),
+        (9.0, "A", "IX-A"),
+    ],
+)
+def test_FR_QA5_026_class_and_section_as_offices_write_them(
+    klass: Any, section: str | None, label: str
+) -> None:
+    (row,) = _check(
+        [*REGISTER, "Class", "Section"], ["1", "Sai", "Rao", "14/03/2012", klass, section]
+    )
+    assert (row.class_label, row.errors) == (label, [])
+
+
+def test_FR_QA5_026_what_is_not_certain_is_still_an_error() -> None:
+    def problem(klass: str, section: str | None, heading: str = "Class") -> set[str]:
+        (row,) = _check(
+            [*REGISTER, heading, "Section"], ["1", "Sai", "Rao", "14/03/2012", klass, section]
+        )
+        return _failed(row)
+
+    assert problem("IX", None) == {"section:missing"}
+    assert problem("9-A", "B") == {"class:class_not_found"}  # the two cells disagree
+    assert problem("VII", None) == {"class:class_not_found"}  # no Class VI section I
+    assert problem("IX", "C") == {"section:section_not_found"}
+    (row,) = _check([*REGISTER, "Class & Section"], ["1", "Sai", "Rao", "14/03/2012", "UKG"])
+    assert (row.class_label, row.errors) == ("UKG-A", [])
+
+
+def test_FR_QA5_026_categories_with_any_punctuation() -> None:
+    written = ["BC(B)", "B.C.-B", "BC \N{EN DASH} B", "b.c b", "BC:B", "SC.", "S.T"]
+    rows = _check(
+        [*REGISTER, "Category"],
+        *[[str(i), "Sai", "Rao", "14/03/2012", c] for i, c in enumerate(written)],
+    )
+    assert [r.values.get("community") for r in rows] == ["bc_b"] * 5 + ["sc", "st"]
+    assert [r.values.get("category") for r in rows] == ["obc"] * 5 + ["sc", "st"]
+    blood = _check(
+        [*REGISTER, "Blood Group"],
+        *[
+            [str(i), "Sai", "Rao", "14/03/2012", b]
+            for i, b in enumerate(["O +ve", "AB-", "AB", "AB +"])
+        ],
+    )
+    # A group without its sign is a question, never one of the two.
+    assert [r.values.get("blood_group") for r in blood[:3]] == ["o_pos", "ab_neg", None]
+    assert _failed(blood[2]) == {"blood_group:not_allowed"}
+
+
+def test_FR_QA5_027_dates_excel_may_have_turned_round_are_shown_to_the_person() -> None:
+    """Excel set to the American order reads a typed 03/04/2012 as 4 March and leaves 14/03/2012
+    as text. The wrong birthday went into the register without a word."""
+    rows = _check(
+        REGISTER,
+        ["1", "Sai", "Rao", "14/03/2012"],
+        ["2", "Ravi", "Rao", dt.date(2012, 3, 4)],
+        ["3", "Teja", "Rao", dt.date(2012, 5, 5)],  # the same either way
+    )
+    asked = ["dob:date_maybe_swapped" in _warned(r) for r in rows]
+    assert asked == [False, True, False]
+    assert rows[1].values["dob"] == "2012-03-04"  # shown, never changed by itself
+    # A real date with a day above 12 proves that Excel read this school's order.
+    fine = _check(
+        REGISTER,
+        ["1", "Sai", "Rao", "14/03/2012"],
+        ["2", "Ravi", "Rao", dt.date(2012, 3, 4)],
+        ["3", "Teja", "Rao", dt.date(2012, 3, 24)],
+    )
+    assert not any("dob:date_maybe_swapped" in _warned(r) for r in fine)
+
+
+def test_FR_QA5_028_the_line_over_the_table_is_no_heading() -> None:
+    sheet = _xlsx(
+        ["SYNTHETIC VIDYA NILAYAM, GUNTUR"],
+        ["Class: IX", "Section: A", "Year: 2026-27", "Strength", 42],
+        REGISTER,
+        ["1", "Sai", "Rao", "14/03/2012"],
+    )
+    assert (sheet.header_row, sheet.headers, len(sheet.rows)) == (3, tuple(REGISTER), 1)
+
+
+def test_FR_QA5_029_a_number_without_its_zeros_is_no_new_child() -> None:
+    sheet = _xlsx(REGISTER, [457, "Sai", "Rao", "14/03/2012"], [458, "Ravi", "Rao", "15/03/2012"])
+    ctx = dataclasses.replace(_ctx(), digit_numbers=frozenset({"457"}))
+    rows = validate_sheet(sheet, _mapped(sheet), ctx).rows
+    assert _failed(rows[0]) == {"admission_no:admission_no_zeros"}
+    assert (rows[1].action, rows[1].errors) == ("create", [])
+
+
+def test_FR_QA5_030_an_import_says_when_it_moves_nobody() -> None:
+    sheet = _xlsx(
+        [*REGISTER, "Class", "Section", "Roll No"],
+        ["1", "Sai", "Rao", "14/03/2012", "IX", "B", 4],
+        ["2", "Ravi", "Rao", "15/03/2012", "IX", "A", 4],
+        ["3", "Teja", "Rao", "16/03/2012", "IX", "A", 5],
+    )
+    known = {
+        str(i): ExistingStudent(id=f"s{i}", section_id="s-9a", anchor_values={}, roll_no="5")
+        for i in (1, 2, 3)
+    }
+    rows = validate_sheet(sheet, _mapped(sheet), dataclasses.replace(_ctx(), existing=known)).rows
+    assert [_warned(r) for r in rows] == [
+        {"section:enrolment_unchanged"},
+        {"roll_no:roll_no_unchanged"},
+        set(),
+    ]

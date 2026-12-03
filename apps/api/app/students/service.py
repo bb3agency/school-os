@@ -2493,6 +2493,13 @@ def admission_numbers_outside_reach(session: Session, ctx: UserContext) -> list[
     return [adm for sid, adm in repo.admission_numbers(session).items() if sid not in reach]
 
 
+def admission_digits(session: Session) -> frozenset[str]:
+    """The school's admission numbers that are digits only, without the zeros at the front. For
+    imports only: Excel turns 0457 into 457, which is the same child and no new one (FR-QA5-029)."""
+    numbers = repo.admission_numbers(session).values()
+    return frozenset(n.lstrip("0") for n in numbers if n.isdecimal())
+
+
 _ADMISSION_SERIES: Final = re.compile(r"^(.*?)([0-9]+)$")
 _ADMISSION_NO: Final = re.compile(r"^[A-Za-z0-9][A-Za-z0-9/._-]{0,31}$")
 
