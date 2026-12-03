@@ -117,6 +117,25 @@ export function leaveSession(url: string, navigate: Navigate = defaultNavigate):
   navigate(url);
 }
 
+/**
+ * True from "Lock now" until the page is gone. Requests that were still under way then answer 401;
+ * they must not take the page to sign-in instead of "You are signed out" (FR-ACC-049).
+ */
+let signingOut = false;
+export function isSigningOut(): boolean {
+  return signingOut;
+}
+
+async function whileSigningOut(work: () => Promise<void>): Promise<void> {
+  signingOut = true;
+  try {
+    await work();
+  } catch (error) {
+    signingOut = false;
+    throw error;
+  }
+}
+
 /** One channel per page: a page never gets its own message back. */
 let channel: BroadcastChannel | null | undefined;
 function tabs(): BroadcastChannel | null {
@@ -136,7 +155,9 @@ export function onSessionDoubt(check: () => void): () => void {
   };
   // Back to a page the browser had kept as it was.
   const shown = (event: PageTransitionEvent) => {
-    if (event.persisted) check();
+    if (!event.persisted) return;
+    signingOut = false;
+    check();
   };
   const other = tabs();
   other?.addEventListener("message", check);
@@ -202,6 +223,7 @@ export function forgetSessionInfo(kind?: SessionKind): void {
   else {
     cache.clear();
     pageOf.clear();
+    signingOut = false;
   }
 }
 
@@ -333,32 +355,36 @@ async function leaveSignedOut(kind: SessionKind, response: Response, navigate: N
 /**
  * Sign out on the server (the session and its tokens end), then leave the page. Used by "Lock now" and the idle timeout.
  */
-export async function signOut(kind: SessionKind, navigate: Navigate = defaultNavigate) {
-  const response = await sendWithCsrf(kind, (token) =>
-    fetch(`/bff/auth/logout?kind=${kind}`, {
-      method: "POST",
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
-    }),
-  );
-  if (!response.ok) throw new Error(`sign out ${response.status}`);
-  await leaveSignedOut(kind, response, navigate);
+export function signOut(kind: SessionKind, navigate: Navigate = defaultNavigate) {
+  return whileSigningOut(async () => {
+    const response = await sendWithCsrf(kind, (token) =>
+      fetch(`/bff/auth/logout?kind=${kind}`, {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
+      }),
+    );
+    if (!response.ok) throw new Error(`sign out ${response.status}`);
+    await leaveSignedOut(kind, response, navigate);
+  });
 }
 
 /**
  * "Sign out everywhere" (audit 2026-10-05 hardening): ends every session of this person and
  * kind, then leaves the page like Sign out.
  */
-export async function signOutEverywhere(kind: SessionKind, navigate: Navigate = defaultNavigate) {
-  const response = await sendWithCsrf(kind, (token) =>
-    fetch(`/bff/auth/sessions?kind=${kind}&all=1`, {
-      method: "DELETE",
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
-    }),
-  );
-  if (!response.ok) throw new Error(`sign out everywhere ${response.status}`);
-  await leaveSignedOut(kind, response, navigate);
+export function signOutEverywhere(kind: SessionKind, navigate: Navigate = defaultNavigate) {
+  return whileSigningOut(async () => {
+    const response = await sendWithCsrf(kind, (token) =>
+      fetch(`/bff/auth/sessions?kind=${kind}&all=1`, {
+        method: "DELETE",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
+      }),
+    );
+    if (!response.ok) throw new Error(`sign out everywhere ${response.status}`);
+    await leaveSignedOut(kind, response, navigate);
+  });
 }

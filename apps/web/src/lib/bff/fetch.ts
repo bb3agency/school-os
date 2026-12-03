@@ -10,6 +10,7 @@ import {
   defaultNavigate,
   forgetSessionInfo,
   homeOf,
+  isSigningOut,
   leaveSession,
   loginUrl,
   NotThisPageError,
@@ -175,7 +176,8 @@ export function createBffFetch(options: BffFetchOptions): FetchLike {
       // starts again only from the admin panel, so it never goes to the staff sign-in.
       const support = (await readProblem(response)).login_url === SUPPORT_SIGNED_OUT;
       const target = support ? SUPPORT_SIGNED_OUT : loginUrl(options.kind, currentPath());
-      navigate(target);
+      // "Lock now" ended it and is already taking the page away.
+      if (!isSigningOut()) navigate(target);
       throw new AuthRedirectError(target);
     }
     if (response.ok && !passive) reportActivity(options.kind);

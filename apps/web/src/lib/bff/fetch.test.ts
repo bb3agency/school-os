@@ -6,7 +6,7 @@ import {
   PASSIVE_HEADER,
   TENANT_SUSPENDED_EVENT,
 } from "./fetch";
-import { ACTIVITY_EVENT, forgetSessionInfo } from "./session-client";
+import { ACTIVITY_EVENT, forgetSessionInfo, signOut } from "./session-client";
 import { registerStepUpHandler, StepUpCancelledError } from "./step-up";
 
 const CSRF = "c".repeat(43);
@@ -193,6 +193,27 @@ describe("browser BFF client (SEC-004)", () => {
 });
 
 describe("background polls and suspended schools (FR-NOT-001, BR-08)", () => {
+  it("a request still under way when the person locks does not go to sign-in (FR-ACC-049)", async () => {
+    const { navigate, bffFetch } = setup(() =>
+      Response.json({ code: "unauthenticated" }, { status: 401 }),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes("/bff/auth/logout")
+          ? Response.json({ redirect_to: "/signed-out" })
+          : sessionResponse(),
+      ),
+    );
+    const left = vi.fn();
+    await signOut("staff", left);
+    await expect(bffFetch(new Request("http://localhost/bff/api/v1/me"))).rejects.toThrow(
+      AuthRedirectError,
+    );
+    expect(left).toHaveBeenCalledWith("/signed-out");
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it("a passive GET neither reports activity nor leaves the page on 401", async () => {
     const { navigate, bffFetch } = setup(() =>
       Response.json({ code: "unauthenticated" }, { status: 401 }),

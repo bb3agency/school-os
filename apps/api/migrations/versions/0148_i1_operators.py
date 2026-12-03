@@ -96,14 +96,16 @@ GRANT UPDATE (status, confirmed_by, confirmed_at, updated_at, version)
   ON platform.account_recoveries TO sos_platform;
 """
 
-PERMISSION = {
-    "key": "platform.identity.recover",
-    "description": "Help a school's owner who is locked out: new password or authenticator "
-    "removed (two-person)",
-    "sensitivity": "critical",
-    "step_up": True,
-    "is_platform": True,
-}
+NEW_PERMISSIONS: tuple[dict[str, object], ...] = (
+    {
+        "key": "platform.identity.recover",
+        "description": "Help a school's owner who is locked out: new password or authenticator "
+        "removed (two-person)",
+        "sensitivity": "critical",
+        "step_up": True,
+        "is_platform": True,
+    },
+)
 UPSERT = sa.text(
     """
     INSERT INTO core.permissions (key, description, sensitivity, step_up, is_platform)
@@ -119,12 +121,14 @@ UPSERT = sa.text(
 
 def upgrade() -> None:
     op.execute(UP)
-    op.get_bind().execute(UPSERT, PERMISSION)
+    for row in NEW_PERMISSIONS:
+        op.get_bind().execute(UPSERT, row)
 
 
 def downgrade() -> None:
-    op.get_bind().execute(
-        sa.text("DELETE FROM core.permissions WHERE key = :k"), {"k": PERMISSION["key"]}
-    )
+    for row in NEW_PERMISSIONS:
+        op.get_bind().execute(
+            sa.text("DELETE FROM core.permissions WHERE key = :k"), {"k": row["key"]}
+        )
     op.execute("DROP TABLE IF EXISTS platform.account_recoveries")
     op.execute("DROP TABLE IF EXISTS auth.support_sessions")
