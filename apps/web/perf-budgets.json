@@ -848,6 +848,10 @@
       "measured": 296160,
       "budget": 325776
     },
+    "/[locale]/settings/users/list": {
+      "measured": 321741,
+      "budget": 353915
+    },
     "/[locale]/settings/users/new": {
       "measured": 293726,
       "budget": 323099

@@ -10,7 +10,7 @@ from typing import Any
 import pytest
 from sqlalchemy import Engine, text
 
-from app.authz.kv import kv_store
+from app.authz.kv import InMemoryKV, kv_store
 
 pytestmark = pytest.mark.db
 W = sys.modules["sos_test_api_world"]
@@ -19,7 +19,6 @@ USERS = "/api/v1/users"
 
 def invite_body(**overrides: Any) -> dict[str, Any]:
     body: dict[str, Any] = {
-        "idp_subject": f"sub-{uuid.uuid4().hex}",
         "display_name": "Synthetic Invitee",
         "email": "invitee@example.test",
         "preferred_language": "te",
@@ -72,7 +71,8 @@ def test_US_102_AC1_invite_class_teacher_scoped_to_sections(
         headers={"If-Match": res.headers["ETag"]},
     )
     assert patched.status_code == 200, patched.text
-    teacher = W.Person("class_teacher", uuid.UUID(user["id"]), mid, body["idp_subject"], "x")
+    subject = W.subject_of(admin_engine, user["id"])
+    teacher = W.Person("class_teacher", uuid.UUID(user["id"]), mid, subject, "x")
     sections = api.call(teacher, "GET", "/api/v1/sections").json()["data"]
     assert {s["id"] for s in sections} == {
         str(world.a.ids["section_9a"]),
@@ -149,11 +149,20 @@ def test_US_102_cross_tenant_scope_ref_is_422(world: Any, api: Any, admin_engine
     assert len(W.audit_events(admin_engine, world.a.tenant_id)) == before, "rolled back"
 
 
-def test_US_102_duplicate_invite_is_409(world: Any, api: Any) -> None:
-    body = invite_body()
+def _code(admin: Engine, world: Any) -> str:
+    with admin.connect() as c:
+        return str(
+            c.execute(
+                text("SELECT code FROM core.tenants WHERE id = :t"), {"t": world.a.tenant_id}
+            ).scalar_one()
+        )
+
+
+def test_US_102_duplicate_invite_is_409(world: Any, api: Any, admin_engine: Engine) -> None:
+    body = invite_body(sign_in_name=f"dup.{_code(admin_engine, world)}")
     assert api.call(world.person("owner"), "POST", USERS, json=body).status_code == 201
     again = api.call(world.person("owner"), "POST", USERS, json=body)
-    assert again.status_code == 409
+    assert (again.status_code, again.json()["code"]) == (409, "sign_in_name_taken")
 
 
 def test_US_102_invite_rejects_unknown_fields(world: Any, api: Any) -> None:
@@ -173,16 +182,23 @@ def test_docs_09_idempotent_invite_replays(world: Any, api: Any, admin_engine: E
     first = api.call(world.person("owner"), "POST", USERS, json=body, headers=key)
     second = api.call(world.person("owner"), "POST", USERS, json=body, headers=key)
     assert first.status_code == second.status_code == 201
-    assert first.json() == second.json()
+    # FR-ACC-063: the one-time password is in the first answer only, and in no idempotency record.
+    given = first.json().pop("credential")
+    assert given["one_time_password"]
+    assert second.json() == {**first.json(), "credential": None}
+    store = kv_store()
+    assert isinstance(store, InMemoryKV)
+    assert given["one_time_password"] not in repr(vars(store))
     assert second.headers["Location"] == first.headers["Location"]
     assert second.headers.get("Idempotent-Replayed") == "true"
     with admin_engine.connect() as c:
         count: int = c.execute(
-            text("SELECT count(*) FROM core.users WHERE idp_subject = :s"),
-            {"s": body["idp_subject"]},
+            text("SELECT count(*) FROM core.memberships WHERE user_id = :u"),
+            {"u": first.json()["id"]},
         ).scalar_one()
     assert count == 1
-    other = api.call(world.person("owner"), "POST", USERS, json=invite_body(), headers=key)
+    changed = invite_body(display_name="Synthetic Other")
+    other = api.call(world.person("owner"), "POST", USERS, json=changed, headers=key)
     assert other.status_code == 422
     assert other.json()["code"] == "idempotency_key_reused"
 

@@ -184,6 +184,9 @@ class StaffLoginOut(BaseModel):
     membership_id: uuid.UUID
     display_name: str | None
     active: bool
+    invited: bool = Field(
+        default=False, description="The sign-in was made but has not been used yet."
+    )
 
 
 class StaffSafetyOut(BaseModel):

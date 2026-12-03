@@ -581,6 +581,13 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.identity.auth_schemas.TokensOut.access_token": "the session's access token, to the BFF",
     "app.identity.auth_schemas.TokensOut.refresh_token": "the session's refresh token, to the BFF",
     "app.identity.auth_schemas.MfaSetupOut.secret": "authenticator secret, shown once at set-up",
+    # FR-ACC-063: how somebody signs in the first time, answered once to who hands it over.
+    "app.identity.schemas.CredentialOut.one_time_password": "one-time password, shown once to "
+    "the office that prints the slip",
+    "app.identity.schemas.PersonOut.credential": "the new person's CredentialOut, once",
+    "app.identity.schemas.BatchRowOut.credential": "the new person's CredentialOut, once",
+    "app.platform.schemas.ProvisionOut.owner_credential": "the new owner's CredentialOut, once",
+    "app.identity.schemas.SignInStatusOut.password": "own, one_time or none: never the password",
     "app.tally.schemas.EnrolOut.secret": "device secret, returned once to the enrolling agent "
     "(ADR-0032)",
     "app.tally.schemas.KeyRotationOut.secret": "new device secret, returned once to the device",
@@ -648,6 +655,16 @@ IDEMPOTENCY_EXEMPT = {
             "step-up",
         )
     },
+    # I1-4 (FR-ACC-060..072): the answers carry a password once, which no replay store may hold.
+    ("POST", "/api/v1/users/batch"): "a repeat adds nobody twice (409 name_in_use per person); "
+    "its answer carries one-time passwords",
+    ("POST", "/api/v1/users/sign-in-name-suggestion"): "a read (POST keeps names out of URLs)",
+    ("POST", "/api/v1/users/{user_id}/password-reset"): "a repeat gives another one-time password "
+    "and the one before stops",
+    ("POST", "/api/v1/users/{user_id}/mfa-reset"): "a repeat finds it already off",
+    ("POST", "/api/v1/users/{user_id}/sign-out"): "a repeat finds no session",
+    ("POST", "/api/v1/platform/tenants/{tenant_id}/owner-password"): "a repeat gives another "
+    "one-time password and the one before stops",
     ("POST", "/api/v1/me/password"): "a repeat needs the password that is no longer right",
     ("POST", "/api/v1/me/mfa/setup"): "a repeat replaces the unconfirmed authenticator",
     ("POST", "/api/v1/me/email/verify"): "a repeat replaces the link and its e-mail (3 in 15 "

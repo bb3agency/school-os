@@ -24,7 +24,7 @@ on signing in and "Confirm it's you".
 | Attendance | No | Yes (whole school) |
 | Log privacy requests | No | Yes |
 | Board and portal exports | No | Yes (confirm it's you) |
-| Invite staff (**Users and roles**) | No | Yes (confirm it's you) |
+| Add people and give new passwords (**Users and roles**) | No | Yes (confirm it's you) |
 | Ask the school | Yes | Yes |
 
 Office admins must use two-step verification (MFA). Office staff may.
@@ -37,6 +37,44 @@ documents for Ask) with the count behind it. Each step marked **To do** has a bu
 screen that fixes it; **Not needed** means that part of SchoolOS is switched off for your school.
 The numbers are counted from your records each time you open the page. Step by step:
 [go-live checklist](go-live-checklist.md).
+
+## People: add them, and help them sign in (office admin)
+
+**One person.** **Users and roles** > **Add a person**. Type the **Full name** and tick what they do; for
+teachers, tick their classes. SchoolOS chooses the sign-in name (for example `lakshmi.sunrise`); select
+**Change** only if you want another one. Select **Add this person**. You get a slip with the sign-in name
+and a **one-time password**: **Print the slip** and hand it over. The password is shown only now and works
+for 7 days. At the first sign-in they choose their own.
+
+- **Email** is optional. With one, the person can get a new password themselves, and you may let SchoolOS
+  send a link instead of printing a slip.
+- **They already sign in to SchoolOS at another school**: select that line and type the sign-in name they
+  tell you. They keep it and their password, and accept your school when they next sign in.
+
+**All the teachers at once.** **Users and roles** > **Add a list of people**.
+
+1. Copy the names from your sheet (one person a line: name, role, class) and paste them, or select **Take … people
+   from the staff register**. Select **Put on the list**.
+2. Look the list over: names, roles, classes. Nobody is added yet.
+3. Select **Add … people** and keep the page open. Whoever could not be added stays on the list with the reason.
+4. **Print all … slips**, cut them out and give each person theirs. If the page was closed too early, give a new
+   password from the person's page.
+
+**Somebody can't sign in.** Open the person under **Users and roles**. Their sign-in name is there. Make sure it is
+really them, then:
+
+| What happened | What to select |
+|---|---|
+| Forgot the password, or lost the slip | **New password**: another one-time password, or a link by email |
+| Lost or changed the phone for two-step sign-in | **Take the phone off** (check in person that it is them) |
+| Left a computer signed in | **Sign out everywhere** |
+| SchoolOS tells them to wait | **End the wait**, or let them wait: at most 30 minutes |
+
+The person and the school's owners are told about a new password and a phone taken off. You can't do it for
+yourself (use **Your account**), for someone with more access than you (ask an owner), or for someone who also
+works at another school; the page says who can help.
+
+**Nobody from SchoolOS or the school ever asks for a password.** Don't send one-time passwords on WhatsApp groups.
 
 ## 1. Onboarding: import the admission register
 

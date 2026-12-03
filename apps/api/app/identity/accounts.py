@@ -21,7 +21,7 @@ import datetime as dt
 import re
 import unicodedata
 import uuid
-from collections.abc import Iterator, Mapping
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import Any, Final, Literal, get_args
@@ -85,6 +85,8 @@ class AccountInfo:
     two_step: bool
     has_password: bool
     """A password the person chose (a one-time password does not count)."""
+    one_time_until: dt.datetime | None
+    """Until when an unused one-time password works."""
     last_sign_in_at: dt.datetime | None
     open_sessions: int
 
@@ -115,14 +117,19 @@ def _ascii(value: str) -> list[str]:
     return [w for w in _NOT_NAME.split(folded) if w]
 
 
+def school_suffix(school_code: str) -> str:
+    """``.sunrise``: how every sign-in name a school makes ends."""
+    return "." + ("-".join(_ascii(school_code))[:40] or "school")
+
+
 def _candidates(display_name: str, school_code: str) -> Iterator[str]:
     words = [w for w in _ascii(display_name) if len(w) > 1] or _ascii(display_name) or ["staff"]
-    code = "-".join(_ascii(school_code))[:40] or "school"
+    suffix = school_suffix(school_code)
     bases = [words[0], "".join(words[:2]), "".join(words)]
     for base in dict.fromkeys(b[:20] for b in bases):
-        yield f"{base}.{code}"
+        yield f"{base}{suffix}"
     for n in range(2, _SUGGESTIONS):
-        yield f"{words[0][:20]}{n}.{code}"
+        yield f"{words[0][:20]}{n}{suffix}"
 
 
 def suggest_sign_in_name(display_name: str, school_code: str) -> str:
@@ -188,6 +195,7 @@ def _info(session: Session, account: Account) -> AccountInfo:
         email_confirmed=account.email_confirmed_at is not None,
         two_step=repo.authenticator(session, account.id, "active") is not None,
         has_password=credential is not None and not credential.one_time,
+        one_time_until=credential.expires_at if credential is not None else None,
         last_sign_in_at=account.last_sign_in_at,
         open_sessions=repo.open_sessions(session, account.id),
     )
@@ -219,6 +227,33 @@ def account_by_sign_in_name(sign_in_name: str) -> AccountInfo | None:
     with auth_session() as session:
         account = repo.account_by_name(session, normalise_identifier(sign_in_name))
         return _info(session, account) if account is not None else None
+
+
+def sign_in_names(subjects: Iterable[str]) -> dict[str, str]:
+    """Account id (as text) -> sign-in name, for a school's list of its people."""
+    ids = [i for i in map(subject_id, subjects) if i is not None]
+    if not ids:
+        return {}
+    with auth_session() as session:
+        return {str(k): v for k, v in repo.names_by_id(session, ids).items()}
+
+
+def check_ready_for_another_school(account_id: uuid.UUID) -> None:
+    """Before somebody's account joins a second school (the membership is already written in the
+    caller's open transaction, so no reset can start): the person must have chosen their own
+    password (409 ``sign_in_not_set_up``), and links somebody else may hold stop working. Otherwise
+    the first school's admin, who made the one-time password or chose the address of a link, could
+    use it to enter the second school as this person."""
+    with auth_session() as session:
+        account = _locked(session, account_id)
+        credential = repo.get_credential(session, account.id)
+        if credential is None or credential.one_time:
+            raise Conflict(
+                "This person has not chosen their own password yet. Ask them to sign in once, then "
+                "add them.",
+                code="sign_in_not_set_up",
+            )
+        repo.void_links(session, account.id, "setup", "reset")
 
 
 def sign_in_lock_partitions(subject: str) -> list[str]:
@@ -257,6 +292,7 @@ def create_account(
     actor: Actor,
     sign_in_name: str | None = None,
     email: str | None = None,
+    account_id: uuid.UUID | None = None,
 ) -> AccountInfo:
     """A new account without a password: give it one with :func:`issue_one_time_password` or
     :func:`send_setup_link`. Staff need a ``sign_in_name`` (409 ``sign_in_name_taken``), operators
@@ -274,7 +310,7 @@ def create_account(
     if realm == "operator" and address is None:
         raise _invalid("email", "missing", "An operator account needs an e-mail address.")
     account = Account(
-        id=new_id(),
+        id=account_id or new_id(),
         realm=realm,
         sign_in_name=name if realm == "staff" else None,
         email=address,
@@ -566,6 +602,7 @@ __all__ = [
     "OneTimePassword",
     "account_by_sign_in_name",
     "account_for_subject",
+    "check_ready_for_another_school",
     "create_account",
     "delete_account",
     "disable_account",
@@ -580,8 +617,10 @@ __all__ = [
     "reset_mfa_by_admin",
     "reset_password_by_admin",
     "reset_two_step",
+    "school_suffix",
     "send_setup_link",
     "set_profile",
     "sign_in_lock_partitions",
+    "sign_in_names",
     "suggest_sign_in_name",
 ]

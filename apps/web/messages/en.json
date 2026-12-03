@@ -132,7 +132,7 @@
       "takeAttendance": "Take attendance",
       "enterMarks": "Enter marks",
       "askSchool": "Ask the school",
-      "inviteUser": "Invite a staff member",
+      "inviteUser": "Add a staff member",
       "studentList": "Download a student list",
       "provisionSchool": "Set up a new school",
       "groupRecent": "Recent",
@@ -576,8 +576,8 @@
     },
     "users": {
       "title": "Users and roles",
-      "description": "Invite staff, give them roles and choose which classes they can see.",
-      "invite": "Invite user",
+      "description": "Add people, choose what they can do, and help them when they can't sign in.",
+      "invite": "Add a person",
       "colName": "Name",
       "colEmail": "Email",
       "colRoles": "Roles",
@@ -585,7 +585,7 @@
       "colStatus": "Status",
       "colLastSignIn": "Last sign-in",
       "emptyTitle": "No users yet",
-      "emptyBody": "Invite the principal and office staff first. Each person signs in with their own account.",
+      "emptyBody": "Add the principal and the office staff first. Each person signs in with their own name and password.",
       "rolesTitle": "Roles",
       "rolesDescription": "Each role gives a set of permissions. Changes take effect within a minute and are recorded in the audit log.",
       "colRole": "Role",
@@ -615,7 +615,7 @@
       "rolesEmpty": "No roles found",
       "rolesForm": {
         "hint": "Changes take effect within a minute.",
-        "needsMfa": "Needs two-step sign-in (MFA).",
+        "needsMfa": "Needs two-step sign-in with a phone.",
         "schoolRole": "Made for this school.",
         "notGrantable": "You can't give or take away this role: it has more access than your own, or needs the permission to assign roles.",
         "scopedRole": "Works only in the classes and sections chosen below."
@@ -650,14 +650,14 @@
         "breakGlassTitle": "Temporary SchoolOS support access",
         "breakGlassBody": "This account is SchoolOS support with time-limited access. It can't be changed here; check it or end it on the Support access page.",
         "breakGlassLink": "Go to Support access",
-        "invitedTitle": "Waiting for them to sign in",
-        "invitedBody": "The invitation becomes active the first time this person signs in with their sign-in ID.",
-        "contactHidden": "This person already has a SchoolOS account, so they accept or decline the invitation themselves when they sign in. Their email appears here only after they accept.",
+        "invitedTitle": "Has not signed in yet",
+        "invitedBody": "Their access starts the first time they sign in. If they lost their slip, give them a new password below.",
+        "contactHidden": "This person already had a SchoolOS sign-in, so they accept or decline the invitation themselves the next time they sign in. Their email appears here only after they accept.",
         "removedTitle": "This person has been removed",
-        "removedBody": "They can no longer sign in to this school. To give them access again, send a new invitation.",
+        "removedBody": "They can no longer use this school. To give them access again, add them as a new person.",
         "aboutTitle": "About",
         "language": "Language",
-        "invitedOn": "Invited on",
+        "invitedOn": "Added on",
         "accessEnds": "Access ends",
         "noEnd": "No end date",
         "detailsNote": "Only people who can manage users (for example the principal or office admin) can change these details.",
@@ -687,8 +687,8 @@
           "remove": {
             "button": "Remove",
             "title": "Remove {name}?",
-            "body": "They lose access to this school for good. This can't be undone; to add them again you must send a new invitation.",
-            "invitedBody": "The invitation is cancelled and can't be used. To add them later, send a new invitation.",
+            "body": "They lose access to this school for good. This can't be undone; if they come back, you add them as a new person.",
+            "invitedBody": "Their sign-in no longer opens this school. If you need them later, you add them as a new person.",
             "consequence": "This can't be undone."
           }
         },
@@ -751,7 +751,7 @@
         "edit": {
           "trigger": "Edit details",
           "title": "Edit name, email and language",
-          "description": "Correct how this person is shown and how SchoolOS writes to them. Their sign-in ID does not change. The change is recorded in the audit log.",
+          "description": "Correct how this person is shown and how SchoolOS writes to them. Their sign-in name does not change. The change is recorded in the audit log.",
           "name": "Name",
           "nameHint": "As the staff will see it, for example \"Lakshmi K\".",
           "email": "Email (optional)",
@@ -760,28 +760,7 @@
           "languageHint": "The language SchoolOS uses for this person.",
           "submit": "Save details"
         },
-        "profileShared": "This person also works at another school on SchoolOS, so their name, email and language are shared and can't be changed here. Ask them to update their profile, or contact SchoolOS support.",
-        "resend": {
-          "button": "Send the invitation again",
-          "title": "Send the invitation email again?",
-          "body": "We'll email the invitation to {email} again. It can be sent once every 10 minutes.",
-          "sentTitle": "Invitation email on its way",
-          "sentBody": "It should arrive in a few minutes. The invitation works until {date}.",
-          "noEmail": "There is no email address for this person, so the invitation can't be emailed. Add one with Edit details, or give them their sign-in ID yourself."
-        },
-        "unlock": {
-          "title": "Sign-in lockout",
-          "body": "After too many failed sign-ins, SchoolOS makes a person wait before trying again. If {name} is locked out and has confirmed who they are, you can unlock them here.",
-          "button": "Unlock sign-in",
-          "beyondReach": "{name} has more access than you, so you can't unlock them. The lockout ends by itself within 30 minutes, or an owner (another owner, if {name} is one) can unlock them now.",
-          "dialogTitle": "Unlock sign-in for {name}?",
-          "dialogBody": "This clears SchoolOS's count of failed sign-ins for this person, from any address and from this office's address. It does not change their password.",
-          "consequence": "They can try to sign in again straight away. The unlock is recorded in the audit log.",
-          "unlockedTitle": "Sign-in unlocked",
-          "unlockedBody": "{name} can sign in again now. If they don't know their password, give them a new one.",
-          "notLockedTitle": "This person was not locked out",
-          "notLockedBody": "Nothing needed unlocking. If {name} still cannot sign in, check their e-mail address and that they have set up their sign-in code."
-        }
+        "profileShared": "This person also works at another school on SchoolOS, so their name, email and language are shared and can't be changed here. Ask them to update their profile, or contact SchoolOS support."
       },
       "errors": {
         "role_not_grantable": {
@@ -806,7 +785,7 @@
         },
         "duplicate": {
           "title": "This person already has access",
-          "body": "Someone with this sign-in ID is already in this school's list of users. Find them in the list instead."
+          "body": "Someone with this sign-in name is already in this school's list. Find them there instead."
         },
         "invalid_state": {
           "title": "This can't be done in their current status",
@@ -822,50 +801,229 @@
         },
         "email_disabled": {
           "title": "Email isn't switched on for this school",
-          "body": "Give the person their sign-in ID yourself, or contact SchoolOS support to switch email on."
-        },
-        "not_invited": {
-          "title": "This person is no longer waiting for an invitation",
-          "body": "They have already signed in, or they were removed. Reload the page to see their status."
-        },
-        "invitation_expired": {
-          "title": "This invitation has expired",
-          "body": "Remove this person and invite them again to send a new invitation."
+          "body": "Give the person a one-time password on a slip instead, or contact SchoolOS support to switch email on."
         },
         "email_missing": {
           "title": "There is no email address for this person",
-          "body": "Add their email address with Edit details, then send the invitation again."
-        },
-        "rate_limited": {
-          "title": "The invitation was sent a few minutes ago",
-          "body": "Wait 10 minutes before sending it again, and ask them to check their spam folder."
+          "body": "Add their email address with Edit details, or give them a one-time password on a slip."
         },
         "invitation_needs_consent": {
           "title": "They must accept the invitation first",
           "body": "This person has a SchoolOS account already. Ask them to sign in and accept your school's invitation."
+        },
+        "sign_in_name_taken": {
+          "title": "This sign-in name is taken",
+          "body": "Press Change and choose another one, for example with an initial."
+        },
+        "sign_in_not_found": {
+          "title": "Nobody signs in with this name",
+          "body": "Check the spelling with the person. It looks like name.school, for example lakshmi.sunrise."
+        },
+        "sign_in_not_set_up": {
+          "title": "They have not finished setting up their sign-in",
+          "body": "Ask them to sign in once at their other school and choose their own password. Then add them here."
+        },
+        "was_removed": {
+          "title": "This person was removed from your school",
+          "body": "Add them as a new person, with a new sign-in name."
+        },
+        "works_elsewhere": {
+          "title": "They also work at another school",
+          "body": "They also work at another school on SchoolOS, and one school can't change a sign-in that opens another. They can use \"Forgot your password?\" with their email. Without one, ask SchoolOS support."
+        },
+        "login_already_linked": {
+          "title": "They already have a sign-in",
+          "body": "The staff register already shows a sign-in for this person. Open their page under Users and roles instead."
+        },
+        "staff_left": {
+          "title": "This person has left the school",
+          "body": "The staff register says they no longer work here. Correct the register first if that is wrong."
+        },
+        "busy": {
+          "title": "SchoolOS is busy",
+          "body": "Wait a few seconds and try again."
+        },
+        "no_sign_in": {
+          "title": "No sign-in for this person",
+          "body": "SchoolOS has no sign-in for this person. Remove them and add them as a new person."
+        },
+        "account_disabled": {
+          "title": "This sign-in is switched off",
+          "body": "SchoolOS support has switched this sign-in off. Contact support."
         }
       },
-      "inviteForm": {
-        "title": "Invite user",
-        "description": "Add a staff member and choose what they can do. They get access when they first sign in.",
-        "stepUpTitle": "You may need your password",
-        "stepUpBody": "Inviting staff is a sensitive action. SchoolOS may ask for your password to confirm it's you before it sends the invitation.",
-        "personTitle": "Who",
-        "name": "Name",
-        "nameHint": "As the staff will see it, for example \"Lakshmi K\".",
-        "email": "Email (optional)",
-        "emailHint": "Leave it empty if they have no email address.",
-        "subject": "Sign-in ID",
-        "subjectHint": "The user ID of their account in the school's sign-in service, exactly as it is there (no spaces). Create the account there first.",
-        "language": "Language",
-        "languageHint": "The language SchoolOS uses for this person.",
-        "rolesTitle": "Roles",
-        "rolesLegend": "Roles for this person",
-        "scopeTitle": "Classes and sections",
-        "submit": "Send invitation"
-      },
       "youBadge": "You",
-      "sharedBadge": "Also at another school"
+      "sharedBadge": "Also at another school",
+      "addMany": "Add a list of people",
+      "colSignInName": "Sign-in name",
+      "add": {
+        "title": "Add a person",
+        "description": "A name and what they do is enough. You get a slip with their sign-in name and a one-time password to hand over.",
+        "whoTitle": "Who",
+        "name": "Full name",
+        "nameHint": "As the staff will see it, for example \"Lakshmi K\".",
+        "sameNameTitle": "Someone with this name already has access",
+        "sameNameBody": "Look for them in the list first. Go on only if this is another person.",
+        "signInAs": "They will sign in as",
+        "signInAsEmpty": "Type the name first",
+        "changeName": "Change",
+        "ownName": "Sign-in name",
+        "ownNameHint": "Small letters, digits, dots and dashes. The ending {suffix} stays: it is your school's.",
+        "email": "Email (optional)",
+        "emailHint": "With an email they can get a new password themselves when they forget it.",
+        "delivery": "How do they get their first password?",
+        "deliveryOption": {
+          "one_time_password": "On a slip from you",
+          "email_link": "By email"
+        },
+        "deliveryHint": {
+          "one_time_password": "You print or write down a one-time password and hand it over.",
+          "email_link": "They get a link to choose a password. It works for 3 days."
+        },
+        "language": "Language",
+        "isExisting": "They already sign in to SchoolOS at another school",
+        "isNew": "They are new to SchoolOS",
+        "existing": "Their sign-in name",
+        "existingHint": "Ask them: it is the name they sign in with at the other school. They keep it and their password, and accept your school themselves.",
+        "workTitle": "What they do here",
+        "rolesLegend": "Choose one or more",
+        "submit": "Add this person",
+        "doneTitle": "{name} has been added",
+        "doneSlip": "Hand over this slip. The password is shown only now; if it gets lost, you can give a new one from their page.",
+        "doneLink": "We are sending a link to {email}. They choose their own password with it and can then sign in.",
+        "doneExisting": "They will see your school's invitation the next time they sign in. Nothing more to do.",
+        "leaveWarning": "The one-time password is shown only here. Leave without printing or copying it?",
+        "another": "Add another person",
+        "toList": "Back to users"
+      },
+      "list": {
+        "title": "Add a list of people",
+        "description": "All the teachers at once: paste them from a sheet, look the list over, and print one page of slips to cut out.",
+        "sourceTitle": "Who",
+        "sourceBody": "Use one of these, or several. Nobody is added until you press the button under the list.",
+        "paste": "Paste from Excel or Google Sheets",
+        "pasteHint": "One person a line: name, role, class and section. Only the name is needed; you can choose the rest below.",
+        "pasteExample": "Lakshmi K, Class teacher, 9A\nRamesh Babu, Teacher, 8A / 8B",
+        "pasteButton": "Put on the list",
+        "registerButton": "{count, plural, one {Take # person from the staff register} other {Take # people from the staff register}}",
+        "oneMore": "Type one more",
+        "rowsTitle": "{count, plural, one {# person on the list} other {# people on the list}}",
+        "rowsBody": "Check the names: they are how the staff will see each other.",
+        "rowNumber": "Person {number}",
+        "name": "Full name",
+        "role": "Role",
+        "chooseRole": "Choose a role",
+        "classes": "Classes and sections",
+        "noClasses": "None yet",
+        "wholeSchool": "Works across the whole school.",
+        "unknownClass": "No section called \"{typed}\" this year. Choose one.",
+        "remove": "Take {name} off the list",
+        "clear": "Empty the list",
+        "problem": {
+          "nameMissing": "Type a name, or take this line off the list.",
+          "nameTwice": "This name is on the list twice. Add an initial, or take one off.",
+          "roleMissing": "Choose a role.",
+          "aadhaar": "Don't enter Aadhaar numbers."
+        },
+        "problemsTitle": "{count, plural, one {# person needs attention} other {# people need attention}}",
+        "problemsBody": "Nobody has been added yet. Correct the lines marked below and press the button again.",
+        "submitNote": "Each person gets a sign-in name and a one-time password on a slip.",
+        "submit": "{count, plural, one {Add # person} other {Add # people}}",
+        "adding": "Adding people",
+        "addingBody": "Keep this page open. Ten people are added at a time.",
+        "addedTitle": "{count, plural, one {# person has been added} other {# people have been added}}",
+        "addedBody": "Print the slips now and hand each person theirs. The passwords are shown only here.",
+        "lostTitle": "Some people may not have been added",
+        "lostBody": "The people with a slip above are done. Press the button again for the rest: nobody is added twice. For someone who turns out to be there already, give a new password from their page.",
+        "toList": "Back to users",
+        "leaveSlips": "The one-time passwords are shown only here. Leave without printing the slips?",
+        "leaveList": "The people on your list are not added yet. Leave this page anyway?",
+        "refused": {
+          "name_in_use": "Already has access to this school. If they have no password, open their page and give a new one.",
+          "role_not_grantable": "You can't give this role: it has more access than your own. Ask the owner.",
+          "not_found": "This class or section is no longer there. Choose another one.",
+          "login_already_linked": "Already has a sign-in in the staff register.",
+          "staff_left": "Has left the school, says the staff register.",
+          "busy": "SchoolOS was busy for a moment. Press the button again.",
+          "forbidden": "You can't add people from the staff register. Type them in instead.",
+          "other": "Could not be added. Try again; if it keeps happening, contact support."
+        }
+      },
+      "signIn": {
+        "title": "Signing in",
+        "name": "Sign-in name",
+        "copyName": "Copy the sign-in name",
+        "state": {
+          "own": "They chose their own password.",
+          "one_time": "Their one-time password is waiting to be used, until {date}.",
+          "none": "They have not chosen a password yet.",
+          "twoStepOn": "Two-step sign-in is on: they also need their phone.",
+          "twoStepOff": "Two-step sign-in is off."
+        },
+        "password": {
+          "when": "Forgot the password, or lost the slip",
+          "whenBody": "Give a new one-time password. They choose their own at the next sign-in.",
+          "button": "New password",
+          "title": "Give {name} a new password?",
+          "body": "Make sure it is really this person who asks. You get a one-time password to hand over.",
+          "consequence": "A one-time password ends their old one and signs them out everywhere. They and the school's owners are told.",
+          "how": "How do they get it?",
+          "option": {
+            "one_time_password": "On a slip from you",
+            "email_link": "By email"
+          },
+          "hint": {
+            "one_time_password": "You print or write down a one-time password and hand it over.",
+            "email_link": "They get a link at {email}. Their old password works until they use it."
+          },
+          "givenTitle": "New one-time password for {name}",
+          "givenBody": "Hand over this slip. The password is shown only now.",
+          "sentTitle": "The link is on its way",
+          "sentBody": "It goes to {email} and works once, until {date}."
+        },
+        "phone": {
+          "when": "Lost or changed the phone",
+          "whenBody": "Take the old phone off when they have no recovery code left.",
+          "button": "Take the phone off",
+          "title": "Take the phone off {name}'s sign-in?",
+          "body": "Check in person that it is them: without the phone, the password alone opens their account.",
+          "consequence": "They are signed out everywhere. They and the school's owners are told.",
+          "consequenceNeeded": "They are signed out everywhere and set up their new phone at the next sign-in. They and the school's owners are told.",
+          "done": "The old phone no longer works for {name}"
+        },
+        "signOut": {
+          "when": "Left a computer signed in",
+          "whenBody": "Sign them out on every computer and phone. Their password stays the same.",
+          "button": "Sign out everywhere",
+          "title": "Sign {name} out everywhere?",
+          "body": "Anything they have not saved is lost. They can sign in again straight away.",
+          "done": "{count, plural, =0 {{name} was not signed in anywhere} one {{name} has been signed out in # place} other {{name} has been signed out in # places}}"
+        },
+        "unlock": {
+          "when": "Told to wait after wrong passwords",
+          "whenBody": "The wait ends by itself, after 30 minutes at most. You can end it now.",
+          "button": "End the wait",
+          "title": "End the wait for {name}?",
+          "dialogBody": "They can try again straight away. Their password stays the same.",
+          "unlockedTitle": "The wait has ended",
+          "unlockedBody": "{name} can sign in again now. If they don't know their password, give them a new one.",
+          "notLockedTitle": "There was no wait",
+          "notLockedBody": "If {name} still can't sign in, check the sign-in name above with them, or give them a new password."
+        },
+        "cannotTitle": "You can't change how this person signs in",
+        "cannot": {
+          "own_account": "This is you. Change your own password and phone under Your account.",
+          "role_not_grantable": "They have more access than you. An owner can give them a new password; they can also use \"Forgot your password?\" if they have an email.",
+          "works_elsewhere": "They also work at another school on SchoolOS, and one school can't change a sign-in that opens another. They can use \"Forgot your password?\" with their email. Without one, ask SchoolOS support.",
+          "invitation_needs_consent": "They already had a SchoolOS sign-in and have not accepted your invitation yet. If they can't sign in, they use \"Forgot your password?\" or ask their other school.",
+          "breakglass_membership": "This is temporary SchoolOS support access. End it on the Support access page.",
+          "no_sign_in": "SchoolOS has no sign-in for this person. Remove them and add them as a new person.",
+          "account_disabled": "SchoolOS support has switched this sign-in off. Contact support.",
+          "other": "Reload the page. If this stays, contact SchoolOS support."
+        },
+        "ownAccountLink": "Go to Your account",
+        "leaveWarning": "{name}'s one-time password is shown only here. Leave without printing or copying it?"
+      }
     },
     "billing": {
       "title": "Plan and billing",
@@ -1197,9 +1355,9 @@
       "activate": "Go live",
       "activateTitle": "Make this school live?",
       "activateBody": "Staff can sign in once the school is active.",
-      "resendInvite": "Re-send owner invitation",
-      "resendInviteTitle": "Send the owner's invitation again?",
-      "resendInviteBody": "A new invitation email goes to the owner.",
+      "resendInvite": "Email the owner again",
+      "resendInviteTitle": "Send the owner's link again?",
+      "resendInviteBody": "The owner gets a new email with a link to choose a password and sign in.",
       "suspend": "Suspend school",
       "suspendDialogTitle": "Suspend this school?",
       "suspendDialogBody": "Staff will not be able to sign in until the school is reactivated. The owner can still download the school's data. Records are kept. For non-payment, suspend the subscription on the Subscription tab instead.",
@@ -1390,7 +1548,15 @@
       "offboardExpiredTitle": "The offboarding request has expired",
       "offboardExpiredBody": "Requested on {date} and not approved in time. Withdraw it, or make a new request.",
       "resendInviteLiveNote": "Only sent if the owner has not accepted yet. If they already signed in, nothing is sent. A second re-send within 10 minutes is not sent either.",
-      "invoicesLatest": "Latest 12 invoices"
+      "invoicesLatest": "Latest 12 invoices",
+      "ownerPassword": "New password for the owner",
+      "ownerPasswordTitle": "Give the owner a new one-time password?",
+      "ownerPasswordBody": "For an owner who lost their first password or let it run out. It only works while nobody of this school has signed in yet.",
+      "ownerPasswordConsequence": "The password they had stops working.",
+      "ownerPasswordGiven": "Hand this slip to the owner in person. The password is shown only now.",
+      "ownerPasswordDone": "New one-time password for the owner",
+      "ownerSlipName": "School owner",
+      "ownerLeave": "The owner's one-time password is shown only here. Leave without printing or copying it?"
     },
     "provision": {
       "title": "Provision school",
@@ -1400,7 +1566,7 @@
       "steps": {
         "school": "School",
         "deployment": "Deployment",
-        "owner": "Owner invite",
+        "owner": "Owner",
         "plan": "Plan",
         "billing": "Billing account",
         "review": "Review"
@@ -1422,13 +1588,11 @@
         "dedicatedHint": "One isolated server for this school, with its own storage and keys. You get a heartbeat key for the host.",
         "customDomain": "Custom domain (optional)",
         "customDomainHint": "Dedicated deployments only, for example office.school.edu.in.",
-        "ownerHint": "The owner gets an invite and must use two-step sign-in. Required for shared schools.",
-        "ownerHintDedicated": "Optional for dedicated schools: the owner can be added on the host during setup.",
+        "ownerHint": "SchoolOS makes the owner's sign-in. You see their sign-in name at the end, and hand it over with a one-time password, or they get a link by email.",
+        "ownerHintDedicated": "Optional here: the owner of a dedicated school is added on its own host during setup.",
         "ownerName": "Owner's name",
         "ownerEmail": "Owner's email (optional)",
-        "ownerEmailHint": "Where the invitation is sent.",
-        "ownerSubject": "Owner's sign-in ID",
-        "ownerSubjectHint": "The user ID created for the owner in the staff sign-in service (no spaces).",
+        "ownerEmailHint": "With an email the owner gets a link to choose a password. Without one you get a one-time password to hand over.",
         "ownerLanguage": "Owner's language",
         "plan": "Plan",
         "planHint": "Only published plans for the chosen deployment are listed.",
@@ -1442,7 +1606,9 @@
         "overrideReason": "Reason for the negotiated price",
         "legalName": "Legal name",
         "gstin": "GSTIN",
-        "billingEmail": "Billing email"
+        "billingEmail": "Billing email",
+        "ownerExisting": "Owner's sign-in name at another school (optional)",
+        "ownerExistingHint": "Only when the owner already signs in to SchoolOS for another school. They keep that name and password."
       },
       "reviewIntro": "Check these details before you provision the school.",
       "notProvided": "Not provided",
@@ -1457,14 +1623,17 @@
       "doneShared": "The school, its keys, roles and subscription are ready. Make it live from its page when the owner is set up.",
       "doneDedicated": "The deployment, subscription and billing account are recorded. Build the host with the runbook next.",
       "ownerInvite": {
-        "created": "The owner's invitation was created.",
+        "created": "The owner has been added.",
         "pending_role": "The owner's invitation will be sent once the school is set up.",
         "not_applicable": "No owner invitation: add the owner on the dedicated host.",
         "existing": "The owner already has a SchoolOS account; they were added to this school."
       },
       "openSchool": "Open the school's page",
       "backToSchools": "Back to schools",
-      "reviewEdit": "Change"
+      "reviewEdit": "Change",
+      "ownerSlip": "Hand this slip to the owner in person. The password is shown only now.",
+      "ownerLink": "The owner's sign-in name is {name}. We are sending a link to choose a password; it works for 3 days.",
+      "ownerLeave": "The owner's one-time password is shown only here. Leave without printing or copying it?"
     },
     "plans": {
       "title": "Plans and pricing",
@@ -3127,8 +3296,8 @@
       "date_of_birth_out_of_range": "Check the date of birth: the person must be at least 14.",
       "date_too_far_ahead": "Choose a date within the next year.",
       "unknown_code": "Choose a value from the list.",
-      "login_not_active": "Choose an active SchoolOS login of this school.",
-      "login_already_linked": "This login is already linked to another person in the register.",
+      "login_not_active": "Choose somebody who can sign in to this school.",
+      "login_already_linked": "This sign-in already belongs to another person in the register.",
       "received_on_required": "Enter the date the result came back.",
       "received_before_requested": "The result can't come back before it was requested.",
       "valid_until_before_received": "The re-verification date must be after the date received.",
@@ -3220,7 +3389,9 @@
       "invalid_code": "That code is not right. Wait for the app to show a new one, then type it here.",
       "code_required": "Enter the code from your app.",
       "password_same_as_before": "This is the password you have now. Choose a different one.",
-      "sign_in_name_invalid": "Use 3 to 64 small letters, digits, dots and dashes. Start and end with a letter or digit."
+      "sign_in_name_invalid": "Use small letters, digits, dots and dashes, starting and ending with a letter or digit.",
+      "sign_in_name_suffix": "Keep your school's ending.",
+      "email_missing": "Add an email address, or choose a slip."
     },
     "api": {
       "year_result_changed": {
@@ -3732,6 +3903,10 @@
       "sign_in_name_taken": {
         "title": "This sign-in name is already used",
         "body": "Choose another one, for example with a number at the end."
+      },
+      "owner_signed_in": {
+        "title": "Somebody of this school has already signed in",
+        "body": "Somebody of this school has already signed in, so SchoolOS can't make a password for the owner any more. The owner can use \"Forgot your password?\"."
       }
     },
     "stepUp": {
@@ -3894,7 +4069,8 @@
     "failedCheck": "A drill with a failed check is recorded as failed.",
     "chooseStudent": "Search for the student and choose one from the list.",
     "passwordsDiffer": "The two passwords are different. Type the same one in both boxes.",
-    "sixDigits": "Type all six digits."
+    "sixDigits": "Type all six digits.",
+    "invalidSignInName": "Use small letters, digits, dots and dashes, starting with a letter or digit."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -19084,18 +19260,18 @@
       "description": "Turn the staff register on or off for your school."
     },
     "title": "Staff register",
-    "description": "Everyone who works at the school, with or without a SchoolOS login: teachers, office, drivers, ayahs, cooks and security.",
+    "description": "Everyone who works at the school, with or without a SchoolOS sign-in: teachers, office, drivers, ayahs, cooks and security.",
     "addButton": "Add a person",
     "noPermissionTitle": "You cannot see the staff register",
     "noPermissionBody": "Ask the principal for access if your work needs it.",
     "colName": "Name",
     "colDesignation": "Designation",
-    "colLogin": "SchoolOS login",
+    "colLogin": "SchoolOS sign-in",
     "colJoined": "Joined",
     "colUdise": "UDISE+ fields",
     "colSafety": "Safety checks",
     "hasLogin": "Linked",
-    "noLogin": "No login",
+    "noLogin": "No sign-in",
     "leftValue": "Left {date}",
     "udiseNotAsked": "Not asked",
     "udiseReady": "Ready to enter",
@@ -19103,7 +19279,7 @@
     "counts": {
       "working": "Working now",
       "teaching": "Teaching staff",
-      "withoutLogin": "Without a login",
+      "withoutLogin": "Without a sign-in",
       "udiseIncomplete": "UDISE+ fields to fill"
     },
     "unverifiedTitle": "Code lists not yet checked",
@@ -19168,10 +19344,10 @@
       "phone": "Mobile number",
       "phoneHint": "10 digits. Stored encrypted.",
       "phoneKeep": "Ends in {last4}. Leave empty to keep it.",
-      "login": "SchoolOS login",
-      "loginHint": "Link the person's login if they have one.",
-      "noLogin": "No login",
-      "loginUnknown": "Linked login",
+      "login": "SchoolOS sign-in",
+      "loginHint": "Link the person's sign-in if they have one.",
+      "noLogin": "No sign-in",
+      "loginUnknown": "Linked sign-in",
       "removePhone": "Remove the stored mobile number",
       "withChildren": "Works with or near children",
       "withChildrenHint": "Teachers, drivers, attendants and ayahs need a police verification and a psychometric evaluation.",
@@ -19195,9 +19371,9 @@
       "joinedOn": "Joined on",
       "phone": "Mobile number",
       "phoneEnds": "Ends in {last4}",
-      "login": "SchoolOS login",
+      "login": "SchoolOS sign-in",
       "loginLinked": "Linked",
-      "noLogin": "No login",
+      "noLogin": "No sign-in",
       "withChildren": "Works with children",
       "yes": "Yes",
       "no": "No",
@@ -19205,7 +19381,9 @@
       "dateOfBirth": "Date of birth",
       "academic": "Academic qualification",
       "professional": "Professional qualification",
-      "subjects": "Subjects taught"
+      "subjects": "Subjects taught",
+      "loginWaiting": "Added, has not signed in yet",
+      "giveSignIn": "Give this person a sign-in"
     },
     "checks": {
       "title": "Verifications",
@@ -19260,12 +19438,12 @@
       "description": "Child protection, POCSO awareness, first aid, fire safety, policy briefings and student wellbeing, with who attended.",
       "record": "Log a training",
       "recordTitle": "Log a training",
-      "recordDescription": "Tick who attended from the register. People without a login count too.",
+      "recordDescription": "Tick who attended from the register. People without a sign-in count too.",
       "topic": "Topic",
       "heldOn": "Held on",
       "label": "Name the topic",
       "policy": "Policy",
-      "policyHint": "Attending a briefing counts as reading the policy for people without a login.",
+      "policyHint": "Attending a briefing counts as reading the policy for people without a sign-in.",
       "choosePolicy": "Choose a policy",
       "provider": "Given by",
       "providerHint": "The trainer or the organisation.",
@@ -19721,10 +19899,10 @@
         "action": "Open the findings"
       },
       "staff": {
-        "title": "Staff invited and roles given",
-        "help": "Invite your colleagues and give each of them a role.",
-        "counts": "{active, plural, one {# active member} other {# active members}} · {invited, plural, one {# invitation} other {# invitations}} not accepted · {withoutRole, plural, =0 {everyone has a role} one {# without a role} other {# without a role}}",
-        "action": "Invite staff"
+        "title": "Staff added and roles given",
+        "help": "Add your colleagues and give each of them a role.",
+        "counts": "{active, plural, one {# active member} other {# active members}} · {invited, plural, one {# person} other {# people}} not signed in yet · {withoutRole, plural, =0 {everyone has a role} one {# without a role} other {# without a role}}",
+        "action": "Add staff"
       },
       "class_teachers": {
         "title": "Class teachers appointed",
@@ -19770,7 +19948,7 @@
       },
       "staff_register": {
         "title": "Staff register filled in",
-        "help": "Add the people working at the school to the staff register, with or without a login.",
+        "help": "Add the people working at the school to the staff register, with or without a sign-in.",
         "counts": "{working, plural, =0 {Nobody on the register yet} one {# person working} other {# people working}} · {teaching} teaching",
         "action": "Open the staff register"
       }
@@ -20180,5 +20358,22 @@
         "body": "Many people are signing in at this moment. Wait a few seconds, then try again."
       }
     }
+  },
+  "signInSlip": {
+    "title": "{count, plural, one {Sign-in slip} other {# sign-in slips}}",
+    "slipFor": "Slip for {name}",
+    "signInName": "Sign-in name",
+    "password": "One-time password",
+    "copyName": "Copy the sign-in name of {name}",
+    "copyPassword": "Copy the one-time password of {name}",
+    "step1": "Open",
+    "step2": "Type the sign-in name and the one-time password. Capitals and dashes don't matter.",
+    "step3": "Choose your own password: at least 12 characters, a few words you can remember.",
+    "stepPhone": "Have your phone with you. SchoolOS shows you how to add it as the second step.",
+    "until": "The one-time password works until {date}. After that, ask the school office for a new one.",
+    "neverAsk": "Keep this slip to yourself and tear it up afterwards. Nobody from SchoolOS or the school will ever ask for your password.",
+    "print": "{count, plural, one {Print the slip} other {Print all # slips}}",
+    "onceHint": "Shown only now: print or copy before you leave this page.",
+    "printedHint": "Printed? Hand it over in person."
   }
 }

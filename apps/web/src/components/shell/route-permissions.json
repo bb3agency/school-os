@@ -3656,6 +3656,12 @@
       ],
       "school_wide": false
     },
+    "GET /api/v1/users/{user_id}/sign-in": {
+      "any_of": [
+        "user.manage"
+      ],
+      "school_wide": false
+    },
     "GET /api/v1/wellbeing/referral-settings": {
       "any_of": [
         "wellbeing.referral.manage"
@@ -5679,6 +5685,12 @@
       ],
       "school_wide": false
     },
+    "POST /api/v1/platform/tenants/{tenant_id}/owner-password": {
+      "any_of": [
+        "platform.tenants.provision"
+      ],
+      "school_wide": false
+    },
     "POST /api/v1/platform/tenants/{tenant_id}/provisioning:resume": {
       "any_of": [
         "platform.tenants.provision"
@@ -6204,13 +6216,43 @@
       ],
       "school_wide": false
     },
+    "POST /api/v1/users/batch": {
+      "any_of": [
+        "user.manage"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/users/sign-in-name-suggestion": {
+      "any_of": [
+        "user.manage"
+      ],
+      "school_wide": false
+    },
     "POST /api/v1/users/{user_id}/invitation-email": {
       "any_of": [
         "user.manage"
       ],
       "school_wide": true
     },
+    "POST /api/v1/users/{user_id}/mfa-reset": {
+      "any_of": [
+        "user.manage"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/users/{user_id}/password-reset": {
+      "any_of": [
+        "user.manage"
+      ],
+      "school_wide": false
+    },
     "POST /api/v1/users/{user_id}/sign-in-unlock": {
+      "any_of": [
+        "user.manage"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/users/{user_id}/sign-out": {
       "any_of": [
         "user.manage"
       ],

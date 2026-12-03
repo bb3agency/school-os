@@ -435,9 +435,11 @@ export const SCHOOL_AREAS = {
   "settings/users": [
     "common",
     "errors",
+    "formKit",
     "language",
     "school.nav",
     "school.users",
+    "signInSlip",
     "status.member",
     "students.list",
     "ui",

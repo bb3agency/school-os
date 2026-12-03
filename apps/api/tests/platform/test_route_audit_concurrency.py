@@ -22,7 +22,14 @@ from sqlalchemy import Engine, text
 
 from app.core.db import platform_session
 
-from .conftest import Api, MakeOperator, Operator, billing_account_payload, provision_payload
+from .conftest import (
+    Api,
+    MakeOperator,
+    Operator,
+    billing_account_payload,
+    owner_subject,
+    provision_payload,
+)
 
 pytestmark = pytest.mark.db
 
@@ -227,7 +234,7 @@ def test_FR_PLT_027_a_retried_school_reply_is_not_posted_twice(
         c.execute(
             text("UPDATE core.memberships SET status = 'active' WHERE tenant_id = :t"), {"t": tid}
         )
-    subject = body["owner"]["idp_subject"]
+    subject = owner_subject(admin_engine, tid)
 
     def post(path: str, payload: dict[str, Any], key: str | None) -> Any:
         headers = api.headers(None, tenant_subject=subject)

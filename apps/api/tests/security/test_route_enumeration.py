@@ -168,6 +168,14 @@ def test_SEC_003_every_route_has_exactly_one_known_guard(app: FastAPI) -> None: 
     assert problems == []
 
 
+# Reads sent as POST so that a name is not in an address (docs/07): they change nothing, so a person
+# is not asked to confirm who they are while typing. Each entry says what it answers.
+READS_BY_POST = {
+    # FR-ACC-060: a free sign-in name for a typed name, and whether the school has that name.
+    ("POST", "/api/v1/users/sign-in-name-suggestion"),
+}
+
+
 def test_SEC_005_step_up_flags_match_catalog(app: FastAPI) -> None:
     catalog = permission_catalog()
     problems: list[str] = []
@@ -178,6 +186,8 @@ def test_SEC_005_step_up_flags_match_catalog(app: FastAPI) -> None:
             pdef = catalog[guard.sos_permission]
             if guard.sos_step_up and not pdef.step_up:
                 problems.append(f"{method} {path}: step-up on a non-step-up permission")
+            if (method, path) in READS_BY_POST:
+                continue
             if method in MUTATING and pdef.step_up and not guard.sos_step_up:
                 problems.append(f"{method} {path}: {pdef.key} changes need step-up")
     assert problems == []

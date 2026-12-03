@@ -29,6 +29,7 @@ EXPECTED: dict[str, set[str]] = {
     # Expand-phase wrapper for API images older than 0027 (dropped by the contract migration).
     "core.create_user_for_invite(text,text,citext,text)": {"sos_app"},
     "core.user_membership_count(uuid)": {"sos_app"},
+    "core.user_open_membership_count(uuid)": {"sos_app"},
     # ADR-0047 (R2-0): the public handle resolver.
     "core.resolve_public_handle(text,bytea)": {"sos_app"},
     "core.list_tenant_ids(text[])": {"sos_app", "sos_platform"},
@@ -724,6 +725,50 @@ def test_ADR_0028_membership_count_denied_to_other_roles(
     engine: Engine = request.getfixturevalue(engine_name)
     with pytest.raises(ProgrammingError, match="permission denied"), engine.begin() as c:
         c.execute(COUNT, {"u": uuid.uuid4()})
+
+
+# --- user_open_membership_count (ADR-0080, migration 0147) ------------------------------------
+
+OPEN = text("SELECT core.user_open_membership_count(:u)")
+
+
+def test_FR_ACC_070_open_memberships_are_schools_the_person_can_still_enter(
+    admin_engine: Engine, engines: None
+) -> None:
+    person, _ = make_user(admin_engine)
+    viewer, _ = make_user(admin_engine)
+    here = make_tenant(admin_engine)
+    make_membership(admin_engine, here, viewer)
+    make_membership(admin_engine, here, person)
+
+    def count() -> int | None:
+        with tenant_session(here, viewer) as s:
+            found: int | None = s.execute(OPEN, {"u": person}).scalar_one()
+            return found
+
+    assert count() == 1
+    for n, status in enumerate(("active", "suspended", "invited"), start=2):
+        make_membership(admin_engine, make_tenant(admin_engine), person, status=status)
+        assert count() == n, status
+    make_membership(admin_engine, make_tenant(admin_engine), person, status="removed")
+    assert count() == 4
+    with admin_engine.begin() as c:  # an invitation nobody can answer any more opens nothing
+        c.execute(
+            text(
+                "UPDATE core.memberships SET created_at = now() - interval '31 days' "
+                "WHERE user_id = :u AND status = 'invited'"
+            ),
+            {"u": person},
+        )
+    assert count() == 3
+    stranger, _ = make_user(admin_engine)
+    with tenant_session(here, viewer) as s:
+        assert s.execute(OPEN, {"u": stranger}).scalar_one() is None
+    with (
+        pytest.raises(ProgrammingError, match="tenant context"),
+        context_free_session() as s,
+    ):
+        s.execute(OPEN, {"u": person})
 
 
 # --- list_tenant_ids -----------------------------------------------------------------------

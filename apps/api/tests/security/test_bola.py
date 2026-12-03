@@ -70,6 +70,10 @@ BODIES: dict[tuple[str, str], dict[str, Any] | None] = {
     ("POST", "/api/v1/users/{user_id}/invitation-email"): None,
     # FR-IAM-017 (ADR-0075): clearing another school's member's sign-in lockout.
     ("POST", "/api/v1/users/{user_id}/sign-in-unlock"): None,
+    # FR-ACC-070: changing how another school's member signs in.
+    ("POST", "/api/v1/users/{user_id}/password-reset"): {},
+    ("POST", "/api/v1/users/{user_id}/mfa-reset"): None,
+    ("POST", "/api/v1/users/{user_id}/sign-out"): None,
     # DL-09: answering an invitation that is not the caller's own.
     ("POST", "/api/v1/me/invitations/{membership_id}/accept"): None,
     ("POST", "/api/v1/me/invitations/{membership_id}/decline"): None,

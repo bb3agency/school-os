@@ -7,7 +7,7 @@
 | Menu | **Classroom** > **Staff register** (shown once the register is on) |
 | Data | Every example is synthetic ("Synthetica Teacher", PGT Mathematics). Never type real staff details in training. |
 
-The staff register lists everyone who works at the school, **with or without** a SchoolOS login:
+The staff register lists everyone who works at the school, **with or without** a SchoolOS sign-in:
 teachers, office staff, drivers, attenders. It holds verification **status and dates**, never
 what a police report says. It is not payroll: no salary, bank or provident fund details.
 
@@ -30,13 +30,23 @@ do.
 2. Fill in **Full name**, **Designation** (as the school calls it, for example "Bus driver"),
    **Category**, **Nature of appointment** and **Joined on**. **Mobile number** is optional and
    stored encrypted.
-3. **SchoolOS login**: link the person's login if they have one; otherwise leave it on no login.
+3. **SchoolOS sign-in**: link it if the person already has one; otherwise leave it on no sign-in. You can give
+   them one later (section 2a).
 4. Leave **Works with or near children** ticked unless the person never does.
 5. For teachers, fill in **UDISE+ teacher details** as far as you know them (gender, date of
    birth, qualifications, classes and subjects taught). Leave empty what you do not know.
 6. Select **Add to the register**.
 
 The list shows for each teacher whether the UDISE+ fields are ready to enter on the portal.
+
+## 2a. Give someone in the register a sign-in (office admin)
+
+1. Open the person and select **Give this person a sign-in**. The name is already there.
+2. Tick what they do and, for teachers, their classes. Select **Add this person** and hand over the slip.
+   The register shows **Added, has not signed in yet** until they do.
+
+For many at once: **Users and roles** > **Add a list of people** > **Take … people from the staff register**
+(everyone who works here and has no sign-in). Drivers and attenders who never use SchoolOS: take them off the list.
 
 ## 3. Record a verification (police, psychometric)
 
@@ -55,8 +65,8 @@ soon or lapsed. SchoolOS reminds the principal and office admin before a check l
 
 1. Open the **Trainings** tab and select **Log a training**.
 2. Choose the **Topic** (for example child protection or fire safety), **Held on** and **Given
-   by**, and tick **Who attended**. People without a login count too.
-3. For a briefing on a school policy, choose the **Policy**: for staff without a login, attending
+   by**, and tick **Who attended**. People without a sign-in count too.
+3. For a briefing on a school policy, choose the **Policy**: for staff without a sign-in, attending
    the briefing counts as reading it.
 4. Save. You can tick more people later on the training's page and select **Save attendance**.
 
@@ -66,7 +76,7 @@ soon or lapsed. SchoolOS reminds the principal and office admin before a check l
 2. Set **Left on** and select **Save changes**. The person stays in the register, marked as no
    longer working here.
 
-A leaving date does not end the person's SchoolOS login: an office admin changes that in **Users
+A leaving date does not end the person's SchoolOS sign-in: an office admin changes that in **Users
 and roles**.
 
 ## If something goes wrong

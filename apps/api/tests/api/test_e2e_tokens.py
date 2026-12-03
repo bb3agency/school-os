@@ -7,7 +7,6 @@ from __future__ import annotations
 import json
 import sys
 import time
-import uuid
 from collections.abc import Iterator
 from typing import Any
 
@@ -101,7 +100,6 @@ def test_SEC_003_real_tokens_end_to_end(
 
     # Step-up (SEC-005): stale auth_time -> 428, fresh -> 201.
     body = {
-        "idp_subject": f"sub-{uuid.uuid4().hex}",
         "display_name": "Synthetic E2E Invitee",
         "roles": ["teacher"],
     }

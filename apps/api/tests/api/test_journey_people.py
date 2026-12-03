@@ -236,7 +236,6 @@ def test_Q4_3_people_and_compliance_journey(  # noqa: PLR0915 - one journey
     assert linked["login"]["membership_id"] == str(teacher.membership_id)
 
     # 2. A class teacher is invited, accepts, and the user admins hear about it.
-    subject = f"sub-{uuid.uuid4().hex}"
     invited = ok(
         api,
         office,
@@ -244,7 +243,6 @@ def test_Q4_3_people_and_compliance_journey(  # noqa: PLR0915 - one journey
         "/api/v1/users",
         201,
         json={
-            "idp_subject": subject,
             "display_name": "Synthetic Class Teacher Meena",
             "email": f"meena-{uuid.uuid4().hex[:6]}@example.test",
             "preferred_language": "en",
@@ -256,7 +254,7 @@ def test_Q4_3_people_and_compliance_journey(  # noqa: PLR0915 - one journey
         "class_teacher",
         uuid.UUID(invited["id"]),
         uuid.UUID(invited["membership_id"]),
-        subject,
+        W.subject_of(admin_engine, invited["id"]),
         "Synthetic Class Teacher Meena",
     )
     assert ok(api, meena, "POST", "/api/v1/me/accept-invitations")["accepted"] == [str(tid)]

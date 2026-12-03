@@ -77,7 +77,7 @@ test.describe.serial("journey Q4-3: people and compliance (D103)", () => {
     await openFromNav(page, "Staff register", /\/staff-register$/);
     await expect(page.getByRole("link", { name: PEOPLE_TEXT.driver })).toBeVisible();
     await expect(page.getByRole("link", { name: PEOPLE_TEXT.teacher })).toBeVisible();
-    await expect(page.getByText("No login")).toBeVisible();
+    await expect(page.getByText("No sign-in")).toBeVisible();
 
     const tabs = page.getByRole("navigation", { name: "Staff register sections" });
     await tabs.getByRole("link", { name: "Trainings" }).click();
