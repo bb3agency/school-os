@@ -46930,6 +46930,11 @@ export interface components {
              * @description They have an authenticator.
              */
             two_step: boolean;
+            /**
+             * Works Elsewhere
+             * @description Their sign-in opens another school too: check the person with that school as well, not only with this one.
+             */
+            works_elsewhere: boolean;
         };
         /** SchoolTicketMessageIn */
         SchoolTicketMessageIn: {

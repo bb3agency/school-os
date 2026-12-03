@@ -192,6 +192,7 @@ def test_FR_ACC_092_two_operators_give_a_locked_out_owner_a_new_password(
             "two_step": True,
             "has_password": True,
             "email_confirmed": False,
+            "works_elsewhere": False,
             "last_sign_in_at": None,
         }
     ]
@@ -250,6 +251,40 @@ def test_FR_ACC_092_two_operators_give_a_locked_out_owner_a_new_password(
     )
     for secret in (credential["one_time_password"], person.sign_in_name or "", "Synthetic owner"):
         assert secret not in written
+
+
+def test_FR_ACC_028_operators_see_that_an_owners_sign_in_opens_another_school(
+    api: Api,
+    owner: Operator,
+    school: School,
+    make_plan: Any,
+    admin_engine: Engine,
+) -> None:
+    """A school makes a teacher who also works elsewhere its owner, then asks for "their" new
+    password, with its own number on the contract: the operators must see what else it opens."""
+    person = account()
+    mine = school.member("owner", person)
+    other = School(api, admin_engine, owner, make_plan())
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO core.memberships (id, tenant_id, user_id, status) "
+                "SELECT :m, :t, id, 'active' FROM core.users WHERE idp_subject = :s"
+            ),
+            {"m": uuid.uuid4(), "t": other.tenant_id, "s": person.subject},
+        )
+    [row] = api.call("GET", f"/tenants/{school.tenant_id}/owners", owner).json()["data"]
+    assert (row["membership_id"], row["works_elsewhere"]) == (str(mine), True)
+    assert ask(api, owner, school, mine).status_code == 201
+    with admin_engine.connect() as c:
+        summary: Any = c.execute(
+            text(
+                "SELECT summary FROM platform.audit_events "
+                "WHERE resource_id = :m AND action = 'owner_recovery.requested'"
+            ),
+            {"m": mine},
+        ).scalar_one()
+    assert summary["works_elsewhere"] is True
 
 
 def test_FR_ACC_092_or_remove_the_lost_authenticator(

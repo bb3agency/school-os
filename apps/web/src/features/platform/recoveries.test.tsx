@@ -66,6 +66,7 @@ beforeEach(() => {
         two_step: true,
         has_password: true,
         email_confirmed: false,
+        works_elsewhere: true,
         last_sign_in_at: null,
       },
     ]);
@@ -80,6 +81,8 @@ describe("a school's owner", () => {
       return Response.json(recovery(), { status: 201 });
     };
     renderWithIntl(<OwnerAccessTab schoolId={SCHOOL} dedicated={false} />);
+    // FR-ACC-028: the operator hears that this password opens another school too.
+    expect(await screen.findByText(t.worksElsewhere)).toBeVisible();
     await userEvent.click(await screen.findByRole("button", { name: t.ask }));
     const dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByRole("textbox")).toBeNull();

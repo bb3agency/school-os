@@ -68842,6 +68842,11 @@
             "description": "They have an authenticator.",
             "title": "Two Step",
             "type": "boolean"
+          },
+          "works_elsewhere": {
+            "description": "Their sign-in opens another school too: check the person with that school as well, not only with this one.",
+            "title": "Works Elsewhere",
+            "type": "boolean"
           }
         },
         "required": [
@@ -68850,6 +68855,7 @@
           "two_step",
           "has_password",
           "email_confirmed",
+          "works_elsewhere",
           "last_sign_in_at"
         ],
         "title": "SchoolOwnerOut",

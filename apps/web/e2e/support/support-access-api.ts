@@ -73,6 +73,7 @@ const OWNERS: Schemas["SchoolOwnerOut"][] = [
     two_step: true,
     has_password: true,
     email_confirmed: false,
+    works_elsewhere: false,
     last_sign_in_at: "2026-11-20T04:30:00Z",
   },
 ];

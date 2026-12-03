@@ -48,7 +48,7 @@ def test_FR_ACC_005_a_whole_sign_in_leaves_no_secret_in_logs_or_events(
     secrets += [tokens["access_token"], tokens["refresh_token"]]
     bff.post("/auth/refresh", {"refresh_token": tokens["refresh_token"]})
     bff.sign_in(email, OTHER)
-    ticket = bff.sign_in(email, GOOD).json()["ticket"]
+    ticket = bff.sign_in(who.sign_in_name, GOOD).json()["ticket"]
     bff.post("/auth/mfa", {"ticket": ticket, "code": "not-a-code-at-all"})
     url, _ = accounts.make_setup_link(who.id, actor=SYSTEM)
     link = url.split("#token=")[1]

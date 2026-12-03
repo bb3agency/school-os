@@ -24,6 +24,7 @@ CHANGES: Final = {
     "auth.password.changed": "password",
     "auth.password.reset": "password",
     "auth.password.one_time_issued": "admin_password",
+    "auth.email.confirmed": "email",  # it gets links for a new password (FR-ACC-029)
     "auth.two_step.enabled": "two_step_on",
     "auth.two_step.disabled": "two_step_off",
     "auth.two_step.reset": "admin_two_step",

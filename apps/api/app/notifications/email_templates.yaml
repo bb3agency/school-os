@@ -148,8 +148,9 @@ templates:
       body: |
         Hello,
 
-        The e-mail address of your SchoolOS account was changed. This address no longer signs you in
-        and no longer gets links for a new password.
+        Your SchoolOS account stopped using this address, because it was changed or because you were
+        given a new password. It no longer signs you in and no longer gets links for a new password.
+        If it is still yours, confirm it again under Your account.
 
         If you did not ask for this, tell your school office, or sign in at {sign_in_url} with your
         sign-in name and look under Your account.

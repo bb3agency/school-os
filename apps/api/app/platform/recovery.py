@@ -207,6 +207,7 @@ def request_owner_recovery(
             "what": data.what,
             "written_request": data.written_request,
             "called_back": data.called_back,
+            "works_elsewhere": owner.works_elsewhere,
         }
         audit_platform(
             s,
