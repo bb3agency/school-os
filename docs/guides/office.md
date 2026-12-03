@@ -416,7 +416,8 @@ without it. A refusal needs no check.
 | Fix a wrong receipt | **Receipts** | **Request cancellation** |
 | Notice to parents | **Parent notices** | **Start a notice** → **Save draft** → (approved) **Send on WhatsApp** |
 | Record a parent's WhatsApp yes/no | student page | **Record a decision** |
-| Read a circular | **Circulars** | **Upload a circular** → **Confirm as task** → **Mark reviewed** |
+| Add a circular | **Circulars** | **Add a circular** → person and last day → **Add the circular** |
+| Find a child, receipt or paper | anywhere | **Ctrl K**, type it, **Enter** |
 | Ask a question | **Ask the school** | **Ask**, check **Sources** |
 | Log a privacy request | **Requests and complaints** | **Log a request** → **Print acknowledgement** |
 
