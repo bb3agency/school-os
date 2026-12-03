@@ -402,13 +402,13 @@ export function AddPersonScreen({ staffId = null }: { staffId?: string | null })
                 name="email"
                 type="email"
                 label={t("email")}
-                hint={t("emailHint")}
+                hint={t(suggestion.data?.email_enabled === false ? "emailHintOff" : "emailHint")}
                 error={errors.email}
                 onChange={(event) => setEmail(event.currentTarget.value.trim())}
                 maxLength={EMAIL_MAX}
                 autoComplete="off"
               />
-              {email ? (
+              {email && suggestion.data?.email_enabled !== false ? (
                 <ChoiceCards
                   name="delivery"
                   legend={t("delivery")}

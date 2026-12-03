@@ -4070,6 +4070,23 @@ The owner opens SchoolOS on a phone for two minutes in the evening. The principa
 
 *As built (2026-12-03):* no migration, no new permission, setting or audit action. API: `app/brief/today.py` (`GET /brief/today`, reads `academics.school_day`, `fees.daily_report`, `fees.ask_school_fees`, `fees.approvals_inbox`, `changes.waiting_for`, `certificates.waiting_for`, `circulars.tasks_today`, `dq.windows_closing`); `students.search` (phone); `documents.list_documents` (`library`, `query`); `notifications.register_subject_names` (titles of tasks and circulars, registered by `app.circulars`); `CircularOut.given_to`, `CircularDetail.whole_school`, `NotificationOut.about`. Web: `features/school/TodayCard.tsx`, `components/shell/{daily-menu,nav-words,record-search,shell-pages}.ts`, `components/ui/menu-folds.ts`, `features/circulars/GiveCard.tsx`, `features/documents/names.ts`, `features/ask/WhereToLook.tsx`. Which pages count as daily per role is our judgement, kept in `daily-menu.ts`. Clerks (`office_staff`) hold no `student.read_sensitive` and so cannot search by phone number *(Lead decision D114, PO to confirm)*. Tests: `tests/brief/test_today.py`, `tests/fees/test_today_and_numbers.py`, `tests/{students/test_search_api,certificates/test_api,documents/test_documents_gaps,circulars/test_api}.py`; `today-card.test.tsx`, `daily-menu.test.tsx`, `record-search.test.tsx`, `where-to-look.test.tsx`, the circulars, documents and notifications suites; `e2e/home-day.spec.ts`.
 
+### 3.134 Accounts and sign-in after a deep audit (FR-QA5-010..024) (wave Q5-2; lead decision D115)
+
+ADR-0080, §3.114 to §3.118 and the people rules of §3.13 read again as an attacker and as a clerk. Nothing of them changes; these rows are what was missing.
+
+| ID | Requirement | V |
+|----|-------------|---|
+| FR-QA5-010 | A school MUST NOT lose its last owner to an end date. A time-bound role (`auditor_readonly`, 14 days) given to the only owner is refused (409 `last_owner`), and an owner whose access ends by itself does not count as the one who remains when another is suspended, removed or loses the role. | T |
+| FR-QA5-011 | The end date of a time-bound role MUST go when the last such role is taken off (audit `membership.expiry_set`, `expires_at: null`), also after it has passed: a wrong tick taken back must not shut the person out two weeks later. While such a role is held the date never moves. *(Lead decision D115, PO to confirm: until now the date stayed for good, and the only way back was a new sign-in.)* | T |
+| FR-QA5-012 | "Are you still there?" MUST open with the cursor on "Stay signed in". It comes up while people type; the next space or Enter must not sign them out and lose what they typed. | T |
+| FR-QA5-013 | A request that was on its way while "Confirm it's you" gave the session a new id MUST be sent once more when the cookie still names the same person in the same school, instead of taking the page to sign-in with everything typed on it. For anybody else nothing is sent again. | T |
+| FR-QA5-014 | Saving a person's roles or classes MUST name the version that was on the screen (`If-Match`), so a page opened before a colleague's change never gives back a role that was just taken away; it says that somebody else changed the person first. | T |
+| FR-QA5-015 | Where SchoolOS sends no e-mail at all, "Forgot your password?" MUST say so and whom to ask, and not promise a link. `POST /auth/password/forgot` answers `email_enabled` about the deployment, the same for every name. | T |
+| FR-QA5-016 | When somebody is added or gets a new password, a link by e-mail MUST be offered only where e-mail works, and its address named only when it is the one the school sees: a person may have confirmed another one for signing in (`SignInNameOut.email_enabled`, `SignInStatusOut.email_shown`; the other address is never shown). | T |
+| FR-QA5-017 | "Your account" MUST NOT speak of a link "we sent you" for an address the office typed. | T |
+| FR-QA5-018 | The text at a refused code MUST name the two usual reasons after a typing error: the phone's clock, and a recovery code that was used. An owner is told to ask another owner or SchoolOS support, because the school office may not change an owner's sign-in (FR-IAM-032). | T |
+| FR-QA5-019 | The second day MUST hold: the slip of somebody removed before they came opens no school; a promotion to a role that needs two-step sign-in stops the open session at once and "Your account" is the way on; a link sent to a mistyped address dies with the correction. | T |
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

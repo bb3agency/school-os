@@ -8,7 +8,7 @@ import { SchoolShell } from "@/components/shell/SchoolShell";
 import { registerStepUpHandler } from "@/lib/bff/step-up";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { fakeAadhaar } from "@/test/records-fixtures";
-import { intlErrors, messages, renderWithIntl } from "@/test/render";
+import { intlErrors, messages, renderWithIntl, testQueryClient } from "@/test/render";
 import { me, SECTION, structureRoutes } from "@/test/school-fixtures";
 import { AddPeopleScreen } from "./AddPeopleScreen";
 import { AddPersonScreen, personSchema } from "./AddPersonScreen";
@@ -139,6 +139,7 @@ function signInStatus(
     can_change: true,
     reason: null,
     email_link: false,
+    email_shown: true,
     ...overrides,
   };
 }
@@ -201,7 +202,12 @@ beforeEach(() => {
     stub.routes[`GET /bff/api/v1/users/${id}/sign-in`] = () => Response.json(signInStatus());
   }
   stub.routes[SUGGEST] = () =>
-    Response.json({ sign_in_name: "lakshmi.sample", suffix: ".sample", same_name: false });
+    Response.json({
+      sign_in_name: "lakshmi.sample",
+      suffix: ".sample",
+      same_name: false,
+      email_enabled: true,
+    });
 });
 
 afterEach(() => {
@@ -811,6 +817,39 @@ describe("user detail (US-102 AC2, FR-IAM-012..014)", () => {
     expect(within(areas).getByRole("listitem")).toHaveTextContent("Students 1");
   });
 
+  it("FR-QA5-016: the link's address is named only when it is the one on this page", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    serveUser(user());
+    stub.routes[`GET /bff/api/v1/users/${USER}/sign-in`] = () =>
+      Response.json(signInStatus({ email_link: true, email_shown: false }));
+    stub.routes[`POST /bff/api/v1/users/${USER}/password-reset`] = () =>
+      Response.json(credential({ one_time_password: null }));
+    renderWithIntl(<UserDetailScreen userId={USER} />);
+    await userEvent.click(await screen.findByRole("button", { name: "New password" }));
+    const dialog = screen.getByRole("dialog");
+    expect(dialog).not.toHaveTextContent("lakshmi@school.example");
+    expect(dialog).toHaveTextContent("the e-mail they confirmed themselves");
+    await userEvent.click(within(dialog).getByLabelText(/^By email/));
+    await userEvent.click(within(dialog).getByRole("button", { name: "New password" }));
+    expect(await screen.findByText(/^It goes to the e-mail they confirmed/)).toBeInTheDocument();
+  });
+
+  it("FR-QA5-016: without e-mail here no link is offered, and the hint says so", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    stub.routes[SUGGEST] = () =>
+      Response.json({
+        sign_in_name: "lakshmi.sample",
+        suffix: ".sample",
+        same_name: false,
+        email_enabled: false,
+      });
+    renderWithIntl(<AddPersonScreen />);
+    await userEvent.type(await screen.findByLabelText("Full name"), "Lakshmi Sample");
+    await userEvent.type(screen.getByLabelText("Email (optional)"), "lakshmi@school.example");
+    expect(await screen.findByText(/SchoolOS can't send e-mail here yet/)).toBeInTheDocument();
+    expect(screen.queryByText("How do they get their first password?")).toBeNull();
+  });
+
   it("without user.manage there are no status actions", async () => {
     setMe([ASSIGN, READ_BASIC]);
     serveUser(user());
@@ -836,6 +875,40 @@ describe("user detail (US-102 AC2, FR-IAM-012..014)", () => {
     expect(await screen.findByText("Saved. It takes effect within a minute.")).toBeInTheDocument();
     const sent = body(`PUT /bff/api/v1/users/${USER}/roles`).roles as string[];
     expect([...sent].sort()).toEqual(["librarian", "office_staff"]);
+  });
+
+  it("FR-QA5-014: saving roles or classes names the version that was shown, so it never undoes a colleague's change", async () => {
+    setMe([MANAGE, ASSIGN, READ_BASIC], ["owner"]);
+    const PUT_ROLES = `PUT /bff/api/v1/users/${USER}/roles`;
+    const PUT_SCOPES = `PUT /bff/api/v1/users/${USER}/scopes`;
+    let held = user({ roles: ["class_teacher", "office_admin"], version: 3 });
+    stub.routes[`GET /bff/api/v1/users/${USER}`] = () => Response.json(held);
+    stub.routes[PUT_ROLES] = () =>
+      Response.json({ status: 412, code: "precondition_failed" }, { status: 412 });
+    stub.routes[PUT_SCOPES] = () => {
+      held = { ...held, version: held.version + 1 };
+      return Response.json(held);
+    };
+    const queryClient = testQueryClient();
+    renderWithIntl(<UserDetailScreen userId={USER} />, "en", queryClient);
+    expect(await screen.findByLabelText("Office admin")).toBeChecked();
+
+    // Her own save of the classes moves the version on; the roles shown are still the right ones.
+    await userEvent.click(screen.getByRole("button", { name: "Save classes and sections" }));
+    await screen.findByText("Saved. It takes effect within a minute.");
+    expect(stub.callsTo(PUT_SCOPES)[0]?.headers.get("if-match")).toBe('W/"3"');
+    await userEvent.click(screen.getByRole("button", { name: "Save roles" }));
+    expect(await screen.findByText("Someone else changed this person first")).toBeInTheDocument();
+    expect(stub.callsTo(PUT_ROLES)[0]?.headers.get("if-match")).toBe('W/"4"');
+
+    // Now the owner takes "Office admin" away in another tab, and this page reads the person again.
+    held = { ...held, roles: ["class_teacher"], version: 5 };
+    await queryClient.refetchQueries({ queryKey: ["staff", "users", "one", USER] });
+    await userEvent.click(screen.getByRole("button", { name: "Save roles" }));
+    await waitFor(() => expect(stub.callsTo(PUT_ROLES)).toHaveLength(2));
+    // The box is still ticked: sent with version 5 it would give the role back.
+    expect(screen.getByLabelText("Office admin")).toBeChecked();
+    expect(stub.callsTo(PUT_ROLES)[1]?.headers.get("if-match")).toBe('W/"3"');
   });
 
   it("an empty role choice is refused before sending", async () => {

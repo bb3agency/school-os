@@ -130,7 +130,7 @@ export function createFakeAuth(now: () => number = Date.now) {
           return Response.json(result(person, steps));
         });
       case "password/forgot":
-        return Response.json({ status: "accepted" }, { status: 202 });
+        return Response.json({ status: "accepted", email_enabled: true }, { status: 202 });
       case "links/inspect": {
         const link = links.get(body.token ?? "");
         if (!link) return problem(404, "link_invalid");

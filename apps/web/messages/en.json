@@ -816,7 +816,7 @@
           "name": "Name",
           "nameHint": "As the staff will see it, for example \"Lakshmi K\".",
           "email": "Email (optional)",
-          "emailHint": "Leave it empty to remove the email address.",
+          "emailHint": "Leave it empty to remove the email address. A link sent to the old address stops working.",
           "language": "Language",
           "languageHint": "The language SchoolOS uses for this person.",
           "submit": "Save details"
@@ -935,7 +935,8 @@
         "ownName": "Sign-in name",
         "ownNameHint": "Small letters, digits, dots and dashes. The ending {suffix} stays: it is your school's.",
         "email": "Email (optional)",
-        "emailHint": "With an email they can get a new password themselves when they forget it.",
+        "emailHint": "Once they have confirmed it, they can get a new password themselves when they forget it.",
+        "emailHintOff": "SchoolOS can't send e-mail here yet, so the first password is on a slip.",
         "delivery": "How do they get their first password?",
         "deliveryOption": {
           "one_time_password": "On a slip from you",
@@ -1039,12 +1040,14 @@
           },
           "hint": {
             "one_time_password": "You print or write down a one-time password and hand it over.",
-            "email_link": "They get a link at {email}. Their old password works until they use it."
+            "email_link": "They get a link at {email}. Their old password works until they use it.",
+            "email_link_own": "They get a link at the e-mail they confirmed themselves. Their old password works until they use it."
           },
           "givenTitle": "New one-time password for {name}",
           "givenBody": "Hand over this slip. The password is shown only now.",
           "sentTitle": "The link is on its way",
-          "sentBody": "It goes to {email} and works once, until {date}."
+          "sentBody": "It goes to {email} and works once, until {date}.",
+          "sentBodyOwn": "It goes to the e-mail they confirmed themselves and works once, until {date}."
         },
         "phone": {
           "when": "Lost or changed the phone",
@@ -3645,7 +3648,7 @@
       "password_sequence": "This is a sequence like 123456 or qwerty. Use words instead.",
       "password_refused": "This password can't be used. Choose another one, for example three or four words.",
       "wrong_password": "That is not your password. Type it again.",
-      "invalid_code": "That code is not right. Wait for the app to show a new one, then type it here.",
+      "invalid_code": "That code is not right. Type the next one from the app. If that fails too, check that your phone sets its time by itself. A recovery code works only once.",
       "code_required": "Enter the code from your app.",
       "password_same_as_before": "This is the password you have now. Choose a different one.",
       "sign_in_name_invalid": "Use small letters, digits, dots and dashes, starting and ending with a letter or digit.",
@@ -21182,7 +21185,7 @@
       "too_many_attempts": "Too many attempts. Wait a few minutes, then try again.",
       "waitSeconds": "Too many attempts. Wait {seconds, plural, one {# second} other {# seconds}}, then try again.",
       "waitMinutes": "Too many attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}. It unlocks by itself; nobody has to do anything.",
-      "signin_expired": "This took longer than 10 minutes, so we stopped for safety. Sign in again.",
+      "signin_expired": "This step is over: it took longer than 10 minutes, or it was finished or stopped somewhere else. Sign in again.",
       "signin_unavailable": "Signing in is not available right now. Your password is fine. Try again in a few minutes.",
       "link_invalid": "This link no longer works. Ask for a new one.",
       "mfa_required": "Your new role needs two-step sign-in. Sign in again and we will help you set it up.",
@@ -21195,7 +21198,7 @@
       "title": "Enter your code",
       "intro": "Open the authenticator app on your phone and type the code it shows for SchoolOS.",
       "submit": "Continue",
-      "lost": "No phone and no codes? Ask your school office to turn off your two-step sign-in.",
+      "lost": "No phone and no codes? Ask your school office to turn off your two-step sign-in. An owner asks another owner, or SchoolOS support.",
       "lostOperator": "No phone and no codes? Ask a platform owner to reset your two-step sign-in."
     },
     "setUp": {
@@ -21215,13 +21218,15 @@
     },
     "forgot": {
       "title": "Forgot your password?",
-      "intro": "We can e-mail you a link to choose a new one.",
+      "intro": "If you confirmed an e-mail for your account, we can send you a link to choose a new one.",
       "identifier": "Sign-in name or e-mail",
       "submit": "Send the link",
       "sentTitle": "Check your e-mail",
       "sentBody": "If this sign-in name has a confirmed e-mail, we have sent a link to it. The link works for 30 minutes. Look in the spam folder too.",
       "noEmailTitle": "No e-mail with SchoolOS?",
-      "noEmailBody": "Ask your school office for a new password. They can make one for you in a minute."
+      "noEmailBody": "Ask your school office for a new password. They can make one for you in a minute. An owner asks another owner, or SchoolOS support.",
+      "offTitle": "No e-mail is sent here",
+      "offBody": "SchoolOS can't send e-mail here yet, so there is no link to wait for."
     },
     "link": {
       "title": "Your SchoolOS link",
@@ -21272,11 +21277,11 @@
       "email": "E-mail",
       "noEmail": "None yet",
       "emailHint": "With a confirmed e-mail you can sign in with it, and reset your password yourself.",
-      "emailConfirmHint": "Open the link we sent you, or ask for a new one.",
+      "emailConfirmHint": "It does not work for signing in yet. We send a link there, and you open it.",
       "emailConfirmed": "Confirmed",
       "emailNotConfirmed": "Not confirmed",
       "addEmail": "Add an e-mail",
-      "confirmEmail": "Send the link again",
+      "confirmEmail": "Confirm this e-mail",
       "changeEmail": "Change e-mail",
       "emailTitle": "Confirm your e-mail",
       "emailDialog": "We send a link to this address. Use one that only you read, not the school's shared mailbox.",

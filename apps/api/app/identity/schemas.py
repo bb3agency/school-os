@@ -228,6 +228,7 @@ class SignInNameOut(_Out):
     same_name: bool = Field(
         description="Somebody with this name already has access to this school."
     )
+    email_enabled: bool = Field(description="Whether SchoolOS can send a link by e-mail here.")
 
 
 class PasswordResetIn(_In):
@@ -360,6 +361,11 @@ class SignInStatusOut(_Out):
         "``no_sign_in`` or ``account_disabled``."
     )
     email_link: bool = Field(description="A link by e-mail is possible (address known, e-mail on).")
+    email_shown: bool = Field(
+        default=True,
+        description="Such a link goes to the e-mail on the person's page. False: they confirmed "
+        "another one for signing in themselves, which the school does not see.",
+    )
 
 
 # --- roles and permissions ------------------------------------------------------------------

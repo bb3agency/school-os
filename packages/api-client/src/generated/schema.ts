@@ -1647,7 +1647,8 @@ export interface paths {
         /**
          * Post Forgot Password
          * @description Ask for a reset link (30 minutes) by e-mail. Always the same answer: whether there is such an
-         *     account with a confirmed address is looked up after it was sent.
+         *     account with a confirmed address is looked up after it was sent. `email_enabled: false`: no
+         *     link is ever sent here, so the page must not promise one (FR-QA5-015).
          */
         post: operations["post_forgot_password_api_v1_auth_password_forgot_post"];
         delete?: never;
@@ -34192,6 +34193,20 @@ export interface components {
              */
             realm: "staff" | "operator";
         };
+        /** ForgotPasswordOut */
+        ForgotPasswordOut: {
+            /**
+             * Email Enabled
+             * @description Whether e-mail is switched on here at all. It says nothing about the name.
+             */
+            email_enabled: boolean;
+            /**
+             * Status
+             * @default accepted
+             * @constant
+             */
+            status: "accepted";
+        };
         /**
          * FormatChoiceOut
          * @description A row or column of a ``count_table`` item.
@@ -49977,6 +49992,11 @@ export interface components {
         /** SignInNameOut */
         SignInNameOut: {
             /**
+             * Email Enabled
+             * @description Whether SchoolOS can send a link by e-mail here.
+             */
+            email_enabled: boolean;
+            /**
              * Same Name
              * @description Somebody with this name already has access to this school.
              */
@@ -50016,6 +50036,12 @@ export interface components {
              * @description A link by e-mail is possible (address known, e-mail on).
              */
             email_link: boolean;
+            /**
+             * Email Shown
+             * @description Such a link goes to the e-mail on the person's page. False: they confirmed another one for signing in themselves, which the school does not see.
+             * @default true
+             */
+            email_shown: boolean;
             /** One Time Until */
             one_time_until: string | null;
             /**
@@ -59762,7 +59788,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AcceptedOut"];
+                    "application/json": components["schemas"]["ForgotPasswordOut"];
                 };
             };
             /** @description Validation Error */
