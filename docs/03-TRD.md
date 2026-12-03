@@ -4085,6 +4085,7 @@ ADR-0080, §3.114 to §3.118 and the people rules of §3.13 read again as an att
 | FR-QA5-016 | When somebody is added or gets a new password, a link by e-mail MUST be offered only where e-mail works, and its address named only when it is the one the school sees: a person may have confirmed another one for signing in (`SignInNameOut.email_enabled`, `SignInStatusOut.email_shown`; the other address is never shown). | T |
 | FR-QA5-017 | "Your account" MUST NOT speak of a link "we sent you" for an address the office typed. | T |
 | FR-QA5-018 | The text at a refused code MUST name the two usual reasons after a typing error: the phone's clock, and a recovery code that was used. An owner is told to ask another owner or SchoolOS support, because the school office may not change an owner's sign-in (FR-IAM-032). | T |
+| FR-QA5-020 | The limits per address of the web server (BFF) MUST count an IPv6 address as its /64 network too (FR-ACC-027), with the same keyed hash as the API's log lines. | T |
 | FR-QA5-019 | The second day MUST hold: the slip of somebody removed before they came opens no school; a promotion to a role that needs two-step sign-in stops the open session at once and "Your account" is the way on; a link sent to a mistyped address dies with the correction. | T |
 
 ## 4. Non-functional requirements
