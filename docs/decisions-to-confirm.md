@@ -262,6 +262,7 @@ Before the first real school: an outside security test of the sign-in module (AD
 | D114 | The day close records the notes counted and where the cash went | docs/03 §3.128 |
 | D114 | A surname missing on Aadhaar is a warning, not a blocker; board readiness still holds the child back | docs/03 §3.129 |
 | D114 | Blocking problems can't be decided many at a time | docs/03 §3.129 |
+| D114 | "The format is not yet confirmed" shows on screen and not on paper for letters and slips that leave the school | docs/03 §3.129 |
 | D114 | A child without Aadhaar details counts as "the parent must act" | docs/03 §3.129 |
 | D114 | Two half days count as one day, and one left over counts as a full day on papers with whole days | docs/03 §3.130 |
 | D114 | A closure message also makes the days holidays in the school calendar, unless unticked | docs/03 §3.130 |

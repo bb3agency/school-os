@@ -49,6 +49,8 @@ th { background: #f1f1f1; font-weight: 600; }
 .signatures { display: flex; gap: 10mm; margin-top: 14mm; page-break-inside: avoid; }
 .signatures div { flex: 1; border-top: 1px solid #111; padding-top: 1.5mm; font-size: 9pt; }
 footer { margin-top: 5mm; font-size: 8pt; color: #444; }
+/* For the person who prints it; the paper leaves the school without it (FR-FIT-073). */
+@media print { .unverified { display: none; } }
 @media screen { body { background: #eee; } main { background: #fff; padding: 10mm; } }
 """
 

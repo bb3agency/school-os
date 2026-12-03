@@ -120,4 +120,4 @@ on their own; pages that do not are 40.6 KB lighter.
   `/settings/structure/promotions` and `/registers`, by 0.4 to 3 KB: the whole admission form, the half
   day and all classes, the paper settings, and the shell of N1-7. The list of problems
   (`features/findings/finding-pages.ts`) was taken out of the shared findings data, which had carried the
-  validation library (35 KB) into twelve other screens.
+  validation library (35 KB) into the other screens that read it.

@@ -4000,6 +4000,7 @@ What an accountant of a private school in Andhra Pradesh does with a queue at th
 | FR-FIT-070 | The portal calendar MUST carry the 2026-27 windows as announced: UDISE+ to 30 Sep 2026; CBSE list of candidates 24 Sep to 21 Oct (late fee to 30 Oct, corrections 2 to 4 Nov); AP SSC fee 11 to 25 Nov, then late fees of Rs 50, 200 and 500 to 15 Dec; CBSE practicals and internal marks 1 Jan to 13 Feb 2027; CISCE 2028 registration to 31 Oct. All from news reports: they stay "expected" and `verified: false` until the school confirms them. | T |
 | FR-FIT-071 | A name with a title MUST be a format problem for CBSE and UDISE+ (DQ-006, `no_titles`). | T |
 | FR-FIT-072 | The category column of the AP SSC sheet MUST take the BC group from the student's recorded community (`community`: BC-A to BC-E). Without one, or when community and social category contradict each other, the cell stays empty and is listed (EXP-001, EXP-002); the group is never guessed from "OBC". | T |
+| FR-FIT-073 | The note that a format is not confirmed is for the person who prints. On papers that leave the school (the parent letter, the parent verification slip, the board letter and the UDISE+ correction request) it MUST be on the screen and MUST NOT be on the paper; the school's own checking sheets keep it on paper. *(Lead decision D114, PO to confirm.)* | T |
 
 ### 3.130 The school day: attendance, closures, notices and parent pages (FR-FIT-080..091) (wave N1-5; lead decision D114)
 

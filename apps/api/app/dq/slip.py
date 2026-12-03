@@ -73,6 +73,8 @@ ol.issues li { margin: 0 0 1.5mm; }
 .signatures { display: flex; gap: 8mm; margin-top: 12mm; page-break-inside: avoid; }
 .signatures div { flex: 1; border-top: 1px solid #111; padding-top: 1.5mm; font-size: 9.5pt; }
 footer { margin-top: 5mm; font-size: 8.5pt; color: #444; }
+/* For the person who prints it; the paper leaves the school without it (FR-FIT-073). */
+@media print { .unverified { display: none; } }
 @media screen { body { background: #eee; } main { background: #fff; padding: 10mm; } }
 """
 

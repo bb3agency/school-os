@@ -12,6 +12,7 @@ import datetime as dt
 import re
 import sys
 import uuid
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -19,6 +20,7 @@ from sqlalchemy import Engine, text
 from structlog.testing import capture_logs
 
 from app.dq import fix_letter_page as page
+from app.dq import slip, udise_letter
 from app.dq.fix_letters import load_fix_letter_config
 from app.dq.followup_config import load_followup_config
 from app.students import service as students
@@ -385,3 +387,11 @@ def test_FR_DQ_054_055_board_letter_needs_export_portal_and_records_request_sent
             {"s": sid, "p": SSC},
         ).all()
     assert [tuple(r) for r in steps] == [("school_udise", "request_sent", "letter")]
+
+
+def test_FR_FIT_073_papers_that_leave_the_school_print_without_the_unconfirmed_note() -> None:
+    hidden = "@media print { .unverified { display: none; } }"
+    for module in (page, slip, udise_letter):
+        source = Path(str(module.__file__)).read_text(encoding="utf-8")
+        assert hidden in source
+        assert 'class="unverified"' in source  # on screen it stays

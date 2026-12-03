@@ -66,6 +66,8 @@ th { background: #f1f1f1; font-weight: 600; }
 .signatures div { flex: 1; border-top: 1px solid #111; padding-top: 1.5mm; font-size: 9pt; }
 .ack { border-top: 1px dashed #555; margin-top: 6mm; padding-top: 2mm; page-break-inside: avoid; }
 footer { margin-top: 3mm; font-size: 8pt; color: #444; }
+/* For the person who prints it; the paper leaves the school without it (FR-FIT-073). */
+@media print { .unverified { display: none; } }
 @media screen { body { background: #eee; } main { background: #fff; padding: 10mm; }
   section.letter + section.letter { border-top: 4mm solid #eee; } }
 """
