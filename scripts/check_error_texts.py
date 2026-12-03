@@ -54,8 +54,6 @@ PROGRAM_ONLY: dict[str, str] = {
     "key_state": _KEYS,
     "key_versions_exhausted": _KEYS,
     "keys_remaining": _KEYS,
-    "name_in_use": "a list of people: the row says it, in the page's own words",
-    "not_available": "an action the screens offer to nobody it is refused for",
     "not_local": "local development only",
     "operator_exists": _COMMAND,
     "operator_required": "every route behind it is an operator's; only a job could meet it",

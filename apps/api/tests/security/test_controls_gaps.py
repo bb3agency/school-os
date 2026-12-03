@@ -151,6 +151,10 @@ PINNED_SECRET_RESPONSE_FIELDS: dict[tuple[str, str], str] = {
     ("SupportTokensOut", "access_token"): "support session tokens to the web server",
     ("SupportTokensOut", "refresh_token"): "support session tokens to the web server",
     ("MfaSetupOut", "secret"): "authenticator secret, shown once at set-up",
+    ("CredentialOut", "one_time_password"): "works once; shown once to who hands the slip over",
+    ("PersonOut", "credential"): "the new person's CredentialOut; a replayed request answers null",
+    ("BatchRowOut", "credential"): "the new person's CredentialOut, first answer only",
+    ("ProvisionOut", "owner_credential"): "the new owner's CredentialOut, first answer only",
     ("OwnerCredentialOut", "one_time_password"): "works once; shown once to the second operator",
     ("RecoveryDoneOut", "credential"): "the same one-time password (FR-ACC-092)",
 }
@@ -161,6 +165,7 @@ NOT_SECRETS: dict[tuple[str, str], str] = {
     ("MessagingAccountOut", "manual_token_allowed"): "a boolean",
     ("SecurityOut", "password_changed_at"): "a timestamp",
     ("SchoolOwnerOut", "has_password"): "a boolean",
+    ("SignInStatusOut", "password"): "own, one_time or none: a word about it",
 }
 # Field names that are never a credential wherever they appear: key ids name a key, and
 # ``preview_token`` is a SHA-256 digest of the previewed audience that the confirm call must
