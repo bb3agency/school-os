@@ -2,7 +2,15 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  Suspense,
+  lazy,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+} from "react";
 import {
   DraftOffer,
   OfflineNotice,
@@ -20,6 +28,8 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorSummary, type SummaryError } from "@/components/ui/ErrorSummary";
+import { NumberField } from "@/components/form/NumberField";
+import { Toggle } from "@/components/ui/Toggle";
 import { Icon } from "@/components/ui/Icon";
 import { TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -30,8 +40,7 @@ import { ApiError, newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/que
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
-import { zodErrorKeys } from "@/lib/forms";
-import { translateOr } from "@/lib/i18n-dynamic";
+import { readPref, writePref } from "@/lib/ui-prefs";
 import { NARROW_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import { useSoleOption } from "@/lib/use-sole-option";
 import { UUID_PATTERN } from "@/lib/validation";
@@ -40,10 +49,8 @@ import {
   PERM,
   changedAfterLock,
   examLock,
-  examSchema,
   markFor,
   marksColumns,
-  todayIst,
   useExams,
   useMarks,
   useMyAllocations,
@@ -52,77 +59,22 @@ import {
   type MarksSheet,
 } from "./data";
 import { ExamLockPanel, MarksHistoryCard } from "./ExamLock";
+import type { SheetImport as SheetImportType } from "./SheetImport";
 import { LoadFailed, LoadGate, ProblemList, SectionPicker, YearPicker } from "./parts";
 import { useSectionOptions } from "@/features/findings/data";
-import { SheetImport } from "./SheetImport";
 
-/** Add an exam to the current year (exam.manage; FR-MRK-001). */
-function NewExamCard({ onCreated }: { onCreated: (id: string) => void }) {
-  const t = useTranslations("marks.newExam");
-  const tv = useTranslations("validation");
-  const api = useBffClient("staff");
-  const queryClient = useQueryClient();
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [error, setError] = useState<unknown>(undefined);
-  const [pending, setPending] = useState(false);
+/** Once a term, and for the exam coordinator only. */
+const NewExamCard = lazy(() =>
+  import("./NewExamCard").then((module) => ({ default: module.NewExamCard })),
+);
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const parsed = examSchema.safeParse(Object.fromEntries(new FormData(form)));
-    if (!parsed.success) {
-      setErrors(zodErrorKeys(parsed.error));
-      return;
-    }
-    setErrors({});
-    setError(undefined);
-    setPending(true);
-    try {
-      const exam = await unwrap(
-        api.POST("/api/v1/exams", {
-          headers: { "Idempotency-Key": newIdempotencyKey() },
-          body: parsed.data,
-        }),
-      );
-      form.reset();
-      await queryClient.invalidateQueries({ queryKey: KEYS.exams });
-      onCreated(exam.id);
-    } catch (failure) {
-      setError(failure);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  const fieldError = (name: string) =>
-    errors[name] ? translateOr(tv, errors[name] ?? "invalid", "invalid") : undefined;
-  return (
-    <Card title={t("title")} description={t("description")}>
-      <form onSubmit={(event) => void submit(event)} noValidate className="space-y-3">
-        <div className="grid gap-3 md:grid-cols-2">
-          <TextField name="name" label={t("name")} maxLength={80} error={fieldError("name")} />
-          <TextField
-            name="held_on"
-            type="date"
-            label={t("heldOn")}
-            defaultValue={todayIst()}
-            error={fieldError("held_on")}
-          />
-        </div>
-        <Button
-          type="submit"
-          variant="secondary"
-          disabled={pending}
-          aria-disabled={pending || undefined}
-        >
-          {t("submit")}
-        </Button>
-        <ApiErrorAlert error={error} fieldTexts={false} />
-        <ProblemList error={error} />
-      </form>
-    </Card>
-  );
-}
+/**
+ * Once a month at most: its code (the upload, the problems list) comes after the class, so a
+ * teacher's phone on a slow line has the day's work first.
+ */
+const SheetImport = lazy(() =>
+  import("./SheetImport").then((module) => ({ default: module.SheetImport })),
+) as typeof SheetImportType;
 
 function MarksTable({ grid }: { grid: MarksGrid }) {
   const t = useTranslations("marks");
@@ -196,6 +148,21 @@ function MarksTable({ grid }: { grid: MarksGrid }) {
  */
 const MARKS_NUMBER = /^(?:\d{1,4}(?:\.\d{0,2})?|\.\d{1,2})$/;
 
+/**
+ * FR-UI-092: whether the typed number is finished, so the next student can come by itself: whole,
+ * not above the maximum, and no further digit would fit under it. "72" of 100 is finished; "7" may
+ * still become 75, and "10" may still become 100.
+ */
+export function isFinishedMark(value: string, max: string): boolean {
+  const maximum = Number(max);
+  if (!/^\d{1,4}$/.test(value) || !Number.isInteger(maximum) || maximum <= 0) return false;
+  const mark = Number(value);
+  return mark > 0 && mark <= maximum && mark * 10 > maximum;
+}
+
+/** A UI preference of this browser: go on by itself after the last digit. */
+const ADVANCE_PREF = "marks.advance";
+
 const SUBJECT_ID = "marks-subject";
 const MAX_ID = "marks-max";
 const cellId = (studentId: string) => `marks-${studentId}`;
@@ -253,6 +220,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
   const [attempt, setAttempt] = useState(0);
   const [index, setIndex] = useState(0);
   const phoneBox = useRef<HTMLInputElement>(null);
+  const [advance, setAdvance] = useState(() => readPref(ADVANCE_PREF) === "on");
   const [error, setError] = useState<unknown>(undefined);
   const [saved, setSaved] = useState<number | null>(null);
   const [pending, setPending] = useState(false);
@@ -266,6 +234,24 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
     row.marks.find((mark) => mark.subject.toLowerCase() === name.trim().toLowerCase())?.version ??
     0;
   const ids = useMemo(() => students.map((row) => row.student.student_id), [students]);
+  // One subject to enter (a subject teacher's, or a class with one): nothing to choose.
+  const onlyColumn = choose && columns.length === 1 ? columns[0] : undefined;
+  const [soleSet, setSoleSet] = useState(false);
+  if (onlyColumn && !soleSet) {
+    setSoleSet(true);
+    if (subject === "") {
+      setSubject(onlyColumn.subject);
+      if (onlyColumn.max_marks != null) setMax(String(Number(onlyColumn.max_marks)));
+    }
+  }
+  /** What the school has for this student and subject now ("72/100"), beside the empty box. */
+  const savedMark = (row: MarksGrid["students"][number]): string | null => {
+    const name = subject.trim().toLowerCase();
+    const mark = name ? row.marks.find((m) => m.subject.toLowerCase() === name) : undefined;
+    if (!mark) return null;
+    return mark.absent ? t("absentShort") : `${Number(mark.marks)}/${Number(mark.max_marks)}`;
+  };
+  const anySaved = students.some((row) => savedMark(row) !== null);
   const current = Math.min(index, Math.max(students.length - 1, 0));
   // ADR-0078 (FR-MRK-063): one Idempotency-Key per version of what was typed. Any edit makes
   // a new key; Retry of an unchanged save sends the same key, so a save whose answer was lost
@@ -420,9 +406,20 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
     await send(entries);
   }
 
-  function change(id: string, value: string) {
+  function change(id: string, value: string, position?: number) {
     edited();
+    const before = values[id] ?? "";
     setValues({ ...values, [id]: value });
+    if (
+      advance &&
+      position !== undefined &&
+      value.length > before.length &&
+      isFinishedMark(value, max)
+    ) {
+      const next = ids[position + 1];
+      if (narrow && next !== undefined) setIndex(position + 1);
+      else if (next !== undefined) document.getElementById(cellId(next))?.focus();
+    }
     if (bad.has(id)) {
       const next = new Set(bad);
       next.delete(id);
@@ -485,7 +482,9 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
             enterKeyHint={position < students.length - 1 ? "next" : "done"}
             autoComplete="off"
             value={values[id] ?? ""}
-            onChange={(event) => change(id, event.target.value)}
+            // Going back to a mark to correct it: the new number replaces the old one.
+            onFocus={(event) => event.currentTarget.select()}
+            onChange={(event) => change(id, event.target.value, position)}
             onKeyDown={(event) => moveFrom(position, event)}
           />
           {/* FR-PHN-001: the number keypad has no letters, so "AB" cannot be typed on a phone
@@ -510,8 +509,20 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
   };
 
   const one = students[current];
+  const typedCount = ids.filter((id) => (values[id] ?? "").trim() !== "").length;
+  const advanceToggle = (
+    <Toggle
+      label={t("advance")}
+      description={t("advanceHint")}
+      checked={advance}
+      onCheckedChange={(on) => {
+        setAdvance(on);
+        writePref(ADVANCE_PREF, on ? "on" : null);
+      }}
+    />
+  );
   return (
-    <Card title={t("title")} description={t("description")}>
+    <Card title={t("title")}>
       <form onSubmit={(event) => void save(event)} noValidate className="space-y-4">
         <ErrorSummary errors={errors} attempt={attempt} />
         <OfflineNotice />
@@ -528,7 +539,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
             {t("draftSubjectGone", { subject: goneSubject })}
           </Alert>
         ) : null}
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-[2fr_1fr] items-start gap-3 sm:max-w-2xl">
           {choose ? (
             <SelectField
               id={SUBJECT_ID}
@@ -561,27 +572,32 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
               }}
             />
           )}
-          <TextField
+          <NumberField
             id={MAX_ID}
             label={t("max")}
-            type="number"
-            inputMode="decimal"
             min={1}
             max={1000}
+            decimals={2}
             value={max}
             error={fieldError(MAX_ID)}
-            onChange={(event) => {
-              setMax(event.target.value);
+            onValueChange={(value) => {
+              setMax(value);
               edited();
             }}
           />
         </div>
+        {narrow ? null : advanceToggle}
         {narrow ? (
           one ? (
-            <div className="space-y-4 rounded-xl border border-border p-4">
-              <p className="num text-sm text-ink-muted" aria-live="polite">
-                {t("position", { current: current + 1, total: students.length })}
-              </p>
+            <div className="space-y-3 rounded-xl border border-border p-3">
+              <div className="flex items-center justify-between gap-3 text-sm text-ink-muted">
+                <p className="num" aria-live="polite">
+                  {t("position", { current: current + 1, total: students.length })}
+                </p>
+                {savedMark(one) ? (
+                  <p className="num">{t("savedNow", { mark: savedMark(one) ?? "" })}</p>
+                ) : null}
+              </div>
               <div className="flex items-baseline gap-3">
                 <span className="num font-mono text-sm text-ink-muted">
                   {one.student.roll_no ?? "—"}
@@ -594,30 +610,45 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
               <div className="grid grid-cols-2 gap-2">
                 <Button
                   variant="secondary"
+                  aria-label={t("previous")}
                   disabled={current === 0}
                   onClick={() => step(current - 1)}
                 >
                   <Icon name="chevronLeft" className="size-4" />
-                  {t("previous")}
+                  {t("previousShort")}
                 </Button>
                 <Button
                   variant="secondary"
+                  aria-label={t("next")}
                   disabled={current >= students.length - 1}
                   onClick={() => step(current + 1)}
                 >
-                  {t("next")}
+                  {t("nextShort")}
                   <Icon name="chevronRight" className="size-4" />
                 </Button>
               </div>
+              {/* Straight to one student, with what is typed: a paper out of order, a check. */}
+              <SelectField
+                label={t("goTo")}
+                value={String(current)}
+                onChange={(event) => setIndex(Number(event.target.value))}
+                options={students.map((row, position) => {
+                  const typed = (values[row.student.student_id] ?? "").trim();
+                  const label = `${row.student.roll_no ?? "—"}. ${row.student.full_name ?? t("unnamed")}`;
+                  return { value: String(position), label: typed ? `${label}: ${typed}` : label };
+                })}
+              />
             </div>
           ) : null
         ) : (
-          <TableScroll label={t("title")}>
+          // Not the width of the screen: the eye goes from the name to its box 50 times.
+          <TableScroll label={t("title")} className="max-w-2xl">
             <Table density="compact">
               <THead>
                 <Tr>
                   <Th>{t("roll")}</Th>
                   <Th>{t("student")}</Th>
+                  {anySaved ? <Th numeric>{t("savedColumn")}</Th> : null}
                   <Th numeric>{t("marks")}</Th>
                 </Tr>
               </THead>
@@ -628,6 +659,11 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
                       <span className="num font-mono">{row.student.roll_no ?? "—"}</span>
                     </Td>
                     <Td>{row.student.full_name ?? t("unnamed")}</Td>
+                    {anySaved ? (
+                      <Td numeric>
+                        <span className="num text-ink-muted">{savedMark(row) ?? "—"}</span>
+                      </Td>
+                    ) : null}
                     <Td className="text-end">{markInput(position)}</Td>
                   </Tr>
                 ))}
@@ -635,8 +671,9 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
             </Table>
           </TableScroll>
         )}
-        <p className="text-xs text-ink-subtle">
-          {t("hint")} {narrow ? null : t("keyboardHint")}
+        {narrow ? advanceToggle : null}
+        <p className="text-sm text-ink-muted">
+          {t("description")} {t("hint")} {narrow ? null : t("keyboardHint")}
         </p>
         {saved !== null ? (
           <Alert tone="success" live>
@@ -662,18 +699,27 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
         ) : null}
         <ApiErrorAlert error={error} fieldTexts={false} />
         <ProblemList error={error} />
-        <SaveBar dirty={dirty}>
-          <Button
-            variant="secondary"
-            disabled={!dirty || pending}
-            onClick={() => {
-              setValues({});
-              setBad(new Set());
-              edited();
-            }}
-          >
-            {t("discard")}
-          </Button>
+        <SaveBar
+          dirty={dirty}
+          summary={
+            <span className="num font-semibold text-ink">
+              {t("typedCount", { typed: typedCount, total: students.length })}
+            </span>
+          }
+        >
+          {dirty ? (
+            <Button
+              variant="secondary"
+              disabled={pending}
+              onClick={() => {
+                setValues({});
+                setBad(new Set());
+                edited();
+              }}
+            >
+              {t("discard")}
+            </Button>
+          ) : null}
           <Button type="submit" disabled={pending} aria-disabled={pending || undefined}>
             {t("save")}
           </Button>
@@ -780,7 +826,6 @@ export function MarksScreen() {
   const can = useStaffCan();
   const me = useStaffMe();
   const meLoaded = me !== undefined;
-  const narrow = useMediaQuery(NARROW_QUERY);
   const allowed = can([
     PERM.marksRead,
     PERM.marksRecord,
@@ -799,6 +844,13 @@ export function MarksScreen() {
   const [section, setSection] = useState("");
   const [exam, setExam] = useState("");
   const exams = useExams(allowed, year);
+  // The year's first exam is the only one for weeks: nothing to choose then (FR-UX-SEL-001).
+  useSoleOption(
+    exams.status === "ready" ? exams.data.map((e) => e.id) : [],
+    exams.status === "ready",
+    exam,
+    setExam,
+  );
   const grid = useMarks(section, exam, canRead);
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
@@ -821,7 +873,7 @@ export function MarksScreen() {
       ) : (
         <>
           <Card padding="sm">
-            <div className="grid gap-3 sm:flex sm:flex-wrap sm:items-end sm:gap-4">
+            <div className="grid items-end gap-3 sm:flex sm:flex-wrap sm:gap-4">
               {subjectOnly ? (
                 <AllocatedSectionPicker
                   label={t("section")}
@@ -850,6 +902,7 @@ export function MarksScreen() {
               )}
               <SelectField
                 label={t("exam")}
+
                 value={exam}
                 placeholder={t("chooseExam")}
                 onChange={(event) => setExam(event.target.value)}
@@ -883,13 +936,15 @@ export function MarksScreen() {
             </Alert>
           ) : null}
           {!section || !exam ? (
-            <EmptyState icon="clipboard" title={t("pickTitle")} body={t("pickBody")} />
+            <EmptyState
+              illustration="timetable-board"
+              title={t("pickTitle")}
+              body={t("pickBody")}
+            />
           ) : canRead ? (
             <LoadGate data={grid}>
               {(value) => (
                 <>
-                  {/* Keyed: "locked" and a typed unlock reason belong to one exam (XA-01). */}
-                  <ExamLockPanel key={value.exam.id} exam={value.exam} />
                   {examLock(value.exam).locked ? (
                     <Alert tone="warning" title={t("lock.bannerTitle")}>
                       {t("lock.bannerBody")}
@@ -898,8 +953,9 @@ export function MarksScreen() {
                   {value.subject_scope === "allocated" ? (
                     <Alert tone="info">{t("subjectTeacher.scopeNote")}</Alert>
                   ) : null}
-                  {/* FR-PHN-010: on a phone the boxes come first; the table of 50 rows stood above
-                      them, four screens of scrolling. Keyed, so turning the phone keeps the typing. */}
+                  {/* FR-PHN-010, FR-UI-092: the boxes come first, on a phone and on a PC; the table
+                      of 50 rows stood above them. The lock is the last step of an exam, so it is
+                      first only when it is why nothing can be typed. */}
                   {(() => {
                     const entry =
                       canRecord && !examLock(value.exam).locked ? (
@@ -923,71 +979,81 @@ export function MarksScreen() {
                         exam={value.exam.id}
                       />
                     );
-                    return narrow ? [entry, table, history] : [table, history, entry];
+                    // Keyed: "locked" and a typed unlock reason belong to one exam (XA-01).
+                    const lock = <ExamLockPanel key={value.exam.id} exam={value.exam} />;
+                    return examLock(value.exam).locked
+                      ? [lock, table, history]
+                      : [entry, table, history, lock];
                   })()}
                 </>
               )}
             </LoadGate>
           ) : null}
           {can(PERM.marksRecord) && section && exam && !selectedLocked ? (
-            <SheetImport<MarkIn, MarksSheet>
-              // XA-01: a sheet read for one exam or section is never offered for another.
-              key={`${section}:${exam}`}
-              section={section}
-              title={t("import.title")}
-              description={t("import.description")}
-              sample={
-                <TableScroll label={t("import.sampleLabel")}>
-                  <Table density="compact">
-                    <THead>
-                      <Tr>
-                        <Th>{t("import.admissionNo")}</Th>
-                        <Th>{t("import.subjectA")}</Th>
-                        <Th>{t("import.subjectB")}</Th>
-                      </Tr>
-                    </THead>
-                    <TBody>
-                      <Tr>
-                        <Td>{t("import.maxRow")}</Td>
-                        <Td>100</Td>
-                        <Td>50</Td>
-                      </Tr>
-                      <Tr>
-                        <Td>SYN-101</Td>
-                        <Td>72</Td>
-                        <Td>AB</Td>
-                      </Tr>
-                    </TBody>
-                  </Table>
-                </TableScroll>
-              }
-              preview={(documentId) =>
-                unwrap(
-                  api.POST("/api/v1/sections/{section_id}/exams/{exam_id}/marks/sheet", {
-                    params: { path: { section_id: section, exam_id: exam } },
-                    body: { document_id: documentId },
-                  }),
-                )
-              }
-              commit={(entries) =>
-                unwrap(
-                  api.POST("/api/v1/sections/{section_id}/exams/{exam_id}/marks", {
-                    params: { path: { section_id: section, exam_id: exam } },
-                    body: { entries, source: "import" },
-                  }),
-                )
-              }
-              summary={(sheet) =>
-                t("import.summary", {
-                  entries: sheet.entries.length,
-                  students: sheet.students,
-                  subjects: sheet.subjects.length,
-                })
-              }
-              onSaved={refresh}
-            />
+            <Suspense fallback={null}>
+              <SheetImport<MarkIn, MarksSheet>
+                // XA-01: a sheet read for one exam or section is never offered for another.
+                key={`${section}:${exam}`}
+                section={section}
+                title={t("import.title")}
+                description={t("import.description")}
+                sample={
+                  <TableScroll label={t("import.sampleLabel")}>
+                    <Table density="compact">
+                      <THead>
+                        <Tr>
+                          <Th>{t("import.admissionNo")}</Th>
+                          <Th>{t("import.subjectA")}</Th>
+                          <Th>{t("import.subjectB")}</Th>
+                        </Tr>
+                      </THead>
+                      <TBody>
+                        <Tr>
+                          <Td>{t("import.maxRow")}</Td>
+                          <Td>100</Td>
+                          <Td>50</Td>
+                        </Tr>
+                        <Tr>
+                          <Td>SYN-101</Td>
+                          <Td>72</Td>
+                          <Td>AB</Td>
+                        </Tr>
+                      </TBody>
+                    </Table>
+                  </TableScroll>
+                }
+                preview={(documentId) =>
+                  unwrap(
+                    api.POST("/api/v1/sections/{section_id}/exams/{exam_id}/marks/sheet", {
+                      params: { path: { section_id: section, exam_id: exam } },
+                      body: { document_id: documentId },
+                    }),
+                  )
+                }
+                commit={(entries) =>
+                  unwrap(
+                    api.POST("/api/v1/sections/{section_id}/exams/{exam_id}/marks", {
+                      params: { path: { section_id: section, exam_id: exam } },
+                      body: { entries, source: "import" },
+                    }),
+                  )
+                }
+                summary={(sheet) =>
+                  t("import.summary", {
+                    entries: sheet.entries.length,
+                    students: sheet.students,
+                    subjects: sheet.subjects.length,
+                  })
+                }
+                onSaved={refresh}
+              />
+            </Suspense>
           ) : null}
-          {can(PERM.examManage) ? <NewExamCard onCreated={setExam} /> : null}
+          {can(PERM.examManage) ? (
+            <Suspense fallback={null}>
+              <NewExamCard onCreated={setExam} />
+            </Suspense>
+          ) : null}
         </>
       )}
     </div>

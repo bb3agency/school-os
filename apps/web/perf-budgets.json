@@ -209,12 +209,12 @@
       "budget": 312930
     },
     "/[locale]/compliance/wellbeing": {
-      "measured": 299162,
-      "budget": 329079
+      "measured": 331028,
+      "budget": 337649
     },
     "/[locale]/compliance/wellbeing/referrals": {
-      "measured": 300019,
-      "budget": 330021
+      "measured": 330210,
+      "budget": 336815
     },
     "/[locale]/consents": {
       "measured": 308956,
@@ -245,8 +245,8 @@
       "budget": 325981
     },
     "/[locale]/exam-schedule/[examId]": {
-      "measured": 288593,
-      "budget": 317453
+      "measured": 319724,
+      "budget": 326119
     },
     "/[locale]/exam-schedule/plans/[planId]": {
       "measured": 291321,
@@ -493,8 +493,8 @@
       "budget": 349271
     },
     "/[locale]/messages/closures": {
-      "measured": 303753,
-      "budget": 334129
+      "measured": 337058,
+      "budget": 343800
     },
     "/[locale]/messages/numbers": {
       "measured": 296865,
@@ -741,8 +741,8 @@
       "budget": 277125
     },
     "/[locale]/report-cards": {
-      "measured": 302962,
-      "budget": 333259
+      "measured": 333593,
+      "budget": 340265
     },
     "/[locale]/report-cards/schemes": {
       "measured": 297472,
@@ -917,8 +917,8 @@
       "budget": 328751
     },
     "/[locale]/students/[studentId]": {
-      "measured": 333422,
-      "budget": 366765
+      "measured": 367004,
+      "budget": 374345
     },
     "/[locale]/students/[studentId]/certificates/new": {
       "measured": 294328,

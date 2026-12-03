@@ -74,7 +74,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   fees: 0.32, // 0.288
   findings: 0.16, // 0.127
   flags: 0.12, // 0.083
-  "follow-up-counts": 0.06, // 0.021
+  "follow-up-counts": 0.07, // U2-3: the outcomes as bars (ui.chart, ui.table) // 0.021
   "go-live": 0.05, // FA-11 (2026-11-16)
   imports: 0.18, // 0.141
   marks: 0.12, // 0.088
@@ -98,7 +98,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   "settings/ai-data": 0.08, // D89
   "settings/retention": 0.11, // 0.077
   "settings/school": 0.1, // 0.067
-  "settings/structure": 0.14, // 0.126 (I1-4: school.users grew with the sign-in help)
+  "settings/structure": 0.14, // I1-4 (sign-in help) and U2-3 (dates, numbers and choosers of the kit)
   "settings/tally": 0.2, // 0.169
   "settings/upi": 0.18, // 0.171 (wave U2-1: the fee counter and dues texts, sent with "fees")
   "settings/users": 0.14, // I1-4: adding people, lists, signing in (FR-ACC-060..071)

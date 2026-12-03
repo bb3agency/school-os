@@ -46,7 +46,8 @@ test.describe("wave F13 links (D99)", () => {
     const section = page.getByLabel("Section", { exact: true });
     await expect(section.locator("option", { hasText: "A" }).first()).toBeAttached();
     await section.selectOption(F13_IDS.section);
-    await page.getByRole("radio", { name: "Selected students only" }).check();
+    // The radios are segments: press the words, as a person does.
+    await page.getByText("Selected students only", { exact: true }).click();
     await page.getByRole("checkbox", { name: new RegExp(F13_TEXT.second) }).check();
     await expect(page.getByText("1 student selected")).toBeVisible();
     const print = page.getByRole("link", { name: "Print join slips for selected students" });

@@ -89,10 +89,13 @@ function text(value: string | undefined | null): string | null {
 
 // --- forms ----------------------------------------------------------------------------------
 
+/** What `DateField` gives; text that is no date is submitted as typed and refused here. */
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
 export const settingsFormSchema = z
   .object({
-    starts_on: z.string().min(1, { error: "required" }),
-    ends_on: z.string().min(1, { error: "required" }),
+    starts_on: z.string().min(1, { error: "required" }).regex(ISO_DAY, { error: "invalid" }),
+    ends_on: z.string().min(1, { error: "required" }).regex(ISO_DAY, { error: "invalid" }),
     optional_classes: z.array(z.string().max(8)).max(4).optional(),
   })
   .refine((v) => v.ends_on >= v.starts_on, { path: ["ends_on"], error: "endAfterStart" });
@@ -199,7 +202,10 @@ export function nextStatuses(item: Condonation): NextStatus[] {
 
 export const statusFormSchema = z.object({
   status: z.enum(["sent", "accepted", "rejected", "withdrawn"], { error: "chooseOption" }),
-  on: z.string().optional(),
+  on: z
+    .string()
+    .regex(/^$|^\d{4}-\d{2}-\d{2}$/, { error: "invalid" })
+    .optional(),
   board_reference: z.string().max(60, { error: "tooLong" }).optional(),
 });
 export type StatusInput = z.output<typeof statusFormSchema>;

@@ -399,16 +399,16 @@ test.describe("wave F3 screens (stand-in API)", () => {
     const kind = dialog.getByLabel("What did you do?");
     await kind.focus();
     await kind.selectOption("called_parent");
-    const review = dialog.getByLabel(/^Next review \(optional\)/);
-    const min = (await review.getAttribute("min")) ?? "";
-    expect(min).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // Typed as people write it here; tomorrow is the first day it takes.
+    const review = dialog.getByLabel("Next review (optional)", { exact: true });
+    const tomorrow = new Date(Date.now() + (24 + 5.5) * 3_600_000).toISOString().slice(0, 10);
+    const [y, m, d] = tomorrow.split("-");
     await review.focus();
     await expectFocusRing(review, "next review");
-    await review.fill(min);
+    await review.fill(`${d}/${m}/${y}`);
     await expectNoAxeViolations(page, "log an action with a next review");
     await pressOn(dialog.getByRole("button", { name: "Save action" }), "Enter", "save action");
     await expect(dialog).toBeHidden();
-    const [y, m, d] = min.split("-");
     await expect(page.getByText("Next review", { exact: true })).toBeVisible();
     await expect(page.getByText(`${d}/${m}/${y}`).first()).toBeVisible();
   });

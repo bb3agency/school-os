@@ -434,10 +434,10 @@ test.describe("demo school live mutations (wave Q4-6)", () => {
     const failures = watchFailures(page);
     await signIn(page, PEOPLE.class_teacher);
     await page.goto("/attendance");
-    await expect(page.getByLabel("Date")).toHaveValue(TODAY);
+    const [year, month, day] = TODAY.split("-");
+    await expect(page.getByLabel("Date", { exact: true })).toHaveValue(`${day}/${month}/${year}`);
     const first = page.getByRole("group", { name: /^Attendance of / }).first();
-    // The radios are styled labels: click the visible label, as a teacher does.
-    await first.getByText("Absent", { exact: true }).click();
+    await first.getByRole("radio", { name: "Absent" }).click();
     await expect(first.getByRole("radio", { name: "Absent" })).toBeChecked();
     const posted = page.waitForResponse(
       (r) => r.request().method() === "POST" && /\/sections\/[^/]+\/attendance$/.test(r.url()),
@@ -1012,11 +1012,11 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     const child = page.getByRole("group", {
       name: new RegExp(`Attendance of Synthetica ${STAMP} Kiran`),
     });
-    await child.getByText("Absent", { exact: true }).tap();
+    await child.getByRole("radio", { name: "Absent" }).tap();
     await page.getByRole("button", { name: "Save attendance" }).tap();
     await expect(page.getByText(/^Saved \d+ entries\.$/)).toBeVisible({ timeout: 30_000 });
     await context.setOffline(true);
-    await child.getByText("Present", { exact: true }).tap();
+    await child.getByRole("radio", { name: "Present" }).tap();
     await page.getByRole("button", { name: "Save attendance" }).tap();
     await expect(page.getByText(/It will be sent when the network is back/)).toBeVisible();
     await context.setOffline(false);

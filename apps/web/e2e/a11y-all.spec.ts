@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settleAnimations, WCAG } from "./support/a11y-helpers";
-import AxeBuilder from "@axe-core/playwright";
+import { axeViolations, settleAnimations } from "./support/a11y-helpers";
 import {
   appRoutes,
   KNOWN_STAND_IN_GAPS,
@@ -71,8 +70,7 @@ async function checkPage(page: Page, url: string, label = url): Promise<string[]
     }
   }
 
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  for (const violation of results.violations) {
+  for (const violation of await axeViolations(page)) {
     const targets = violation.nodes
       .slice(0, 3)
       .map((node) => node.target.join(" "))

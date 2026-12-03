@@ -2,18 +2,19 @@
 
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { DateField } from "@/components/form/DateField";
+import { useSchoolDays } from "@/features/school-calendar/days";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { TextAreaField, TextField } from "@/components/ui/Input";
+import { TextAreaField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { Timeline, type TimelineItem } from "@/components/ui/Timeline";
 import { Link, useRouter } from "@/i18n/navigation";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate } from "@/lib/format";
 import {
   ACTION_KINDS,
   CLOSE_REASONS,
@@ -30,38 +31,13 @@ import {
   todayIst,
   useFlag,
   useOwners,
-  type FlagAction,
   type FlagDetail,
 } from "./data";
+import { ActionLog } from "./ActionLog";
 import { FlagReplies } from "./AbsenceReplies";
 import { FlagReason, FlagStatusPill, LoadGate, OverduePill, PurposeNote } from "./parts";
 
 const NOTE_MAX = 1000;
-
-/** The intervention log, oldest first: raised, what people did, closed (FR-EW-007). */
-export function ActionLog({ actions, label }: { actions: readonly FlagAction[]; label: string }) {
-  const t = useTranslations("insights.log");
-  const items: TimelineItem[] = actions.map((action) => ({
-    id: action.id,
-    title: t(`kind.${action.kind}`),
-    time: <time dateTime={action.acted_on}>{formatDate(action.acted_on)}</time>,
-    body: (
-      <>
-        {action.note ? (
-          <p className="break-words whitespace-pre-line text-ink">{action.note}</p>
-        ) : null}
-        <p className="text-xs text-ink-subtle">
-          {t("by", {
-            name: action.by?.display_name ?? t("someone"),
-            at: formatDateTime(action.created_at) ?? action.created_at,
-          })}
-        </p>
-      </>
-    ),
-    status: "done",
-  }));
-  return <Timeline items={items} label={label} />;
-}
 
 /** FP-09 (FR-MSG-072): the absence dates a flag's evidence names (ISO dates), else null. */
 export function replyRange(flag: Pick<FlagDetail, "indicator" | "evidence">): {
@@ -76,7 +52,7 @@ export function replyRange(flag: Pick<FlagDetail, "indicator" | "evidence">): {
   return iso.test(from) && iso.test(to) && from <= to ? { from, to } : null;
 }
 
-function FlagFacts({ flag }: { flag: FlagDetail }) {
+function FlagFacts({ flag, actions }: { flag: FlagDetail; actions: ReactNode }) {
   const t = useTranslations("insights");
   const can = useStaffCan();
   const range = replyRange(flag);
@@ -139,7 +115,9 @@ function FlagFacts({ flag }: { flag: FlagDetail }) {
           enabled={can(PERM.attendanceRead)}
         />
       ) : null}
-      <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-[max-content_1fr]">
+      {/* Why, then what to do about it; the dates and names are for looking up. */}
+      {actions}
+      <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 border-t border-border pt-4">
         {rows.map(([label, value]) => (
           <div key={label} className="contents">
             <dt className="text-sm text-ink-muted">{label}</dt>
@@ -163,6 +141,7 @@ function FlagActions({ flag }: { flag: FlagDetail }) {
   const canAct = can(PERM.insightsAct);
   const canManage = can(PERM.insightsManage);
   const owners = useOwners(flag.id, open && canManage);
+  const schoolDays = useSchoolDays();
 
   return (
     <div className="flex flex-wrap gap-2" data-print="hide">
@@ -202,24 +181,28 @@ function FlagActions({ flag }: { flag: FlagDetail }) {
                   error={errors.kind}
                   options={ACTION_KINDS.map((value) => ({ value, label: t(`log.kind.${value}`) }))}
                 />
-                <TextField
-                  name="acted_on"
-                  type="date"
-                  label={t("action.actedOn")}
-                  defaultValue={todayIst()}
-                  min={flag.raised_on}
-                  max={todayIst()}
-                  error={errors.acted_on}
-                />
-                <TextField
-                  name="review_on"
-                  type="date"
-                  label={t("action.reviewOn")}
-                  hint={t("action.reviewHint", { days: REVIEW_MAX_DAYS })}
-                  min={addDays(todayIst(), 1)}
-                  max={addDays(todayIst(), REVIEW_MAX_DAYS)}
-                  error={errors.review_on}
-                />
+                <div className="grid items-start gap-4 sm:grid-cols-2">
+                  <DateField
+                    name="acted_on"
+                    label={t("action.actedOn")}
+                    defaultValue={todayIst()}
+                    min={flag.raised_on}
+                    max={todayIst()}
+                    error={errors.acted_on}
+                    {...schoolDays}
+                  />
+                  <DateField
+                    name="review_on"
+                    label={t("action.reviewOn")}
+                    min={addDays(todayIst(), 1)}
+                    max={addDays(todayIst(), REVIEW_MAX_DAYS)}
+                    error={errors.review_on}
+                    {...schoolDays}
+                  />
+                </div>
+                <p className="text-sm text-ink-muted">
+                  {t("action.reviewHint", { days: REVIEW_MAX_DAYS })}
+                </p>
                 <TextAreaField
                   name="note"
                   label={t("action.note")}
@@ -318,7 +301,8 @@ function FlagActions({ flag }: { flag: FlagDetail }) {
       {canManage ? (
         <ActionDialog
           triggerLabel={t("erase.open")}
-          triggerVariant="danger"
+          // Rare and final: it does not stand out beside the daily actions (the dialog does).
+          triggerVariant="ghost"
           title={t("erase.title")}
           description={t("erase.description")}
           confirmLabel={t("erase.save")}
@@ -401,10 +385,7 @@ export function FlagDetailScreen({ flagId }: { flagId: string }) {
                     </Link>
                   }
                 >
-                  <div className="space-y-5">
-                    <FlagFacts flag={value} />
-                    <FlagActions flag={value} />
-                  </div>
+                  <FlagFacts flag={value} actions={<FlagActions flag={value} />} />
                 </Card>
                 <Card title={t("detail.logTitle")} description={t("detail.logDescription")}>
                   <ActionLog actions={value.actions} label={t("detail.logTitle")} />

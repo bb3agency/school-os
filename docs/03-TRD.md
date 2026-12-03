@@ -3881,6 +3881,25 @@ The office admin, the clerk and the principal keep the records with these screen
 
 *As built (wave U2-2, 2026-12-03):* `lib/use-instant-filters.ts`, `components/ui/{GuidanceNote.tsx,progress-classes.ts}`, `features/students/value-format.ts`; tests in `features/{findings,students,certificates,documents,change-requests,staff,compliance}` and `features/office-forms.test.ts`.
 
+### 3.125 Teacher, message and Ask screens on the new kit (FR-UI-090..099) (wave U2-3; lead decision D113)
+
+A class teacher takes attendance standing in the room with a cheap Android phone, then types 50 marks, then 50 remarks. The office and the coordinator do the same for other classes on a 1366×768 PC. These are the rules that came with moving their screens to the components of §3.119 and §3.120; the rules of §3.112 (bad connection, drafts, Absent, unsaved work) all still hold.
+
+| ID | Requirement | V |
+|----|-------------|---|
+| FR-UI-090 | On a phone each child's attendance MUST be one line: the name and the four marks of the paper register (P, A, L, LV) as native radios of 44 px, each named by its full word, so that every mark is one tap. The chosen mark MUST differ by shape as well as colour. How many are present and who is absent, by roll number, MUST stand beside Save. | T |
+| FR-UI-091 | The absentees MUST be markable by typing their roll numbers ("3 7 22") and Enter. A number nobody has, or that two children share, MUST stay in the box with the reason and mark nobody; nothing is saved before Save. | T |
+| FR-UI-092 | The boxes to type marks MUST come before the table of results on a PC too, and the saved mark of the chosen subject MUST stand beside its box. The only exam and the only subject are chosen by themselves. A person MAY switch on going to the next child by itself: only after a whole mark that no further digit could belong to, never while deleting, and remembered on that computer as a preference. | T |
+| FR-UI-093 | Work done over several sittings MUST be listable as what is left of it: report card remarks not written, and year-end results to look at (no marks, not passed, a rule to check, a result against the proposal). A row MUST NOT leave the list while it is being worked on, and the count beside Save covers the whole class. | T |
+| FR-UI-094 | The logo of the report cards MUST be added as a picture (PNG or JPG, at most 256 KB, checked before the upload). The screen asked for the ID of a document to be pasted. | T |
+| FR-UI-095 | One class's exam dates MUST be copyable to the same subjects (same code) of the other classes where no date is set; a date already there is never replaced and nothing is saved before Save. Text that is no date MUST refuse the save, never count as "no paper". A child's seat MUST be findable by name, section or roll number. | T |
+| FR-UI-096 | On a phone the progress card entry MUST show one item for the whole class with a button for each level, one tap a child, and the next item below; values, autosave and keys are those of the table. | T |
+| FR-UI-097 | A signed form for WhatsApp messages MUST be added in the dialog that records the decision (stored as `evidence`). The dialog asked to upload it in Documents, which takes no evidence, and to paste its ID, so a signed form could not be recorded. | T |
+| FR-UI-098 | On a phone the other Ask pages MUST be in the chat's options, so the question and its answer have the screen. A source MUST show the words the answer rests on, two lines of them at first and all of them to a screen reader, with its page and the cited version. The page MUST follow an answer while it is written until the reader scrolls up; keys typed in the question box are not scrolling. | T |
+| FR-UI-099 | The lists of flags and tasks MUST keep their filters in the address and offer them as saved views: fixed words only; anything else in the address is ignored. | T |
+
+*As built (2026-12-03):* web only; no contract, schema, permission or audit change. `features/insights/{AttendanceScreen,day-entry,MarksScreen,FlagsScreen,FlagDetailScreen}.tsx`, `features/{report-cards,ptm,hpc,exam-schedule,subjects,year-end,attendance-eligibility,circulars,messaging,ask,compliance}`; kit additions `components/ui/FoldCard.tsx`, `components/form/PickField.tsx`, `SaveBar` `summary`, `DataTableV2` without an empty band (docs/17 §4.3, §4.6, §4.7). Printed registers and letters are unchanged. Parent-teacher meetings: one press per family on a PC too, and the day's work before the invitations.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

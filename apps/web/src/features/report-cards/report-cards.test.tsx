@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { setStoragePostForTesting } from "@/features/imports/upload";
 import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, renderWithIntl, testQueryClient } from "@/test/render";
 import { me } from "@/test/school-fixtures";
@@ -18,7 +19,7 @@ import {
   type Remarks,
   type SectionResults,
 } from "./data";
-import { ReportCardsScreen } from "./ReportCardsScreen";
+import { ReportCardsScreen, gradeCounts } from "./ReportCardsScreen";
 import { SchemesScreen } from "./SchemesScreen";
 
 vi.mock("next/navigation", async (importOriginal) => {
@@ -457,7 +458,11 @@ describe("report cards screen (FR-RC-008..FR-RC-022)", () => {
       const user = await pickSection();
       await user.click(await screen.findByRole("tab", { name: "Report cards" }));
       await user.click(await screen.findByRole("button", { name: "Approve 1 report card" }));
-      expect(await screen.findByText(/0 of 1 PDFs ready/)).toBeInTheDocument();
+      // The bar says how many of the API's own count are made (FR-UI-030).
+      expect(await screen.findByRole("progressbar", { name: "Making the PDFs" })).toHaveAttribute(
+        "aria-valuetext",
+        "0 of 1",
+      );
       expect(screen.queryByRole("button", { name: "Download PDF" })).not.toBeInTheDocument();
       workerDone = true;
       expect(await screen.findByRole("button", { name: "Download PDF" })).toBeInTheDocument();
@@ -539,6 +544,36 @@ describe("remarks grid keyboard and per-card download (FR-RC-030)", () => {
     );
     // A link that is not https is never opened; the screen shows an error instead.
     expect(await screen.findByRole("alert")).toBeInTheDocument();
+  });
+});
+
+describe("a class teacher's evening with remarks (FR-UI-093)", () => {
+  it("shows only the children without a remark, and never hides the box being typed in", async () => {
+    school(["report_card.read", "report_card.remark", "marks.read"]);
+    renderWithIntl(<ReportCardsScreen />);
+    const user = await pickSection();
+    await user.click(await screen.findByRole("tab", { name: "Remarks" }));
+    expect(await screen.findByText("1 of 2 written")).toBeVisible();
+    await user.click(screen.getByRole("radio", { name: "Without a remark (1)" }));
+    expect(screen.queryByLabelText("Remark for Asha Synthetic")).toBeNull();
+    const bala = screen.getByLabelText("Remark for Bala Synthetic");
+    await user.type(bala, "Asks good questions.");
+    expect(bala).toHaveFocus();
+    expect(screen.getByText("2 of 2 written")).toBeVisible();
+    await user.click(screen.getByRole("radio", { name: "All (2)" }));
+    expect(screen.getByLabelText("Remark for Asha Synthetic")).toHaveValue("Works steadily.");
+    expect(screen.getByLabelText("Remark for Bala Synthetic")).toHaveValue("Asks good questions.");
+  });
+
+  it("counts the children by overall grade, best first, and leaves out those without one", () => {
+    const row = (grade: string | null, percent: string | null) =>
+      ({ ...RESULTS.students[0]!, overall_grade: grade, overall_percent: percent }) as const;
+    expect(
+      gradeCounts([row("B1", "72"), row("A1", "95"), row("B1", "78"), row(null, null)]),
+    ).toEqual([
+      ["A1", 1],
+      ["B1", 2],
+    ]);
   });
 });
 
@@ -654,7 +689,40 @@ describe("assessment scheme screen (FR-MRK-052, FR-MRK-060, FR-RC-030)", () => {
     schemes(["report_card.read", "report_card.approve"]);
     renderWithIntl(<SchemesScreen />);
     expect(await screen.findByRole("switch")).not.toBeChecked();
-    expect(screen.getByRole("textbox", { name: /logo/i })).toHaveValue("");
+    expect(screen.getByLabelText("School logo")).toHaveAttribute("type", "file");
+    expect(screen.getByRole("button", { name: "Save settings" })).toBeDisabled();
+  });
+
+  it("FR-UI-094: the logo is a picture, not a document's ID to paste: checked, uploaded, saved", async () => {
+    schemes(["report_card.read", "report_card.approve"]);
+    const LOGO = id("f7");
+    stub.routes["POST /bff/api/v1/documents/uploads"] = () =>
+      Response.json({ upload_id: id("f8"), url: "https://files.test/put", fields: {} });
+    stub.routes["POST /bff/api/v1/documents"] = () => Response.json({ id: LOGO }, { status: 201 });
+    stub.routes[`GET /bff/api/v1/documents/${LOGO}`] = () =>
+      Response.json({ id: LOGO, current_version: { status: "ready" } });
+    stub.routes["PUT /bff/api/v1/report-cards/settings"] = () =>
+      Response.json({ print_rank: false, logo_document_id: LOGO, version: 1 });
+    setStoragePostForTesting(async () => undefined);
+    renderWithIntl(<SchemesScreen />);
+    const user = userEvent.setup({ applyAccept: false });
+    const box = await screen.findByLabelText("School logo");
+    await user.upload(box, new File(["x"], "logo.pdf", { type: "application/pdf" }));
+    expect(screen.getByText("Choose a PNG or JPG picture.")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    expect(stub.callsTo("POST /bff/api/v1/documents/uploads")).toHaveLength(0);
+    await user.upload(box, new File(["x"], "logo.png", { type: "image/png" }));
+    await user.click(screen.getByRole("button", { name: "Save settings" }));
+    await waitFor(() =>
+      expect(stub.callsTo("PUT /bff/api/v1/report-cards/settings")).toHaveLength(1),
+    );
+    expect(
+      JSON.parse(stub.callsTo("POST /bff/api/v1/documents/uploads")[0]?.body ?? "{}"),
+    ).toMatchObject({ purpose: "other" });
+    expect(
+      JSON.parse(stub.callsTo("PUT /bff/api/v1/report-cards/settings")[0]?.body ?? "{}"),
+    ).toEqual({ print_rank: false, logo_document_id: LOGO });
+    setStoragePostForTesting(undefined);
   });
 });
 

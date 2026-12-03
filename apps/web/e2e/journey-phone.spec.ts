@@ -83,7 +83,7 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in API)
     // The only section and today open by themselves.
     await page.getByRole("link", { name: /Take attendance/ }).tap();
     const second = page.getByRole("group", { name: `Attendance of ${childName(2)}`, exact: true });
-    const absent = second.getByText("Absent", { exact: true });
+    const absent = second.getByRole("radio", { name: "Absent" });
     await absent.tap();
     await expect(page.getByText("49 present, 1 absent")).toBeVisible();
     await expectPhoneLayout(page, "attendance");
@@ -108,7 +108,7 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in API)
     await start(page, PHONE_TEACHER, "/attendance");
     await page
       .getByRole("group", { name: `Attendance of ${childName(4)}`, exact: true })
-      .getByText("Absent", { exact: true })
+      .getByRole("radio", { name: "Absent" })
       .tap();
     await context.setOffline(true);
     await page.getByRole("button", { name: "Save attendance" }).tap();
@@ -137,6 +137,7 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in API)
     expect(subject?.y ?? 0).toBeLessThan(table?.y ?? 0);
 
     const box = (roll: number) => page.getByLabel(`Marks of ${childName(roll)}`, { exact: true });
+    await expect(page.getByText("0 of 50 typed")).toBeVisible();
     await expect(box(1)).toHaveAttribute("inputmode", "decimal");
     await box(1).tap();
     await page.keyboard.type("42");
@@ -154,6 +155,7 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in API)
     await expectNoAxeViolations(page, "marks on a phone");
 
     await loseAnswer(page, /\/exams\/[^/]+\/marks$/, "POST");
+    await expect(page.getByText("3 of 50 typed")).toBeVisible();
     await page.getByRole("button", { name: "Save marks" }).dblclick();
     const failed = page.getByRole("alert").filter({ hasText: "Not saved" });
     await failed.getByRole("button", { name: "Retry" }).tap();
@@ -285,6 +287,19 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in API)
     await start(page, PHONE_TEACHER, "/messages");
     await expect(page.getByRole("link", { name: "Who WhatsApp reaches" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Urgent closure message" })).toHaveCount(0);
+  });
+
+  test("principal: the Messages page on a phone, with what may be missing from a message", async ({
+    page,
+  }) => {
+    await start(page, PHONE_PRINCIPAL, "/messages");
+    await expect(page.getByRole("heading", { level: 1, name: "Messages" })).toBeVisible();
+    await expect(page.getByText("20 of 50 delivered")).toBeVisible();
+    await expect(
+      page.getByText("The guardian has not agreed to these messages").first(),
+    ).toBeVisible();
+    await expectPhoneLayout(page, "messages");
+    await expectNoAxeViolations(page, "messages on a phone");
   });
 
   test("principal: an approval whose answer was lost shows as approved (FR-PHN-004)", async ({

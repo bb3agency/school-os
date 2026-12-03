@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { Pill } from "@/components/ui/Badge";
-import { Icon } from "@/components/ui/Icon";
+import { ExpandableText } from "@/components/ui/ExpandableText";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import { TabNav } from "@/components/ui/TabNav";
 import { DownloadButton } from "@/features/documents/parts";
 import { Link } from "@/i18n/navigation";
@@ -13,17 +14,49 @@ import { ASK_PERM } from "./data";
 
 export type AskTab = "ask" | "search" | "verified" | "gaps";
 
+export interface AskSection {
+  id: AskTab;
+  href: string;
+  label: string;
+  icon: IconName;
+}
+
+/** The pages of Ask this person may open. */
+export function useAskSections(): AskSection[] {
+  const t = useTranslations("ask.tabs");
+  const can = useStaffCan();
+  const all: (AskSection & { permission: string })[] = [
+    { id: "ask", href: "/ask", label: t("ask"), icon: "sparkles", permission: ASK_PERM.ask },
+    {
+      id: "search",
+      href: "/ask/search",
+      label: t("search"),
+      icon: "search",
+      permission: ASK_PERM.search,
+    },
+    {
+      id: "verified",
+      href: "/ask/verified",
+      label: t("verified"),
+      icon: "checkCircle",
+      permission: ASK_PERM.ask,
+    },
+    // FA-06: questions Ask could not answer, for the people who keep the library.
+    {
+      id: "gaps",
+      href: "/ask/gaps",
+      label: t("gaps"),
+      icon: "info",
+      permission: ASK_PERM.manageVerified,
+    },
+  ];
+  return all.filter((section) => can(section.permission));
+}
+
 /** Ask / Search documents / Verified answers, each a URL (works without JS). */
 export function AskTabs({ active }: { active: AskTab }) {
   const t = useTranslations("ask.tabs");
-  const can = useStaffCan();
-  const items = [
-    ...(can(ASK_PERM.ask) ? [{ id: "ask", href: "/ask", label: t("ask") }] : []),
-    ...(can(ASK_PERM.search) ? [{ id: "search", href: "/ask/search", label: t("search") }] : []),
-    ...(can(ASK_PERM.ask) ? [{ id: "verified", href: "/ask/verified", label: t("verified") }] : []),
-    // FA-06: questions Ask could not answer, for the people who keep the library.
-    ...(can(ASK_PERM.manageVerified) ? [{ id: "gaps", href: "/ask/gaps", label: t("gaps") }] : []),
-  ];
+  const items = useAskSections().map(({ id, href, label }) => ({ id, href, label }));
   if (items.length < 2) return null;
   return <TabNav label={t("label")} items={items} activeId={active} />;
 }
@@ -110,7 +143,7 @@ export function SourceChip({
             {ref && ref.kind !== "count" && href ? (
               <Link
                 href={href}
-                className="font-semibold text-primary underline underline-offset-4 hover:no-underline"
+                className="inline-block min-h-6 font-semibold text-primary underline underline-offset-4 hover:no-underline"
                 // The visible title starts the name (WCAG 2.5.3); the rest says what opens.
                 aria-label={`${name} (${ref.kind === "fee" ? tt("sourceOpen") : openLabel(ref, t)})`}
               >
@@ -139,8 +172,10 @@ export function SourceChip({
         </div>
       </div>
       {quote ? (
-        <blockquote className="rounded-md border-s-4 border-border-soft bg-surface-muted px-3 py-2 text-sm whitespace-pre-line text-ink break-anywhere">
-          {displayText(quote)}
+        <blockquote className="border-s-2 border-border-soft ps-3 text-sm text-ink break-anywhere">
+          <ExpandableText lines={4} label={name}>
+            {displayText(quote)}
+          </ExpandableText>
         </blockquote>
       ) : null}
       {ref?.kind === "doc" ? (
@@ -149,7 +184,7 @@ export function SourceChip({
           versionNo={ref.version}
           label={t("download", { version: ref.version })}
           description={t("downloadOf", { title: name })}
-          variant="secondary"
+          variant="ghost"
         />
       ) : null}
     </li>

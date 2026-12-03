@@ -7525,7 +7525,8 @@
       "resolveGone": "Source you can no longer open",
       "resolveNoScreen": "This source has no screen to open.",
       "resolveFailed": "Could not open the source. Try again.",
-      "openPageHint": "(open {title} at this page in a new tab)"
+      "openPageHint": "(open {title} at this page in a new tab)",
+      "sourcesHint": "Each number in the answer leads to the words it rests on."
     },
     "notFound": {
       "title": "Not found in the school records you can access",
@@ -7730,13 +7731,14 @@
       "filterPlaceholder": "Words from the question or answer",
       "filterCount": "{count} of {total} answers on this page match.",
       "filterEmptyTitle": "No answers on this page match",
-      "filterEmptyBody": "Try other words, clear the box, or go to the next page."
+      "filterEmptyBody": "Try other words, clear the box, or go to the next page.",
+      "citationsCount": "{count, plural, one {# source} other {# sources}}"
     },
     "search": {
       "title": "Search documents",
       "description": "Find passages in the documents you can read. No AI is used.",
       "query": "Search for",
-      "queryHint": "Words from the document, up to 300 characters.",
+      "queryHint": "Words from the document",
       "docType": "Document type",
       "from": "Issued on or after",
       "submit": "Search",
@@ -7863,8 +7865,6 @@
       "deleteTitle": "Delete this chat?",
       "deleteBody": "“{title}” and its answers will be removed from your chats. This cannot be undone.",
       "deleteConfirm": "Delete chat",
-      "loadMore": "Load more chats",
-      "loadingMore": "Loading more chats…",
       "failed": "That change could not be saved, so it was undone. Check your connection and try again.",
       "renamed": "Chat renamed.",
       "pinnedDone": "Chat pinned.",
@@ -7976,10 +7976,10 @@
       "writeAnswer": "Write a verified answer",
       "linkDocument": "Fixed by a document",
       "linkDocumentTitle": "Mark as fixed by a document",
-      "linkDocumentBody": "Upload the missing document first (Documents), then paste its page link here. Ask will find it once it is indexed.",
+      "linkDocumentBody": "Upload the missing document first (Documents), then choose it here. Ask finds it once it is indexed.",
       "linkDocumentConfirm": "Mark as fixed",
-      "documentField": "Document link",
-      "documentHint": "Paste the address of the document's page, for example from the Documents list.",
+      "documentField": "Document",
+      "documentHint": "Only documents you can open are listed, newest first.",
       "dismiss": "Dismiss",
       "dismissTitle": "Dismiss this question?",
       "dismissBody": "Use this for questions the school's records should not answer. If people ask it again, it shows here again.",
@@ -8019,7 +8019,9 @@
           "title": "Changed somewhere else",
           "body": "This was changed in another window. Reload the page and try again."
         }
-      }
+      },
+      "documentChoose": "Choose the document",
+      "documentLoading": "Loading the documents"
     }
   },
   "marketing": {
@@ -9646,7 +9648,7 @@
   "tasks": {
     "nav": "Tasks",
     "title": "Tasks",
-    "description": "Work with an owner and a due date, from circulars or added by hand. You get a reminder before the due date and when it is late.",
+    "description": "Work with an owner and a due date. You get a reminder before it is due and when it is late.",
     "noAccessTitle": "You can't see tasks",
     "noAccessBody": "Ask your school's office admin if you need tasks.",
     "viewLabel": "Whose tasks",
@@ -9724,7 +9726,8 @@
       "dueInvalid": "Enter a real date as {format}, for example {example}.",
       "details": "Details (optional)",
       "submit": "Add task",
-      "saved": "Task added."
+      "saved": "Task added.",
+      "close": "Close"
     },
     "edit": {
       "action": "Edit",
@@ -9738,7 +9741,8 @@
       "dueInvalid": "Enter a real date as {format}, for example {example}.",
       "details": "Details (optional)",
       "save": "Save changes",
-      "updated": "Task updated."
+      "updated": "Task updated.",
+      "chooseOwner": "Choose a person"
     },
     "errors": {
       "task_closed": {
@@ -9776,7 +9780,7 @@
     "noAccessBody": "Ask your school's office admin if you need to make parent notices.",
     "listTitle": "Notices",
     "emptyTitle": "No notices yet",
-    "emptyBody": "Start one below, or from a circular's page.",
+    "emptyBody": "Start one above, or from a circular's page.",
     "pagesLabel": "Pages of notices",
     "untitled": "Untitled notice",
     "columns": {
@@ -10005,7 +10009,7 @@
   "attendance": {
     "nav": "Attendance",
     "title": "Attendance",
-    "description": "Mark a section's attendance for the day, see the month register or add a month from the register sheet.",
+    "description": "Mark who is absent, late or on leave, then save.",
     "print": "Print the register",
     "noAccessTitle": "You can't see attendance",
     "noAccessBody": "Ask your school's office admin if you need to mark or see attendance.",
@@ -10023,7 +10027,7 @@
     "monthTitle": "Register for {month}",
     "emptyTitle": "No students in this section",
     "emptyBody": "Students appear here once they are placed in the section.",
-    "notMarkedYet": "Attendance for this day is not marked yet. Everyone starts as present: change the students who are absent, late or on leave, then save.",
+    "notMarkedYet": "Not marked yet. Everyone starts as present: change the ones who are not, then save.",
     "dayTable": "Attendance of {section}",
     "columns": {
       "roll": "Roll no.",
@@ -10085,6 +10089,18 @@
       "pendingTitle": "{count, plural, one {# day} other {# days}} not saved yet",
       "pendingBody": "You marked these on this device but they did not reach the school. Open one to save it.",
       "pendingOpen": "{section}, {date}"
+    },
+    "absentRolls": "Absent: {rolls}",
+    "absentMore": "and {count, number} more",
+    "rolls": {
+      "label": "Absent roll numbers",
+      "example": "3 7 22",
+      "mark": "Mark absent",
+      "marked": "Marked absent: {names}",
+      "unnamed": "Name not recorded",
+      "empty": "Type the roll numbers, with a space between them.",
+      "unknown": "{count, plural, one {Nobody here has roll number {rolls}.} other {Nobody here has roll numbers {rolls}.}}",
+      "shared": "{count, plural, one {Two students have roll number {rolls}. Mark them in the list.} other {Several students share roll numbers {rolls}. Mark them in the list.}}"
     }
   },
   "marks": {
@@ -10095,7 +10111,7 @@
       "body": "You typed these on this device but did not save them. Open them to restore and save.",
       "open": "{section}, {exam}"
     },
-    "description": "Create exams, enter or import a section's marks and see the results.",
+    "description": "Enter a section's marks, see the results and lock the exam.",
     "noAccessTitle": "You can't see marks",
     "noAccessBody": "Ask your school's office admin if you need to enter or see marks.",
     "section": "Section",
@@ -10123,9 +10139,9 @@
     },
     "entry": {
       "title": "Enter marks for one subject",
-      "description": "Type the marks for each student. For a student who was absent, type AB or press Absent. Leave a box empty to skip that student.",
+      "description": "Type AB or press Absent for a student who was absent. An empty box leaves that student as they are.",
       "subject": "Subject",
-      "max": "Maximum marks",
+      "max": "Maximum",
       "roll": "Roll no.",
       "student": "Student",
       "marks": "Marks",
@@ -10152,7 +10168,16 @@
       "discard": "Clear typed marks",
       "changedBySomeone": "Someone else saved marks for this exam while you were typing, so nothing was saved. The table now shows their marks and your typed marks are kept. Check them, then save again.",
       "lockedWhileTyping": "This exam was locked while you were typing, so nothing was saved. Ask the principal to unlock it if the marks must change.",
-      "chooseSubject": "Choose a subject"
+      "chooseSubject": "Choose a subject",
+      "absentShort": "AB",
+      "advance": "Go to the next student by itself",
+      "advanceHint": "For whole marks: after the last digit, without pressing Next.",
+      "savedNow": "Saved: {mark}",
+      "savedColumn": "Saved now",
+      "previousShort": "Previous",
+      "nextShort": "Next",
+      "goTo": "Go to a student",
+      "typedCount": "{typed, number} of {total, number} typed"
     },
     "import": {
       "title": "Add marks from a sheet",
@@ -10211,7 +10236,7 @@
   "insights": {
     "nav": "Students to follow up",
     "title": "Students to follow up",
-    "description": "Flags from fixed rules on attendance, behaviour notes and marks. Each flag needs a person to act; nothing here is decided by AI.",
+    "description": "Raised by fixed rules on attendance, behaviour notes and marks. Each one needs a person to act.",
     "purpose": "Use this only to support the student's learning and safety. Do not share it outside the school or use it for anything else.",
     "noAccessTitle": "You can't see these flags",
     "noAccessBody": "Only the class teacher of the student's section and the principal can see follow-up flags.",
@@ -10223,7 +10248,7 @@
     },
     "statusLabel": "Status",
     "filter": {
-      "active": "Open and in progress",
+      "active": "Not closed",
       "open": "Open",
       "in_progress": "In progress",
       "closed": "Closed",
@@ -10274,7 +10299,8 @@
       "onTime": "Acted on in time",
       "onTimeHint": "{count, plural, =0 {No flag acted on by its due date} one {# flag acted on by its due date} other {# flags acted on by their due date}}",
       "overdue": "Overdue now",
-      "open": "Not closed"
+      "open": "Not closed",
+      "label": "Follow-up so far"
     },
     "rules": {
       "title": "How flags are raised",
@@ -10518,7 +10544,8 @@
         "subject_not_allocated": "You don't teach this subject in this section, so this column was left out.",
         "other": "Check this cell."
       },
-      "closest": "Did you mean {subject}?"
+      "closest": "Did you mean {subject}?",
+      "drop": "Choose the sheet, or drag it here"
     },
     "problems": {
       "not_in_section": "Some students are not in this section. Reload the page and try again.",
@@ -10591,7 +10618,8 @@
       "exam": "Exam",
       "overall": "Overall",
       "noMarks": "No marks"
-    }
+    },
+    "filterLabel": "Filter the flags"
   },
   "tally": {
     "nav": {
@@ -11380,12 +11408,12 @@
       "method": "Decision",
       "choices": {
         "in_person": "Agreed in person",
-        "signed_form": "Signed form (upload it first)",
+        "signed_form": "Signed form",
         "staff_recorded_stop": "Asked to stop"
       },
       "decidedOn": "Date of the decision",
-      "evidence": "Signed form document ID",
-      "evidenceHint": "Needed for a signed form: upload the form under Documents (purpose: evidence) and paste its ID.",
+      "evidence": "Signed form",
+      "evidenceHint": "Take a photo or choose a PDF, JPG or PNG. Up to 25 MB.",
       "save": "Save",
       "categories": {
         "notices": "Notices",
@@ -11415,7 +11443,10 @@
         "school": "The school's choice",
         "en": "English",
         "te": "Telugu"
-      }
+      },
+      "evidenceDrop": "Take a photo, or choose the file",
+      "evidenceTitle": "Signed form for WhatsApp messages",
+      "formByOffice": "A signed form is recorded by the office, which keeps the scan. Give them the paper."
     },
     "log": {
       "purpose": "Message",
@@ -11677,7 +11708,9 @@
       "confirm": "Send to {count} parents",
       "nobody": "Nobody in these sections can get this notice yet.",
       "preparing": "Preparing {count} messages. This takes a few seconds; keep this page open.",
-      "queued": "The messages are queued. Delivery counts update below."
+      "queued": "The messages are queued. Delivery counts update below.",
+      "sectionsLabel": "Who gets it",
+      "sectionsNone": "No section chosen yet"
     },
     "broadcasts": {
       "title": "Notice broadcasts",
@@ -11709,7 +11742,14 @@
       "noSection": "Not in a section now",
       "reasonsTitle": "Why some were not delivered",
       "notFoundTitle": "Report not found",
-      "notFoundBody": "This report does not exist, or WhatsApp messages are not offered here."
+      "notFoundBody": "This report does not exist, or WhatsApp messages are not offered here.",
+      "sending": "Sending the notice",
+      "sendingLeave": "You can leave this page; sending goes on.",
+      "figures": "What became of the messages",
+      "ofMessages": "of {total} messages",
+      "onTheWay": "On the way",
+      "notDelivered": "Not delivered",
+      "reason": "Why"
     },
     "automatic": {
       "title": "Automatic messages",
@@ -11976,7 +12016,9 @@
         "reopensOn": "Reopens {date}",
         "none": "No reopening message yet"
       },
-      "dateBetween": "Choose a date from {min} to {max}."
+      "dateBetween": "Choose a date from {min} to {max}.",
+      "sections": "Sections",
+      "noSections": "No section chosen yet"
     },
     "contacts": {
       "open": "Number changes",
@@ -12063,7 +12105,8 @@
       "done": "Done"
     },
     "scopedTitle": "Messages are shown per student",
-    "scopedBody": "Open a student of your section, then choose Go to and Messages to the family."
+    "scopedBody": "Open a student of your section, then choose Go to and Messages to the family.",
+    "scopedOpen": "Open your students"
   },
   "fees": {
     "addons": {
@@ -16513,7 +16556,7 @@
   "yearEnd": {
     "nav": "Year-end results",
     "title": "Year-end results",
-    "description": "SchoolOS proposes each student's annual result from the year's marks and register. The principal confirms every result before the promotion and the UDISE+ progression.",
+    "description": "SchoolOS proposes each result from the year's marks and register; the principal confirms it.",
     "progressionLink": "UDISE+ progression sheet",
     "promotionsLink": "Promote students to the next year",
     "section": "Section",
@@ -16630,7 +16673,11 @@
       "noDetention": "{count, plural, one {# of them is in a no-detention class: check the rule.} other {# of them are in a no-detention class: check the rule.}}",
       "add": "Add them to the held-back list",
       "added": "Added to the held-back list. Review it before you preview."
-    }
+    },
+    "show": "Show",
+    "showAll": "All ({count, number})",
+    "showLook": "To look at ({count, number})",
+    "tally": "{count, number} {result}"
   },
   "udise": {
     "nav": "UDISE+ corrections",
@@ -17144,7 +17191,10 @@
     "reviewDue": "Reviews due",
     "open": "Still open",
     "outcomes": "{count} closed, by outcome",
-    "footnote": "Counts only. They are for supporting students, never for judging a student or a teacher."
+    "footnote": "Counts only. They are for supporting students, never for judging a student or a teacher.",
+    "label": "Follow-up counts",
+    "outcome": "How it ended",
+    "flags": "Flags"
   },
   "complianceChecks": {
     "nav": "Safety checks",
@@ -18004,7 +18054,10 @@
       "toSubjects": "Open subjects",
       "save": "Save teachers",
       "discard": "Undo changes",
-      "saved": "Saved. Teachers see their subjects the next time they open Marks."
+      "saved": "Saved. Teachers see their subjects the next time they open Marks.",
+      "without": "{count, plural, one {# subject without a teacher} other {# subjects without a teacher}}",
+      "allGiven": "Every subject has a teacher",
+      "nextSection": "Next: {section}"
     },
     "errors": {
       "subject_in_use": {
@@ -18028,7 +18081,9 @@
         "body": "Someone entered or changed marks since you checked. Check what changes again, then confirm."
       }
     },
-    "readOnlyNote": "You can see the subjects. Only the owner, principal or office admin can add or change them."
+    "readOnlyNote": "You can see the subjects. Only the owner, principal or office admin can add or change them.",
+    "countOf": "{count, plural, =0 {No subjects yet} one {# subject} other {# subjects}}",
+    "toCheck": "{count, number} to check"
   },
   "policyTemplates": {
     "title": "Policy templates",
@@ -18176,7 +18231,7 @@
   "ptm": {
     "nav": "Parent-teacher meetings",
     "title": "Parent-teacher meetings",
-    "description": "Plan the term's meeting, give each family a slot, invite them on WhatsApp and print each section's pack.",
+    "description": "Give each family a time, invite them on WhatsApp and note who came.",
     "meeting": "Meeting",
     "planButton": "Plan a meeting",
     "noPermissionTitle": "You cannot see parent-teacher meetings",
@@ -18195,7 +18250,6 @@
     "emptyBody": "When the office plans a meeting for your section it shows here.",
     "emptyBodyManage": "Plan the term's meeting: choose the date, the time and the sections.",
     "meetingDescription": "{date}, {from} to {to}, {minutes} minutes per family. Report cards for {period}.",
-    "sectionCounts": "{slots} of {students} with a slot · {came} came · {missed} did not come",
     "chooseSection": "Section",
     "sectionPlaceholder": "Choose a section",
     "periods": {
@@ -18422,12 +18476,21 @@
       },
       "confirm": "{count, plural, one {Send # message} other {Send # messages}}",
       "consequence": "Each family gets one message now or after quiet hours. Sent messages cannot be taken back."
+    },
+    "counts": {
+      "label": "How far the meeting is",
+      "slots": "With a slot",
+      "of": "{count, number} of {total, number}",
+      "came": "Came",
+      "missed": "Did not come",
+      "bySection": "Section by section",
+      "section": "Section"
     }
   },
   "reportCards": {
     "nav": "Report cards",
     "title": "Report cards",
-    "description": "Term and annual results computed from the marks, the class teacher's remarks, and the printed report cards of each section.",
+    "description": "A section's results, the class teacher's remarks and the printed cards.",
     "schemesLink": "Assessment schemes",
     "noAccessTitle": "Report cards are not part of your role",
     "noAccessBody": "Ask the principal if you need to see results or report cards.",
@@ -18457,7 +18520,10 @@
       "student": "Student",
       "overall": "Overall",
       "unnamed": "Name not recorded",
-      "derivedNote": "Results are computed by SchoolOS from the marks and update when a mark changes. They cannot be typed."
+      "derivedNote": "Results are computed by SchoolOS from the marks and update when a mark changes. They cannot be typed.",
+      "gradesTitle": "Children by overall grade",
+      "grade": "Grade",
+      "students": "Children"
     },
     "remarks": {
       "title": "Remarks for {section}",
@@ -18491,7 +18557,11 @@
         "fromAi": "Suggested draft (AI, check before use)",
         "fromPhraseBank": "Suggested draft (phrase bank)",
         "use": "Use this draft for {name}"
-      }
+      },
+      "show": "Show",
+      "showAll": "All ({count, number})",
+      "showMissing": "Without a remark ({count, number})",
+      "written": "{written, number} of {total, number} written"
     },
     "draftSetting": {
       "title": "Draft remarks on report cards",
@@ -18557,7 +18627,9 @@
         "queued": "Being made",
         "ready": "Ready",
         "failed": "Failed"
-      }
+      },
+      "pdfsMaking": "Making the PDFs",
+      "pdfsLeave": "You can leave this page. Cards that are ready can be printed now."
     },
     "schemes": {
       "title": "Assessment schemes",
@@ -18599,10 +18671,18 @@
       "body": "These apply to report cards generated from now on.",
       "rank": "Print each student's rank in the section",
       "rankHint": "Off by default. Ranking children publicly is discouraged; turn it on only if your school decided to.",
-      "logo": "Logo document ID",
-      "logoHint": "Upload a PNG or JPEG of at most 256 KB under Documents (purpose: other) and paste its ID here. Leave empty for no logo.",
-      "logoInvalid": "That is not a document ID. Copy it from the document's page.",
-      "save": "Save settings"
+      "logo": "School logo",
+      "logoHint": "PNG or JPG, up to 256 KB. It is printed at the top of every card.",
+      "save": "Save settings",
+      "logoReplace": "Another school logo",
+      "logoDrop": "Choose the logo, or drag it here",
+      "logoType": "Choose a PNG or JPG picture.",
+      "logoSize": "The picture is larger than 256 KB. Make it smaller and try again.",
+      "logoSet": "A logo is printed on the cards.",
+      "logoGoes": "The logo is taken off when you save.",
+      "logoRemove": "Take the logo off",
+      "logoKeep": "Keep the logo",
+      "logoUpload": "The picture could not be uploaded or did not pass the virus check. Try again, or use another file."
     },
     "share": {
       "title": "Share with parents",
@@ -18880,10 +18960,7 @@
       "record": "Record referral",
       "student": "Student",
       "studentHint": "Type a name or admission number, then Find.",
-      "find": "Find",
       "results": "Students found",
-      "choose": "Choose {name}",
-      "chosen": "Chosen: {name}",
       "service": "Referred to",
       "serviceHint": "A service from the Student wellbeing page.",
       "chooseService": "Choose a service",
@@ -19375,7 +19452,11 @@
       "unsaved": "{count, plural, one {# change not saved yet} other {# changes not saved yet}}",
       "notSaved": "{count, plural, one {# change not saved yet. Check the connection and try again.} other {# changes not saved yet. Check the connection and try again.}}",
       "retry": "Try again",
-      "saveNow": "Save now"
+      "saveNow": "Save now",
+      "taps": "Press a level for each child; press it again to empty it. Everything is saved by itself.",
+      "item": "Item",
+      "itemOption": "{item} ({filled, number} of {total, number})",
+      "nextItem": "Next item"
     },
     "cards": {
       "readyTitle": "Generate the cards",
@@ -19409,7 +19490,8 @@
         "queued": "Being made",
         "ready": "Ready",
         "failed": "Failed"
-      }
+      },
+      "pdfsMaking": "Making the PDFs"
     },
     "settings": {
       "title": "Progress card setup",
@@ -19906,7 +19988,7 @@
       "noDocument": "No document",
       "loading": "Loading documents",
       "days": "Days asked to condone (optional)",
-      "daysHint": "A whole number."
+      "documentDrop": "Take a photo, or choose the file"
     },
     "recommend": {
       "title": "Principal's recommendation for {name}",
@@ -20185,7 +20267,6 @@
     "noPermissionBody": "Ask the principal or the exam coordinator if you need it.",
     "colExam": "Exam",
     "colHeldOn": "Starts",
-    "scopeTitle": "Exams only, not the timetable",
     "scopeBody": "Plan the papers of each exam here. The weekly class timetable is not part of SchoolOS.",
     "examsTitle": "Exams this year",
     "examsEmpty": "No exams yet. Add one on the marks page first.",
@@ -20236,7 +20317,11 @@
       "startsOf": "Start time of {paper}",
       "endsOf": "End time of {paper}",
       "save": "Save date sheet",
-      "saved": "Saved. {warnings, plural, =0 {No warnings.} one {# paper has a warning.} other {# papers have warnings.}}"
+      "saved": "Saved. {warnings, plural, =0 {No warnings.} one {# paper has a warning.} other {# papers have warnings.}}",
+      "copy": "Use these dates for the other classes",
+      "copied": "{count, plural, one {# date of {from} copied. Check it, then save.} other {# dates of {from} copied. Check them, then save.}}",
+      "unreadable": "One of the dates cannot be read, so nothing was saved. Fix the date marked in red, or empty it.",
+      "papers": "{count, plural, =0 {No papers yet} one {# paper} other {# papers}}"
     },
     "rooms": {
       "title": "Exam rooms",
@@ -20293,13 +20378,17 @@
       "front": "Front of the room (board)",
       "mapCaption": "Seats in {room}",
       "seatWith": "Seat {seat}: {name}, {section}",
-      "seatEmpty": "Seat {seat}: empty"
+      "seatEmpty": "Seat {seat}: empty",
+      "find": "Find a student",
+      "findHint": "Name, section or roll number",
+      "foundIn": "{section}, roll {roll} · {room}, seat {seat}"
     },
     "duties": {
       "title": "Invigilators",
       "description": "One room per person in a session.",
       "save": "Save invigilators",
-      "notAvailable": "no longer available, untick"
+      "notAvailable": "no longer available, untick",
+      "nobody": "Nobody yet"
     },
     "tickets": {
       "title": "Hall tickets",
@@ -20372,7 +20461,9 @@
         "title": "Too many students",
         "body": "Print a smaller group, or ask SchoolOS support."
       }
-    }
+    },
+    "addExam": "Add an exam on the Marks page",
+    "onThisPage": "On this page"
   },
   "entryRecovery": {
     "offlineTitle": "You are offline",

@@ -7,6 +7,8 @@ import { GuidanceNote } from "@/components/ui/GuidanceNote";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { DateField } from "@/components/form/DateField";
 import { MultiSelect } from "@/components/form/MultiSelect";
+import { NumberField } from "@/components/form/NumberField";
+import { PickField } from "@/components/form/PickField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -194,12 +196,11 @@ function ServiceDialog({ data, onClose }: { data: WellbeingOverview; onClose: ()
             required={kind !== "in_house_counsellor" && kind !== "other" && kind !== ""}
           />
           {kind === "in_house_counsellor" ? (
-            <SelectField
+            <PickField
               label={t("member")}
               hint={t("memberHint")}
               name="membership_id"
-              defaultValue=""
-              placeholder={t("notStaff")}
+              empty={t("notStaff")}
               options={data.staff.map((m) => ({
                 value: m.membership_id,
                 label: m.display_name ?? m.membership_id,
@@ -322,12 +323,11 @@ function SessionDialog({
               }))}
             />
           ) : (
-            <TextField
+            <NumberField
               label={t("parentsCount")}
               hint={t("parentsCountHint")}
               name="parents_count"
-              inputMode="numeric"
-              autoComplete="off"
+              min={1}
               error={errors.parents_count}
             />
           )}

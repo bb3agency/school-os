@@ -66,9 +66,15 @@ export function AskUsageBanner({ usage }: { usage: Usage | undefined }) {
   const title = banner.kind === "near_limit" ? t("nearTitle") : t("searchOnlyTitle");
   return (
     <div className="relative mb-3" data-testid="ask-usage-banner">
-      <Alert tone={banner.kind === "near_limit" ? "info" : "warning"} title={title}>
+      <Alert
+        tone={banner.kind === "near_limit" ? "info" : "warning"}
+        title={title}
+        // Room for the dismiss button; on a phone the near-limit notice is one line, because
+        // asking goes on as before (the meter above and Plan and billing say the rest).
+        className={banner.kind === "near_limit" ? "pe-12 max-sm:py-2.5" : "pe-12"}
+      >
         {banner.kind === "near_limit" ? (
-          <p>{t("nearBody")}</p>
+          <p className="max-sm:hidden">{t("nearBody")}</p>
         ) : (
           <>
             <p>{tk(noticeOfReason(banner.reason) ?? "unavailable")}</p>
@@ -84,7 +90,7 @@ export function AskUsageBanner({ usage }: { usage: Usage | undefined }) {
         type="button"
         onClick={() => setDismissed(key)}
         aria-label={t("dismiss", { title })}
-        className="absolute top-2 right-2 inline-flex size-8 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink pointer-coarse:size-11"
+        className="absolute top-2 right-2 inline-flex size-8 pointer-coarse:top-0 pointer-coarse:right-0 items-center justify-center rounded-md text-ink-muted hover:bg-surface-muted hover:text-ink pointer-coarse:size-11"
       >
         <Icon name="close" className="size-4" />
       </button>

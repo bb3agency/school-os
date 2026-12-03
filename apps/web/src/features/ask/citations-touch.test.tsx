@@ -1,4 +1,4 @@
-import { fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import type * as Navigation from "next/navigation";
 import { describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "@/test/render";
@@ -49,13 +49,15 @@ describe("CitationChip on touch", () => {
     expect(link).not.toHaveAttribute("aria-describedby");
   });
 
-  it("a mouse still opens it on hover and keyboard focus still opens it", () => {
+  it("a mouse still opens it on hover and keyboard focus still opens it", async () => {
     const link = chip();
     fireEvent.pointerEnter(link, { pointerType: "mouse" });
     expect(link).toHaveAttribute("aria-describedby");
     fireEvent.pointerDown(document.body, { pointerType: "mouse" });
     expect(link).not.toHaveAttribute("aria-describedby");
-    fireEvent.focus(link);
-    expect(link).toHaveAttribute("aria-describedby");
+    // Focus scrolls an off-screen chip into view first: that scroll must not close the preview.
+    act(() => link.focus());
+    fireEvent.scroll(window);
+    await waitFor(() => expect(link).toHaveAttribute("aria-describedby"));
   });
 });

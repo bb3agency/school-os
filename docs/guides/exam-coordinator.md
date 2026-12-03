@@ -33,7 +33,7 @@ You cannot accept (waive) a problem as it is: ask the principal or office admin.
 **Enter marks for one subject**
 
 1. Choose the **Section** and the **Exam**.
-2. In **Enter marks for one subject**, choose the **Subject** and type the **Maximum marks**.
+2. In **Enter marks for one subject**, choose the **Subject** and type the **Maximum**.
 3. Type each student's marks. Type **AB** for absent. Leave a box empty to skip a student. Press
    **Enter** or the down arrow to go to the next student.
 4. Select **Save marks**.

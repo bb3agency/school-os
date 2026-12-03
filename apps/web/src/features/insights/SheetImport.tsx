@@ -1,13 +1,13 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
+import { FileField } from "@/components/form/FileField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { FoldCard } from "@/components/ui/FoldCard";
 import { Icon } from "@/components/ui/Icon";
-import { Label } from "@/components/ui/Label";
 import {
   UploadError,
   uploadDocument,
@@ -32,7 +32,8 @@ export interface SheetPreview<E> {
 /**
  * Import a register or marks sheet (FR-ATT-004, FR-MRK-004): the file is uploaded the documents
  * way (virus-checked, visible to the section only), read by the API into entries and problems,
- * and deleted there; nothing is saved until the person confirms the entries here.
+ * and deleted there; nothing is saved until the person confirms the entries here. Once a month at
+ * most, so it stands folded under the day's work.
  */
 export function SheetImport<E, P extends SheetPreview<E>>({
   section,
@@ -57,7 +58,6 @@ export function SheetImport<E, P extends SheetPreview<E>>({
   const t = useTranslations("insights.sheet");
   const api = useBffClient("staff");
   const fileRef = useRef<HTMLInputElement>(null);
-  const inputId = useId();
   const [progress, setProgress] = useState<UploadProgress | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [error, setError] = useState<unknown>(undefined);
@@ -69,6 +69,7 @@ export function SheetImport<E, P extends SheetPreview<E>>({
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = event.currentTarget;
     const file = fileRef.current?.files?.[0];
     setProblem(null);
     setError(undefined);
@@ -92,7 +93,7 @@ export function SheetImport<E, P extends SheetPreview<E>>({
       else setError(failure);
     } finally {
       setProgress(null);
-      if (fileRef.current) fileRef.current.value = "";
+      form.reset();
     }
   }
 
@@ -113,7 +114,7 @@ export function SheetImport<E, P extends SheetPreview<E>>({
   }
 
   return (
-    <Card title={title} description={description}>
+    <FoldCard title={title} description={description}>
       <div className="space-y-4">
         <details className="text-sm text-ink-muted">
           <summary className="cursor-pointer text-primary underline underline-offset-4">
@@ -123,16 +124,15 @@ export function SheetImport<E, P extends SheetPreview<E>>({
         </details>
         <Alert tone="info">{t("aadhaarWarning")}</Alert>
         <form onSubmit={(event) => void onSubmit(event)} noValidate className="space-y-3">
-          <div className="space-y-1">
-            <Label htmlFor={inputId}>{t("file")}</Label>
-            <input
-              id={inputId}
-              ref={fileRef}
-              type="file"
-              accept=".xlsx,.csv"
-              className="block w-full text-sm text-ink file:mr-3 file:min-h-10 file:rounded-md file:border-0 pointer-coarse:min-h-11 pointer-coarse:file:min-h-11 file:bg-surface-muted file:px-3 file:text-ink"
-            />
-          </div>
+          <FileField
+            name="sheet"
+            label={t("file")}
+            title={t("drop")}
+            accept=".xlsx,.csv"
+            inputRef={fileRef}
+            disabled={busy}
+            onFiles={() => setProblem(null)}
+          />
           <Button
             type="submit"
             variant="secondary"
@@ -180,6 +180,6 @@ export function SheetImport<E, P extends SheetPreview<E>>({
           </Alert>
         ) : null}
       </div>
-    </Card>
+    </FoldCard>
   );
 }

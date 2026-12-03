@@ -243,6 +243,59 @@ describe("exam schedule screens (FR-EXM-046)", () => {
     expect((JSON.parse(String(call!.body)) as { entries: unknown[] }).entries).toHaveLength(2);
   });
 
+  it("FR-UI-095: one class's dates go to the same subjects of the others, and only Save sends them", async () => {
+    school(["exam.schedule.read", "exam.schedule.manage"]);
+    const X = "0192f3a4-0000-7000-8000-00000000cc10";
+    const other = {
+      class_id: X,
+      class_label: "Class X",
+      subjects: [
+        {
+          id: "0192f3a4-0000-7000-8000-00000000cc11",
+          code: "eng",
+          name: "English",
+          retired: false,
+        },
+        { id: "0192f3a4-0000-7000-8000-00000000cc12", code: "HIN", name: "Hindi", retired: false },
+      ],
+      sections: [],
+    };
+    stub.routes[`GET /bff/api/v1/exams/${EXAM}/schedule`] = () =>
+      Response.json({ ...SCHEDULE, classes: [...SCHEDULE.classes, other] });
+    stub.routes[`PUT /bff/api/v1/exams/${EXAM}/schedule`] = () => Response.json(SCHEDULE);
+    renderWithIntl(<ScheduleScreen examId={EXAM} />);
+    const user = userEvent.setup();
+    const copy = await screen.findAllByRole("button", { name: /Use these dates/ });
+    expect(copy).toHaveLength(1);
+    await user.click(copy[0]!);
+    expect(screen.getByLabelText("Date of Class X English")).toHaveValue("08/02/2027");
+    expect(screen.getByLabelText("Date of Class X Hindi")).toHaveValue("");
+    expect(screen.getByText("1 date of Class IX copied. Check it, then save.")).toBeVisible();
+    // Nothing left to copy, nothing sent.
+    expect(screen.queryByRole("button", { name: /Use these dates/ })).toBeNull();
+    expect(stub.callsTo(`PUT /bff/api/v1/exams/${EXAM}/schedule`)).toHaveLength(0);
+    // A date that cannot be read must not count as "no paper".
+    const english = screen.getByLabelText("Date of Class IX English");
+    await user.clear(english);
+    await user.type(english, "31/02/2027");
+    await user.click(screen.getByRole("button", { name: "Save date sheet" }));
+    expect(screen.getByText(/One of the dates cannot be read/)).toBeVisible();
+    expect(stub.callsTo(`PUT /bff/api/v1/exams/${EXAM}/schedule`)).toHaveLength(0);
+  });
+
+  it("FR-UI-095: a student's seat is found by name", async () => {
+    school(["exam.schedule.read", "exam.schedule.manage"]);
+    renderWithIntl(<PlanScreen planId={PLAN} />);
+    const user = userEvent.setup();
+    const name = PLAN_VIEW.rooms[0]!.seats[0]!.full_name!;
+    await user.type(await screen.findByRole("combobox", { name: "Find a student" }), name);
+    await user.keyboard("{Enter}");
+    const seat = document.getElementById(`seat-${PLAN_VIEW.rooms[0]!.seats[0]!.student_id}`);
+    expect(seat).toHaveFocus();
+    expect(seat).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(new RegExp(`^${name}: .*Synthetic Room 1`))).toBeVisible();
+  });
+
   it("locking a plan marks the exam's schedule stale, so its session shows Locked (FR-EXM-019)", async () => {
     school(["exam.schedule.read", "exam.schedule.manage"]);
     vi.spyOn(window, "open").mockReturnValue(null);
@@ -312,8 +365,8 @@ describe("the date sheet and seating plans do not lose work (web audit A2, FR-UX
     await user.click(await screen.findByRole("button", { name: "Save date sheet" }));
     expect(await screen.findByText(/^Saved/)).toBeInTheDocument();
     // Not any more once a paper is changed again.
-    const [date] = document.querySelectorAll<HTMLInputElement>('input[type="date"]');
-    fireEvent.change(date!, { target: { value: "2026-10-21" } });
+    const [date] = screen.getAllByLabelText(/^Date of/);
+    fireEvent.change(date!, { target: { value: "21/10/2026" } });
     expect(screen.queryByText(/^Saved/)).toBeNull();
   });
 

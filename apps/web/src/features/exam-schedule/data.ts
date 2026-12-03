@@ -104,6 +104,38 @@ export function gridCells(schedule: ExamSchedule): Map<string, Cell> {
 }
 
 /**
+ * One class's dates put on the same subjects (same code) of the other classes, where no date is
+ * set yet (FR-UI-095): most schools write Mathematics for the whole school on one morning. A date
+ * already there is never replaced, and nothing is saved until the date sheet is.
+ */
+export function copyDates(
+  cells: ReadonlyMap<string, Cell>,
+  schedule: Pick<ExamSchedule, "classes">,
+  fromClass: string,
+): { cells: Map<string, Cell>; copied: number } {
+  const from = new Map<string, Cell>();
+  for (const subject of schedule.classes.find((c) => c.class_id === fromClass)?.subjects ?? []) {
+    const cell = cells.get(cellKey(fromClass, subject.id));
+    if (cell?.sits_on) from.set(subject.code.toUpperCase(), cell);
+  }
+  const out = new Map(cells);
+  let copied = 0;
+  for (const klass of schedule.classes) {
+    if (klass.class_id === fromClass) continue;
+    for (const subject of klass.subjects) {
+      const source = from.get(subject.code.toUpperCase());
+      const key = cellKey(klass.class_id, subject.id);
+      const cell = cells.get(key);
+      if (!source || !cell || cell.sits_on || subject.retired) continue;
+      const { sits_on, session, starts_at, ends_at } = source;
+      out.set(key, { ...cell, sits_on, session, starts_at, ends_at });
+      copied += 1;
+    }
+  }
+  return { cells: out, copied };
+}
+
+/**
  * The body of PUT /exams/{id}/schedule from the grid: a cell with a date is a paper; papers of
  * classes the caller cannot see are not in the grid and so are never sent (school-wide only).
  */

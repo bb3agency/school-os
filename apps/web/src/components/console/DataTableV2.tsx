@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { FilterChips, type FilterChip } from "@/components/ui/FilterChips";
 import { Icon } from "@/components/ui/Icon";
+import type { IllustrationName } from "@/components/ui/Illustration";
 import { LoadFade } from "@/components/ui/LoadFade";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { NarrowSwitch } from "@/components/ui/NarrowSwitch";
@@ -65,6 +66,8 @@ export interface DataTableV2Props<T> {
   emptyTitle: ReactNode;
   emptyBody?: ReactNode;
   emptyAction?: ReactNode;
+  /** A drawing above it, on a page whose main thing this list is. One a page. */
+  emptyIllustration?: IllustrationName;
   /** Shown instead when filters are active and nothing matches. */
   noResultsTitle?: ReactNode;
   /**
@@ -121,6 +124,7 @@ export function DataTableV2<T>({
   emptyTitle,
   emptyBody,
   emptyAction,
+  emptyIllustration,
   noResultsTitle,
   noResultsState = true,
   onRetry,
@@ -187,6 +191,10 @@ export function DataTableV2<T>({
   }, [someSelected]);
 
   const shown = columns.filter((column) => !hidden.includes(column.key));
+  // The strip above the table holds the filters and the column chooser. With neither it is left
+  // out, and without filters it carries the caption, so no list starts with an empty band.
+  const ready = state.status === "ready" && state.data.length > 0;
+  const captionInStrip = !toolbar && !captionHidden;
   const density = pinnedDensity ?? ownDensity ?? undefined;
 
   const toggleColumn = (key: string) => {
@@ -291,18 +299,12 @@ export function DataTableV2<T>({
       </div>
     );
   } else if (state.status === "unavailable") {
-    body = (
-      <EmptyState
-        title={tc("notAvailableYetTitle")}
-        body={tc("notAvailableYetBody")}
-        className="m-4"
-      />
-    );
+    body = <EmptyState title={tc("notAvailableYetTitle")} body={tc("notAvailableYetBody")} plain />;
   } else if (state.data.length === 0) {
     body =
       chips.length > 0 && noResultsState ? (
         <EmptyState
-          className="m-4"
+          plain
           icon="search"
           title={noResultsTitle ?? t("noResults")}
           body={t("noResultsBody")}
@@ -315,7 +317,13 @@ export function DataTableV2<T>({
           }
         />
       ) : (
-        <EmptyState className="m-4" title={emptyTitle} body={emptyBody} action={emptyAction} />
+        <EmptyState
+          plain
+          title={emptyTitle}
+          body={emptyBody}
+          action={emptyAction}
+          {...(emptyIllustration ? { illustration: emptyIllustration } : {})}
+        />
       );
   } else {
     const data = state.data;
@@ -354,7 +362,11 @@ export function DataTableV2<T>({
         >
           <caption
             id={captionId}
-            className={cn("px-4 py-3 text-left font-semibold text-ink", captionHidden && "sr-only")}
+            className={cn(
+              "px-4 py-3 text-left font-semibold text-ink",
+              captionHidden && "sr-only",
+              captionInStrip && "sr-only print:not-sr-only",
+            )}
           >
             {caption}
           </caption>
@@ -459,13 +471,29 @@ export function DataTableV2<T>({
 
   return (
     <div className="min-w-0 rounded-xl border border-border bg-surface" data-table-v2="">
-      <div
-        className="flex flex-wrap items-center gap-2 border-b border-border px-3 py-2.5 sm:px-4"
-        data-print="hide"
-      >
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{toolbar}</div>
-        {state.status === "ready" && state.data.length > 0 ? columnChooser : null}
-      </div>
+      {toolbar || ready ? (
+        <div
+          className={cn(
+            "flex flex-wrap items-end gap-2 border-b border-border px-3 sm:px-4",
+            toolbar ? "py-2.5" : "py-1.5",
+            // Cards on a phone have no columns to speak of: the chooser alone is not worth a band.
+            stacked && !toolbar && !captionInStrip && "max-sm:hidden",
+          )}
+          data-print="hide"
+        >
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            {captionInStrip ? (
+              // The table's own <caption> names it and prints.
+              <p aria-hidden="true" className="px-1 text-sm font-semibold text-ink">
+                {caption}
+              </p>
+            ) : (
+              toolbar
+            )}
+          </div>
+          {ready ? columnChooser : null}
+        </div>
+      ) : null}
       {chips.length > 0 && onRemoveChip ? (
         <FilterChips
           chips={chips}
@@ -499,7 +527,10 @@ export function DataTableV2<T>({
           </button>
         </div>
       ) : null}
-      {footer ? <div className="border-t border-border px-3 py-2.5 sm:px-4">{footer}</div> : null}
+      {footer ? (
+        // `empty:hidden`: a pager that has nothing to page renders nothing.
+        <div className="border-t border-border px-3 py-2.5 empty:hidden sm:px-4">{footer}</div>
+      ) : null}
     </div>
   );
 }

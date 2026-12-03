@@ -9,6 +9,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { containsAadhaarNumber } from "@/lib/aadhaar";
 import { cn } from "@/lib/cn";
 import { ConfirmDialog } from "./ConfirmDialog";
+import { useAskSections } from "./parts";
 import { titleOf, useDeleteConversation, useUpdateConversation } from "./conversations";
 import type { ConversationSummary } from "./data";
 import { askError, isExplained } from "./errors";
@@ -160,6 +161,7 @@ export function ConversationMenu({ conversation }: { conversation: ConversationS
   const panel = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const actions = useConversationActions(() => router.push("/ask"));
+  const sections = useAskSections().filter((section) => section.id !== "ask");
 
   useEffect(() => {
     if (!open) return;
@@ -227,6 +229,14 @@ export function ConversationMenu({ conversation }: { conversation: ConversationS
               />
             </>
           ) : null}
+          {sections.map((section) => (
+            <li key={section.id} className="sm:hidden">
+              <Link href={section.href} className={itemClasses} onClick={() => setOpen(false)}>
+                <Icon name={section.icon} className="size-4" />
+                {section.label}
+              </Link>
+            </li>
+          ))}
           <li>
             <Link href="/ask/memory" className={itemClasses} onClick={() => setOpen(false)}>
               <Icon name="memory" className="size-4" />

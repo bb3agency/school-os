@@ -146,7 +146,10 @@ export const planSchema = z
   .object({
     title: z.string().min(1, { error: "required" }).max(120, { error: "tooLong" }),
     period: z.enum(["T1", "T2", "T3", "T4", "annual"], { error: "chooseOption" }),
-    held_on: z.string().min(1, { error: "required" }),
+    held_on: z
+      .string()
+      .min(1, { error: "required" })
+      .regex(/^\d{4}-\d{2}-\d{2}$/, { error: "invalid" }),
     starts_at: z.string().regex(TIME, { error: "invalid" }),
     ends_at: z.string().regex(TIME, { error: "invalid" }),
     slot_minutes: z.coerce

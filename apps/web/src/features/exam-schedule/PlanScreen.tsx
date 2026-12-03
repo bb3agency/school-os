@@ -3,6 +3,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
+import { Combobox } from "@/components/form/Combobox";
+import { MultiSelect } from "@/components/form/MultiSelect";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -66,6 +68,7 @@ function SeatMap({
                   <td key={cell.label} className={cn(cell.benchStart && "pl-3")}>
                     <button
                       type="button"
+                      id={sid ? seatId(sid) : undefined}
                       disabled={locked || (picked === null && sid === null)}
                       aria-pressed={sid !== null ? pressed : undefined}
                       aria-label={name}
@@ -92,6 +95,11 @@ function SeatMap({
     </div>
   );
 }
+
+const seatId = (studentId: string) => `seat-${studentId}`;
+
+/** From this many people on, a room's invigilators are found by typing. */
+const SHOW_BOXES = 8;
 
 function dutiesKey(plan: SeatingPlan): string {
   return plan.rooms
@@ -139,40 +147,66 @@ function Duties({ plan }: { plan: SeatingPlan }) {
     : [];
   const goneIds = new Set(gone.map((i) => i.membership_id));
   const items = [...active, ...gone];
+  /** The other rooms someone is already chosen for: one room per person in a session. */
+  const elsewhere = (membershipId: string, roomId: string) =>
+    plan.rooms
+      .filter((r) => r.room_id !== roomId && (chosen[r.room_id] ?? []).includes(membershipId))
+      .map((r) => r.name)
+      .join(", ");
   return (
     <Card title={t("title")} description={t("description")}>
       <div className="grid gap-4 md:grid-cols-2">
-        {plan.rooms.map((room) => (
-          <fieldset key={room.room_id} className="space-y-1 rounded-md border border-border p-3">
-            <legend className="px-1 text-sm font-semibold">{room.name}</legend>
-            <div className="max-h-40 space-y-1 overflow-y-auto">
-              {items.map((p) => (
-                <label key={p.membership_id} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    className="size-4 accent-primary"
-                    checked={(chosen[room.room_id] ?? []).includes(p.membership_id)}
-                    onChange={(e) =>
-                      setChosen((now) => {
-                        const list = now[room.room_id] ?? [];
-                        return {
-                          ...now,
-                          [room.room_id]: e.target.checked
-                            ? [...list, p.membership_id]
-                            : list.filter((x) => x !== p.membership_id),
-                        };
-                      })
-                    }
-                  />
-                  <span>
-                    {p.display_name}
-                    {goneIds.has(p.membership_id) ? ` (${t("notAvailable")})` : null}
-                  </span>
-                </label>
-              ))}
-            </div>
-          </fieldset>
-        ))}
+        {items.length > SHOW_BOXES
+          ? plan.rooms.map((room) => (
+              <MultiSelect
+                key={room.room_id}
+                label={room.name}
+                placeholder={t("nobody")}
+                value={chosen[room.room_id] ?? []}
+                onValueChange={(ids) => setChosen((now) => ({ ...now, [room.room_id]: ids }))}
+                options={items.map((p) => ({
+                  value: p.membership_id,
+                  label: p.display_name ?? "-",
+                  description: goneIds.has(p.membership_id)
+                    ? t("notAvailable")
+                    : elsewhere(p.membership_id, room.room_id) || undefined,
+                }))}
+              />
+            ))
+          : plan.rooms.map((room) => (
+              <fieldset
+                key={room.room_id}
+                className="space-y-1 rounded-md border border-border p-3"
+              >
+                <legend className="px-1 text-sm font-semibold">{room.name}</legend>
+                <div className="max-h-40 space-y-1 overflow-y-auto">
+                  {items.map((p) => (
+                    <label key={p.membership_id} className="flex items-center gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="size-4 accent-primary"
+                        checked={(chosen[room.room_id] ?? []).includes(p.membership_id)}
+                        onChange={(e) =>
+                          setChosen((now) => {
+                            const list = now[room.room_id] ?? [];
+                            return {
+                              ...now,
+                              [room.room_id]: e.target.checked
+                                ? [...list, p.membership_id]
+                                : list.filter((x) => x !== p.membership_id),
+                            };
+                          })
+                        }
+                      />
+                      <span>
+                        {p.display_name}
+                        {goneIds.has(p.membership_id) ? ` (${t("notAvailable")})` : null}
+                      </span>
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
       </div>
       <div className="mt-3 space-y-2">
         <ApiErrorAlert error={save.error} namespace="examSchedule" />
@@ -196,6 +230,7 @@ export function PlanScreen({ planId }: { planId: string }) {
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
   const [picked, setPicked] = useState<string | null>(null);
+  const [found, setFound] = useState<string | null>(null);
   const [unlocking, setUnlocking] = useState(false);
   const plan = useQuery({
     queryKey: EXAM_KEYS.plan(planId),
@@ -321,18 +356,58 @@ export function PlanScreen({ planId }: { planId: string }) {
         <p className="text-sm text-ink-muted">{tp("lastUnlock", { reason: data.unlock_reason })}</p>
       ) : null}
       <ApiErrorAlert error={move.error ?? lock.error} namespace="examSchedule" />
-      <p className="text-sm text-ink-muted" role="status">
-        {locked ? tp("lockedHint") : picked ? tp("pickedHint") : tp("pickHint")}
-      </p>
-      {data.rooms.map((room) => (
-        <Card
-          key={room.room_id}
-          title={room.name}
-          description={tp("roomCounts", { seated: room.seats.length, capacity: room.capacity })}
-        >
-          <SeatMap room={room} locked={locked || move.isPending} picked={picked} onPick={onPick} />
-        </Card>
-      ))}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <p className="text-sm text-ink-muted" role="status">
+          {locked ? tp("lockedHint") : picked ? tp("pickedHint") : tp("pickHint")}
+        </p>
+        <div className="w-full sm:w-80">
+          <Combobox
+            label={tp("find")}
+            placeholder={tp("findHint")}
+            options={data.rooms.flatMap((room) =>
+              room.seats.map((seat) => ({
+                value: seat.student_id,
+                label: seat.full_name ?? "-",
+                description: tp("foundIn", {
+                  section: seat.section_label,
+                  roll: seat.roll_no ?? "-",
+                  room: room.name,
+                  seat: seat.label,
+                }),
+              })),
+            )}
+            onPick={(option) => {
+              setFound(`${option.label}: ${option.description ?? ""}`);
+              // An unlocked plan takes it as the seat to move, as a press on it does.
+              if (!locked) setPicked(option.value);
+              const seat = document.getElementById(seatId(option.value));
+              seat?.scrollIntoView?.({ block: "center" });
+              seat?.focus();
+            }}
+          />
+        </div>
+      </div>
+      {found ? (
+        <p role="status" className="text-sm font-semibold text-ink">
+          {found}
+        </p>
+      ) : null}
+      <div className="grid gap-4 xl:grid-cols-2">
+        {data.rooms.map((room) => (
+          <Card
+            key={room.room_id}
+            title={room.name}
+            description={tp("roomCounts", { seated: room.seats.length, capacity: room.capacity })}
+          >
+            <SeatMap
+              room={room}
+              locked={locked || move.isPending}
+              picked={picked}
+              onPick={onPick}
+            />
+          </Card>
+        ))}
+      </div>
       {/* Keyed by the stored duties, not the plan's version: locking or moving a seat must not
           drop invigilators ticked but not saved yet. */}
       <Duties key={dutiesKey(data)} plan={data} />
