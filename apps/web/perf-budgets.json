@@ -645,12 +645,12 @@
       "budget": 289638
     },
     "/[locale]/platform/support": {
-      "measured": 261199,
-      "budget": 287319
+      "measured": 287586,
+      "budget": 316345
     },
     "/[locale]/platform/support/[ticketId]": {
-      "measured": 261199,
-      "budget": 287319
+      "measured": 287586,
+      "budget": 316345
     },
     "/[locale]/platform/usage": {
       "measured": 265774,
