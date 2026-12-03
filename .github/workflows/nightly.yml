@@ -1,5 +1,5 @@
 # Nightly checks (docs/12 §9 release gates, docs/07 §15).
-#   - full test suite incl. security suites and migrations
+#   - the web unit tests, and every Python suite in a shuffled order
 #   - the perf tier with the latency report, and the API fuzz suite at 60 examples (docs/12 §9.1)
 #   - once a week the Python suites with the clock 180 days ahead (tests that will expire)
 #   - the wide responsive e2e sweep (ten viewports; `make e2e` runs on every PR)
@@ -24,6 +24,9 @@ env:
   SOS_ENV: ci
   FORCE_COLOR: "1"
   UV_NO_PROGRESS: "1"
+  # The newest Python 3.12 that the pinned uv knows, as on our PCs and nearest to the images; without
+  # this uv takes the runner's own, which is years older (FR-QA5-003).
+  UV_PYTHON_PREFERENCE: only-managed
   NPM_CONFIG_FUND: "false"
 
 defaults:
@@ -31,27 +34,54 @@ defaults:
     shell: bash
 
 jobs:
-  full-tests:
-    name: full test suite
+  changes:
+    # The private repository has a monthly allowance of runner minutes, and these jobs take about two
+    # and a half hours: on a night without a new commit they would only repeat yesterday's answer
+    # (FR-QA5-008). Sunday's run is always whole, because the calendar moves on by itself.
+    name: new commits since yesterday
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.check.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare the newest commit with the clock
+        id: check
+        run: |
+          age=$(( $(date +%s) - $(git log -1 --format=%ct) ))
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$(date -u +%u)" == 7 || "$age" -lt 93600 ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No commit in the last 26 hours: only the security re-scan and ZAP run."
+          fi
+
+  web-tests:
+    # The web unit tests on another day than the push. The Python suites run in `test-order`, with
+    # every test; `make test-api` in its usual order, with the coverage gate, the security suites and
+    # the migration round trips ran on this commit in ci.yml.
+    name: web unit tests
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-toolchain
-      - name: make test
-        run: make test
-      - name: make test-security
-        run: make test-security
-      - name: make migration-check
-        run: make migration-check
+      - name: make test-web
+        run: make test-web
 
   perf-report:
     # The perf tier with the latency report (docs/12 §9.1, NFR-PERF-027): statement budgets and
     # query plans as on every PR, plus p50/p95 per hot screen on the synthetic large school. The
     # report measures and does not judge (runner timings vary); it is uploaded as a markdown file.
     name: perf (with latency report)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
@@ -77,6 +107,8 @@ jobs:
     # The API fuzz suite ten times deeper than on PRs (NFR-PERF-028): 60 derandomized examples per
     # operation instead of 6.
     name: api fuzz (60 examples)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -94,8 +126,10 @@ jobs:
     # module shuffled (pytest-random-order, new seed each night). The seed is printed in the
     # report header; reproduce with `make test-order ORDER_SEED=<seed>`.
     name: test order (shuffled)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90 # 53 minutes on 2026-12-02
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -137,6 +171,8 @@ jobs:
     # reported. `make e2e` itself (both required viewports, journeys, axe) runs on every PR in
     # ci.yml.
     name: e2e responsive audit (wide sweep)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     services:
@@ -225,6 +261,8 @@ jobs:
     # RAG evaluation harness (docs/06 §13): full suite with soft gates enforced; synthetic data
     # only. The adapter is stub-perfect until app/knowledge provides a real one (EVAL_ADAPTER).
     name: rag eval (full suite)
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     steps:

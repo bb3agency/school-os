@@ -8,11 +8,15 @@ keep the tiers from drifting: every perf test carries the ``perf`` marker, the f
 
 from __future__ import annotations
 
+import importlib.util
 import re
+import sys
 import tomllib
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
+import pytest
 import yaml
 
 ROOT = Path(__file__).resolve().parents[4]
@@ -95,8 +99,16 @@ def test_NFR_PERF_027_028_nightly_runs_the_report_and_the_deep_fuzz() -> None:
 
 MAKE_CALL = re.compile(r"\bmake\s+(\"\$TARGET\"|\$TARGET|[a-z][\w-]*)")
 TIER_JOBS = {
-    "ci.yml": ("test", "perf", "authz-suite", "e2e", "migrations"),
-    "nightly.yml": ("full-tests", "perf-report", "fuzz-deep", "test-order", "test-clock"),
+    "ci.yml": (
+        "test-web",
+        "test-api",
+        "coverage",
+        "perf",
+        "authz-suite",
+        "e2e",
+        "migrations",
+    ),
+    "nightly.yml": ("web-tests", "perf-report", "fuzz-deep", "test-order", "test-clock"),
 }
 
 
@@ -170,3 +182,134 @@ def test_NFR_PERF_031_ci_checks_the_web_budgets_after_the_build() -> None:
     assert "check-web-budgets.mjs" in _make_recipe("web-budgets")
     assert (ROOT / "scripts" / "check-web-budgets.mjs").is_file()
     assert (ROOT / "apps" / "web" / "perf-budgets.json").is_file()
+
+
+# --- the Python suite in parts (FR-QA5-007) -------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def shards() -> ModuleType:
+    path = ROOT / "scripts" / "test_shards.py"
+    spec = importlib.util.spec_from_file_location("sos_test_shards", path)
+    assert spec is not None
+    assert spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _testpaths() -> list[str]:
+    config = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
+    return list(config["tool"]["pytest"]["ini_options"]["testpaths"])
+
+
+def _files_below(names: list[str]) -> list[str]:
+    found: list[str] = []
+    for name in names:
+        path = ROOT / name
+        files = [path] if path.is_file() else [*path.rglob("test_*.py"), *path.rglob("*_test.py")]
+        found += [f.relative_to(ROOT).as_posix() for f in files]
+    return found
+
+
+@pytest.mark.parametrize("total", [1, 2, 6, 9])
+def test_FR_QA5_007_every_test_file_is_in_exactly_one_part(shards: ModuleType, total: int) -> None:
+    """Read from the disk, not from the list of times: a folder nobody listed is in a part too."""
+    parts = shards.shards(total)
+    assert len(parts) == total
+    in_parts = [f for part in parts for f in _files_below(part)]
+    everything = _files_below(_testpaths())
+    assert len(everything) > 700
+    assert len(in_parts) == len(set(in_parts)), "a file is in two parts"
+    assert sorted(in_parts) == sorted(everything)
+
+
+def test_FR_QA5_007_a_folder_made_today_is_in_a_part(shards: ModuleType, tmp_path: Path) -> None:
+    (tmp_path / "pyproject.toml").write_text(
+        '[tool.pytest.ini_options]\ntestpaths = ["apps/api/tests", "evals/tests"]\n', "utf-8"
+    )
+    for name in ("apps/api/tests/brand_new/test_a.py", "apps/api/tests/test_top.py"):
+        (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / name).write_text("", "utf-8")
+    (tmp_path / "apps/api/tests/conftest.py").write_text("", "utf-8")
+    (tmp_path / "evals/tests/deep").mkdir(parents=True)
+    (tmp_path / "evals/tests/deep/test_b.py").write_text("", "utf-8")
+    parts = shards.shards(2, tmp_path)
+    assert sorted(name for part in parts for name in part) == [
+        "apps/api/tests/brand_new",
+        "apps/api/tests/test_top.py",
+        "evals/tests",
+    ]
+
+
+def test_FR_QA5_007_the_parts_are_even_and_no_listed_folder_is_gone(shards: ModuleType) -> None:
+    total = len(_workflow("ci.yml")["jobs"]["test-api"]["strategy"]["matrix"]["shard"])
+    weights = shards.units()
+    sums = [sum(weights[name] for name in part) for part in shards.shards(total)]
+    assert max(sums) <= 1.25 * sum(sums) / total, sums
+    assert set(shards.SECONDS) <= set(weights), "remove folders that are gone from SECONDS"
+
+
+def test_FR_QA5_007_ci_runs_every_part_and_applies_the_coverage_gate_to_all() -> None:
+    jobs = _workflow("ci.yml")["jobs"]
+    job = jobs["test-api"]
+    numbers = job["strategy"]["matrix"]["shard"]
+    assert numbers == list(range(1, len(numbers) + 1))
+    step = next(s for s in job["steps"] if "make test-api-shard" in str(s.get("run")))
+    assert step["env"]["SHARD"] == "${{ matrix.shard }}/${{ strategy.job-total }}"
+    recipe = _make_recipe("test-api-shard")
+    assert '-m "not perf and not fuzz"' in recipe
+    assert "scripts/test_shards.py" in recipe
+    # A part alone is below the gate; all parts together meet the one of pyproject.toml.
+    assert "--cov-fail-under=0" in recipe
+    gate = _make_recipe("test-coverage")
+    assert "coverage combine" in gate
+    assert "coverage report" in gate
+    assert "fail-under" not in gate
+    assert jobs["coverage"]["needs"] == "test-api"
+    assert "make test-coverage" in _runs(jobs["coverage"])
+
+
+def test_FR_QA5_007_ci_ok_needs_every_other_job() -> None:
+    """The one required check: a job it does not name could fail without anybody seeing it."""
+    jobs = _workflow("ci.yml")["jobs"]
+    assert set(jobs["ci-ok"]["needs"]) == set(jobs) - {"ci-ok"}
+    e2e = jobs["e2e"]["strategy"]["matrix"]["shard"]
+    assert e2e == list(range(1, len(e2e) + 1))
+
+
+# --- one run shows every problem, and the runner's Python is ours --------------------------------
+
+
+def test_FR_QA5_001_lint_and_security_go_on_after_the_first_failure() -> None:
+    for target, parts in {
+        "lint": ["lint-python", "lint-web"],
+        "security": ["security-secrets", "security-sast", "security-deps", "security-trivy"],
+    }.items():
+        recipe = _make_recipe(target)
+        assert "--keep-going" in recipe
+        assert recipe.split("--keep-going")[1].split() == parts
+        for part in parts:
+            assert part in _make_targets()
+    secrets = _make_recipe("security-secrets")
+    # Each finding by commit, file and line, its value hidden (FR-QA5-006).
+    assert {"--verbose", "--redact"} <= set(secrets.split())
+
+
+def test_FR_QA5_003_workflows_use_the_python_of_uv_not_the_old_one_of_the_runner() -> None:
+    for workflow in ("ci.yml", "nightly.yml"):
+        assert _workflow(workflow)["env"]["UV_PYTHON_PREFERENCE"] == "only-managed", workflow
+
+
+def test_FR_QA5_006_every_ignored_secret_finding_has_a_reason() -> None:
+    reason = False
+    entries = 0
+    for line in (ROOT / ".gitleaksignore").read_text(encoding="utf-8").splitlines():
+        if line.startswith("#"):
+            reason = len(line) > 20
+            continue
+        assert re.fullmatch(r"[0-9a-f]{40}:[^:]+:[a-z0-9-]+:\d+", line), line
+        assert reason, f"no reason above {line}"
+        entries += 1
+    assert entries > 0

@@ -1,6 +1,14 @@
 # CodeQL static analysis (OpenSSF Scorecard SAST; audit 2026-10-05 hardening). Python (api, worker,
 # evals, edge agent), TypeScript (web, BFF, API client) and the workflows themselves. Results go to
 # code scanning; semgrep (ci.yml `security`) stays the gating SAST.
+#
+# It runs when GitHub can take the results: in a public repository, or in a private one that has
+# GitHub Code Security. Without that the upload is refused ("Code scanning is not enabled for this
+# repository") and CodeQL's licence does not allow the analysis of private code in CI, so the job
+# `availability` says in plain words that CodeQL did NOT run, and semgrep stays the only SAST.
+# To turn it on: Settings -> Advanced Security -> Code Security -> Enable (paid, for a private
+# repository only in an organization), then Settings -> Secrets and variables -> Actions ->
+# Variables -> CODE_SCANNING_ENABLED = true (docs/10 §7).
 name: codeql
 
 on:
@@ -17,12 +25,37 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  availability:
+    name: code scanning available?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      available: ${{ steps.check.outputs.available }}
+    steps:
+      - name: Check
+        id: check
+        env:
+          AVAILABLE: ${{ vars.CODE_SCANNING_ENABLED == 'true' || github.event.repository.visibility == 'public' }}
+        run: |
+          echo "available=${AVAILABLE}" >> "$GITHUB_OUTPUT"
+          if [[ "$AVAILABLE" != true ]]; then
+            echo "::warning::CodeQL did NOT run: code scanning is off for this repository. Static analysis is semgrep alone (ci, job security). See the header of .github/workflows/codeql.yml."
+            {
+              echo "### CodeQL did not run"
+              echo "Code scanning is off for this repository (header of \`.github/workflows/codeql.yml\`)."
+              echo "Static analysis is semgrep alone: \`ci\`, job \`security\`, which fails on a finding."
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   analyze:
     name: codeql (${{ matrix.language }})
+    needs: availability
+    if: needs.availability.outputs.available == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     permissions:
       contents: read
+      actions: read # needed in a private repository
       security-events: write
     strategy:
       fail-fast: false
