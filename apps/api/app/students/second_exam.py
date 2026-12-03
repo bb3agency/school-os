@@ -235,6 +235,8 @@ def save_section(
             out = svc.record_value(
                 session, ctx, student_id, key, data.source, value, permission=svc.UPDATE
             )
+            # An older answer from a stronger source would hide this one (FR-QA5-055).
+            svc.withdraw_values(session, ctx, student_id, [key], hiding=data.source)
             if before is not None and out.id == before.id:
                 unchanged += 1
             else:

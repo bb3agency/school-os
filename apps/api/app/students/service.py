@@ -1195,25 +1195,36 @@ def record_value(  # noqa: PLR0917 - signature fixed by the M1 build contract
 
 
 def withdraw_values(
-    session: Session, ctx: UserContext, student_id: uuid.UUID, attribute_keys: Collection[str]
+    session: Session,
+    ctx: UserContext,
+    student_id: uuid.UUID,
+    attribute_keys: Collection[str],
+    *,
+    hiding: str | None = None,
 ) -> int:
     """Leave NON-identity attributes without a value (FR-STU-037): every current value of them,
     whatever its source, is marked ``rejected`` (kept in history, never canonical, as when an
     import is undone), and the next value recorded replaces it. For a choice that was taken back
     (board subjects), under the same permission and scope as recording one
-    (``student.update_nonidentity``). Returns how many were withdrawn; none: nothing changes.
-    Audit: ``student.values.withdrawn`` (keys and counts)."""
+    (``student.update_nonidentity``). ``hiding``: only the values of sources that come before this
+    one, which would go on hiding the value just recorded from it (FR-QA5-055). Returns how many
+    were withdrawn; none: nothing changes. Audit: ``student.values.withdrawn`` (keys and counts)."""
     student = _visible_student(
         session, ctx, student_id, permission=UPDATE, structure=_structure(session), lock=True
     )
     defs = _definitions(session)
+    stronger: dict[str, tuple[str, ...]] = {}
     for key in attribute_keys:
-        if _definition_for(defs, key, "attribute_key").is_identity:
+        definition = _definition_for(defs, key, "attribute_key")
+        if definition.is_identity:
             raise IdentityChangeRequired()
+        order = definition.policy.precedence
+        stronger[key] = order[: order.index(hiding)] if hiding in order else ()
     current = [
         v.id
         for v in repo.current_values(session, [student_id], attribute_keys)
         if v.verification_status != "rejected"
+        and (hiding is None or v.source in stronger[v.attribute_key])
     ]
     if not current:
         return 0
@@ -1227,7 +1238,11 @@ def withdraw_values(
         action="student.values.withdrawn",
         resource_type="student",
         resource_id=student_id,
-        summary={"attribute_keys": keys, "value_count": len(gone), "reason": "choice_cleared"},
+        summary={
+            "attribute_keys": keys,
+            "value_count": len(gone),
+            "reason": "choice_cleared" if hiding is None else "choice_replaced",
+        },
     )
     return len(gone)
 

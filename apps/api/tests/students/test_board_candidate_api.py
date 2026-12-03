@@ -242,3 +242,33 @@ def test_SEC_008_board_candidate_calls_do_not_log_names_or_choices(
     assert name not in logged
     assert "Loglessa" not in logged
     assert "SANSKRIT" not in logged
+
+
+def test_FR_QA5_055_the_latest_choice_counts_whatever_source_held_it_before(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    """A choice typed by staff and changed later from the parent's form stayed as it was: the
+    stronger source hid the new one, and the screen said "saved"."""
+    school = world.a
+    sid = candidate(school, "Synthetica Board Changed")
+    admin = world.person("office_admin")
+    path = grid_path(school.ids["section_9a"], None)
+
+    def save(source: str, language: str, medium: str) -> dict[str, Any]:
+        row = {"student_id": str(sid), "first_language": language, "exam_medium": medium}
+        res = api.call(
+            admin, "PUT", path, json={"scheme": "bseap-ssc", "source": source, "rows": [row]}
+        )
+        assert res.status_code == 200, res.text
+        rows = res.json()["grid"]["rows"]
+        values: dict[str, Any] = next(r for r in rows if r["student_id"] == str(sid))["values"]
+        return values
+
+    save("manual_entry", "TELUGU", "telugu")
+    changed = save("parent_form", "URDU", "english")
+    assert (changed["first_language"], changed["exam_medium"]) == ("URDU", "english")
+    # Back again: the value the parent's form held already counts now too.
+    assert save("manual_entry", "TELUGU", "telugu")["first_language"] == "TELUGU"
+    assert save("parent_form", "URDU", "english")["first_language"] == "URDU"
+    # The older value stays in the history.
+    assert "TELUGU" in {v for v, _, _ in values_of(admin_engine, sid, "first_language")}
