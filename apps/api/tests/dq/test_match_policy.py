@@ -32,10 +32,11 @@ def test_FR_DQ_003_classes_are_evaluated_in_the_specified_order() -> None:
         "SPACING",
         "INITIALS",
         "VARIANT",
+        "PARTIAL",
         "TYPO",
         "DIFFERENT",
     ]
-    assert list(_raw()["classes"])[:7] == [c.value for c in MATCH_CLASS_ORDER]
+    assert list(_raw()["classes"])[:8] == [c.value for c in MATCH_CLASS_ORDER]
 
 
 @pytest.mark.parametrize(
@@ -46,6 +47,7 @@ def test_FR_DQ_003_classes_are_evaluated_in_the_specified_order() -> None:
         (MatchClass.SPACING, Severity.LOW),
         (MatchClass.INITIALS, Severity.MEDIUM),
         (MatchClass.VARIANT, Severity.MEDIUM),
+        (MatchClass.PARTIAL, Severity.MEDIUM),
         (MatchClass.TYPO, Severity.HIGH),
         (MatchClass.DIFFERENT, Severity.BLOCKER),
         (MatchClass.MISSING, None),

@@ -20,12 +20,23 @@ thresholds:
   # Most adjacent words that may be joined into one when checking SPACING ("VENKATA SAI RAM" vs
   # "VENKATASAIRAM" joins three).
   max_join_tokens: 3
-  # Two-letter initials that registers write with a dot ("CH. VENKATA RAO"). A single letter is
-  # always an initial; these count as initials only when followed by a dot.
+  # Two-letter initials ("CH. VENKATA RAO", "HARIKA CH"), with or without a dot (FR-FIT-061). A
+  # single letter is always an initial.
   digraph_initials: [CH, SH, TH, KH, GH, BH, PH, DH]
   # INITIALS and later classes need at least one full word that matches on both sides, so "K. V. S."
   # is not accepted as "Kommineni Venkata Sai" (nothing but letters to compare).
   require_full_word: true
+  # FR-FIT-061: "KVS PRASAD" is "K. V. S. PRASAD". A word of up to this many letters without a
+  # vowel is a run of initials, except the short forms registers use for Shaik, Mohammed, Syed.
+  max_joined_initials: 4
+  abbreviations: [MD, MOHD, SD, SK]
+  # Words written before (or after) a name that are not part of it. Two-letter titles count only
+  # with their dot: "MS DHONI" is M. S. Dhoni.
+  titles: [KUM, LATE, MASTER, MISS, MRS, SHRIMATHI, SMT, SRIMATHI]
+  dotted_titles: [DR, MR, MS]
+  # FR-FIT-062: two letters swapped or one letter hit on the next key ("HARSHIRH") is a typing
+  # mistake in words of at least this many letters, whatever the two metrics above say.
+  slip_min_length: 5
 
 classes:
   EXACT:     {severity: null,    explanation_code: NM-EXACT}
@@ -33,6 +44,11 @@ classes:
   SPACING:   {severity: low,     explanation_code: NM-SPACING}
   INITIALS:  {severity: medium,  explanation_code: NM-INITIALS}
   VARIANT:   {severity: medium,  explanation_code: NM-VARIANT}
+  # FR-FIT-060 (lead decision D114, PO to confirm): one record leaves out part of the name, most
+  # often the surname on Aadhaar ("SAI CHARAN", "POTHULA SAI CHARAN"). Same severity as an initial
+  # for the surname; where a board or portal needs letter-for-letter equality, the readiness
+  # profiles (DQ-031) still hold the student back.
+  PARTIAL:   {severity: medium,  explanation_code: NM-PARTIAL}
   TYPO:      {severity: high,    explanation_code: NM-TYPO}
   DIFFERENT: {severity: blocker, explanation_code: NM-DIFFERENT}
   # One side has no name. Not a mismatch: missing values are reported by the missing-field rules

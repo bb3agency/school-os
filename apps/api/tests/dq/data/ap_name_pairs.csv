@@ -1,0 +1,316 @@
+set,truth,a,b,why
+tune,same,POTHULA SAI CHARAN,Pothula Sai Charan,capitals
+tune,same,K.V.RAMANA,K V RAMANA,dots
+tune,same,G. DURGA PRASAD,G DURGA PRASAD,dots
+tune,same,SHAIK ABDUL RAHEEM,SHAIK  ABDUL RAHEEM,two spaces
+tune,same,D'SOUZA MARY GRACE,D SOUZA MARY GRACE,apostrophe
+tune,same,M.NAGA-LAKSHMI,M NAGA LAKSHMI,hyphen
+tune,same,SMT. PENTAKOTA APPALAMMA,PENTAKOTA APPALAMMA,title
+tune,same,MR. B. RAMBABU,B RAMBABU,title
+tune,same,LATE KODURI SURYANARAYANA,KODURI SURYANARAYANA,title
+tune,same,KODURI SURYANARAYANA (LATE),KODURI SURYANARAYANA,title in brackets
+tune,same,MRS GADDAM SUNITHA,GADDAM SUNITHA,title
+tune,same,DR. P. VIJAYA KUMAR,P VIJAYA KUMAR,title
+tune,same,పోతుల సాయి చరణ్,POTHULA SAI CHARAN,Telugu register
+tune,order,POTHULA SAI CHARAN,SAI CHARAN POTHULA,surname last
+tune,order,TANGIRALA HASINI,HASINI TANGIRALA,surname last
+tune,order,K HARSHITH,HARSHITH K,initial last
+tune,order,SHAIK NAZEEMA,NAZEEMA SHAIK,surname last
+tune,order,BANDARU V. KARTHIK,V. KARTHIK BANDARU,surname last
+tune,order,MEDISETTI YAMINI DURGA,YAMINI DURGA MEDISETTI,surname last
+tune,spacing,VEERAVENKATA SATYANARAYANA,VEERA VENKATA SATYANARAYANA,joined
+tune,spacing,POTHULA SAICHARAN,POTHULA SAI CHARAN,joined
+tune,spacing,NAGA LAKSHMI G,NAGALAKSHMI G,joined
+tune,spacing,JAYA SRI KOPPULA,JAYASRI KOPPULA,joined
+tune,spacing,KOTESWARARAO N,KOTESWARA RAO N,joined
+tune,spacing,DURGAPRASAD GUDIVADA,GUDIVADA DURGA PRASAD,joined and reordered
+tune,spacing,ANIL KUMAR REDDY BHIMAVARAPU,ANILKUMARREDDY BHIMAVARAPU,all joined
+tune,spacing,SHAIK MEERAVALI,SHAIK MEERA VALI,joined
+tune,spacing,KVS PRASAD,K V S PRASAD,initials joined
+tune,spacing,B.V.N. SWAMY,BVN SWAMY,initials joined
+tune,spacing,PVR TEJA,P.V.R. TEJA,initials joined
+tune,initials,K. HARSHITH REDDY,KOTHAPALLI HARSHITH REDDY,surname as initial
+tune,initials,HASINI T,TANGIRALA HASINI,surname as initial at the end
+tune,initials,HASINI T,HASINI TANGIRALA,surname as initial at the end
+tune,initials,K V S PRASAD,KANDULA VENKATA SIVA PRASAD,three initials
+tune,initials,KVS PRASAD,KANDULA VENKATA SIVA PRASAD,joined initials
+tune,initials,KVSS PRASAD,KANDULA VENKATA SIVA SAI PRASAD,joined initials
+tune,initials,CH HARIKA,CHINTALA HARIKA,digraph initial without a dot
+tune,initials,CH. HARIKA,CHINTALA HARIKA,digraph initial
+tune,initials,HARIKA CH,CHINTALA HARIKA,digraph initial at the end
+tune,initials,SK. JILANI,SHAIK JILANI,usual short form
+tune,initials,MD RAFI,MOHAMMED RAFI,usual short form
+tune,initials,PV SINDHU,PUSARLA VENKATA SINDHU,joined initials
+tune,initials,B. NAGA BABU,BODDU NAGABABU,initial and joined
+tune,initials,TH MANASA,THOTA MANASA,digraph initial without a dot
+tune,initials,V V S LAKSHMAN M,MANNE VENKATA VARA SATYA LAKSHMAN,initials and surname last
+tune,initials,SAI VARDHAN D,DASARI SAI VARDHAN,surname as initial at the end
+tune,initials,N T CHANDRIKA,NALLA TEJA CHANDRIKA,two initials
+tune,part,SAI CHARAN,POTHULA SAI CHARAN,no surname on Aadhaar
+tune,part,HASINI,TANGIRALA HASINI,no surname on Aadhaar
+tune,part,HARSHITH REDDY,KOTHAPALLI HARSHITH REDDY,no surname on Aadhaar
+tune,part,KOTHAPALLI HARSHITH,KOTHAPALLI HARSHITH REDDY,caste title left out
+tune,part,YAMINI DURGA,MEDISETTI YAMINI DURGA,no surname on Aadhaar
+tune,part,MEDISETTI YAMINI,MEDISETTI YAMINI DURGA,last name left out
+tune,part,G PRASAD,GANTA DURGA PRASAD,initial and middle name left out
+tune,part,NAZEEMA,SHAIK NAZEEMA,no surname on Aadhaar
+tune,part,NAZEEMA BEGUM,SHAIK NAZEEMA,Begum added and Shaik missing
+tune,part,SHAIK NAZEEMA,SHAIK NAZEEMA BEGUM,Begum left out
+tune,part,PENTAKOTA SIVA,PENTAKOTA SIVA GANESH,last name left out
+tune,part,SIVA GANESH P,SIVA GANESH,initial left out
+tune,part,P SIVA GANESH,SIVA GANESH,initial left out
+tune,part,LAKSHMI PRASANNA,ADABALA LAXMI PRASANNA,no surname and spelling
+tune,part,SAICHARAN,POTHULA SAI CHARAN,no surname and joined
+tune,part,CHARAN,POTHULA SAI CHARAN,only the last name
+tune,part,VENKATA SATYA SAI MANIKANTA,MANTHENA VENKATA SATYA SAI MANIKANTA,no surname on Aadhaar
+tune,part,MANTHENA MANIKANTA,MANTHENA VENKATA SATYA SAI MANIKANTA,middle names left out
+tune,part,JOHN WESLEY,KATTA JOHN WESLEY,no surname on Aadhaar
+tune,part,GRACE,DARA MARY GRACE,only the last name
+tune,part,TEJASWINI,SRI TEJASWINI,Sri left out
+tune,part,KUNDANA SRI,KUNDANA,Sri added
+tune,part,BHANU PRAKASH,YERRA BHANU PRAKASH RAO,no surname and Rao left out
+tune,part,KARTHIK,CH KARTHIK,digraph initial left out
+tune,spelling,LAKSHMI DURGA,LAXMI DURGA,Lakshmi
+tune,spelling,ADABALA LAKSHMI PRASANNA,ADABALA LAXMI PRASANNA,Lakshmi
+tune,spelling,NAGALAKSHMI,NAGALAXMI,compound of Lakshmi
+tune,spelling,SUBBALAKSHMI K,SUBBALAXMI K,compound of Lakshmi
+tune,spelling,JAYALAKSHMI,JAYA LAXMI,compound of Lakshmi
+tune,spelling,HARSHITHA,HARSHITA,th and t
+tune,spelling,HARSHITH,HARSHIT,th and t
+tune,spelling,ANUSHA,ANOOSHA,u and oo
+tune,spelling,SINDHU,SINDU,dh and d
+tune,spelling,SIDDHARTHA,SIDDARTHA,ddh and dd
+tune,spelling,MANIKANTA,MANIKANTHA,t and th
+tune,spelling,MANIKANTA,MANI KANTHA,t and th and joined
+tune,spelling,BHARGAVI,BARGAVI,bh and b
+tune,spelling,PALLAVI,PALAVI,double letter
+tune,spelling,APPALA NAIDU,APALA NAIDU,double letter
+tune,spelling,APPALARAJU,APALA RAJU,double letter and joined
+tune,spelling,YERRA BHANU,ERRA BHANU,Y in front of e
+tune,spelling,YELLAPU DEVI,ELLAPU DEVI,Y in front of e
+tune,spelling,VAISHNAVI,VYSHNAVI,ai and y
+tune,spelling,AISHWARYA,AISWARYA,sh and s
+tune,spelling,AISHWARYA,ISHWARYA,ai and i
+tune,spelling,ESWAR RAO,EASWARA RAO,Eswar
+tune,spelling,KOTESWARA RAO,KOTESHWAR RAO,eswar compound
+tune,spelling,PARAMESWARA REDDY,PARAMESHWAR REDDY,eswar compound
+tune,spelling,YASASWINI,YASHASWINI,s and sh
+tune,spelling,JASWANTH,JASHWANTH,s and sh
+tune,spelling,JASWANTH,JASWANT,th and t
+tune,spelling,SUSMITHA,SUSHMITA,s and sh
+tune,spelling,RISHITHA,RUSHITHA,ri and ru
+tune,spelling,KRUTHIKA,KRITHIKA,ri and ru
+tune,spelling,HRUTHIK,HRITHIK,ri and ru
+tune,spelling,AMRUTHA,AMRITHA,ri and ru
+tune,spelling,PRUDHVI,PRITHVI,ri and ru
+tune,spelling,PRUDHVI RAJ,PRUTHVI RAJ,dh and th
+tune,spelling,SRUTHI,SHRUTHI,s and sh
+tune,spelling,SRUTHI,SHRUTI,s and sh
+tune,spelling,POOJITHA,PUJITHA,oo and u
+tune,spelling,DEEPIKA,DIPIKA,ee and i
+tune,spelling,GEETHIKA,GEETIKA,th and t
+tune,spelling,JYOTHI,JYOTI,th and t
+tune,spelling,JYOTHSNA,JYOTSNA,th and t
+tune,spelling,SWATHI,SWATI,th and t
+tune,spelling,SWATHI,SWATHY,i and y
+tune,spelling,KEERTHI,KEERTHY,i and y
+tune,spelling,CHAITANYA,CHAITHANYA,t and th
+tune,spelling,SAHITHI,SAHITI,th and t
+tune,spelling,PRANATHI,PRANATI,th and t
+tune,spelling,VARSHITH,VARSHITT,th and t
+tune,spelling,ROHITH,ROHIT,th and t
+tune,spelling,KARTHIK,KARTIK,th and t
+tune,spelling,KARTHIK,KARTHEEK,i and ee
+tune,spelling,KARTHIKEYA,KARTIKEYA,th and t
+tune,spelling,AKSHAYA,AKSAYA,ksh and ks
+tune,spelling,AKSHITHA,AKSHITA,th and t
+tune,spelling,DEEKSHITHA,DIKSHITHA,ee and i
+tune,spelling,UDAY KIRAN,UDAYA KIRAN,final a
+tune,spelling,VIJAY KUMAR,VIJAYA KUMAR,final a
+tune,spelling,SIVA SANKAR,SHIVA SHANKAR,s and sh
+tune,spelling,SIVA SANKARA RAO,SIVA SHANKAR RAO,s and sh
+tune,spelling,VEERRAJU,VEERA RAJU,joined with a letter lost
+tune,spelling,VEERABHADRA RAO,VEERABADRA RAO,bh and b
+tune,spelling,RAMBABU,RAMABABU,a lost
+tune,spelling,RAM BABU,RAMA BABU,a lost
+tune,spelling,NOOKARAJU,NUKARAJU,oo and u
+tune,spelling,NAGENDRA BABU,NAGENDHRA BABU,d and dh
+tune,spelling,CHANDRASEKHAR,CHANDRA SHEKHAR,sekhar
+tune,spelling,CHINNA RAO,CHINA RAO,double letter
+tune,spelling,MOUNIKA,MOWNIKA,ou and ow
+tune,spelling,SOWJANYA,SOUJANYA,ou and ow
+tune,spelling,KOUSHIK,KAUSHIK,ou and au
+tune,spelling,KOUSALYA,KAUSALYA,ou and au
+tune,spelling,GOPI CHAND,GOPI CHANDU,final u
+tune,spelling,YUVARAJU,YUVARAJ,final u
+tune,spelling,PRABHAKAR RAO,PRABHAKARA RAO,final a
+tune,spelling,SUDHEER,SUDHIR,ee and i
+tune,spelling,SUDHEER,SUDEER,dh and d
+tune,spelling,NAVEEN,NAVIN,ee and i
+tune,spelling,PRAVEEN,PRAVIN,ee and i
+tune,spelling,HIMA BINDU,HEMA BINDU,i and e
+tune,spelling,ABHISHEK,ABISHEK,bh and b
+tune,spelling,ABHIRAM,ABIRAM,bh and b
+tune,spelling,VIGNESH,VIGHNESH,gh and g
+tune,spelling,GNANESWAR,JNANESWAR,gn and jn
+tune,spelling,GNANA PRASUNA,GYANA PRASUNA,gn and gy
+tune,spelling,SHAIK KHADAR BASHA,SHAIK KHADER BASHA,vowel
+tune,spelling,SHAIK KHADAR BASHA,SHAIK KADAR BASHA,kh and k
+tune,spelling,SHAIK BASHA,SHAIK BHASHA,bh and b
+tune,spelling,SYED IMRAN,SAYYAD IMRAN,Syed
+tune,spelling,SYED IMRAN,SAYED IMRAN,Syed
+tune,spelling,PATAN SALMA,PATHAN SALMA,Pathan
+tune,spelling,PATTAN SALMA,PATHAN SALMA,Pathan
+tune,spelling,ABDUL RAHIM,ABDUL RAHEEM,ee and i
+tune,spelling,ABDUL RAHIMAN,ABDUL RAHMAN,vowel inside
+tune,spelling,NAZMA,NAJMA,z and j
+tune,spelling,AZEEZ,AJEEZ,z and j
+tune,spelling,YOHANU,YOHAN,final u
+tune,spelling,SAMUEL,SAMYUEL,y inside
+tune,spelling,ELIZABETH,ELIZEBETH,vowel
+tune,typo,POTHULA SAI CHARAN,POTHULA SAI CHRAAN,two letters swapped
+tune,typo,TANGIRALA HASINI,TANGIRALA HASNII,two letters swapped
+tune,typo,MEDISETTI YAMINI,MEDISETTI YAMIBI,wrong key
+tune,typo,KOTHAPALLI HARSHITH,KOTHAPALLI HARSHIRH,wrong key
+tune,typo,PENTAKOTA SIVA,PENTAKITA SIVA,wrong key
+tune,typo,BHANU PRAKASH,BHANU PRAKSAH,two letters swapped
+tune,typo,MANIKANTA,MANIKATNA,two letters swapped
+tune,typo,DASARI SAI VARDHAN,DASARI SAI VARDHNA,two letters swapped
+tune,different,POTHULA SAI CHARAN,POTHULA SAI KIRAN,two brothers
+tune,different,POTHULA SAI CHARAN,POTHULA SAI TEJA,two brothers
+tune,different,TANGIRALA HASINI,TANGIRALA HARINI,twin sisters
+tune,different,KOTHAPALLI HARSHITH,KOTHAPALLI HARSHITHA,boy and girl
+tune,different,KOTHAPALLI HARSHITH REDDY,KOTHAPALLI HARSHITHA REDDY,boy and girl
+tune,different,RAVI TEJA,RAVI THEJASWINI,two people
+tune,different,M ANIL KUMAR,M SUNIL KUMAR,two brothers
+tune,different,M AKHIL,M NIKHIL,two brothers
+tune,different,SIVA KUMAR,SIVA KUMARI,boy and girl
+tune,different,SHAIK SHABANA,SHAIK SHAHEENA,two sisters
+tune,different,SHAIK BASHA,SHAIK BASHEER,two people
+tune,different,SHAIK RAFI,SHAIK SHAFI,two brothers
+tune,different,NAZEEMA BEGUM,SHAIK NASREEN,two girls
+tune,different,LAKSHMI PRASANNA,LAKSHMI PRIYANKA,two sisters
+tune,different,SRI LAKSHMI,SRI VALLI,two sisters
+tune,different,RAMA KRISHNA,RAMA KOTESWARA RAO,two people
+tune,different,K RAMBABU,M RAMBABU,other surname
+tune,different,KOTHAPALLI HARSHITH REDDY,POTHULA HARSHITH REDDY,other surname
+tune,different,JAYANTH,JAYANTHI,boy and girl
+tune,different,SWARNA LATHA,SWAPNA LATHA,two sisters
+tune,different,NAGA RAJU,NAGA MANI,two people
+tune,different,DIVYA SRI,DIVYA BHARATHI,two sisters
+tune,different,SAI,SRI,two names
+tune,different,K V S PRASAD,KANDULA RAMA PRASAD,initials do not fit
+hold,same,SRI MADDULA VENKATA RAO,SRI MADDULA VENKATA RAO.,dot at the end
+hold,same,SMT BEZAWADA RATNA KUMARI,BEZAWADA RATNA KUMARI,title
+hold,same,MS. CH. SRAVANI,CH SRAVANI,title
+hold,order,BEZAWADA LIKHITHA,LIKHITHA BEZAWADA,surname last
+hold,order,GOLLA P CHARITHA,P CHARITHA GOLLA,surname last
+hold,spacing,NAGAMALLESWARA RAO,NAGA MALLESWARA RAO,joined
+hold,spacing,RAMYASRI P,RAMYA SRI P,joined
+hold,spacing,SVV GANESH,S V V GANESH,initials joined
+hold,initials,LIKHITHA B,BEZAWADA LIKHITHA,surname as initial
+hold,initials,MVL NARASIMHAM,MADDULA VENKATA LAKSHMI NARASIMHAM,joined initials
+hold,initials,BH GAYATHRI,BHUPATHI GAYATHRI,digraph initial without a dot
+hold,initials,SK ASIF,SHAIK ASIF,usual short form
+hold,initials,D S KOWSHIK,DIVI SAI KOWSHIK,two initials
+hold,part,LIKHITHA,BEZAWADA LIKHITHA,no surname
+hold,part,CHARITHA GOLLA,GOLLA P CHARITHA,initial left out
+hold,part,RAMYA,PEDDI RAMYA SRI,surname and Sri left out
+hold,part,SRAVAN KUMAR,NEKKANTI SRAVAN KUMAR,no surname
+hold,part,NEKKANTI SRAVAN,NEKKANTI SRAVAN KUMAR,Kumar left out
+hold,part,DAVID RAJU,THALLURI DAVID RAJU,no surname
+hold,part,ASIF,SHAIK ASIF,no surname
+hold,part,JAHNAVI,VSS JAHNAVI,joined initials left out
+hold,part,GNANA SRI SATYA,VEGESNA GNANA SRI SATYA,no surname
+hold,spelling,LIKHITHA,LIKITHA,kh and k
+hold,spelling,CHARITHA,CHARITA,th and t
+hold,spelling,SRAVANI,SHRAVANI,s and sh
+hold,spelling,SRAVANTHI,SRAVANTI,th and t
+hold,spelling,JAHNAVI,JANHAVI,hn and nh
+hold,spelling,VIDHYA SAGAR,VIDYA SAGAR,dhy and dy
+hold,spelling,RATNA KUMARI,RATHNA KUMARI,t and th
+hold,spelling,ROOPA,RUPA,oo and u
+hold,spelling,SUREKHA,SUREKA,kh and k
+hold,spelling,BHASKAR,BHASKARA,final a
+hold,spelling,DHANUNJAYA,DHANANJAYA,vowel
+hold,spelling,SASIKALA,SHASHIKALA,s and sh
+hold,spelling,VASAVI,VASAVY,i and y
+hold,spelling,MAHALAKSHMI DEVI,MAHA LAXMI DEVI,Lakshmi
+hold,spelling,VIJAYALAKSHMI,VIJAYA LAXMI,Lakshmi
+hold,spelling,RUTHVIK,RITHVIK,ri and ru
+hold,spelling,NIHARIKA,NEEHARIKA,ee and i
+hold,spelling,ESTHER RANI,ESTER RANI,th and t
+hold,spelling,SHAIK FARHANA,SHAIK PARHANA,f and ph
+hold,spelling,SHAIK ASIF,SHAIK ASEEF,ee and i
+hold,typo,BEZAWADA LIKHITHA,BEZAWADA LIKHTIHA,two letters swapped
+hold,typo,NEKKANTI SRAVAN KUMAR,NEKKANTI SRAVAN KUMSR,wrong key
+hold,typo,PEDDI RAMYA SRI,PEDDI RMAYA SRI,two letters swapped
+hold,different,BEZAWADA LIKHITHA,BEZAWADA LAHARI,two sisters
+hold,different,SRAVAN KUMAR,PAVAN KUMAR,two brothers
+hold,different,CHARITH,CHARITHA,boy and girl
+hold,different,SHAIK ASIF,SHAIK ASMA,brother and sister
+hold,different,RAMYA SRI,RAMYA KRISHNA,two people
+hold,different,DIVI SAI KOWSHIK,DIVI SAI KEERTHANA,brother and sister
+hold,different,NITHIN,NITHYA,brother and sister
+hold,different,NEKKANTI SRAVAN KUMAR,NEKKANTI SRAVANI KUMARI,brother and sister
+hold,different,GOLLA CHARITHA,NALLA CHARITHA,other surname
+fresh,same,SMT GUTTULA VEERA VENI,GUTTULA VEERA VENI,title
+fresh,same,E. NOOKA RATNAM,E NOOKA RATNAM,dot
+fresh,order,ILLA HEMA SRI,HEMA SRI ILLA,surname last
+fresh,order,KARRI T. BHAVESH,T. BHAVESH KARRI,surname last
+fresh,spacing,GUTTULA VEERAVENI,GUTTULA VEERA VENI,joined
+fresh,spacing,TVS RAJESH,T V S RAJESH,initials joined
+fresh,initials,HEMA SRI I,ILLA HEMA SRI,surname as initial
+fresh,initials,KBS BHAVESH,KARRI BALA SAI BHAVESH,joined initials
+fresh,initials,KH SADHANA,KHANDAVALLI SADHANA,digraph initial
+fresh,initials,G VEERA VENI,GUTTULA VEERA VENI,surname as initial
+fresh,initials,AV SUBBARAO,ATMAKURI VENKATA SUBBA RAO,joined initials with a vowel
+fresh,part,HEMA SRI,ILLA HEMA SRI,no surname
+fresh,part,BHAVESH,KARRI BHAVESH,no surname
+fresh,part,SADHANA KHANDAVALLI,KHANDAVALLI LAKSHMI SADHANA,middle name left out
+fresh,part,VENKATA RAMANA REDDY,DUVVURU VENKATA RAMANA REDDY,no surname
+fresh,part,DUVVURU RAMANA,DUVVURU VENKATA RAMANA REDDY,middle and caste title left out
+fresh,part,MOHAMMED KAIF,KAIF,Mohammed left out
+fresh,part,PETER PAUL,BATTULA PETER PAUL,no surname
+fresh,part,SRI HARSHA,KARRI SREE HARSHA,no surname and spelling
+fresh,part,SOWMYA,SOWMYA SRI G,two parts left out
+fresh,spelling,SADHANA,SADANA,dh and d
+fresh,spelling,BHAVESH,BAVESH,bh and b
+fresh,spelling,HEMASRI,HEMASHREE,sri and shree
+fresh,spelling,VEENA,VINA,ee and i
+fresh,spelling,SUPRAJA,SUPRAJAA,a and aa
+fresh,spelling,GAYATHRI DEVI,GAYATRI DEVI,th and t
+fresh,spelling,LAHARI,LAHIRI,vowel inside
+fresh,spelling,SANJANA,SANJNA,a lost
+fresh,spelling,TANUJA,THANUJA,th and t
+fresh,spelling,YASHWANTH,YASWANTH,sh and s
+fresh,spelling,MANOHAR,MANOHARA,final a
+fresh,spelling,BALAJI,BALAJEE,i and ee
+fresh,spelling,VISHNU VARDHAN,VISHNUVARDHAN,joined
+fresh,spelling,VISHNU VARDHAN,VISHNU VARDAN,dh and d
+fresh,spelling,SRINIDHI,SHREENIDHI,sri and shree
+fresh,spelling,DIVAKAR,DHIVAKAR,dh and d
+fresh,spelling,JAGANNADHAM,JAGANNATHAM,dh and th
+fresh,spelling,SURYA TEJA,SURYATEJ,joined and final a
+fresh,spelling,KALPANA,KALPNA,a lost
+fresh,spelling,MEHABOOB,MAHABOOB,vowel
+fresh,spelling,NOORJAHAN,NURJAHAN,oo and u
+fresh,spelling,RESHMA,RESHMAA,a and aa
+fresh,spelling,PHILIP,FILIP,ph and f
+fresh,spelling,SUDHAMSH,SUDHAMSU,final u
+fresh,spelling,ANNAPURNA,ANNAPOORNA,oo and u
+fresh,spelling,TRIVIKRAM,THRIVIKRAM,th and t
+fresh,typo,KHANDAVALLI SADHANA,KHANDAVALLI SADHNAA,two letters swapped
+fresh,typo,DUVVURU RAMANA,DUVVURU RAMANS,wrong key
+fresh,typo,GUTTULA VEERAVENI,GUTTULS VEERAVENI,wrong key
+fresh,different,ILLA HEMA SRI,ILLA HARI SRI,two sisters
+fresh,different,KARRI BHAVESH,KARRI BHARATH,two brothers
+fresh,different,KARRI BHAVESH,KARRI BHAVYA,brother and sister
+fresh,different,SADHANA,SADHVIKA,two sisters
+fresh,different,ROHITH K,ROHITHA K,boy and girl
+fresh,different,LAVAN,LAVANYA,boy and girl
+fresh,different,SAI KUMAR,SAI KIRAN,two brothers
+fresh,different,SAI RAM,SAI SREE,brother and sister
+fresh,different,AMMULU G,AMMAJI G,two sisters
+fresh,different,SHAIK KARIMULLA,SHAIK KARISHMA,brother and sister
+fresh,different,VENKATA RAMANA,VENKATA RAMANAMMA,husband and wife
