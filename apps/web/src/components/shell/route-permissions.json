@@ -3428,6 +3428,12 @@
       ],
       "school_wide": false
     },
+    "GET /api/v1/students/next-admission-number": {
+      "any_of": [
+        "student.create"
+      ],
+      "school_wide": true
+    },
     "GET /api/v1/students/{student_id}": {
       "any_of": [
         "student.read_basic"
@@ -6112,6 +6118,12 @@
       ],
       "school_wide": true
     },
+    "POST /api/v1/students/entry-check": {
+      "any_of": [
+        "student.update_nonidentity"
+      ],
+      "school_wide": false
+    },
     "POST /api/v1/students/national-id-check": {
       "any_of": [
         "student.create"
@@ -6145,6 +6157,12 @@
     "POST /api/v1/students/{student_id}/consents": {
       "any_of": [
         "consent.record"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/students/{student_id}/details": {
+      "any_of": [
+        "student.update_nonidentity"
       ],
       "school_wide": false
     },

@@ -602,6 +602,14 @@ def _student_patch(w: Any, r: str, a: Engine) -> Request:
     return _st(w, r), {"status": "active"}, _if_match(SW.version(a, "sis.students", sid))
 
 
+def _student_details(w: Any, r: str, a: Engine) -> Request:
+    body = {
+        "values": [{"attribute_key": "village", "source": "parent_form", "value": "Synthapuram"}]
+    }
+    version = SW.version(a, "sis.students", _student(w, r))
+    return _st(w, r, "/details"), body, _if_match(version)
+
+
 def _verify(w: Any, r: str, a: Engine) -> Request:
     value_id = SW.current_value_id(a, _student(w, r), "mother_tongue", "parent_form")
     return _st(w, r, f"/values/{value_id}/verify"), {"status": "verified"}, {}
@@ -1630,6 +1638,18 @@ SPECS: dict[tuple[str, str], Builder] = {
         {"udise_pen": "91345678901"},
         {},
     ),
+    # Typing a child in at the counter (FR-FIT-005..008; app/students/entry_api.py).
+    ("GET", "/api/v1/students/next-admission-number"): lambda w, r, a: (
+        "/api/v1/students/next-admission-number",
+        None,
+        {},
+    ),
+    ("POST", "/api/v1/students/entry-check"): lambda w, r, a: (
+        "/api/v1/students/entry-check",
+        {"full_name": "Synthetica Matrix", "dob": "2015-06-14", "phones": ["9876500000"]},
+        {},
+    ),
+    ("POST", "/api/v1/students/{student_id}/details"): _student_details,
     # APAAR consent register (ADR-0039; app/apaar/api.py). The student is in the role's scope.
     ("GET", "/api/v1/students/{student_id}/apaar-consent"): lambda w, r, a: (
         _st(w, r, "/apaar-consent"),
@@ -3887,6 +3907,7 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         "/api/v1/support/tickets",
         "/api/v1/students",
         "/api/v1/students/{student_id}/values",
+        "/api/v1/students/{student_id}/details",
         "/api/v1/students/{student_id}/guardians",
         "/api/v1/students/{student_id}/enrollments",
         "/api/v1/documents/uploads",

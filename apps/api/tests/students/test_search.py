@@ -192,6 +192,64 @@ def test_FR_STU_010_cursor_pagination_is_stable(s: SearchSchool) -> None:
     assert names == sorted(names, key=lambda n: n.upper())
 
 
+def _more(s: SearchSchool) -> dict[str, uuid.UUID]:
+    """Children added after the paging tests (they count every record of the school)."""
+    if "n12" not in s.ids:
+        made = {
+            "n12": _student(
+                s.school,
+                s.admin,
+                "Pasupuleti Kiran",
+                section="section_9a",
+                father="P Anji",
+                adm="12",
+            ),
+            "n45": _student(
+                s.school,
+                s.admin,
+                "Pasupuleti Charan",
+                section="section_9a",
+                father="P Anji",
+                adm="45",
+            ),
+            "sita2": _student(
+                s.school, s.admin, "Addepalli Sita", section="section_9c", father="Addepalli Mohan"
+            ),
+        }
+        with tenant_session(s.school.tenant_id, s.admin.user_id) as db:
+            students.record_value(
+                db, s.admin, made["sita2"], "village", "admission_register", "Pedakakani"
+            )
+        s.ids.update(made)
+    return s.ids
+
+
+def test_FR_FIT_003_short_numbers_and_the_last_part_of_a_number(s: SearchSchool) -> None:
+    ids = _more(s)
+    assert ids_of(find(s, "45")) == [ids["n45"]]
+    assert ids_of(find(s, "457"))[0] == ids["adm_9c"], "number 457 of 2019/0457"
+    assert ids_of(find(s, "0457"))[0] == ids["adm_9c"]
+    twelve = find(s, "12")
+    assert ids_of(twelve) == [ids["n12"]], "no class XII here, but the child with number 12"
+    assert twelve.data[0].match.field == "admission_no"
+    assert ids_of(find(s, "12", section_id=s.school.ids["section_9c"])) == []
+    nine = find(s, "9").data
+    assert ids["n12"] in {i.id for i in nine}, "nobody has number 9: the whole of class IX"
+    assert {(i.match.field, i.match.score) for i in nine} == {(None, None)}
+
+
+def test_FR_FIT_004_child_and_father_or_village_typed_together(s: SearchSchool) -> None:
+    ids = _more(s)
+    assert ids_of(find(s, "gita rao"))[0] == ids["adm2_9c"]
+    assert ids_of(find(s, "lakshmi prasad")) == [ids["ld_9b"]]
+    assert ids_of(find(s, "pedakakani")) == [ids["sita2"]]
+    assert ids_of(find(s, "sita pedakakani")) == [ids["sita2"]]
+    assert ids_of(find(s, "sita nowhereville")) == []
+    both = {i.id: (i.father_name, i.village) for i in find(s, "addepalli sita").data}
+    assert both[ids["adm_9c"]] == ("Addepalli Rao", None)
+    assert both[ids["sita2"]] == ("Addepalli Mohan", "Pedakakani")
+
+
 def test_other_school_students_never_appear(
     s: SearchSchool, world: Any, shared: dict[str, Any]
 ) -> None:

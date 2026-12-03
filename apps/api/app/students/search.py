@@ -4,11 +4,14 @@ A query such as ``"venkat sai 9b"`` is split into tokens:
 
 - section tokens: a class number with a section letter (``9b``, ``9-B``, ``10a``) or a roman
   class code with a separator (``IX-B``, ``ix/b``, ``UKG-A``);
-- class tokens: a bare class number 1-12 (``9``);
-- admission-number tokens: three or more characters containing a digit (``2019/0457``);
+- class tokens: a bare class number 1-12 (``9``). Alone in the box it may also be an admission
+  number, so the student holding exactly that number comes first (FR-FIT-003);
+- admission-number tokens: anything else with a digit (``2019/0457``, ``45``). It matches the start
+  of the number, or its last part without leading zeros: ``457`` finds ``2019/0457`` (FR-FIT-003);
 - everything else is part of the name text (English or Telugu script), matched against the
-  student's names and parent names by trigram word similarity on comparison keys
-  (Telugu is transliterated with ``core.textnorm``) and on phonetic keys.
+  student's names, parent names and village by trigram word similarity on comparison keys
+  (Telugu is transliterated with ``core.textnorm``) and on phonetic keys: the whole text on one of
+  them, or each word on any of them (``sai venkateswarlu``: the child and the father; FR-FIT-004).
 
 A bare roman numeral (``V``, ``X``) is treated as a name token: it is also a common initial.
 """
@@ -34,15 +37,19 @@ _SECTION_CODE_RE: Final = re.compile(
     r"^(XII|XI|X|IX|VIII|VII|VI|V|IV|III|II|I|NUR|LKG|UKG)[-/.]([A-Z])$", re.IGNORECASE
 )
 _CLASS_DIGIT_RE: Final = re.compile(r"^(1[0-2]|[1-9])$")
-_ADMISSION_RE: Final = re.compile(r"^[A-Za-z0-9][A-Za-z0-9/._-]{2,31}$")
+_ADMISSION_RE: Final = re.compile(r"^[A-Za-z0-9][A-Za-z0-9/._-]{0,31}$")
 _SPLIT_RE: Final = re.compile(r"[\s,;]+")
 MAX_QUERY_LENGTH: Final = 200
 MAX_TOKENS: Final = 12
+# Words of one query that may each match another field; more words are one piece of text.
+MAX_PARTS: Final = 5
 
 
 @dataclass(frozen=True, slots=True)
 class SearchConfig:
     name_threshold: float
+    part_threshold: float
+    part_weight: float
     parent_weight: float
     admission_exact_bonus: float
     max_offset: int
@@ -55,6 +62,8 @@ def search_config() -> SearchConfig:
     )
     return SearchConfig(
         name_threshold=float(raw["name_threshold"]),
+        part_threshold=float(raw["part_threshold"]),
+        part_weight=float(raw["part_weight"]),
         parent_weight=float(raw["parent_weight"]),
         admission_exact_bonus=float(raw["admission_exact_bonus"]),
         max_offset=int(raw["max_offset"]),
@@ -67,6 +76,8 @@ class ParsedQuery:
     class_codes: frozenset[str]
     sections: frozenset[tuple[str, str]]  # (class code, section name upper-cased)
     admission_terms: tuple[str, ...]
+    # The whole query is one number that is also a class ("12"): the record with that number too.
+    lone_number: str | None = None
 
     @property
     def name_key(self) -> str:
@@ -75,6 +86,14 @@ class ParsedQuery:
     @property
     def name_phonetic(self) -> str:
         return phonetic_key(self.name_text) if self.name_text else ""
+
+    @property
+    def name_parts(self) -> tuple[tuple[str, str], ...]:
+        """(comparison key, phonetic key) of each word, when there are 2 to MAX_PARTS of them."""
+        words = [w for w in self.name_text.split() if len(w.strip(".")) > 1]
+        if not 2 <= len(words) <= MAX_PARTS:
+            return ()
+        return tuple((key, phonetic_key(w)) for w in words if (key := comparison_key(w)))
 
     @property
     def has_structure(self) -> bool:
@@ -91,7 +110,8 @@ def parse_query(query: str) -> ParsedQuery:
     classes: set[str] = set()
     sections: set[tuple[str, str]] = set()
     admission: list[str] = []
-    for token in [t for t in _SPLIT_RE.split(text) if t][:MAX_TOKENS]:
+    tokens = [t for t in _SPLIT_RE.split(text) if t][:MAX_TOKENS]
+    for token in tokens:
         if m := _SECTION_DIGIT_RE.match(token):
             sections.add((class_code_for_number(int(m.group(1))), m.group(2).upper()))
         elif m := _SECTION_CODE_RE.match(token):
@@ -107,6 +127,7 @@ def parse_query(query: str) -> ParsedQuery:
         class_codes=frozenset(classes),
         sections=frozenset(sections),
         admission_terms=tuple(admission),
+        lone_number=tokens[0] if len(tokens) == 1 and _CLASS_DIGIT_RE.match(tokens[0]) else None,
     )
 
 

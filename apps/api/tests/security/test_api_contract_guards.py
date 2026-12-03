@@ -834,6 +834,8 @@ IDEMPOTENCY_EXEMPT = {
     # FR-STU-018 (ADR-0039): a lookup like POST /students/search, numbers kept out of the URL.
     ("POST", "/api/v1/students/national-id-check"): "read-only lookup (the PEN or APAAR ID "
     "travels in the body, SEC-008); nothing is created",
+    ("POST", "/api/v1/students/entry-check"): "read-only look-alike and family check (names and "
+    "numbers travel in the body, SEC-008); nothing is created",
     # R2-1B fees (ADR-0042).
     ("POST", "/api/v1/fees/plans/{plan_id}/apply"): "idempotent by design: accounts and charges "
     "are unique per student and line, a repeat posts nothing",

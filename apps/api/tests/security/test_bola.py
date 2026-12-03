@@ -93,6 +93,11 @@ BODIES: dict[tuple[str, str], dict[str, Any] | None] = {
         "source": "parent_form",
         "value": "Telugu",
     },
+    ("POST", "/api/v1/students/{student_id}/details"): {
+        "values": [
+            {"attribute_key": "village", "source": "parent_form", "value": "Synthapuram"},
+        ]
+    },
     ("POST", "/api/v1/students/{student_id}/values/{value_id}/verify"): {"status": "verified"},
     ("POST", "/api/v1/students/{student_id}/sensitive-reveal"): {"attribute_key": "health_notes"},
     ("POST", "/api/v1/students/{student_id}/guardians"): {
@@ -326,6 +331,7 @@ ACTOR: dict[tuple[str, str], str] = dict.fromkeys(
         ("POST", "/api/v1/dq/findings/{finding_id}/waive"),
         ("PATCH", "/api/v1/students/{student_id}"),
         ("POST", "/api/v1/students/{student_id}/values"),
+        ("POST", "/api/v1/students/{student_id}/details"),
         ("POST", "/api/v1/students/{student_id}/values/{value_id}/verify"),
         ("POST", "/api/v1/students/{student_id}/guardians"),
         ("PATCH", "/api/v1/students/{student_id}/guardians/{guardian_id}"),

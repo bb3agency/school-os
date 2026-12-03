@@ -18285,6 +18285,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students/{student_id}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record Details
+         * @description Record several details of one child together, each with its source (permission
+         *     ``student.update_nonidentity``; ``If-Match``; accepts ``Idempotency-Key``). All or none: field
+         *     errors are named ``values.<n>.value``. An identity field the admission register already has
+         *     needs a correction request (403 ``identity_change_required``).
+         */
+        post: operations["record_details_api_v1_students__student_id__details_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students/{student_id}/enrollments": {
         parameters: {
             query?: never;
@@ -18546,6 +18569,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/students/entry-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check Entry
+         * @description While a child or a parent is typed in: records that may be the same child (current or
+         *     former), and families it may belong to: parents of children here with one of these mobile
+         *     numbers, or with both parents' names the same (permission ``student.update_nonidentity``;
+         *     only children the caller may read). Suggestions only. Read-only, not audited; no phone number
+         *     is answered.
+         */
+        post: operations["check_entry_api_v1_students_entry_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/students/national-id-check": {
         parameters: {
             query?: never;
@@ -18566,6 +18613,28 @@ export interface paths {
          *     ``digits11_required`` / ``digits12_required`` (422).
          */
         post: operations["check_national_ids_api_v1_students_national_id_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/students/next-admission-number": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Next Admission Number
+         * @description The next number of the admission register's latest series, to check against the paper
+         *     register (permission ``student.create``, school-wide). Nothing is reserved: two people may be
+         *     offered the same number, and saving it twice is refused (409 ``duplicate_admission_no``).
+         */
+        get: operations["next_admission_number_api_v1_students_next_admission_number_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -25850,6 +25919,22 @@ export interface components {
              */
             receipt_id: string;
         };
+        /** ChildRef */
+        ChildRef: {
+            /** Admission No */
+            admission_no: string | null;
+            /** Class Section */
+            class_section: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
         /** ChoiceOut */
         ChoiceOut: {
             /** Label En */
@@ -28886,6 +28971,32 @@ export interface components {
             /** Value */
             value: string | null;
         };
+        /**
+         * DetailsIn
+         * @description Several details of one child, each with its source, recorded together or not at all.
+         */
+        DetailsIn: {
+            /** Values */
+            values: components["schemas"]["ValueIn"][];
+        };
+        /**
+         * DetailsRecorded
+         * @description Ids and counts only: the replay record of the Idempotency-Key keeps this body.
+         */
+        DetailsRecorded: {
+            /**
+             * Recorded
+             * @description How many were new; the same value again is not counted.
+             */
+            recorded: number;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+            /** Student Version */
+            student_version: number;
+        };
         /** DeviceOut */
         DeviceOut: {
             /** Agent Version */
@@ -30770,6 +30881,37 @@ export interface components {
             secret: string;
         };
         /**
+         * EntryCheckIn
+         * @description What has been typed so far. In the body, never the URL (SEC-008).
+         */
+        EntryCheckIn: {
+            /** Dob */
+            dob?: string | null;
+            /** Father Name */
+            father_name?: string | null;
+            /** Full Name */
+            full_name?: string | null;
+            /** Mother Name */
+            mother_name?: string | null;
+            /**
+             * Phones
+             * @description Mobile numbers typed for the parents; one that is not a whole number yet is ignored.
+             */
+            phones?: string[];
+            /**
+             * Student Id
+             * @description The record being edited: left out of the answer.
+             */
+            student_id?: string | null;
+        };
+        /** EntryCheckOut */
+        EntryCheckOut: {
+            /** Families */
+            families: components["schemas"]["FamilyOut"][];
+            /** Same Child */
+            same_child: components["schemas"]["SameChildOut"][];
+        };
+        /**
          * ErasedOut
          * @description What an erasure removed (the text itself is never returned or kept).
          */
@@ -31559,6 +31701,37 @@ export interface components {
              * Format: uuid
              */
             student_id: string;
+        };
+        /**
+         * FamilyOut
+         * @description Children who share a parent record, and all their parents.
+         */
+        FamilyOut: {
+            /** Children */
+            children: components["schemas"]["ChildRef"][];
+            /** Parents */
+            parents: components["schemas"]["FamilyParentOut"][];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "phone" | "parents_names";
+        };
+        /** FamilyParentOut */
+        FamilyParentOut: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Guardian Id
+             * Format: uuid
+             */
+            guardian_id: string;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Relation Detail */
+            relation_detail: string | null;
+            /** Relationship */
+            relationship: string;
         };
         /**
          * FamilyPaymentCreate
@@ -33505,6 +33678,20 @@ export interface components {
             /** Group Ids */
             group_ids: string[];
         };
+        /** GuardianChild */
+        GuardianChild: {
+            /** Class Section */
+            class_section: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /** Status */
+            status: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
         /**
          * GuardianCreate
          * @description Add a new guardian (``full_name`` ...) or link an existing one (``guardian_id``).
@@ -33523,6 +33710,11 @@ export interface components {
             is_primary: boolean;
             /** Phone */
             phone?: string | null;
+            /**
+             * Relation Detail
+             * @description Who a guardian is to the child (Grandmother, Uncle); only with relationship guardian (422 only_for_guardian; FR-FIT-009).
+             */
+            relation_detail?: string | null;
             /**
              * Relationship
              * @enum {string}
@@ -33593,6 +33785,11 @@ export interface components {
             is_primary: boolean;
             /** Masked */
             masked: boolean;
+            /**
+             * Other Children
+             * @description The guardian's other children here that the caller may read (the list of a student's guardians only; FR-FIT-007).
+             */
+            other_children?: components["schemas"]["GuardianChild"][];
             /** Phone */
             phone: string | null;
             /**
@@ -33600,6 +33797,11 @@ export interface components {
              * @description The guardian's own parent language (ADR-0044); null = the school's.
              */
             preferred_language?: ("en" | "te") | null;
+            /**
+             * Relation Detail
+             * @description Who a guardian is to this child (FR-FIT-009).
+             */
+            relation_detail?: string | null;
             /** Relationship */
             relationship: string;
             /** Version */
@@ -33624,6 +33826,11 @@ export interface components {
              * @description Language this guardian receives WhatsApp messages and parent pages in (FR-LANG-003); null = the school's parent language.
              */
             preferred_language?: ("en" | "te") | null;
+            /**
+             * Relation Detail
+             * @description Who a guardian is to the child; null clears it. Cleared by itself when the relationship becomes father or mother.
+             */
+            relation_detail?: string | null;
             /** Relationship */
             relationship?: ("father" | "mother" | "guardian") | null;
         };
@@ -38250,6 +38457,14 @@ export interface components {
              * @enum {string}
              */
             key: "board_notice" | "board_report" | "people_notified";
+        };
+        /** NextNumberOut */
+        NextNumberOut: {
+            /**
+             * Admission No
+             * @description The number after the last one of the latest series (ADM/2026/0142 -> ADM/2026/0143); null when the school has none yet. A proposal to check against the paper register.
+             */
+            admission_no: string | null;
         };
         /** NoteIn */
         NoteIn: {
@@ -46359,6 +46574,32 @@ export interface components {
             student_ids?: string[] | null;
         };
         /**
+         * SameChildOut
+         * @description A record, current or former, that may be the same child. Twins are two children: their names
+         *     differ, so a record is only named here when the names are alike too.
+         */
+        SameChildOut: {
+            /** Admission No */
+            admission_no: string | null;
+            /** Class Section */
+            class_section: string | null;
+            /** Display Name */
+            display_name: string | null;
+            /**
+             * Reason
+             * @description birth_date: like name and the same date of birth. father: like name and the same father's name.
+             * @enum {string}
+             */
+            reason: "birth_date" | "father";
+            /** Status */
+            status: string;
+            /**
+             * Student Id
+             * Format: uuid
+             */
+            student_id: string;
+        };
+        /**
          * ScheduleEntryIn
          * @description One paper: a class, a subject of the class's catalogue, a date, a session and the IST
          *     window. ``id`` and ``expected_version`` for a paper already saved (412 when it changed).
@@ -50560,7 +50801,7 @@ export interface components {
          * @description New student with its first values (docs/09: source required per value).
          *
          *     ``values`` must include ``full_name``. ``section_id`` enrols the student in that section's
-         *     academic year.
+         *     academic year. ``guardians`` are added in the same transaction (FR-FIT-005).
          */
         StudentCreate: {
             /**
@@ -50568,6 +50809,11 @@ export interface components {
              * @description new: first school (UDISE+ creates a new record). transfer_in: the child comes from another school and already has a UDISE+ record: a udise_pen value (from the transfer certificate, tc_incoming, or the portal) is then required, so the office imports the child into UDISE+ by PEN instead of creating a second record (FR-STU-018; 422 pen_required_for_transfer_in).
              */
             admission_kind?: ("new" | "transfer_in") | null;
+            /**
+             * Guardians
+             * @description Parents and guardians, new or on record with a brother or sister (guardian_id). Needs student.update_nonidentity too. Field errors: guardians.<n>.phone.
+             */
+            guardians?: components["schemas"]["GuardianCreate"][];
             /** Roll No */
             roll_no?: string | null;
             /** Section Id */
@@ -50789,7 +51035,7 @@ export interface components {
             limit: number;
             /**
              * Query
-             * @description Partial name (English or Telugu), parent name, admission number or class/section token such as 9b or IX-B.
+             * @description Partial name (English or Telugu), parent name, village, admission number or its last part (457 finds 2019/0457), or a class/section token such as 9b or IX-B. Words may belong to different people: the child and the father.
              */
             query?: string | null;
             /** Section Id */
@@ -50811,15 +51057,30 @@ export interface components {
             /** Display Name */
             display_name: string | null;
             /**
+             * Father Name
+             * @description To tell two children with one name apart (search results only).
+             */
+            father_name?: string | null;
+            /**
              * Id
              * Format: uuid
              */
             id: string;
             match: components["schemas"]["StudentMatch"];
+            /**
+             * Roll No
+             * @description Roll number in that class and section (search results only).
+             */
+            roll_no?: string | null;
             /** Section Id */
             section_id: string | null;
             /** Status */
             status: string;
+            /**
+             * Village
+             * @description Search results only (FR-FIT-004).
+             */
+            village?: string | null;
         };
         /**
          * StudentYearsOut
@@ -97064,6 +97325,54 @@ export interface operations {
             };
         };
     };
+    record_details_api_v1_students__student_id__details_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                student_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DetailsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DetailsRecorded"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_enrollments_api_v1_students__student_id__enrollments_get: {
         parameters: {
             query?: never;
@@ -97765,6 +98074,52 @@ export interface operations {
             };
         };
     };
+    check_entry_api_v1_students_entry_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntryCheckIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntryCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     check_national_ids_api_v1_students_national_id_check_post: {
         parameters: {
             query?: never;
@@ -97794,6 +98149,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    next_admission_number_api_v1_students_next_admission_number_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NextNumberOut"];
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */

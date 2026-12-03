@@ -14594,6 +14594,61 @@
         "title": "ChequeSkipped",
         "type": "object"
       },
+      "ChildRef": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "display_name",
+          "admission_no",
+          "status",
+          "class_section"
+        ],
+        "title": "ChildRef",
+        "type": "object"
+      },
       "ChoiceOut": {
         "properties": {
           "label_en": {
@@ -22458,6 +22513,52 @@
         "title": "DerivedValueOut",
         "type": "object"
       },
+      "DetailsIn": {
+        "additionalProperties": false,
+        "description": "Several details of one child, each with its source, recorded together or not at all.",
+        "properties": {
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/ValueIn"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "values"
+        ],
+        "title": "DetailsIn",
+        "type": "object"
+      },
+      "DetailsRecorded": {
+        "description": "Ids and counts only: the replay record of the Idempotency-Key keeps this body.",
+        "properties": {
+          "recorded": {
+            "description": "How many were new; the same value again is not counted.",
+            "title": "Recorded",
+            "type": "integer"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "student_version": {
+            "title": "Student Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "student_id",
+          "student_version",
+          "recorded"
+        ],
+        "title": "DetailsRecorded",
+        "type": "object"
+      },
       "DeviceOut": {
         "properties": {
           "agent_version": {
@@ -27227,6 +27328,113 @@
         "title": "EnrolmentStatsYearOut",
         "type": "object"
       },
+      "EntryCheckIn": {
+        "additionalProperties": false,
+        "description": "What has been typed so far. In the body, never the URL (SEC-008).",
+        "properties": {
+          "dob": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dob"
+          },
+          "father_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Father Name"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "mother_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mother Name"
+          },
+          "phones": {
+            "description": "Mobile numbers typed for the parents; one that is not a whole number yet is ignored.",
+            "items": {
+              "maxLength": 20,
+              "minLength": 6,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Phones",
+            "type": "array"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The record being edited: left out of the answer.",
+            "title": "Student Id"
+          }
+        },
+        "title": "EntryCheckIn",
+        "type": "object"
+      },
+      "EntryCheckOut": {
+        "properties": {
+          "families": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyOut"
+            },
+            "title": "Families",
+            "type": "array"
+          },
+          "same_child": {
+            "items": {
+              "$ref": "#/components/schemas/SameChildOut"
+            },
+            "title": "Same Child",
+            "type": "array"
+          }
+        },
+        "required": [
+          "same_child",
+          "families"
+        ],
+        "title": "EntryCheckOut",
+        "type": "object"
+      },
       "EraseIn": {
         "additionalProperties": false,
         "properties": {
@@ -29040,6 +29248,81 @@
           "collectable"
         ],
         "title": "FamilyMember",
+        "type": "object"
+      },
+      "FamilyOut": {
+        "description": "Children who share a parent record, and all their parents.",
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/ChildRef"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "parents": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyParentOut"
+            },
+            "title": "Parents",
+            "type": "array"
+          },
+          "reason": {
+            "enum": [
+              "phone",
+              "parents_names"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "children",
+          "parents"
+        ],
+        "title": "FamilyOut",
+        "type": "object"
+      },
+      "FamilyParentOut": {
+        "properties": {
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "guardian_id": {
+            "format": "uuid",
+            "title": "Guardian Id",
+            "type": "string"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "relation_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relation Detail"
+          },
+          "relationship": {
+            "title": "Relationship",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guardian_id",
+          "full_name",
+          "relationship",
+          "relation_detail",
+          "is_primary"
+        ],
+        "title": "FamilyParentOut",
         "type": "object"
       },
       "FamilyPaymentCreate": {
@@ -34117,6 +34400,49 @@
         "title": "GroupSelectionIn",
         "type": "object"
       },
+      "GuardianChild": {
+        "properties": {
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "display_name",
+          "class_section",
+          "status"
+        ],
+        "title": "GuardianChild",
+        "type": "object"
+      },
       "GuardianCreate": {
         "additionalProperties": false,
         "description": "Add a new guardian (``full_name`` ...) or link an existing one (``guardian_id``).",
@@ -34176,6 +34502,20 @@
               }
             ],
             "title": "Phone"
+          },
+          "relation_detail": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who a guardian is to the child (Grandmother, Uncle); only with relationship guardian (422 only_for_guardian; FR-FIT-009).",
+            "title": "Relation Detail"
           },
           "relationship": {
             "enum": [
@@ -34361,6 +34701,14 @@
             "title": "Masked",
             "type": "boolean"
           },
+          "other_children": {
+            "description": "The guardian's other children here that the caller may read (the list of a student's guardians only; FR-FIT-007).",
+            "items": {
+              "$ref": "#/components/schemas/GuardianChild"
+            },
+            "title": "Other Children",
+            "type": "array"
+          },
           "phone": {
             "anyOf": [
               {
@@ -34387,6 +34735,18 @@
             ],
             "description": "The guardian's own parent language (ADR-0044); null = the school's.",
             "title": "Preferred Language"
+          },
+          "relation_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who a guardian is to this child (FR-FIT-009).",
+            "title": "Relation Detail"
           },
           "relationship": {
             "title": "Relationship",
@@ -34481,6 +34841,20 @@
             ],
             "description": "Language this guardian receives WhatsApp messages and parent pages in (FR-LANG-003); null = the school's parent language.",
             "title": "Preferred Language"
+          },
+          "relation_detail": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who a guardian is to the child; null clears it. Cleared by itself when the relationship becomes father or mother.",
+            "title": "Relation Detail"
           },
           "relationship": {
             "anyOf": [
@@ -46490,6 +46864,27 @@
           "hours_left"
         ],
         "title": "NextDutyOut",
+        "type": "object"
+      },
+      "NextNumberOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The number after the last one of the latest series (ADM/2026/0142 -> ADM/2026/0143); null when the school has none yet. A proposal to check against the paper register.",
+            "title": "Admission No"
+          }
+        },
+        "required": [
+          "admission_no"
+        ],
+        "title": "NextNumberOut",
         "type": "object"
       },
       "NotReachedOut": {
@@ -67453,6 +67848,72 @@
         "title": "RunScopeIn",
         "type": "object"
       },
+      "SameChildOut": {
+        "description": "A record, current or former, that may be the same child. Twins are two children: their names\ndiffer, so a record is only named here when the names are alike too.",
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "reason": {
+            "description": "birth_date: like name and the same date of birth. father: like name and the same father's name.",
+            "enum": [
+              "birth_date",
+              "father"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "display_name",
+          "admission_no",
+          "status",
+          "class_section",
+          "reason"
+        ],
+        "title": "SameChildOut",
+        "type": "object"
+      },
       "ScheduleEntryIn": {
         "additionalProperties": false,
         "description": "One paper: a class, a subject of the class's catalogue, a date, a session and the IST\nwindow. ``id`` and ``expected_version`` for a paper already saved (412 when it changed).",
@@ -78220,7 +78681,7 @@
       },
       "StudentCreate": {
         "additionalProperties": false,
-        "description": "New student with its first values (docs/09: source required per value).\n\n``values`` must include ``full_name``. ``section_id`` enrols the student in that section's\nacademic year.",
+        "description": "New student with its first values (docs/09: source required per value).\n\n``values`` must include ``full_name``. ``section_id`` enrols the student in that section's\nacademic year. ``guardians`` are added in the same transaction (FR-FIT-005).",
         "properties": {
           "admission_kind": {
             "anyOf": [
@@ -78237,6 +78698,15 @@
             ],
             "description": "new: first school (UDISE+ creates a new record). transfer_in: the child comes from another school and already has a UDISE+ record: a udise_pen value (from the transfer certificate, tc_incoming, or the portal) is then required, so the office imports the child into UDISE+ by PEN instead of creating a second record (FR-STU-018; 422 pen_required_for_transfer_in).",
             "title": "Admission Kind"
+          },
+          "guardians": {
+            "description": "Parents and guardians, new or on record with a brother or sister (guardian_id). Needs student.update_nonidentity too. Field errors: guardians.<n>.phone.",
+            "items": {
+              "$ref": "#/components/schemas/GuardianCreate"
+            },
+            "maxItems": 4,
+            "title": "Guardians",
+            "type": "array"
           },
           "roll_no": {
             "anyOf": [
@@ -78802,7 +79272,7 @@
                 "type": "null"
               }
             ],
-            "description": "Partial name (English or Telugu), parent name, admission number or class/section token such as 9b or IX-B.",
+            "description": "Partial name (English or Telugu), parent name, village, admission number or its last part (457 finds 2019/0457), or a class/section token such as 9b or IX-B. Words may belong to different people: the child and the father.",
             "title": "Query"
           },
           "section_id": {
@@ -78886,6 +79356,18 @@
             ],
             "title": "Display Name"
           },
+          "father_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "To tell two children with one name apart (search results only).",
+            "title": "Father Name"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -78893,6 +79375,18 @@
           },
           "match": {
             "$ref": "#/components/schemas/StudentMatch"
+          },
+          "roll_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Roll number in that class and section (search results only).",
+            "title": "Roll No"
           },
           "section_id": {
             "anyOf": [
@@ -78909,6 +79403,18 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "village": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Search results only (FR-FIT-004).",
+            "title": "Village"
           }
         },
         "required": [
@@ -157585,6 +158091,72 @@
         ]
       }
     },
+    "/api/v1/students/entry-check": {
+      "post": {
+        "description": "While a child or a parent is typed in: records that may be the same child (current or\nformer), and families it may belong to: parents of children here with one of these mobile\nnumbers, or with both parents' names the same (permission ``student.update_nonidentity``;\nonly children the caller may read). Suggestions only. Read-only, not audited; no phone number\nis answered.",
+        "operationId": "check_entry_api_v1_students_entry_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check Entry",
+        "tags": [
+          "students"
+        ]
+      }
+    },
     "/api/v1/students/national-id-check": {
       "post": {
         "description": "Before admitting a child, check whether this school already has a record with the PEN or\nAPAAR ID (FR-STU-018, transfer-in by PEN; permission ``student.create``). Answers the\nmatching records (current and former students) and ``udise_action``: what to do in UDISE+\n(open or re-admit the existing record, import the child by PEN, or search UDISE+ by name and\ndate of birth when there is no PEN). Numbers travel in the body, never the URL (SEC-008);\nread-only, nothing is written or audited; the numbers are never logged (PRV-020). Errors:\n``digits11_required`` / ``digits12_required`` (422).",
@@ -157646,6 +158218,52 @@
           }
         },
         "summary": "Check National Ids",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/api/v1/students/next-admission-number": {
+      "get": {
+        "description": "The next number of the admission register's latest series, to check against the paper\nregister (permission ``student.create``, school-wide). Nothing is reserved: two people may be\noffered the same number, and saving it twice is refused (409 ``duplicate_admission_no``).",
+        "operationId": "next_admission_number_api_v1_students_next_admission_number_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextNumberOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Next Admission Number",
         "tags": [
           "students"
         ]
@@ -158776,6 +159394,84 @@
         "summary": "Record Consent",
         "tags": [
           "consents"
+        ]
+      }
+    },
+    "/api/v1/students/{student_id}/details": {
+      "post": {
+        "description": "Record several details of one child together, each with its source (permission\n``student.update_nonidentity``; ``If-Match``; accepts ``Idempotency-Key``). All or none: field\nerrors are named ``values.<n>.value``. An identity field the admission register already has\nneeds a correction request (403 ``identity_change_required``).",
+        "operationId": "record_details_api_v1_students__student_id__details_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetailsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetailsRecorded"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Details",
+        "tags": [
+          "students"
         ]
       }
     },

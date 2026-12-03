@@ -1259,7 +1259,7 @@ _VALUE_FIELDS: Final = {
 }
 
 
-def _student_values(data: AdmitIn) -> list[ValueIn]:
+def _student_values(data: AdmitIn, class_code: str | None) -> list[ValueIn]:
     register = "admission_register"
     values = [
         ValueIn(attribute_key="full_name", source=register, value=data.full_name),
@@ -1282,6 +1282,9 @@ def _student_values(data: AdmitIn) -> list[ValueIn]:
     for key, name in (("father_name", data.father_name), ("mother_name", data.mother_name)):
         if name is not None:
             values.append(ValueIn(attribute_key=key, source=register, value=name))
+    # FR-FIT-001: the register's "class in which admitted" is the class this seat was for.
+    if class_code:
+        values.append(ValueIn(attribute_key="admission_class", source=register, value=class_code))
     return values
 
 
@@ -1443,7 +1446,8 @@ def admit(
     _check_admit(session, ctx, row, data)
     if data.fee is not None:
         fees.lock_for_admission_fee(session, ctx, data.fee.plan_id)
-    values = _student_values(data)
+    code = next((c.code for c in tenancy.list_classes(session) if c.id == row.class_id), None)
+    values = _student_values(data, code)
     try:
         student = students.create_student(
             session,

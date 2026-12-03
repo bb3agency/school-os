@@ -10,7 +10,9 @@
 - **Formulas** (formula cells, or text starting with ``=``/``@``, or ``+``/``-`` followed by
   something other than a number) are kept as inert literal text and flagged
   (``formula_not_evaluated``); they never become values.
-- The header is the first of the first rows with at least three text cells. Limits: rows,
+- The header is the first of the first rows with at least three text cells. A second heading row
+  under merged headings belongs to it ("Parents" over "Father" and "Mother"; FR-FIT-011), and a
+  heading printed again further down (one per page) is no row of data. Limits: rows,
   columns, cell length and physical rows scanned (config.yaml).
 
 The low-level readers live in :mod:`app.core.spreadsheet` (shared with the documents sheet
@@ -19,8 +21,10 @@ viewer, FR-DOC-009); :class:`SheetError` is its ``SpreadsheetError``.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Mapping, Sequence
+import re
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Final
 
 from app.core.spreadsheet import (
     Cell,
@@ -31,6 +35,10 @@ from app.core.spreadsheet import (
 from app.core.spreadsheet import SpreadsheetError as SheetError
 from app.core.spreadsheet import raw_rows as read_raw_rows
 from app.imports.config import Limits
+from app.imports.mapping import normalize_header
+
+_DIGIT_RE: Final = re.compile(r"\d")
+_MAX_HEADING: Final = 40
 
 
 @dataclass(frozen=True, slots=True)
@@ -73,11 +81,56 @@ def _check_cells(cells: Sequence[Cell], limits: Limits) -> None:
             raise SheetError("cell_too_long")
 
 
+def _heading(cell: Cell) -> str:
+    return "" if cell.empty else " ".join(str(cell.value).split())
+
+
+def _second_heading(headers: Sequence[str], cells: Sequence[Cell]) -> bool:
+    """The row under the header belongs to it: at least two short words, one of them under an empty
+    heading (the rest of a merged one), and not one digit, which every child's row has."""
+    texts = [(i, _heading(c)) for i, c in enumerate(cells) if not c.empty]
+    return (
+        len(texts) >= 2
+        and all(_is_text(cells[i]) and len(t) <= _MAX_HEADING for i, t in texts)
+        and not any(_DIGIT_RE.search(t) for _, t in texts)
+        and any(i >= len(headers) or not headers[i] for i, _ in texts)
+    )
+
+
+def _join_headings(
+    headers: Sequence[str], cells: Sequence[Cell], groups: Collection[str]
+) -> tuple[str, ...]:
+    """One heading a column from the two rows: a merged heading stands over the empty ones to its
+    right. ``groups``: headings that say nothing themselves ("Parents")."""
+    out: list[str] = []
+    over = ""
+    for i in range(max(len(headers), len(cells))):
+        own = headers[i] if i < len(headers) else ""
+        below = _heading(cells[i]) if i < len(cells) else ""
+        over = own or over
+        if not below:
+            out.append(own)
+        elif not over or normalize_header(over) in groups:
+            out.append(below)
+        else:
+            out.append(f"{over} {below}")
+    return tuple(out)
+
+
+def _repeats(cells: Sequence[Cell], headings: Sequence[tuple[str, ...]]) -> bool:
+    shown = tuple(normalize_header(_heading(c)) for c in cells)
+    return shown in headings
+
+
 def build_sheet(
-    kind: FileKind, raw_rows: Iterable[tuple[int, list[Cell]]], limits: Limits
+    kind: FileKind,
+    raw_rows: Iterable[tuple[int, list[Cell]]],
+    limits: Limits,
+    group_headings: Collection[str] = (),
 ) -> Sheet:
     header_row = 0
     headers: tuple[str, ...] = ()
+    headings: list[tuple[str, ...]] = []  # the heading rows as they stand, to know them again
     rows: list[SheetRow] = []
     formulas = 0
     for row_no, raw in raw_rows:
@@ -88,11 +141,17 @@ def build_sheet(
             if sum(1 for c in cells if _is_text(c)) >= limits.header_min_text_cells:
                 _check_cells(cells, limits)
                 header_row = row_no
-                headers = tuple(
-                    " ".join(str(c.value).split()) if not c.empty else "" for c in cells
-                )
+                headers = tuple(_heading(c) for c in cells)
+                headings.append(tuple(normalize_header(h) for h in headers))
             continue
         if not cells:
+            continue
+        if not rows and len(headings) == 1 and _second_heading(headers, cells):
+            _check_cells(cells, limits)
+            headings.append(tuple(normalize_header(_heading(c)) for c in cells))
+            headers = _join_headings(headers, cells, group_headings)
+            continue
+        if _repeats(cells, headings):
             continue
         _check_cells(cells, limits)
         formulas += sum(1 for c in cells if c.formula)
@@ -110,13 +169,15 @@ def build_sheet(
     return Sheet(kind, header_row, headers, tuple(rows), formulas)
 
 
-def read_sheet(data: bytes, kind: FileKind, limits: Limits) -> Sheet:
+def read_sheet(
+    data: bytes, kind: FileKind, limits: Limits, group_headings: Collection[str] = ()
+) -> Sheet:
     """Parse ``data`` (never evaluating formulas) or raise :class:`SheetError`."""
     if len(data) > limits.max_file_bytes:
         raise SheetError("file_too_large")
     if not data:
         raise SheetError("empty_file")
-    return build_sheet(kind, read_raw_rows(data, kind, limits), limits)
+    return build_sheet(kind, read_raw_rows(data, kind, limits), limits, group_headings)
 
 
 def edited_cell(value: str | None) -> Cell:

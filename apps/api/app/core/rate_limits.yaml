@@ -233,6 +233,7 @@ routes:
   # search
   POST /api/v1/students/search: [search]
   POST /api/v1/students/national-id-check: [search]
+  POST /api/v1/students/entry-check: [search]
   POST /api/v1/knowledge/search: [search]
   POST /api/v1/tally/parties/search: [search]
   # ADR-0061 admissions desk: the enquiry register and the look-alike check.

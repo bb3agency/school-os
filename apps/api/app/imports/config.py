@@ -68,6 +68,7 @@ class ImportConfig:
     # FR-IMP-040: sources whose admission number is another school's (never a match key).
     other_school_number_sources: frozenset[str] = frozenset()
     exact_headers: frozenset[str] = frozenset()  # targets never suggested on a near match
+    group_headings: frozenset[str] = frozenset()  # FR-FIT-011
     parents: ParentWords = field(default_factory=ParentWords)  # FR-IMP-043
 
     @property
@@ -138,6 +139,7 @@ def parse_config(raw: Mapping[str, Any]) -> ImportConfig:
         pen_match_sources=frozenset(_strs(raw.get("pen_match_sources"))),
         other_school_number_sources=frozenset(_strs(raw.get("other_school_number_sources"))),
         exact_headers=frozenset(_strs(raw["mapping"].get("exact_headers"))),
+        group_headings=frozenset(_strs(raw["mapping"].get("group_headings"))),
         parents=_parent_words(raw.get("parents") or {}),
     )
 
