@@ -173,7 +173,7 @@ export function RegisterScreen() {
       {header}
       <StaffTabs active="people" />
       <MetricRow
-        label={tcommon("numbers")}
+        label={tcommon("keyNumbers")}
         unavailableLabel={tcommon("notAvailable")}
         items={(
           [

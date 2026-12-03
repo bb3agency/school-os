@@ -129,7 +129,7 @@ export function SafetyScreen() {
         </Alert>
       ) : null}
       <MetricRow
-        label={tcommon("numbers")}
+        label={tcommon("keyNumbers")}
         unavailableLabel={tcommon("notAvailable")}
         items={(
           [
