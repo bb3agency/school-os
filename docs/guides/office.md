@@ -386,6 +386,11 @@ approves in their UPI app. They can stop Autopay at any time.
 
 1. Open **Parent notices** and select **Start a notice**. Describe what the notice is about. Do not
    include personal details.
+   For the notices every school sends, select **Start empty** and choose one under **Start from a
+   usual notice**: holiday, school closes early, half-day school, parent-teacher meeting, exam,
+   results, fee last date, late bus, health check or vaccination, function. Fill in every blank such
+   as `[date]`; a notice with a blank left in it cannot be approved. Put the day in the title: it is
+   what parents see in WhatsApp before they open the notice.
 2. AI drafts the notice. Edit the text, then **Save draft**.
    On a notice you are writing, **Draft with AI** writes a first draft from a circular or from a
    few lines you type, and shows which part of the source each sentence came from (select the
@@ -440,7 +445,13 @@ Press **Ctrl K** (or select **Search or jump to** at the top) and type what you 
 ## 8. Attendance (office admin)
 
 See the [class teacher guide](class-teacher.md#1-attendance): office admins can mark and print
-attendance for every section.
+attendance for every section. When a class teacher is away, whoever takes the class sends you the
+absent roll numbers on a slip: open the section, type them (`3 7 22`), **Mark absent**, save.
+
+**Every morning: the whole school on one page.** Under **Show** choose **All classes**. You see how
+many children came, which classes are not marked yet, the children to ask after with how many days
+in a row they are absent, and the strength of each class. **Print the day's list** gives the A4 copy
+for the principal or the board. Select a child's name for the record with the parents.
 
 ## 9. Ask the school
 

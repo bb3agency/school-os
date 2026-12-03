@@ -4,12 +4,20 @@ from __future__ import annotations
 
 from functools import lru_cache
 from importlib import resources
-from typing import Literal
+from typing import Final, Literal
 
 import yaml
 from pydantic import BaseModel, ConfigDict, Field
 
-AttendanceStatus = Literal["present", "absent", "late", "leave"]
+AttendanceStatus = Literal["present", "absent", "late", "half_day", "leave"]
+HALF_DAY: Final = "half_day"
+
+
+def whole_days(full: int, half: int) -> int:
+    """Days present for a figure that takes whole days (report card, TC, UDISE+, the board's
+    list): two half days make one day, and one left over counts as a day (FR-FIT-081; lead
+    decision D114, PO to confirm). One rule, so every paper shows the same number."""
+    return full + (half + 1) // 2
 
 
 class _Model(BaseModel):

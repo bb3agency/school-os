@@ -116,13 +116,24 @@ HOT_PATHS: tuple[HotPath, ...] = (
         body=_attendance_today,
     ),
     HotPath(
+        # Wave N1 (FR-FIT-084): every class's strength and who is away, on one page.
+        "attendance_day_across",
+        "Attendance: the day across classes",
+        "principal",
+        "GET",
+        lambda s: "/api/v1/attendance/day",
+        budget=16,
+    ),
+    HotPath(
         # Wave R1: with students who left in the month (FR-ATT-095).
         "attendance_month",
         "Attendance: the month's register",
         "class_teacher",
         "GET",
         _leavers_month,
-        budget=22,
+        # Wave N1 (FR-FIT-083): 22 before the year's totals per child (stays, sections, marks) and
+        # the school's name on the paper; the year and its calendar are not read again.
+        budget=23,
     ),
     HotPath(
         "marks_grid",

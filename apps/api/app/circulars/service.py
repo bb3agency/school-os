@@ -35,6 +35,7 @@ from __future__ import annotations
 
 import datetime as dt
 import math
+import re
 import uuid
 from collections.abc import Collection, Iterable, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
@@ -2110,14 +2111,17 @@ def _queue_render(session: Session, notice_id: uuid.UUID) -> None:
     ops.enqueue_event(session, RENDER_EVENT, {"notice_id": notice_id})
 
 
+_BLANK: Final = re.compile(r"\[[^\[\]\n]{1,60}\]")
+
+
 def approve_notice(
     session: Session, ctx: UserContext, notice_id: uuid.UUID, version: int
 ) -> NoticeOut:
     """Approve a draft (``notice.approve``; ``If-Match``; FR-NOTICE-004/005): every title and
     body filled (422 ``notice_incomplete``; the Telugu ones only while Telugu is shown,
-    ADR-0036), no phone numbers, emails or Aadhaar-like numbers
-    (422 ``notice_personal_data``). The PDF and image are rendered next (queue ``pdf``). The
-    drafter may approve their own notice; ``notice.approved`` then carries
+    ADR-0036), no blank in square brackets left (422 ``notice_has_blanks``), no phone numbers,
+    emails or Aadhaar-like numbers (422 ``notice_personal_data``). The PDF and image are rendered
+    next (queue ``pdf``). The drafter may approve their own notice; ``notice.approved`` then carries
     ``self_approved: true``."""
     if not ctx.has(NOTICE_APPROVE):
         raise Forbidden()
@@ -2138,6 +2142,9 @@ def approve_notice(
     empty = sorted(k for k, v in needed.items() if not v.strip())
     if empty:
         raise ValidationFailed([_error(f, "notice_incomplete") for f in empty])
+    blanks = sorted(k for k, v in needed.items() if _BLANK.search(v))
+    if blanks:  # FR-FIT-088: "[date]" of a ready text or an AI draft, still to be filled in
+        raise ValidationFailed([_error(f, "notice_has_blanks") for f in blanks])
     # Only the texts that reach parents: while Telugu is hidden the Telugu columns are replaced
     # with the English text below, and the approver can neither see nor fix them.
     _refuse_personal(needed)

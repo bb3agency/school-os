@@ -1053,6 +1053,25 @@ def test_FR_NOTICE_007_notice_steps_are_audited_and_every_model_call_metered(
         assert "Sports day" not in dumped, e["action"]
 
 
+def test_FR_FIT_088_a_notice_with_a_blank_left_in_it_is_not_approved(ai_on: Any, api: Any) -> None:
+    principal = ai_on.a.people["principal"]
+    made = api.call(principal, "POST", "/api/v1/notices", json={"source": "blank"})
+    assert made.status_code in {201, 202}, made.text
+    path = f"/api/v1/notices/{made.json()['id']}"
+    text = {"title_en": "Holiday on [date]", "body_en": "Closed on 05/12/2026 for [festival]."}
+    for body in (text, {"title_en": "Holiday on 05/12/2026"}):
+        version = api.call(principal, "GET", path).json()["version"]
+        saved = api.call(principal, "PATCH", path, json=body, headers=_if(version))
+        assert saved.status_code == 200, saved.text
+        refused = api.call(
+            principal, "POST", f"{path}/approve", json={}, headers=_if(saved.json()["version"])
+        )
+        assert refused.status_code == 422, refused.text
+        fields = [e["field"] for e in refused.json()["errors"]]
+        assert fields == sorted(k for k in ("body_en", "title_en") if "[" in saved.json()[k])
+        assert {e["code"] for e in refused.json()["errors"]} == {"notice_has_blanks"}
+
+
 def test_ADR_0036_english_notice_is_approved_and_rendered_without_telugu(
     ai_on: Any, api: Any, installed: Any
 ) -> None:

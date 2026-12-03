@@ -224,6 +224,7 @@ function envelopeBase(kind: Schemas["LinkEnvelopeOut"]["kind"]): Schemas["LinkEn
     expires_at: iso(7 * 24 * 3600_000),
     language: "en",
     school_name: PARENT_SCHOOL,
+    office_phone: "+91 90000 00000",
     notice: null,
     receipt: null,
     dues: null,

@@ -36,10 +36,8 @@ import {
   draftKeepHours,
   KEYS,
   PERM,
-  REGISTER_CODE,
   todayIst,
   useAttendanceDay,
-  useAttendanceMonth,
   useDayReplies,
   type AbsenceReply,
   type AttendanceDay,
@@ -61,6 +59,7 @@ import {
 import { ReplyChip } from "./AbsenceReplies";
 import { AbsentRolls, StatusKey, StatusPicker } from "./day-entry";
 import type { SheetImport as SheetImportType } from "./SheetImport";
+import { monthLabel, MonthRegister, recentMonths } from "./MonthRegister";
 import { LoadGate, ProblemList, SectionPicker } from "./parts";
 import { OfflineNotice } from "@/features/sheets/EntryRecovery";
 import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
@@ -73,6 +72,13 @@ import { DialogCloseButton } from "@/components/ui/DialogCloseButton";
 const SheetImport = lazy(() =>
   import("./SheetImport").then((module) => ({ default: module.SheetImport })),
 ) as typeof SheetImportType;
+
+/** FR-FIT-084: the office's view of the whole day; a class teacher rarely needs its code. */
+const DayAcrossClasses = lazy(() =>
+  import("./DayAcrossClasses").then((module) => ({ default: module.DayAcrossClasses })),
+);
+
+type View = "day" | "across" | "month";
 
 /** Where a day's unsent statuses stand (FT-11, FR-ATT-033): shown while anything is unsaved. */
 type SyncState =
@@ -505,27 +511,26 @@ function DayForm({
               )}
             >
               <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="flex min-w-0 items-baseline gap-2 sm:gap-3">
-                  <span className="num w-6 shrink-0 text-end font-mono text-sm text-ink-muted sm:w-8">
+                {/* On a phone the roll number runs into the name: five marks leave it little room. */}
+                <span className="min-w-0 text-sm leading-5 font-semibold break-words text-ink sm:flex sm:items-baseline sm:gap-3 sm:text-base">
+                  <span className="num shrink-0 pe-1.5 font-mono text-sm font-normal text-ink-muted sm:w-8 sm:pe-0 sm:text-end">
                     {row.student.roll_no ?? "—"}
                   </span>
-                  <span className="min-w-0 text-sm leading-5 font-semibold break-words text-ink sm:text-base">
-                    {name}
-                  </span>
+                  <span className="min-w-0">{name}</span>
                 </span>
                 {replies[id] && row.status === "absent" ? (
-                  <span className="ps-8 sm:ps-11">
+                  <span className="sm:ps-11">
                     <ReplyChip reply={replies[id]} />
                   </span>
                 ) : null}
                 {row.left_on ? (
                   // FR-ATT-089: left or moved since; listed so this day can still be corrected.
-                  <span className="ps-8 text-sm text-ink-muted sm:ps-11">
+                  <span className="text-sm text-ink-muted sm:ps-11">
                     {t("leftOn", { date: formatDate(row.left_on) ?? row.left_on })}
                   </span>
                 ) : null}
                 {theirs ? (
-                  <span className="ps-8 text-sm text-ink-muted sm:ps-11">
+                  <span className="text-sm text-ink-muted sm:ps-11">
                     {td("savedNow", { status: t(`status.${theirs}`) })}
                   </span>
                 ) : null}
@@ -535,6 +540,7 @@ function DayForm({
                 name={`status-${id}`}
                 value={status}
                 disabled={!canRecord || queued}
+                dense={day.students.length > 15}
                 onChange={(value) => markAll([id], value)}
               />
             </li>
@@ -631,111 +637,6 @@ function DraftStatus({
       </Alert>
     </div>
   );
-}
-
-/**
- * The month register (students × school days), printable on A4 landscape (FR-ATT-003). The
- * card title names the section and the month in words (XA-02): the pickers do not print, so
- * the paper register says which class it is.
- */
-function MonthRegister({ section, month }: { section: string; month: string }) {
-  const t = useTranslations("attendance");
-  const locale = useLocale();
-  const data = useAttendanceMonth(section, month, true);
-  const monthName = monthLabel(month, locale);
-  return (
-    <Card
-      title={
-        data.status === "ready"
-          ? t("monthTable", { section: data.data.section.label, month: monthName })
-          : t("monthTitle", { month: monthName })
-      }
-    >
-      <LoadGate data={data}>
-        {(register) =>
-          register.students.length === 0 ? (
-            <EmptyState icon="users" title={t("emptyTitle")} body={t("emptyBody")} />
-          ) : (
-            <div className="space-y-3">
-              <p className="text-sm text-ink-muted">
-                {t("schoolDays", { count: register.school_days.length })}
-              </p>
-              <TableScroll
-                label={t("monthTable", { section: register.section.label, month: monthName })}
-              >
-                <Table density="compact">
-                  <THead>
-                    <Tr>
-                      <Th>{t("columns.roll")}</Th>
-                      <Th>{t("columns.student")}</Th>
-                      {register.school_days.map((day) => (
-                        <Th key={day}>
-                          <span className="font-mono text-xs">{day.slice(8, 10)}</span>
-                        </Th>
-                      ))}
-                      <Th numeric>{t("columns.absent")}</Th>
-                    </Tr>
-                  </THead>
-                  <TBody>
-                    {register.students.map((row) => (
-                      <Tr key={row.student.student_id}>
-                        <Td>
-                          <span className="font-mono">{row.student.roll_no ?? "—"}</span>
-                        </Td>
-                        <Td>
-                          {row.student.full_name ?? t("unnamed")}
-                          {row.left_on ? (
-                            // FR-ATT-095: printed too, so the paper register says why the row stops.
-                            <span className="block text-xs text-ink-muted">
-                              {t("leftOn", { date: formatDate(row.left_on) ?? row.left_on })}
-                            </span>
-                          ) : null}
-                        </Td>
-                        {register.school_days.map((day) => {
-                          const status = row.days[day];
-                          return (
-                            <Td key={day}>
-                              <span className="font-mono text-xs">
-                                {status ? REGISTER_CODE[status] : ""}
-                              </span>
-                              {status ? (
-                                <span className="sr-only">{t(`status.${status}`)}</span>
-                              ) : null}
-                            </Td>
-                          );
-                        })}
-                        <Td numeric>{row.counts.absent ?? 0}</Td>
-                      </Tr>
-                    ))}
-                  </TBody>
-                </Table>
-              </TableScroll>
-              <p className="text-xs text-ink-subtle">{t("legend")}</p>
-            </div>
-          )
-        }
-      </LoadGate>
-    </Card>
-  );
-}
-
-/** The current month and the 11 before it, as `YYYY-MM` (a select: `<input type="month">` is not Baseline). */
-export function recentMonths(today: string, count = 12): string[] {
-  const year = Number(today.slice(0, 4));
-  const month = Number(today.slice(5, 7));
-  return Array.from({ length: count }, (_, back) => {
-    const index = year * 12 + (month - 1) - back;
-    return `${Math.floor(index / 12)}-${String((index % 12) + 1).padStart(2, "0")}`;
-  });
-}
-
-function monthLabel(value: string, locale: string): string {
-  const date = new Date(`${value}-01T00:00:00Z`);
-  return new Intl.DateTimeFormat(locale, {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(date);
 }
 
 /**
@@ -855,7 +756,7 @@ export function AttendanceScreen() {
   const canRecord = can(PERM.attendanceRecord);
   const [section, setSection] = useState("");
   const [date, setDate] = useState(todayIst());
-  const [view, setView] = useState<"day" | "month">("day");
+  const [view, setView] = useState<View>("day");
   const [month, setMonth] = useState(todayIst().slice(0, 7));
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
@@ -876,19 +777,22 @@ export function AttendanceScreen() {
 
   return (
     <div className="space-y-5" data-print={view === "month" ? "landscape" : undefined}>
-      <PageHeader
-        title={t("title")}
-        description={t("description")}
-        breadcrumb={[{ label: tn("home"), href: "/" }, { label: t("title") }]}
-        actions={
-          view === "month" && section ? (
-            <Button variant="secondary" onClick={() => window.print()} data-print="hide">
-              <Icon name="printer" className="size-4" />
-              {t("print")}
-            </Button>
-          ) : null
-        }
-      />
+      {/* The paper carries the school's name and what it is (below), not the screen's title. */}
+      <div data-print={view === "day" ? undefined : "hide"}>
+        <PageHeader
+          title={t("title")}
+          description={t("description")}
+          breadcrumb={[{ label: tn("home"), href: "/" }, { label: t("title") }]}
+          actions={
+            (view === "month" && section) || view === "across" ? (
+              <Button variant="secondary" onClick={() => window.print()} data-print="hide">
+                <Icon name="printer" className="size-4" />
+                {view === "across" ? t("across.print") : t("print")}
+              </Button>
+            ) : null
+          }
+        />
+      </div>
       {meLoaded && !allowed ? (
         <Alert tone="info" title={t("noAccessTitle")}>
           {t("noAccessBody")}
@@ -899,22 +803,25 @@ export function AttendanceScreen() {
             <Card padding="sm">
               {/* On a phone the pickers take two rows, so the class starts on the first screen. */}
               <div className="grid grid-cols-[minmax(0,1fr)_10rem] items-end gap-3 sm:flex sm:flex-wrap sm:gap-4">
-                <SectionPicker
-                  label={t("section")}
-                  value={section}
-                  onChange={(id) => guard(() => setSection(id))}
-                />
+                {view === "across" ? null : (
+                  <SectionPicker
+                    label={t("section")}
+                    value={section}
+                    onChange={(id) => guard(() => setSection(id))}
+                  />
+                )}
                 <SegmentedControl
                   legend={t("viewLabel")}
                   className="max-sm:order-last max-sm:col-span-2"
                   value={view}
-                  onValueChange={(value) => guard(() => setView(value as "day" | "month"))}
+                  onValueChange={(value) => guard(() => setView(value as View))}
                   options={[
                     { value: "day", label: t("view.day") },
+                    { value: "across", label: t("view.across") },
                     { value: "month", label: t("view.month") },
                   ]}
                 />
-                {view === "day" ? (
+                {view !== "month" ? (
                   <DateField
                     key={kept}
                     label={t("date")}
@@ -955,7 +862,11 @@ export function AttendanceScreen() {
               }
             />
           ) : null}
-          {!section || (view === "day" && date === "") ? (
+          {view === "across" ? (
+            <Suspense fallback={null}>
+              <DayAcrossClasses date={date} />
+            </Suspense>
+          ) : !section || (view === "day" && date === "") ? (
             <EmptyState
               illustration="office-register"
               title={t("pickTitle")}
@@ -994,7 +905,7 @@ export function AttendanceScreen() {
               }}
             />
           ) : null}
-          {canRecord && section ? (
+          {canRecord && section && view !== "across" ? (
             <div data-print="hide">
               <Suspense fallback={null}>
                 <SheetImport<AttendanceEntry, AttendanceSheet>

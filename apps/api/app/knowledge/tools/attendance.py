@@ -189,7 +189,7 @@ class GetAttendanceSummaryTool:
         marks = sum(s.marks for s in shown)
         if not marks:
             return "No total: no section with a figure."
-        attended = sum(s.present + s.late for s in shown)
+        attended = sum(s.attended for s in shown)
         return (
             f"Total over the {len(shown)} section(s) with a figure: "
             f"{_percent(100.0 * attended / marks)}."

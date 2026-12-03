@@ -64,7 +64,11 @@ export function schoolInitial(name: string): string {
 
 function Frame({ envelope, children }: { envelope: LinkEnvelope; children: React.ReactNode }) {
   const { language } = envelope;
+  // An API of the release before gave it on the fee pages only.
+  const phone =
+    envelope.office_phone ?? envelope.dues?.office_phone ?? envelope.autopay?.office_phone;
   const t = publicTranslator(language);
+  const tp = parentTranslator(language);
   return (
     <main className="public-page" lang={language}>
       <TeluguFont language={language} />
@@ -79,6 +83,14 @@ function Frame({ envelope, children }: { envelope: LinkEnvelope; children: React
         </div>
       </header>
       {children}
+      {phone ? (
+        // FR-FIT-090: a parent with a question calls the office; the number is on every page.
+        <p className="public-call">
+          <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
+            {tp("common.callOffice")} <span className="public-call-number">{phone}</span>
+          </a>
+        </p>
+      ) : null}
       <footer className="public-footer">
         <p>{t("footer.fromSchool", { school: envelope.school_name })}</p>
         <p>{t("view.validUntil", { date: parentDate(envelope.expires_at, language) })}</p>
@@ -442,17 +454,7 @@ function DuesSheet({
           <p className="public-muted">{t("dues.upiHow")}</p>
         </details>
       ) : null}
-      <p className="public-note">
-        {t("dues.paidAlready")}
-        {dues.office_phone ? (
-          <>
-            {" "}
-            <a href={`tel:${dues.office_phone.replace(/[^\d+]/g, "")}`}>
-              {t("dues.office", { phone: dues.office_phone })}
-            </a>
-          </>
-        ) : null}
-      </p>
+      <p className="public-note">{t("dues.paidAlready")}</p>
       <p className="public-muted">{t("dues.noCard")}</p>
       <TaxCertificate button={dues.tax_certificate} t={t} flash={flash} />
     </section>

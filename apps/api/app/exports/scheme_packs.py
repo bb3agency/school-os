@@ -184,7 +184,10 @@ def attendance_list(
     for s in period.students:
         by = {"present": s.present, "late": s.late, "absent": s.absent, "leave": s.leave}
         counted = sum(n for st, n in by.items() if st not in rule.excluded_statuses)
-        present = sum(by.get(st, 0) for st in rule.present_statuses)
+        counted += s.half_day
+        present = academics.whole_days(
+            sum(by.get(st, 0) for st in rule.present_statuses), s.half_day
+        )
         rows.append(
             SchemeAttendanceStudentOut(
                 student_id=s.student.student_id,
@@ -309,8 +312,8 @@ def attendance_page(session: Session, out: SchemeAttendanceListOut) -> str:
                         for s in out.students
                     ],
                     numeric_from=3,
-                    note="Days present counts present and late days; leave days are not "
-                    "counted. Days not marked are not counted.",
+                    note="Days present counts present and late days, and two half days as "
+                    "one day; leave days are not counted. Days not marked are not counted.",
                 )
             ],
             notes=[out.scheme.note],

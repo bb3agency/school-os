@@ -14,7 +14,8 @@ from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Response
 
-from app.academics import service, subject_catalogue, year_end
+from app.academics import absentees, service, subject_catalogue, year_end
+from app.academics.absentees_schemas import DayAttendanceOut
 from app.academics.completeness_schemas import (
     AttendanceCompletenessOut,
     CompletenessReminderIn,
@@ -176,6 +177,19 @@ def attendance_day(
     with their status, or none when not marked (``attendance.read``; class teachers: their
     sections, 404 for others)."""
     return service.attendance_day(db, ctx, section_id, date or service.today_ist())
+
+
+@router.get("/attendance/day", response_model=DayAttendanceOut)
+def day_attendance(
+    ctx: AttendanceReader,
+    db: TenantDB,
+    date: Annotated[dt.date | None, Query(description="IST date; default today")] = None,
+) -> DayAttendanceOut:
+    """The day across classes (FR-FIT-084): each section's strength, and the students who are
+    absent, on leave, late or here for half a day, with days absent in a row
+    (``attendance.read``; class teachers: their sections). 409 ``no_current_year``; 422
+    ``future_date``, ``date_out_of_range``."""
+    return absentees.day_attendance(db, ctx, date)
 
 
 @router.get("/sections/{section_id}/attendance/month", response_model=AttendanceMonthOut)

@@ -94,6 +94,11 @@ Details of each step are in the [office guide, section 2](office.md#2-checks-rea
 4. If a notice was wrong, select **Withdraw notice**: parent links stop working and messages not yet
    sent are cancelled.
 
+**School closed today (rain, heat, a bandh, an order).** Open **Messages**, **Urgent closure
+message**. Before noon it starts with today, later with tomorrow. Choose the reason, **Check the
+message**, then send. Leave **Also make these days a holiday in the school calendar** ticked, so the
+registers and percentages do not count the day. Messages go out from 06:00.
+
 **WhatsApp** (in **School admin**) holds the school's WhatsApp connection, quiet hours and automatic
 messages. Changing it asks you to confirm it's you.
 
@@ -123,7 +128,8 @@ edit and reassign them. Details: [office guide, section 7](office.md#7-circulars
 ## 7. Attendance, marks and students to follow up
 
 - **Attendance** and **Marks** work as in the [class teacher guide](class-teacher.md), for every
-  section.
+  section. **Attendance** > **All classes** shows the whole school's day on one page: the strength of
+  each class, who is absent and for how many days in a row, and the classes not marked yet.
 - **School structure** > **Subjects**: each class's subjects for the year. **Start from the
   board's subjects** adds the board's usual list (not checked against this year's notices: check
   each class); you can add, edit and retire subjects. **Subject teachers**: choose who enters the

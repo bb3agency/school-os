@@ -75,11 +75,11 @@ def test_FR_DPDP_009_academics_report_has_monthly_attendance_and_marks(school: A
     assert {s.class_key for s in sections} <= _classes()
     by_title = {s.title: s for s in sections}
     attendance = by_title["Attendance by month"]
-    assert attendance.columns == ("Month", "Present", "Late", "Absent", "On leave")
+    assert attendance.columns == ("Month", "Present", "Late", "Half day", "Absent", "On leave")
     totals = [sum(int(v) for v in row[1:]) for row in attendance.rows]
     assert sum(totals) == 4
     assert sum(int(row[1]) for row in attendance.rows) == 2
-    assert sum(int(row[3]) for row in attendance.rows) == 1
+    assert sum(int(row[4]) for row in attendance.rows) == 1
     marks = by_title["Exam marks"]
     rows = {row[2]: row for row in marks.rows}
     assert set(rows) == {"Mathematics", "Science"}

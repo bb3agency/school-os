@@ -59,6 +59,7 @@ export type AttendanceMonth = S["AttendanceMonthOut"];
 export type AttendanceStatus = S["AttendanceEntryIn"]["status"];
 export type AttendanceEntry = S["AttendanceEntryIn"];
 export type AttendanceSheet = S["AttendanceSheetOut"];
+export type DayAcross = S["DayAttendanceOut"];
 
 /** FT-11 (FR-ATT-026): hours an unsent day may stay on the device when the API does not say. */
 export const DEFAULT_DRAFT_KEEP_HOURS = 24;
@@ -87,6 +88,7 @@ export const ATTENDANCE_STATUSES: readonly AttendanceStatus[] = [
   "present",
   "absent",
   "late",
+  "half_day",
   "leave",
 ];
 export const NOTE_CATEGORIES: readonly NoteCategory[] = ["positive", "observation", "concern"];
@@ -135,6 +137,7 @@ export const KEYS = {
   timeline: (studentId: string) => ["staff", "insights", "timeline", studentId] as const,
   attendance: ["staff", "attendance"] as const,
   day: (section: string, date: string) => ["staff", "attendance", "day", section, date] as const,
+  dayAcross: (date: string) => ["staff", "attendance", "across", date] as const,
   month: (section: string, month: string) =>
     ["staff", "attendance", "month", section, month] as const,
   exams: ["staff", "exams"] as const,
@@ -173,8 +176,16 @@ export const REGISTER_CODE: Record<AttendanceStatus, string> = {
   present: "P",
   absent: "A",
   late: "L",
+  half_day: "HD",
   leave: "LV",
 };
+
+/** Days as the paper register writes them: 12½. */
+export function registerDays(days: number): string {
+  const whole = Math.floor(days);
+  if (days === whole) return String(whole);
+  return whole === 0 ? "½" : `${whole}½`;
+}
 
 /**
  * The evidence a rule saw, as ICU values for the "why" sentence. Numbers, codes and dates only
@@ -332,6 +343,18 @@ export function useAttendanceMonth(
         }),
       ),
     enabled: enabled && section !== "" && /^\d{4}-\d{2}$/.test(month),
+    retry,
+  });
+  return toLoadable(query);
+}
+
+/** FR-FIT-084: the day across classes: each class's strength and who is away. */
+export function useDayAcross(date: string, enabled: boolean): Loadable<DayAcross> {
+  const api = useBffClient("staff");
+  const query = useQuery({
+    queryKey: KEYS.dayAcross(date),
+    queryFn: () => unwrap(api.GET("/api/v1/attendance/day", { params: { query: { date } } })),
+    enabled: enabled && /^\d{4}-\d{2}-\d{2}$/.test(date),
     retry,
   });
   return toLoadable(query);

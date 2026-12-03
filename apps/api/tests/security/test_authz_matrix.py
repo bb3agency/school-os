@@ -2279,6 +2279,8 @@ SPECS: dict[tuple[str, str], Builder] = {
         None,
         {},
     ),
+    # N1 (FR-FIT-084): the day across the caller's sections.
+    ("GET", "/api/v1/attendance/day"): lambda w, r, a: ("/api/v1/attendance/day", None, {}),
     ("GET", "/api/v1/sections/{section_id}/attendance/month"): lambda w, r, a: (
         _m5_section(w, f"/attendance/month?month={_m5_day()[:7]}"),
         None,

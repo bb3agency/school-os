@@ -25,7 +25,8 @@ import { Readout, usePlotPointer, usePlotWidth } from "./plot";
  * (absent). `half`: half filled (late). `ring`: an outline with a dot (leave). `step1` to
  * `step4`: from pale to dark for one amount (share present, number of absentees).
  */
-export type DayLook = "quiet" | "strong" | "half" | "ring" | "step1" | "step2" | "step3" | "step4";
+export type DayLook =
+  "quiet" | "strong" | "half" | "corner" | "ring" | "step1" | "step2" | "step3" | "step4";
 
 export interface DayKey {
   id: string;
@@ -111,6 +112,17 @@ export function DayMark({
         <path
           d={`M${x + size},${y + r}V${y + size - r}Q${x + size},${y + size} ${x + size - r},${y + size}H${x + r}Z`}
           className="fill-chart-2"
+        />
+      </>
+    );
+  }
+  if (look === "corner") {
+    return (
+      <>
+        <rect {...box} className="fill-chart-1" fillOpacity={0.22} />
+        <path
+          d={`M${x},${y + r}V${y + size - r}Q${x},${y + size} ${x + r},${y + size}H${x + size - r}Z`}
+          className="fill-chart-1"
         />
       </>
     );

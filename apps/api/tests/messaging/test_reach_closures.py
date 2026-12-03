@@ -76,6 +76,8 @@ def test_FR_MSG_047_closure_template_is_utility_with_the_page_button() -> None:
     assert [v.name for v in item.variables] == ["school_name", "dates", "reason"]
     assert set(load_config().closures.reasons) == {
         "weather",
+        "heat",
+        "bandh",
         "government_order",
         "local_situation",
         "other",

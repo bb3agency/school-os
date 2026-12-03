@@ -51,6 +51,7 @@ from sqlalchemy.orm import Session
 from app.academics import eligibility_page as page
 from app.academics import eligibility_repository as erepo
 from app.academics.calendar_service import Stay, enrolled_on, stays_in_year, year_calendar
+from app.academics.config import HALF_DAY, whole_days
 from app.academics.eligibility_config import (
     BELOW,
     Assessment,
@@ -428,6 +429,13 @@ def _first_day(window: _Window, stays: Sequence[Stay] | None) -> dt.date:
     return max(window.starts_on, min((s.first_day for s in stays or ()), default=window.starts_on))
 
 
+def _days_present(
+    own: Mapping[dt.date, str], counted: Sequence[dt.date], statuses: Collection[str]
+) -> int:
+    marks = [own.get(d) for d in counted]
+    return whole_days(sum(1 for m in marks if m in statuses), marks.count(HALF_DAY))
+
+
 def _counts(
     session: Session,
     struct: _Structure,
@@ -459,7 +467,7 @@ def _counts(
             out[sid] = _Counts(
                 first_day=first,
                 counted=len(counted),
-                attended=sum(1 for d in counted if own.get(d) in attended_statuses),
+                attended=_days_present(own, counted, attended_statuses),
                 window_days=len(mine),
             )
         return out, True
@@ -472,7 +480,7 @@ def _counts(
         out[sid] = _Counts(
             first_day=first,
             counted=len(counted),
-            attended=sum(1 for d in counted if own.get(d) in attended_statuses),
+            attended=_days_present(own, counted, attended_statuses),
             window_days=None,
         )
     return out, False

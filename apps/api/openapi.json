@@ -4951,6 +4951,7 @@
                   "present",
                   "absent",
                   "late",
+                  "half_day",
                   "leave"
                 ],
                 "type": "string"
@@ -5006,6 +5007,7 @@
               "present",
               "absent",
               "late",
+              "half_day",
               "leave"
             ],
             "title": "Status",
@@ -5038,6 +5040,11 @@
           "days": {
             "description": "Marked school days in the window",
             "title": "Days",
+            "type": "integer"
+          },
+          "half_day": {
+            "default": 0,
+            "title": "Half Day",
             "type": "integer"
           },
           "late": {
@@ -5596,6 +5603,11 @@
             "title": "Days",
             "type": "integer"
           },
+          "half_day": {
+            "default": 0,
+            "title": "Half Day",
+            "type": "integer"
+          },
           "late": {
             "title": "Late",
             "type": "integer"
@@ -5653,6 +5665,12 @@
             "title": "School Days",
             "type": "array"
           },
+          "school_name": {
+            "default": "",
+            "description": "Printed at the top of the register (FR-FIT-083)",
+            "title": "School Name",
+            "type": "string"
+          },
           "section": {
             "$ref": "#/components/schemas/RecordSectionOut"
           },
@@ -5698,6 +5716,7 @@
                 "present",
                 "absent",
                 "late",
+                "half_day",
                 "leave"
               ],
               "type": "string"
@@ -5721,6 +5740,16 @@
           },
           "student": {
             "$ref": "#/components/schemas/RosterStudentOut"
+          },
+          "to_date": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttendanceToDateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -5773,6 +5802,34 @@
           "issue_count"
         ],
         "title": "AttendanceSheetOut",
+        "type": "object"
+      },
+      "AttendanceToDateOut": {
+        "description": "The year up to the end of the month shown (or today): the paper register's \"total up to\nthis month\" (FR-FIT-083). Every section the child was in this year counts.",
+        "properties": {
+          "days_present": {
+            "description": "Present and late days, a half day as 0.5",
+            "title": "Days Present",
+            "type": "number"
+          },
+          "working_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without a school calendar",
+            "title": "Working Days"
+          }
+        },
+        "required": [
+          "working_days",
+          "days_present"
+        ],
+        "title": "AttendanceToDateOut",
         "type": "object"
       },
       "AttendanceWrite": {
@@ -7146,6 +7203,48 @@
           "version"
         ],
         "title": "AutopaySettingsOut",
+        "type": "object"
+      },
+      "AwayStudentOut": {
+        "properties": {
+          "days_in_a_row": {
+            "description": "For an absent student: marked days absent in a row up to this day, this one included (looks 60 days back); 0 for the others",
+            "title": "Days In A Row",
+            "type": "integer"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "section_label": {
+            "title": "Section Label",
+            "type": "string"
+          },
+          "status": {
+            "description": "absent, leave, half_day or late",
+            "enum": [
+              "present",
+              "absent",
+              "late",
+              "half_day",
+              "leave"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/RosterStudentOut"
+          }
+        },
+        "required": [
+          "student",
+          "section_id",
+          "section_label",
+          "status",
+          "days_in_a_row"
+        ],
+        "title": "AwayStudentOut",
         "type": "object"
       },
       "BatchCreate": {
@@ -16020,6 +16119,8 @@
           "reason": {
             "enum": [
               "weather",
+              "heat",
+              "bandh",
               "government_order",
               "local_situation",
               "other"
@@ -16095,6 +16196,8 @@
           "reason": {
             "enum": [
               "weather",
+              "heat",
+              "bandh",
               "government_order",
               "local_situation",
               "other"
@@ -22420,6 +22523,42 @@
         "title": "DataHandlingOut",
         "type": "object"
       },
+      "DayAttendanceOut": {
+        "properties": {
+          "away": {
+            "items": {
+              "$ref": "#/components/schemas/AwayStudentOut"
+            },
+            "title": "Away",
+            "type": "array"
+          },
+          "on_date": {
+            "format": "date",
+            "title": "On Date",
+            "type": "string"
+          },
+          "school_name": {
+            "description": "Printed at the top of the day's list",
+            "title": "School Name",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/DaySectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          }
+        },
+        "required": [
+          "on_date",
+          "school_name",
+          "sections",
+          "away"
+        ],
+        "title": "DayAttendanceOut",
+        "type": "object"
+      },
       "DayCancellation": {
         "properties": {
           "amount": {
@@ -22797,6 +22936,76 @@
           "mode"
         ],
         "title": "DayRefund",
+        "type": "object"
+      },
+      "DaySectionOut": {
+        "description": "One class's strength that day, as the board outside the office carries it.",
+        "properties": {
+          "absent": {
+            "title": "Absent",
+            "type": "integer"
+          },
+          "half_day": {
+            "title": "Half Day",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "late": {
+            "title": "Late",
+            "type": "integer"
+          },
+          "leave": {
+            "title": "Leave",
+            "type": "integer"
+          },
+          "not_marked": {
+            "description": "Students of the roll without a mark",
+            "title": "Not Marked",
+            "type": "integer"
+          },
+          "present": {
+            "title": "Present",
+            "type": "integer"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "students": {
+            "description": "Students on the roll that day",
+            "title": "Students",
+            "type": "integer"
+          },
+          "working": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether the school calendar has a working day for this class; null without a calendar",
+            "title": "Working"
+          }
+        },
+        "required": [
+          "section_id",
+          "label",
+          "students",
+          "present",
+          "late",
+          "half_day",
+          "absent",
+          "leave",
+          "not_marked",
+          "working"
+        ],
+        "title": "DaySectionOut",
         "type": "object"
       },
       "DayTotal": {
@@ -44379,6 +44588,18 @@
                 "type": "null"
               }
             ]
+          },
+          "office_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The school office's own phone from its WhatsApp settings (FR-FIT-090), so a parent with a question can call from any page; null when the school gave none",
+            "title": "Office Phone"
           },
           "optin": {
             "anyOf": [
@@ -96476,6 +96697,83 @@
           }
         },
         "summary": "Print Attendance Letter",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
+    "/api/v1/attendance/day": {
+      "get": {
+        "description": "The day across classes (FR-FIT-084): each section's strength, and the students who are\nabsent, on leave, late or here for half a day, with days absent in a row\n(``attendance.read``; class teachers: their sections). 409 ``no_current_year``; 422\n``future_date``, ``date_out_of_range``.",
+        "operationId": "day_attendance_api_v1_attendance_day_get",
+        "parameters": [
+          {
+            "description": "IST date; default today",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "IST date; default today",
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayAttendanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Day Attendance",
         "tags": [
           "attendance and marks"
         ]

@@ -76,13 +76,29 @@ def template_ready(session: Session) -> bool:
     return rules.template_usable(state)
 
 
+def _approved_version(session: Session, template_key: str, current: int) -> int:
+    """The current version, or an older one still in the catalogue while Meta has not approved
+    the current one for this school (FR-FIT-089): a better text never stops the sending."""
+    older = cat.catalogue().legacy.get(template_key, ())
+    account = repo.live_account(session) if older else None
+    if account is None:
+        return current
+    for version in (current, *sorted((t.version for t in older), reverse=True)):
+        row = repo.template_for(session, account.id, template_key, version, "en")
+        if row and rules.template_usable(
+            rules.TemplateState(row.status, row.provider_category, row.paused_by_sos)
+        ):
+            return version
+    return current
+
+
 def sending_version(session: Session, template_key: str) -> int:
     """The catalogue version a new ``template_key`` message uses now (FR-MSG-067): for absence
     alerts the quick-reply version when the school turned replies on and Meta approved it,
     otherwise the version without buttons; every other template its current version."""
     current = cat.template(template_key).version
     if template_key != PURPOSE:
-        return current
+        return _approved_version(session, template_key, current)
     cfg = load_config().absence_replies
     if replies_on(repo.get_settings(session)) and template_ready(session):
         return cfg.template_version

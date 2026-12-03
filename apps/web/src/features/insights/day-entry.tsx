@@ -15,26 +15,30 @@ const CHOSEN: Record<Status, string> = {
   present: "has-checked:border-border-control has-checked:bg-surface has-checked:text-ink",
   absent: "has-checked:border-danger has-checked:bg-danger has-checked:text-white",
   late: "has-checked:border-warning-border has-checked:bg-warning-soft has-checked:text-warning-ink",
+  half_day: "has-checked:border-warning-border has-checked:bg-surface has-checked:text-warning-ink",
   leave: "has-checked:border-info-border has-checked:bg-info-soft has-checked:text-info-ink",
 };
 
 /**
- * One student's mark as four native radios on the student's own line (FR-UI-090). On a phone
- * they carry the paper register's letters (P, A, L, LV; the full word is the radio's name and
- * the key stands above the list), so a class of 50 is half as long to scroll and every mark is
- * still one tap of 44px. From 640px they carry the words.
+ * One student's mark as five native radios on the student's own line (FR-UI-090, FR-FIT-080). On
+ * a phone they carry the paper register's letters (P, A, L, HD, LV; the full word is the radio's
+ * name and the key stands above the list), so a class of 50 is half as long to scroll and every
+ * mark is still one tap of 44px. From 640px they carry the words.
  */
 export function StatusPicker({
   legend,
   name,
   value,
   disabled,
+  dense = false,
   onChange,
 }: {
   legend: string;
   name: string;
   value: Status;
   disabled: boolean;
+  /** Two columns on one office screen: smaller words, so the names keep their room. */
+  dense?: boolean;
   onChange: (value: Status) => void;
 }) {
   const t = useTranslations("attendance.status");
@@ -49,6 +53,7 @@ export function StatusPicker({
             className={cn(
               "relative inline-flex min-h-11 w-11 cursor-pointer items-center justify-center rounded-lg border border-transparent text-sm font-semibold text-ink-subtle select-none",
               "sm:min-h-8 sm:w-auto sm:px-2.5 sm:pointer-coarse:min-h-11",
+              dense && "xl:max-2xl:px-1.5 xl:max-2xl:text-xs",
               "hover:bg-surface-muted hover:text-ink",
               CHOSEN[status],
               "has-focus-visible:outline-3 has-focus-visible:outline-offset-1 has-focus-visible:outline-focus",
@@ -78,7 +83,7 @@ export function StatusPicker({
   );
 }
 
-/** "P Present  A Absent  L Late  LV Leave", over the list on phones where the letters stand. */
+/** "P Present  A Absent  L Late  HD Half day  LV Leave", over the list on phones where the letters stand. */
 export function StatusKey() {
   const t = useTranslations("attendance.status");
   return (

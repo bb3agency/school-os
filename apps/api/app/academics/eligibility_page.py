@@ -221,7 +221,8 @@ def render_sheet(data: SheetData) -> str:
         + '<div class="signs"><div>Class teacher</div><div>Exam coordinator</div>'
         "<div>Principal</div></div>"
         f"<footer>Printed {_e(data.printed_on)} from SchoolOS (rule version "
-        f"{data.rule_version}). Present and late count as attended.</footer>"
+        f"{data.rule_version}). Present and late count as attended, "
+        "a half day as half.</footer>"
     )
     return _DOC.substitute(title=_e(title), style=STYLE, body=body)
 

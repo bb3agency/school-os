@@ -326,10 +326,22 @@ describe("dues page (US-2403)", () => {
     expect(qr.getAttribute("src")).toMatch(/^data:image\/svg\+xml;base64,/);
     expect(text).toContain("synthetic.school@upi");
     expect(text).toContain("never asks for card or bank details");
-    expect(screen.getByRole("link", { name: /School office/ })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /school office/i })).toHaveAttribute(
       "href",
       "tel:+919848000000",
     );
+  });
+
+  it("FR-FIT-090: the office can be called from the notice too, and no page shows an empty line", () => {
+    const { container, unmount } = render(
+      <LinkFrame envelope={{ ...notice, office_phone: "0866 2000000" }} />,
+    );
+    expect(
+      screen.getByRole("link", { name: "Questions? Call the school office: 0866 2000000" }),
+    ).toHaveAttribute("href", "tel:08662000000");
+    unmount();
+    render(<LinkFrame envelope={{ ...notice, office_phone: null }} />);
+    expect(container.querySelector(".public-call")).toBeNull();
   });
 
   it("one instalment: 'Pay ₹X online' without checkboxes", () => {

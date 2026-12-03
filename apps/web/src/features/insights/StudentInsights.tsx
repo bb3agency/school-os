@@ -168,6 +168,7 @@ function useItem(): (entry: TimelineEntry, index: number) => TimelineItem | null
           late: a.late,
           absent: a.absent,
           leave: a.leave,
+          halfDays: a.half_day ?? 0,
         }),
       };
     }

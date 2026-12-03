@@ -688,20 +688,12 @@ def _attendance(
     summaries = academics.attendance_summary(session, ids, year.id, until=until)
     out: dict[uuid.UUID, CardAttendance] = {}
     for sid, s in summaries.items():
-        if not (s.present or s.late or s.leave or s.absent):
+        if not s.marked:
             continue  # FR-HPC-020: no marks prints "Attendance: not recorded", never "0 of N"
-        present = sum(
-            n
-            for status, n in (
-                ("present", s.present),
-                ("late", s.late),
-                ("leave", s.leave),
-                ("absent", s.absent),
-            )
-            if status in statuses
-        )
         out[sid] = CardAttendance(
-            present=present, working_days=s.working_days, until=min(s.last_day, until)
+            present=s.days_present(statuses),
+            working_days=s.working_days,
+            until=min(s.last_day, until),
         )
     return out
 
