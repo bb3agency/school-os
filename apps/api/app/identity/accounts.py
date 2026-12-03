@@ -247,7 +247,8 @@ def check_ready_for_another_school(account_id: uuid.UUID) -> None:
     caller's open transaction, so no reset can start): the person must have chosen their own
     password (409 ``sign_in_not_set_up``), and links somebody else may hold stop working. Otherwise
     the first school's admin, who made the one-time password or chose the address of a link, could
-    use it to enter the second school as this person."""
+    use it to enter the second school as this person, or make a mailbox of theirs the account's
+    (FR-ACC-025)."""
     with auth_session() as session:
         account = _locked(session, account_id)
         credential = repo.get_credential(session, account.id)
@@ -257,7 +258,7 @@ def check_ready_for_another_school(account_id: uuid.UUID) -> None:
                 "add them.",
                 code="sign_in_not_set_up",
             )
-        repo.void_links(session, account.id, "setup", "reset")
+        repo.void_links(session, account.id, "setup", "reset", "verify_email")
 
 
 def sign_in_lock_partitions(subject: str) -> list[str]:
@@ -387,18 +388,25 @@ def end_open_sessions(
 def cut_off(
     session: Session, account_id: uuid.UUID, reason: str, *, keep: uuid.UUID | None = None
 ) -> int:
-    """End the open sessions (but ``keep``), half-finished sign-ins and unused password links, after
-    something changed that they relied on. Returns the number of sessions ended."""
+    """End the open sessions (but ``keep``), half-finished sign-ins and unused links, after
+    something changed that they relied on. Links that confirm an address too: whoever asked for one
+    may be who is being shut out, and a confirmed address gets new passwords (FR-ACC-025). Returns
+    the number of sessions ended."""
     ended = end_open_sessions(session, account_id, reason, keep=keep)
     repo.void_tickets(session, account_id)
-    repo.void_links(session, account_id, "setup", "reset")
+    repo.void_links(session, account_id, "setup", "reset", "verify_email")
     return ended
 
 
 def issue_one_time_password(account_id: uuid.UUID, *, actor: Actor) -> OneTimePassword:
     """A new one-time password for a staff account: shown once, valid 7 days, changed at the next
     sign-in. Ends every session and unused link; an authenticator stays (the person still needs
-    it). Event ``auth.password.one_time_issued``."""
+    it). Event ``auth.password.one_time_issued``.
+
+    The account is handed over, so its e-mail address counts as unconfirmed until the person
+    confirms it themselves (FR-ACC-026): whoever used the account before may have confirmed a
+    mailbox of their own, and could have a new password sent there later, also after the person
+    joined another school."""
     password = two_step.new_one_time_password()
     stored = hash_password(two_step.clean(password))
     until = repo.now() + dt.timedelta(days=auth_config().one_time_password.valid_days)
@@ -410,6 +418,8 @@ def issue_one_time_password(account_id: uuid.UUID, *, actor: Actor) -> OneTimePa
             raise Conflict("This account is switched off.", code="account_disabled")
         ended = cut_off(session, account.id, "password_reset")
         repo.set_credential(session, account.id, stored, one_time_until=until)
+        notify_old_address(session, account)
+        account.email_confirmed_at = None
         record_event(
             session, account, "auth.password.one_time_issued", actor, {"sessions_ended": ended}
         )
@@ -480,8 +490,8 @@ def make_setup_link(account_id: uuid.UUID, *, actor: Actor) -> tuple[str, dt.dat
 
 
 def notify_old_address(session: Session, account: Account) -> None:
-    """Tell a confirmed address that the account stops using it (before it is replaced): the one who
-    reads it hears of a change they did not make (ADR-0030 D7.9)."""
+    """Tell a confirmed address that the account stops using it (before it is replaced or no longer
+    confirmed): the one who reads it hears of a change they did not make (ADR-0030 D7.9)."""
     if account.email is not None and account.email_confirmed_at is not None:
         send = get_settings().email_enabled
         repo.add_link(
@@ -559,6 +569,7 @@ def end_sessions(account_id: uuid.UUID, *, actor: Actor, keep: uuid.UUID | None 
         account = _locked(session, account_id)
         ended = end_open_sessions(session, account.id, "signed_out_everywhere", keep=keep)
         repo.void_tickets(session, account.id)
+        repo.void_links(session, account.id, "verify_email")  # as in cut_off
         record_event(session, account, "auth.sessions.ended", actor, {"sessions_ended": ended})
         return ended
 

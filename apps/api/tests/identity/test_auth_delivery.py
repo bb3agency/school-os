@@ -213,6 +213,26 @@ def test_FR_ACC_019_the_person_and_the_owner_hear_of_an_admins_reset(
     assert _chain(admin_engine, school, "auth.password.%")[-1]["actor_id"] == clerk.user_id
 
 
+def test_FR_ACC_029_the_person_hears_of_an_address_that_now_gets_their_links(
+    bff: Any, admin_engine: Engine, school: uuid.UUID, mailbox: email.FakeEmailSender
+) -> None:
+    """Also an account that had no address before, whose old address can therefore not be told."""
+    who = A.person()
+    _, membership = A.link_member(admin_engine, who, school, "teacher")
+    with auth_session() as session:
+        account = repo.lock_account(session, who.id)
+        assert account is not None
+        address = f"new.{uuid.uuid4().hex[:8]}@example.test"
+        by = Actor("self")
+        accounts.add_link(session, account, "verify_email", by, email=address, send=True)
+    account_emails.send_pending()
+    token = mailbox.sent[0].text.split("#token=")[1].split()[0]
+    assert bff.post("/auth/links/redeem", {"token": token}).json()["status"] == "email_verified"
+    auth_delivery.deliver_pending()
+    seen = [(n["who"], n["params"]["change"]) for n in _notices(admin_engine, school)]
+    assert seen == [(membership, "email")]
+
+
 def test_FR_IAM_026_a_lock_notifies_the_person_and_the_user_admins_once_per_window(
     admin_engine: Engine, school: uuid.UUID
 ) -> None:

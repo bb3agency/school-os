@@ -1136,6 +1136,7 @@ def sign_out_everywhere(principal: Principal, *, request_id: str | None) -> int:
         account, _row = _take_own(session, own)
         ended = accounts.end_open_sessions(session, account.id, "signed_out_everywhere")
         repo.void_tickets(session, account.id)
+        repo.void_links(session, account.id, "verify_email")  # accounts.cut_off says why
         accounts.record_event(
             session,
             account,
