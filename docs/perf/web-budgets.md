@@ -109,3 +109,9 @@ on their own; pages that do not are 40.6 KB lighter.
   marks, a new exam, a new task and its edit fields, planning a parent-teacher meeting, and the
   date and file of a guardian's WhatsApp decision load when they are used; the student page no
   longer carries the whole flag screen, nor `/messages` the send panel.
+- **Wave N1-7 (2026-12-03), 23 routes, 2% over what they measure now:** the sidebar that folds, the menu
+  of the day and the search over receipts, certificates and documents are part of the shell every page
+  has (about 1 KB), and these routes stood within 1.7 KB of their budget; the home page also got the
+  Today card. What the search asks (`record-sources.ts`) loads with the first search, and the home page
+  no longer carries the circulars' forms (`features/circulars/due.ts`). Loading the search box itself
+  on the first Ctrl+K was tried and dropped: the first letters typed would be lost.
