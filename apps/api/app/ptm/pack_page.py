@@ -92,6 +92,7 @@ class AttendanceRow:
     late: int
     absent: int
     leave: int
+    half_day: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -166,8 +167,16 @@ def sheet_page(head: PackHeader, rows: Sequence[SheetRow], contents: Sequence[st
 def _pct(row: AttendanceRow) -> str:
     if not row.working_days:
         return DASH
-    value = (row.present + row.late) * 100 / row.working_days
+    value = (row.present + row.late + row.half_day / 2) * 100 / row.working_days
     return f"{value:.0f}%"
+
+
+def _days_present(row: AttendanceRow) -> str:
+    """Present and late days with the half days as the paper register writes them (12½)."""
+    days = row.present + row.late + row.half_day // 2
+    if row.half_day % 2 == 0:
+        return str(days)
+    return f"{days}½" if days else "½"
 
 
 def attendance_page(
@@ -181,7 +190,7 @@ def attendance_page(
         f'<td class="num">{_e(r.roll_no)}</td>'
         f"<td>{_e(r.student_name)}</td>"
         f'<td class="num">{_e(str(r.working_days) if r.working_days is not None else None)}</td>'
-        f'<td class="num">{r.present + r.late}</td>'
+        f'<td class="num">{_days_present(r)}</td>'
         f'<td class="num">{r.absent}</td>'
         f'<td class="num">{r.leave}</td>'
         f'<td class="num">{_e(_pct(r))}</td>'
@@ -193,9 +202,9 @@ def attendance_page(
         '<th class="num">Working days</th><th class="num">Days present</th>'
         '<th class="num">Absent</th><th class="num">Leave</th><th class="num">Present</th>'
         f"</tr></thead><tbody>{lines}</tbody></table>"
-        '<p class="note">Days present count present and late days. Working days and the '
-        "percentage come from this year's school calendar; until the office sets it up, only "
-        "the marked days are counted and both show a dash.</p>"
+        '<p class="note">Days present count present and late days, and a half day as ½. '
+        "Working days and the percentage come from this year's school calendar; until the office "
+        "sets it up, only the marked days are counted and both show a dash.</p>"
     )
     extra = f"<dt>Attendance from</dt><dd>{_e(_date(first))} to {_e(_date(last))}</dd>"
     return _page(head, "Attendance summary", extra, body)

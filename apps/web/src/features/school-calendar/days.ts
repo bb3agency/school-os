@@ -47,10 +47,24 @@ export function dayMarks(
  */
 export function useSchoolDays() {
   const t = useTranslations("formKit.date");
+  const [wanted, setWanted] = useState(false);
+  const data = useCurrentCalendar(wanted);
+  const dayMark = useMemo(
+    () =>
+      data
+        ? dayMarks(data, { weeklyOff: t("weeklyOff"), saturdayOff: t("saturdayOff") })
+        : undefined,
+    [data, t],
+  );
+  const onCalendarOpen = useCallback(() => setWanted(true), []);
+  return { dayMark, onCalendarOpen };
+}
+
+/** The current year's school calendar; null until it is here, or when it may not be read. */
+export function useCurrentCalendar(wanted: boolean): SchoolCalendar | null {
   const api = useBffClient("staff");
   const can = useStaffCan();
   const allowed = can(CALENDAR_READ);
-  const [wanted, setWanted] = useState(false);
   const years = useApiQuery(
     ["staff", "academic-years"],
     () =>
@@ -66,14 +80,5 @@ export function useSchoolDays() {
   const current =
     years.status === "ready" ? (years.data.find((year) => year.is_current)?.id ?? null) : null;
   const calendar = useSchoolCalendar(wanted ? current : null);
-  const data = calendar.status === "ready" ? calendar.data : null;
-  const dayMark = useMemo(
-    () =>
-      data
-        ? dayMarks(data, { weeklyOff: t("weeklyOff"), saturdayOff: t("saturdayOff") })
-        : undefined,
-    [data, t],
-  );
-  const onCalendarOpen = useCallback(() => setWanted(true), []);
-  return { dayMark, onCalendarOpen };
+  return calendar.status === "ready" ? calendar.data : null;
 }

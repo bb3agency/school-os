@@ -14,7 +14,7 @@ from pydantic import BaseModel, BeforeValidator, ConfigDict, Field
 
 from app.core.textnorm import nfc
 
-AttendanceStatus = Literal["present", "absent", "late", "leave"]
+AttendanceStatus = Literal["present", "absent", "late", "half_day", "leave"]
 CalendarEntryKind = Literal["holiday", "vacation", "working_day"]
 CalendarDayKind = Literal[
     "working", "working_day", "weekly_off", "saturday_off", "holiday", "vacation", "outside_year"
@@ -105,6 +105,14 @@ class AttendanceDayOut(_Out):
     )
 
 
+class AttendanceToDateOut(_Out):
+    """The year up to the end of the month shown (or today): the paper register's "total up to
+    this month" (FR-FIT-083). Every section the child was in this year counts."""
+
+    working_days: int | None = Field(description="Null without a school calendar")
+    days_present: float = Field(description="Present and late days, a half day as 0.5")
+
+
 class AttendanceMonthStudent(_Out):
     student: RosterStudentOut
     days: dict[str, AttendanceStatus] = Field(description="ISO date -> status (marked days only)")
@@ -118,6 +126,7 @@ class AttendanceMonthStudent(_Out):
         "are listed in the months they were in the section, and no later day is in ``days`` or "
         "``counts`` (FR-ATT-095). None for a current student.",
     )
+    to_date: AttendanceToDateOut | None = None
 
 
 class AttendanceMonthOut(_Out):
@@ -125,6 +134,9 @@ class AttendanceMonthOut(_Out):
     a date with any mark; with one, the working days up to today plus any marked date."""
 
     section: RecordSectionOut
+    school_name: str = Field(
+        default="", description="Printed at the top of the register (FR-FIT-083)"
+    )
     month: str
     school_days: list[dt.date]
     students: list[AttendanceMonthStudent]

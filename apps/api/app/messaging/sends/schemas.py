@@ -382,7 +382,9 @@ class BroadcastFollowUpOut(_Out):
 
 # --- FP-02: urgent closure message (FR-MSG-047..055) --------------------------------------------
 
-ClosureReasonCode = Literal["weather", "government_order", "local_situation", "other"]
+ClosureReasonCode = Literal[
+    "weather", "heat", "bandh", "government_order", "local_situation", "other"
+]
 
 
 class ClosureIn(_In):

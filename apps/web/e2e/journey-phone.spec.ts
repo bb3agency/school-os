@@ -101,6 +101,43 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in API)
     expect(attendance[key ?? ""]).toEqual({ status: "absent", version: 1 });
   });
 
+  test("half a day, the day across classes and the month's register (FR-FIT-080, FR-FIT-083, FR-FIT-084)", async ({
+    page,
+  }) => {
+    await start(page, PHONE_TEACHER, "/attendance");
+    const mark = (roll: number, status: string) =>
+      page
+        .getByRole("group", { name: `Attendance of ${childName(roll)}`, exact: true })
+        .getByRole("radio", { name: status })
+        .tap();
+    await mark(2, "Half day");
+    await mark(3, "Absent");
+    await expect(page.getByText("48 present, 1 absent, 1 half day")).toBeVisible();
+    await expectPhoneLayout(page, "attendance with half days");
+    await page.getByRole("button", { name: "Save attendance" }).tap();
+    await expect(page.getByText(/^Saved/).first()).toBeVisible();
+    const { attendance } = await stored(page);
+    expect(Object.entries(attendance).find(([k]) => k.startsWith(childId(2)))?.[1]).toEqual({
+      status: "half_day",
+      version: 1,
+    });
+
+    await page.getByText("All classes", { exact: true }).tap();
+    await expect(page.getByText(/children came/)).toHaveText("88 of 92 children came.");
+    await expect(page.getByText(/Not marked yet: 10-A/)).toBeVisible();
+    const away = page.getByRole("list", { name: "Children to ask after" });
+    await expect(away.getByRole("listitem")).toHaveCount(4);
+    await expect(away.getByText("4 days in a row")).toBeVisible();
+    await expectPhoneLayout(page, "the day across classes");
+    await expectNoAxeViolations(page, "the day across classes");
+
+    await page.getByText("Month register", { exact: true }).tap();
+    const register = page.getByRole("table");
+    await expect(register.getByRole("rowheader", { name: "Children present" })).toBeAttached();
+    await expect(register.getByText("½", { exact: false }).first()).toBeAttached();
+    await expectPhoneLayout(page, "the month register");
+  });
+
   test("attendance saved without a network survives a reload and is sent when it returns", async ({
     page,
     context,

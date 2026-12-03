@@ -271,7 +271,14 @@ def test_FR_ATT_095_days_after_leaving_are_never_not_marked(own: Any, set_up: An
     assert list(found) == ["2026-07"]
     july = found["2026-07"]
     assert july.left_on == dt.date(2026, 7, 10)
-    assert july.counts == {"present": 0, "absent": 0, "late": 0, "leave": 0, "not_marked": 9}
+    assert july.counts == {
+        "present": 0,
+        "absent": 0,
+        "late": 0,
+        "half_day": 0,
+        "leave": 0,
+        "not_marked": 9,
+    }
 
 
 def test_FR_ATT_095_a_student_who_came_back_is_counted_for_both_times_here(

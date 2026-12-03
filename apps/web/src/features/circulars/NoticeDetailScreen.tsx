@@ -11,6 +11,7 @@ import { Icon } from "@/components/ui/Icon";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextAreaField, TextField } from "@/components/ui/Input";
+import { SelectField } from "@/components/ui/Select";
 import { Skeleton } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SendNoticePanel } from "@/features/messaging/SendNoticePanel";
@@ -37,6 +38,7 @@ import {
   type Notice,
 } from "./data";
 import { AiDraftPanel } from "./AiDraftPanel";
+import { USUAL_NOTICES, USUAL_TEXTS, blanksLeft, type UsualNotice } from "./usual-notices";
 import { AiNote, LoadGate, NoticeStatusPill } from "./parts";
 
 type Field = "title_en" | "body_en" | "title_te" | "body_te";
@@ -133,6 +135,9 @@ function Editor({ notice, onSaved }: { notice: Notice; onSaved: () => Promise<vo
   const set = (name: Field) => (event: { target: { value: string } }) =>
     setValues({ ...values, [name]: event.target.value });
   const complete = noticeComplete(values, { telugu });
+  // FR-FIT-088: a blank of a ready text, or one the AI left, never goes out to the parents.
+  const blanks = blanksLeft(...fields.map((f) => values[f]));
+  const untouched = fields.every((f) => values[f].trim() === "");
 
   return (
     <div className="space-y-4">
@@ -148,6 +153,20 @@ function Editor({ notice, onSaved }: { notice: Notice; onSaved: () => Promise<vo
         }
       />
       <form id={formId} onSubmit={(event) => void save(event)} noValidate className="space-y-4">
+        {untouched ? (
+          <SelectField
+            className="max-w-md"
+            label={t("usual.label")}
+            hint={t("usual.hint")}
+            placeholder={t("usual.placeholder")}
+            value=""
+            onChange={(event) => {
+              const text = USUAL_TEXTS[event.target.value as UsualNotice];
+              setValues((current) => ({ ...current, title_en: text.title, body_en: text.body }));
+            }}
+            options={USUAL_NOTICES.map((key) => ({ value: key, label: t(`usual.items.${key}`) }))}
+          />
+        ) : null}
         <div className={telugu ? "grid gap-4 lg:grid-cols-2" : "max-w-3xl"}>
           <fieldset className="space-y-3">
             {telugu ? <legend className="font-semibold text-ink">{t("english")}</legend> : null}
@@ -162,7 +181,7 @@ function Editor({ notice, onSaved }: { notice: Notice; onSaved: () => Promise<vo
             <TextAreaField
               label={t("body")}
               lang="en"
-              rows={7}
+              rows={10}
               maxLength={1500}
               value={values.body_en}
               onChange={set("body_en")}
@@ -211,7 +230,7 @@ function Editor({ notice, onSaved }: { notice: Notice; onSaved: () => Promise<vo
           <ActionDialog
             triggerLabel={t("approve")}
             triggerVariant="primary"
-            triggerDisabled={pending || !complete || personal.length > 0}
+            triggerDisabled={pending || !complete || personal.length > 0 || blanks.length > 0}
             title={t("approveTitle")}
             description={t("approveBody")}
             confirmLabel={t("approve")}
@@ -234,7 +253,14 @@ function Editor({ notice, onSaved }: { notice: Notice; onSaved: () => Promise<vo
           )}
         </p>
       </div>
-      {!complete ? <p className="text-sm text-ink-muted">{t("incomplete")}</p> : null}
+      {!complete ? (
+        <p className="text-sm text-ink-muted">{t(telugu ? "incompleteBoth" : "incomplete")}</p>
+      ) : null}
+      {blanks.length > 0 ? (
+        <p role="status" className="text-sm font-semibold text-warning-ink">
+          {t("blanks", { count: blanks.length, blanks: blanks.join(", ") })}
+        </p>
+      ) : null}
       <ApiErrorAlert error={error} namespace="notices" />
     </div>
   );

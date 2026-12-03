@@ -14,6 +14,14 @@ attendance:
     absent: absent
     l: late
     late: late
+    # FR-FIT-080: in school for the forenoon or the afternoon only. "P/A" and "A/P" are the two
+    # marks of the paper register. Not "H": many registers write it for a holiday.
+    hd: half_day
+    half day: half_day
+    1/2: half_day
+    ½: half_day
+    p/a: half_day
+    a/p: half_day
     lv: leave
     leave: leave
   # Entries per write request (a month of a large section: 31 days x 80 students).

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me, SECTION, structureRoutes } from "@/test/school-fixtures";
-import { ClosureScreen } from "./ClosureScreen";
+import { ClosureScreen, firstClosedDay } from "./ClosureScreen";
 import { READ, RECORD } from "./data";
 import {
   CLOSURE_SEND,
@@ -269,6 +269,49 @@ describe("FP-02 urgent closure message", () => {
       preview_token: closurePreview().preview_token,
       whole_school: true,
     });
+  });
+
+  it("FR-FIT-085: the closed days go into the school calendar when they are not there", async () => {
+    const YEAR = "0192f3a4-0000-7000-8000-00000000ca01";
+    const ENTRIES = `POST /bff/api/v1/academic-years/${YEAR}/calendar/entries`;
+    signedIn([READ, CLOSURE_SEND, "tenant.structure.manage", "student.read_basic"], "principal");
+    stub.routes["GET /bff/api/v1/academic-years"] = () =>
+      Response.json({ data: [{ id: YEAR, is_current: true }], next_cursor: null });
+    stub.routes[`GET /bff/api/v1/academic-years/${YEAR}/calendar`] = () =>
+      Response.json({
+        academic_year_id: YEAR,
+        set_up: true,
+        starts_on: "2020-06-01",
+        ends_on: "2099-04-30",
+        weekly_off: [6],
+        saturdays_off: [2],
+        entries: [],
+        version: 1,
+      });
+    stub.routes["GET /bff/api/v1/messaging/closures"] = () => Response.json(closurePage());
+    stub.routes["POST /bff/api/v1/messaging/closures/preview"] = () =>
+      Response.json(closurePreview());
+    stub.routes["POST /bff/api/v1/messaging/closures"] = () =>
+      Response.json(closure(), { status: 202 });
+    stub.routes[ENTRIES] = () => Response.json({ attendance_marks: 12 }, { status: 201 });
+    renderWithIntl(<ClosureScreen />);
+    expect(await screen.findByRole("checkbox", { name: /school calendar/ })).toBeChecked();
+    await userEvent.selectOptions(screen.getByLabelText(en.closures.reason), "bandh");
+    await userEvent.click(screen.getByRole("button", { name: en.closures.check }));
+    await userEvent.click(await screen.findByRole("button", { name: "Send to 420 guardians" }));
+    expect(await screen.findByText(/12 attendance marks on them no longer count/)).toBeVisible();
+    expect(JSON.parse(stub.callsTo(ENTRIES)[0]?.body ?? "{}")).toEqual({
+      kind: "holiday",
+      name: `School closed: ${en.closures.reasons.weather}`,
+      starts_on: closure().closed_from,
+      ends_on: closure().closed_to,
+    });
+  });
+
+  it("FR-FIT-086: before noon the closure is about today, later about tomorrow", () => {
+    expect(firstClosedDay(new Date("2026-12-03T01:30:00Z"))).toBe("2026-12-03"); // 07:00 IST
+    expect(firstClosedDay(new Date("2026-12-03T14:30:00Z"))).toBe("2026-12-04"); // 20:00 IST
+    expect(firstClosedDay(new Date("2026-12-02T19:00:00Z"))).toBe("2026-12-03"); // 00:30 IST
   });
 
   it("FR-MSG-052/054: other readers see the recent closures, not the form", async () => {

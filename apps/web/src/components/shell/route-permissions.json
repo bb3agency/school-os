@@ -821,6 +821,12 @@
       ],
       "school_wide": false
     },
+    "GET /api/v1/attendance/day": {
+      "any_of": [
+        "attendance.read"
+      ],
+      "school_wide": false
+    },
     "GET /api/v1/attributes": {
       "any_of": [
         "student.read_basic"

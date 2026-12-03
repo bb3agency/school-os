@@ -264,6 +264,11 @@ class LinkEnvelopeOut(_Out):
     expires_at: dt.datetime
     language: ParentLanguage
     school_name: str
+    office_phone: str | None = Field(
+        default=None,
+        description="The school office's own phone from its WhatsApp settings (FR-FIT-090), so a "
+        "parent with a question can call from any page; null when the school gave none",
+    )
     notice: ParentNoticeOut | None = None
     receipt: ParentReceiptOut | None = None
     dues: ParentDuesOut | None = None

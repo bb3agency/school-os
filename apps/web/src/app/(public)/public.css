@@ -198,6 +198,23 @@ body {
   margin: 0.25rem 0;
 }
 
+/* The school office's number, above the footer of every parent page (FR-FIT-090): a full-width
+   line that is easy to tap, because calling the office is what a parent with a question does. */
+.public-call {
+  margin: 1rem 0 0;
+}
+
+.public-call a {
+  display: block;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--ledger);
+  border-radius: 0.5rem;
+  background: var(--sheet);
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
 /* The forwarding warning is the one line in the footer a parent must read. */
 .public-warning {
   color: var(--ink);

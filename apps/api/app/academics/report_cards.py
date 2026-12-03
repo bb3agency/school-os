@@ -661,20 +661,10 @@ def _build(
         attendance = None
         # FR-LIVE-013: no line when nobody marked this child's attendance in the period. A school
         # that starts mid-year printed "0 days present" on every card of the first term.
-        if summary is not None and (
-            summary.present + summary.late + summary.leave + summary.absent > 0
-        ):
-            present = sum(
-                n
-                for status, n in (
-                    ("present", summary.present),
-                    ("late", summary.late),
-                    ("leave", summary.leave),
-                    ("absent", summary.absent),
-                )
-                if status in statuses
+        if summary is not None and summary.marked > 0:
+            attendance = CardAttendance(
+                present=summary.days_present(statuses), working_days=summary.working_days
             )
-            attendance = CardAttendance(present=present, working_days=summary.working_days)
         pct, grade = overall[s.student_id]
         out[s.student_id] = ReportCardContent(
             template=scheme.report_format,

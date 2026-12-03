@@ -922,6 +922,7 @@ def _window_attendance(
             late=a.late - (b.late if b else 0),
             absent=a.absent - (b.absent if b else 0),
             leave=a.leave - (b.leave if b else 0),
+            half_day=a.half_day - (b.half_day if b else 0),
         )
     return out
 
@@ -975,6 +976,7 @@ def _pack_document(
             late=counts[s.student_id].late,
             absent=counts[s.student_id].absent,
             leave=counts[s.student_id].leave,
+            half_day=counts[s.student_id].half_day,
         )
         for s in view.students
         if s.student_id in counts

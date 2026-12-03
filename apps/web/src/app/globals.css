@@ -1564,10 +1564,41 @@
      named pages print portrait: the table wraps as below and stays inside the page. */
   @page register-landscape {
     size: A4 landscape;
+    margin: 9mm 10mm;
   }
 
   [data-print="landscape"] {
     page: register-landscape;
+  }
+
+  /* The month's register (FR-FIT-083): a class of 50 on two sheets, not eight. A code, a date or a
+     total is never broken in two; only names wrap. Plain: no card around it. */
+  [data-print="register"] {
+    font-size: 8pt;
+    line-height: 1.15;
+  }
+
+  [data-print="register"] :is(th, td) {
+    padding: 1.4pt 2pt !important;
+    font-size: 8pt !important;
+    line-height: 1.15 !important;
+    overflow-wrap: normal;
+    color: #000000 !important;
+  }
+
+  [data-print="register"] :is(th, td):not(.register-name),
+  [data-print="register"] :is(th, td):not(.register-name) * {
+    font-size: 8pt !important;
+    white-space: nowrap !important;
+  }
+
+  [data-print="register"] .register-name {
+    inline-size: 42mm;
+  }
+
+  /* The day's totals once, after the last child, not at the foot of every sheet. */
+  [data-print="register"] tfoot {
+    display: table-row-group;
   }
 
   [data-print="card"] {

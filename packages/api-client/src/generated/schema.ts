@@ -1383,6 +1383,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/attendance/day": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Day Attendance
+         * @description The day across classes (FR-FIT-084): each section's strength, and the students who are
+         *     absent, on leave, late or here for half a day, with days absent in a row
+         *     (``attendance.read``; class teachers: their sections). 409 ``no_current_year``; 422
+         *     ``future_date``, ``date_out_of_range``.
+         */
+        get: operations["day_attendance_api_v1_attendance_day_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/attributes": {
         parameters: {
             query?: never;
@@ -22111,7 +22134,7 @@ export interface components {
              * Status
              * @description None: not marked that day
              */
-            status: ("present" | "absent" | "late" | "leave") | null;
+            status: ("present" | "absent" | "late" | "half_day" | "leave") | null;
             student: components["schemas"]["RosterStudentOut"];
             /**
              * Version
@@ -22136,7 +22159,7 @@ export interface components {
              * Status
              * @enum {string}
              */
-            status: "present" | "absent" | "late" | "leave";
+            status: "present" | "absent" | "late" | "half_day" | "leave";
             /**
              * Student Id
              * Format: uuid
@@ -22154,6 +22177,11 @@ export interface components {
              * @description Marked school days in the window
              */
             days: number;
+            /**
+             * Half Day
+             * @default 0
+             */
+            half_day: number;
             /** Late */
             late: number;
             /** Leave */
@@ -22429,6 +22457,11 @@ export interface components {
             absent: number;
             /** Days */
             days: number;
+            /**
+             * Half Day
+             * @default 0
+             */
+            half_day: number;
             /** Late */
             late: number;
             /** Leave */
@@ -22456,6 +22489,12 @@ export interface components {
             month: string;
             /** School Days */
             school_days: string[];
+            /**
+             * School Name
+             * @description Printed at the top of the register (FR-FIT-083)
+             * @default
+             */
+            school_name: string;
             section: components["schemas"]["RecordSectionOut"];
             /** Students */
             students: components["schemas"]["AttendanceMonthStudent"][];
@@ -22479,7 +22518,7 @@ export interface components {
              * @description ISO date -> status (marked days only)
              */
             days: {
-                [key: string]: "present" | "absent" | "late" | "leave";
+                [key: string]: "present" | "absent" | "late" | "half_day" | "leave";
             };
             /**
              * Left On
@@ -22487,6 +22526,7 @@ export interface components {
              */
             left_on?: string | null;
             student: components["schemas"]["RosterStudentOut"];
+            to_date?: components["schemas"]["AttendanceToDateOut"] | null;
         };
         /**
          * AttendanceSheetOut
@@ -22504,6 +22544,23 @@ export interface components {
             issues: components["schemas"]["SheetIssueOut"][];
             /** Students */
             students: number;
+        };
+        /**
+         * AttendanceToDateOut
+         * @description The year up to the end of the month shown (or today): the paper register's "total up to
+         *     this month" (FR-FIT-083). Every section the child was in this year counts.
+         */
+        AttendanceToDateOut: {
+            /**
+             * Days Present
+             * @description Present and late days, a half day as 0.5
+             */
+            days_present: number;
+            /**
+             * Working Days
+             * @description Null without a school calendar
+             */
+            working_days: number | null;
         };
         /** AttendanceWrite */
         AttendanceWrite: {
@@ -22997,6 +23054,28 @@ export interface components {
              * @description true: install automatically; false: notify only
              */
             auto_update: boolean;
+        };
+        /** AwayStudentOut */
+        AwayStudentOut: {
+            /**
+             * Days In A Row
+             * @description For an absent student: marked days absent in a row up to this day, this one included (looks 60 days back); 0 for the others
+             */
+            days_in_a_row: number;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /** Section Label */
+            section_label: string;
+            /**
+             * Status
+             * @description absent, leave, half_day or late
+             * @enum {string}
+             */
+            status: "present" | "absent" | "late" | "half_day" | "leave";
+            student: components["schemas"]["RosterStudentOut"];
         };
         /**
          * BatchCreate
@@ -26230,7 +26309,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "weather" | "government_order" | "local_situation" | "other";
+            reason: "weather" | "heat" | "bandh" | "government_order" | "local_situation" | "other";
             /** Section Ids */
             section_ids?: string[] | null;
             /**
@@ -26261,7 +26340,7 @@ export interface components {
              * Reason
              * @enum {string}
              */
-            reason: "weather" | "government_order" | "local_situation" | "other";
+            reason: "weather" | "heat" | "bandh" | "government_order" | "local_situation" | "other";
             /** Section Ids */
             section_ids?: string[] | null;
             /**
@@ -28561,6 +28640,23 @@ export interface components {
             /** Zero Data Retention Text */
             zero_data_retention_text: string;
         };
+        /** DayAttendanceOut */
+        DayAttendanceOut: {
+            /** Away */
+            away: components["schemas"]["AwayStudentOut"][];
+            /**
+             * On Date
+             * Format: date
+             */
+            on_date: string;
+            /**
+             * School Name
+             * @description Printed at the top of the day's list
+             */
+            school_name: string;
+            /** Sections */
+            sections: components["schemas"]["DaySectionOut"][];
+        };
         /** DayCancellation */
         DayCancellation: {
             /** Amount */
@@ -28673,6 +28769,44 @@ export interface components {
             refund_id: string;
             /** Voucher Number */
             voucher_number: string;
+        };
+        /**
+         * DaySectionOut
+         * @description One class's strength that day, as the board outside the office carries it.
+         */
+        DaySectionOut: {
+            /** Absent */
+            absent: number;
+            /** Half Day */
+            half_day: number;
+            /** Label */
+            label: string;
+            /** Late */
+            late: number;
+            /** Leave */
+            leave: number;
+            /**
+             * Not Marked
+             * @description Students of the roll without a mark
+             */
+            not_marked: number;
+            /** Present */
+            present: number;
+            /**
+             * Section Id
+             * Format: uuid
+             */
+            section_id: string;
+            /**
+             * Students
+             * @description Students on the roll that day
+             */
+            students: number;
+            /**
+             * Working
+             * @description Whether the school calendar has a working day for this class; null without a calendar
+             */
+            working: boolean | null;
         };
         /** DayTotal */
         DayTotal: {
@@ -36848,6 +36982,11 @@ export interface components {
              */
             language: "en" | "te";
             notice?: components["schemas"]["ParentNoticeOut"] | null;
+            /**
+             * Office Phone
+             * @description The school office's own phone from its WhatsApp settings (FR-FIT-090), so a parent with a question can call from any page; null when the school gave none
+             */
+            office_phone?: string | null;
             optin?: components["schemas"]["ParentOptinOut"] | null;
             receipt?: components["schemas"]["ParentReceiptOut"] | null;
             report_card?: components["schemas"]["ParentReportCardOut"] | null;
@@ -57721,6 +57860,51 @@ export interface operations {
                 };
                 content: {
                     "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    day_attendance_api_v1_attendance_day_get: {
+        parameters: {
+            query?: {
+                /** @description IST date; default today */
+                date?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DayAttendanceOut"];
                 };
             };
             /** @description Validation Error */

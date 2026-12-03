@@ -314,7 +314,11 @@ def test_FR_PTM_021_ptm_invitation_is_a_utility_slot_message_without_booking() -
     item = cat.template("ptm_invitation")
     assert (item.category, item.optin_category, item.buttons) == ("utility", "notices", ())
     assert [v.name for v in item.variables] == ["school_name", "child_first_name", "date", "time"]
-    assert "reply to this message or call the school office" in item.en.body
+    # FR-FIT-089: nobody reads replies to the school's number, so no message asks for one; the
+    # first text goes out only until Meta has approved this one.
+    assert item.version == 2
+    assert item.en.body.endswith("If this time does not suit you, please call the school office.")
+    assert all("reply" not in t.en.body.casefold() for t in cat.catalogue().templates.values())
     assert item.te is not None
     assert item.te.reviewed is False
 
