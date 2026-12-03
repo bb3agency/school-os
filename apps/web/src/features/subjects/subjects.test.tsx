@@ -266,9 +266,10 @@ describe("subject teachers screen (FR-MRK-030, 031)", () => {
     renderWithIntl(<SubjectTeachersScreen />);
     await screen.findByRole("option", { name: "Class IX A" });
     await user.selectOptions(screen.getByRole("combobox", { name: t.teachers.section }), SECTION);
-    await user.selectOptions(
+    // Typed, not scrolled for: a few letters of the name, then Enter.
+    await user.type(
       await screen.findByRole("combobox", { name: "Teacher of Mathematics" }),
-      TEACHER,
+      "laksh{Enter}",
     );
     await user.click(screen.getByRole("button", { name: t.teachers.save }));
     expect(await screen.findByText(t.teachers.saved)).toBeVisible();

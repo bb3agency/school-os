@@ -4,12 +4,15 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 import * as z from "@/lib/zod";
+import { Combobox } from "@/components/form/Combobox";
+import { DateField } from "@/components/form/DateField";
+import { FileField } from "@/components/form/FileField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorSummary } from "@/components/ui/ErrorSummary";
-import { Field, Input, TextAreaField } from "@/components/ui/Input";
+import { TextAreaField, TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
@@ -149,8 +152,6 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
     evidence_document_id: `${formId}-evidence_document_id`,
   };
   const [studentId, setStudentId] = useState<string | null>(params.studentId);
-  const [search, setSearch] = useState("");
-  const [searchTerm, setSearchTerm] = useState<string | null>(null);
   const [attributeKey, setAttributeKey] = useState<string>(params.attributeKey ?? "");
   const [evidenceMode, setEvidenceMode] = useState<EvidenceMode>("upload");
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -171,13 +172,6 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
   const tried = useRef<File | null>(null);
   /** Synchronous guard: React state is too late for a second Enter in the same frame. */
   const busyRef = useRef(false);
-  /** The same name again ("Find" after a failure) asks again. */
-  function find() {
-    const term = search.trim();
-    // Under 2 letters nothing is asked (below); refetch() would ask all the same.
-    if (term === searchTerm && term.length >= 2) void results.refetch();
-    else setSearchTerm(term);
-  }
   const permissions = me.data?.permissions ?? [];
   const canRequest = permissions.includes(CR_REQUEST);
   const canReadDocuments = permissions.includes("document.read");
@@ -198,20 +192,6 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
       ),
     enabled: studentId !== null,
     staleTime: 60_000,
-    retry: false,
-  });
-  const results = useQuery({
-    queryKey: ["staff", "change-requests", "student-search", searchTerm],
-    queryFn: async () =>
-      (
-        await unwrap(
-          // Names go in the body, never in a URL (SEC-008).
-          api.POST("/api/v1/students/search", {
-            body: { query: searchTerm as string, limit: 20 },
-          }),
-        )
-      ).data,
-    enabled: searchTerm !== null && searchTerm.length >= 2,
     retry: false,
   });
   const documents = useQuery({
@@ -428,7 +408,6 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
           </p>
         </Alert>
       ) : null}
-      <Alert tone="info">{t("makerChecker")}</Alert>
       <form noValidate onSubmit={(event) => void onSubmit(event)} className="space-y-5">
         <ErrorSummary errors={summary} attempt={attempt} />
         <Card title={t("studentTitle")}>
@@ -439,83 +418,31 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
               ) : (
                 <p className="font-semibold">{selectedLabel ?? t("studentUnknown")}</p>
               )}
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => {
-                  setStudentId(null);
-                  setSearchTerm(null);
-                }}
-              >
+              <Button variant="secondary" size="sm" onClick={() => setStudentId(null)}>
                 {t("changeStudent")}
               </Button>
             </div>
           ) : (
-            <div className="space-y-3">
-              <div className="flex flex-wrap items-end gap-3">
-                <Field
-                  label={t("search")}
-                  hint={t("searchHint")}
-                  error={errors.student_id}
-                  id={searchId}
-                  className="min-w-64 flex-1"
-                >
-                  {({ id, describedBy, invalid }) => (
-                    <Input
-                      id={id}
-                      type="search"
-                      value={search}
-                      onChange={(event) => setSearch(event.target.value)}
-                      onKeyDown={(event) => {
-                        if (event.key === "Enter") {
-                          event.preventDefault();
-                          find();
-                        }
-                      }}
-                      autoComplete="off"
-                      aria-describedby={describedBy}
-                      aria-invalid={invalid || undefined}
-                    />
-                  )}
-                </Field>
-                <Button variant="secondary" onClick={find}>
-                  {t("find")}
-                </Button>
-              </div>
-              <div role="status" aria-live="polite">
-                {searchTerm !== null && searchTerm.length < 2 ? (
-                  <p className="text-sm">{t("searchTooShort")}</p>
-                ) : results.isFetching ? (
-                  <p className="text-sm">{tc("loading")}</p>
-                ) : results.data ? (
-                  <p className="text-sm">{t("resultsCount", { count: results.data.length })}</p>
-                ) : null}
-              </div>
-              {results.isError && !results.isFetching ? (
-                <ApiErrorAlert error={results.error} namespace="changeRequests" />
-              ) : null}
-              {results.data && results.data.length > 0 ? (
-                <fieldset>
-                  <legend className="sr-only">{t("chooseStudent")}</legend>
-                  <ul className="divide-y divide-border rounded-md border border-border">
-                    {results.data.map((item) => (
-                      <li key={item.id}>
-                        <label className="flex min-h-10 cursor-pointer items-center gap-3 px-3 py-2 hover:bg-surface-muted">
-                          <input
-                            type="radio"
-                            name="student_choice"
-                            value={item.id}
-                            className="size-4"
-                            onChange={() => setStudentId(item.id)}
-                          />
-                          <span>{studentLine(item)}</span>
-                        </label>
-                      </li>
-                    ))}
-                  </ul>
-                </fieldset>
-              ) : null}
-            </div>
+            <Combobox
+              id={searchId}
+              label={t("search")}
+              hint={t("searchHint")}
+              error={errors.student_id}
+              listLabel={t("chooseStudent")}
+              loadingText={t("searching")}
+              emptyText={t("noStudents")}
+              search={async (query) => {
+                // Names go in the body, never in a URL (SEC-008).
+                const page = await unwrap(
+                  api.POST("/api/v1/students/search", { body: { query, limit: 20 } }),
+                );
+                return page.data.map((item) => ({ value: item.id, label: studentLine(item) }));
+              }}
+              onPick={(option) => setStudentId(option.value)}
+              renderError={(failure) => (
+                <ApiErrorAlert error={failure} namespace="changeRequests" />
+              )}
+            />
           )}
         </Card>
 
@@ -569,31 +496,26 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
                   return { value, label: gender ? tcr(`genderValues.${gender}`) : value };
                 })}
               />
-            ) : (
-              <Field
+            ) : attribute?.data_type === "date" ? (
+              <DateField
                 key={`value-${attributeKey}`}
                 id={fieldIds.new_value}
+                name="new_value"
                 label={t("newValue")}
-                hint={
-                  attribute?.data_type === "date"
-                    ? tc("dateHintFormat", dates.hint("2026-06-01"))
-                    : t("newTextHint")
-                }
                 error={errors.new_value}
-              >
-                {({ id, describedBy, invalid }) => (
-                  <Input
-                    id={id}
-                    name="new_value"
-                    inputMode={attribute?.data_type === "date" ? "numeric" : undefined}
-                    placeholder={attribute?.data_type === "date" ? dates.placeholder : undefined}
-                    maxLength={VALUE_MAX}
-                    autoComplete="off"
-                    aria-describedby={describedBy}
-                    aria-invalid={invalid || undefined}
-                  />
-                )}
-              </Field>
+                max={todayInIndia()}
+              />
+            ) : (
+              <TextField
+                key={`value-${attributeKey}`}
+                id={fieldIds.new_value}
+                name="new_value"
+                label={t("newValue")}
+                hint={t("newTextHint")}
+                error={errors.new_value}
+                maxLength={VALUE_MAX}
+                autoComplete="off"
+              />
             )}
           </div>
           <TextAreaField
@@ -604,7 +526,7 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
             hint={t("reasonHint")}
             error={errors.reason}
             maxLength={TEXT_MAX}
-            rows={4}
+            rows={2}
           />
         </Card>
 
@@ -634,27 +556,19 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
               </fieldset>
             ) : null}
             {evidenceMode === "upload" ? (
-              <Field
+              <FileField
                 id={fieldIds.evidence}
                 label={t("evidenceFile")}
                 hint={t("evidenceHint")}
                 error={errors.evidence}
-              >
-                {({ id, describedBy, invalid }) => (
-                  <input
-                    id={id}
-                    name="evidence"
-                    type="file"
-                    onChange={(event) =>
-                      setEvidencePicked((event.currentTarget.files?.length ?? 0) > 0)
-                    }
-                    accept={EVIDENCE_ACCEPT}
-                    aria-describedby={describedBy}
-                    aria-invalid={invalid || undefined}
-                    className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-border-strong file:bg-surface file:px-3 file:py-2 file:font-semibold"
-                  />
-                )}
-              </Field>
+                name="evidence"
+                accept={EVIDENCE_ACCEPT}
+                onFiles={(files) => setEvidencePicked(files.length > 0)}
+                check={(files) => {
+                  const problem = checkEvidence(files[0] ?? null);
+                  return problem ? clientMessage(problem) : null;
+                }}
+              />
             ) : (
               <SelectField
                 id={fieldIds.evidence_document_id}

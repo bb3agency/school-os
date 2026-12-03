@@ -37,6 +37,16 @@ export function parseDocumentListFilters(params: SearchParams): DocumentListFilt
   };
 }
 
+/** The list with these filters: `/documents?doc_type=…` (codes only). */
+export function documentsHref(filters: DocumentListFilters): string {
+  const params = new URLSearchParams();
+  if (filters.docType) params.set("doc_type", filters.docType);
+  if (filters.purpose) params.set("purpose", filters.purpose);
+  if (filters.status === "archived") params.set("status", "archived");
+  const query = params.toString();
+  return query ? `/documents?${query}` : "/documents";
+}
+
 /** A stable key so the screen restarts paging when the filters change. */
 export function filtersKey(filters: DocumentListFilters): string {
   return [filters.purpose ?? "", filters.docType ?? "", filters.status ?? ""].join("|");

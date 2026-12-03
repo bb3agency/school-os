@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { type KeyboardEvent, useEffect, useMemo, useRef, useState } from "react";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
@@ -223,24 +224,16 @@ function AddEntryDialog({
               error={errors.name}
             />
             <div className="grid gap-4 sm:grid-cols-2">
-              <TextField
+              <DateField
                 name="starts_on"
                 label={t("add.from")}
-                hint={t("add.dateHint", hint)}
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder={dates.placeholder}
-                defaultValue={dates.fromIso(defaults.starts_on)}
+                defaultValue={defaults.starts_on}
                 error={errors.starts_on ? t("add.dateInvalid", hint) : undefined}
               />
-              <TextField
+              <DateField
                 name="ends_on"
                 label={t("add.to")}
-                hint={t("add.dateHint", hint)}
-                inputMode="numeric"
-                autoComplete="off"
-                placeholder={dates.placeholder}
-                defaultValue={dates.fromIso(defaults.ends_on)}
+                defaultValue={defaults.ends_on}
                 error={errors.ends_on ? t("add.toInvalid", hint) : undefined}
               />
             </div>

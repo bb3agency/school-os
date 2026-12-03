@@ -391,11 +391,13 @@ describe("certificate list (US-1101..US-1105)", () => {
     await userEvent.click(
       await screen.findByRole("button", { name: "Remove filter Status: Waiting for approval" }),
     );
-    expect(replace).toHaveBeenLastCalledWith(`/certificates?student_id=${STUDENT}`);
+    expect(replace).toHaveBeenLastCalledWith(`/certificates?student_id=${STUDENT}`, {
+      scroll: false,
+    });
     await userEvent.click(
       screen.getByRole("button", { name: "Remove filter Student: One student" }),
     );
-    expect(replace).toHaveBeenLastCalledWith("/certificates?status=pending");
+    expect(replace).toHaveBeenLastCalledWith("/certificates?status=pending", { scroll: false });
   });
 });
 

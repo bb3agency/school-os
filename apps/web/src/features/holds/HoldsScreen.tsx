@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
@@ -133,11 +134,10 @@ function PlaceDialog({ options }: { options: HoldList }) {
             autoComplete="off"
             error={errors.reference}
           />
-          <TextField
+          <DateField
             label={t("reviewOn")}
             hint={t("reviewOnHint", { date: formatDate(options.max_review_on) ?? "" })}
             name="review_on"
-            type="date"
             min={today}
             max={options.max_review_on}
             error={errors.review_on}

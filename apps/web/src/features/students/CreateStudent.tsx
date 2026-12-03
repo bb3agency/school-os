@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
 import { Alert } from "@/components/ui/Alert";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -191,7 +192,6 @@ export function CreateStudentForm({ permissions, onCreated }: CreateStudentFormP
     );
   }
 
-  const dateHint = ts("dateHint", dates.hint("2012-03-14"));
   const err = (field: CreateField) =>
     form.errors[field] && field === "dob"
       ? ts("dateInvalid", dates.hint("2012-03-14"))
@@ -261,15 +261,12 @@ export function CreateStudentForm({ permissions, onCreated }: CreateStudentFormP
                 required
                 aria-required="true"
               />
-              <GuardedTextField
+              <DateField
                 id={id("dob")}
                 name="dob"
                 label={t("dob")}
-                hint={dateHint}
+                hint={ts("dateHint", dates.hint("2012-03-14"))}
                 error={err("dob")}
-                inputMode="numeric"
-                placeholder={dates.placeholder}
-                autoComplete="off"
               />
               <SelectField
                 id={id("gender")}

@@ -3,14 +3,14 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useMemo, useState, type FormEvent } from "react";
+import { Combobox } from "@/components/form/Combobox";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Select, SelectField } from "@/components/ui/Select";
-import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { SelectField } from "@/components/ui/Select";
 import { useStructureLists, useYearSections } from "@/features/academic-structure/data";
 import { LoadGate } from "./LoadGate";
 import { useBffClient } from "@/lib/bff/query";
@@ -92,51 +92,35 @@ function AllocationForm({ value, teachers }: { value: SectionAllocations; teache
       />
     );
   }
-  const options = [
-    { value: "", label: t("nobody") },
-    ...teachers.teachers.map((m) => ({ value: m.membership_id, label: m.display_name })),
-  ];
+  const options = teachers.teachers.map((m) => ({
+    value: m.membership_id,
+    label: m.display_name,
+  }));
   return (
     <form onSubmit={(event) => void save(event)} className="space-y-4" noValidate>
-      <TableScroll label={t("tableLabel", { section: value.section.label })}>
-        <Table density="compact">
-          <THead>
-            <Tr>
-              <Th>{t("subject")}</Th>
-              <Th>{t("teacher")}</Th>
-            </Tr>
-          </THead>
-          <TBody>
-            {active.map((subject) => {
-              const others = (stored.get(subject.id) ?? []).slice(1);
-              return (
-                <Tr key={subject.id}>
-                  <Td>
-                    <span className="font-mono">{subject.code}</span> {subject.name}
-                  </Td>
-                  <Td>
-                    <Select
-                      aria-label={t("teacherFor", { subject: subject.name })}
-                      value={selected(subject.id)}
-                      onChange={(event) =>
-                        setChoice({ ...choice, [subject.id]: event.target.value })
-                      }
-                      options={options}
-                    />
-                    {others.length > 0 ? (
-                      <p className="mt-1 text-xs text-ink-muted">
-                        {t("alsoTaughtBy", {
-                          names: others.map((m) => names.get(m) ?? t("formerMember")).join(", "),
-                        })}
-                      </p>
-                    ) : null}
-                  </Td>
-                </Tr>
-              );
-            })}
-          </TBody>
-        </Table>
-      </TableScroll>
+      {/* One box per subject: type a few letters of the teacher's name and press Enter. */}
+      <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
+        {active.map((subject) => {
+          const others = (stored.get(subject.id) ?? []).slice(1);
+          return (
+            <Combobox
+              key={subject.id}
+              label={t("teacherFor", { subject: subject.name })}
+              hint={
+                others.length > 0
+                  ? t("alsoTaughtBy", {
+                      names: others.map((m) => names.get(m) ?? t("formerMember")).join(", "),
+                    })
+                  : undefined
+              }
+              placeholder={t("nobody")}
+              value={selected(subject.id)}
+              onValueChange={(value) => setChoice((now) => ({ ...now, [subject.id]: value }))}
+              options={options}
+            />
+          );
+        })}
+      </div>
       {teachers.teachers.length === 0 ? <Alert tone="info">{t("noTeachers")}</Alert> : null}
       {saved ? (
         <Alert tone="success" live>

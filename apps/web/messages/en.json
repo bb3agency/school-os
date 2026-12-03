@@ -304,7 +304,8 @@
       "chooseMany": "Choose files",
       "change": "Choose again",
       "chosen": "Files chosen",
-      "remove": "Remove {name}"
+      "remove": "Remove {name}",
+      "dropOne": "Choose a file, or drag it here"
     },
     "inlineEdit": {
       "rename": "Rename {value}",
@@ -3984,7 +3985,8 @@
       "support_not_allowed": "Support access could not be opened. Only the operator who asked can use an approved request, and only while it is active. Check the request in the admin panel.",
       "support_ended": "This support access has ended or the school revoked it. Ask the school to approve a new request.",
       "too_many_attempts": "Too many sign-in attempts from this network. Wait a few minutes, then sign in again."
-    }
+    },
+    "lock": "Lock"
   },
   "validation": {
     "required": "Fill in this field.",
@@ -4197,7 +4199,7 @@
       "print": "Print this list",
       "searchTitle": "Find students",
       "searchLabel": "Name, admission number or class",
-      "searchHint": "For example: venkat sai 9b, 2019/0457 or a parent's name.",
+      "searchHint": "For example venkat sai 9b, 2019/0457",
       "filterClass": "Class",
       "filterSection": "Section",
       "filterStatus": "Status",
@@ -4214,7 +4216,7 @@
       "unnamed": "Name not recorded",
       "matchedOn": "Found by: {field}",
       "filterYear": "Academic year",
-      "currentYear": "Current year",
+      "currentYear": "This year",
       "crumbHome": "Home",
       "apaarLabel": "APAAR ID",
       "apaarHint": "Finds the student with exactly this 12-digit APAAR ID.",
@@ -4274,13 +4276,12 @@
       "relatedLabel": "Related pages",
       "findingsLink": "Data checks for this student",
       "changeRequestsLink": "Correction requests for this student",
-      "valuesTitle": "Details and their sources",
-      "valuesDescription": "The value used is the one from the most trusted source. For identity fields that is the verified admission register value. Other sources are shown beside it so differences are never hidden.",
+      "valuesTitle": "Student details",
+      "valuesDescription": "The value used comes from the most trusted source. What other records say is shown beside it.",
       "valuesTable": "Student details with every source",
       "colField": "Field",
       "colUsed": "Value used",
-      "colSources": "Values from each source",
-      "identityField": "Identity field: changes need a correction request",
+      "colSources": "In other records",
       "restrictedField": "Restricted: hidden until you choose Show",
       "provisional": "Provisional",
       "apaarNotVerified": "Not verified yet. An APAAR ID counts once someone checks it against the UDISE+ portal or the APAAR card and marks it verified.",
@@ -4317,7 +4318,14 @@
       "metaClass": "Class",
       "goTo": "Go to",
       "tabConsents": "Consents",
-      "tabFees": "Fees"
+      "tabFees": "Fees",
+      "differencesChecks": "See what to fix and how",
+      "identityGroupNote": "Follows the admission register. A change needs a correction request with a document.",
+      "sameIn": "Same in",
+      "otherGroupNote": "The office can record a new value. Earlier values stay in the history.",
+      "otherGroup": "Other details",
+      "identityGroup": "Identity",
+      "differencesTitle": "{count, plural, one {Records disagree on # field} other {Records disagree on # fields}}"
     },
     "record": {
       "open": "Record a value",
@@ -5315,13 +5323,11 @@
     "rulesLink": "What SchoolOS checks",
     "colSeverity": "Severity",
     "colStudent": "Student",
-    "colField": "Field",
     "colValues": "Values found",
     "colExplanation": "What is wrong",
     "colStatus": "Status",
     "admissionNo": "Adm. no. {number}",
     "suggestedFix": "How to fix: {route}",
-    "openFinding": "Open",
     "noValues": "No values to compare",
     "noValue": "Empty",
     "maskedNote": "hidden to protect personal details",
@@ -5334,8 +5340,6 @@
     "warningsTitle": "{count, plural, =0 {Warnings} one {# warning} other {# warnings}}",
     "warningsCaption": "Warnings",
     "noWarnings": "No warnings in this list.",
-    "showMore": "Show more",
-    "shownCount": "{count, plural, one {# problem shown} other {# problems shown}}",
     "severity": {
       "blocker": "Blocker",
       "high": "High",
@@ -5381,7 +5385,6 @@
     "detail": {
       "title": "Problem {rule}",
       "whatTitle": "What was found",
-      "explanation": "What is wrong",
       "matchExplanation": "How the names compare",
       "routesTitle": "How to fix it",
       "routesBody": "Suggested ways to correct this, in order. SchoolOS never changes a record by itself.",
@@ -5425,7 +5428,8 @@
       "blockerResolveBody": "This problem stops certificates and submissions. Say what was done, or link the correction request that fixes it. You will be asked to confirm it's you. If the problem is still there at the next check, it opens again.",
       "blockerNeedsWaive": "This problem stops certificates and submissions. It closes when the correction request that fixes the record is approved, or the office admin or principal can resolve or accept it.",
       "needsConfirmationTitle": "Check this correction before it counts",
-      "needsConfirmationBody": "The values now agree, but they were changed without evidence. Certificates and submissions stay blocked until the office admin or principal checks the paper record and confirms the correction with Resolve. If the values disagree again, the problem comes back."
+      "needsConfirmationBody": "The values now agree, but they were changed without evidence. Certificates and submissions stay blocked until the office admin or principal checks the paper record and confirms the correction with Resolve. If the values disagree again, the problem comes back.",
+      "openStudent": "Open the student's record"
     },
     "rules": {
       "title": "What SchoolOS checks",
@@ -5494,9 +5498,10 @@
       }
     },
     "crumbHome": "Home",
-    "summaryBySeverityLabel": "By severity:",
     "chipSection": "Chosen section",
-    "chipOneStudent": "One student"
+    "chipOneStudent": "One student",
+    "moreFilters": "More filters: status",
+    "unnamedStudent": "Name not recorded"
   },
   "fixLetters": {
     "nav": "Letters to fix owners",
@@ -5674,8 +5679,6 @@
     "emptyWaitingTitle": "Nothing is waiting for you",
     "emptyWaitingBody": "Requests someone else asks for show here until you approve or reject them.",
     "emptyMineTitle": "You have not asked for any corrections",
-    "open": "Open",
-    "showMore": "Show more",
     "emptyTitle": "No correction requests",
     "emptyBody": "Nothing matches these filters.",
     "emptyBodyRequester": "Nothing matches these filters. To fix a student's identity details, request a correction with evidence.",
@@ -5810,15 +5813,11 @@
     "new": {
       "title": "Request a correction",
       "description": "Ask for an identity detail to be corrected. Nothing on the student's record changes until someone else approves it.",
-      "makerChecker": "You make the request; another person with approval rights checks the evidence and decides. The old value is kept in the history.",
       "noPermissionTitle": "You can't request corrections",
       "noPermissionBody": "Ask your school's office admin or principal if you need to request corrections.",
       "studentTitle": "Student",
       "search": "Find the student",
       "searchHint": "Type part of the name, the admission number or the class, for example 9B.",
-      "find": "Find",
-      "searchTooShort": "Type at least 2 characters.",
-      "resultsCount": "{count, plural, =0 {No students found. Check the spelling or try the admission number.} one {# student found} other {# students found}}",
       "chooseStudent": "Choose the student",
       "changeStudent": "Choose a different student",
       "studentUnknown": "Student chosen",
@@ -5861,7 +5860,9 @@
         "change": "Field and new value",
         "evidence": "Evidence",
         "review": "Review and submit"
-      }
+      },
+      "searching": "Searching…",
+      "noStudents": "No students found. Check the spelling or try the admission number."
     },
     "detail": {
       "title": "Correction: {field}",
@@ -6869,7 +6870,6 @@
       "filterType": "Type",
       "filterPurpose": "Group",
       "filterStatus": "In use or archived",
-      "clearFilters": "Clear filters",
       "updating": "Some files are still being checked. This list updates by itself.",
       "emptyTitle": "No documents yet",
       "emptyBody": "Documents you are allowed to see will be listed here.",
@@ -8912,7 +8912,6 @@
     "colStatus": "Status",
     "noSerialYet": "Gets its serial number when approved",
     "waitingForYou": "Waiting for you",
-    "open": "Open",
     "filtersTitle": "Filters",
     "filterType": "Certificate",
     "filterStatus": "Status",
@@ -8922,7 +8921,6 @@
     "emptyTitle": "No certificates",
     "emptyBody": "Nothing matches these filters.",
     "emptyBodyIssuer": "Nothing matches these filters. To issue one, open a student and choose “Issue a certificate”.",
-    "showMore": "Show more",
     "inputs": {
       "leaving_date": "Date of leaving",
       "leaving_reason": "Reason for leaving",
@@ -9207,10 +9205,7 @@
         "body": "Students enrolled in the year, in admission-number order, with their leaving details and TC number."
       },
       "pickerLegend": "Which register?",
-      "a4": "A4 landscape",
-      "sheetSchool": "School letterhead",
-      "sheetYear": "Academic year {label}",
-      "sheetNote": "The rows are filled in the print view."
+      "a4": "A4 landscape"
     },
     "letterhead": {
       "title": "Certificate letterhead",
@@ -10835,7 +10830,6 @@
     "apaarNone": "Not yet",
     "emptyTitle": "No students here",
     "emptyBody": "Choose another section or decision.",
-    "showMore": "Show more students",
     "status": {
       "given": "Consent given",
       "refused": "Refused",
@@ -10962,7 +10956,8 @@
         "guardian_on_record": "Parent or guardian on the admission record (choose them above)",
         "identity_document_seen": "Saw an identity document showing they are an adult"
       }
-    }
+    },
+    "pdf": "PDF"
   },
   "public": {
     "meta": {
@@ -14906,7 +14901,6 @@
       "notSent": "Nothing is sent from here.",
       "copy": "Copy the text",
       "print": "Print",
-      "copied": "Copied.",
       "makeNotice": "Draft the family notice",
       "makeNoticeTitle": "Make a parent notice draft?",
       "makeNoticeBody": "The family notice becomes a draft in Notices, to complete, approve and send like any notice.",
@@ -16936,7 +16930,8 @@
       "chosen": "{count, plural, =0 {No section chosen} one {# section chosen} other {# sections chosen}}",
       "tooMany": "Choose at most {max} sections for one PDF.",
       "make": "Download as one PDF"
-    }
+    },
+    "period": "Attendance from and to"
   },
   "completeness": {
     "nav": "Entry progress",
@@ -18868,13 +18863,12 @@
       "title": "Record an enquiry",
       "description": "Type what the family told you. Only the child's first name now; the full name is written at admission from the admission register.",
       "childFirstName": "Child's first name",
-      "childFirstNameHint": "First name only",
       "class": "Class sought",
       "classWithSeats": "{label} ({seats} seats left)",
       "choose": "Choose…",
       "guardianName": "Parent or guardian",
       "phone": "Mobile number (optional)",
-      "phoneHint": "10 digits, the number the family gave for this enquiry",
+      "phoneHint": "10 digits",
       "source": "How they came to us",
       "year": "Academic year",
       "followUp": "Next follow-up (optional)",
@@ -18901,7 +18895,7 @@
     "filters": {
       "label": "Filter enquiries",
       "search": "Search",
-      "searchHint": "Part of the child's first name, or the phone number",
+      "searchHint": "First name or phone number",
       "class": "Class",
       "all": "All",
       "stage": "Stage",
@@ -19174,7 +19168,8 @@
       "emptyTitle": "No enquiries this year",
       "emptyBody": "Counts appear once the office records enquiries.",
       "year": "Academic year",
-      "currentYear": "Current year"
+      "currentYear": "Current year",
+      "byWeekSummary": "{count, plural, one {Busiest week: # enquiry from {date}.} other {Busiest week: # enquiries from {date}.}}"
     }
   },
   "hpc": {
@@ -19549,7 +19544,11 @@
         "title": "This training was removed",
         "body": "Reload the page to see it as it is now."
       }
-    }
+    },
+    "filterCategory": "Group",
+    "findClear": "Show everyone",
+    "findNone": "Nobody matches. Check the spelling or choose another group.",
+    "find": "Find a person"
   },
   "seniorSecondary": {
     "nav": {

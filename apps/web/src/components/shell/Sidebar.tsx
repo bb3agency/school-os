@@ -77,7 +77,7 @@ export function Sidebar({
           account ? cn("border-b", styles.divider) : undefined,
         )}
       />
-      {account ? <div className="px-2 py-3">{account}</div> : null}
+      {account ? <div className="p-2">{account}</div> : null}
     </div>
   );
 }

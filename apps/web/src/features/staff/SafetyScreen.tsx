@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { Alert } from "@/components/ui/Alert";
 import { Link } from "@/i18n/navigation";
@@ -20,6 +21,7 @@ type Row = SafetyOverview["items"][number];
  * the API audits every view. Status and dates only, never a report's content.
  */
 export function SafetyScreen() {
+  const tcommon = useTranslations("common");
   const t = useTranslations("staffRegister.safety");
   const tk = useTranslations("staffRegister.kind");
   const tc = useTranslations("staffRegister.category");
@@ -126,21 +128,22 @@ export function SafetyScreen() {
           {t("allClearBody")}
         </Alert>
       ) : null}
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {(
+      <MetricRow
+        label={tcommon("numbers")}
+        unavailableLabel={tcommon("notAvailable")}
+        items={(
           [
             ["dueSoon", data.counts.due_soon],
             ["lapsed", data.counts.lapsed],
             ["pending", data.counts.pending],
             ["adverse", data.counts.adverse],
           ] as const
-        ).map(([key, value]) => (
-          <div key={key} className="rounded-lg border border-line bg-surface p-3">
-            <dt className="text-sm text-ink-muted">{t(`counts.${key}`)}</dt>
-            <dd className="num mt-1 text-xl font-semibold text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
+        ).map(([key, value]) => ({
+          id: key,
+          label: t(`counts.${key}`),
+          value: String(value),
+        }))}
+      />
       <DataTableV2
         id="staff-safety"
         stacked

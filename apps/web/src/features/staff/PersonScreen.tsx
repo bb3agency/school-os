@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ActionDialog } from "@/components/ui/ActionDialog";
+import { DateField } from "@/components/form/DateField";
 import { Alert } from "@/components/ui/Alert";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -311,17 +312,15 @@ function CheckDialog({
             options={RESULTS.map((r) => ({ value: r, label: tres(r) }))}
             error={errors.result}
           />
-          <TextField
+          <DateField
             label={t("requestedOn")}
             name="requested_on"
-            type="date"
             defaultValue={check?.requested_on ?? ""}
             error={errors.requested_on}
           />
-          <TextField
+          <DateField
             label={t("receivedOn")}
             name="received_on"
-            type="date"
             defaultValue={check?.received_on ?? ""}
             error={errors.received_on}
           />
@@ -333,11 +332,10 @@ function CheckDialog({
             defaultValue={check?.issuer ?? ""}
             error={errors.issuer}
           />
-          <TextField
+          <DateField
             label={t("validUntil")}
             hint={t("validUntilHint")}
             name="valid_until"
-            type="date"
             defaultValue={check?.valid_until ?? ""}
             error={errors.valid_until}
           />

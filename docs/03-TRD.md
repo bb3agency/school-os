@@ -3825,6 +3825,23 @@ The components of §3.119 and §3.120 on the screens of the accountant, the owne
 
 *As built (2026-12-03):* `features/fees/{CounterScreen,counter-amounts,FamilyCounter,DailyScreen,DuesScreen,dues-list,ReceiptsScreen,ChequesScreen,PeriodReports,SetupScreen,FollowupPanel}`, `features/brief/BriefScreen`, `features/platform/{SchoolField,InvoiceTable,UsageScreen,FleetScreen,PlatformAuditScreen,SupportScreens,SchoolsView}`. No API, schema, permission or dependency change.
 
+### 3.124 Office and compliance screens on the new kit (FR-UI-080..089) (wave U2-2; lead decision D113)
+
+The office admin, the clerk and the principal keep the records with these screens all day. They were correct but slow to read: the same rule under every field, three number cards above every list, a button to apply each filter, native date boxes that show the month first on many office PCs. Behaviour, permissions, API contracts and audit did not change. Ids 088 and 089 are free.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-UI-080 | The list of problems in student records MUST show one severity with one press. A count beside a severity MUST be shown only when the summary counts exactly the list shown (not beside a student, check or status filter). Stored days and codes MUST be shown in the school's date format and in words; masked values as the API masked them. The student's name opens the problem. A saved view MUST NOT hold a student. | T |
+| FR-UI-081 | The student record MUST name, above the details, the fields on which records disagree (from the API's `conflicts`) and lead to each. A source that says the same as the value used MAY be folded to its name; one that differs, is rejected, still needs checking or is masked MUST be shown on its own. A masked value is never compared. | T |
+| FR-UI-082 | Certificates and documents MUST apply a filter when it is chosen and keep the filters (codes and ids only) in the address without a history entry for each. | T |
+| FR-UI-083 | The office screens MUST NOT use a native date or file input: dates are read and shown in the school's format (FR-UI-003) and a file that cannot be sent is refused when it is chosen (FR-UI-008). | T |
+| FR-UI-084 | A correction request MUST find the student by typing, with the keyboard alone, the name in a POST body only, and a failed search shown. | T |
+| FR-UI-085 | The staff register MUST find a person by parts of the name or the work, in the browser, without asking the school again. | T |
+| FR-UI-086 | What a list is based on, when nobody has checked it against the official text, MUST stay said in full on the page, under the list. | T |
+| FR-UI-087 | The account area at the foot of both sidebars MUST take one row (the person with a link to "Your account", and the lock or sign-out button), so that the menu keeps the height of a 768 px screen. The button keeps a visible word and its whole name, and both are reached with the keyboard, in the compact rail and in the phone's menu too. | T |
+
+*As built (wave U2-2, 2026-12-03):* `lib/use-instant-filters.ts`, `components/ui/{GuidanceNote.tsx,progress-classes.ts}`, `features/students/value-format.ts`; tests in `features/{findings,students,certificates,documents,change-requests,staff,compliance}` and `features/office-forms.test.ts`.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

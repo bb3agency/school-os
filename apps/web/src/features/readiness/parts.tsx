@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { progressClasses } from "@/components/ui/progress-classes";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import type { DiffSegment, FixOwner, ReadinessStatus } from "./types";
@@ -138,7 +139,7 @@ export function ReadyBar({
         max={Math.max(students, 1)}
         value={ready}
         aria-label={label}
-        className="h-2 w-full accent-primary"
+        className={progressClasses}
       />
     </div>
   );

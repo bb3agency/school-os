@@ -3,16 +3,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { GuidanceNote } from "@/components/ui/GuidanceNote";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { TextAreaField, TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { useDocumentOptions } from "@/features/documents/data";
 import { Link } from "@/i18n/navigation";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
@@ -110,10 +112,9 @@ function LogDialog({
             />
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
+            <DateField
               label={t("doneOn")}
               name="done_on"
-              type="date"
               max={overview.today}
               defaultValue={overview.today}
               error={errors.done_on}
@@ -384,28 +385,19 @@ export function ChecksScreen() {
     <div className="space-y-5">
       {header}
       {data ? (
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <StatCard
-            label={t("counts.overdue")}
-            value={String(data.counts.overdue)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.never")}
-            value={String(data.counts.never)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.dueSoon", { days: data.due_soon_days })}
-            value={String(data.counts.due_soon)}
-            unavailableLabel=""
-          />
-        </dl>
-      ) : null}
-      {data && !data.verified ? (
-        <Alert tone="info" title={t("unverifiedTitle")}>
-          {t("unverifiedBody")}
-        </Alert>
+        <MetricRow
+          label={tc("keyNumbers")}
+          unavailableLabel={tc("notAvailable")}
+          items={[
+            { id: "overdue", label: t("counts.overdue"), value: String(data.counts.overdue) },
+            { id: "never", label: t("counts.never"), value: String(data.counts.never) },
+            {
+              id: "dueSoon",
+              label: t("counts.dueSoon", { days: data.due_soon_days }),
+              value: String(data.counts.due_soon),
+            },
+          ]}
+        />
       ) : null}
       <DataTableV2
         id="compliance-checks"
@@ -419,8 +411,11 @@ export function ChecksScreen() {
         emptyBody={t("emptyBody")}
         onRetry={() => void overview.refetch()}
       />
-      <h2 className="text-lg font-semibold text-ink">{t("recentTitle")}</h2>
+      {data && !data.verified ? (
+        <GuidanceNote title={t("unverifiedTitle")}>{t("unverifiedBody")}</GuidanceNote>
+      ) : null}
       <DataTableV2
+        toolbar={<h2 className="text-lg font-semibold text-ink">{t("recentTitle")}</h2>}
         id="compliance-checks-recent"
         stacked
         caption={t("recentTitle")}

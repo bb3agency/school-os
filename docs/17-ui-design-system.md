@@ -300,6 +300,13 @@ marked (client).
 - **Toolbar** (white card header): `FilterToolbar` (§4.6), or the page's search (`SearchInput` in a `<form role="search">`)
   and 1-3 filter controls in `toolbar`; the **Columns** button (popover: show/hide columns, the
   first stays; this table's row density) on the right.
+- **Filters that apply at once** (`lib/use-instant-filters.ts`): up to three short lists (a status
+  as `SegmentedControl`, a type as `SelectField`) change the address and the list when chosen, with
+  nothing to press after them. More boxes than that stay a form with one button, so a person who
+  sets three filters waits for one list. Put a count on a choice (`Blocker 3`) only when it counts
+  exactly the list shown (FR-UI-080, FR-UI-082).
+- **Two tables on a page**: each table's heading goes into its own bar (`toolbar={<h2 …>}`), not
+  above the card.
 - **Chips** under the toolbar for active filters, with "Clear all".
 - **Header** sticky inside the table's own scroll box (`max-h` 70dvh, focusable, named by the
   caption), header tint `surface-muted`.
@@ -526,6 +533,8 @@ FR-UI-024..034. Import from the file, not the index.
 | `SwipeActions`                | A row's actions also under a swipe on touch. The same actions are always beside the row (one button, or a "⋯" menu); a swipe only shows them                                                                                                                                                                                               | The only way to do something                                                                                            |
 | `SheetHandle`                 | Inside `Dialog` and `ActionDialog`: on a phone, pull the sheet down to close it. It springs back when something was typed or is being sent                                                                                                                                                                                                 | Screens (the dialogs already have it)                                                                                   |
 | `CopyButton`                  | Copy a link, a number or a draft; `label` names it, `icon` for dense rows. The text must also be on the screen                                                                                                                                                                                                                             | A secret shown once (`SecretOnce`)                                                                                      |
+| `GuidanceNote` | What a list is based on when nobody has checked it against the official text: one quiet paragraph under that list, always in full | Something to act on now, or a limit of what was just done: `Alert` above the list |
+| `progressClasses` | The look of a native `<progress>` (an upload, "142 of 160 ready"), with the number in words beside it | A job on our servers: `JobProgress` |
 | `ExpandableText`              | Long words someone wrote, cut to 2, 3, 4 or 6 lines with "Show all" only when they overflow; prints in full                                                                                                                                                                                                                                | A record's fields, errors, text with links                                                                              |
 | `EmptyState`                  | + `plain` (inside a card), drawings `quiet-bell` and `all-done` for first-use and all-done states                                                                                                                                                                                                                                          | No results in a table: keep the icon                                                                                    |
 | `Alert`                       | + `aside` (a small control beside the title, "Hide" on an announcement)                                                                                                                                                                                                                                                                    |                                                                                                                         |
@@ -537,6 +546,11 @@ answer never flashes one; their room is kept from the start. `LoadFade` fades th
 `NotificationDays`: days as headings, a topic word and icon for what each is about, "Mark as
 read" without opening, "Mark all as read", a skeleton, an error with "Try again" and an empty
 state that says what will come. A new `resource_type` needs a screen and a topic (both tested).
+
+**A record's fields** (the student record is the pattern, FR-UI-081): first what needs a decision
+(fields on which records disagree, as links), then the fields in groups with the group's rule said
+once in its heading, the value used in the large text with its source beside it, and other sources
+only where they add something. Mono only for codes people compare digit by digit.
 
 **Not taken** from the Calevate kit, on purpose: donut, gauge, ridgeline and brush charts; hover
 cards (no hover on a phone; use `Popover`); a second accordion (`<details>` does it); blur and
@@ -663,7 +677,7 @@ accessibility tree.
 | Brand      | `Wordmark` (accent mark + "SchoolOS"), a link home; the collapse button at the right                                                                                              | Same, amber mark, link to `/platform`       |
 | Context    | "Current school" + the school's name (GET `/me/schools`); "Switch school" for people in several schools                                                                           | The amber "Platform admin" badge            |
 | Navigation | `<nav aria-label="Main">`, permission- and feature-filtered groups under sentence-case 12px headings; each item is icon + label in a 32px row (44px on touch); scrolls on its own | `<nav aria-label="Platform">`, same pattern |
-| Account    | `<section aria-label="Your account">`: initials, name (heard as "Signed in as …"), role (system roles by name), "Lock now"                                                        | Same with "Sign out"                        |
+| Account    | `<section aria-label="Your account">`: one row: initials, name (heard as "Signed in as …") and role as a link to "Your account", then the lock (seen as "Lock", named "Lock now")                                                        | Same with "Sign out"                        |
 
 The **top bar** (48px, sticky, on the canvas with a hairline under it) holds, from lg, **"Where
 you are"** (`<nav aria-label="Where you are">`: the current item's section, then the item, a

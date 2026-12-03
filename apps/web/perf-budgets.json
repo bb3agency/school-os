@@ -413,8 +413,8 @@
       "budget": 327539
     },
     "/[locale]/findings/rules": {
-      "measured": 252214,
-      "budget": 277436
+      "measured": 278733,
+      "budget": 284307
     },
     "/[locale]/findings/runs/[runId]": {
       "measured": 292002,
@@ -449,8 +449,8 @@
       "budget": 219773
     },
     "/[locale]/go-live": {
-      "measured": 251082,
-      "budget": 276191
+      "measured": 276480,
+      "budget": 282010
     },
     "/[locale]/hpc": {
       "measured": 298312,
@@ -801,8 +801,8 @@
       "budget": 325063
     },
     "/[locale]/settings/structure": {
-      "measured": 297865,
-      "budget": 327652
+      "measured": 327885,
+      "budget": 334442
     },
     "/[locale]/settings/structure/calendar": {
       "measured": 293809,
@@ -929,8 +929,8 @@
       "budget": 281648
     },
     "/[locale]/students/new": {
-      "measured": 302793,
-      "budget": 333073
+      "measured": 333414,
+      "budget": 340083
     },
     "/[locale]/students/senior-precheck": {
       "measured": 254190,
