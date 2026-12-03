@@ -481,6 +481,23 @@ describe("POST /bff/auth/step-up (SEC-005, FR-ACC-036)", () => {
     expect(h.apiCalls.length).toBe(calls);
   });
 
+  it("FR-ACC-049: confirming it's you never makes the session live longer than its sign-in", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      await signIn(clerk);
+      const before = await session();
+      for (let hour = 1; hour <= 11; hour += 1) {
+        vi.setSystemTime(Date.now() + 14 * 60_000);
+        expect((await confirm({ password: TEST_PASSWORD })).response.status).toBe(200);
+      }
+      const after = await session();
+      expect(after?.createdAt).toBe(before?.createdAt);
+      expect(after?.absoluteExpiresAt).toBe(before?.absoluteExpiresAt);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("FR-ACC-036: a wrong password is a field error and the session goes on", async () => {
     await signIn(clerk);
     const before = h.jar.get(SESSION);

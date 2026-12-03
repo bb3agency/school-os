@@ -11,14 +11,18 @@ import { registerStepUpHandler, StepUpCancelledError } from "./step-up";
 
 const CSRF = "c".repeat(43);
 
+/** Who the shared cookie names now: another tab can change it. */
+let signedIn = { person: "p1", active_tenant_id: "school-1", csrf_token: CSRF };
+
 function sessionResponse() {
   return Response.json({
     authenticated: true,
     kind: "staff",
+    person: signedIn.person,
     display_name: "Office Clerk",
-    active_tenant_id: null,
+    active_tenant_id: signedIn.active_tenant_id,
     mfa: false,
-    csrf_token: CSRF,
+    csrf_token: signedIn.csrf_token,
     idle_timeout_ms: 900_000,
     idle_expires_at: "2026-09-26T05:00:00.000Z",
     absolute_expires_at: "2026-09-26T16:00:00.000Z",
@@ -51,6 +55,7 @@ function setup(api: (request: Request) => Response | Promise<Response>) {
 }
 
 beforeEach(() => {
+  signedIn = { person: "p1", active_tenant_id: "school-1", csrf_token: CSRF };
   forgetSessionInfo();
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/settings/users?page=2");
@@ -119,6 +124,48 @@ describe("browser BFF client (SEC-004)", () => {
     expect(response.status).toBe(200);
     expect(calls).toHaveLength(2);
     await expect(calls[1]?.text()).resolves.toBe('{"a":1}');
+  });
+
+  describe("FR-ACC-048: a page that stayed open while the session changed in another tab", () => {
+    const write = () =>
+      new Request("http://localhost:3000/bff/api/v1/classes", { method: "POST", body: "{}" });
+    /** The BFF: only the token of the session as it is now. */
+    const bff = (request: Request) =>
+      request.headers.get("x-csrf-token") === signedIn.csrf_token
+        ? Response.json({ ok: true })
+        : Response.json({ code: "csrf_failed" }, { status: 403 });
+
+    it("never sends what one person typed in the name of the next, and goes to their home", async () => {
+      const { calls, navigate, bffFetch } = setup(bff);
+      expect((await bffFetch(write())).status).toBe(200);
+      signedIn = { person: "p2", active_tenant_id: "school-1", csrf_token: "d".repeat(43) };
+      const over = vi.fn();
+      window.addEventListener("sos:session-over", over, { once: true });
+      await expect(bffFetch(write())).rejects.toBeInstanceOf(AuthRedirectError);
+      // Sent once, with the token of the session that is gone: the BFF refused it.
+      expect(calls.map((call) => call.headers.get("x-csrf-token"))).toEqual([CSRF, CSRF]);
+      expect(navigate).toHaveBeenCalledWith("/");
+      expect(over).toHaveBeenCalled();
+    });
+
+    it("never writes into the school chosen in another tab; the page stays and says reload", async () => {
+      const { calls, navigate, bffFetch } = setup(bff);
+      await bffFetch(write());
+      signedIn = { person: "p1", active_tenant_id: "school-2", csrf_token: "e".repeat(43) };
+      const response = await bffFetch(write());
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toMatchObject({ code: "csrf_failed" });
+      expect(calls.some((call) => call.headers.get("x-csrf-token") === "e".repeat(43))).toBe(false);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it("goes on when the same person signed in again for the same school", async () => {
+      const { navigate, bffFetch } = setup(bff);
+      await bffFetch(write());
+      signedIn = { ...signedIn, csrf_token: "f".repeat(43) };
+      expect((await bffFetch(write())).status).toBe(200);
+      expect(navigate).not.toHaveBeenCalled();
+    });
   });
 
   it("reports activity after a successful call (idle timer slides)", async () => {

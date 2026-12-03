@@ -28,6 +28,10 @@ const nextConfig: NextConfig = {
   // No next/image optimisation: avoids shipping sharp/libvips (LGPL) in the image and an
   // image-proxy endpoint we do not need. Files are served via presigned S3 URLs.
   images: { unoptimized: true },
+  // src/proxy.ts makes Next.js keep a copy of every body, 10 MB by default, before any check of ours
+  // has run. Nothing the app takes is larger than 1 MB (server/bff/proxy.ts; files go straight to
+  // the storage), and above that it must still be able to say "too large".
+  experimental: { proxyClientMaxBodySize: "2mb" },
   // ADR-0036: the Telugu font files, read by the /fonts/telugu route only while Telugu is on.
   outputFileTracingIncludes: {
     // The key is a glob over route paths ("[file]" would be a character class).

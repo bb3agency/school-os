@@ -95,12 +95,15 @@ locals {
   clamav_ports = contains(keys(var.app_settings), "SOS_CLAMAV_HOST") ? [tonumber(lookup(var.app_settings, "SOS_CLAMAV_PORT", "3310"))] : []
 
   # Staff invitation email (notifications.send_email runs in the worker; the api queues it). Only the
-  # api and worker get these; off by default. Links in emails point at the school app.
+  # api and worker get these; off by default. The app's own address is set with or without email: it
+  # is on every sign-in slip, and break-glass hand-overs are made for it and sent to it (ADR-0080).
   email_env = merge(
-    { SOS_EMAIL_PROVIDER = var.email_provider },
+    {
+      SOS_EMAIL_PROVIDER = var.email_provider
+      SOS_EMAIL_APP_URL  = "https://${var.app_domain}"
+    },
     var.email_from == null ? {} : {
       SOS_EMAIL_FROM                  = var.email_from
-      SOS_EMAIL_APP_URL               = "https://${var.app_domain}"
       SOS_EMAIL_SES_CONFIGURATION_SET = one(module.ses[*].configuration_set_name)
     },
   )

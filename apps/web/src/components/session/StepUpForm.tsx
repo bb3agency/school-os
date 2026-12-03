@@ -21,7 +21,7 @@ import { SecondStep } from "./credentials";
 
 export type StepUpKind = "staff" | "operator";
 /** Who was signed in when the question was asked. */
-export type Who = { name: string | null; tenant: string | null } | null;
+export type Who = { person: string; name: string | null; tenant: string | null } | null;
 
 /** People whose account has two-step sign-in on: asked for the code at once from then on. */
 const needsCode = new Set<StepUpKind>();
@@ -38,7 +38,9 @@ class SomeoneElseError extends Error {}
 export async function signedInAs(kind: StepUpKind): Promise<Who> {
   try {
     const info = await loadSessionInfo(kind, { fresh: true });
-    return info.authenticated ? { name: info.display_name, tenant: info.active_tenant_id } : null;
+    return info.authenticated
+      ? { person: info.person, name: info.display_name, tenant: info.active_tenant_id }
+      : null;
   } catch {
     return null;
   }
@@ -49,7 +51,8 @@ async function confirm(kind: StepUpKind, who: Who, values: object): Promise<true
   // This also reads the CSRF token of the session as it is now.
   const info = await loadSessionInfo(kind, { fresh: true });
   if (!info.authenticated) throw new ApiError(401, "unauthenticated");
-  if (who && (info.display_name !== who.name || info.active_tenant_id !== who.tenant)) {
+  // By person, not by name: two people of one office can have the same name.
+  if (who && (info.person !== who.person || info.active_tenant_id !== who.tenant)) {
     throw new SomeoneElseError();
   }
   const response = await fetch(stepUpUrl(kind), {

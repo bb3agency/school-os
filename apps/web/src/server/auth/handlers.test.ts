@@ -111,8 +111,25 @@ describe("GET /bff/auth/session", () => {
         "idle_timeout_ms",
         "kind",
         "mfa",
+        "person",
       ].sort(),
     );
+  });
+
+  it("FR-ACC-048: says which person it is by a key that names nobody", async () => {
+    const personNow = async () => {
+      const response = await handleSessionInfo(h.request("/bff/auth/session"), h.runtime);
+      return ((await response.json()) as { person: string }).person;
+    };
+    await h.signIn("staff", clerk);
+    const first = await personNow();
+    expect(first).toMatch(/^[0-9a-f]{32}$/);
+    expect(first).not.toContain(clerk.sub);
+    await h.signIn("staff", clerk);
+    expect(await personNow()).toBe(first);
+    // The same name on the screen, another person.
+    await h.signIn("staff", { ...clerk, sub: `${clerk.sub}-2` });
+    expect(await personNow()).not.toBe(first);
   });
 
   it("says signed out without a session", async () => {
@@ -165,6 +182,33 @@ describe("POST /bff/auth/logout", () => {
     expect(h.auth.revoked).toHaveLength(1);
     expect(h.jar.has("__Host-sos_session")).toBe(false);
     expect(await h.runtime.store.load(cookieValue, { touch: false })).toBeNull();
+  });
+
+  it("FR-ACC-047: another site's form can't sign anybody out: its post has no cookie, and clears none", async () => {
+    await h.signIn("staff", clerk);
+    for (const headers of [
+      { origin: "https://evil.example", "sec-fetch-site": "cross-site" },
+      { origin: "null" },
+      { origin: h.base, "sec-fetch-site": "same-site" },
+      {},
+    ]) {
+      const response = h.absorb(
+        await handleLogout(
+          h.request("/bff/auth/logout?kind=staff", { method: "POST", headers, cookies: false }),
+          h.runtime,
+        ),
+      );
+      expect(response.status).toBe(403);
+      expect(response.headers.getSetCookie()).toEqual([]);
+    }
+    expect(h.jar.has("__Host-sos_session")).toBe(true);
+    // Our own page, whose session has ended meanwhile, still leaves tidily.
+    const own = h.request("/bff/auth/logout?kind=staff", {
+      method: "POST",
+      headers: { origin: h.base, "sec-fetch-site": "same-origin" },
+      cookies: false,
+    });
+    expect((await handleLogout(own, h.runtime)).status).toBe(200);
   });
 
   it("rejects a cross-origin logout even with the token", async () => {
@@ -354,6 +398,17 @@ describe("POST /bff/auth/active-tenant", () => {
       },
     });
   }
+
+  it("FR-ACC-048: a tab still showing the other school can't write into this one", async () => {
+    await h.signIn("staff", clerk);
+    const before = await h.csrf();
+    const same = await switchTo(TENANT, () => meIn(TENANT, 15));
+    expect(same.status).toBe(200);
+    expect(await h.csrf()).toBe(before);
+    const other = "0192f3a4-0000-7000-8000-0000000000aa";
+    expect((await switchTo(other, () => meIn(other, 15))).status).toBe(200);
+    expect(await h.csrf()).not.toBe(before);
+  });
 
   it("applies the new school's idle timeout from the API's answer (FR-IAM-003, FR-TEN-012)", async () => {
     await h.signIn("staff", clerk);

@@ -787,6 +787,16 @@ def test_US_102_email_settings_reach_only_api_and_worker() -> None:
         assert "SOS_EMAIL_PROVIDER" not in hcl.container_env(module), module
 
 
+def test_FR_ACC_050_slips_and_hand_overs_name_the_real_address_without_email_too() -> None:
+    """Found in X1-2: with email off (the default) the shared tier's api did not know its own
+    address, so a slip told people to sign in at localhost and a support hand-over went there."""
+    terraform = (SHARED / "main.tf").read_text(encoding="utf-8")
+    always = terraform.split("email_env = merge(", 1)[1].split("var.email_from == null", 1)[0]
+    assert 'SOS_EMAIL_APP_URL  = "https://${var.app_domain}"' in always
+    app_env = compose_doc()["x-app-env"]
+    assert app_env["SOS_EMAIL_APP_URL"] == "https://${SOS_PUBLIC_HOST:?}"
+
+
 # --- Claude safety lock (owner decision 2026-10-01; docs/10 §11) ---------------------------------
 
 

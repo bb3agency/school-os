@@ -62,6 +62,13 @@ def _check_bootstrap_command(command: str) -> None:
         assert re.search(rf"\\\\?getenv {name} [A-Z_]+", command), f"{name} is not read with getenv"
 
 
+def test_SEC_056_the_edge_log_keeps_no_credential() -> None:
+    text = CADDYFILE.read_text(encoding="utf-8")
+    for header in ("Authorization", "Cookie", "X-Csrf-Token"):
+        assert f"request>headers>{header} delete" in text
+    assert "resp_headers>Set-Cookie delete" in text
+
+
 def test_hardening_dedicated_db_bootstrap_reads_passwords_with_getenv() -> None:
     command = " ".join(_services()["db-bootstrap"]["command"])
     _check_bootstrap_command(command)

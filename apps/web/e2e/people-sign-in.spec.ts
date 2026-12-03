@@ -113,4 +113,31 @@ test.describe("people and their sign-in (FR-ACC-060..071)", () => {
       });
     });
   }
+
+  test("FR-ACC-048, FR-ACC-049: a one-time password left on the screen goes when another tab locks", async ({
+    page,
+    context,
+  }) => {
+    const asked: string[] = [];
+    page.on("dialog", (dialog) => {
+      asked.push(dialog.type());
+      void dialog.dismiss(); // "Stay on this page"
+    });
+    await signIn(page, TEACHER, "clerk");
+    await page.getByRole("button", { name: "New password" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "New password" }).click();
+    await expect(page.getByText(SLIP_PASSWORD)).toBeVisible();
+
+    const other = await context.newPage();
+    await other.goto("/");
+    await other.getByRole("button", { name: "Lock now" }).click();
+    await expect(other).toHaveURL((url) => url.pathname === "/signed-out");
+
+    await expect(page).toHaveURL((url) => url.pathname === "/signed-out");
+    await expect(page.getByText(SLIP_PASSWORD)).toHaveCount(0);
+    expect(asked).toEqual([]);
+    await page.goBack();
+    await expect(page.getByText(SLIP_PASSWORD)).toHaveCount(0);
+    await expect(page).toHaveURL((url) => /^\/(sign-in|welcome|signed-out)/.test(url.pathname));
+  });
 });

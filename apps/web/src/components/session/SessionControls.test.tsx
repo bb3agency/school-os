@@ -14,6 +14,8 @@ let requests: Request[];
 /** The server's view (BFF session store): set on the first read, slid by activity. */
 let server: { idleAt: number; absoluteAt: number; ended: boolean } | null;
 /** How /bff/auth/session answers: normally, not at all (offline), 503 or 401. */
+/** Who the cookie names now. */
+let person: string;
 let network: "ok" | "offline" | "5xx" | "401";
 
 function serverState() {
@@ -44,6 +46,7 @@ function info() {
   return Response.json({
     authenticated: true,
     kind: "staff",
+    person,
     display_name: "Office Clerk",
     active_tenant_id: null,
     mfa: false,
@@ -60,6 +63,7 @@ beforeEach(() => {
   requests = [];
   server = null;
   network = "ok";
+  person = "p1";
   expiresInMs = 15 * MINUTE;
   idleTimeoutMs = 15 * MINUTE;
   absoluteInMs = 12 * 60 * MINUTE;
@@ -320,6 +324,56 @@ describe("SessionControls (docs/07 §5.2 shared-PC mode)", () => {
     });
     expect(navigate).not.toHaveBeenCalled();
     expect(requests.some((r) => r.url.includes("/bff/auth/logout"))).toBe(false);
+  });
+
+  describe("FR-ACC-048: the tabs that stayed open", () => {
+    async function open() {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+      const navigate = vi.fn();
+      renderWithIntl(<SessionControls kind="staff" navigate={navigate} />);
+      await flush();
+      return navigate;
+    }
+    const doubts = {
+      "this tab is shown again": () => document.dispatchEvent(new Event("visibilitychange")),
+      "the browser brings the page back as it was": () =>
+        window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true })),
+    };
+    for (const [what, doubt] of Object.entries(doubts)) {
+      it(`${what}: locked elsewhere leaves at once, somebody else goes to their home`, async () => {
+        const navigate = await open();
+        doubt();
+        await flush();
+        expect(navigate).not.toHaveBeenCalled();
+
+        person = "p2";
+        doubt();
+        await flush();
+        expect(navigate).toHaveBeenLastCalledWith("/");
+
+        serverState().ended = true;
+        doubt();
+        await flush();
+        expect(navigate).toHaveBeenLastCalledWith("/signed-out");
+      });
+    }
+
+    it("another tab says the session changed", async () => {
+      const navigate = await open();
+      serverState().ended = true;
+      const otherTab = new BroadcastChannel("sos-session");
+      otherTab.postMessage("changed");
+      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/signed-out"));
+      otherTab.close();
+    });
+
+    it("offline proves nothing: the page stays", async () => {
+      const navigate = await open();
+      network = "offline";
+      document.dispatchEvent(new Event("visibilitychange"));
+      await flush();
+      expect(navigate).not.toHaveBeenCalled();
+    });
   });
 
   it("FR-IAM-003 WS-02: the session ended in another tab: this tab leaves the page", async () => {

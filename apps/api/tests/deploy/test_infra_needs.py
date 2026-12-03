@@ -307,8 +307,9 @@ def test_FR_ACC_054_waf_caps_sign_in_posts_per_address() -> None:
     assert 10 <= limits["waf_sign_in_rate_limit_per_5min"] < limits["waf_auth_rate_limit_per_5min"]
     prefix = re.findall(r'default\s+= "([^"]+)"', _named_block(variables, '"waf_auth_path_prefix"'))
     assert prefix[0] == "/bff/auth/"
-    priorities = re.findall(r"(?m)^\s+priority = (\d+)$", waf.split("path_rate_rules", 1)[1])
-    fixed = [p for p in priorities if p != "0"]
+    # A rule's own priority stands 4 blanks in; those further in order the steps on a path.
+    fixed = re.findall(r"(?m)^ {4}priority = (\d+)$", waf.split("path_rate_rules", 1)[1])
+    assert len(fixed) >= 4
     assert len(fixed) == len(set(fixed)), "two WAF rules share a priority"
 
 
@@ -322,6 +323,20 @@ def test_FR_ACC_054_the_waf_never_matches_a_password_against_its_body_rules() ->
     alone, with_webhooks = groups.split('dynamic "scope_down_statement"')[1:3]
     assert "search_string         = var.waf_auth_path_prefix" in alone
     assert "for_each = [var.waf_auth_path_prefix, var.waf_webhook_path_prefix]" in with_webhooks
+
+
+def test_FR_ACC_054_the_waf_reads_a_path_as_the_web_app_does() -> None:
+    """Found in X1-2: Node answers ``/x/../bff/auth/sign-in`` as a sign-in, which the limit for
+    sign-in posts did not see, and ``/bff/auth/../api/v1/...`` as an API call, which then skipped
+    the rule groups. Every path is decoded and tidied before it is compared."""
+    waf = (MODULES / "alb_waf" / "main.tf").read_text(encoding="utf-8")
+    steps = [
+        re.findall(r'priority = (\d)\s+type\s+= "(\w+)"', after.split("byte_match_statement", 1)[0])
+        for after in waf.split("uri_path {}")[1:]
+    ]
+    assert len(steps) == 6
+    for step in steps:
+        assert step[:3] == [("0", "URL_DECODE"), ("1", "NORMALIZE_PATH"), ("2", "LOWERCASE")]
 
 
 # --- fleet upgrades (FR-INF-006) ------------------------------------------------------------------

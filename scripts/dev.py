@@ -724,13 +724,19 @@ def services(beat_schedule: Path, ports: dict[str, int] | None = None) -> list[S
         ),
         Service(
             "web",
-            [node, next_bin, "dev", "--port", str(web)],
+            [node, *WEB_HERE_ONLY, next_bin, "dev", "--hostname", "localhost", "--port", str(web)],
             ROOT / "apps" / "web",
             f"http://localhost:{web}",
             "32",
         ),
     ]
 
+
+# Without a host name `next dev` listens on every network this computer is in (a school's wifi),
+# where anybody could sign in with the password printed below (FR-ACC-058). The host must be
+# "localhost": with an address Next.js takes its own rewrites for another site. The flag makes that
+# name 127.0.0.1, which listening() and the containers use, also where Windows would say ::1.
+WEB_HERE_ONLY = ("--dns-result-order=ipv4first",)
 
 _QUIET_KEYS = {"ts", "timestamp", "service", "version", "env", "logger", "level", "event"}
 
