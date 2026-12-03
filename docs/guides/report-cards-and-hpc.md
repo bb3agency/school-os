@@ -81,6 +81,12 @@ result: correct the marks instead.
 Approving is refused if an exam was unlocked after the cards were generated: lock it and ask the
 exam coordinator to generate again. To change an approved card, generate again.
 
+**A mark or a remark changed after the cards were made.** The screen says so, also when the exam is
+locked again, and the old cards cannot be approved. Make the cards again and approve the new ones. If
+the cards were already approved and given out, print the new ones and give them to the families: the
+link of the old cards stops when they are made again. An entry typed after progress cards were made
+stops their approval in the same way.
+
 **Sharing with parents.** An approved batch also shows **Share with parents**. It is off, and this
 guide does not cover it: the school decides on it with SchoolOS first.
 

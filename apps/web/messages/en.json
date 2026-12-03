@@ -17285,7 +17285,8 @@
     "show": "Show",
     "showAll": "All ({count, number})",
     "showLook": "To look at ({count, number})",
-    "tally": "{count, number} {result}"
+    "tally": "{count, number} {result}",
+    "figuresMoved": "The marks or days changed since. Save again to keep the new ones."
   },
   "udise": {
     "nav": "UDISE+ corrections",
@@ -17798,7 +17799,8 @@
       "make": "Download as one PDF"
     },
     "period": "Attendance from and to",
-    "printAll": "{count, plural, one {Print the certificate} other {Print all # certificates}}"
+    "printAll": "{count, plural, one {Print the certificate} other {Print all # certificates}}",
+    "printPart": "Print {from} to {to}"
   },
   "completeness": {
     "nav": "Entry progress",

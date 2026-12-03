@@ -324,10 +324,15 @@ Identity fields (name, date of birth, parent names and similar) are never change
 6. Open the certificate and use **Open print view** to print it on your usual paper. For another way
    once, use the **Print** card: half a sheet, your printed letterhead, a copy for the office file
    (the person who collects the certificate signs on it), a box for a photograph, or a space for the
-   MEO or DEO when a school in another state asks for a counter-signature.
+   MEO or DEO when a school in another state asks for a counter-signature. A certificate with more
+   on it than half a sheet or A5 holds (long names, several years of study) prints on a whole sheet.
+
+**A child who came back and leaves again** gets a second TC in the same way. The first one stays
+valid, because the other school has it; the admission and withdrawal register shows both numbers.
 
 **A whole class.** On **Certificates**, tick the ones you want and select **Print … certificates
-together** (at most 60). After issuing for a government scheme there is **Print all**.
+together** (at most 60). After issuing for a government scheme there is **Print all**, or one button
+for each 60 of a larger class.
 
 **Your paper, logo and numbers** (office admin or principal, **School settings**). **Certificate
 letterhead** has the address, recognition, phone and the mandal and district; the logo is the one of

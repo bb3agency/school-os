@@ -609,6 +609,10 @@ def confirm_results(
             current is not None
             and current.result == entry.result
             and (current.reason == entry.reason)
+            # A mark or a day corrected since: saving again takes the figures of now, which the
+            # UDISE+ sheet shows (FR-QA5-066).
+            and (_float(current.percent), current.days_attended, current.working_days)
+            == (fig.percent, fig.days_attended, fig.working_days)
         ):
             unchanged += 1
             continue

@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import sys
 import uuid
@@ -217,6 +218,29 @@ def test_FR_YRE_004_confirm_records_who_when_proposal_and_is_audited(
             own, [YearResultIn(student_id=own.ids["a1"], result="promoted", expected_version=0)]
         )
     assert stale.value.code == "year_result_changed"
+
+
+def test_FR_QA5_066_saving_again_takes_the_figures_of_now(
+    own: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A mark corrected after the result was confirmed never reached the UDISE+ sheet: the same
+    result saved again was "unchanged"."""
+    from app.academics import year_end
+
+    entry = YearResultIn(student_id=own.ids["a1"], result="passed")
+    _confirm(own, [entry])
+    real = year_end.figures_for
+
+    def corrected(*args: Any, **kw: Any) -> Any:
+        return {
+            sid: dataclasses.replace(fig, percent=91.5) for sid, fig in real(*args, **kw).items()
+        }
+
+    monkeypatch.setattr(year_end, "figures_for", corrected)
+    assert (_confirm(own, [entry]).written, _confirm(own, [entry]).unchanged) == (1, 1)
+    assert float(_row(admin_engine, own.ids["a1"])["percent"]) == 91.5
+    monkeypatch.undo()
+    assert _confirm(own, [entry]).written == 1
 
 
 def test_FR_YRE_007_the_app_cannot_delete_a_result(own: Any, admin_engine: Engine) -> None:

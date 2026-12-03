@@ -113,6 +113,13 @@ export interface PrintChoice {
   countersign?: boolean;
 }
 
+/** The certificates in the order given, as many as one print page holds at a time. */
+export function printParts(ids: readonly string[]): string[][] {
+  return Array.from({ length: Math.ceil(ids.length / PRINT_MAX) }, (_, part) =>
+    ids.slice(part * PRINT_MAX, (part + 1) * PRINT_MAX),
+  );
+}
+
 /** The print page of one certificate or of several (ids and codes only; docs/09 §2). */
 export function printHref(ids: readonly string[], choice: PrintChoice = {}): string {
   const params = new URLSearchParams();

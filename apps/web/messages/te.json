@@ -17285,7 +17285,8 @@
     "show": "చూపించు",
     "showAll": "అందరూ ({count, number})",
     "showLook": "చూడవలసినవి ({count, number})",
-    "tally": "{count, number} {result}"
+    "tally": "{count, number} {result}",
+    "figuresMoved": "ఆ తర్వాత మార్కులు లేదా హాజరు మారాయి. కొత్తవి ఉంచడానికి మళ్లీ సేవ్ చేయండి."
   },
   "udise": {
     "nav": "UDISE+ సవరణలు",
@@ -17798,7 +17799,8 @@
       "make": "ఒకే PDF గా డౌన్‌లోడ్ చేయండి"
     },
     "period": "హాజరు కాలం",
-    "printAll": "{count, plural, one {ధృవీకరణ పత్రం ముద్రించండి} other {# ధృవీకరణ పత్రాలన్నీ ముద్రించండి}}"
+    "printAll": "{count, plural, one {ధృవీకరణ పత్రం ముద్రించండి} other {# ధృవీకరణ పత్రాలన్నీ ముద్రించండి}}",
+    "printPart": "{from} నుండి {to} వరకు ముద్రించండి"
   },
   "completeness": {
     "nav": "నమోదు పురోగతి",

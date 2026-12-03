@@ -15,7 +15,7 @@ import { CertificatePaperCard, SerialNumbersCard } from "./CertificatePaperCard"
 import { CertificatesScreen } from "./CertificatesScreen";
 import { IssueCertificateScreen } from "./IssueCertificateScreen";
 import { registerQuery } from "./RegistersScreen";
-import { printHref } from "./types";
+import { printHref, printParts } from "./types";
 
 type Schemas = components["schemas"];
 
@@ -373,6 +373,11 @@ describe("the certificate page", () => {
 
   it("print links carry ids and codes only", () => {
     expect(printHref(["a"])).toBe("/bff/api/v1/certificates/a/print");
+    // FR-QA5-067: a class of 75 is two pages of certificates, not one that is refused.
+    const seventyFive = Array.from({ length: 75 }, (_, n) => `c${n}`);
+    expect(printParts(seventyFive).map((ids) => ids.length)).toEqual([60, 15]);
+    expect(printParts(seventyFive)[1]?.[0]).toBe("c60");
+    expect(printParts([])).toEqual([]);
     expect(printHref(["a"], { photo: true, countersign: true })).toBe(
       "/bff/api/v1/certificates/a/print?photo=true&countersign=true",
     );

@@ -150,6 +150,16 @@ describe("year-end form helpers (FR-YRE-004, FR-YRE-005)", () => {
     expect(changedEntries([ASHA, confirmed], choices)).toEqual([
       { student_id: ASHA.student.student_id, result: "passed", reason: null, expected_version: 0 },
     ]);
+    // FR-QA5-066: a mark corrected since the result was confirmed is offered to be saved again.
+    const corrected = { ...confirmed, proposal: { ...confirmed.proposal, percent: 82.5 } };
+    expect(changedEntries([corrected], initialChoices([corrected]))).toEqual([
+      {
+        student_id: corrected.student.student_id,
+        result: "promoted",
+        reason: null,
+        expected_version: 2,
+      },
+    ]);
   });
 
   it("asks for a reason to detain and refuses Aadhaar-like numbers", () => {
