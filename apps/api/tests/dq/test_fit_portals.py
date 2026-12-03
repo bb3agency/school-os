@@ -131,7 +131,10 @@ def test_FR_FIT_065_accept_several_with_one_reason(
 ) -> None:
     office = world.person("office_admin")
     rows = [DS.one(admin_engine, _no_surname(world.a), "DQ-001") for _ in range(3)]
-    body = {"items": [_item(r) for r in rows], "reason": "Same child: no surname on Aadhaar"}
+    body: dict[str, Any] = {
+        "items": [_item(r) for r in rows],
+        "reason": "Same child: no surname on Aadhaar",
+    }
     # One of them was changed by someone else meanwhile: skipped, the others are done.
     body["items"][2]["version"] += 5
     stale = api.call(office, "POST", f"{BASE}/waive", json=body, auth_age_s=301)
@@ -276,7 +279,7 @@ def test_FR_FIT_068_the_class_teachers_list(world: Any, api: Any, admin_engine: 
     )
     assert (other.status_code, foreign.status_code) == (404, 404)
     with admin_engine.connect() as c:
-        summary = c.execute(
+        summary: dict[str, Any] = c.execute(
             text(
                 "SELECT summary FROM audit.events WHERE resource_id = :s "
                 "AND action = 'dq.readiness.class_list_printed' ORDER BY occurred_at DESC LIMIT 1"
