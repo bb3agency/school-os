@@ -165,7 +165,17 @@ sources (admission register, Aadhaar as printed, UDISE+, board registration).
      Resolving a blocker asks you to confirm it's you.
    - The values are right as they are (for example a known spelling difference): office admin
      selects **Accept as it is** and writes why. This asks you to confirm it's you.
-5. Use **Print** on the list to take a paper copy to the class teacher.
+   After **Resolve** or **Accept as it is** the next problem of your list opens by itself. **N** and
+   **P** on the keyboard open the next and the previous one.
+5. Many children with the same harmless difference (Aadhaar without the surname, Laxmi and
+   Lakshmi): choose it under **Name difference** and **Apply**, tick the children (or the box at
+   the top), select **Accept as they are** and one of the **Usual reasons**. Only warnings can be
+   decided together; each blocker needs its own look.
+6. To finish one child at a time instead, choose **One student at a time** above the filters.
+
+A name with a part left out is a warning, not a blocker: the child is most likely the same. But
+UDISE+, APAAR and the AP SSC roll compare with Aadhaar letter for letter, so **Board readiness**
+still shows the child as not ready. Accept it there only if the school has decided so.
 
 Nothing on the student's record changes when you resolve or accept. The next check looks again;
 if the same problem is found, it comes back.
@@ -173,6 +183,8 @@ if the same problem is found, it comes back.
 **Board readiness** shows, for each board or portal, how many students are ready. Select
 **Start the check** to refresh it. Open a section to see each student; **Print parent slip** or
 **Print slips for this section** gives slips for parents to correct their details.
+**Print list for the class teacher** is one list by roll number of what each child must bring
+(an Aadhaar copy, or the corrected one), with a box to tick. It shows nothing from Aadhaar.
 
 **Portal calendar** lists portal windows (UDISE+, board registration, the AP SSC exam fee and
 similar) and the school's own deadlines (**School administration**: recognition renewal on PSIS,
@@ -203,7 +215,8 @@ changes:
 1. **Letters to parents (Aadhaar update)**: one letter per student whose Aadhaar card does not
    match the school's record. It names the detail, the value in the school's record and what
    differs, and asks the parent to update Aadhaar at an Aadhaar centre and bring a copy back by a
-   date. It never shows the Aadhaar number or the Aadhaar details. Select **Print letters for this
+   date. **What to take** names the papers for each detail (for a date of birth only the birth
+   certificate). It never shows the Aadhaar number or the Aadhaar details. Select **Print letters for this
    section** or **Print letter** for one student, then, after handing them out, **Record letters
    given**: the follow-up list then shows the parent as contacted by letter.
 2. **Letter to the board office**: the board registration corrections in one table. The principal

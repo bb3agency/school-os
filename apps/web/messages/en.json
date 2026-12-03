@@ -3249,6 +3249,7 @@
       },
       "dq": {
         "unknown_profile": "This format no longer exists. Reload the page and choose again.",
+        "bulk_blocker": "A blocker needs its own look: open it and decide there. Take it out of your selection and try again.",
         "no_profile_classes": "Your school has none of the classes this check is for, so there is nothing to check."
       },
       "upload_failed": "The file could not be uploaded. Check your internet connection and upload it again.",
@@ -16746,7 +16747,7 @@
       "apaar": "APAAR ID"
     },
     "unverifiedTitle": "Format not yet confirmed",
-    "unverifiedBody": "This request follows the public guidance we could find. Show it to your MEO office once and tell us if they want another format.",
+    "unverifiedBody": "This request follows the public guidance we could find. Guides name form S03 (Student Basic Details Correction) for these changes: ask your MEO office whether to attach it. For the 2026 SSC roll UDISE+ was corrected only where the new value matched Aadhaar, so where a line says it does not match, the parent corrects Aadhaar first.",
     "noneTitle": "Nothing to ask for",
     "noneBody": "UDISE+ agrees with the school's records for every student this check covers.",
     "summary": "{lines, plural, one {# correction} other {# corrections}} for {students, plural, one {# student} other {# students}}; {requested, plural, =0 {none requested yet} one {# already requested} other {# already requested}}.",
