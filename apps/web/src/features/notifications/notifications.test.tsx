@@ -14,6 +14,7 @@ import {
   NOTIFICATION_KEYS,
   NOTIFICATION_TOPICS,
   notificationHref,
+  sameKindTogether,
   topicOf,
 } from "./data";
 import { NotificationBell } from "./NotificationBell";
@@ -446,5 +447,60 @@ describe("notifications grouped by day (FR-NOT-001)", () => {
     expect(await screen.findByRole("heading", { level: 2, name: "26/09/2026" })).toBeVisible();
     expect(screen.getByRole("radio", { name: "చదవనివి" })).not.toBeChecked();
     expect(intlErrors).toEqual([]);
+  });
+});
+
+describe("what a notice is about, and many of one kind (FR-FIT-131)", () => {
+  const task = (n: number, over: Record<string, unknown> = {}) =>
+    notification({
+      id: `0192f3a4-0000-7000-8000-00000000e1a${n}`,
+      template_key: "task.assigned",
+      title: "New task for you",
+      body: "A task was given to you.",
+      resource_type: "task",
+      resource_id: `0192f3a4-0000-7000-8000-00000000e2a${n}`,
+      about: `Synthetic task ${n}`,
+      ...over,
+    });
+
+  it("names the task instead of the words that go with every one", async () => {
+    stub.routes["GET /bff/api/v1/notifications/unread-count"] = () => Response.json({ count: 1 });
+    stub.routes["GET /bff/api/v1/notifications"] = () => page([task(1)]);
+    renderWithIntl(<NotificationsScreen />);
+    expect(await screen.findByText("Synthetic task 1")).toBeVisible();
+    expect(screen.queryByText("A task was given to you.")).toBeNull();
+  });
+
+  it("from three of a kind in a day: one line that opens, all marked read with one press", async () => {
+    stub.routes["GET /bff/api/v1/notifications/unread-count"] = () => Response.json({ count: 3 });
+    stub.routes["GET /bff/api/v1/notifications"] = () =>
+      page([task(1), notification({ title: "Something else" }), task(2), task(3)]);
+    for (const n of [1, 2, 3]) {
+      stub.routes[`POST /bff/api/v1/notifications/0192f3a4-0000-7000-8000-00000000e1a${n}/read`] =
+        () => Response.json(task(n, { read_at: "2026-09-26T06:00:00Z" }));
+    }
+    renderWithIntl(<NotificationsScreen />);
+    const line = await screen.findByText("New task for you: 3");
+    expect(screen.getByText("Synthetic task 1, Synthetic task 2, Synthetic task 3")).toBeVisible();
+    expect(screen.getByText("Something else")).toBeVisible();
+    await userEvent.click(line);
+    await userEvent.click(screen.getByRole("button", { name: "Mark these 3 as read" }));
+    await waitFor(() =>
+      expect(
+        [1, 2, 3].map(
+          (n) =>
+            stub.callsTo(
+              `POST /bff/api/v1/notifications/0192f3a4-0000-7000-8000-00000000e1a${n}/read`,
+            ).length,
+        ),
+      ).toEqual([1, 1, 1]),
+    );
+  });
+
+  it("two of a kind stay two lines, and other days are never mixed", () => {
+    const rows = [task(1), task(2)];
+    expect(sameKindTogether(rows)).toEqual([[rows[0]], [rows[1]]]);
+    const three = [task(1), task(2), task(3)];
+    expect(sameKindTogether(three)).toEqual([three]);
   });
 });

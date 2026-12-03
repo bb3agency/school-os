@@ -384,6 +384,22 @@ def attendance_pairs(
     return {(r.section_id, r.student_id) for r in rows}
 
 
+def attendance_statuses(
+    session: Session, on_date: dt.date, section_ids: Collection[uuid.UUID]
+) -> list[tuple[uuid.UUID, uuid.UUID, str]]:
+    """(section_id, student_id, status) of every mark on the date in the sections, for counts
+    (FR-FIT-124)."""
+    if not section_ids:
+        return []
+    rows = session.execute(
+        select(AttendanceMark.section_id, AttendanceMark.student_id, AttendanceMark.status).where(
+            AttendanceMark.on_date == on_date,
+            AttendanceMark.section_id.in_(list(section_ids)),
+        )
+    )
+    return [(r.section_id, r.student_id, r.status) for r in rows]
+
+
 def exam_mark_keys(
     session: Session, exam_id: uuid.UUID, section_ids: Collection[uuid.UUID]
 ) -> list[tuple[uuid.UUID, str, uuid.UUID]]:

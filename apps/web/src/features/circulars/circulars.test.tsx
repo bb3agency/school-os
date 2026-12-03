@@ -14,8 +14,11 @@ import {
   looksPersonal,
   noticeComplete,
   noticeText,
+  READ,
+  REVIEW,
   setCircularsPollDelayForTesting,
   setNoticeDownloadOpenerForTesting,
+  TASK_READ,
   todayIst,
   type Circular,
   type CircularDetail,
@@ -62,6 +65,7 @@ function circular(overrides: Partial<Circular> = {}): Circular {
     reviewed: false,
     open_suggestions: 1,
     tasks: 0,
+    given_to: null,
     created_at: "2026-10-01T04:30:00Z",
     ...overrides,
   };
@@ -70,6 +74,7 @@ function circular(overrides: Partial<Circular> = {}): Circular {
 function detail(overrides: Partial<CircularDetail["reading"] & object> = {}): CircularDetail {
   return {
     ...circular(),
+    whole_school: true,
     sensitivity: "C1",
     reading: {
       id: "0192f3a4-0000-7000-8000-00000000c001",
@@ -858,5 +863,106 @@ describe("lists and rows follow what others did (web audit A2, FR-UX-AUD-013)", 
           });
     renderWithIntl(<CircularsScreen />);
     expect(await screen.findByText("Old circular to decide")).toBeVisible();
+  });
+});
+
+describe("a circular and who acts on it (FR-FIT-128, FR-FIT-129)", () => {
+  const list = (rows: Circular[]) => () => page(rows);
+
+  it("the list names who has each circular; one given to someone leaves 'Not dealt with'", async () => {
+    signedIn([READ, TASK_READ, "document.upload"]);
+    stub.routes["GET /bff/api/v1/circulars"] = list([
+      circular({ title: "Nobody has this", reading_status: "not_read", open_suggestions: 0 }),
+      circular({
+        document_id: "0192f3a4-0000-7000-8000-00000000d0c9",
+        title: "The clerk has this",
+        reading_status: "not_read",
+        open_suggestions: 0,
+        tasks: 1,
+        given_to: {
+          owner: { membership_id: OWNER, display_name: "Synthetic Clerk" },
+          due_on: "2026-01-09",
+          overdue: true,
+        },
+      }),
+    ]);
+    renderWithIntl(<CircularsScreen />);
+    expect(await screen.findByRole("link", { name: "Nobody has this" })).toBeVisible();
+    expect(screen.queryByRole("link", { name: "The clerk has this" })).toBeNull();
+    await userEvent.click(screen.getByRole("radio", { name: "All" }));
+    const row = (await screen.findByRole("link", { name: "The clerk has this" })).closest("tr");
+    expect(row).toHaveTextContent("Synthetic Clerk");
+    expect(row).toHaveTextContent("late, was due 09/01/2026");
+    expect(screen.getByRole("link", { name: "Add a circular" })).toHaveAttribute(
+      "href",
+      "/documents/new?type=circular",
+    );
+  });
+
+  it("a photo: give it to someone with the last day, no AI needed", async () => {
+    signedIn([READ, REVIEW, TASK_READ, "task.read_all", "task.manage"]);
+    const photo: CircularDetail = {
+      ...circular({ reading_status: "not_read", open_suggestions: 0 }),
+      sensitivity: "C1",
+      whole_school: true,
+      reading: null,
+    };
+    stub.routes[`GET /bff/api/v1/circulars/${DOC}`] = () => Response.json(photo);
+    stub.routes["GET /bff/api/v1/tasks"] = () => page([]);
+    stub.routes["POST /bff/api/v1/tasks"] = () => Response.json(task(), { status: 201 });
+    renderWithIntl(<CircularDetailScreen documentId={DOC} />);
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Give it to" }),
+      OWNER,
+    );
+    await userEvent.type(screen.getByRole("textbox", { name: "Due date" }), "15/12/2026");
+    // Everyone may read it, so its title is proposed for the task.
+    expect(screen.getByRole("textbox", { name: "Task" })).toHaveValue("UDISE+ data collection");
+    await userEvent.click(screen.getByRole("button", { name: "Give it to someone" }));
+    await waitFor(() => expect(stub.callsTo("POST /bff/api/v1/tasks")).toHaveLength(1));
+    expect(JSON.parse(stub.callsTo("POST /bff/api/v1/tasks")[0]?.body ?? "{}")).toEqual({
+      owner_membership_id: OWNER,
+      title: "UDISE+ data collection",
+      due_on: "2026-12-15",
+      document_id: DOC,
+    });
+    expect(await screen.findByText(messages.en.circulars.giveSaved)).toBeVisible();
+  });
+
+  it("a restricted circular proposes no title of its own (DL-08)", async () => {
+    signedIn([READ, REVIEW, TASK_READ, "task.manage"]);
+    stub.routes[`GET /bff/api/v1/circulars/${DOC}`] = () =>
+      Response.json({
+        ...circular({ reading_status: "not_read", open_suggestions: 0 }),
+        sensitivity: "C2",
+        whole_school: false,
+        reading: null,
+      });
+    stub.routes["GET /bff/api/v1/tasks"] = () => page([]);
+    renderWithIntl(<CircularDetailScreen documentId={DOC} />);
+    expect(await screen.findByRole("textbox", { name: "Task" })).toHaveValue("Follow up circular");
+  });
+
+  it("one for information only is marked as dealt with by the person who read it", async () => {
+    signedIn([READ, REVIEW]);
+    const path = `/bff/api/v1/circulars/${DOC}`;
+    stub.routes[`GET ${path}`] = () =>
+      Response.json({
+        ...circular({ reading_status: "not_read", open_suggestions: 0 }),
+        sensitivity: "C1",
+        whole_school: true,
+        reading: null,
+      });
+    stub.routes[`POST ${path}/review`] = () => Response.json(detail());
+    renderWithIntl(<CircularDetailScreen documentId={DOC} />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: messages.en.circulars.readByHand }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: messages.en.circulars.markReviewed }),
+    );
+    await waitFor(() => expect(stub.callsTo(`POST ${path}/review`)).toHaveLength(1));
+    expect(stub.callsTo(`POST ${path}/review`)[0]?.headers.get("if-match")).toBe('W/"0"');
   });
 });

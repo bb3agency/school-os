@@ -16,16 +16,27 @@ from app.authz.context import UserContext
 from app.authz.dependencies import TenantDB, require
 from app.authz.http import OptionalIfMatch, etag
 from app.brief import service
+from app.brief import today as today_service
 from app.brief.schemas import (
     BriefHistoryOut,
     BriefPreferencesIn,
     BriefPreferencesOut,
+    TodayOut,
     WeeklyBriefOut,
 )
 
 router = APIRouter(prefix="/api/v1/brief", tags=["weekly-brief"])
 
 Reader = Annotated[UserContext, Depends(require(service.READ, scope="school"))]
+
+
+@router.get("/today", response_model=TodayOut)
+def today(ctx: Reader, db: TenantDB) -> TodayOut:
+    """The school today, as the owner asks it each evening (permission ``brief.read``): how many
+    children came and which classes have not marked, what came in, what is still to come, what
+    waits for your decision, what is late. Counts and totals only; parts behind a permission you
+    lack are ``null``. Read live, nothing is stored."""
+    return today_service.today(db, ctx)
 
 
 @router.get("/weekly", response_model=WeeklyBriefOut)

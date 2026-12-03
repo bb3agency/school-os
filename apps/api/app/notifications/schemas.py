@@ -6,7 +6,7 @@ import datetime as dt
 import uuid
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class NotificationOut(BaseModel):
@@ -23,6 +23,11 @@ class NotificationOut(BaseModel):
     params: dict[str, Any]
     resource_type: str | None
     resource_id: uuid.UUID | None
+    about: str | None = Field(
+        default=None,
+        description="The title of the task or circular it speaks of, read when the notice is "
+        "shown and only while you may see it; never stored in the notice (FR-FIT-131).",
+    )
     created_at: dt.datetime
     read_at: dt.datetime | None
 

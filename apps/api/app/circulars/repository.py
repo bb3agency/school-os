@@ -211,6 +211,47 @@ def list_tasks(
     return list(session.scalars(stmt.order_by(Task.due_on, Task.id).limit(limit)))
 
 
+def first_open_tasks(
+    session: Session,
+    document_ids: Collection[uuid.UUID],
+    *,
+    owner: uuid.UUID | None,
+    statuses: Collection[str],
+) -> dict[uuid.UUID, Task]:
+    """The task due first of each document (of ``owner`` only when given)."""
+    stmt = (
+        select(Task)
+        .where(Task.document_id.in_(list(document_ids)), Task.status.in_(list(statuses)))
+        .order_by(Task.due_on, Task.id)
+    )
+    if owner is not None:
+        stmt = stmt.where(Task.owner_membership_id == owner)
+    first: dict[uuid.UUID, Task] = {}
+    for task in session.scalars(stmt):
+        if task.document_id is not None:
+            first.setdefault(task.document_id, task)
+    return first
+
+
+def tasks_by_ids(session: Session, task_ids: Collection[uuid.UUID]) -> list[Task]:
+    if not task_ids:
+        return []
+    return list(session.scalars(select(Task).where(Task.id.in_(list(task_ids)))))
+
+
+def count_open_tasks(
+    session: Session, *, owner: uuid.UUID | None, statuses: Collection[str], today: dt.date
+) -> tuple[int, int]:
+    """(overdue, due today) among the tasks of ``owner`` (``None``: the whole school)."""
+    stmt = select(
+        func.count().filter(Task.due_on < today), func.count().filter(Task.due_on == today)
+    ).where(Task.status.in_(list(statuses)), Task.due_on <= today)
+    if owner is not None:
+        stmt = stmt.where(Task.owner_membership_id == owner)
+    late, now = session.execute(stmt).one()
+    return int(late), int(now)
+
+
 def tasks_owned_by(
     session: Session, membership_id: uuid.UUID, *, limit: int
 ) -> tuple[list[Task], int]:

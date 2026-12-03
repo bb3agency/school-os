@@ -2416,10 +2416,12 @@ def list_certificates(
     certificate_type: str | None = None,
     status: str | None = None,
     academic_year_id: uuid.UUID | None = None,
+    serial_no: str | None = None,
     limit: int = 50,
     cursor: str | None = None,
 ) -> Page[CertificateOut]:
-    """Certificates of students the caller reaches, newest first (read, issue or approve)."""
+    """Certificates of students the caller reaches, newest first (read, issue or approve).
+    ``serial_no``: the serial as printed, or only its number (FR-FIT-121)."""
     reach = _reach(session, ctx, _READERS)
     rows = repo.list_certificates(
         session,
@@ -2428,6 +2430,7 @@ def list_certificates(
         certificate_type=certificate_type,
         status=status,
         academic_year_id=academic_year_id,
+        serial_no=serial_no,
         after=_after(cursor),
         limit=limit + 1,
     )
@@ -3257,6 +3260,13 @@ def issued_count(session: Session, start: dt.datetime, end: dt.datetime) -> int:
     included): a count only, for the weekly management brief (FR-BRF-005). No permission check:
     the caller (``app.brief``) checks ``brief.read``."""
     return repo.count_issued_between(session, start, end)
+
+
+def waiting_for(session: Session, ctx: UserContext) -> int:
+    """How many certificate requests of the school wait for ``ctx``'s decision (pending, asked
+    for by someone else): a count only, for the Today card (FR-FIT-125). The caller
+    (``app.brief``) checks the school-wide ``certificate.approve``."""
+    return repo.count_pending_for(session, ctx.membership_id)
 
 
 __all__ = [

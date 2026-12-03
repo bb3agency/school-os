@@ -7,21 +7,28 @@ import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Pill } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { Icon } from "@/components/ui/Icon";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Value } from "@/components/ui/Value";
 import { Link } from "@/i18n/navigation";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
+import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 import { KEYS, READ, type Circular, useCirculars } from "./data";
 import { ReadingPill } from "./parts";
 
+const DOCUMENT_UPLOAD = "document.upload";
+
 type Show = "open" | "all";
 
-/** Still needs a person: not read yet, reading failed, or suggestions not decided / not reviewed. */
+/**
+ * Still needs a person: nobody marked it as dealt with, and nobody has it as a task (a suggested
+ * deadline left to decide keeps it here too). FR-FIT-128, FR-FIT-129.
+ */
 export function needsAttention(circular: Circular): boolean {
-  return !circular.reviewed;
+  return !circular.reviewed && (circular.tasks === 0 || circular.open_suggestions > 0);
 }
 
 /**
@@ -85,7 +92,30 @@ export function CircularsScreen() {
       numeric: true,
       cell: (row) => row.open_suggestions,
     },
-    { key: "tasks", header: t("columns.tasks"), numeric: true, cell: (row) => row.tasks },
+    {
+      key: "givenTo",
+      header: t("columns.givenTo"),
+      cell: (row) =>
+        row.given_to ? (
+          <>
+            <span className="block break-words text-ink">
+              {row.given_to.owner.display_name ?? t("formerStaff")}
+            </span>
+            <span
+              className={cn(
+                "num block text-xs",
+                row.given_to.overdue ? "font-semibold text-danger" : "text-ink-muted",
+              )}
+            >
+              {t(row.given_to.overdue ? "givenLate" : "givenBy", {
+                date: formatDate(row.given_to.due_on) ?? "",
+              })}
+            </span>
+          </>
+        ) : (
+          <span className="text-ink-muted">{t("givenNobody")}</span>
+        ),
+    },
   ];
 
   return (
@@ -93,7 +123,14 @@ export function CircularsScreen() {
       <PageHeader
         title={t("title")}
         description={t("description")}
-        actions={<ButtonLink href="/documents/new">{t("upload")}</ButtonLink>}
+        actions={
+          can(DOCUMENT_UPLOAD) ? (
+            <ButtonLink href="/documents/new?type=circular">
+              <Icon name="plus" className="size-4" />
+              {t("upload")}
+            </ButtonLink>
+          ) : null
+        }
       />
       {meLoaded && !allowed ? (
         <EmptyState icon="lock" title={t("noAccessTitle")} body={t("noAccessBody")} />

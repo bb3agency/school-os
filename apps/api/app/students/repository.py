@@ -1027,6 +1027,10 @@ class SearchSpec:
     name_parts: tuple[tuple[str, str], ...] = ()
     part_threshold: float = 1.0
     part_weight: float = 0.0
+    # FR-FIT-120: only the children of these guardians (found by the whole phone number), and
+    # only in these sections of the current year (None = the whole school).
+    guardian_ids: tuple[uuid.UUID, ...] | None = None
+    guardian_sections: frozenset[uuid.UUID] | None = None
 
 
 def _digit_tail(column: Any) -> ColumnElement[str]:
@@ -1105,6 +1109,22 @@ def _name_match(
     return or_(*ways), func.greatest(*scores), match_field
 
 
+def _family_conditions(spec: SearchSpec, enrollment: Any) -> list[ColumnElement[bool]]:
+    """FR-FIT-120: only the children of the guardians found by the typed phone number."""
+    if spec.guardian_ids is None:
+        return []
+    out: list[ColumnElement[bool]] = [
+        exists().where(
+            StudentGuardian.tenant_id == Student.tenant_id,
+            StudentGuardian.student_id == Student.id,
+            StudentGuardian.guardian_id.in_(list(spec.guardian_ids)),
+        )
+    ]
+    if spec.guardian_sections is not None:
+        out.append(enrollment.section_id.in_(list(spec.guardian_sections)))
+    return out
+
+
 def search(session: Session, spec: SearchSpec) -> list[Row[Any]]:
     """Ranked, scoped student search (FR-STU-010/011). Returns ``limit + 1`` rows at most."""
     p = StudentProfile
@@ -1137,6 +1157,7 @@ def search(session: Session, spec: SearchSpec) -> list[Row[Any]]:
         conditions.append(Student.status == spec.status)
     if spec.admission_no is not None:
         conditions.append(func.upper(Student.admission_no) == spec.admission_no.upper())
+    conditions += _family_conditions(spec, e)
     for exact_key, exact_value in spec.exact_values:
         v = aliased(AttributeValue)
         conditions.append(

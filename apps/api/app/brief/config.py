@@ -28,6 +28,8 @@ class BriefConfig(_Model):
     schedule: Schedule
     small_cell_min: int = Field(ge=2, le=20)
     deadline_days: int = Field(ge=1, le=60)
+    today_deadline_days: int = Field(ge=1, le=60)
+    today_sections_shown: int = Field(ge=1, le=20)
     max_profiles: int = Field(ge=1, le=10)
     keep_weeks: int = Field(ge=4, le=520)
     history_limit: int = Field(ge=1, le=200)

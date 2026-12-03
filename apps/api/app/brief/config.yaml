@@ -24,6 +24,10 @@ small_cell_min: 5
 # Portal windows closing within this many days are listed (research FA-05: "deadlines in the
 # next 14 days").
 deadline_days: 14
+# The Today card on the home page (FR-FIT-124..127): the next portal window that closes within this
+# many days, and at most this many classes named that have not marked attendance yet.
+today_deadline_days: 7
+today_sections_shown: 4
 # At most this many readiness profiles (the readiness page shows up to 5).
 max_profiles: 5
 # Stored weekly briefs older than this many weeks are deleted by the weekly job.

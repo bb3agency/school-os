@@ -112,7 +112,8 @@ def mark_reviewed(
     response: Response,
 ) -> CircularDetail:
     """Mark the circular reviewed once every suggestion is confirmed or dismissed
-    (``circular.review``; ``If-Match`` = the reading's ETag). 409 ``suggestions_open``."""
+    (``circular.review``; ``If-Match`` = the reading's ETag). 409 ``suggestions_open``. A photo or
+    scan the AI never read is marked with ``If-Match: W/"0"`` (a person read it)."""
     return _reading_etag(response, service.mark_reviewed(db, ctx, document_id, version))
 
 

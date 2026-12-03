@@ -8,7 +8,9 @@ import { AskRecents } from "@/features/ask/AskRecents";
 import { Link } from "@/i18n/navigation";
 import type { SessionKind } from "@/lib/bff/session-client";
 import { AppShell } from "./AppShell";
-import { SCHOOL_ACTIONS, bottomBarFor } from "./school-actions";
+import { dailyPagesFor } from "./daily-menu";
+import { NAV_WORDS } from "./nav-words";
+import { SCHOOL_ACTIONS, SCHOOL_PAGES, bottomBarFor } from "./school-actions";
 
 export interface SchoolNavItem extends NavItem {
   /** Effective permission (or any of several) needed to see the item (UX only: the API checks every call). */
@@ -943,6 +945,7 @@ export function SchoolShell({
       ({ href, label, exact, nested, activePattern, icon, sub, subActivePattern }) => ({
         href,
         label,
+        ...(NAV_WORDS[href] ? { words: NAV_WORDS[href] } : {}),
         ...(exact ? { exact } : {}),
         ...(nested ? { nested } : {}),
         ...(activePattern ? { activePattern } : {}),
@@ -958,7 +961,16 @@ export function SchoolShell({
     label: t(`ui.palette.${action.labelKey}`),
     href: action.href,
     icon: action.icon,
+    ...(action.words ? { words: action.words } : {}),
   }));
+  // Tabs of other pages that people ask for by name; the menu does not list them.
+  const pages = SCHOOL_PAGES.filter(allowed).map((page) => ({
+    label: t(`ui.palette.pages.${page.labelKey}`),
+    href: page.href,
+    icon: page.icon,
+    words: page.words,
+  }));
+  const held = (permission: string) => permissions?.includes(permission) === true;
   const bottomBar = bottomBarFor(account?.roles, sections);
   // System roles by name ("Principal, Class teacher"); custom roles have no fixed label here.
   const role =
@@ -996,12 +1008,19 @@ export function SchoolShell({
       navLabel={t("school.nav.label")}
       sections={sections}
       actions={actions}
-      // D72: the palette's "Students" group only for people who can read students (UX only;
-      // POST /students/search checks the permission and the caller's scope). Unknown
-      // permissions (null) do not offer it.
-      studentSearch={
-        permissions?.includes("student.read_basic") === true ? (account?.kind ?? "staff") : null
-      }
+      pages={pages}
+      daily={{ label: t("school.nav.sections.daily"), hrefs: dailyPagesFor(account?.roles) }}
+      // D72, FR-FIT-133: the palette looks only for records of screens this person can open (UX
+      // only; each API checks the permission and the caller's scope). Unknown permissions (null)
+      // offer none.
+      recordSearch={{
+        kind: account?.kind ?? "staff",
+        students: held("student.read_basic"),
+        receipts: features.fees === true && (held("fee.collect") || held("finance.read")),
+        certificates:
+          held("certificate.read") || held("certificate.issue") || held("certificate.approve"),
+        documents: held("document.read"),
+      }}
       bottomBar={bottomBar}
       context={context}
       account={

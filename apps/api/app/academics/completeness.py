@@ -28,6 +28,7 @@ import datetime as dt
 import uuid
 from collections import Counter, defaultdict
 from collections.abc import Collection, Iterable, Sequence
+from dataclasses import dataclass
 from typing import Final
 from zoneinfo import ZoneInfo
 
@@ -208,6 +209,70 @@ def attendance_completeness(
     )
 
 
+@dataclass(frozen=True, slots=True)
+class SchoolDay:
+    """How many children came to school on a day: whole-school counts, and the labels of the
+    classes that have not marked attendance yet. Never a child or a class's own figure."""
+
+    on_date: dt.date
+    students: int
+    """On the roll of the classes that have school that day."""
+    marked: int
+    present: int
+    """Marked as having come (present, late or for half the day)."""
+    sections: int
+    """Classes with school that day and at least one student."""
+    not_marked: tuple[str, ...]
+    """Labels (``IX-A``) of those without a single mark, in class order."""
+
+
+_STAYED_AWAY: Final = frozenset({"absent", "leave"})
+
+
+def school_day(session: Session, on_date: dt.date | None = None) -> SchoolDay | None:
+    """The whole school's attendance of ``on_date`` (today when left out), as counts for the
+    Today card (FR-FIT-124). ``None`` without a current year or outside it. No permission check:
+    the caller (``app.brief``) checks ``brief.read`` and hides small numbers."""
+    year = tenancy.get_current_academic_year(session)
+    day = on_date or _today()
+    if year is None or not year.starts_on <= day <= year.ends_on:
+        return None
+    sections = _sections(session, year.id)
+    roster = _roster(session, year.id, sections, day)
+    marks: dict[uuid.UUID, list[str]] = defaultdict(list)
+    for section_id, student_id, status in repo.attendance_statuses(
+        session, day, [s.id for s in sections]
+    ):
+        if student_id in roster.get(section_id, set()):
+            marks[section_id].append(status)
+    cal = cal_service.year_calendar(session, year)
+    classes = {c.id: c for c in tenancy.list_classes(session)}
+    open_today = []
+    for s in sections:
+        if not roster.get(s.id):
+            continue
+        info = cal.day(day, s.class_id) if cal is not None else None
+        if not marks.get(s.id) and info is not None and not info.working:
+            continue
+        open_today.append(s)
+    open_today.sort(
+        key=lambda s: (classes[s.class_id].sort_order if s.class_id in classes else 0, s.name)
+    )
+    statuses = [status for s in open_today for status in marks.get(s.id, [])]
+    return SchoolDay(
+        on_date=day,
+        students=sum(len(roster[s.id]) for s in open_today),
+        marked=len(statuses),
+        present=sum(1 for status in statuses if status not in _STAYED_AWAY),
+        sections=len(open_today),
+        not_marked=tuple(
+            f"{classes[s.class_id].code if s.class_id in classes else '?'}-{s.name}"
+            for s in open_today
+            if not marks.get(s.id)
+        ),
+    )
+
+
 def _cell_status(students_n: int, entered: int, *, expected: bool) -> MarksCellStatus:
     if students_n == 0:
         return "no_students"
@@ -374,7 +439,9 @@ def send_completeness_reminder(
 __all__ = [
     "COMPLETENESS_READ",
     "COMPLETENESS_REMIND",
+    "SchoolDay",
     "attendance_completeness",
     "marks_completeness",
+    "school_day",
     "send_completeness_reminder",
 ]

@@ -148,11 +148,19 @@ def list_certificates(
     certificate_type: str | None = None,
     status: str | None = None,
     academic_year_id: uuid.UUID | None = None,
+    serial_no: str | None = None,
     after: tuple[dt.datetime, uuid.UUID] | None = None,
     limit: int = 50,
 ) -> list[Certificate]:
     """Newest first; ``student_ids`` ``None`` = the whole school, else only these students."""
     stmt = select(Certificate)
+    if serial_no is not None:
+        # "38" is number 38 of every type and year; anything else is the whole serial.
+        stmt = stmt.where(
+            Certificate.serial_no == int(serial_no)
+            if serial_no.isascii() and serial_no.isdigit()
+            else func.upper(Certificate.serial) == serial_no.upper()
+        )
     if student_ids is not None:
         ids = list(student_ids)
         stmt = stmt.where(Certificate.student_id.in_(ids) if ids else false())
@@ -478,6 +486,14 @@ __all__ = [
     "verifications_of",
     "withdraw_verification",
 ]
+
+
+def count_pending_for(session: Session, membership_id: uuid.UUID) -> int:
+    """Requests ``membership_id`` may decide: pending and asked for by someone else."""
+    stmt = select(func.count()).where(
+        Certificate.status == "pending", Certificate.requested_by != membership_id
+    )
+    return int(session.execute(stmt).scalar_one())
 
 
 def count_issued_between(session: Session, start: dt.datetime, end: dt.datetime) -> int:

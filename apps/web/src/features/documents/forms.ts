@@ -1,6 +1,7 @@
 import * as z from "@/lib/zod";
 import { containsAadhaarNumber } from "@/lib/aadhaar";
 import { ApiError } from "@/lib/bff/query";
+import { typedDateToIso } from "@/lib/date-format";
 import { optionalText, text } from "@/lib/validation";
 import { aclField, refineAcl, visibilityField } from "./parts";
 import {
@@ -57,6 +58,37 @@ export const newDocumentSchema = z
     acl: aclField,
   })
   .superRefine(refineAcl);
+
+/**
+ * A circular with the person who will act on it (FR-FIT-128): both the person and the last day, or
+ * neither. `give` is null when it is given to nobody yet.
+ */
+export const newCircularSchema = newDocumentSchema.and(
+  z
+    .object({ owner_membership_id: z.string().optional(), due_on: z.string().optional() })
+    .superRefine((data, context) => {
+      const owner = Boolean(data.owner_membership_id);
+      const typed = data.due_on?.trim() ?? "";
+      if (owner && typedDateToIso(typed) === null) {
+        context.addIssue({ code: "custom", path: ["due_on"], message: "lastDay" });
+      }
+      if (!owner && typed !== "") {
+        context.addIssue({
+          code: "custom",
+          path: ["owner_membership_id"],
+          message: "choosePerson",
+        });
+      }
+    })
+    .transform((data) => ({
+      give: data.owner_membership_id
+        ? {
+            owner_membership_id: data.owner_membership_id,
+            due_on: typedDateToIso(data.due_on ?? "") ?? "",
+          }
+        : null,
+    })),
+);
 
 /**
  * Edit a document's details (PATCH /documents/{id}; `DocumentUpdate`). Title and type are

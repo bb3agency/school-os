@@ -486,7 +486,9 @@ class StudentSearchIn(_In):
         max_length=200,
         description="Partial name (English or Telugu), parent name, village, admission number or "
         "its last part (457 finds 2019/0457), or a class/section token such as 9b or IX-B. Words "
-        "may belong to different people: the child and the father.",
+        "may belong to different people: the child and the father. A whole mobile number finds "
+        "the children of the guardians with that number, for callers who may see those numbers "
+        "(student.read_sensitive); others get no rows (FR-FIT-120).",
     )
     section_id: uuid.UUID | None = None
     class_id: uuid.UUID | None = None

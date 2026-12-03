@@ -36,7 +36,18 @@ import { USAGE_KEY, useAskUsage } from "./usage";
 const questionSchema = textSchema(MAX_QUESTION);
 
 /** Example questions (i18n) offered as cards in an empty chat; they only fill the box. */
-const EXAMPLES = ["exams", "circular", "classCount", "certificate"] as const;
+const EXAMPLES = [
+  // What the records can answer today, most asked first; each with what its answer reads.
+  { key: "overdueFees", permission: "finance.read" },
+  { key: "dueThisWeek", permission: "task.read" },
+  { key: "lowAttendance", permission: "attendance.read" },
+  { key: "fireNoc", permission: "compliance.read" },
+  { key: "classCount", permission: "kb.ask" },
+  { key: "circular", permission: "document.read" },
+  { key: "exams", permission: "document.read" },
+  { key: "certificate", permission: "document.read" },
+] as const;
+const EXAMPLES_SHOWN = 4;
 
 /** The newest turns rendered at first; "Show earlier messages" adds more (caps the DOM). */
 export const INITIAL_TURNS = 30;
@@ -238,6 +249,7 @@ export function ChatScreen({ conversationId }: { conversationId: string | null }
   const visible = turns.slice(Math.max(0, turns.length - shown));
   const hidden = turns.length - visible.length;
   const empty = turns.length === 0 && !(id !== null && detail.isPending);
+  const examples = EXAMPLES.filter((example) => can(example.permission)).slice(0, EXAMPLES_SHOWN);
   const ready = !detail.isPending || id === null;
 
   const stick = useStickToBottom(logNode, viewKey, ready && turns.length > 0);
@@ -545,7 +557,7 @@ export function ChatScreen({ conversationId }: { conversationId: string | null }
               {t("chat.suggestionsLabel")}
             </p>
             <ul aria-labelledby="ask-examples" className="chat-stagger grid gap-2 sm:grid-cols-2">
-              {EXAMPLES.map((key) => (
+              {examples.map(({ key }) => (
                 <li key={key} className="flex">
                   <button
                     type="button"

@@ -850,10 +850,18 @@ def list_receipts(
     status: str | None = None,
     account_id: uuid.UUID | None = None,
     amount: Decimal | None = None,
+    number: str | None = None,
     after: tuple[dt.datetime, uuid.UUID] | None = None,
     limit: int = 50,
 ) -> list[Receipt]:
     stmt = select(Receipt)
+    if number is not None:
+        # "123" is receipt 123 of every year (newest first); anything else is the whole number.
+        stmt = stmt.where(
+            Receipt.receipt_no == int(number)
+            if number.isascii() and number.isdigit()
+            else func.upper(Receipt.receipt_number) == number.upper()
+        )
     if receipt_date is not None:
         stmt = stmt.where(Receipt.receipt_date == receipt_date)
     if mode is not None:

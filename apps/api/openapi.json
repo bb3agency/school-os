@@ -14982,6 +14982,17 @@
             "title": "Document Id",
             "type": "string"
           },
+          "given_to": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CircularTaskOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The open task that is due first, among the tasks you may see."
+          },
           "issued_on": {
             "anyOf": [
               {
@@ -15062,6 +15073,11 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "whole_school": {
+            "description": "Everyone with document access may read it, so its title may name a task.",
+            "title": "Whole School",
+            "type": "boolean"
           }
         },
         "required": [
@@ -15075,8 +15091,10 @@
           "reviewed",
           "open_suggestions",
           "tasks",
+          "given_to",
           "created_at",
           "sensitivity",
+          "whole_school",
           "reading"
         ],
         "title": "CircularDetail",
@@ -15105,6 +15123,17 @@
             "format": "uuid",
             "title": "Document Id",
             "type": "string"
+          },
+          "given_to": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CircularTaskOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The open task that is due first, among the tasks you may see."
           },
           "issued_on": {
             "anyOf": [
@@ -15180,9 +15209,34 @@
           "reviewed",
           "open_suggestions",
           "tasks",
+          "given_to",
           "created_at"
         ],
         "title": "CircularOut",
+        "type": "object"
+      },
+      "CircularTaskOut": {
+        "description": "Who has a circular now: its open task that is due first (FR-FIT-128).",
+        "properties": {
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "boolean"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/app__circulars__schemas__MemberOut"
+          }
+        },
+        "required": [
+          "owner",
+          "due_on",
+          "overdue"
+        ],
+        "title": "CircularTaskOut",
         "type": "object"
       },
       "CitationOut": {
@@ -24206,6 +24260,111 @@
           "title"
         ],
         "title": "DocumentRefOut",
+        "type": "object"
+      },
+      "DocumentSearchIn": {
+        "additionalProperties": false,
+        "description": "``POST /documents/search`` (FR-FIT-122): titles can name a child, so the words travel in\nthe body (SEC-008). Same filters, page size and cursor as ``GET /documents``.",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "doc_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "circular",
+                  "policy",
+                  "minutes",
+                  "register_scan",
+                  "certificate",
+                  "letter",
+                  "form",
+                  "report",
+                  "verified_answer",
+                  "other",
+                  "evidence",
+                  "import_file"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Type"
+          },
+          "library": {
+            "default": false,
+            "description": "Only the school's own papers (see GET /documents).",
+            "title": "Library",
+            "type": "boolean"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "enum": [
+                  "evidence",
+                  "register_scan",
+                  "circular",
+                  "policy",
+                  "other",
+                  "import_file",
+                  "certificate",
+                  "fee_receipt",
+                  "report_card"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "query": {
+            "description": "Words of the title, the issuer or the type (circular, letter, ...); every word must be there. Not the text inside the file.",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "active",
+                  "archived"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "DocumentSearchIn",
         "type": "object"
       },
       "DocumentSheetOut": {
@@ -48544,6 +48703,18 @@
       "NotificationOut": {
         "description": "One notification, rendered in the reader's language (``Accept-Language``: en or te;\nalways en while Telugu is hidden, ADR-0036).",
         "properties": {
+          "about": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The title of the task or circular it speaks of, read when the notice is shown and only while you may see it; never stored in the notice (FR-FIT-131).",
+            "title": "About"
+          },
           "body": {
             "title": "Body",
             "type": "string"
@@ -80157,7 +80328,7 @@
                 "type": "null"
               }
             ],
-            "description": "Partial name (English or Telugu), parent name, village, admission number or its last part (457 finds 2019/0457), or a class/section token such as 9b or IX-B. Words may belong to different people: the child and the father.",
+            "description": "Partial name (English or Telugu), parent name, village, admission number or its last part (457 finds 2019/0457), or a class/section token such as 9b or IX-B. Words may belong to different people: the child and the father. A whole mobile number finds the children of the guardians with that number, for callers who may see those numbers (student.read_sensitive); others get no rows (FR-FIT-120).",
             "title": "Query"
           },
           "section_id": {
@@ -85402,6 +85573,284 @@
           "items"
         ],
         "title": "TimelineOut",
+        "type": "object"
+      },
+      "TodayAttendanceOut": {
+        "description": "How many children came today, for the whole school only (FR-FIT-124).",
+        "properties": {
+          "marked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of those, marked by now.",
+            "title": "Marked"
+          },
+          "not_marked": {
+            "description": "The first few of those, e.g. IX-A.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Marked",
+            "type": "array"
+          },
+          "present": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of those marked, came (late and half days count).",
+            "title": "Present"
+          },
+          "sections": {
+            "description": "Classes with school today; 0 = no school today.",
+            "title": "Sections",
+            "type": "integer"
+          },
+          "sections_not_marked": {
+            "title": "Sections Not Marked",
+            "type": "integer"
+          },
+          "students": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "On the roll of the classes that have school today; null = fewer than small_cell_min (then marked and present are null too).",
+            "title": "Students"
+          }
+        },
+        "required": [
+          "students",
+          "marked",
+          "present",
+          "sections",
+          "sections_not_marked",
+          "not_marked"
+        ],
+        "title": "TodayAttendanceOut",
+        "type": "object"
+      },
+      "TodayFeesOut": {
+        "description": "Today's day book and what is still to come (``finance.read``, while fees are on).",
+        "properties": {
+          "by_mode": {
+            "description": "Receipts by way of paying, largest first.",
+            "items": {
+              "$ref": "#/components/schemas/TodayModeOut"
+            },
+            "title": "By Mode",
+            "type": "array"
+          },
+          "day_closed": {
+            "title": "Day Closed",
+            "type": "boolean"
+          },
+          "net_total": {
+            "description": "Receipts less today's cancellations and refunds.",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Net Total",
+            "type": "string"
+          },
+          "open_days": {
+            "description": "Earlier days whose day book nobody closed.",
+            "title": "Open Days",
+            "type": "integer"
+          },
+          "overdue": {
+            "description": "Past its due date, this year and earlier years.",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Overdue",
+            "type": "string"
+          },
+          "receipts": {
+            "title": "Receipts",
+            "type": "integer"
+          },
+          "students_owing": {
+            "description": "Students with any balance this year.",
+            "title": "Students Owing",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "receipts",
+          "net_total",
+          "by_mode",
+          "day_closed",
+          "open_days",
+          "overdue",
+          "students_owing"
+        ],
+        "title": "TodayFeesOut",
+        "type": "object"
+      },
+      "TodayModeOut": {
+        "properties": {
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "total"
+        ],
+        "title": "TodayModeOut",
+        "type": "object"
+      },
+      "TodayOut": {
+        "description": "The school today, for the owner and the principal (FR-FIT-124..127). Counts and rupee\ntotals only: no names, no student, no class's own attendance. A section is null when the\nreader lacks the permission of the screen behind it.",
+        "properties": {
+          "attendance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TodayAttendanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without a current academic year."
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "fees": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TodayFeesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_deadline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeadlineOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "small_cell_min": {
+            "title": "Small Cell Min",
+            "type": "integer"
+          },
+          "tasks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TodayTasksOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/TodayWaitingOut"
+          }
+        },
+        "required": [
+          "date",
+          "small_cell_min",
+          "attendance",
+          "fees",
+          "waiting",
+          "tasks",
+          "next_deadline"
+        ],
+        "title": "TodayOut",
+        "type": "object"
+      },
+      "TodayTasksOut": {
+        "properties": {
+          "due_today": {
+            "title": "Due Today",
+            "type": "integer"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "integer"
+          },
+          "whole_school": {
+            "title": "Whole School",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "overdue",
+          "due_today",
+          "whole_school"
+        ],
+        "title": "TodayTasksOut",
+        "type": "object"
+      },
+      "TodayWaitingOut": {
+        "description": "What waits for the reader's own yes or no (never their own requests); each null without\nthe approving permission.",
+        "properties": {
+          "certificates": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificates"
+          },
+          "corrections": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrections"
+          },
+          "fee_requests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Requests"
+          }
+        },
+        "required": [
+          "corrections",
+          "certificates",
+          "fee_requests"
+        ],
+        "title": "TodayWaitingOut",
         "type": "object"
       },
       "TokensOut": {
@@ -97854,6 +98303,52 @@
         ]
       }
     },
+    "/api/v1/brief/today": {
+      "get": {
+        "description": "The school today, as the owner asks it each evening (permission ``brief.read``): how many\nchildren came and which classes have not marked, what came in, what is still to come, what\nwaits for your decision, what is late. Counts and totals only; parts behind a permission you\nlack are ``null``. Read live, nothing is stored.",
+        "operationId": "today_api_v1_brief_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Today",
+        "tags": [
+          "weekly-brief"
+        ]
+      }
+    },
     "/api/v1/brief/weekly": {
       "get": {
         "description": "The newest stored weekly brief (permission ``brief.read``). Before the first Monday\njob has run for the school, a live preview of the current week so far (``stored: false``).\nCounts only; student counts below ``small_cell_min`` are ``null``.",
@@ -98126,6 +98621,26 @@
                 }
               ],
               "title": "Academic Year Id"
+            }
+          },
+          {
+            "description": "The serial number as printed (TC/2026-27/0038), or only its last part (38): then that number of every type and year, newest first (FR-FIT-121).",
+            "in": "query",
+            "name": "serial_no",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "pattern": "^(?:[0-9]{1,9}|[A-Za-z][A-Za-z0-9/-]*)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The serial number as printed (TC/2026-27/0038), or only its last part (38): then that number of every type and year, newest first (FR-FIT-121).",
+              "title": "Serial No"
             }
           },
           {
@@ -100524,7 +101039,7 @@
     },
     "/api/v1/circulars/{document_id}/review": {
       "post": {
-        "description": "Mark the circular reviewed once every suggestion is confirmed or dismissed\n(``circular.review``; ``If-Match`` = the reading's ETag). 409 ``suggestions_open``.",
+        "description": "Mark the circular reviewed once every suggestion is confirmed or dismissed\n(``circular.review``; ``If-Match`` = the reading's ETag). 409 ``suggestions_open``. A photo or\nscan the AI never read is marked with ``If-Match: W/\"0\"`` (a person read it).",
         "operationId": "mark_reviewed_api_v1_circulars__document_id__review_post",
         "parameters": [
           {
@@ -105870,7 +106385,7 @@
     },
     "/api/v1/documents": {
       "get": {
-        "description": "Documents you may see, newest first (permission ``document.read``; filtered by the\ndocument ACL and your class/section scopes).",
+        "description": "Documents you may see, newest first (permission ``document.read``; filtered by the\ndocument ACL and your class/section scopes). To find one by its title use\n``POST /documents/search``.",
         "operationId": "list_documents_api_v1_documents_get",
         "parameters": [
           {
@@ -105999,6 +106514,18 @@
               ],
               "title": "Status"
             }
+          },
+          {
+            "description": "Only the school's own papers (circulars, policies, letters, forms): not receipts, certificates and report cards made by SchoolOS, and not evidence, register photos or import sheets (FR-FIT-123).",
+            "in": "query",
+            "name": "library",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only the school's own papers (circulars, policies, letters, forms): not receipts, certificates and report cards made by SchoolOS, and not evidence, register photos or import sheets (FR-FIT-123).",
+              "title": "Library",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -106112,6 +106639,72 @@
           }
         },
         "summary": "Register Document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/documents/search": {
+      "post": {
+        "description": "Documents you may see by words of the title, the issuer or the type, newest first\n(permission ``document.read``; the same document ACL and scopes as ``GET /documents``). The\nwords travel in the body: a title can name a child (SEC-008). Read-only: no\n``Idempotency-Key``. For what a document says use ``POST /knowledge/search``.",
+        "operationId": "search_documents_api_v1_documents_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentSearchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DocumentOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Search Documents",
         "tags": [
           "documents"
         ]
@@ -120724,6 +121317,26 @@
               ],
               "description": "Receipts of exactly this amount (matching a bank credit by hand, FR-FEE-128).",
               "title": "Amount"
+            }
+          },
+          {
+            "description": "The receipt's number as printed (RCT/2026-27/000123), or only its last part (123): then the receipt of that number in every year, newest first (FR-FIT-121).",
+            "in": "query",
+            "name": "number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "pattern": "^(?:[0-9]{1,9}|[A-Za-z][A-Za-z0-9/-]*)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The receipt's number as printed (RCT/2026-27/000123), or only its last part (123): then the receipt of that number in every year, newest first (FR-FIT-121).",
+              "title": "Number"
             }
           },
           {

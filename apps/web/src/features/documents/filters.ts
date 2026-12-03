@@ -23,15 +23,19 @@ function oneOf<T extends string>(value: string | null, allowed: readonly T[]): T
   return value !== null && (allowed as readonly string[]).includes(value) ? (value as T) : null;
 }
 
+/** "Every file": also what SchoolOS makes and what other screens hold (FR-FIT-123). */
+export const EVERY_FILE = "all";
+
 export interface DocumentListFilters {
-  purpose: Purpose | null;
+  /** One kind of file; `null`: the school's own papers; `"all"`: every file. */
+  purpose: Purpose | typeof EVERY_FILE | null;
   docType: DocType | null;
   status: DocStatus | null;
 }
 
 export function parseDocumentListFilters(params: SearchParams): DocumentListFilters {
   return {
-    purpose: oneOf(first(params.purpose), PURPOSES),
+    purpose: oneOf(first(params.purpose), [...PURPOSES, EVERY_FILE] as const),
     docType: oneOf(first(params.doc_type), DOC_TYPES),
     status: oneOf(first(params.status), DOC_STATUSES),
   };
@@ -47,7 +51,7 @@ export function documentsHref(filters: DocumentListFilters): string {
   return query ? `/documents?${query}` : "/documents";
 }
 
-/** A stable key so the screen restarts paging when the filters change. */
+/** A stable key to restart paging when the filters change. */
 export function filtersKey(filters: DocumentListFilters): string {
   return [filters.purpose ?? "", filters.docType ?? "", filters.status ?? ""].join("|");
 }

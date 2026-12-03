@@ -887,6 +887,12 @@
       ],
       "school_wide": true
     },
+    "GET /api/v1/brief/today": {
+      "any_of": [
+        "brief.read"
+      ],
+      "school_wide": true
+    },
     "GET /api/v1/brief/weekly": {
       "any_of": [
         "brief.read"
@@ -4397,6 +4403,12 @@
     "POST /api/v1/documents": {
       "any_of": [
         "document.upload"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/documents/search": {
+      "any_of": [
+        "document.read"
       ],
       "school_wide": false
     },

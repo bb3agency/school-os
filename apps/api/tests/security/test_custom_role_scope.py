@@ -124,6 +124,7 @@ ANSWERS = {
     ("GET", "/api/v1/consent-purposes"),
     ("GET", "/api/v1/consents/summary"),
     ("GET", "/api/v1/documents"),
+    ("POST", "/api/v1/documents/search"),
     ("POST", "/api/v1/documents/uploads"),
     ("GET", "/api/v1/dq/apaar-board"),
     ("GET", "/api/v1/dq/calendar"),

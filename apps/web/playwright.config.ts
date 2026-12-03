@@ -47,6 +47,24 @@ const API_PORT = Number(process.env.E2E_API_PORT ?? 8099);
 /** Obvious placeholder (>= 32 bytes); accepted by the BFF only for http://localhost. */
 const devOnly = (name: string) => `dev-only-e2e-${name}-${"x".repeat(32)}`;
 
+/**
+ * The journeys click their way through the whole menu, so it is shown whole (the person's own
+ * choice, FR-FIT-132); home-day.spec.ts tests the folded one people start with.
+ */
+const wholeMenu = {
+  cookies: [],
+  origins: [baseURL, teluguBaseURL, dedicatedBaseURL].flatMap((origin) =>
+    origin
+      ? [
+          {
+            origin: new URL(origin).origin,
+            localStorage: [{ name: "sos.menu", value: "whole" }],
+          },
+        ]
+      : [],
+  ),
+};
+
 const desktop = { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 768 } };
 
 /**
@@ -72,6 +90,7 @@ export default defineConfig({
     viewport: { width: 1366, height: 768 },
     locale: "en-IN",
     timezoneId: "Asia/Kolkata",
+    storageState: wholeMenu,
     // The locked Chromium; locally a preinstalled one when the download is blocked (support/browser.ts).
     launchOptions: chromiumLaunchOptions(),
   },

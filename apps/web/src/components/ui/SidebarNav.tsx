@@ -1,10 +1,12 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { Link, usePathname } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "./Icon";
 import { LinkPending } from "./LinkPending";
+import { useMenuFolds } from "./menu-folds";
 
 export interface NavItem {
   href: string;
@@ -18,6 +20,8 @@ export interface NavItem {
    * item stays serialisable from server components), e.g. a year's promotion screen.
    */
   activePattern?: string;
+  /** Other words people type for the page in "Search or jump to". */
+  words?: string;
   /** Leading icon (name from `Icon`, serialisable); the compact sidebar shows only this. */
   icon?: IconName;
   /**
@@ -148,16 +152,64 @@ function ItemList({
 }
 
 /**
+ * A group of a long menu: its heading is a button that opens and closes it. In the compact
+ * sidebar the button is an arrow with the group's name as its tooltip.
+ */
+function FoldHeading({
+  id,
+  listId,
+  label,
+  open,
+  theme,
+  onToggle,
+}: {
+  id: string;
+  listId: string;
+  label: string;
+  open: boolean;
+  theme: SidebarTheme;
+  onToggle: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      aria-expanded={open}
+      aria-controls={open ? listId : undefined}
+      data-tooltip={label}
+      onClick={onToggle}
+      className={cn(
+        "eyebrow flex min-h-8 w-full items-center gap-2 rounded-md px-2.5 text-start transition-colors pointer-coarse:min-h-11",
+        "collapsed:justify-center collapsed:px-0",
+        themes[theme].link,
+      )}
+    >
+      <span id={id} className="min-w-0 flex-1 break-words collapsed:sr-only">
+        {label}
+      </span>
+      <Icon
+        name="chevronDown"
+        className={cn("size-4 shrink-0 transition-transform", open ? "" : "-rotate-90")}
+      />
+    </button>
+  );
+}
+
+/**
  * The sidebar's navigation. The current page is marked with aria-current="page" and an
  * accent bar. Pass `items` for a flat list, or `sections` for grouped lists with small
  * headings (each group is a list named by its heading). Exactly one item is current either
  * way. In the compact sidebar (`collapsed:` variant) only the icons show; the labels stay
  * in the DOM as the links' accessible names, and headings become thin dividers.
+ *
+ * `foldable` (a menu of many groups, FR-FIT-132): every group but the first opens and closes; the
+ * one with the current page starts open. "Show the whole menu" at the end opens them all and is
+ * remembered on this computer.
  */
 export function SidebarNav({
   label,
   items = [],
   sections,
+  foldable = false,
   theme = "school",
   className,
   id,
@@ -165,6 +217,7 @@ export function SidebarNav({
   label: string;
   items?: readonly NavItem[];
   sections?: readonly NavSection[];
+  foldable?: boolean;
   theme?: SidebarTheme;
   className?: string;
   id?: string;
@@ -173,16 +226,28 @@ export function SidebarNav({
   const baseId = useId();
   const all = sections ? sections.flatMap((section) => section.items) : items;
   const current = activeHref(pathname, all);
+  const t = useTranslations("ui.menu");
+  const folds = useMenuFolds();
   return (
     <nav aria-label={label} id={id} data-print="hide" className={className}>
       {sections ? (
         <div className="space-y-4 collapsed:space-y-2">
           {sections.map((section, index) => {
             const headingId = `${baseId}-${section.id}`;
+            const listId = `${baseId}-${section.id}-list`;
+            const folding = foldable && index > 0;
+            const open =
+              !folding ||
+              folds.isOpen(
+                section.id,
+                section.items.some((item) => item.href === current),
+              );
             return (
               <div
                 key={section.id}
                 className={cn(
+                  // Closed groups stand close together: one line each.
+                  foldable && index > 1 && "-mt-3 collapsed:mt-0",
                   index > 0 &&
                     "collapsed:border-t collapsed:pt-2 " +
                       (theme === "platform"
@@ -190,21 +255,48 @@ export function SidebarNav({
                         : "collapsed:border-border"),
                 )}
               >
-                <p
-                  id={headingId}
-                  className={cn("eyebrow mb-1 px-2.5 collapsed:sr-only", themes[theme].heading)}
-                >
-                  {section.label}
-                </p>
-                <ItemList
-                  items={section.items}
-                  current={current}
-                  theme={theme}
-                  labelledBy={headingId}
-                />
+                {folding ? (
+                  <FoldHeading
+                    id={headingId}
+                    listId={listId}
+                    label={section.label}
+                    open={open}
+                    theme={theme}
+                    onToggle={() => folds.set(section.id, !open)}
+                  />
+                ) : (
+                  <p
+                    id={headingId}
+                    className={cn("eyebrow mb-1 px-2.5 collapsed:sr-only", themes[theme].heading)}
+                  >
+                    {section.label}
+                  </p>
+                )}
+                {open ? (
+                  <div id={listId}>
+                    <ItemList
+                      items={section.items}
+                      current={current}
+                      theme={theme}
+                      labelledBy={headingId}
+                    />
+                  </div>
+                ) : null}
               </div>
             );
           })}
+          {foldable ? (
+            <button
+              type="button"
+              onClick={folds.toggleWhole}
+              className={cn(
+                "min-h-8 w-full rounded-md px-2.5 text-start text-sm pointer-coarse:min-h-11 collapsed:hidden",
+                themes[theme].link,
+              )}
+            >
+              {folds.whole ? t("fold") : t("whole")}
+            </button>
+          ) : null}
         </div>
       ) : (
         <ItemList items={items} current={current} theme={theme} />

@@ -8,6 +8,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import type { components } from "@schoolos/api-client";
 import { a11yAnswer, a11yFallback } from "./a11y-api";
 import { academicsAnswer, lastAcademicsAdmit, resetAcademics } from "./academics-api";
+import { homeAnswer, homeState, resetHome } from "./home-api";
 import { phoneAnswer, phoneSaves, resetPhone, someoneElsesRemark } from "./phone-api";
 import { q4Answer } from "./admissions-journey-api";
 import { authAnswer, makeStale, resetAuth } from "./auth-api";
@@ -845,6 +846,7 @@ async function startApi(): Promise<Server> {
       resetPeopleSignIn();
       resetAcademics();
       resetPhone();
+      resetHome();
       resetExams();
       resetOnboarding();
       resetPeople();
@@ -865,6 +867,9 @@ async function startApi(): Promise<Server> {
     }
     if (url.pathname === "/__e2e/f4/last-write" && method === "GET") {
       return send(response, 200, JSON.stringify(lastF4Write()));
+    }
+    if (url.pathname === "/__e2e/home/state" && method === "GET") {
+      return send(response, 200, JSON.stringify(homeState()));
     }
     if (url.pathname === "/__e2e/phone/saves" && method === "GET") {
       return send(response, 200, JSON.stringify(phoneSaves()));
@@ -994,6 +999,8 @@ async function startApi(): Promise<Server> {
       const money = isMoneySubject(subject);
       return (
         moneyAnswer(method, url, subject, body) ??
+        // Wave N1-7: the owner, the principal and the office on one school day (home-day.spec.ts).
+        homeAnswer(method, url, subject, body) ??
         // Wave Y1-3: a class teacher and the principal on a phone (journey-phone.spec.ts).
         phoneAnswer(
           method,
