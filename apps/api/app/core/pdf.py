@@ -65,6 +65,9 @@ FOOTER_TEMPLATE: Final = (
     'font-family:sans-serif;">SchoolOS &middot; <span class="pageNumber"></span> / '
     '<span class="totalPages"></span></div>'
 )
+# A page that leaves no margin of its own (a certificate on the school's paper) asks for no running
+# footer with this tag; text in a page is escaped, so it can never carry the tag.
+NO_FOOTER_TAG: Final = '<meta name="sos-footer" content="none">'
 
 
 class PdfConfig(BaseModel):
@@ -202,7 +205,7 @@ class ChromiumRenderer:
             format="A4",
             print_background=True,
             prefer_css_page_size=True,
-            display_header_footer=True,
+            display_header_footer=NO_FOOTER_TAG not in page.content(),
             header_template="<span></span>",
             footer_template=FOOTER_TEMPLATE,
         )

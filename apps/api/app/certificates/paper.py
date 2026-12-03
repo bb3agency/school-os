@@ -30,7 +30,7 @@ from app.certificates import templates as v2
 from app.certificates.schemas import CertificateContent, ContentLine, StudyYear
 from app.certificates.templates import DuplicateMark, Mark, VerificationMark, _e, _te, format_date
 from app.core.languages import telugu_enabled
-from app.core.pdf import font_face_css
+from app.core.pdf import NO_FOOTER_TAG, font_face_css
 
 TEMPLATE_VERSION: Final = "v3"
 # Certificates printed by app.certificates.templates (and duplicates of them).
@@ -132,12 +132,14 @@ td.no {{ width: 7%; text-align: center; font-weight: 400; }}
 td.blank {{ height: 7mm; }}
 .tc table {{ margin: 1mm 0; }}
 .tc th, .tc td {{ font-size: 9.2pt; line-height: {tight}; padding: 0.4mm 2mm; }}
-.tc th {{ width: 55%; }}
+.tc th {{ width: 50%; }}
+.tc.framed {{ padding: 3mm 5mm 2mm; }}
+.tc .received, .tc .countersign {{ margin-top: 2mm; padding: 1mm 3mm; }}
 .tc td.blank {{ height: 6mm; }}
 .tc h1 {{ margin: 2mm 0 0; }}
 .tc .meta {{ margin: 1mm 0; }}
 .tc .signatures {{ margin-top: 14mm; }}
-.tc .foot {{ margin-top: 2mm; }}
+.tc .foot {{ margin-top: 1.5mm; }}
 .tc .foot svg {{ width: 18mm; height: 18mm; }}
 .years th {{ width: auto; font-weight: 700; }}
 .years td {{ font-size: 11pt; }}
@@ -146,7 +148,7 @@ td.blank {{ height: 7mm; }}
 .photo {{ float: right; width: 35mm; height: 45mm; margin: 2mm 0 3mm 5mm; border: 1px solid #000;
   padding: 2mm; font-size: 8pt; text-align: center; line-height: 1.4; }}
 .half .photo, .slip .photo {{ width: 27mm; height: 33mm; margin: 1mm 0 2mm 4mm; }}
-.signatures {{ display: flex; justify-content: space-between; align-items: flex-end; gap: 8mm;
+.signatures {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm;
   margin-top: 15mm; break-inside: avoid; clear: both; }}
 .statement-page .signatures {{ margin-top: 28mm; }}
 .half .signatures, .slip .signatures {{ margin-top: 12mm; }}
@@ -384,13 +386,13 @@ def _foot(item: Item, *, office: bool) -> str:
             f"Check this certificate at {_e(mark.host)}/v"
             + _te(f" · ఈ ధృవీకరణ పత్రాన్ని {_e(mark.host)}/v లో తనిఖీ చేయండి")
         )
-    lines.append(
-        "Valid only with the principal's signature and the school seal. A correction made by "
-        "hand must carry the principal's signature."
-    )
-    lines.append(f"Record reference {_e(item.reference)}")
+    reference = f"Record reference {_e(item.reference)}"
     if office:
-        return f'<footer class="foot"><p>{lines[-1]}</p></footer>'
+        return f'<footer class="foot"><p>{reference}</p></footer>'
+    lines.append(
+        "Valid only with the principal's signature and the school seal. A correction by hand "
+        f"must carry the principal's signature. {reference}"
+    )
     svg = mark.qr_svg if mark is not None else ""
     return f'<footer class="foot">{svg}<p>{"<br>".join(lines)}</p></footer>'
 
@@ -430,7 +432,7 @@ def _copy(item: Item, options: PaperOptions, *, letterhead: bool, office: bool) 
         + ("<div>Class teacher / prepared by" if transfer else "<div>Prepared by")
         + _te('<span class="te">తయారు చేసినవారు (కార్యాలయం)</span>')
         + "</div><div>Checked by"
-        + (" (name and designation)" if transfer else "")
+        + (" (name)" if transfer else "")
         + _te('<span class="te">తనిఖీ చేసినవారు</span>')
         + "</div><div>Principal (signature and seal)"
         + _te('<span class="te">ప్రధానోపాధ్యాయుల సంతకం, ముద్ర</span>')
@@ -519,7 +521,7 @@ def render(items: Sequence[Item], options: PaperOptions, *, for_pdf: bool = Fals
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         '<meta name="viewport" content="width=820">'
         '<meta name="robots" content="noindex, nofollow">'
-        f"{csp}<title>{title}</title><style>{css}</style></head><body><main>"
+        f"{NO_FOOTER_TAG}{csp}<title>{title}</title><style>{css}</style></head><body><main>"
         f"{''.join(_sheets(items, options))}</main></body></html>"
     )
 

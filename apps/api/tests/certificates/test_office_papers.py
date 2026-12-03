@@ -453,6 +453,53 @@ def test_FR_FIT_027_the_next_tc_of_the_class_starts_from_the_last_one(
     assert {s.key for s in again if s.source == "same_class"} == {"subjects_studied"}
 
 
+def test_FR_FIT_027_what_the_childs_own_record_says_comes_first(
+    office: Any, cbse: None, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Fields a school's records may have (class of admission, community, marks of identification):
+    read by key, absent in a school without them."""
+    own = {
+        "admission_class": "VI",
+        "community": "bc_b",
+        "identification_mark_1": "A mole on the left cheek",
+        "exam_medium": "english",
+    }
+    real = students.canonical_values
+
+    def canonical(session: Any, ids: Any, keys: Any, **kw: Any) -> Any:
+        out = real(session, ids, keys, **kw)
+        for per in out.values():
+            for key in set(keys) & set(own):
+                per[key] = students.CanonicalValue(
+                    value=own[key],
+                    source="admission_register",
+                    verified=True,
+                    provisional=False,
+                    conflicts=(),
+                )
+        return out
+
+    monkeypatch.setattr(certificates.students, "canonical_values", canonical)
+    sid = C.student(office, extra=[_register("admission_date", "2023-06-14")])
+    assert not _preview(office, sid, "transfer").ask_admission_class
+    assert _preview(office, sid, "study").study_years[0].suggested == "Class VI"
+    try:
+        _set(admin_engine, office, {"print_restricted_tc_fields": True})
+        tc = C.approve(office, C.issue(office, sid, "transfer", inputs=_cbse_inputs()))
+    finally:
+        _set(admin_engine, office, {"print_restricted_tc_fields": False})
+    assert tc.content is not None
+    lines = {line.key: line.value for line in tc.content.fields}
+    assert (lines["admission_class"], lines["community"]) == ("Class VI", "BC-B")
+    _set(admin_engine, office, {"certificate_format": {"transfer": "ap-tc-2027"}})
+    found = {
+        s.key: (s.value, s.source)
+        for s in _preview(office, C.student(office), "transfer").input_suggestions
+    }
+    assert found["identification_mark_1"] == ("A mole on the left cheek", "record")
+    assert found["medium"] == ("medium_english", "record")
+
+
 # --- the approver reads all of it (FR-FIT-026) ---------------------------------------------------
 
 

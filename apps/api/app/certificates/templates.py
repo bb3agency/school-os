@@ -116,7 +116,7 @@ table {{ width: 100%; border-collapse: collapse; }}
 thead {{ display: table-header-group; }}
 tr {{ page-break-inside: avoid; }}
 th, td {{ border: 1px solid #555; padding: 1.2mm 1.6mm; text-align: left; vertical-align: top;
-  line-height: 1.7; overflow-wrap: anywhere; }}
+  line-height: 1.7; overflow-wrap: break-word; }}
 th {{ background: #eee; font-weight: 600; }}
 tr.cancelled td {{ text-decoration: line-through; }}
 tr.cancelled td:last-child {{ text-decoration: none; font-weight: 600; }}

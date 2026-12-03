@@ -259,13 +259,40 @@ Identity fields (name, date of birth, parent names and similar) are never change
 ## 4. Certificates
 
 1. Open the student and select **Issue a certificate**.
+   From **Certificates** you can also type the child's name under **Find the student**: you see what
+   was already given, and **Issue a certificate**.
 2. Under **Which certificate?**, choose transfer certificate (TC), bonafide, study or conduct.
 3. Fill in **Details for this certificate**. Check **What it will print**.
+   - **Bonafide:** choose the purpose. If that office wants something besides (an Aadhaar centre
+     wants UIDAI's own form), SchoolOS says so. For **Other**, type the purpose: only your words are
+     printed.
+   - **Study:** every year is printed with its class. For years before your records in SchoolOS, type
+     the class from the admission register, or select **Fill … years, counting back one class a
+     year** and check each one. Choose **Conduct and character** too if a "study and conduct
+     certificate" is wanted.
+   - **TC:** select **Fill in all … values from SchoolOS**, check them, then type the rest. After the
+     first TC of a class, its subjects, languages and medium are offered for the next child.
 4. If **Fix these first** appears, the certificate cannot be issued until those problems are fixed
    (usually open blockers on **Check before submitting**).
 5. For a TC, select **Send for approval**: the principal approves and issues it. For other
    certificates, select **Issue certificate**.
-6. Open the certificate and use **Open print view** to print it.
+6. Open the certificate and use **Open print view** to print it on your usual paper. For another way
+   once, use the **Print** card: half a sheet, your printed letterhead, a copy for the office file
+   (the person who collects the certificate signs on it), a box for a photograph, or a space for the
+   MEO or DEO when a school in another state asks for a counter-signature.
+
+**A whole class.** On **Certificates**, tick the ones you want and select **Print … certificates
+together** (at most 60). After issuing for a government scheme there is **Print all**.
+
+**Your paper, logo and numbers** (office admin or principal, **School settings**). **Certificate
+letterhead** has the address, recognition, phone and the mandal and district; the logo is the one of
+the report cards. Under **Transfer certificate format**: choose the Andhra Pradesh or the CBSE
+layout; **Paper for certificates** says plain paper or your printed letterhead (measure the top with
+a ruler); **Certificate numbers** carries on from your book if you already used numbers this year.
+Set it before the first certificate is issued: it cannot be changed afterwards.
+
+**Registers for binding.** On **Registers** choose A4, legal or A3. The pages are numbered and the
+last one has a line for the principal to sign.
 
 A TC takes the student off the rolls ("The student leaves the rolls"). For a lost certificate,
 use **Issue a duplicate**; a certificate issued by mistake can be cancelled. Both are recorded in

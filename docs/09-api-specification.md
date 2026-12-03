@@ -315,9 +315,12 @@ Change-request notes (M1, as built; US-601, FR-CR-001..005):
 | POST | `/certificates/{certificate_id}/cancel` (`{"reason"}`) | `certificate.approve` (**step-up**; `If-Match`) — **built** |
 | POST | `/certificates/{certificate_id}/duplicates` (`{"reason"}`) → 201 | `certificate.issue` (`Idempotency-Key`) — **built** |
 | POST | `/certificates/{certificate_id}/render` (retry a failed PDF; 409 `certificate_not_issued` for a cancelled certificate or a copy of one, FR-CERT-046) | `certificate.issue` — **built** |
-| GET | `/certificates/{certificate_id}/print` → `text/html` A4 page | `certificate.read`, `.issue` or `.approve` (`require_any`) — **built** |
+| GET | `/certificates/print?id=&id=…` (at most 60, in order; same paper parameters) → `text/html`; 404 when one is out of reach, 409 `certificate_old_layout`, 422 `too_many_rows` (FR-FIT-029) | as the list — **built** (N1-2) |
+| GET | `/certificates/serial-numbers` → `[{certificate_type, next_number, next_serial, can_set_start}]` (FR-FIT-028) | as the list — **built** (N1-2) |
+| PUT | `/certificates/serial-numbers/{certificate_type}` (`{"next_number"}`); 409 `serial_start_taken`, 422 `too_small` | `tenant.settings.manage` school-wide, **step-up** — **built** (N1-2) |
+| GET | `/certificates/{certificate_id}/print?paper=a4\|half\|a5&letterhead=plain\|preprinted&office_copy=&photo=&countersign=` (left out: the school's `certificate_paper`; FR-FIT-021) → `text/html` page | `certificate.read`, `.issue` or `.approve` (`require_any`) — **built** |
 | GET | `/certificates/{certificate_id}/download-url` → presigned URL (≤ 5 min) | `certificate.read` — **built** |
-| GET | `/registers/transfer-certificates?academic_year_id=&check=` → `text/html` (204 with `check=true`) | `register.read` school-wide, **step-up** — **built** |
+| GET | `/registers/transfer-certificates?academic_year_id=&check=&paper=a4\|legal\|a3` → `text/html` (204 with `check=true`) | `register.read` school-wide, **step-up** — **built** |
 | GET | `/registers/certificates?academic_year_id=&certificate_type=&check=` → `text/html` (204 with `check=true`) | `register.read` school-wide, **step-up** — **built** |
 | GET | `/registers/admission-withdrawal?academic_year_id=&check=` → `text/html` (204 with `check=true`) | `register.read` school-wide, **step-up** — **built** |
 

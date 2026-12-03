@@ -817,6 +817,7 @@ function apiAnswer(method: string, path: string, subject: string): [number, unkn
   // A plain list in the API (not a page): the paged fallback below made the school settings
   // screen's certificate format card fail (`.find` on an object).
   if (path === "/api/v1/certificates/formats") return [200, []];
+  if (path === "/api/v1/certificates/serial-numbers") return [200, []];
   // A record or single-object GET that no stand-in knows answers 404 as the API would; the
   // paged empty list in its place made those pages crash (a11y-api.ts, NFR-A11Y-008).
   if (path.startsWith("/api/v1/")) return a11yFallback(method, path) ?? [200, page([])];

@@ -2,7 +2,9 @@
 
 import type { components } from "@schoolos/api-client";
 import { useTranslations } from "next-intl";
+import { setInputValue } from "@/components/form/form-value";
 import { Button } from "@/components/ui/Button";
+import { isoToTypedDate } from "@/lib/date-format";
 
 /**
  * FT-08 (FR-YRE-014..FR-YRE-016): a "From SchoolOS" value for one TC input (qualified for
@@ -23,6 +25,13 @@ export function suggestionsOf(
 export function fillControl(id: string, value: string, focus = true): void {
   const element = document.getElementById(id);
   if (!(element instanceof HTMLInputElement) && !(element instanceof HTMLSelectElement)) return;
+  if (element instanceof HTMLInputElement) {
+    // As typing would: a date box is React's own (it keeps the value the form sends), so setting
+    // the element alone showed the date and sent nothing (FR-FIT-027).
+    setInputValue(element, element.type === "date" ? value : isoToTypedDate(value));
+    if (focus) element.focus();
+    return;
+  }
   element.value = value;
   element.dispatchEvent(new Event("input", { bubbles: true }));
   element.dispatchEvent(new Event("change", { bubbles: true }));

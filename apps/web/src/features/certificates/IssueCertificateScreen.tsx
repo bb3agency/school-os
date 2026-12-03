@@ -652,9 +652,11 @@ export function IssueCertificateScreen({
           {student.reason ? te(`load.${student.reason}`) : tc("loadErrorBody")}
         </Alert>
       ) : null}
-      <Card title={ti("typeTitle")} description={ti("typeBody")}>
+      {/* No card around one row of buttons: the details and the button stay on the first screen. */}
+      <div className="space-y-2">
         <SegmentedControl
-          legend={ti("typeLegend")}
+          legend={ti("typeTitle")}
+          legendVisible
           value={type}
           onValueChange={(value) => {
             const next = CERTIFICATE_TYPES.find((item) => item === value);
@@ -665,7 +667,8 @@ export function IssueCertificateScreen({
             label: info && info.key === item ? localLabel(info, locale) : t(`types.${item}`),
           }))}
         />
-      </Card>
+        <p className="text-sm text-ink-muted">{ti("typeBody")}</p>
+      </div>
       {preview.isPending ? <LoadingState label={tc("loading")} /> : null}
       {preview.isError ? <ApiErrorAlert error={preview.error} namespace="certificates" /> : null}
       {/* The short certificates fit one screen: what it prints beside the details and the button. */}

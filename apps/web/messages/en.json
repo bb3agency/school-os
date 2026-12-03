@@ -9289,7 +9289,6 @@
       "title": "Issue a certificate",
       "typeTitle": "Which certificate?",
       "typeBody": "Bonafide, study and conduct certificates are issued at once. A transfer certificate goes to the principal for approval.",
-      "typeLegend": "Certificate",
       "previewTitle": "What it will print",
       "previewBody": "From the student record, as it is now. Check it against the admission register.",
       "recheck": "Check again",
@@ -9570,7 +9569,7 @@
       "preprinted": "Our printed letterhead",
       "papers": {
         "a4": "Whole A4 sheet",
-        "half": "Half a sheet, with an office copy",
+        "half": "Half a sheet",
         "a5": "A5 sheet"
       },
       "officeCopy": "Copy for the office file",
