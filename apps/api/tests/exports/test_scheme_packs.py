@@ -44,6 +44,7 @@ def test_FR_EXP_021_percent_one_decimal() -> None:
     assert schemes.percent(4, 5) == 80.0
     assert schemes.percent(2, 3) == 66.7
     assert schemes.percent(0, 0) is None
+    assert schemes.percent(5, 16) == 31.3  # FR-QA5-060: half up, as everywhere else
 
 
 @pytest.fixture(scope="module")

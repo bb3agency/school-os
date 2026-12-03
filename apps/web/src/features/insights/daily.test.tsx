@@ -7,7 +7,7 @@ import { me, structureRoutes } from "@/test/school-fixtures";
 import en from "../../../messages/en.json";
 import { AttendanceScreen } from "./AttendanceScreen";
 import { registerDays, type AttendanceMonth, type DayAcross } from "./data";
-import { dayTotals, daysAway, daysPresent } from "./MonthRegister";
+import { dayTotals, daysAway, daysOff, daysPresent } from "./MonthRegister";
 
 /** Wave N1-5: the register's totals and the day across classes (docs/03 §3.130). Synthetic data. */
 
@@ -112,6 +112,13 @@ describe("FR-FIT-083: what the teacher adds up at the end of the month", () => {
     expect(registerDays(daysPresent(child))).toBe("21½");
     expect(registerDays(daysAway(child))).toBe("3½");
     expect([registerDays(0), registerDays(0.5), registerDays(20)]).toEqual(["0", "½", "20"]);
+  });
+
+  it("FR-QA5-060: a marked day that became a holiday is shown as one", () => {
+    const month = { calendar_set: true, working_days: ["2026-08-03"] };
+    const days = ["2026-08-03", "2026-08-04"];
+    expect([...daysOff({ ...month, school_days: days })]).toEqual(["2026-08-04"]);
+    expect(daysOff({ calendar_set: false, working_days: [], school_days: days }).size).toBe(0);
   });
 
   it("counts the children who came and did not come each day", () => {

@@ -905,7 +905,7 @@ function BatchCard({ batch }: { batch: Batch }) {
           <div className="flex flex-wrap items-center gap-3">
             <Button
               onClick={() => approve.mutate(undefined)}
-              disabled={approve.isPending || batch.outdated === true}
+              disabled={approve.isPending || batch.outdated}
               loading={approve.isPending}
             >
               {t("approve", { count: batch.cards })}

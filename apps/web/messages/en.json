@@ -10593,7 +10593,9 @@
       "total": "Total",
       "notTaken": "Not marked yet",
       "dayOff": "No school"
-    }
+    },
+    "dayOff": "Day off",
+    "dayOffLegend": "H: a day off now. Its marks stay here and count in no total."
   },
   "marks": {
     "nav": "Marks",
@@ -20169,7 +20171,9 @@
         "ready": "Ready",
         "failed": "Failed"
       },
-      "pdfsMaking": "Making the PDFs"
+      "pdfsMaking": "Making the PDFs",
+      "outdatedTitle": "Something was entered after these cards were made",
+      "outdatedBody": "Make the cards again, then approve the new ones."
     },
     "settings": {
       "title": "Progress card setup",
@@ -20226,6 +20230,10 @@
       "pdf_not_ready": {
         "title": "The PDF is not ready yet",
         "body": "Try again in a moment."
+      },
+      "hpc_cards_outdated": {
+        "title": "Something was entered after these cards were made",
+        "body": "Make the progress cards again, check them, then approve the new ones."
       }
     }
   },

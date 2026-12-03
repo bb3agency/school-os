@@ -230,19 +230,39 @@ def _roster(session: Session, sec: _Sec) -> list[HpcStudentOut]:
         section_ids=[sec.section.id],
         promoted=sec.whole_school,
     )
-    ids = [e.student_id for e in enrolments]
-    values = students.canonical_values(session, ids, ["full_name", "admission_no"])
+    return _class_list(session, {e.student_id: e.roll_no for e in enrolments})
+
+
+def _with_leavers(
+    session: Session, sec: _Sec, roster: list[HpcStudentOut], batch: HpcBatch
+) -> list[HpcStudentOut]:
+    """The class list for making the cards again, with the students who have a card of this term
+    here and left the school from this section since, as for report cards (FR-YEAR-009): making
+    them again for one entry took the card of every child who had left away (FR-QA5-059)."""
+    listed = {s.student_id for s in roster}
+    gone = [c.student_id for c in repo.cards_of(session, batch.id) if c.student_id not in listed]
+    rolls: dict[uuid.UUID, str | None] = {}
+    for sid, rows in students.enrolment_histories(session, gone).items():
+        here = [e for e in rows if e.academic_year_id == sec.year.id]
+        if here and here[-1].section_id == sec.section.id:
+            rolls[sid] = here[-1].roll_no
+    both = [*roster, *_class_list(session, rolls)]
+    return sorted(both, key=lambda s: (_roll_key(s.roll_no), (s.full_name or "").casefold()))
+
+
+def _class_list(session: Session, rolls: Mapping[uuid.UUID, str | None]) -> list[HpcStudentOut]:
+    values = students.canonical_values(session, list(rolls), ["full_name", "admission_no"])
     out: list[HpcStudentOut] = []
-    for e in enrolments:
-        vals = values.get(e.student_id, {})
+    for sid, roll_no in rolls.items():
+        vals = values.get(sid, {})
         name = vals.get("full_name")
         adm = vals.get("admission_no")
         out.append(
             HpcStudentOut(
-                student_id=e.student_id,
+                student_id=sid,
                 full_name=name.value if name else None,
                 admission_no=adm.value if adm else None,
-                roll_no=e.roll_no,
+                roll_no=roll_no,
             )
         )
     return sorted(out, key=lambda s: (_roll_key(s.roll_no), (s.full_name or "").casefold()))
@@ -845,7 +865,44 @@ def _detail(session: Session, batch: HpcBatch) -> HpcBatchDetailOut:
         (_card_out(c) for c in cards if c.generation == batch.generation),
         key=lambda c: (_roll_key(c.student.roll_no), (c.student.full_name or "").casefold()),
     )
-    return HpcBatchDetailOut(**base.model_dump(), items=items)
+    return HpcBatchDetailOut(
+        **base.model_dump(), items=items, outdated=_outdated(session, batch, cards)
+    )
+
+
+def _entered(content: HpcCardContent) -> list[tuple[str, str, str, str]]:
+    """Every filled row of a card: what is entered for the child, not the attendance of the day."""
+    return [
+        (part.key, domain.title, row.label, row.value)
+        for part in content.parts
+        for domain in part.domains
+        for row in domain.rows
+        if row.value
+    ]
+
+
+def _outdated(session: Session, batch: HpcBatch, cards: Sequence[HpcCard]) -> bool:
+    """Whether an entry changed since the cards that wait for approval were frozen (FR-QA5-059).
+    The grid stays open until the approval, which freezes it: what was entered in between would
+    be missing on the card for good. An approved batch cannot be older than its entries."""
+    fmt = fmts.get(batch.format_key, batch.format_version)
+    current = [c for c in cards if c.generation == batch.generation]
+    if batch.status == "approved" or fmt is None or not current:
+        return False
+    sec = _sec(session, tenancy.get_section(session, batch.section_id))
+    now = _build(
+        session,
+        sec,
+        fmt,
+        batch.term,
+        [_student_of(c) for c in current],
+        until=min(academics.today_ist(), sec.year.ends_on),
+        generation=batch.generation,
+    )
+    return any(
+        _entered(now[c.student_id]) != _entered(HpcCardContent.model_validate(c.content))
+        for c in current
+    )
 
 
 def generate(
@@ -860,6 +917,9 @@ def generate(
     fmt = _class_format(session, sec)
     _term(fmt, data.term)
     roster = _roster(session, sec)
+    batch = repo.batch_for(session, sec.year.id, sec.section.id, data.term, lock=True)
+    if batch is not None:
+        roster = _with_leavers(session, sec, roster, batch)
     if len(roster) > load_config().max_students_per_batch:
         _refuse([_error("section_id", "too_many_students")])
     if not roster:
@@ -869,7 +929,6 @@ def generate(
         until = min(max(until, sec.year.starts_on), sec.year.ends_on)
         if data.attendance_until is not None:
             _refuse([_error("attendance_until", "attendance_until_out_of_year")])
-    batch = repo.batch_for(session, sec.year.id, sec.section.id, data.term, lock=True)
     if batch is None:
         batch = repo.insert_batch(
             session,
@@ -984,13 +1043,20 @@ def approve(
     session: Session, ctx: UserContext, batch_id: uuid.UUID, *, expected_version: int | None
 ) -> HpcBatchDetailOut:
     """Approve and release a batch for printing (``hpc.approve``: the principal; FR-HPC-022).
-    409 ``already_approved``; 412 when ``If-Match`` is stale. Queues one PDF per card and
-    freezes the term's entries. Audit ``hpc.approved``."""
+    409 ``already_approved``; 409 ``hpc_cards_outdated`` when an entry changed since the cards were
+    made; 412 when ``If-Match`` is stale. Queues one PDF per card and freezes the term's entries.
+    Audit ``hpc.approved``."""
     batch = _batch(session, ctx, batch_id, (APPROVE,), lock=True)
     if expected_version is not None and expected_version != batch.version:
         raise PreconditionFailed("The progress cards were changed meanwhile. Reload and try again.")
     if batch.status == "approved":
         raise Conflict("These progress cards are already approved.", code="already_approved")
+    if _outdated(session, batch, repo.cards_of(session, batch.id)):
+        raise Conflict(
+            "Something was entered after these cards were made. Make them again, then approve the "
+            "new ones.",
+            code="hpc_cards_outdated",
+        )
     batch = repo.update_batch(
         session,
         batch.id,

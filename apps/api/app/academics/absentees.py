@@ -48,7 +48,7 @@ def _runs(session: Session, absent: list[uuid.UUID], day: dt.date) -> dict[uuid.
     """Student -> marked days absent in a row up to ``day``."""
     marks: dict[uuid.UUID, dict[dt.date, str]] = {}
     since = day - dt.timedelta(days=STREAK_LOOKBACK_DAYS)
-    for sid, on_date, status in repo.student_marks(session, absent, since=since):
+    for sid, on_date, status in cal_service.working_marks(session, absent, since=since):
         if on_date <= day:
             marks.setdefault(sid, {})[on_date] = status
     out: dict[uuid.UUID, int] = {}

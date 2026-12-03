@@ -15,6 +15,7 @@ import { SaveBar } from "@/components/ui/SaveBar";
 import { Select, SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { useSectionOptions } from "@/features/findings/data";
+import { useReportDirty, useSectionDraft } from "@/features/sheets/section-draft";
 import type { Locale } from "@/i18n/routing";
 import { useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -41,8 +42,21 @@ function mediumLabel(t: unknown, medium: string): string {
   return labelOr(looseT(t), "medium", medium);
 }
 
+/** The empty first option of a list, when it may be chosen. */
+function choice(placeholder: string | undefined): { placeholder?: string } {
+  return placeholder === undefined ? {} : { placeholder };
+}
+
 /** The section's candidates, one row each, with what is still missing for the board. */
-function Grid({ grid, canEdit }: { grid: CandidateGrid; canEdit: boolean }) {
+function Grid({
+  grid,
+  canEdit,
+  onDirty,
+}: {
+  grid: CandidateGrid;
+  canEdit: boolean;
+  onDirty: (dirty: boolean) => void;
+}) {
   const t = useTranslations("boardCandidates");
   const locale = useLocale() as Locale;
   const api = useBffClient("staff");
@@ -71,6 +85,7 @@ function Grid({ grid, canEdit }: { grid: CandidateGrid; canEdit: boolean }) {
     })
     .filter((entry): entry is CandidateEntry => entry !== null);
   const dirty = entries.length > 0;
+  useReportDirty(canEdit && dirty, onDirty);
   const save = useApiMutation(
     () => saveSectionGrid(api, grid.section_id, { scheme: scheme.key, source, rows: entries }),
     {
@@ -178,6 +193,10 @@ function Grid({ grid, canEdit }: { grid: CandidateGrid; canEdit: boolean }) {
                     if (!draft) return null;
                     const name = row.display_name ?? t("unnamed");
                     const who = (field: string) => `${field}: ${name}`;
+                    // A recorded value is changed, never emptied (FR-STU-021): an empty choice
+                    // looked like one and was not saved.
+                    const stored = recorded[row.student_id];
+                    const choose = (value: string | undefined) => (value ? undefined : t("choose"));
                     return (
                       <Tr key={row.student_id}>
                         <Th scope="row">
@@ -196,7 +215,7 @@ function Grid({ grid, canEdit }: { grid: CandidateGrid; canEdit: boolean }) {
                             aria-label={who(t("medium.label"))}
                             disabled={!canEdit}
                             value={draft.exam_medium}
-                            placeholder={t("choose")}
+                            {...choice(choose(stored?.exam_medium))}
                             options={mediumOptions}
                             onChange={(event) =>
                               set(row.student_id, { exam_medium: event.target.value })
@@ -209,7 +228,7 @@ function Grid({ grid, canEdit }: { grid: CandidateGrid; canEdit: boolean }) {
                               aria-label={who(slotLabel(slot.slot))}
                               disabled={!canEdit}
                               value={draft[slot.slot as SingleKey]}
-                              placeholder={t("choose")}
+                              {...choice(choose(stored?.[slot.slot as SingleKey]))}
                               options={slot.options.map((o) => ({
                                 value: o.code,
                                 label: `${o.label} (${o.code})`,
@@ -226,7 +245,9 @@ function Grid({ grid, canEdit }: { grid: CandidateGrid; canEdit: boolean }) {
                               aria-label={who(group.label_en)}
                               disabled={!canEdit}
                               value={draft.subjects[group.key] ?? ""}
-                              placeholder={group.required ? t("choose") : t("none")}
+                              {...choice(
+                                group.required ? choose(stored?.subjects[group.key]) : t("none"),
+                              )}
                               options={group.options.map((o) => ({
                                 value: o.code,
                                 label: `${o.label} (${o.code})`,
@@ -328,6 +349,7 @@ export function BoardCandidatesScreen() {
   const { sections, loading } = useSectionOptions();
   const [sectionId, setSectionId] = useState("");
   const [scheme, setScheme] = useState("");
+  const { onDirty, leave } = useSectionDraft();
   const grid = useQuery({
     queryKey: CANDIDATE_KEYS.section(sectionId, scheme),
     queryFn: () => fetchSectionGrid(api, sectionId, scheme),
@@ -372,8 +394,11 @@ export function BoardCandidatesScreen() {
           placeholder={t("chooseSection")}
           options={sections.map((s) => ({ value: s.id, label: s.label }))}
           onChange={(event) => {
-            setSectionId(event.target.value);
-            setScheme("");
+            const next = event.target.value;
+            leave(() => {
+              setSectionId(next);
+              setScheme("");
+            });
           }}
         />
         {data && data.available_schemes.length > 1 ? (
@@ -385,7 +410,10 @@ export function BoardCandidatesScreen() {
               value: key,
               label: labelOr(looseT(t), "schemes", key),
             }))}
-            onChange={(event) => setScheme(event.target.value)}
+            onChange={(event) => {
+              const next = event.target.value;
+              leave(() => setScheme(next));
+            }}
           />
         ) : null}
       </div>
@@ -398,7 +426,12 @@ export function BoardCandidatesScreen() {
       ) : data.scheme === null ? (
         <EmptyState title={t("noSchemeTitle")} body={t("noSchemeBody")} />
       ) : (
-        <Grid key={`${data.section_id}:${data.scheme.key}`} grid={data} canEdit={canEdit} />
+        <Grid
+          key={`${data.section_id}:${data.scheme.key}`}
+          grid={data}
+          canEdit={canEdit}
+          onDirty={onDirty}
+        />
       )}
     </div>
   );

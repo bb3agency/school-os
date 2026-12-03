@@ -35208,6 +35208,12 @@ export interface components {
             id: string;
             /** Items */
             items: components["schemas"]["HpcCardOut"][];
+            /**
+             * Outdated
+             * @description Something was entered since these cards were made: make them again before the approval (FR-QA5-059).
+             * @default false
+             */
+            outdated: boolean;
             /** Pdfs Ready */
             pdfs_ready: number;
             section: components["schemas"]["HpcSectionOut"];

@@ -520,6 +520,46 @@ def test_FR_HPC_017_generate_approve_freeze_print_and_pdf(
     assert "style-src 'sha256-" in res.headers["content-security-policy"]
 
 
+def test_FR_QA5_059_entries_made_after_the_cards_are_not_lost_by_the_approval(school: Any) -> None:
+    """The teachers go on typing until the approval, which then freezes the grid: what they typed
+    after the cards were made was on no card and could not be changed any more."""
+    _ready(school)
+    ct, exam, principal = S.ct_ctx(school), _exam(school), S.principal_ctx(school)
+    section, a1 = school.ids["section_9a"], school.ids["a1"]
+    _run(school, exam, service.generate, section, HpcGenerateIn(term="T1"))
+    _save(school, ct, [HpcEntryIn(student_id=a1, item_key="numbers", level=2)])
+    batch = _run(school, exam, service.generate, section, HpcGenerateIn(term="T1"))
+    assert batch.outdated is False
+    _save(school, ct, [HpcEntryIn(student_id=a1, item_key="numbers", level=1)])
+    assert _run(school, principal, service.get_batch, batch.id).outdated is True
+    with pytest.raises(Conflict) as err:
+        _run(school, principal, service.approve, batch.id, expected_version=None)
+    assert err.value.code == "hpc_cards_outdated"
+    again = _run(school, exam, service.generate, section, HpcGenerateIn(term="T1"))
+    out = _run(school, principal, service.approve, again.id, expected_version=None)
+    assert (out.status, out.outdated) == ("approved", False)
+
+
+def test_FR_QA5_059_a_child_who_left_keeps_the_card_when_they_are_made_again(
+    school: Any, admin_engine: Engine
+) -> None:
+    _ready(school)
+    exam, section = _exam(school), school.ids["section_9a"]
+    made = _run(school, exam, service.generate, section, HpcGenerateIn(term="T1"))
+    a2 = school.ids["a2"]
+    assert a2 in {c.student.student_id for c in made.items}
+    update = "UPDATE sis.enrollments SET status = :s, ended_on = :d WHERE student_id = :i"
+    with admin_engine.begin() as c:
+        gone = {"s": "transferred", "d": S.school_days(1)[0], "i": a2}
+        c.execute(text(update), gone)
+    try:
+        again = _run(school, exam, service.generate, section, HpcGenerateIn(term="T1"))
+        assert a2 in {c.student.student_id for c in again.items}
+    finally:
+        with admin_engine.begin() as c:
+            c.execute(text(update), {"s": "active", "d": None, "i": a2})
+
+
 def test_FR_HPC_020_cards_carry_attendance_and_refuse_dates_outside_the_year(school: Any) -> None:
     _ready(school)
     exam = _exam(school)
