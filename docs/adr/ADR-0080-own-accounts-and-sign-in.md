@@ -55,14 +55,21 @@ not run beside it.
    the same. A school admin may give a new one-time password, or switch off a lost authenticator,
    only for a person they may manage (FR-IAM-032) **and whose account belongs to that school
    alone**. Someone who also works in another school resets by their own e-mail or through SchoolOS
-   support; otherwise one school's admin could take over an account in another. Both actions need
+   support; otherwise one school's admin could take over an account in another. Only a
+   school where the person accepted counts; an unanswered invitation elsewhere does not, and ends
+   with the reset. Both actions need
    step-up, are audited, and notify the person and the owner.
 9. **Sessions** are rows (`auth.sessions`): the refresh token rotates, reuse revokes the family, and
    the absolute limit is 12 hours. Changing or resetting a password, switching off two-step
    sign-in, disabling an account and "sign out everywhere" end the other sessions.
 10. **Same answer, same time.** An unknown name, a wrong password, a disabled account and an
     expired one-time password give one message and cost one Argon2 check. Failures count per
-    account, per address and overall (ADR-0075 limits); a lock always ends by itself.
+    account, per address and overall (ADR-0075 limits); these waits always end by themselves. One
+    rule is not a wait and does not: after 100 wrong passwords in a row the password works only
+    from an address the person signed in from in the last 30 days, until they sign in from there,
+    reset it by e-mail or get a new one-time password; after 100 wrong codes in a row the
+    authenticator works again only after a recovery code, or once it is taken off (NIST SP
+    800-63B-4 §3.2.2).
 11. **Break-glass.** The operator confirms it's them in the admin panel and is handed to the
     school's host with a 60-second, single-use assertion signed by the control plane, naming the
     grant, the school and the host. A dedicated host checks it with pinned public keys

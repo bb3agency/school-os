@@ -236,6 +236,9 @@ not repeated here.
 | D112 | A school on its own server does not receive support requests from SchoolOS yet, so support access works only on the shared platform | docs/03 §3.118 |
 | D113 | The students list keeps its filters in the page address, so Back and a copied link show the same list | docs/03 §3.119 to §3.125 |
 | D113 | Saved views belong to the browser, so people who share a PC share them; they never hold names or numbers of people | docs/03 §3.119 to §3.125 |
+| D112 | When somebody on the school's network keeps typing wrong names, people known there still get in, 5 times per 15 minutes each | docs/03 §3.117 |
+| D112 | An office admin can end a person's sign-in wait 5 times a day | docs/03 §3.117 |
+| D112 | Another school's unanswered invitation still blocks changing that person's name and e-mail (it no longer blocks a reset) | ADR-0028 |
 | D113 | Actions done many times a day get little or no animation | docs/17 |
 
 Before the first real school: an outside security test of the sign-in module (ADR-0080). Who does it, and when?
