@@ -115,3 +115,9 @@ on their own; pages that do not are 40.6 KB lighter.
   Today card. What the search asks (`record-sources.ts`) loads with the first search, and the home page
   no longer carries the circulars' forms (`features/circulars/due.ts`). Loading the search box itself
   on the first Ctrl+K was tried and dropped: the first letters typed would be lost.
+- **Wave N1 joined (2026-12-03), eight routes, 2% over what they measure now:** `/notices/[noticeId]`,
+  `/students/new`, `/attendance`, `/staff-register`, `/settings/school`, `/fees/cheques`,
+  `/settings/structure/promotions` and `/registers`, by 0.4 to 3 KB: the whole admission form, the half
+  day and all classes, the paper settings, and the shell of N1-7. The list of problems
+  (`features/findings/finding-pages.ts`) was taken out of the shared findings data, which had carried the
+  validation library (35 KB) into twelve other screens.

@@ -27,11 +27,11 @@ import {
   profileLabel,
   ruleText,
   useAttributes,
-  useFindingPages,
   useProfiles,
   useRules,
   useSectionOptions,
 } from "./data";
+import { useFindingPages } from "./finding-pages";
 import { DecideTogether } from "./DecideTogether";
 import {
   findingHref,

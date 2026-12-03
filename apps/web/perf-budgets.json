@@ -93,8 +93,8 @@
       "budget": 336226
     },
     "/[locale]/attendance": {
-      "measured": 302925,
-      "budget": 333218
+      "measured": 333603,
+      "budget": 340276
     },
     "/[locale]/attendance-eligibility": {
       "measured": 306802,
@@ -309,8 +309,8 @@
       "budget": 339396
     },
     "/[locale]/fees/cheques": {
-      "measured": 294593,
-      "budget": 324053
+      "measured": 325497,
+      "budget": 332007
     },
     "/[locale]/fees/collect": {
       "measured": 333924,
@@ -517,8 +517,8 @@
       "budget": 324746
     },
     "/[locale]/notices/[noticeId]": {
-      "measured": 312066,
-      "budget": 343273
+      "measured": 345626,
+      "budget": 352539
     },
     "/[locale]/notifications": {
       "measured": 275522,
@@ -737,8 +737,8 @@
       "budget": 344223
     },
     "/[locale]/registers": {
-      "measured": 251931,
-      "budget": 277125
+      "measured": 277481,
+      "budget": 283031
     },
     "/[locale]/report-cards": {
       "measured": 333593,
@@ -801,8 +801,8 @@
       "budget": 320287
     },
     "/[locale]/settings/school": {
-      "measured": 295511,
-      "budget": 325063
+      "measured": 328076,
+      "budget": 334638
     },
     "/[locale]/settings/structure": {
       "measured": 327885,
@@ -813,8 +813,8 @@
       "budget": 329768
     },
     "/[locale]/settings/structure/promotions": {
-      "measured": 289825,
-      "budget": 318808
+      "measured": 319230,
+      "budget": 325615
     },
     "/[locale]/settings/structure/subject-teachers": {
       "measured": 290623,
@@ -889,8 +889,8 @@
       "budget": 184229
     },
     "/[locale]/staff-register": {
-      "measured": 299387,
-      "budget": 329326
+      "measured": 329757,
+      "budget": 336353
     },
     "/[locale]/staff-register/[staffId]": {
       "measured": 297534,
@@ -929,8 +929,8 @@
       "budget": 281648
     },
     "/[locale]/students/new": {
-      "measured": 333414,
-      "budget": 340083
+      "measured": 340532,
+      "budget": 347343
     },
     "/[locale]/students/senior-precheck": {
       "measured": 254190,

@@ -33,9 +33,9 @@ import {
   DQ_WRITE_INVALIDATES,
   profileLabel,
   useAttributes,
-  useFindingPages,
   useProfiles,
 } from "./data";
+import { useFindingPages } from "./finding-pages";
 import { findingHref, findingsHref, type FindingFilters } from "./filters";
 import { FindingStatusBadge, SeverityBadge, SourceChip, useFindingValue } from "./parts";
 import {
