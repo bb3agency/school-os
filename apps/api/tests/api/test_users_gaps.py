@@ -225,7 +225,6 @@ def test_US_102_grantable_matches_what_the_server_accepts(
     roles = _roles(api, who)
     for key, role in sorted(roles.items()):
         body = {
-            "idp_subject": f"sub-{uuid.uuid4().hex}",
             "display_name": "Synthetic Grantable Probe",
             "roles": [key],
         }

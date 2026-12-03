@@ -21,7 +21,7 @@ import { USER_PERM, type StaffRole, type StaffUser } from "./types";
 
 /**
  * Users and roles (US-102, FR-IAM-010..014): the school's staff with their roles, classes and
- * status; "Invite user" for `user.manage` holders. Each name opens the person's page (the URL
+ * status; "Add a person" for `user.manage` holders. Each name opens the person's page (the URL
  * holds only their ID). The list waits for /me; when /me cannot be read it is still asked for:
  * the API decides and the screen explains its answer.
  */
@@ -75,8 +75,10 @@ export function UsersScreen() {
               {row.profile_shared ? <Badge tone="neutral">{t("sharedBadge")}</Badge> : null}
             </span>
             <span className="block font-mono text-xs break-all text-ink-muted">
-              <span className="sr-only">{t("colEmail")}: </span>
-              <Value>{row.email}</Value>
+              <span className="sr-only">
+                {t(row.sign_in_name ? "colSignInName" : "colEmail")}:{" "}
+              </span>
+              <Value>{row.sign_in_name ?? row.email}</Value>
             </span>
           </span>
         </span>
@@ -143,10 +145,15 @@ export function UsersScreen() {
         breadcrumb={[{ label: tn("home"), href: "/" }, { label: t("title") }]}
         actions={
           canInvite ? (
-            <ButtonLink href="/settings/users/new">
-              <Icon name="plus" className="size-4" />
-              {t("invite")}
-            </ButtonLink>
+            <>
+              <ButtonLink href="/settings/users/list" variant="secondary">
+                {t("addMany")}
+              </ButtonLink>
+              <ButtonLink href="/settings/users/new">
+                <Icon name="plus" className="size-4" />
+                {t("invite")}
+              </ButtonLink>
+            </>
           ) : null
         }
       />

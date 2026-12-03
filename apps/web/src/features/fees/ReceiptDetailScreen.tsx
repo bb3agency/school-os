@@ -1,8 +1,9 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
 import * as z from "@/lib/zod";
+import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -10,15 +11,16 @@ import { Pill } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
-import { TextAreaField, TextField } from "@/components/ui/Input";
+import { TextAreaField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Link } from "@/i18n/navigation";
+import type { Locale } from "@/i18n/routing";
 import { cn } from "@/lib/cn";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, formatInr } from "@/lib/format";
 import {
   COLLECT,
   FINANCE_READ,
@@ -28,6 +30,7 @@ import {
   REASON_MIN,
   REFUND_REQUEST,
   printHref,
+  fromPaise,
   toPaise,
   type Receipt,
   exactAmount,
@@ -195,6 +198,7 @@ function RefundDialog({
 }) {
   const t = useTranslations("fees.receipt");
   const tf = useTranslations("fees");
+  const locale = useLocale() as Locale;
   const api = useBffClient("staff");
   return (
     <ActionDialog
@@ -219,11 +223,11 @@ function RefundDialog({
     >
       {(errors) => (
         <>
-          <TextField
+          <MoneyField
             name="amount"
             label={t("refundAmount")}
-            inputMode="decimal"
             error={errors.amount}
+            hint={t("refundUpTo", { amount: formatInr(fromPaise(leftPaise), locale) ?? "" })}
           />
           <SelectField
             name="mode"

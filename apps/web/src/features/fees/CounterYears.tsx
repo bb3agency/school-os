@@ -2,10 +2,10 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
+import { MoneyField } from "@/components/form/MoneyField";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { TextField } from "@/components/ui/Input";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import type { Locale } from "@/i18n/routing";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
@@ -244,16 +244,15 @@ function YearsCard({
         >
           <h3 className="text-sm font-semibold text-ink">{t("splitTitle")}</h3>
           <div className="flex flex-wrap items-end gap-3">
-            <TextField
+            <MoneyField
               id={fieldId}
               name="split_amount"
               label={t("splitAmount")}
               hint={t("splitHint")}
               error={fieldError}
-              inputMode="decimal"
-              className="min-w-0 flex-1 [&_input]:num"
+              className="min-w-0 flex-1"
               value={amount}
-              onChange={(event) => setAmount(event.target.value)}
+              onValueChange={setAmount}
             />
             <Button type="submit" variant="secondary" loading={pending}>
               {t("split")}

@@ -3,7 +3,7 @@ import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { messages, renderWithIntl } from "@/test/render";
-import { FleetScreen } from "../OperationsViews";
+import { FleetScreen } from "../FleetScreen";
 import { DeploymentDetailScreen } from "./DeploymentDetailScreen";
 
 vi.mock("next/navigation", async (importOriginal) => {

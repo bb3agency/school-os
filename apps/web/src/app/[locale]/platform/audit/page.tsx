@@ -1,4 +1,4 @@
-import { PlatformAuditScreen } from "@/features/platform/OperationsViews";
+import { PlatformAuditScreen } from "@/features/platform/PlatformAuditScreen";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = pageMetadata((t) => t("platform.audit.title"));

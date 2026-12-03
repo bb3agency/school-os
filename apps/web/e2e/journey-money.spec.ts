@@ -141,6 +141,8 @@ test.describe.serial("journey: money and parent communication (Q3-4, D98)", () =
     await panel.getByRole("button", { name: /^Log follow-up/ }).click();
     const log = page.getByRole("dialog");
     await log.getByLabel("What you did").selectOption("spoke_to_guardian");
+    // Rare, so folded: another day than today, and the pause of reminders.
+    await log.getByText("Another day, or pause the reminders").click();
     const until = new Date(Date.now() + 7 * 86_400_000).toISOString().slice(0, 10);
     await log.getByLabel(/^Pause until/).fill(until);
     await log.getByLabel(/^Reason for the pause/).selectOption("hardship");

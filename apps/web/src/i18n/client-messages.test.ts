@@ -98,10 +98,10 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   "settings/ai-data": 0.08, // D89
   "settings/retention": 0.11, // 0.077
   "settings/school": 0.1, // 0.067
-  "settings/structure": 0.13, // U2-3: dates, numbers and choosers of the kit // 0.090
+  "settings/structure": 0.14, // I1-4 (sign-in help) and U2-3 (dates, numbers and choosers of the kit)
   "settings/tally": 0.2, // 0.169
-  "settings/upi": 0.17, // 0.136
-  "settings/users": 0.11, // 0.078
+  "settings/upi": 0.18, // 0.171 (wave U2-1: the fee counter and dues texts, sent with "fees")
+  "settings/users": 0.14, // I1-4: adding people, lists, signing in (FR-ACC-060..071)
   "settings/whatsapp": 0.14, // 0.108
   students: 0.31, // 0.270
   support: 0.1, // 0.062

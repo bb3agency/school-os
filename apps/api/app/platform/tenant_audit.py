@@ -145,16 +145,21 @@ def enqueue_owner_invited(
     user_id: uuid.UUID,
     membership_id: uuid.UUID,
     owner_role_assigned: bool,
+    setup_link: bool = False,
 ) -> uuid.UUID:
     """Queue :data:`OWNER_INVITED` in the platform transaction that created the owner's invite
-    (shared and dedicated provisioning). IDs and a flag only: the address is read tenant-side
-    when the email is sent."""
+    (shared and dedicated provisioning). IDs and flags only: the address is read tenant-side
+    when the email is sent. ``setup_link``: the owner got a link by e-mail, so no other one."""
     return enqueue(
         session,
         tenant_id,
         actor,
         OWNER_INVITED,
-        {"membership_id": str(membership_id), "owner_role_assigned": owner_role_assigned},
+        {
+            "membership_id": str(membership_id),
+            "owner_role_assigned": owner_role_assigned,
+            "setup_link": setup_link,
+        },
         resource_type="user",
         resource_id=user_id,
     )

@@ -2,12 +2,14 @@
 
 import { useTranslations } from "next-intl";
 import { useId, useState, type FormEvent } from "react";
+import { MoneyField } from "@/components/form/MoneyField";
+import { NumberField } from "@/components/form/NumberField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorSummary, type SummaryError } from "@/components/ui/ErrorSummary";
-import { TextAreaField, TextField } from "@/components/ui/Input";
+import { TextAreaField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SaveBar } from "@/components/ui/SaveBar";
 import { SelectField } from "@/components/ui/Select";
@@ -224,22 +226,18 @@ function SettingsForm({
                     ]}
                   />
                   {row.when !== "on" ? (
-                    <TextField
+                    <NumberField
                       id={id(`days-${row.key}`)}
                       name={`days-${row.key}`}
                       className="w-28"
-                      type="number"
-                      inputMode="numeric"
                       min={1}
                       max={MAX_OFFSET}
                       label={t("days")}
                       error={errors[`day-${row.key}`]}
                       value={row.days}
-                      onChange={(event) =>
+                      onValueChange={(next) =>
                         setRows((current) =>
-                          current.map((r) =>
-                            r.key === row.key ? { ...r, days: event.target.value } : r,
-                          ),
+                          current.map((r) => (r.key === row.key ? { ...r, days: next } : r)),
                         )
                       }
                     />
@@ -265,17 +263,15 @@ function SettingsForm({
               {t("addDay")}
             </Button>
           ) : null}
-          <TextField
+          <MoneyField
             id={id("minimum")}
             name="min_reminder_amount"
-            className="max-w-48"
+            className="max-w-xl [&_input]:max-w-48"
             label={t("minimum")}
             hint={t("minimumHint")}
             error={errors.minimum}
-            inputMode="decimal"
-            autoComplete="off"
             value={minimum}
-            onChange={(event) => setMinimum(event.target.value)}
+            onValueChange={setMinimum}
           />
         </div>
       </Card>

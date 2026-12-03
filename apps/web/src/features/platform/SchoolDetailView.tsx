@@ -1,21 +1,24 @@
 "use client";
 
+import { useState } from "react";
 import type { FeatureFlag, TenantDetail } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
+import { SignInSlips, type Credential } from "@/components/session/SignInSlips";
 import { Alert } from "@/components/ui/Alert";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TabNav } from "@/components/ui/TabNav";
 import { DataTableV2 } from "@/components/console/DataTableV2";
 import type { Column } from "@/components/ui/Table";
-import { StatCard } from "@/components/ui/StatCard";
 import { Timeline } from "@/components/ui/Timeline";
 import { Value } from "@/components/ui/Value";
 import { deploymentTone, known, subscriptionTone } from "@/features/status";
@@ -82,6 +85,14 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
   const me = useOperatorMe();
   const meId = me?.operator_id;
   const path = { tenant_id: schoolId };
+  /** The owner's one-time password, answered once (FR-ACC-072): in this page's memory only. */
+  const [ownerSlip, setOwnerSlip] = useState<Credential | null>(null);
+  const [slipKept, setSlipKept] = useState(false);
+  const onOwnerPassword = (credential: Credential) => {
+    setSlipKept(false);
+    setOwnerSlip(credential);
+  };
+  useUnsavedChangesWarning(ownerSlip !== null && !slipKept, t("ownerLeave"));
   const detail = useApiQuery(PK.tenant(schoolId), () =>
     unwrap(api.GET("/api/v1/platform/tenants/{tenant_id}", { params: { path } })),
   );
@@ -161,6 +172,27 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
                 }),
               )
             }
+          />
+        ) : null}
+        {(status === "provisioning" || status === "active" || status === "suspended") &&
+        data.tier === "shared" &&
+        can("platform.tenants.provision") ? (
+          <ActionDialog
+            triggerLabel={t("ownerPassword")}
+            title={t("ownerPasswordTitle")}
+            description={t("ownerPasswordBody")}
+            consequence={t("ownerPasswordConsequence")}
+            confirmLabel={t("ownerPassword")}
+            stepUp
+            schema={z.object({})}
+            submit={() =>
+              unwrap(
+                api.POST("/api/v1/platform/tenants/{tenant_id}/owner-password", {
+                  params: { path },
+                }),
+              )
+            }
+            onSuccess={onOwnerPassword}
           />
         ) : null}
         {(status === "active" || (status === "suspended" && !held)) &&
@@ -381,6 +413,25 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
         }
         actions={school ? actions(school) : undefined}
       />
+      {ownerSlip && school ? (
+        <div className="space-y-4">
+          <Alert tone="success" live focusOnMount title={t("ownerPasswordDone")}>
+            {t("ownerPasswordGiven")}
+          </Alert>
+          <SignInSlips
+            people={[
+              {
+                id: school.tenant_id,
+                name: t("ownerSlipName"),
+                credential: ownerSlip,
+                twoStep: true,
+              },
+            ]}
+            schoolName={school.school_name}
+            onPrinted={() => setSlipKept(true)}
+          />
+        </div>
+      ) : null}
       {school?.offboard_requested_at &&
       !school.offboard_approved_at &&
       offboardRequestExpired(school) ? (
@@ -439,7 +490,7 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
             school.tenant_status === "provisioning" &&
             can("platform.tenants.provision") &&
             school.provisioning?.resumable ? (
-              <ResumeProvisioningAction schoolId={schoolId} />
+              <ResumeProvisioningAction onOwner={onOwnerPassword} schoolId={schoolId} />
             ) : undefined
           }
         />
@@ -469,16 +520,11 @@ function OverviewTab({ school }: { school: TenantDetail }) {
   ];
   return (
     <div className="space-y-6">
-      <dl aria-label={t("countsLabel")} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => (
-          <StatCard
-            key={stat.key}
-            label={stat.label}
-            value={stat.value}
-            unavailableLabel={tc("notAvailable")}
-          />
-        ))}
-      </dl>
+      <MetricRow
+        label={t("countsLabel")}
+        unavailableLabel={tc("notAvailable")}
+        items={stats.map(({ key, ...stat }) => ({ id: key, ...stat }))}
+      />
       <div className="grid gap-6 xl:grid-cols-2">
         <Card title={t("tabs.overview")}>
           <dl className="grid grid-cols-label-value gap-x-6 gap-y-3 text-sm">

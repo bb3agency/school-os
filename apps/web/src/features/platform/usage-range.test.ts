@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ALL_SCHOOLS_MAX_DAYS, usageRangeTooLong } from "./OperationsViews";
+import { ALL_SCHOOLS_MAX_DAYS, usageRangeTooLong } from "./UsageScreen";
 
 /**
  * Operator usage (FR-PLT-020; audit 2026-11-08 AZ-03): every school's usage is one unpaged

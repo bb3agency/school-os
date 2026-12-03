@@ -319,11 +319,18 @@ test.describe("wave F3 screens (stand-in API)", () => {
     await expect(matches.getByRole("option").first()).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(page.getByText(R2_STUDENT.admissionNo).first()).toBeVisible();
+    // One line until it is opened (FR-UI-071); then everything due is filled in.
+    await pressOn(
+      page.getByRole("button", { name: "One payment for the family" }),
+      "Enter",
+      "open the family payment",
+    );
     const family = page.getByRole("form", { name: "One payment for the family" });
     await expect(family).toBeVisible();
     await expect(
       family.getByRole("cell", { name: `${F3_TEXT.sibling} IV-B`, exact: true }),
     ).toBeVisible();
+    await pressOn(family.getByRole("button", { name: "Empty the amounts" }), "Enter", "empty");
     await pressOn(family.getByRole("button", { name: "Fill in everything due" }), "Enter", "fill");
     await expect(family.getByRole("button", { name: "Save 2 receipts" })).toBeVisible();
     await expectNoAxeViolations(page, "fee counter with the Family panel");

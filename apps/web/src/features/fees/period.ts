@@ -2,6 +2,7 @@
 
 import type { components } from "@schoolos/api-client";
 import { unwrap } from "@/lib/bff/query";
+import { toPaise } from "./data";
 
 /**
  * Accountant and management reports (FM-04; FR-FEE-061..074): collections by period, demand,
@@ -68,4 +69,30 @@ export function saveBlob(filename: string, blob: Blob): void {
 /** `YYYY-MM-01` of an ISO date. */
 export function monthStart(day: string): string {
   return `${day.slice(0, 8)}01`;
+}
+
+/**
+ * What each class still owes, the largest first, its sections together (FR-UI-073). `collected`
+ * is the share of the net demand that came in, in whole per cent, and null without a demand.
+ */
+export function balanceByClass(
+  rows: readonly DcbRow[],
+): { id: string; label: string; balance: number; collected: number | null }[] {
+  const classes = new Map<string, { label: string; balance: number; net: number; got: number }>();
+  for (const row of rows) {
+    const id = row.class_id ?? "none";
+    const one = classes.get(id) ?? { label: row.class_label, balance: 0, net: 0, got: 0 };
+    one.balance += toPaise(row.balance) ?? 0;
+    one.net += toPaise(row.net_demand) ?? 0;
+    one.got += toPaise(row.collected) ?? 0;
+    classes.set(id, one);
+  }
+  return [...classes]
+    .map(([id, { label, balance, net, got }]) => ({
+      id,
+      label,
+      balance,
+      collected: net > 0 ? Math.round((got / net) * 100) : null,
+    }))
+    .sort((a, b) => b.balance - a.balance);
 }

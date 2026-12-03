@@ -198,7 +198,7 @@ describe("edit a draft plan (FR-PLT-010, docs/16 §5.6)", () => {
     await user.clear(name);
     await user.type(name, "Premium 2027");
     const price = within(dialog).getByLabelText(pm.plans.basePrice);
-    expect(price).toHaveValue("4999.00");
+    expect(price).toHaveValue("4,999.00");
     await user.clear(price);
     await user.type(price, "5499.50");
     await user.clear(within(dialog).getByLabelText(pm.plans.planDescription));

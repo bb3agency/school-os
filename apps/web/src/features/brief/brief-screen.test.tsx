@@ -55,25 +55,23 @@ describe("FR-BRF-016 hidden blockers and receipts", () => {
   it("says fewer than five students and fewer than five receipts", async () => {
     open(brief(null, null));
     expect(await screen.findByText("Fewer than 5 students")).toBeInTheDocument();
-    expect(screen.getByText(/collected in the week, fewer than 5 receipts/)).toBeInTheDocument();
+    expect(screen.getByText("Fewer than 5 receipts")).toBeInTheDocument();
   });
 
   it("shows the counts when they are not small", async () => {
     open(brief(41, 18));
     expect(await screen.findByText("41")).toBeInTheDocument();
-    expect(screen.getByText(/collected in the week, 18 receipts$/)).toBeInTheDocument();
+    expect(screen.getByText("18 receipts")).toBeInTheDocument();
   });
 
   it("FR-WALK-007 says how many were cancelled only when there are some it may show", async () => {
     open(brief(41, 18, 6));
-    expect(
-      await screen.findByText(/collected in the week, 18 receipts \(6 cancelled\)$/),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("18 receipts (6 cancelled)")).toBeInTheDocument();
   });
 
   it.each([0, null])("FR-WALK-007 says nothing about cancelled receipts for %s", async (n) => {
     open(brief(41, 18, n));
-    await screen.findByText(/collected in the week, 18 receipts$/);
+    await screen.findByText("18 receipts");
     expect(screen.queryByText(/cancelled/)).not.toBeInTheDocument();
   });
 });

@@ -127,6 +127,7 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
       `/settings/structure/years/${YEAR}/promotions`,
       "/settings/users",
       "/settings/users/new",
+      "/settings/users/list",
       `/settings/users/${USER}`,
       "/settings/billing",
       "/settings/retention",

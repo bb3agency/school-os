@@ -147,10 +147,11 @@ export interface Column<T> {
    * (header and value as a label/value pair; the default for the others), `actions` (buttons
    * and links in a row at the end of the card; also any column with an empty header), `wide`
    * (a label/value pair whose value needs the card's full width, such as a long reason: the
-   * label on its own line, the value under it) or `hidden` (repeats what the card already
-   * shows).
+   * label on its own line, the value under it), `aside` (the one figure or status people look
+   * for, at the end of the card's first line: an amount beside the student) or `hidden` (repeats
+   * what the card already shows).
    */
-  stack?: "title" | "field" | "wide" | "actions" | "hidden";
+  stack?: "title" | "aside" | "field" | "wide" | "actions" | "hidden";
 }
 
 type StackPlace = NonNullable<Column<unknown>["stack"]>;
@@ -191,6 +192,7 @@ export function StackedRows<T>({
 }: StackedRowsProps<T>) {
   const places = columns.map((column, index) => stackPlace(column, index));
   const titles = columns.filter((_, i) => places[i] === "title");
+  const asides = columns.filter((_, i) => places[i] === "aside");
   const fields = columns.filter((_, i) => places[i] === "field" || places[i] === "wide");
   const actions = columns.filter((_, i) => places[i] === "actions");
   return (
@@ -210,14 +212,34 @@ export function StackedRows<T>({
             key={rowKey(row)}
             className="relative min-w-0 space-y-2 px-4 py-3.5 break-anywhere [&_*]:min-w-0 [&_*]:whitespace-normal"
           >
-            {titles.map((column) => (
-              <div
-                key={column.key}
-                className="min-w-0 text-ink [&_a]:inline-block [&_a]:min-h-6 pointer-coarse:[&_a]:py-3 pointer-coarse:[&_a]:-my-3"
-              >
-                {column.cell(row)}
-              </div>
-            ))}
+            {titles.map((column, index) => {
+              const title = (
+                <div
+                  key={column.key}
+                  className="min-w-0 text-ink [&_a]:inline-block [&_a]:min-h-6 pointer-coarse:[&_a]:py-3 pointer-coarse:[&_a]:-my-3"
+                >
+                  {column.cell(row)}
+                </div>
+              );
+              if (index > 0 || asides.length === 0) return title;
+              return (
+                <div key={column.key} className="flex items-start justify-between gap-3">
+                  {title}
+                  {asides.map((aside) => (
+                    <div
+                      key={aside.key}
+                      className={cn(
+                        "shrink-0 text-end font-semibold text-ink",
+                        aside.numeric && "tabular-nums",
+                      )}
+                    >
+                      <span className="sr-only">{aside.header}: </span>
+                      {aside.cell(row)}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
             {fields.length > 0 ? (
               <dl className="grid grid-cols-label-value gap-x-4 gap-y-1.5 text-sm [&_a]:relative [&_a]:z-[1] [&_button]:relative [&_button]:z-[1]">
                 {fields.map((column) => (

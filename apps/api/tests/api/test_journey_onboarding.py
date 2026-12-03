@@ -51,6 +51,7 @@ def _load(name: str, path: Path) -> ModuleType:
 TESTS = Path(__file__).resolve().parents[1]
 P = _load("sos_test_journey_platform", TESTS / "platform" / "conftest.py")
 IMP = _load("sos_test_imports_support", TESTS / "imports" / "support.py")
+W = IMP.SW.W
 
 # The control-plane fixtures (operator and staff IdPs, a wired app) under this module.
 platform_idp = P.platform_idp
@@ -217,14 +218,19 @@ def test_FR_ONB_001_onboarding_journey_from_provisioning_to_go_live(  # noqa: PL
     assert published.status_code == 200, published.text
     body = P.provision_payload(uuid.UUID(plan.json()["id"]))
     body["owner"]["language"] = "en"
+    body["owner"]["delivery"] = "one_time_password"
     body["owner"]["email"] = f"owner.{uuid.uuid4().hex[:10]}@school.example.test"
-    owner_subject = body["owner"]["idp_subject"]
     res = api.call("POST", "/tenants", engineer, json=body)
     assert res.status_code == 201, res.text
     tid = res.json()["tenant_id"]
     _JOURNEY.clear()
     _JOURNEY[uuid.UUID(str(tid))] = admin_engine
     assert res.json()["owner_invite"] == "created"
+    # FR-ACC-072: the operator gets the owner's sign-in name and one-time password, once.
+    given = res.json()["owner_credential"]
+    assert given["sign_in_name"].endswith(f".{body['code']}")
+    assert given["one_time_password"]
+    owner_subject = W.owner_subject(admin_engine, tid)
     activated = api.call("POST", f"/tenants/{tid}/activate", engineer)
     assert activated.status_code == 200, activated.text
     assert activated.json()["tenant_status"] == "active"
@@ -252,13 +258,11 @@ def test_FR_ONB_001_onboarding_journey_from_provisioning_to_go_live(  # noqa: PL
 
     # The owner invites the office admin who sets the school up (the owner holds no staff
     # register permission, FR-STF-002) and switches the staff register on (FR-STF-001).
-    admin_subject = f"office-admin-{uuid.uuid4()}"
-    owner.ok(
+    added = owner.ok(
         "POST",
         "/api/v1/users",
         status=201,
         json={
-            "idp_subject": admin_subject,
             "display_name": "Synthetica Office Admin",
             "email": f"office.{uuid.uuid4().hex[:10]}@school.example.test",
             "roles": ["office_admin"],
@@ -272,7 +276,7 @@ def test_FR_ONB_001_onboarding_journey_from_provisioning_to_go_live(  # noqa: PL
         headers={"If-Match": tenant.headers["ETag"]},
     )
     run_worker()
-    office = School(api, admin_subject)
+    office = School(api, W.subject_of(admin_engine, added["id"]))
     assert office.ok("POST", "/api/v1/me/accept-invitations")["accepted"] == [tid]
 
     # 3. Academic year, classes, sections (the office admin from here on).
@@ -306,13 +310,11 @@ def test_FR_ONB_001_onboarding_journey_from_provisioning_to_go_live(  # noqa: PL
     assert steps["class_teachers"]["status"] == "todo"
 
     # The teacher is invited with a section-scoped role, accepts and is put in the register.
-    teacher_subject = f"teacher-{uuid.uuid4()}"
     invited = office.ok(
         "POST",
         "/api/v1/users",
         status=201,
         json={
-            "idp_subject": teacher_subject,
             "display_name": "Synthetica Class Teacher",
             "email": f"teacher.{uuid.uuid4().hex[:10]}@school.example.test",
             "roles": ["class_teacher"],
@@ -322,7 +324,7 @@ def test_FR_ONB_001_onboarding_journey_from_provisioning_to_go_live(  # noqa: PL
     run_worker()
     assert [m.template_key for m in email_on.sent][-1] == "invitation.staff"
     assert _steps(office)["staff"]["counts"] == {"active": 2, "invited": 1, "without_role": 0}
-    teacher = School(api, teacher_subject)
+    teacher = School(api, W.subject_of(admin_engine, invited["id"]))
     assert teacher.ok("POST", "/api/v1/me/accept-invitations")["accepted"] == [tid]
     membership = invited["membership_id"]
     office.ok(

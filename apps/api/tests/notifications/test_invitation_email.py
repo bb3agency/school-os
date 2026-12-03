@@ -47,7 +47,6 @@ def _address() -> str:
 
 def _invite(api: Any, who: Any, **overrides: Any) -> Any:
     body: dict[str, Any] = {
-        "idp_subject": f"sub-{uuid.uuid4().hex}",
         "display_name": "Synthetic Invitee",
         "email": _address(),
         "preferred_language": "te",

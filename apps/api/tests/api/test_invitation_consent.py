@@ -50,9 +50,8 @@ def _invite_existing(api: Any, admin_engine: Engine) -> tuple[Any, Any, uuid.UUI
         "POST",
         USERS,
         json={
-            "idp_subject": person.subject,
+            "existing_sign_in_name": W.give_sign_in(admin_engine, person),
             "display_name": "Synthetic Typed Name",
-            "email": "typed@example.test",
             "preferred_language": "en",
             "roles": ["teacher"],
             "scopes": [],

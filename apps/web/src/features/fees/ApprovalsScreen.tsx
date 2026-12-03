@@ -124,10 +124,10 @@ function Item({ item }: { item: ApprovalItem }) {
         {item.amount || item.percent || (item.receipt_number && item.receipt_id) ? (
           <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1 sm:justify-end">
             {item.amount ? (
-              <Amount value={item.amount} className="num font-semibold whitespace-nowrap" />
+              <Amount value={item.amount} className="num text-xl font-semibold whitespace-nowrap" />
             ) : null}
             {item.percent ? (
-              <span className="num font-semibold whitespace-nowrap">
+              <span className="num text-xl font-semibold whitespace-nowrap">
                 {t("percentOf", { percent: String(Number(item.percent)) })}
               </span>
             ) : null}
@@ -282,8 +282,13 @@ export function ApprovalsScreen() {
         {(items) => {
           if (items.length === 0) {
             return (
-              <Card title={t("listTitle")}>
-                <EmptyState icon="inbox" title={t("emptyTitle")} body={t("emptyBody")} />
+              <Card>
+                <EmptyState
+                  plain
+                  illustration="all-done"
+                  title={t("emptyTitle")}
+                  body={t("emptyBody")}
+                />
               </Card>
             );
           }

@@ -105,7 +105,40 @@ afterEach(() => {
   expect(intlErrors).toEqual([]);
 });
 
+/** The family payment is one line until the clerk opens it (FR-UI-071). */
+async function openFamily(user: ReturnType<typeof userEvent.setup>) {
+  const region = await screen.findByRole("region", { name: fam.title });
+  expect(within(region).queryByRole("form")).toBeNull();
+  await user.click(within(region).getByRole("button", { name: fam.open }));
+  return region;
+}
+
 describe("Family at the counter (FR-FEE-101..107)", () => {
+  it("FR-UI-071: is one line until opened, then filled with everything due and ready for Enter", async () => {
+    const user = userEvent.setup();
+    stub.routes["POST /bff/api/v1/fees/family-payments"] = () =>
+      Response.json({ receipts: [], amount: "5500.00", mode: "cash" }, { status: 201 });
+    renderWithIntl(<FamilyPanel studentId={ANU} />);
+    await openFamily(user);
+    const first = screen.getByLabelText("Amount paid for Synthetica Anu, 2026-27");
+    await waitFor(() => expect(first).toHaveFocus());
+    expect(stub.callsTo("POST /bff/api/v1/fees/family-payments")).toHaveLength(0);
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText(fam.savedTitle)).toBeInTheDocument();
+    const body = JSON.parse(
+      stub.callsTo("POST /bff/api/v1/fees/family-payments")[0]?.body ?? "{}",
+    ) as { parts: { amount: string }[] };
+    expect(body.parts.reduce((sum, part) => sum + Number(part.amount), 0)).toBe(5500);
+  });
+
+  it("FR-UI-071: Close puts the line back and the keyboard on it", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<FamilyPanel studentId={ANU} />);
+    const region = await openFamily(user);
+    await user.click(within(region).getByRole("button", { name: fam.close }));
+    expect(within(region).getByRole("button", { name: fam.open })).toHaveFocus();
+  });
+
   it("lists the siblings and saves one receipt per child in one payment", async () => {
     const user = userEvent.setup();
     stub.routes["POST /bff/api/v1/fees/family-payments"] = () =>
@@ -121,7 +154,8 @@ describe("Family at the counter (FR-FEE-101..107)", () => {
         { status: 201 },
       );
     renderWithIntl(<FamilyPanel studentId={ANU} />);
-    const region = await screen.findByRole("region", { name: fam.title });
+    const region = await openFamily(user);
+    await user.click(screen.getByRole("button", { name: fam.clear }));
     const rows = within(region).getAllByRole("row").slice(1);
     expect(rows[0]).toHaveTextContent("Synthetica Anu");
     expect(rows[1]).toHaveTextContent("Synthetica Ravi");
@@ -151,7 +185,8 @@ describe("Family at the counter (FR-FEE-101..107)", () => {
   it("checks each amount against what is due before sending anything", async () => {
     const user = userEvent.setup();
     renderWithIntl(<FamilyPanel studentId={ANU} />);
-    await screen.findByRole("region", { name: fam.title });
+    await openFamily(user);
+    await user.click(screen.getByRole("button", { name: fam.clear }));
     await user.type(screen.getByLabelText("Amount paid for Synthetica Anu, 2026-27"), "100");
     await user.type(screen.getByLabelText("Amount paid for Synthetica Ravi, 2026-27"), "9999");
     await user.click(screen.getByRole("button", { name: "Save 2 receipts" }));
@@ -166,8 +201,7 @@ describe("Family at the counter (FR-FEE-101..107)", () => {
         errors: [{ field: "parts.1.account_id", code: "not_in_family", message_key: "errors.x" }],
       });
     renderWithIntl(<FamilyPanel studentId={ANU} />);
-    await screen.findByRole("region", { name: fam.title });
-    await user.click(screen.getByRole("button", { name: fam.fillAll }));
+    await openFamily(user);
     await user.click(screen.getByRole("button", { name: "Save 2 receipts" }));
     expect(await screen.findByText(fam.errors.not_in_family)).toBeInTheDocument();
   });

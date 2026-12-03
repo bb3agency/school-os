@@ -1,8 +1,11 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useRef, useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
+import { FileField } from "@/components/form/FileField";
+import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -10,10 +13,9 @@ import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextAreaField, TextField } from "@/components/ui/Input";
-import { Label } from "@/components/ui/Label";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Tabs } from "@/components/ui/Tabs";
 import {
@@ -53,7 +55,7 @@ import {
   type SettlementLine,
 } from "./financing";
 import { FeesGate, NoAccess } from "./parts";
-import { useCsvDownload } from "./ReportsScreens";
+import { useCsvDownload } from "./report-parts";
 
 const FINANCED_PILL: Record<string, PillVariant> = {
   awaiting: "review",
@@ -71,6 +73,12 @@ const money = z
   .string()
   .trim()
   .regex(/^\d{1,11}(\.\d{1,2})?$/, { error: "invalidAmount" });
+/** Said as soon as the file is chosen, and again before it is sent. */
+function settlementFileProblem(file: File): "fileType" | "fileTooLarge" | null {
+  if (!["xlsx", "csv"].includes(extensionOf(file.name))) return "fileType";
+  return file.size > SETTLEMENT_MAX_BYTES ? "fileTooLarge" : null;
+}
+
 /** Today in India (IST) as YYYY-MM-DD: the latest settlement date a person may type. */
 export function istToday(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
@@ -113,9 +121,8 @@ export function SettleDialog({ financed, today }: { financed: FinancedPayment; t
     >
       {(errors) => (
         <>
-          <TextField
+          <DateField
             name="settlement_date"
-            type="date"
             label={t("settlementDate")}
             defaultValue={today}
             max={today}
@@ -128,19 +135,17 @@ export function SettleDialog({ financed, today }: { financed: FinancedPayment; t
             error={errors.reference}
             maxLength={40}
           />
-          <TextField
+          <MoneyField
             name="amount"
             label={t("received")}
             hint={t("receivedHint")}
-            inputMode="decimal"
             defaultValue={financed.amount}
             error={errors.amount}
           />
-          <TextField
+          <MoneyField
             name="deduction"
             label={t("deduction")}
             hint={t("deductionHint", { amount: formatInr(financed.amount, locale) ?? "" })}
-            inputMode="decimal"
             defaultValue="0.00"
             error={errors.deduction}
           />
@@ -374,7 +379,6 @@ function UploadTab() {
   const me = useStaffMe();
   const partners = usePartners();
   const fileRef = useRef<HTMLInputElement>(null);
-  const inputId = useId();
   const [partner, setPartner] = useState("");
   const [progress, setProgress] = useState<UploadProgress | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -395,8 +399,8 @@ function UploadTab() {
     setResult(null);
     if (!partner) return setProblem("partnerRequired");
     if (!file) return setProblem("fileRequired");
-    if (!["xlsx", "csv"].includes(extensionOf(file.name))) return setProblem("fileType");
-    if (file.size > SETTLEMENT_MAX_BYTES) return setProblem("fileTooLarge");
+    const unfit = settlementFileProblem(file);
+    if (unfit) return setProblem(unfit);
     try {
       const documentId = await uploadDocument(api, file, "import_file", {
         onProgress: setProgress,
@@ -434,16 +438,19 @@ function UploadTab() {
               ...active.map((p) => ({ value: p.id, label: p.display_name })),
             ]}
           />
-          <div className="space-y-1">
-            <Label htmlFor={inputId}>{t("file")}</Label>
-            <input
-              id={inputId}
-              ref={fileRef}
-              type="file"
-              accept=".xlsx,.csv"
-              className="block w-full text-sm text-ink file:mr-3 file:min-h-10 file:rounded-md file:border-0 file:bg-surface-muted file:px-3 file:text-ink"
-            />
-          </div>
+          <FileField
+            name="file"
+            inputRef={fileRef}
+            label={t("file")}
+            title={t("fileTitle")}
+            accept=".xlsx,.csv"
+            icon="upload"
+            check={(files) => {
+              const found = files[0] ? settlementFileProblem(files[0]) : null;
+              return found ? translateOr(ts, `fileProblem.${found}`, "fileProblem.fileType") : null;
+            }}
+            onFiles={() => setProblem(null)}
+          />
           <Button type="submit" disabled={progress !== null || read.isPending}>
             {t("read")}
           </Button>
@@ -663,28 +670,28 @@ function ReportTab() {
     <FeesGate data={report}>
       {(r) => (
         <div className="space-y-5">
-          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              label={t("reportFinanced")}
-              value={formatInr(r.financed, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <StatCard
-              label={t("reportCost")}
-              value={formatInr(r.subvention, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <StatCard
-              label={t("reportUnmatched", { count: r.unmatched_count })}
-              value={formatInr(r.unmatched_total, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <StatCard
-              label={t("reportAwaiting", { count: r.awaiting_count })}
-              value={formatInr(r.awaiting_total, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-          </dl>
+          <MetricRow
+            label={tc("keyNumbers")}
+            unavailableLabel={tc("notAvailable")}
+            items={[
+              {
+                id: "reportFinanced",
+                label: t("reportFinanced"),
+                value: formatInr(r.financed, locale),
+              },
+              { id: "reportCost", label: t("reportCost"), value: formatInr(r.subvention, locale) },
+              {
+                id: "reportUnmatched",
+                label: t("reportUnmatched", { count: r.unmatched_count }),
+                value: formatInr(r.unmatched_total, locale),
+              },
+              {
+                id: "reportAwaiting",
+                label: t("reportAwaiting", { count: r.awaiting_count }),
+                value: formatInr(r.awaiting_total, locale),
+              },
+            ]}
+          />
           <Card
             title={t("reportTitle", {
               from: formatDate(r.date_from) ?? "",

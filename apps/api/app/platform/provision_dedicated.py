@@ -5,8 +5,8 @@ Run ON the dedicated host, after ``db-bootstrap`` and ``migrate``, against the h
 
     sudo scripts/compose.sh run --rm api python -m app.platform.provision_dedicated \\
         --tenant-id <tenant ID from the panel> --code <code> --name "<school name>" \\
-        [--boards CISCE] --owner-subject <sub in this host's user pool> \\
-        --owner-name "<display name>" --owner-email <email> [--owner-language en|te]
+        [--boards CISCE] --owner-name "<display name>" [--owner-email <email>] \\
+        [--owner-sign-in-name <name>.<code>] [--owner-delivery one_time_password|email_link]
 
 The control plane chose the tenant ID when the operator provisioned the school (docs/16 §5.4);
 the host carries it as ``SOS_DEDICATED_TENANT_ID``. The command refuses unless
@@ -18,7 +18,8 @@ Steps (each resumable; a re-run continues where an interrupted run stopped):
 1. ``tenancy.register_tenant`` in a ``platform_session`` with that tenant ID (status
    ``provisioning``) + platform event ``tenant.provisioned``;
 2. ``tenancy.initialise_tenant``: wrapped DEK + HMAC key (KMS on hosts) and the system roles;
-3. ``platform.service.invite_school_owner``: the invited owner (MFA required, ``owner`` role) +
+3. ``platform.service.invite_school_owner``: the invited owner (MFA required, ``owner`` role) with
+   their own sign-in (``identity.people``, ADR-0080) +
    platform event ``tenant.owner_invite_created`` + school-chain ``tenant.owner_invited`` (its
    delivery queues the owner's invitation email tenant-side, D62) and ``tenant.provisioned``;
 4. ``tenancy.activate_tenant`` + platform and school-chain ``tenant.activated``.
@@ -26,7 +27,9 @@ Steps (each resumable; a re-run continues where an interrupted run stopped):
 Platform events are ``actor_type = system``; school-chain events are ``actor_type = platform``,
 queued in the same platform transaction and delivered right away (``platform.tenant_audit``;
 the host's worker retries anything left undelivered, ADR-0020).
-Only IDs and states are printed (never the owner's name or email).
+Printed: IDs and states, and **once** the owner's sign-in name with their one-time password (or
+that a link went to their address). Hand it over in person. Lost or run out before the owner signed
+in: the same command again with ``--new-owner-password``.
 """
 
 from __future__ import annotations
@@ -51,11 +54,15 @@ from app.core.config import DeploymentMode, Settings, get_settings
 from app.core.crypto import KeyWrapper, get_key_wrapper
 from app.core.db import context_free_session, platform_session
 from app.core.errors import Conflict, DomainError
+from app.core.ids import new_id
 from app.core.logging import get_logger
+from app.identity.people import check_new_name, make_first_owner, renew_first_owner
+from app.identity.schemas import CredentialOut
 from app.platform import service as platform_service
 from app.platform import tenant_audit
 from app.platform.common import SYSTEM, audit_platform, db_errors
 from app.platform.schemas import OwnerIn
+from app.platform.tenants import account_actor
 from app.tenancy import service as tenancy
 from app.tenancy.schemas import TenantProvisionIn
 
@@ -82,6 +89,7 @@ class Result:
     status: str
     owner_invite: str  # created | pending_role | existing
     owner_membership_id: uuid.UUID | None = None
+    credential: CredentialOut | None = None
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -93,10 +101,21 @@ def _parser() -> argparse.ArgumentParser:
     p.add_argument("--code", required=True, help="school code (same as in the panel)")
     p.add_argument("--name", required=True, help="school name")
     p.add_argument("--boards", default="", help="comma-separated board codes, e.g. CISCE")
-    p.add_argument("--owner-subject", required=True, help="owner's sub in this host's user pool")
     p.add_argument("--owner-name", required=True)
-    p.add_argument("--owner-email", required=True)
+    p.add_argument("--owner-email", default=None)
+    p.add_argument("--owner-sign-in-name", default=None, help="left out: SchoolOS chooses one")
+    p.add_argument(
+        "--owner-delivery",
+        default=None,
+        help="one_time_password or email_link; left out: a link when there is an address and "
+        "e-mail is on",
+    )
     p.add_argument("--owner-language", default="en", help="en or te")
+    p.add_argument(
+        "--new-owner-password",
+        action="store_true",
+        help="only a new one-time password, while nobody of the school has signed in",
+    )
     return p
 
 
@@ -121,18 +140,32 @@ def _register(tenant_id: uuid.UUID, school: TenantProvisionIn, settings: Setting
 
 
 def _invite_owner(
-    tenant_id: uuid.UUID, owner: OwnerIn, key_version: int
-) -> tuple[str, uuid.UUID | None]:
-    """Invite the first owner; ``existing`` when an earlier run already did (resume)."""
+    tenant_id: uuid.UUID, code: str, owner: OwnerIn, key_version: int
+) -> tuple[str, uuid.UUID | None, CredentialOut | None]:
+    """Invite the first owner and make their sign-in; ``existing`` when an earlier run already did
+    (resume)."""
+    account_id = new_id()
     try:
         with platform_session() as s, db_errors():
             user_id, membership_id, role_assigned = platform_service.invite_school_owner(
                 s,
                 tenant_id=tenant_id,
-                subject=owner.idp_subject,
+                subject=str(account_id),
                 display_name=owner.display_name,
                 email=owner.email,
                 language=owner.language,
+            )
+            if owner.sign_in_name is not None:
+                check_new_name(owner.sign_in_name, code)
+            credential = make_first_owner(
+                s,
+                account_id,
+                school_code=code,
+                display_name=owner.display_name,
+                email=owner.email,
+                sign_in_name=owner.sign_in_name,
+                delivery=owner.delivery or ("email_link" if owner.email else "one_time_password"),
+                actor=account_actor(SYSTEM, tenant_id),
             )
             audit_platform(
                 s,
@@ -150,6 +183,7 @@ def _invite_owner(
                 user_id=user_id,
                 membership_id=membership_id,
                 owner_role_assigned=role_assigned,
+                setup_link=credential.one_time_password is None,
             )
             tenant_audit.enqueue(
                 s,
@@ -158,12 +192,14 @@ def _invite_owner(
                 "tenant.provisioned",
                 {"tier": TIER, "key_version": key_version},
             )
-    except Conflict:
+    except Conflict as exc:
+        if exc.code in ("sign_in_name_taken", "email_taken", "account_disabled"):
+            raise
         # core.create_owner_invite refuses once the school has members: the invite exists.
-        return "existing", None
+        return "existing", None, None
     finally:
         tenant_audit.deliver_now(tenant_id)
-    return ("created" if role_assigned else "pending_role"), membership_id
+    return ("created" if role_assigned else "pending_role"), membership_id, credential
 
 
 def _activate(tenant_id: uuid.UUID) -> None:
@@ -214,12 +250,26 @@ def provision(
         raise Refused("tenant_not_provisioning")  # suspended, offboarding or deleted
 
     key_version, _key_id = tenancy.initialise_tenant(tenant_id, wrapper=wrapper)
-    invite, membership_id = _invite_owner(tenant_id, owner, key_version)
+    invite, membership_id, credential = _invite_owner(tenant_id, school.code, owner, key_version)
     if invite == "pending_role":
         raise Refused("owner_role_missing")  # never activate a school without an owner
     _activate(tenant_id)
     log.info("platform.dedicated.provisioned", tenant_id=str(tenant_id), outcome=outcome)
-    return Result(tenant_id, outcome, "active", invite, membership_id)
+    return Result(tenant_id, outcome, "active", invite, membership_id, credential)
+
+
+def renew_owner(tenant_id: uuid.UUID, *, settings: Settings) -> Result:
+    """``--new-owner-password``: the owner never signed in and their password is lost or ran out."""
+    if settings.deployment_mode is not DeploymentMode.DEDICATED:
+        raise Refused("not_dedicated")
+    if _tenant_ids(("active",)) != {tenant_id}:
+        raise Refused("tenant_mismatch")
+    with platform_session() as s:
+        audit_platform(
+            s, SYSTEM, "tenant.owner_password_issued", "tenant", tenant_id, {}, tenant_id=tenant_id
+        )
+        credential = renew_first_owner(tenant_id, actor=account_actor(SYSTEM, tenant_id))
+    return Result(tenant_id, "owner_password_renewed", "active", "existing", None, credential)
 
 
 def main(
@@ -245,20 +295,28 @@ def main(
         owner = OwnerIn(
             display_name=args.owner_name,
             email=args.owner_email,
-            idp_subject=args.owner_subject,
+            sign_in_name=args.owner_sign_in_name,
+            delivery=args.owner_delivery,
             language=args.owner_language,
         )
     except (ValueError, ValidationError):
-        err.write("invalid input: check the tenant ID, code, boards, owner email and language\n")
+        err.write(
+            "invalid input: check the tenant ID, code, boards and the owner's email, delivery and "
+            "language\n"
+        )
         return EXIT_INVALID
     settings = settings or get_settings()
     try:
-        result = provision(
-            tenant_id,
-            school,
-            owner,
-            settings=settings,
-            wrapper=wrapper or get_key_wrapper(settings),
+        result = (
+            renew_owner(tenant_id, settings=settings)
+            if args.new_owner_password
+            else provision(
+                tenant_id,
+                school,
+                owner,
+                settings=settings,
+                wrapper=wrapper or get_key_wrapper(settings),
+            )
         )
     except Refused as exc:
         err.write(f"refused: {exc.code}\n")
@@ -272,6 +330,11 @@ def main(
     out.write(f"owner_invite={result.owner_invite}\n")
     if result.owner_membership_id is not None:
         out.write(f"owner_membership_id={result.owner_membership_id}\n")
+    if result.credential is not None:
+        given = result.credential
+        out.write(f"owner_sign_in_name={given.sign_in_name}\n")
+        out.write(f"owner_one_time_password={given.one_time_password or 'link sent by e-mail'}\n")
+        out.write(f"owner_password_works_until={given.expires_at.isoformat()}\n")
     return EXIT_OK
 
 

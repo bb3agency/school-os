@@ -62,15 +62,16 @@ export async function expectVisibleFocusOnEveryStop(page: Page, label: string, m
     const stop = await page.evaluate((index) => {
       const el = document.activeElement as HTMLElement | null;
       if (!el || el === document.body) return null;
-      const drawn = (style: CSSStyleDeclaration) =>
-        (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-        style.boxShadow !== "none";
-      // A choice card draws the ring round the whole card, which is its radio's label; a link
-      // stretched over its card draws it on the stretched part (::after).
-      const after = getComputedStyle(el, "::after");
-      const ring =
-        [el, el.closest("label")].some((node) => node !== null && drawn(getComputedStyle(node))) ||
-        (after.content !== "none" && drawn(after));
+      // A choice card draws the ring round the whole card, which is its radio's label.
+      const ring = [el, el.closest("label")].some((node) => {
+        if (!node) return false;
+        // A card that is a link draws it round the whole card, on the link's ::after.
+        return [getComputedStyle(node), getComputedStyle(node, "::after")].some(
+          (style) =>
+            (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+            style.boxShadow !== "none",
+        );
+      });
       const text = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30);
       return { id: `${index}:${el.tagName.toLowerCase()}[${text}]`, ring };
     }, i);
@@ -94,13 +95,13 @@ export async function expectNoHorizontalOverflow(page: Page, label: string) {
 /** The focused element shows a visible focus indicator. */
 export async function expectFocusRing(locator: Locator, label: string) {
   await expect(locator, label).toBeFocused();
-  const ring = await locator.evaluate((el) => {
-    const style = getComputedStyle(el);
-    return (
-      (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-      style.boxShadow !== "none"
-    );
-  });
+  const ring = await locator.evaluate((el) =>
+    [getComputedStyle(el), getComputedStyle(el, "::after")].some(
+      (style) =>
+        (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+        style.boxShadow !== "none",
+    ),
+  );
   expect(ring, `${label}: visible focus indicator`).toBe(true);
 }
 

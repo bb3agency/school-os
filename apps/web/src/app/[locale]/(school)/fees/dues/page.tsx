@@ -1,4 +1,4 @@
-import { DuesScreen } from "@/features/fees/ReportsScreens";
+import { DuesScreen } from "@/features/fees/DuesScreen";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = pageMetadata((t) => t("fees.dues.title"));

@@ -47,6 +47,8 @@ export function groupAmount(clean: string): string {
 
 export interface MoneyFieldProps {
   label: string;
+  /** In a table whose column already says it: the label is read, not shown. */
+  labelHidden?: boolean;
   hint?: ReactNode;
   error?: ReactNode;
   id?: string | undefined;
@@ -86,6 +88,7 @@ export interface MoneyFieldProps {
  */
 export function MoneyField({
   label,
+  labelHidden = false,
   hint,
   error,
   id,
@@ -142,7 +145,13 @@ export function MoneyField({
           : undefined;
 
   return (
-    <Field label={label} hint={hint} error={error ?? problem} id={controlId} className={className}>
+    <Field
+      label={labelHidden ? <span className="sr-only">{label}</span> : label}
+      hint={hint}
+      error={error ?? problem}
+      id={controlId}
+      className={className}
+    >
       {({ describedBy, invalid }) => (
         <div className="relative">
           <FormValue

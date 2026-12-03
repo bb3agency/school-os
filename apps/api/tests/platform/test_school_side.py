@@ -17,7 +17,7 @@ from app.platform import announcements, billing, support
 from app.platform.announcements import InMemoryAnnouncementCache
 from app.platform.schemas import TicketCreateSchool
 
-from .conftest import Api, MakeOperator, Operator, provision_payload
+from .conftest import Api, MakeOperator, Operator, owner_subject, provision_payload
 
 pytestmark = pytest.mark.db
 
@@ -36,7 +36,7 @@ def _live_school(
         c.execute(
             text("UPDATE core.memberships SET status = 'active' WHERE tenant_id = :t"), {"t": tid}
         )
-    return tid, body["owner"]["idp_subject"]
+    return tid, owner_subject(admin, tid)
 
 
 def _school_get(api: Api, subject: str, path: str, **kw: Any) -> Any:

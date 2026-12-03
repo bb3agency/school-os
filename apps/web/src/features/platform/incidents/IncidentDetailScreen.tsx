@@ -3,6 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import * as z from "@/lib/zod";
+import { NumberField } from "@/components/form/NumberField";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
@@ -647,13 +648,11 @@ function AddSchoolDialog({ incident }: { incident: IncidentDetail }) {
               ))}
             </div>
           </fieldset>
-          <TextField
+          <NumberField
             name="approx_people"
             label={t("approxPeople")}
             hint={t("approxPeopleHint")}
             error={errors.approx_people}
-            inputMode="numeric"
-            maxLength={7}
             className="max-w-xs"
           />
           <TextField

@@ -99,7 +99,7 @@ function register(overrides: Partial<Register> = {}): Register {
         category: "teaching",
         udise_missing: ["gender", "date_of_birth"],
         safety: { state: "clear", next_due: "2029-02-01" },
-        login: { membership_id: id("m1"), display_name: "Sita", active: true },
+        login: { membership_id: id("m1"), display_name: "Sita", active: true, invited: false },
       }),
     ],
     counts: { working: 2, left: 0, teaching: 1, without_login: 1, udise_incomplete: 1 },
@@ -182,7 +182,7 @@ describe("staff register screens (FR-STF-039)", () => {
       "href",
       `/staff-register/${RAMESH}`,
     );
-    expect(screen.getByText("No login")).toBeInTheDocument();
+    expect(screen.getByText("No sign-in")).toBeInTheDocument();
     expect(screen.getByText("2 fields missing")).toBeInTheDocument();
     expect(screen.getByText("Not on file")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add a person" })).toBeInTheDocument();

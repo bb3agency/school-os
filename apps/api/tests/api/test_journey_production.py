@@ -239,9 +239,10 @@ def test_NFR_PRD_003_one_school_lives_its_whole_life_on_production_settings(  # 
     assert plan.status_code == 201, plan.text
     assert api.call("POST", f"/plans/{plan.json()['id']}/publish", first).status_code == 200
     body = P.provision_payload(uuid.UUID(plan.json()["id"]))
-    subject = str(uuid.uuid4())  # an account id
     body["owner"].update(
-        idp_subject=subject, language="en", email=f"owner.{uuid.uuid4().hex[:8]}@example.test"
+        language="en",
+        delivery="one_time_password",
+        email=f"owner.{uuid.uuid4().hex[:8]}@example.test",
     )
     res = api.call("POST", "/tenants", first, json=body)
     assert res.status_code == 201, res.text
@@ -262,15 +263,13 @@ def test_NFR_PRD_003_one_school_lives_its_whole_life_on_production_settings(  # 
     assert mail["Destination"] == {"ToAddresses": [body["owner"]["email"]]}
     assert mail["ConfigurationSetName"] == "sos-prod-email"
     assert PS.APP_ORIGIN in mail["Content"]["Simple"]["Body"]["Text"]["Data"]
-    owner = J.School(api, subject)
+    owner = J.School(api, J.W.owner_subject(admin_engine, tid))
     assert owner.ok("POST", "/api/v1/me/accept-invitations")["accepted"] == [str(tid)]
-    clerk_subject = str(uuid.uuid4())
-    owner.ok(
+    added = owner.ok(
         "POST",
         "/api/v1/users",
         status=201,
         json={
-            "idp_subject": clerk_subject,
             "display_name": "Synthetica Office Admin",
             "email": f"office.{uuid.uuid4().hex[:8]}@example.test",
             "roles": ["office_admin"],
@@ -278,7 +277,7 @@ def test_NFR_PRD_003_one_school_lives_its_whole_life_on_production_settings(  # 
     )
     J.run_worker()
     assert len(aws.emails) == 2
-    office = J.School(api, clerk_subject)
+    office = J.School(api, J.W.subject_of(admin_engine, added["id"]))
     office.ok("POST", "/api/v1/me/accept-invitations")
 
     # 3. A class list: presigned POST to S3, scan by clamd, import (field encryption with KMS keys).

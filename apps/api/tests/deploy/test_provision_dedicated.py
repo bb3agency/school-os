@@ -8,6 +8,7 @@ system roles, the invited owner, and makes the school live. Everything here is s
 from __future__ import annotations
 
 import io
+import re
 import uuid
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
@@ -59,7 +60,6 @@ def argv(tenant_id: uuid.UUID, **overrides: str) -> list[str]:
         "--code": "ded-synth-school",
         "--name": "Synthetic Dedicated High School",
         "--boards": "CISCE",
-        "--owner-subject": f"synthetic-sub-{tenant_id.hex[:12]}",
         "--owner-name": "Synthetic Owner",
         "--owner-email": "owner@synthetic.example.test",
     }
@@ -114,6 +114,7 @@ def host(
     engines = {
         "app": create_engine(test_database.url_for("sos_app", "test-app-pw", name)),
         "platform": create_engine(test_database.url_for("sos_platform", "test-platform-pw", name)),
+        "auth": create_engine(test_database.url_for("sos_auth", "test-auth-pw", name)),
     }
     admin_url = make_url(test_database.admin_url).set(database=name)
     admin = create_engine(admin_url.render_as_string(hide_password=False))
@@ -192,9 +193,13 @@ def test_FR_PLT_003_provisions_invites_owner_and_activates(host: Host) -> None:
     assert fields["status"] == "active"
     assert fields["owner_invite"] == "created"
     uuid.UUID(fields["owner_membership_id"])
-    # IDs and states only: no names or emails are printed (CLAUDE.md §6.5).
+    # No names or emails are printed (CLAUDE.md §6.5); the sign-in is, once (FR-ACC-072).
     assert "Synthetic" not in result.stdout
     assert "example.test" not in result.stdout
+    name, password = fields["owner_sign_in_name"], fields["owner_one_time_password"]
+    assert name.endswith("." + argv(tid)[argv(tid).index("--code") + 1])
+    assert re.fullmatch(r"[2-9a-z]{4}(-[2-9a-z]{4}){3}", password)
+    assert password not in result.stderr
 
     assert host.scalar("SELECT status FROM core.tenants WHERE id = :t", t=tid) == "active"
     assert host.scalar("SELECT deployment_mode FROM core.tenants WHERE id = :t", t=tid) == (
@@ -272,6 +277,22 @@ def test_FR_PLT_003_resumes_an_interrupted_run(host: Host, monkeypatch: pytest.M
         "SELECT action FROM platform.audit_events WHERE subject_tenant_id = :t ORDER BY seq",
         t=tid,
     ) == ["tenant.provisioned", "tenant.owner_invite_created", "tenant.activated"]
+
+
+def test_FR_ACC_072_a_lost_first_password_is_replaced_while_nobody_signed_in(host: Host) -> None:
+    tid = uuid.uuid4()
+    settings = host_settings(tid)
+    first = run(argv(tid), settings)
+    renewed = run([*argv(tid), "--new-owner-password"], settings)
+    assert renewed.code == cli.EXIT_OK, renewed.stderr
+    assert renewed.fields["outcome"] == "owner_password_renewed"
+    assert renewed.fields["owner_sign_in_name"] == first.fields["owner_sign_in_name"]
+    assert renewed.fields["owner_one_time_password"] != first.fields["owner_one_time_password"]
+    with host.admin.begin() as c:
+        c.execute(text("UPDATE core.users SET last_login_at = now()"))
+    refused = run([*argv(tid), "--new-owner-password"], settings)
+    assert (refused.code, refused.stderr) == (cli.EXIT_REFUSED, "refused: owner_signed_in\n")
+    assert refused.stdout == ""
 
 
 def test_FR_PLT_003_one_school_per_host(host: Host) -> None:
