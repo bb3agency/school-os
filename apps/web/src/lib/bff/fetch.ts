@@ -12,8 +12,10 @@ import {
   homeOf,
   isSigningOut,
   leaveSession,
+  loadSessionInfo,
   loginUrl,
   NotThisPageError,
+  pageSession,
   reportActivity,
   type Navigate,
   type SessionKind,
@@ -28,7 +30,10 @@ import { StepUpCancelledError, stepUpHandler } from "./step-up";
  * - Another person is signed in by now (another tab, the same browser): nothing is sent, and the
  *   page goes to their home. The same person in another school: the BFF's own refusal stands,
  *   "reload the page" (FR-ACC-048).
- * - 401: the session has ended → go to sign-in and come back here afterwards.
+ * - 401: the session has ended → go to sign-in and come back here afterwards. First the session is
+ *   asked again: "Confirm it's you" gives it a new id, and a request that was on its way with the
+ *   old one is refused although the person is signed in. It is sent once more; leaving would lose
+ *   what they typed (FR-QA5-013).
  * - 428 step_up_required → the page's step-up handler (StepUpHost) confirms the user in a
  *   dialog on the page and the request is sent once more (FR-ACC-036). If the API still asks, the
  *   action needs two-step sign-in, which this account does not have: the screen says so
@@ -100,6 +105,18 @@ function twoStepNeeded(): Response {
   );
 }
 
+/** Whether the cookie still names this page's own session; nothing is kept from before. */
+async function stillSignedIn(kind: SessionKind): Promise<boolean> {
+  if (isSigningOut()) return false;
+  forgetSessionInfo(kind);
+  try {
+    const info = await loadSessionInfo(kind);
+    return info.authenticated && pageSession(kind, info) === "mine";
+  } catch {
+    return false;
+  }
+}
+
 /** Where the BFF sends a SchoolOS support session that has ended (ADR-0023). */
 const SUPPORT_SIGNED_OUT = "/signed-out?kind=support";
 
@@ -139,6 +156,10 @@ export function createBffFetch(options: BffFetchOptions): FetchLike {
       return send(retry);
     };
     let response = await send(new Request(input, { headers, credentials: "same-origin" }));
+
+    if (response.status === 401 && !passive && (await stillSignedIn(options.kind))) {
+      response = await again();
+    }
 
     if (response.status === 403 && unsafe && (await readProblem(response)).code === "csrf_failed") {
       // The token may be stale (new session after step-up): re-read it once and retry.

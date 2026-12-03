@@ -84,6 +84,37 @@ describe("browser BFF client (SEC-004)", () => {
     expect(navigate).toHaveBeenCalledWith("/bff/auth/login?next=%2Fsettings%2Fusers%3Fpage%3D2");
   });
 
+  it("FR-QA5-013: a request that crossed 'Confirm it's you' is sent again, not lost with the page", async () => {
+    // The step-up gave the session a new id while this request was on its way with the old one.
+    const { calls, navigate, bffFetch } = setup(() =>
+      calls.length === 1
+        ? Response.json({ code: "unauthenticated" }, { status: 401 })
+        : Response.json({ id: "saved" }),
+    );
+    const response = await bffFetch(
+      new Request("http://localhost:3000/bff/api/v1/users", { method: "POST", body: '{"a":1}' }),
+    );
+    expect(response.status).toBe(200);
+    expect(calls).toHaveLength(2);
+    expect(await calls[1]?.text()).toBe('{"a":1}');
+    expect(calls[1]?.headers.get("x-csrf-token")).toBe(CSRF);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it("FR-QA5-013: nothing is sent again for somebody else who is signed in by now", async () => {
+    const { calls, navigate, bffFetch } = setup(() => {
+      signedIn = { person: "p2", active_tenant_id: "school-1", csrf_token: "n".repeat(43) };
+      return Response.json({ code: "unauthenticated" }, { status: 401 });
+    });
+    await expect(
+      bffFetch(
+        new Request("http://localhost:3000/bff/api/v1/users", { method: "POST", body: "{}" }),
+      ),
+    ).rejects.toBeInstanceOf(AuthRedirectError);
+    expect(calls).toHaveLength(1);
+    expect(navigate).toHaveBeenCalledTimes(1);
+  });
+
   it("goes to the step-up URL on 428", async () => {
     const { navigate, bffFetch } = setup(() =>
       Response.json(
