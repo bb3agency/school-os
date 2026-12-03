@@ -587,7 +587,6 @@ RESPONSE_FIELD_ALLOWLIST = {
     "app.platform.schemas.OwnerCredentialOut.one_time_password": "works once, shown once",
     "app.platform.schemas.RecoveryDoneOut.credential": "the one above, with its name and end",
     "app.platform.schemas.SchoolOwnerOut.has_password": "yes or no",
-    "app.platform.schemas.RecoveryDoneOut.credential": "the owner's OwnerCredentialOut, once",
     "app.identity.auth_schemas.MfaSetupOut.secret": "authenticator secret, shown once at set-up",
     # FR-ACC-063: how somebody signs in the first time, answered once to who hands it over.
     "app.identity.schemas.CredentialOut.one_time_password": "one-time password, shown once to "
