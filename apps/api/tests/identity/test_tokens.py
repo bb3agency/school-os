@@ -122,7 +122,7 @@ def test_SEC_004_every_required_claim_is_required(claim: str) -> None:
         {"sub": " "},
         {"sub": 7},
         {"auth_time": "yesterday"},
-        {"auth_time": int(time.time()) + 3600},
+        {"auth_time": 4_000_000_000},  # the year 2096: a suite may run longer than an hour
     ],
 )
 def test_SEC_004_a_wrong_claim_is_refused(overrides: dict[str, Any]) -> None:

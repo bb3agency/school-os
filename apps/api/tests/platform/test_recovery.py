@@ -155,6 +155,12 @@ def school(api: Api, admin_engine: Engine, owner: Operator, make_plan: Any) -> S
     return School(api, admin_engine, owner, make_plan())
 
 
+def deliver_all() -> None:
+    """Everything waiting, also what earlier tests of the run left (a run takes one batch)."""
+    while auth_delivery.deliver_pending().delivered:
+        pass
+
+
 def ask(
     api: Api,
     op: Operator,
@@ -226,7 +232,7 @@ def test_FR_ACC_092_two_operators_give_a_locked_out_owner_a_new_password(
     twice = api.call("POST", f"/recoveries/{rid}/confirm", make_operator("platform_owner"))
     assert (twice.status_code, twice.json()["code"]) == (409, "invalid_state")
 
-    auth_delivery.deliver_pending()
+    deliver_all()
     tenant_audit.deliver_pending(tenant_id=school.tenant_id)
     # The first owner of a new school got a one-time password too (FR-ACC-072): not this person.
     issued = [s for _, s in school.audit("auth.password.one_time_issued")]
@@ -424,7 +430,7 @@ def test_FR_ACC_094_a_school_on_its_own_server_is_helped_there(
     after = accounts.get_account(person.id)
     assert after is not None
     assert (after.has_password, after.two_step, after.open_sessions) == (False, False, 0)
-    auth_delivery.deliver_pending()
+    deliver_all()
     theirs = [a for a, s in school.audit("auth.") if s.get("membership_id") == str(owner_m)]
     done = [a for a in theirs if a != "auth.account.created"]
     assert done == ["auth.password.one_time_issued", "auth.two_step.reset"]
