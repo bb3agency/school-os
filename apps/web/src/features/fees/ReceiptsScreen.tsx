@@ -44,7 +44,7 @@ const MODES = [
   "financing",
 ] as const;
 /** A receipt number, or the digits read off the paper (FR-FIT-049); a number names nobody. */
-const NUMBER = /^[A-Za-z0-9/_.-]{1,40}$/;
+const NUMBER = /^(?:[0-9]{1,9}|[A-Za-z][A-Za-z0-9/-]{0,39})$/;
 const STATUSES = ["issued", "cancelled"] as const;
 
 /** Anything in the address the list does not know is left out. */

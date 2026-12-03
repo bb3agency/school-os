@@ -122304,7 +122304,7 @@
                 {
                   "maxLength": 40,
                   "minLength": 1,
-                  "pattern": "^[A-Za-z0-9/_.-]+$",
+                  "pattern": "^(?:[0-9]{1,9}|[A-Za-z][A-Za-z0-9/-]*)$",
                   "type": "string"
                 },
                 {

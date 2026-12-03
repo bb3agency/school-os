@@ -112,11 +112,15 @@ ANSWERS = {
     ("GET", "/api/v1/attendance-condonations/print"),
     ("GET", "/api/v1/attendance-eligibility"),
     ("GET", "/api/v1/attendance-letters"),
+    # FR-FIT-084: the sections the caller reaches with attendance.read; for no class an empty day.
+    ("GET", "/api/v1/attendance/day"),
     ("GET", "/api/v1/attributes"),
     ("GET", "/api/v1/board-candidates/schemes"),
     ("GET", "/api/v1/board-marks"),
     ("GET", "/api/v1/certificates"),
     ("GET", "/api/v1/certificates/formats"),
+    # FR-FIT-028: the next number of each certificate type, no student.
+    ("GET", "/api/v1/certificates/serial-numbers"),
     ("GET", "/api/v1/certificates/types"),
     ("GET", "/api/v1/change-requests"),
     ("GET", "/api/v1/circulars"),

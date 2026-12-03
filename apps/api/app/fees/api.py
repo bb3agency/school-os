@@ -417,7 +417,7 @@ def list_fee_receipts(
         Query(
             min_length=1,
             max_length=40,
-            pattern=r"^[A-Za-z0-9/_.-]+$",
+            pattern=r"^(?:[0-9]{1,9}|[A-Za-z][A-Za-z0-9/-]*)$",
             description="A receipt number as printed (RCT/2026-27/000123), or only its last part "
             "(123): the receipt of that number in every year, newest first (FR-FIT-049, "
             "FR-FIT-121).",

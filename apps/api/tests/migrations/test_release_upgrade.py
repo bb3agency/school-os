@@ -130,6 +130,13 @@ INDEXED_SINCE_OLD = {
     # 0145: partial index over a column added in the same migration, so no row is in it when it is
     # built; the scan of 30 days of events takes a fraction of a second.
     "ops.outbox",
+    # 0150: partial index over the messages still waiting to be sent, a handful at any time; built
+    # before the first school in production, so there is no history to scan.
+    "msg.messages",
+    # 0151: over a column added in the same statement batch, empty when the index is built.
+    "sis.student_profiles",
+    # 0155: the school's own papers, a few dozen rows per school.
+    "ops.compliance_certificates",
 }
 
 
@@ -291,9 +298,12 @@ def test_FR_REL_005_an_old_populated_environment_reaches_this_release(old_env: E
     command.upgrade(env.cfg, "head")
     _assert_the_previous_release_keeps_working(shape, _shape(env.admin))
     after = env.row_counts()
-    # Nothing is lost and no table goes; only the permission catalog grows.
-    assert [t for t, n in before.items() if after.get(t) != n] == ["core.permissions"]
-    assert after["core.permissions"] == before["core.permissions"] + len(NEW_SINCE_OLD)
+    # Nothing is lost and no table goes; only the two catalogs grow: permissions, and the columns of
+    # the admission register that 0151 added.
+    assert {t: after.get(t, 0) - n for t, n in before.items() if after.get(t) != n} == {
+        "core.permissions": len(NEW_SINCE_OLD),
+        "sis.attribute_definitions": 10,
+    }
 
     # The release steps: to do, done, then nothing left, however often they run.
     code, out, _ = env.run("check")

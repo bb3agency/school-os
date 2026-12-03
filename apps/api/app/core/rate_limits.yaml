@@ -255,6 +255,7 @@ routes:
   # rendering (Chromium PDF jobs and previews)
   POST /api/v1/certificates/{certificate_id}/render: [render]
   POST /api/v1/certificates/{certificate_id}/duplicates: [render]
+  GET /api/v1/certificates/print: [render]
   GET /api/v1/certificates/{certificate_id}/print: [render]
   GET /api/v1/students/{student_id}/certificates/preview: [render]
   # FT-04 report cards (D89): print views, the PDF retry, and approval (queues one PDF per card)
@@ -400,6 +401,8 @@ routes:
   GET /api/v1/seating-plans/{seating_plan_id}/door-lists/print: [render]
   GET /api/v1/exams/{exam_id}/duty-chart/print: [render]
   GET /api/v1/compliance/inspection-pack-files/{export_id}/download-url: [exports]
+  GET /api/v1/compliance/dates/print: [render]
+  GET /api/v1/compliance/checks/print: [render]
   # Student wellbeing guidelines (FR-WEL-018..020): checklist, helpline notice, policy template
   GET /api/v1/compliance/wellbeing/print: [render]
   GET /api/v1/compliance/wellbeing/helplines/print: [render]
