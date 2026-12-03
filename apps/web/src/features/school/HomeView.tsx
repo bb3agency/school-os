@@ -35,7 +35,7 @@ import {
   type GoLive,
 } from "@/features/golive/data";
 import { IMPORTS_LIST_KEY, ImportStatusBadge, SourceName } from "@/features/imports/ImportsScreen";
-import { dueState, KEYS as TASK_KEYS, todayIst, type Task } from "@/features/circulars/data";
+import { dueState, TASKS_KEY, todayIst, type Task } from "@/features/circulars/due";
 import { readinessApi } from "@/features/privacy/readiness-api";
 import { READINESS_KEYS } from "@/features/readiness/data";
 import { DQ_KEYS } from "@/features/findings/data";
@@ -704,8 +704,10 @@ export function HomeView({ data }: { data: HomeData }) {
   const ownTasks = data.tasks?.status === "ready" ? data.tasks.data : null;
   const day = todayIst();
   const lateTasks = ownTasks?.filter((task) => dueState(task, day) === "overdue").length ?? 0;
+  // A person's own tasks stand above the counts: they are what somebody asked of them.
+  let tasksRow: ReactNode = null;
   if (ownTasks && ownTasks.length > 0) {
-    work.tasks = (
+    tasksRow = (
       <WorkCard
         key="tasks"
         title={t("work.tasksTitle")}
@@ -740,10 +742,10 @@ export function HomeView({ data }: { data: HomeData }) {
     );
   }
   const WORK_ORDER: Record<HomeRole, readonly string[]> = {
-    office: ["tasks", "checks", "changes", "compliance", "imports", "feeApprovals", "dayClose"],
+    office: ["checks", "changes", "compliance", "imports", "feeApprovals", "dayClose"],
     principal: ["changes", "feeApprovals", "compliance", "checks", "dayClose", "imports"],
-    accountant: ["dayClose", "feeApprovals", "tasks", "changes", "checks", "imports"],
-    teacher: ["tasks", "changes", "checks", "imports"],
+    accountant: ["dayClose", "feeApprovals", "changes", "checks", "imports"],
+    teacher: ["changes", "checks", "imports"],
   };
   const workItems = WORK_ORDER[role]
     .map((key) => work[key])
@@ -868,6 +870,7 @@ export function HomeView({ data }: { data: HomeData }) {
     workItems.length === 0 &&
     tasks.length === 0 &&
     !data.today &&
+    !tasksRow &&
     !showSetup &&
     !showGoLive &&
     data.goLive?.status !== "loading";
@@ -898,7 +901,7 @@ export function HomeView({ data }: { data: HomeData }) {
     ? undefined
     : data.name === null
       ? t("description")
-      : workItems.length === 0 || !settled || failed
+      : (workItems.length === 0 && !tasksRow) || !settled || failed
         ? t("summary.plain")
         : t("summary.count", { count: waiting });
 
@@ -936,6 +939,7 @@ export function HomeView({ data }: { data: HomeData }) {
         </section>
       ) : null}
       {data.today ? <TodayCard today={data.today} can={can} /> : null}
+      {tasksRow ? <ul className={cardClasses({ padding: "none" })}>{tasksRow}</ul> : null}
       {kpis.length > 0 && !onlyRepeats ? (
         <section aria-label={t("kpi.label")}>
           <div
@@ -1108,7 +1112,7 @@ function OpenHome() {
     { enabled: canToday, alwaysFresh: true },
   );
   const ownTasks = useApiQuery(
-    [...TASK_KEYS.tasks, "home"],
+    [...TASKS_KEY, "home"],
     async () =>
       (
         await unwrap(

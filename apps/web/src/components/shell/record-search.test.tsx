@@ -7,7 +7,7 @@ import { rankItems } from "@/components/console/rank";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { renderWithIntl } from "@/test/render";
 import { NAV_WORDS } from "./nav-words";
-import { paperNumber } from "./record-search";
+import { paperNumber } from "./record-sources";
 import { SchoolShell } from "./SchoolShell";
 
 /*

@@ -58,7 +58,7 @@ test.describe("wave N1-7: the day at a glance and finding things (stand-in API)"
       expect((late?.y ?? 999) + (late?.height ?? 0)).toBeLessThan(667 - 57);
       expect(problems(await measure(page)), "home layout").toEqual([]);
       expect(await page.evaluate(smallTouchTargets), "targets under 44 px").toEqual([]);
-      await expectNoAxeViolations(page);
+      await expectNoAxeViolations(page, "owner home");
     });
 
     test("the principal's menu is one screen, not a hundred rows (FR-FIT-132)", async ({
@@ -72,7 +72,7 @@ test.describe("wave N1-7: the day at a glance and finding things (stand-in API)"
       expect(await menu.getByRole("link").count()).toBeLessThanOrEqual(12);
       await menu.getByRole("button", { name: "Fees" }).tap();
       await expect(menu.getByRole("link", { name: "Fee dues" })).toBeVisible();
-      await expectNoAxeViolations(page);
+      await expectNoAxeViolations(page, "folded menu");
     });
   });
 
@@ -86,7 +86,7 @@ test.describe("wave N1-7: the day at a glance and finding things (stand-in API)"
     await box.fill("sai");
     await expect(page.getByRole("option")).toHaveCount(1);
     await expect(page.getByRole("option")).toContainText("Synthetica Sai Teja");
-    await expectNoAxeViolations(page);
+    await expectNoAxeViolations(page, "search");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL((url) => url.pathname === `/students/${HOME_IDS.student}`);
 
@@ -109,9 +109,9 @@ test.describe("wave N1-7: the day at a glance and finding things (stand-in API)"
     await open(page, HOME_OFFICE, "/circulars");
     await expect(page.getByRole("link", { name: "Add a circular" })).toBeVisible();
     await page.getByRole("link", { name: "SSC nominal rolls: correction of names" }).click();
-    await page.getByRole("combobox", { name: "Give it to someone" }).selectOption(HOME_IDS.clerk);
+    await page.getByRole("combobox", { name: "Give it to" }).selectOption(HOME_IDS.clerk);
     await page.getByRole("textbox", { name: "Due date" }).fill("15/12/2099");
-    await expectNoAxeViolations(page);
+    await expectNoAxeViolations(page, "circular photo");
     await page.getByRole("button", { name: "Give it to someone" }).click();
     await expect(page.getByText("Synthetica Clerk Lakshmi").first()).toBeVisible();
     const state = (await (

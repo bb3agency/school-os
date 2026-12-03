@@ -1,9 +1,10 @@
 import { screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { NAV_WORDS } from "@/components/shell/nav-words";
-import { pagesForQuestion, ShellPages, type ReachablePage } from "@/components/shell/shell-pages";
+import { ShellPages, type ReachablePage } from "@/components/shell/shell-pages";
 import { schoolNavGroups, type NavTranslate } from "@/components/shell/SchoolShell";
 import { messages, renderWithIntl } from "@/test/render";
+import { pagesForQuestion } from "./where-to-look";
 import { WhereToLook } from "./WhereToLook";
 
 /**

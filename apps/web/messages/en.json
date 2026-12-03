@@ -576,21 +576,21 @@
       "today": {
         "title": "The school today",
         "loadError": "Today could not be loaded. Reload the page to try again.",
-        "came": "Children in school",
+        "came": "Children today",
         "cameValue": "{present} of {marked}",
         "cameNone": "Not marked yet",
         "cameFew": "Fewer than {min}",
         "noSchool": "No school today",
         "allMarked": "{count, plural, one {The class has marked attendance} other {All # classes have marked attendance}}",
-        "notMarked": "{count, plural, one {# class not marked yet} other {# classes not marked yet}}: {named}",
-        "notMarkedMore": "{count} classes not marked yet: {named} and {more} more",
+        "notMarked": "{count, plural, one {# class not marked} other {# classes not marked}}: {named}",
+        "notMarkedMore": "{count} classes not marked: {named} and {more} more",
         "cameIn": "Fees collected today",
         "noReceipts": "No receipt yet",
         "receipts": "{count, plural, one {# receipt} other {# receipts}}",
         "receiptsModes": "{count, plural, one {# receipt} other {# receipts}}: {modes}",
         "mode": "{mode} {total}",
         "overdue": "Fees overdue",
-        "owing": "{count, plural, =0 {No student owes this year’s fees} one {# student still has fees to pay this year} other {# students still have fees to pay this year}}",
+        "owing": "{count, plural, =0 {No student owes this year’s fees} one {# student still owes this year} other {# students still owe this year}}",
         "waiting": "Waiting for your decision",
         "nothing": "Nothing",
         "corrections": "{count, plural, one {# correction} other {# corrections}}",
@@ -602,7 +602,8 @@
         "deadline": "{label} closes on {date}",
         "dayBook": "Day book",
         "openDays": "{count, plural, one {# day not closed} other {# days not closed}}",
-        "openDaysNote": "Cash of those days was not counted and closed"
+        "openDaysNote": "Cash not counted and closed",
+        "upi": "UPI"
       }
     },
     "structure": {
@@ -6143,7 +6144,7 @@
   },
   "notifications": {
     "title": "Notifications",
-    "description": "Messages about requests, checks and support access, newest first.",
+    "description": "What happened and what is asked of you, newest first.",
     "bellLabel": "Notifications",
     "bellLabelCount": "{count, plural, =0 {Notifications, none unread} one {Notifications, # unread} other {Notifications, # unread}}",
     "unreadCount": "{count, plural, one {# unread notification} other {# unread notifications}}",
@@ -7332,9 +7333,11 @@
       "nobody": "Nobody yet",
       "due": "Last day",
       "dueHint": "Use {format}, for example {example}.",
-      "foldBody": "The whole school’s staff, no personal details. Open to change.",
+      "foldBody": "Who sent it, its date. The whole school’s staff can see it unless you change that.",
       "submit": "Add the circular",
-      "list": "Circulars"
+      "list": "Circulars",
+      "foldTitle": "More about the paper, and who can see it",
+      "aboutTitle": "What it is about"
     }
   },
   "touch": {
@@ -9753,7 +9756,8 @@
     "giveSaved": "Given. They see it in Tasks and in the bell.",
     "readByHand": "I have read it, nothing more to do",
     "readByHandTitle": "Is there nothing to do for this circular?",
-    "readByHandBody": "Do this for a circular that is only for information."
+    "readByHandBody": "Do this for a circular that is only for information.",
+    "givePerson": "Give it to"
   },
   "tasks": {
     "nav": "Tasks",

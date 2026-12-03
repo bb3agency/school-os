@@ -2,9 +2,10 @@
 
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
-import { pagesForQuestion, useShellPages } from "@/components/shell/shell-pages";
+import { useShellPages } from "@/components/shell/shell-pages";
 import { Icon } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
+import { pagesForQuestion } from "./where-to-look";
 
 /** Ask itself is where the person is. */
 const NOT_HERE = /^\/ask(\/|$)|^\/$/;

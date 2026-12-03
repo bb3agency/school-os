@@ -167,7 +167,7 @@ function GiveForm({ circular, onSaved }: { circular: CircularDetail; onSaved: ()
       <div className="grid gap-3 md:grid-cols-3">
         <PickField
           name="owner_membership_id"
-          label={t("giveAdd")}
+          label={t("givePerson")}
           empty={ts("chooseOwner")}
           error={form.errors.owner_membership_id}
           options={staff.map((a) => ({ value: a.membership_id, label: a.display_name }))}

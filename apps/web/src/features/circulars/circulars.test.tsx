@@ -912,7 +912,7 @@ describe("a circular and who acts on it (FR-FIT-128, FR-FIT-129)", () => {
     stub.routes["POST /bff/api/v1/tasks"] = () => Response.json(task(), { status: 201 });
     renderWithIntl(<CircularDetailScreen documentId={DOC} />);
     await userEvent.selectOptions(
-      await screen.findByRole("combobox", { name: "Give it to someone" }),
+      await screen.findByRole("combobox", { name: "Give it to" }),
       OWNER,
     );
     await userEvent.type(screen.getByRole("textbox", { name: "Due date" }), "15/12/2026");

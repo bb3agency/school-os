@@ -58,7 +58,7 @@ describe("the Today card", () => {
   it("answers the owner's questions without opening anything (FR-FIT-124, FR-FIT-125)", () => {
     renderWithIntl(<TodayCard today={{ status: "ready", data: TODAY }} can={anyone} />);
     expect(row(t.came)).toHaveTextContent("1,102 of 1,180");
-    expect(row(t.came)).toHaveTextContent("2 classes not marked yet: VI-B, IX-A");
+    expect(row(t.came)).toHaveTextContent("2 classes not marked: VI\u2011B, IX\u2011A");
     expect(row(t.cameIn)).toHaveTextContent("₹1,84,500");
     expect(row(t.cameIn)).toHaveTextContent("41 receipts: Cash ₹1,02,000");
     expect(row(t.overdue)).toHaveTextContent("₹12,40,000");

@@ -53,9 +53,9 @@ function Row({
       )}
     </>
   );
-  const row = "flex items-start gap-3 px-4 py-2.5 sm:px-5";
+  const row = "flex h-full items-start gap-3 px-4 py-2.5 sm:px-5";
   return (
-    <li>
+    <li className="border-t border-border">
       {href ? (
         <Link
           href={href}
@@ -88,7 +88,7 @@ export function TodayCard({
   const tc = useTranslations("common");
   return (
     <section aria-labelledby="home-today" className={cardClasses({ padding: "none" })}>
-      <h2 id="home-today" className="px-4 pt-3 pb-1 text-base font-semibold text-ink sm:px-5">
+      <h2 id="home-today" className="px-4 py-3 text-base font-semibold text-ink sm:px-5">
         {t("title")}
       </h2>
       <LoadFade loading={today.status === "loading"}>
@@ -124,7 +124,8 @@ function Rows({
   const came = today.attendance;
   if (came && came.sections > 0) {
     const missing = came.sections_not_marked;
-    const named = came.not_marked.join(", ");
+    // A class label stays on one line ("IX-A").
+    const named = came.not_marked.map((label) => label.replaceAll("-", "\u2011")).join(", ");
     const more = missing - came.not_marked.length;
     rows.push(
       <Row
@@ -173,7 +174,12 @@ function Rows({
       .slice(0, MODES_SHOWN)
       .map((mode) =>
         t("mode", {
-          mode: tm.has(mode.mode as "cash") ? tm(mode.mode as "cash") : mode.mode,
+          mode:
+            mode.mode === "upi_qr"
+              ? t("upi")
+              : tm.has(mode.mode as "cash")
+                ? tm(mode.mode as "cash")
+                : mode.mode,
           total: money(mode.total),
         }),
       )
@@ -277,5 +283,5 @@ function Rows({
     );
   }
 
-  return <ul className="divide-y divide-border pb-1">{rows}</ul>;
+  return <ul className="pb-1 lg:grid lg:grid-cols-2">{rows}</ul>;
 }

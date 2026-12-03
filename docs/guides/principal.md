@@ -16,7 +16,7 @@ fee messages, attendance or marks.
 
 **Home** starts with **The school today**, one line for each question you ask every day:
 
-- **Children in school**: how many came, out of how many marked, and which classes have not marked yet.
+- **Children today**: how many came, out of how many marked, and which classes have not marked yet.
 - **Fees collected today**: the total, the number of receipts, how much in cash and by UPI.
 - **Fees overdue**: the amount past its date and how many students still owe.
 - **Waiting for your decision**: corrections, certificates and fee requests, never your own.

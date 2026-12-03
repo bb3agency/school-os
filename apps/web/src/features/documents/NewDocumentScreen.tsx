@@ -194,6 +194,26 @@ export function NewDocumentScreen({ circular = false }: { circular?: boolean }) 
 
   const errors = form.errors;
   const staff = assignees.status === "ready" ? assignees.data : [];
+  const paper = (
+    <>
+      <TextField
+        id={FIELD_IDS.issuer}
+        name="issuer"
+        label={t("issuer")}
+        hint={t("issuerHint")}
+        maxLength={MAX_ISSUER}
+        autoComplete="off"
+        error={errors.issuer}
+      />
+      <DateField
+        id={FIELD_IDS.issued_on}
+        name="issued_on"
+        label={t("issuedOn")}
+        hint={t("issuedOnHint")}
+        error={errors.issued_on}
+      />
+    </>
+  );
   const sensitivity = (
     <ChoiceCards
       id={FIELD_IDS.sensitivity}
@@ -231,7 +251,7 @@ export function NewDocumentScreen({ circular = false }: { circular?: boolean }) 
             onFiles={propose}
           />
         </Card>
-        <Card title={t("detailsTitle")}>
+        <Card title={circular ? tg("aboutTitle") : t("detailsTitle")}>
           <div className="grid gap-4 md:grid-cols-2">
             <TextField
               id={FIELD_IDS.title}
@@ -246,16 +266,19 @@ export function NewDocumentScreen({ circular = false }: { circular?: boolean }) 
               error={errors.title}
               className="md:col-span-2"
             />
-            <SelectField
-              id={FIELD_IDS.doc_type}
-              name="doc_type"
-              label={t("docType")}
-              placeholder={tc("chooseOne")}
-              options={GENERAL_DOC_TYPES.map((value) => ({ value, label: ttype(value) }))}
-              required
-              defaultValue={circular ? "circular" : ""}
-              error={errors.doc_type}
-            />
+            {circular ? (
+              <input type="hidden" name="doc_type" value="circular" />
+            ) : (
+              <SelectField
+                id={FIELD_IDS.doc_type}
+                name="doc_type"
+                label={t("docType")}
+                placeholder={tc("chooseOne")}
+                options={GENERAL_DOC_TYPES.map((value) => ({ value, label: ttype(value) }))}
+                required
+                error={errors.doc_type}
+              />
+            )}
             {telugu ? (
               <SelectField
                 id={FIELD_IDS.language}
@@ -267,22 +290,7 @@ export function NewDocumentScreen({ circular = false }: { circular?: boolean }) 
                 error={errors.language}
               />
             ) : null}
-            <TextField
-              id={FIELD_IDS.issuer}
-              name="issuer"
-              label={t("issuer")}
-              hint={t("issuerHint")}
-              maxLength={MAX_ISSUER}
-              autoComplete="off"
-              error={errors.issuer}
-            />
-            <DateField
-              id={FIELD_IDS.issued_on}
-              name="issued_on"
-              label={t("issuedOn")}
-              hint={t("issuedOnHint")}
-              error={errors.issued_on}
-            />
+            {circular ? null : paper}
           </div>
           {circular ? null : sensitivity}
         </Card>
@@ -309,8 +317,9 @@ export function NewDocumentScreen({ circular = false }: { circular?: boolean }) 
           </Card>
         ) : null}
         {circular ? (
-          <FoldCard title={t("aclTitle")} description={tg("foldBody")}>
+          <FoldCard title={tg("foldTitle")} description={tg("foldBody")}>
             <div className="space-y-6">
+              <div className="grid gap-4 md:grid-cols-2">{paper}</div>
               {sensitivity}
               <AclFields errors={errors} firstId={FIELD_IDS.visibility} />
             </div>
