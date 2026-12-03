@@ -141,7 +141,12 @@ export function CitationChip({
         onClick={onClick}
         onFocus={() => {
           // A tap focuses the chip before its click: the click decides (see above).
-          if (!touchTap.current) show();
+          if (touchTap.current) return;
+          // Focus first brings an off-screen chip into view, and scrolling closes the preview:
+          // it opens in the next frame, when the chip is where it stays.
+          requestAnimationFrame(() => {
+            if (document.activeElement === chip.current) show();
+          });
         }}
         className={cn(
           "relative -top-[0.4em] mx-0.5 inline-flex h-[1.35em] min-w-[1.35em] items-center justify-center rounded-full px-1",
