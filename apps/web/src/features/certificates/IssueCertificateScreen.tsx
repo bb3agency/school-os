@@ -23,9 +23,10 @@ import { SourceChip } from "@/features/findings/parts";
 import { Link, useRouter } from "@/i18n/navigation";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useApiForm } from "@/lib/forms";
+import { cn } from "@/lib/cn";
 import { formatDate, formatInr } from "@/lib/format";
 import type { Locale } from "@/i18n/routing";
-import { suggestionsOf, TcSuggestionHint } from "@/features/year-end/TcSuggestion";
+import { fillControl, suggestionsOf, TcSuggestionHint } from "@/features/year-end/TcSuggestion";
 import { localLabel, useCertificateTypes, useInputLabel } from "./parts";
 import {
   CERT_KEYS,
@@ -37,10 +38,11 @@ import {
   type CertificateType,
   type CertificateTypeInfo,
   type PrintedField,
+  type StudyYear,
 } from "./types";
 
 /** The type's inputs as a zod schema (quick feedback only; the API checks every value). */
-export function buildInputSchema(info: CertificateTypeInfo) {
+export function buildInputSchema(info: Pick<CertificateTypeInfo, "inputs">) {
   const shape: Record<string, z.ZodType<string | undefined>> = {};
   for (const input of info.inputs) {
     let field = z.string().trim();
@@ -292,11 +294,22 @@ function PreviewValue({ field }: { field: PrintedField }) {
 /** The input's id, so the error summary can link to it. */
 const inputId = (key: string) => `certificate-input-${key}`;
 
-function InputField({ input, error }: { input: CertificateInput; error: string | undefined }) {
+function InputField({
+  input,
+  error,
+  needed = false,
+  onChoice,
+}: {
+  input: CertificateInput;
+  error: string | undefined;
+  /** An optional text that the choice beside it needs ("Other": the words that are printed). */
+  needed?: boolean;
+  onChoice?: (value: string) => void;
+}) {
   const t = useTranslations("certificates");
   const locale = useLocale();
   const label = useInputLabel()(input);
-  const hint = input.required ? undefined : t("issue.optional");
+  const hint = needed ? t("issue.noteNeeded") : input.required ? undefined : t("issue.optional");
   const id = inputId(input.key);
   if (input.kind === "choice") {
     return (
@@ -307,6 +320,7 @@ function InputField({ input, error }: { input: CertificateInput; error: string |
         hint={hint}
         error={error}
         placeholder={t("issue.choose")}
+        onChange={(event) => onChoice?.(event.target.value)}
         options={input.choices.map((choice) => ({
           value: choice.value,
           label: localLabel(choice, locale),
@@ -344,6 +358,77 @@ function InputField({ input, error }: { input: CertificateInput; error: string |
   );
 }
 
+const textInput = (key: string, label: string): CertificateInput => ({
+  key,
+  label_en: label,
+  label_te: "",
+  kind: "text",
+  required: false,
+  max_length: 40,
+  max_value: null,
+  choices: [],
+});
+
+/**
+ * Class by class (FR-FIT-022): the years SchoolOS knows, and the earlier ones to type from the
+ * admission register. Counting back one class a year is offered once, for all of them, and the
+ * person checks it: a child may have been kept back.
+ */
+function StudyYears({
+  years,
+  errors,
+}: {
+  years: readonly StudyYear[];
+  errors: Partial<Record<string, string>>;
+}) {
+  const t = useTranslations("certificates.issue.study");
+  const open = years.filter((year) => year.input_name);
+  const guesses = open.filter((year) => year.suggested);
+  return (
+    <fieldset className="space-y-3">
+      <legend className="font-semibold">{t("title")}</legend>
+      <p className="text-sm text-ink-muted">{open.length > 0 ? t("askEarlier") : t("known")}</p>
+      {guesses.length > 0 ? (
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            for (const year of guesses) {
+              fillControl(inputId(year.input_name ?? ""), year.suggested ?? "", false);
+            }
+          }}
+        >
+          {t("countBack", { years: guesses.length })}
+        </Button>
+      ) : null}
+      <ol className="divide-y divide-border">
+        {years.map((year) => (
+          <li key={year.academic_year_label} className="py-2">
+            {year.input_name ? (
+              <TextField
+                id={inputId(year.input_name)}
+                name={year.input_name}
+                label={t("classIn", { year: year.academic_year_label })}
+                placeholder={t("placeholder")}
+                error={errors[year.input_name]}
+                maxLength={40}
+                autoComplete="off"
+              />
+            ) : (
+              <span className="flex flex-wrap justify-between gap-2">
+                <span className="text-ink-muted">
+                  {t("classIn", { year: year.academic_year_label })}
+                </span>
+                <Value>{year.class_label}</Value>
+              </span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </fieldset>
+  );
+}
+
 function IssueForm({
   studentId,
   info,
@@ -361,10 +446,26 @@ function IssueForm({
   const locale = useLocale();
   // FT-08 (FR-YRE-014..016): "From SchoolOS" values, used only when the person clicks "Use".
   const suggestions = suggestionsOf(preview);
+  const studyYears = preview?.study_years ?? [];
+  // Asked only when the record cannot say it (FR-FIT-022): the class of admission on a TC.
+  const inputs = preview?.ask_admission_class
+    ? [...info.inputs, textInput("admission_class", "")]
+    : info.inputs;
+  const [choices, setChoices] = useState<Readonly<Record<string, string>>>({});
+  const chosen = inputs.flatMap((input) =>
+    input.choices.filter((choice) => choice.value === choices[input.key]),
+  );
+  const noteNeeded = chosen.some((choice) => choice.note_required);
+  const officeNote = chosen.find((choice) => choice.office_note)?.office_note;
   // Each failed submit moves focus to the error summary again.
   const [attempt, setAttempt] = useState(0);
   const form = useApiForm({
-    schema: buildInputSchema(info),
+    schema: buildInputSchema({
+      inputs: [
+        ...inputs,
+        ...studyYears.flatMap((year) => (year.input_name ? [textInput(year.input_name, "")] : [])),
+      ],
+    }),
     fieldMap: (serverField) => serverField.replace(/^inputs\./, ""),
     onInvalid: () => setAttempt((count) => count + 1),
     // A TC issued without an approval step ends the enrolments at once (FR-CERT-006).
@@ -381,12 +482,13 @@ function IssueForm({
   });
   const blocked = preview !== null && !preview.can_issue;
   // Every input with a problem, in form order: "Date of leaving: Enter a date."
-  const summary = info.inputs.flatMap((input) => {
+  const summary = inputs.flatMap((input) => {
     const message = form.errors[input.key];
     return message
       ? [{ fieldId: inputId(input.key), message: `${inputLabel(input)}: ${message}` }]
       : [];
   });
+  const usable = suggestions.filter((item) => inputs.some((input) => input.key === item.key));
   return (
     <form noValidate onSubmit={form.onSubmit}>
       <Card
@@ -398,21 +500,42 @@ function IssueForm({
           {info.format_key && info.format_key !== "generic-v1" ? (
             <Alert
               tone={info.format_verified === false ? "warning" : "info"}
-              title={t("formatTitle", { format: tf(`names.${info.format_key as "ap-tc-2027"}`) })}
+              title={t("formatTitle", {
+                format: tf(`names.${info.format_key as "ap-tc-2027" | "cbse-tc-2027"}`),
+              })}
             >
               {info.format_verified === false ? t("formatUnverified") : null}
             </Alert>
+          ) : null}
+          {usable.length > 1 ? (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  for (const item of usable) fillControl(inputId(item.key), item.value, false);
+                }}
+              >
+                {t("useAll", { count: usable.length })}
+              </Button>
+              <span className="text-sm text-ink-muted">{t("useAllHint")}</span>
+            </div>
           ) : null}
           {info.inputs.length === 0 ? (
             <p className="text-sm text-ink-muted">{t("noInputs")}</p>
           ) : null}
           <div className="grid gap-4 md:grid-cols-2">
-            {info.inputs.map((input) => {
+            {inputs.map((input) => {
               const suggestion = suggestions.find((item) => item.key === input.key);
               const choice = input.choices.find((item) => item.value === suggestion?.value);
               return (
                 <div key={input.key} className="space-y-1">
-                  <InputField input={input} error={form.errors[input.key]} />
+                  <InputField
+                    input={input}
+                    error={form.errors[input.key]}
+                    needed={noteNeeded && input.key === "purpose_note"}
+                    onChoice={(value) => setChoices((now) => ({ ...now, [input.key]: value }))}
+                  />
                   <TcSuggestionHint
                     suggestion={suggestion}
                     controlId={inputId(input.key)}
@@ -429,6 +552,13 @@ function IssueForm({
               );
             })}
           </div>
+          {officeNote ? (
+            <Alert tone="info" title={t("officeNoteTitle")} live>
+              <p>{officeNote.text}</p>
+              {officeNote.verified ? null : <p className="mt-1">{t("officeNoteUnverified")}</p>}
+            </Alert>
+          ) : null}
+          {studyYears.length > 0 ? <StudyYears years={studyYears} errors={form.errors} /> : null}
           {info.ends_enrolment ? (
             <Alert tone="warning" title={t("endsEnrolmentTitle")}>
               {t("endsEnrolmentBody")}
@@ -522,9 +652,11 @@ export function IssueCertificateScreen({
           {student.reason ? te(`load.${student.reason}`) : tc("loadErrorBody")}
         </Alert>
       ) : null}
-      <Card title={ti("typeTitle")} description={ti("typeBody")}>
+      {/* No card around one row of buttons: the details and the button stay on the first screen. */}
+      <div className="space-y-2">
         <SegmentedControl
-          legend={ti("typeLegend")}
+          legend={ti("typeTitle")}
+          legendVisible
           value={type}
           onValueChange={(value) => {
             const next = CERTIFICATE_TYPES.find((item) => item === value);
@@ -535,22 +667,40 @@ export function IssueCertificateScreen({
             label: info && info.key === item ? localLabel(info, locale) : t(`types.${item}`),
           }))}
         />
-      </Card>
+        <p className="text-sm text-ink-muted">{ti("typeBody")}</p>
+      </div>
       {preview.isPending ? <LoadingState label={tc("loading")} /> : null}
       {preview.isError ? <ApiErrorAlert error={preview.error} namespace="certificates" /> : null}
-      {preview.data ? (
-        <Preview
-          preview={preview.data}
-          studentId={studentId}
-          onRecheck={() => void preview.refetch()}
-          rechecking={preview.isFetching}
-        />
-      ) : null}
-      {info ? (
-        <IssueForm key={type} studentId={studentId} info={info} preview={preview.data ?? null} />
-      ) : types.status === "loading" ? (
-        <LoadingState label={tc("loading")} />
-      ) : null}
+      {/* The short certificates fit one screen: what it prints beside the details and the button. */}
+      <div
+        className={cn(
+          "grid items-start gap-5",
+          type === "transfer" ? undefined : "xl:grid-cols-[3fr_2fr]",
+        )}
+      >
+        {preview.data ? (
+          <div className="min-w-0">
+            <Preview
+              preview={preview.data}
+              studentId={studentId}
+              onRecheck={() => void preview.refetch()}
+              rechecking={preview.isFetching}
+            />
+          </div>
+        ) : null}
+        {info && (preview.data || preview.isError) ? (
+          <div className="min-w-0">
+            <IssueForm
+              key={type}
+              studentId={studentId}
+              info={info}
+              preview={preview.data ?? null}
+            />
+          </div>
+        ) : types.status === "loading" ? (
+          <LoadingState label={tc("loading")} />
+        ) : null}
+      </div>
     </div>
   );
 }

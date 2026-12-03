@@ -19,6 +19,10 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SaveBar } from "@/components/ui/SaveBar";
 import { Value } from "@/components/ui/Value";
 import { CertificateFormatCard } from "@/features/certificates/CertificateFormatCard";
+import {
+  CertificatePaperCard,
+  SerialNumbersCard,
+} from "@/features/certificates/CertificatePaperCard";
 import { LetterheadCard } from "@/features/certificates/LetterheadCard";
 import { RemarkDraftsCard } from "@/features/report-cards/RemarkDraftsCard";
 import { BoardsCard } from "./BoardsCard";
@@ -150,7 +154,15 @@ export function SchoolSettingsScreen() {
             id: "certificates",
             label: tf("title"),
             content: (
-              <CertificateFormatCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
+              <div className="space-y-5">
+                <CertificateFormatCard
+                  tenant={tenant.data}
+                  manage={manage}
+                  tenantKey={TENANT_KEY}
+                />
+                <CertificatePaperCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
+                <SerialNumbersCard manage={manage} />
+              </div>
             ),
           },
           // ADR-0065, FR-RC-031: Draft remarks on report cards (off by default).

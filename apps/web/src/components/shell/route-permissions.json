@@ -921,6 +921,22 @@
       ],
       "school_wide": false
     },
+    "GET /api/v1/certificates/print": {
+      "any_of": [
+        "certificate.read",
+        "certificate.issue",
+        "certificate.approve"
+      ],
+      "school_wide": false
+    },
+    "GET /api/v1/certificates/serial-numbers": {
+      "any_of": [
+        "certificate.read",
+        "certificate.issue",
+        "certificate.approve"
+      ],
+      "school_wide": false
+    },
     "GET /api/v1/certificates/types": {
       "any_of": [
         "certificate.read",
@@ -6415,6 +6431,12 @@
     "PUT /api/v1/brief/preferences": {
       "any_of": [
         "brief.read"
+      ],
+      "school_wide": true
+    },
+    "PUT /api/v1/certificates/serial-numbers": {
+      "any_of": [
+        "tenant.settings.manage"
       ],
       "school_wide": true
     },

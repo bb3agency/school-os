@@ -13,7 +13,7 @@ import pytest
 import yaml
 from pydantic import ValidationError
 
-from app.certificates import templates
+from app.certificates import paper, templates
 from app.certificates.config import (
     CERTIFICATE_TYPES,
     CONFIG_PATH,
@@ -93,7 +93,7 @@ def test_FR_CERT_001_config_loads_with_every_type() -> None:
     assert cfg.spec("transfer").requires_approval
     assert cfg.spec("transfer").ends_enrolment
     assert not cfg.spec("bonafide").requires_approval
-    assert cfg.template_version == templates.TEMPLATE_VERSION
+    assert cfg.template_version == paper.TEMPLATE_VERSION
 
 
 def test_FR_CERT_009_config_prints_only_personal_c2_fields_never_aadhaar_or_c3() -> None:

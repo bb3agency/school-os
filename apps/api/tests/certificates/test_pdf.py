@@ -13,7 +13,8 @@ from typing import Any
 import pypdfium2 as pdfium
 import pytest
 
-from app.certificates import templates
+from app.certificates import formats, paper, templates
+from app.certificates.schemas import ContentLine, StudyYear
 from app.core.languages import contains_telugu
 from app.core.pdf import ChromiumRenderer, font_face_css
 
@@ -39,7 +40,7 @@ def renderer() -> ChromiumRenderer:
     return ChromiumRenderer(sandbox=False, timeout_ms=60_000)
 
 
-def _content() -> Any:
+def _content(**overrides: Any) -> Any:
     loader = sys.modules.get("sos_test_certificates_config_tests")
     if loader is None:
         import importlib.util
@@ -52,7 +53,7 @@ def _content() -> Any:
         loader = importlib.util.module_from_spec(spec)
         sys.modules["sos_test_certificates_config_tests"] = loader
         spec.loader.exec_module(loader)
-    return loader._content()
+    return loader._content(**overrides)
 
 
 def _text(pdf: bytes) -> tuple[int, str, tuple[float, float]]:
@@ -119,3 +120,70 @@ def test_ADR_0036_certificate_pdf_is_english_without_the_telugu_font(
     assert not contains_telugu(text)
     assert b"NotoSansTelugu" not in pdf
     assert b"Noto Sans Telugu" not in pdf
+
+
+def _filled(key: str, *, long: bool = False) -> paper.Item:
+    """A format TC with every line filled, as an office fills it."""
+    fmt = formats.get_format(key)
+    assert fmt is not None
+    name = (
+        "Synthetica Lakshmi Durga Bhavani Prasanna Kumari Chalamalasetti" if long else "Synthetica"
+    )
+    lines = [
+        ContentLine(
+            key=line.key,
+            label_en=line.label_en,
+            label_te="",
+            value=name if line.key == "full_name" else "Telugu, Hindi, English, Mathematics",
+        )
+        for line in fmt.lines
+    ]
+    content = _content(
+        student_name=name,
+        fields=lines,
+        details=[],
+        blanks=[],
+        school_contact="Phone 0863-2000000",
+    )
+    return paper.Item(content=content, reference="R1")
+
+
+@pytest.mark.parametrize("key", sorted(formats.formats()))
+@pytest.mark.parametrize("letterhead", ["plain", "preprinted"])
+def test_FR_FIT_020_a_filled_tc_is_one_page_on_plain_paper_and_on_the_letterhead(
+    renderer: ChromiumRenderer, key: str, letterhead: paper.Letterhead
+) -> None:
+    options = paper.PaperOptions(letterhead=letterhead, top_mm=45)
+    pdf = renderer.render(paper.render([_filled(key, long=True)], options, for_pdf=True))
+    pages, text, (width, height) = _text(pdf)
+    assert pages == 1
+    assert (round(width), round(height)) == (595, 842)
+    assert ("Synthetic Model School" in text) is (letterhead == "plain")
+    assert "SchoolOS" not in text
+
+
+def test_FR_FIT_021_office_copy_countersign_and_half_sheets(renderer: ChromiumRenderer) -> None:
+    both = paper.PaperOptions(office_copy=True, countersign=True)
+    pages, text, _ = _text(renderer.render(paper.render([_filled("cbse-tc-2027")], both)))
+    assert pages == 2
+    assert "OFFICE COPY" in text
+    details = [ContentLine(key="purpose", label_en="Purpose", label_te="", value="Bus pass")]
+    short = paper.Item(
+        content=_content(certificate_type="bonafide", details=details, blanks=[]), reference="R1"
+    )
+    pages, _, (width, height) = _text(
+        renderer.render(paper.render([short] * 5, paper.PaperOptions(paper="half")))
+    )
+    assert (pages, round(width), round(height)) == (3, 595, 842), "two to a sheet"
+    pages, _, (width, height) = _text(
+        renderer.render(paper.render([short], paper.PaperOptions(paper="a5")))
+    )
+    assert pages == 1
+    assert width > height, "A5 on its side"
+    years = [StudyYear(academic_year_label=str(2014 + n), class_label="Class") for n in range(12)]
+    study = paper.Item(
+        content=_content(certificate_type="study", details=details, blanks=[], study_years=years),
+        reference="R1",
+    )
+    pages, _, _ = _text(renderer.render(paper.render([study], paper.PaperOptions(paper="half"))))
+    assert pages == 1, "twelve years need the whole sheet"

@@ -31,7 +31,7 @@ approve a request you made yourself ("Someone else must decide this").
 ## 2. Approve certificates
 
 1. Open **Certificates**. Requests waiting for you show **Waiting for your decision**.
-2. Open one and read **What the certificate prints**.
+2. Open one and read **What it will print**: every line, also on your phone.
 3. Select **Approve and issue** (it gets the next serial number and goes into the register) or
    **Reject** with a reason.
 4. Print with **Open print view**.

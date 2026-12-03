@@ -28,6 +28,8 @@ export const letterheadSchema = z.object({
   address_te: line(300),
   affiliation: line(200),
   place: line(80),
+  contact: line(200),
+  mandal_district: line(120),
 });
 
 /** ADR-0036: while Telugu is switched off its fields are not shown and may be absent. */
@@ -36,7 +38,15 @@ const letterheadEnglishSchema = letterheadSchema.extend({
   address_te: line(300).optional(),
 });
 
-const FIELDS = ["school_name_te", "address_en", "address_te", "affiliation", "place"] as const;
+const FIELDS = [
+  "school_name_te",
+  "address_en",
+  "address_te",
+  "affiliation",
+  "contact",
+  "mandal_district",
+  "place",
+] as const;
 const ENGLISH_FIELDS = FIELDS.filter((field) => !field.endsWith("_te"));
 const MAX: Record<(typeof FIELDS)[number], number> = {
   school_name_te: 200,
@@ -44,6 +54,8 @@ const MAX: Record<(typeof FIELDS)[number], number> = {
   address_te: 300,
   affiliation: 200,
   place: 80,
+  contact: 200,
+  mandal_district: 120,
 };
 
 /**

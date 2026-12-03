@@ -1091,6 +1091,7 @@ def _cert() -> ModuleType:
     return sys.modules[name]
 
 
+_SERIAL_STARTS = itertools.count(1000)
 _CERT_ISSUERS = ("principal", "office_admin", "office_staff")
 
 
@@ -2077,6 +2078,23 @@ SPECS: dict[tuple[str, str], Builder] = {
         {},
     ),
     ("GET", "/api/v1/certificates"): lambda w, r, a: ("/api/v1/certificates", None, {}),
+    # N1-2: printing a class at a time, the numbers carried on from the book.
+    ("GET", "/api/v1/certificates/print"): lambda w, r, a: (
+        f"/api/v1/certificates/print?id={_cert_issued(w, a).id}",
+        None,
+        {},
+    ),
+    ("GET", "/api/v1/certificates/serial-numbers"): lambda w, r, a: (
+        "/api/v1/certificates/serial-numbers",
+        None,
+        {},
+    ),
+    ("PUT", "/api/v1/certificates/serial-numbers"): lambda w, r, a: (
+        "/api/v1/certificates/serial-numbers",
+        # No conduct certificate is issued in this school; each call starts a little higher.
+        {"certificate_type": "conduct", "next_number": next(_SERIAL_STARTS)},
+        {},
+    ),
     ("GET", "/api/v1/certificates/{certificate_id}"): _cert_path(),
     ("GET", "/api/v1/certificates/{certificate_id}/print"): _cert_path("/print"),
     ("GET", "/api/v1/certificates/{certificate_id}/download-url"): _cert_path("/download-url"),

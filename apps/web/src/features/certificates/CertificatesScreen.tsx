@@ -4,7 +4,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { Pill } from "@/components/ui/Badge";
-import { ButtonLink } from "@/components/ui/Button";
+import { ButtonLink, buttonClasses } from "@/components/ui/Button";
 import type { FilterChip } from "@/components/ui/FilterChips";
 import { Icon } from "@/components/ui/Icon";
 import { LoadMore } from "@/components/ui/LoadMore";
@@ -12,7 +12,8 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
-import { Link } from "@/i18n/navigation";
+import { StudentCombobox } from "@/features/privacy/SubjectPicker";
+import { Link, useRouter } from "@/i18n/navigation";
 import { toLoadable, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
@@ -25,6 +26,8 @@ import {
   CERT_KEYS,
   CERTIFICATE_STATUSES,
   CERTIFICATE_TYPES,
+  PRINT_MAX,
+  printHref,
   REGISTER_READ,
   type Certificate,
 } from "./types";
@@ -42,6 +45,7 @@ export function CertificatesScreen({ filters }: { filters: CertificateFilters })
   const tstatus = useTranslations("certificates.status");
   const api = useBffClient("staff");
   const can = useStaffCan();
+  const router = useRouter();
   const title = useCertificateTitle();
   const query = {
     ...(filters.status ? { status: filters.status } : {}),
@@ -170,6 +174,17 @@ export function CertificatesScreen({ filters }: { filters: CertificateFilters })
           </>
         }
       />
+      {/* The parent at the counter: find the child here, see what was already given, issue. */}
+      {filters.studentId ? null : (
+        <div className="max-w-xl">
+          <StudentCombobox
+            fieldId="certificates-student"
+            onPick={(student) =>
+              router.push(certificatesHref({ ...filters, studentId: student.id }))
+            }
+          />
+        </div>
+      )}
       {filters.studentId ? (
         <p className="text-sm text-ink-muted">
           {t("oneStudentOnly")}{" "}
@@ -183,6 +198,31 @@ export function CertificatesScreen({ filters }: { filters: CertificateFilters })
         stacked
         caption={t("title")}
         captionHidden
+        selection={{
+          rowLabel: (row) =>
+            t("selectRow", { certificate: title(row), student: row.student_name ?? "—" }),
+          // FR-FIT-029: a class of certificates on one print page.
+          actions: (selected) => {
+            const ids = selected
+              .filter((row) => row.status !== "rejected" && row.status !== "withdrawn")
+              .map((row) => row.id);
+            if (ids.length === 0) return <span>{t("printNone")}</span>;
+            if (selected.some((row) => row.paper_choice === false)) {
+              return <span>{t("printOldLayout")}</span>;
+            }
+            if (ids.length > PRINT_MAX) return <span>{t("printMax", { max: PRINT_MAX })}</span>;
+            return (
+              <a
+                href={printHref(ids)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={buttonClasses("primary", "sm")}
+              >
+                {t("printSelected", { count: ids.length })}
+              </a>
+            );
+          },
+        }}
         columns={columns}
         // A failed next page keeps the rows shown; its error sits by Show more (XO-05).
         state={toLoadable({

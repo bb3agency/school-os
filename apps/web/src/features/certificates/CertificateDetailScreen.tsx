@@ -20,7 +20,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { pollHeaders } from "@/lib/bff/poll";
 import { unwrap, useApiMutation, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { RetryFailed } from "@/lib/bff/retry-failed";
-import { useStaffMe } from "@/lib/bff/staff-me";
+import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
 import {
   CertificateStatusBadge,
@@ -31,13 +31,16 @@ import {
   useCertificateTitle,
   useCertificateTypes,
 } from "./parts";
+import { PrintCard } from "./PrintCard";
 import {
+  CERT_ISSUE,
   CERT_KEYS,
   certificateWrites,
   ifMatch,
   REASON_MAX,
   REASON_MIN,
   type Certificate,
+  type CertificateContent,
   type ContentLine,
 } from "./types";
 import { VerificationCard } from "./VerificationCard";
@@ -263,6 +266,41 @@ function IssuedActions({ certificate }: { certificate: Certificate }) {
   );
 }
 
+/** Class by class on a study certificate (FR-FIT-022). */
+function StudyYearLines({ content }: { content: CertificateContent }) {
+  const t = useTranslations("certificates.issue.study");
+  const years = content.study_years ?? [];
+  if (years.length === 0) return null;
+  return (
+    <dl className="divide-y divide-border">
+      {years.map((year) => (
+        <div
+          key={year.academic_year_label}
+          className="grid gap-1 py-3 sm:grid-cols-[16rem_1fr] sm:gap-4"
+        >
+          <dt className="text-sm text-ink-muted">
+            {t("classIn", { year: year.academic_year_label })}
+          </dt>
+          <dd>
+            <Value>{year.class_label}</Value>
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function Printed({ content, locale }: { content: CertificateContent; locale: string }) {
+  return (
+    <>
+      <Lines lines={content.fields} locale={locale} />
+      <Lines lines={content.details} locale={locale} />
+      <StudyYearLines content={content} />
+      <Lines lines={content.blanks} locale={locale} />
+    </>
+  );
+}
+
 function Lines({ lines, locale }: { lines: readonly ContentLine[]; locale: string }) {
   const shown = lines.filter((line) => line.label_en !== "");
   return (
@@ -294,6 +332,7 @@ export function CertificateDetailScreen({ certificateId }: { certificateId: stri
   const locale = useLocale();
   const api = useBffClient("staff");
   const me = useStaffMe();
+  const canIssue = useStaffCan()(CERT_ISSUE);
   const types = useCertificateTypes();
   const inputLabel = useInputLabel();
   const title = useCertificateTitle();
@@ -417,6 +456,20 @@ export function CertificateDetailScreen({ certificateId }: { certificateId: stri
           href: `/students/${data.student_id}`,
           icon: "users",
         },
+        // The same family often needs it again for another office: one step back to the form.
+        ...(canIssue
+          ? [
+              {
+                kind: "link" as const,
+                id: "another",
+                label: td("issueAnother"),
+                href: `/students/${data.student_id}/certificates/new${
+                  data.certificate_type === "transfer" ? "" : `?type=${data.certificate_type}`
+                }`,
+                icon: "plus" as const,
+              },
+            ]
+          : []),
         {
           kind: "link",
           id: "all-for-student",
@@ -496,9 +549,12 @@ export function CertificateDetailScreen({ certificateId }: { certificateId: stri
         <div className="min-w-0 space-y-4">
           {data.content ? (
             <Card title={td("printedTitle")} description={td("printedBody")}>
-              <Lines lines={data.content.fields} locale={locale} />
-              <Lines lines={data.content.details} locale={locale} />
-              <Lines lines={data.content.blanks} locale={locale} />
+              <Printed content={data.content} locale={locale} />
+            </Card>
+          ) : data.draft ? (
+            // FR-FIT-026: the person who approves reads every line here, also on a phone.
+            <Card title={td("draftTitle")} description={td("requestedBody")}>
+              <Printed content={data.draft} locale={locale} />
             </Card>
           ) : (
             <Card title={td("requestedTitle")} description={td("requestedBody")}>
@@ -531,11 +587,12 @@ export function CertificateDetailScreen({ certificateId }: { certificateId: stri
             <Timeline label={td("timelineLabel")} items={steps} />
           </Card>
           {printable ? (
-            <Card title={td("printTitle")} description={issued ? td("printBody") : td("draftBody")}>
-              <div className="flex flex-wrap items-start gap-3">
-                {printInHeader ? null : <PrintViewLink certificateId={data.id} />}
-                {issued ? <DownloadPdfButton certificate={data} variant="secondary" /> : null}
-              </div>
+            <PrintCard
+              certificate={data}
+              title={td("printTitle")}
+              description={issued ? td("printBody") : td("draftBody")}
+            >
+              {issued ? <DownloadPdfButton certificate={data} variant="secondary" /> : null}
               {/* FR-CERT-046: no new PDF of a cancelled certificate (API 409). */}
               {data.status === "issued" && data.pdf_status === "failed" ? (
                 <div className="mt-4">
@@ -554,7 +611,7 @@ export function CertificateDetailScreen({ certificateId }: { certificateId: stri
                   ) : null}
                 </div>
               ) : null}
-            </Card>
+            </PrintCard>
           ) : null}
           {/* R2-1A (ADR-0045; US-2002, US-2004): the code, its checks, add and withdraw. */}
           {issued ? <VerificationCard certificateId={data.id} /> : null}

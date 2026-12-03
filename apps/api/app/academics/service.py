@@ -2054,6 +2054,17 @@ def hall_tickets_document(
     return exam_schedule.hall_tickets_document(session, ctx, exam_id, section_id)
 
 
+def letterhead_logo_id(session: Session) -> uuid.UUID | None:
+    """The document of the school's logo, for other papers of the school (certificates freeze it;
+    FR-FIT-020). No permission check: it is printed on every paper the school hands out."""
+    return report_cards.logo_document_id(session)
+
+
+def letterhead_logo(session: Session, document_id: uuid.UUID) -> str | None:
+    """A school logo as a ``data:`` URI from the checked file, or ``None`` when it is gone."""
+    return report_cards.logo_image(session, document_id)
+
+
 __all__ = [
     "ATTENDANCE_LETTERS_READ",
     "ATTENDANCE_READ",
@@ -2117,6 +2128,8 @@ __all__ = [
     "hall_tickets_document",
     "held_back",
     "late_students",
+    "letterhead_logo",
+    "letterhead_logo_id",
     "list_exams",
     "lock_exam",
     "mark_sections",

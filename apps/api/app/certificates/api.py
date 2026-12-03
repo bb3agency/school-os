@@ -22,6 +22,7 @@ from app.authz.context import UserContext
 from app.authz.dependencies import TenantDB, require, require_any
 from app.authz.http import Cursor, IdempotencyDep, IfMatch, Limit, Page, etag
 from app.certificates import service, tc_requests
+from app.certificates.paper import PAGE_CSP, Letterhead, Paper, PaperOptions
 from app.certificates.schemas import (
     ApproveIn,
     CertificateFormatOut,
@@ -34,6 +35,8 @@ from app.certificates.schemas import (
     DuplicateRequest,
     PublicCertificateOut,
     ReasonIn,
+    SerialNumberOut,
+    SerialStartIn,
     Status,
     TcRequestIn,
     TcRequestList,
@@ -43,7 +46,7 @@ from app.certificates.schemas import (
     VerificationOut,
     VerificationReasonIn,
 )
-from app.certificates.templates import STYLE_CSP
+from app.certificates.templates import RegisterPaper
 from app.core import ratelimit
 from app.public.guards import PublicCaller, PublicNotFound, require_public_handle
 
@@ -53,13 +56,16 @@ Reader = Annotated[UserContext, Depends(require_any(service.READ, service.ISSUE,
 Downloader = Annotated[UserContext, Depends(require(service.READ))]
 Issuer = Annotated[UserContext, Depends(require(service.ISSUE))]
 Approver = Annotated[UserContext, Depends(require(service.APPROVE, step_up=True))]
+SettingsManager = Annotated[
+    UserContext, Depends(require("tenant.settings.manage", scope="school", step_up=True))
+]
 RegisterReader = Annotated[
     UserContext, Depends(require(service.REGISTER, scope="school", step_up=True))
 ]
 
 _HTML_HEADERS = {
     "Cache-Control": "no-store",
-    "Content-Security-Policy": STYLE_CSP,
+    "Content-Security-Policy": PAGE_CSP,
     "X-Content-Type-Options": "nosniff",
 }
 
@@ -91,6 +97,14 @@ RegisterCheck = Annotated[
     Query(
         description="true: only check that the register can be printed now (step-up, year, "
         "type, size) and answer 204 without the page; the print view itself is audited once."
+    ),
+]
+
+RegisterSize = Annotated[
+    RegisterPaper,
+    Query(
+        alias="paper",
+        description="The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape.",
     ),
 ]
 
@@ -177,6 +191,39 @@ def list_certificates(
         limit=limit,
         cursor=cursor,
     )
+
+
+@router.get("/certificates/print", response_class=HTMLResponse, responses=_PAGE_RESPONSES)
+def print_certificates(
+    ctx: Reader,
+    db: TenantDB,
+    options: PrintOptions,
+    ids: Annotated[
+        list[uuid.UUID], Query(alias="id", min_length=1, max_length=100, description="In order.")
+    ],
+) -> HTMLResponse:
+    """Several certificates on one print page, in the order given (``id`` repeated, at most 60;
+    FR-FIT-029; read, issue or approve permission). Errors: 404 when one is outside your reach;
+    ``certificate_old_layout`` (409) when one was issued in an earlier layout. Each is audited."""
+    return _html(service.print_pages(db, ctx, ids, options), "certificates.html")
+
+
+@router.get("/certificates/serial-numbers", response_model=list[SerialNumberOut])
+def list_serial_numbers(ctx: Reader, db: TenantDB) -> list[SerialNumberOut]:
+    """The next number of each certificate type in the current academic year (read, issue or
+    approve permission; FR-FIT-028)."""
+    return service.serial_numbers(db)
+
+
+@router.put("/certificates/serial-numbers", response_model=list[SerialNumberOut])
+def set_serial_start(
+    ctx: SettingsManager, db: TenantDB, body: SerialStartIn
+) -> list[SerialNumberOut]:
+    """Carry on from the school's certificate book: the first number SchoolOS gives this academic
+    year (permission ``tenant.settings.manage``, MFA within 5 minutes). Only before the first one
+    of the type is issued, never lower than a start already set. Errors: ``serial_start_taken``,
+    ``no_current_academic_year`` (409); ``too_small`` (422)."""
+    return service.set_serial_start(db, body)
 
 
 @router.get("/certificates/{certificate_id}", response_model=CertificateOut)
@@ -287,16 +334,58 @@ def retry_certificate_pdf(
     return _with_etag(response, service.retry_render(db, ctx, certificate_id))
 
 
+def _paper_options(
+    *,
+    db: TenantDB,
+    paper: Annotated[
+        Paper | None,
+        Query(
+            description="Paper of a bonafide, study or conduct certificate: a whole A4 sheet, half "
+            "a sheet (two on one A4, to cut) or A5; default: the school's setting. A transfer "
+            "certificate is always a whole A4 sheet."
+        ),
+    ] = None,
+    letterhead: Annotated[
+        Letterhead | None,
+        Query(
+            description="``plain``: print the school's name; ``preprinted``: the paper already "
+            "carries it, leave the top empty. Default: the school's setting."
+        ),
+    ] = None,
+    office_copy: Annotated[
+        bool, Query(description="Also print a copy to keep, with a line for who collected it.")
+    ] = False,
+    photo: Annotated[bool, Query(description="Leave a box to paste a photograph in.")] = False,
+    countersign: Annotated[
+        bool, Query(description="Leave a space for the education officer's counter-signature.")
+    ] = False,
+) -> PaperOptions:
+    return service.paper_options(
+        db,
+        size=paper,
+        letterhead=letterhead,
+        office_copy=office_copy,
+        photo=photo,
+        countersign=countersign,
+    )
+
+
+PrintOptions = Annotated[PaperOptions, Depends(_paper_options)]
+
+
 @router.get(
     "/certificates/{certificate_id}/print",
     response_class=HTMLResponse,
     responses=_PAGE_RESPONSES,
 )
-def print_certificate(ctx: Reader, db: TenantDB, certificate_id: uuid.UUID) -> HTMLResponse:
-    """The certificate as a print-ready A4 page in English (and Telugu only while Telugu is
-    shown, ADR-0036; a DRAFT while it waits for approval; read, issue or approve permission).
-    The view is audited."""
-    page = service.print_page(db, ctx, certificate_id)
+def print_certificate(
+    ctx: Reader, db: TenantDB, certificate_id: uuid.UUID, options: PrintOptions
+) -> HTMLResponse:
+    """The certificate as a print-ready page in English (and Telugu only while Telugu is shown,
+    ADR-0036; a DRAFT while it waits for approval; read, issue or approve permission) on the
+    school's paper or the one chosen for this print (FR-FIT-021). A certificate issued in an
+    earlier layout is printed as it was issued. The view is audited."""
+    page = service.print_page(db, ctx, certificate_id, options)
     return _html(page, f"certificate-{str(certificate_id)[:8]}.html")
 
 
@@ -321,6 +410,7 @@ def transfer_certificate_register(
     db: TenantDB,
     academic_year_id: uuid.UUID | None = None,
     check: RegisterCheck = False,
+    size: RegisterSize = "a4",
 ) -> Response:
     """The TC register (counterfoil) of an academic year (default: the current one) as an A4
     landscape print page (permission ``register.read``, school-wide, MFA within 5 minutes).
@@ -328,7 +418,7 @@ def transfer_certificate_register(
     kw: dict[str, Any] = {"kind": "transfer", "academic_year_id": academic_year_id}
     return _register(
         check,
-        lambda: service.register_page(db, ctx, **kw),
+        lambda: service.register_page(db, ctx, size=size, **kw),
         lambda: service.check_register(db, ctx, **kw),
         "tc-register.html",
     )
@@ -336,11 +426,13 @@ def transfer_certificate_register(
 
 @router.get("/registers/certificates", response_class=HTMLResponse, responses=_REGISTER_RESPONSES)
 def certificate_register(
+    *,
     ctx: RegisterReader,
     db: TenantDB,
     academic_year_id: uuid.UUID | None = None,
     certificate_type: CertificateType | None = None,
     check: RegisterCheck = False,
+    size: RegisterSize = "a4",
 ) -> Response:
     """The certificate issue register (bonafide, study and conduct certificates, or one of them)
     of an academic year as an A4 landscape print page (permission ``register.read``,
@@ -353,7 +445,7 @@ def certificate_register(
     }
     return _register(
         check,
-        lambda: service.register_page(db, ctx, **kw),
+        lambda: service.register_page(db, ctx, size=size, **kw),
         lambda: service.check_register(db, ctx, **kw),
         "certificate-register.html",
     )
@@ -369,6 +461,7 @@ def admission_withdrawal_register(
     db: TenantDB,
     academic_year_id: uuid.UUID | None = None,
     check: RegisterCheck = False,
+    size: RegisterSize = "a4",
 ) -> Response:
     """The admission and withdrawal register of the students enrolled in an academic year, in
     admission-number order, as an A4 landscape print page (permission ``register.read``,
@@ -376,7 +469,9 @@ def admission_withdrawal_register(
     only, not audited."""
     return _register(
         check,
-        lambda: service.admission_register_page(db, ctx, academic_year_id=academic_year_id),
+        lambda: service.admission_register_page(
+            db, ctx, academic_year_id=academic_year_id, size=size
+        ),
         lambda: service.check_register(
             db, ctx, kind="admission", academic_year_id=academic_year_id
         ),

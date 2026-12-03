@@ -11,7 +11,7 @@ import { Card } from "@/components/ui/Card";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { CERT_KEYS, ifMatch } from "./types";
 
-type FormatKey = "generic-v1" | "ap-tc-2027";
+type FormatKey = "generic-v1" | "ap-tc-2027" | "cbse-tc-2027";
 type Patch = { certificate_format?: { transfer: FormatKey }; print_restricted_tc_fields?: boolean };
 
 /**
