@@ -31,12 +31,14 @@ class SchoolOwner:
     has_password: bool
     email_confirmed: bool
     """They can ask for a new password themselves ("Forgot your password?")."""
+    works_elsewhere: bool
+    """The account opens another school too: whoever is helped here gets in there (FR-ACC-028)."""
     last_sign_in_at: dt.datetime | None
 
 
 def school_owners(tenant_id: uuid.UUID) -> list[SchoolOwner]:
     """The school's active owners that have an account here, by name."""
-    found: list[tuple[uuid.UUID, str, uuid.UUID]] = []
+    found: list[tuple[uuid.UUID, str, uuid.UUID, bool]] = []
     with tenant_session(tenant_id) as session:
         for member in identity.active_members(session):
             if identity.OWNER_ROLE not in member.roles:
@@ -47,9 +49,10 @@ def school_owners(tenant_id: uuid.UUID) -> list[SchoolOwner]:
                 continue
             account_id = accounts.subject_id(user.idp_subject)
             if account_id is not None:
-                found.append((member.membership_id, member.display_name, account_id))
+                elsewhere = (repo.open_membership_count(session, user.id) or 0) > 1
+                found.append((member.membership_id, member.display_name, account_id, elsewhere))
     owners = []
-    for membership_id, name, account_id in found:
+    for membership_id, name, account_id, elsewhere in found:
         account = accounts.get_account(account_id)
         if account is not None and account.status == "active":
             owners.append(
@@ -60,6 +63,7 @@ def school_owners(tenant_id: uuid.UUID) -> list[SchoolOwner]:
                     two_step=account.two_step,
                     has_password=account.has_password,
                     email_confirmed=account.email_confirmed,
+                    works_elsewhere=elsewhere,
                     last_sign_in_at=account.last_sign_in_at,
                 )
             )

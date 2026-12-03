@@ -3151,6 +3151,7 @@
       "noPassword": "ఇంకా సొంత పాస్‌వర్డ్ లేదు",
       "canReset": "ఈమెయిల్‌తో మార్చుకోగలరు",
       "cannotReset": "ఈమెయిల్‌తో మార్చుకోలేరు",
+      "worksElsewhere": "Also works at another school, which the same password opens. Check the person with that school too.",
       "noOwnersTitle": "యాక్టివ్ యజమాని లేరు",
       "noOwnersBody": "ఈ పాఠశాలలో ఖాతా ఉన్న యాక్టివ్ యజమాని లేరు.",
       "dedicated": "ఈ పాఠశాల సొంత సర్వర్‌లో నడుస్తుంది, ఖాతాలు అక్కడే ఉంటాయి. ఆపరేషన్స్ టీమ్‌లో ఇద్దరు అక్కడ యజమానికి సహాయం చేస్తారు (docs/10, section 11.4).",

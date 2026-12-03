@@ -401,6 +401,8 @@ Two different operators, with the rules of §5.19. `platform.account_recoveries`
 
 Tests: `apps/api/tests/platform/test_recovery.py`, `test_operators.py`, `apps/web/src/features/platform/recoveries.test.tsx`.
 
+**An owner who also works at another school** is marked so in the list of owners, and the audit event says it (FR-ACC-028): the same password opens that school, so check the person with it too. The number on this school's contract alone proves nothing about the other one.
+
 ## 6. Permissions
 
 Catalog: the `platform.*` entries of `apps/api/app/authz/permissions.yaml` (descriptions, sensitivity, step-up; `is_platform: true`) plus the role matrix and two-person list in `apps/api/app/platform/roles.yaml`. The platform authz tests are generated from them and pin this table (it must stay identical to 07 §6.5). Platform permissions exist in `core.permissions` with `is_platform = true` but can never be granted to tenant roles (CHECK ties the flag to the `platform.` prefix; trigger `role_permissions_not_platform`); platform roles are not `core.roles` rows. ᴿ = step-up MFA within 5 minutes. **2P** = two different operators.

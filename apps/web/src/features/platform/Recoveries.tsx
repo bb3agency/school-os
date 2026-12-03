@@ -275,7 +275,14 @@ export function OwnerAccessTab({ schoolId, dedicated }: { schoolId: string; dedi
     {
       key: "name",
       header: t("colOwner"),
-      cell: (row) => <span className="font-semibold">{row.display_name}</span>,
+      cell: (row) => (
+        <>
+          <span className="font-semibold">{row.display_name}</span>
+          {row.works_elsewhere ? (
+            <span className="block text-sm text-ink-muted">{t("worksElsewhere")}</span>
+          ) : null}
+        </>
+      ),
     },
     {
       key: "password",

@@ -3151,6 +3151,7 @@
       "noPassword": "None of their own yet",
       "canReset": "Can reset it by e-mail",
       "cannotReset": "Cannot reset it by e-mail",
+      "worksElsewhere": "Also works at another school, which the same password opens. Check the person with that school too.",
       "noOwnersTitle": "No active owner",
       "noOwnersBody": "This school has no active owner with an account.",
       "dedicated": "This school runs on its own server, which has its own accounts. Two people from the operations team help its owner there (docs/10, section 11.4).",

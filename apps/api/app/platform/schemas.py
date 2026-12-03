@@ -180,6 +180,10 @@ class SchoolOwnerOut(Out):
     email_confirmed: bool = Field(
         description='They can use "Forgot your password?" themselves; only a lost phone needs help.'
     )
+    works_elsewhere: bool = Field(
+        description="Their sign-in opens another school too: check the person with that school as "
+        "well, not only with this one."
+    )
     last_sign_in_at: dt.datetime | None
 
 
