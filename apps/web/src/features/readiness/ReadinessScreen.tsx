@@ -444,7 +444,7 @@ export function ReadinessScreen({
                 href={slipHref(profileKey, { sectionId })}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-sm font-semibold text-primary underline"
+                className="inline-flex min-h-8 items-center text-sm font-semibold text-primary underline underline-offset-4 pointer-coarse:min-h-11"
               >
                 {t("printSectionSlips")}
               </a>

@@ -249,6 +249,9 @@ export function detectLayout({ vw }: { vw: number }): LayoutReport {
     const r = el.getBoundingClientRect();
     if (r.width <= 1 && r.height <= 1) return false;
     if (s.position === "absolute" && s.clip.startsWith("rect(0")) return false;
+    // What a closed <details> holds has a box (at the place it would open) but is not on screen.
+    const closed = el.closest("details:not([open])");
+    if (closed && closed !== el && !el.closest("summary")) return false;
     return !el.closest("[hidden], dialog:not([open]), .sr-only");
   };
   // The nearest ancestor (below `stop`) that clips or scrolls sideways; SVG boxes clip by
