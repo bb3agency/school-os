@@ -56,7 +56,6 @@ PROGRAM_ONLY: dict[str, str] = {
     "keys_remaining": _KEYS,
     "not_local": "local development only",
     "operator_exists": _OPERATOR_COMMAND,
-    "operator_not_found": _OPERATOR_COMMAND,
     "operator_required": "every route behind it is an operator's; only a job could meet it",
     "purge_owner_missing": "a mistake in a release, caught by the deletion job's own tests",
     "session_ended": _SIGN_IN,
