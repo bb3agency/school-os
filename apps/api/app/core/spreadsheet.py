@@ -297,7 +297,7 @@ def _check_csv_row_widths(text: str, dialect: type[csv.Dialect]) -> None:
 
 
 def _csv_dialect(text: str) -> type[csv.Dialect]:
-    """The delimiter is sniffed; quoting is the standard one (RFC 4180, what Excel and Sheets write).
+    """The delimiter is sniffed; quoting is the standard one (RFC 4180, as Excel and Sheets write).
 
     The sniffer only says "doubled quotes" when it meets one in its sample (and, on older Python
     3.12 releases, not always then). Without it ``"Ravi ""Bunny"", K"`` further down was cut at its
