@@ -65,10 +65,11 @@ export async function expectVisibleFocusOnEveryStop(page: Page, label: string, m
       // A choice card draws the ring round the whole card, which is its radio's label.
       const ring = [el, el.closest("label")].some((node) => {
         if (!node) return false;
-        const style = getComputedStyle(node);
-        return (
-          (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-          style.boxShadow !== "none"
+        // A card that is a link draws it round the whole card, on the link's ::after.
+        return [getComputedStyle(node), getComputedStyle(node, "::after")].some(
+          (style) =>
+            (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+            style.boxShadow !== "none",
         );
       });
       const text = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30);
@@ -94,13 +95,13 @@ export async function expectNoHorizontalOverflow(page: Page, label: string) {
 /** The focused element shows a visible focus indicator. */
 export async function expectFocusRing(locator: Locator, label: string) {
   await expect(locator, label).toBeFocused();
-  const ring = await locator.evaluate((el) => {
-    const style = getComputedStyle(el);
-    return (
-      (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-      style.boxShadow !== "none"
-    );
-  });
+  const ring = await locator.evaluate((el) =>
+    [getComputedStyle(el), getComputedStyle(el, "::after")].some(
+      (style) =>
+        (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+        style.boxShadow !== "none",
+    ),
+  );
   expect(ring, `${label}: visible focus indicator`).toBe(true);
 }
 
