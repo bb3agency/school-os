@@ -137,6 +137,9 @@ INDEXED_SINCE_OLD = {
     "sis.student_profiles",
     # 0155: the school's own papers, a few dozen rows per school.
     "ops.compliance_certificates",
+    # 0156: partial index over the live transfer certificates, a few hundred rows a year per
+    # school; built before the first school in production.
+    "sis.certificates",
 }
 
 

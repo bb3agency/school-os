@@ -46,6 +46,8 @@ class Certificate(Base):
     # format (other types).
     format_key: Mapped[str | None] = mapped_column(Text)
     format_version: Mapped[int | None] = mapped_column(Integer)
+    # 0156: which stay in the school a transfer certificate ends (a pupil may come back).
+    tc_stay: Mapped[int] = mapped_column(Integer, server_default=text("1"))
     requested_by: Mapped[uuid.UUID]
     requested_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
     decided_by: Mapped[uuid.UUID | None]
