@@ -20,3 +20,8 @@ def _patterns() -> set[str]:
 def test_NFR_MNT_002_build_context_excludes_local_only_trees() -> None:
     missing = REQUIRED - _patterns()
     assert not missing, f".dockerignore must exclude {sorted(missing)}"
+
+
+def test_SEC_056_no_secret_of_a_developer_reaches_an_image() -> None:
+    """Found in X1-2: a pattern without ``**/`` holds for the repository root only."""
+    assert {"**/.env", "**/.env.*", ".data"} <= _patterns()

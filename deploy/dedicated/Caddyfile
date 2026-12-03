@@ -179,6 +179,7 @@
 				}
 				request>headers>Authorization delete
 				request>headers>Cookie delete
+				request>headers>X-Csrf-Token delete
 				resp_headers>Set-Cookie delete
 			}
 		}

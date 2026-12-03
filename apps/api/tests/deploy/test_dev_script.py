@@ -8,6 +8,7 @@ from the Makefile had no database URL or local-dev master key. It now goes throu
 from __future__ import annotations
 
 import importlib.util
+import json
 import os
 import re
 import sys
@@ -319,6 +320,24 @@ def test_FR_ACC_058_nobody_needs_a_phone_locally_and_only_locally(
     env = dict(extra)
     dev.local_mfa_default(env)
     assert env.get("SOS_AUTH_LOCAL_MFA") == value
+
+
+def test_FR_ACC_058_only_this_computer_reaches_the_local_app() -> None:
+    """Found in X1-2: ``next dev`` without a host name listens on every network, and everybody's
+    password is printed and documented: on a school's wifi anybody could sign in as an operator."""
+    dev = _dev()
+    api, _worker, _beat, web = dev.services(Path("beat"), dev.app_ports({}))
+    assert web.command[web.command.index("--hostname") + 1] == "localhost"
+    # "localhost" is 127.0.0.1 for it, also on Windows; before the script, or node ignores it.
+    flag = web.command.index("--dns-result-order=ipv4first")
+    assert flag < next(i for i, part in enumerate(web.command) if "next" in Path(part).name)
+    assert "--host" not in api.command  # uvicorn's default is 127.0.0.1
+    package = json.loads((dev.ROOT / "apps" / "web" / "package.json").read_text(encoding="utf-8"))
+    assert "--hostname localhost" in package["scripts"]["dev"]
+    compose = (dev.ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+    published = re.findall(r'ports: \["([^"]+)"', compose)
+    assert len(published) >= 5
+    assert all(port.startswith("127.0.0.1:") for port in published)
 
 
 def test_FR_ACC_058_dev_host_starts_no_sign_in_service() -> None:
