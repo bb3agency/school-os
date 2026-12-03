@@ -506,9 +506,9 @@ def set_membership_window(
 
 
 def set_membership_expiry(
-    session: Session, membership_id: uuid.UUID, *, expires_at: dt.datetime
+    session: Session, membership_id: uuid.UUID, *, expires_at: dt.datetime | None
 ) -> Membership:
-    """Set a membership's expiry (a time-bound role given later, docs/07 §6.2).
+    """Set a membership's expiry (a time-bound role given later or taken off, docs/07 §6.2).
 
     Audit: ``membership.expiry_set``.
     """
@@ -805,8 +805,12 @@ def role_permission_keys(session: Session, role_ids: list[uuid.UUID]) -> dict[uu
     return out
 
 
-def active_membership_ids_with_role(session: Session, role_id: uuid.UUID) -> list[uuid.UUID]:
-    """Active, unexpired memberships holding ``role_id`` (last-owner guard)."""
+def active_membership_ids_with_role(
+    session: Session, role_id: uuid.UUID, *, lasting: bool = False
+) -> list[uuid.UUID]:
+    """Active, unexpired memberships holding ``role_id`` (last-owner guard). ``lasting``: only those
+    without an end date."""
+    endless = Membership.expires_at.is_(None)
     stmt = (
         select(Membership.id)
         .join(
@@ -819,7 +823,7 @@ def active_membership_ids_with_role(session: Session, role_id: uuid.UUID) -> lis
         .where(
             MembershipRole.role_id == role_id,
             Membership.status == "active",
-            or_(Membership.expires_at.is_(None), Membership.expires_at > func.now()),
+            endless if lasting else or_(endless, Membership.expires_at > func.now()),
         )
     )
     return list(session.scalars(stmt))

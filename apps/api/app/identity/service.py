@@ -454,6 +454,8 @@ def _guard_profile_not_shared(session: Session, user_id: uuid.UUID) -> None:
 
 
 def _guard_last_owner(session: Session, membership: Membership) -> None:
+    """409 ``last_owner`` when nobody else stays owner. Somebody whose access ends by itself (a
+    time-bound role) does not count: after that day the school would have none (FR-QA5-010)."""
     owner = repo.get_role_by_key(session, OWNER_ROLE)
     if owner is None:
         return
@@ -465,7 +467,8 @@ def _guard_last_owner(session: Session, membership: Membership) -> None:
     # once the lock is held (READ COMMITTED: this statement sees the other change committed).
     repo.lock_owner_set(session)
     holders = repo.active_membership_ids_with_role(session, owner.id)
-    if membership.id in holders and len(holders) == 1:
+    lasting = repo.active_membership_ids_with_role(session, owner.id, lasting=True)
+    if membership.id in holders and not set(lasting) - {membership.id}:
         raise Conflict(
             "The school must keep at least one active owner. Add another owner first.",
             code="last_owner",
@@ -1392,6 +1395,7 @@ def set_roles(
             summary={"user_id": user_id, "role_key": role.key, "role_id": role.id},
         )
     membership = _start_time_bound_window(session, ctx, membership, added)
+    membership = _end_time_bound_window(session, ctx, membership, revoked)
     if added or revoked:
         cache.invalidate_on_commit(session, ctx.tenant_id, membership.id)
     return _user_out(session, membership)
@@ -1414,6 +1418,15 @@ def _start_time_bound_window(
     ends = dt.datetime.now(dt.UTC) + min(ttls)
     if membership.expires_at is not None and membership.expires_at <= ends:
         return membership
+    roles = repo.list_roles_for_membership(session, membership.id)
+    if any(r.is_system and r.key == OWNER_ROLE for r in roles):
+        _guard_last_owner(session, membership)
+    return _set_expiry(session, ctx, membership, ends)
+
+
+def _set_expiry(
+    session: Session, ctx: UserContext, membership: Membership, ends: dt.datetime | None
+) -> Membership:
     updated = repo.set_membership_expiry(session, membership.id, expires_at=ends)
     _record(
         session,
@@ -1421,9 +1434,31 @@ def _start_time_bound_window(
         action="membership.expiry_set",
         resource_type="membership",
         resource_id=membership.id,
-        summary={"user_id": membership.user_id, "expires_at": ends.isoformat()},
+        summary={
+            "user_id": membership.user_id,
+            "expires_at": ends.isoformat() if ends is not None else None,
+        },
     )
     return updated
+
+
+def _end_time_bound_window(
+    session: Session, ctx: UserContext, membership: Membership, revoked: Sequence[Role]
+) -> Membership:
+    """The end date belongs to the time-bound role: it goes with the last one, or a wrong tick that
+    was taken back at once would still shut the person out two weeks later, with no way to undo it
+    (FR-QA5-011). While such a role is held, the date never moves."""
+    templates = system_roles()
+
+    def timed(role: Role) -> bool:
+        template = templates.get(role.key) if role.is_system else None
+        return template is not None and template.membership_ttl is not None
+
+    if membership.expires_at is None or not any(timed(r) for r in revoked):
+        return membership
+    if any(timed(r) for r in repo.list_roles_for_membership(session, membership.id)):
+        return membership
+    return _set_expiry(session, ctx, membership, None)
 
 
 def _add_scopes(
