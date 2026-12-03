@@ -824,3 +824,82 @@ def test_FR_LIVE_013_no_attendance_line_when_nobody_marked_the_period(own: Any) 
     after = attendance()
     assert after is not None  # marked once, absent: zero days present is now true
     assert after.present == 0
+
+
+def test_FR_QA5_056_marks_corrected_and_locked_again_are_not_approved_on_old_cards(
+    own: Any,
+) -> None:
+    """Unlocked, one mark corrected, locked again: the exam looked untouched and the principal
+    approved (and the parents got) the cards with the wrong mark."""
+    _set_scheme(own)
+    _lock_all(own)
+    principal = S.principal_ctx(own)
+    batch = _run(own, _exam_ctx(own), report_cards.generate, own.ids["section_9a"], "T1")
+    assert batch.outdated is False
+
+    def correct(marks: int) -> None:
+        reason = ExamUnlockIn(reason="Synthetic re-totalling of one paper")
+        _run(own, principal, academics.unlock_exam, own.ids["exam_sa1"], reason)
+        _marks(own, "SA1", {"a1": (marks, 80)})
+        _lock_all(own)
+
+    correct(70)
+    assert _run(own, principal, report_cards.get_batch, batch.id).outdated is True
+    with pytest.raises(Conflict) as err:
+        _run(own, principal, report_cards.approve, batch.id, expected_version=None)
+    assert err.value.code == "report_cards_outdated"
+    again = _run(own, _exam_ctx(own), report_cards.generate, own.ids["section_9a"], "T1")
+    out = _run(own, principal, report_cards.approve, again.id, expected_version=None)
+    assert (out.status, out.outdated) == ("approved", False)
+    # Corrected after the approval: the cards stay as approved, and the screen says so.
+    correct(60)
+    out = _run(own, principal, report_cards.get_batch, batch.id)
+    assert (out.status, out.outdated) == ("approved", True)
+
+
+def test_FR_QA5_056_a_remark_written_after_the_cards_were_made_is_not_lost(own: Any) -> None:
+    _lock_all(own)
+    batch = _run(own, _exam_ctx(own), report_cards.generate, own.ids["section_9a"], "T1")
+    entry = RemarkIn(student_id=own.ids["a1"], remark="Synthetic remark written later")
+    _run(
+        own,
+        S.ct_ctx(own),
+        report_cards.save_remarks,
+        own.ids["section_9a"],
+        RemarksWrite(period="T1", entries=[entry]),
+    )
+    with pytest.raises(Conflict) as err:
+        _run(own, S.principal_ctx(own), report_cards.approve, batch.id, expected_version=None)
+    assert err.value.code == "report_cards_outdated"
+
+
+def test_FR_QA5_057_a_component_score_never_passes_the_maximum_in_its_heading() -> None:
+    """A CBSE card before the internal assessment is entered printed "90" under "Written
+    examination (80)": the weight stretched over the missing components was printed."""
+    from types import SimpleNamespace
+
+    from app.academics import report_card_templates as templates
+    from app.academics.assessment_schemes import Paper, compute, get_scheme
+
+    scheme = get_scheme("cbse-secondary")
+    assert scheme is not None
+    weights = scheme.default_weights()
+    day = S.school_days(1)[0]
+    papers = [Paper(uuid.uuid4(), "HY", day, Decimal(72), Decimal(80), False)]
+    result = compute(scheme, weights, papers, "T1")
+    assert result.percent == Decimal("90.00")
+    row = SimpleNamespace(components=schemes._component_json(result))
+    columns = report_cards._columns(scheme, [], weights)
+    frame: Any = SimpleNamespace(scheme=scheme, columns=columns)
+    cells = report_cards._cells(frame, row, {})  # type: ignore[arg-type]
+    assert cells == ["72", "—", "—", "—", "—"]
+    content: Any = SimpleNamespace(
+        template=scheme.report_format,
+        columns=columns,
+        subjects=[SimpleNamespace(name="Maths", cells=cells, percent=result.percent, grade="A2")],
+        overall_percent=result.percent,
+        overall_grade="A2",
+    )
+    assert "Total (%)" in templates._table(content)
+    content.subjects[0].cells = ["72", "4", "4", "5", "5"]
+    assert "Total (100)" in templates._table(content)

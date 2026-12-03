@@ -877,6 +877,11 @@ function BatchCard({ batch }: { batch: Batch }) {
             title={t("approvedOn", { date: formatDate(batch.approved_at) ?? "" })}
           />
         ) : null}
+        {batch.outdated ? (
+          <Alert tone="warning" title={t("outdatedTitle")}>
+            {approved ? t("outdatedApproved") : t("outdatedDraft")}
+          </Alert>
+        ) : null}
         {!approved ? (
           <Alert tone="info" title={t("draftTitle")}>
             {t("draftBody")}
@@ -900,7 +905,7 @@ function BatchCard({ batch }: { batch: Batch }) {
           <div className="flex flex-wrap items-center gap-3">
             <Button
               onClick={() => approve.mutate(undefined)}
-              disabled={approve.isPending}
+              disabled={approve.isPending || batch.outdated === true}
               loading={approve.isPending}
             >
               {t("approve", { count: batch.cards })}

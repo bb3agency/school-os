@@ -140,7 +140,9 @@ def _table(content: ReportCardContent) -> str:
         f"<th>{_e(c.label)}" + (f"<br>({_e(c.max)})" if c.max else "") + "</th>"
         for c in content.columns
     )
-    total_label = "Total (%)" if content.template == "cce" else "Total (100)"
+    # With a component left out the scores are out of less than 100: the total is a percentage.
+    complete = all(cell not in ("—", "AB") for s in content.subjects for cell in s.cells)
+    total_label = "Total (%)" if content.template == "cce" or not complete else "Total (100)"
     rows = "".join(
         f'<tr><td class="subject">{_e(s.name)}</td>'
         + "".join(f"<td>{_e(cell)}</td>" for cell in s.cells)

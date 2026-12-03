@@ -46557,6 +46557,12 @@ export interface components {
             id: string;
             /** Items */
             items: components["schemas"]["ReportCardOut"][];
+            /**
+             * Outdated
+             * @description A mark, a weight or a remark changed since these cards were made: make them again (FR-QA5-056).
+             * @default false
+             */
+            outdated: boolean;
             /** Pdfs Ready */
             pdfs_ready: number;
             /** Period */

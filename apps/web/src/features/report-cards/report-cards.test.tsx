@@ -153,6 +153,7 @@ const BATCH: Batch = {
   approved_at: null,
   cards: 1,
   pdfs_ready: 0,
+  outdated: false,
   version: 1,
   items: [
     {
@@ -398,6 +399,25 @@ describe("report cards screen (FR-RC-008..FR-RC-022)", () => {
         ]),
       );
     });
+  });
+
+  it("FR-QA5-056: cards older than the marks say so and cannot be approved", async () => {
+    school(["report_card.read", "report_card.approve", "marks.read"], {
+      ...READY,
+      exams: [{ ...READY.exams[0]!, locked: true }],
+      unlocked_exam_ids: [],
+      ready: true,
+      batch_id: BATCH.id,
+    });
+    stub.routes[`GET /bff/api/v1/report-card-batches/${BATCH.id}`] = () =>
+      Response.json({ ...BATCH, outdated: true });
+    renderWithIntl(<ReportCardsScreen />);
+    const user = await pickSection();
+    await user.click(await screen.findByRole("tab", { name: "Report cards" }));
+    expect(
+      await screen.findByText("A mark or a remark changed after these cards were made"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve 1 report card" })).toBeDisabled();
   });
 
   it("the principal approves a draft batch; print views open the API pages", async () => {

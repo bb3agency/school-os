@@ -168,6 +168,11 @@ def _session_label(key: str) -> str:
     return rules().sessions[cast(Any, key)].label
 
 
+def _session_order(sits_on: dt.date, key: str) -> tuple[dt.date, bool]:
+    """The forenoon before the afternoon of a day ("AN" sorts before "FN" as text)."""
+    return sits_on, key != "FN"
+
+
 def _session_text(sits_on: dt.date, key: str) -> str:
     return f"{fmt_date(sits_on)} {_session_label(key)}"
 
@@ -337,7 +342,7 @@ def _schedule_out(session: Session, ctx: UserContext, exam: Exam) -> ExamSchedul
             plan_status=cast(Any, plans[(day, key)].status) if (day, key) in plans else None,
             seated=plans[(day, key)].students if (day, key) in plans else 0,
         )
-        for (day, key), class_ids in sorted(slots.items())
+        for (day, key), class_ids in sorted(slots.items(), key=lambda s: _session_order(*s[0]))
     ]
     return ExamScheduleOut(
         exam_id=exam.id,
@@ -1131,7 +1136,7 @@ def set_duties(
 
 def my_duties(session: Session, ctx: UserContext) -> MyDutiesOut:
     """The caller's own invigilation duties, by date (``exam.schedule.read``; FR-EXM-036)."""
-    found = repo.duties_of_member(session, ctx.membership_id)
+    found = repo.duties_of_member(session, ctx.membership_id, scheduled=True)
     names = {
         k: v.name for k, v in repo.rooms_by_id(session, {d.room_id for d, _, _ in found}).items()
     }
@@ -1222,7 +1227,9 @@ def duty_chart_page(session: Session, ctx: UserContext, exam_id: uuid.UUID) -> s
     """The exam's invigilation duty chart (``exam.schedule.read``, school-wide; FR-EXM-038).
     Audit ``exam.duty_chart.printed``."""
     exam = _exam(session, exam_id)
-    plans = repo.plans_of_exam(session, exam.id)
+    # A draft plan stays behind when its papers move to another day: nobody sits then (FR-QA5-058).
+    held = {(e.sits_on, e.session) for e in repo.entries_of_exam(session, exam.id)}
+    plans = [p for p in repo.plans_of_exam(session, exam.id) if (p.sits_on, p.session) in held]
     rooms = repo.plan_rooms(session, [p.id for p in plans])
     names = {k: v.name for k, v in repo.rooms_by_id(session, {r.room_id for r in rooms}).items()}
     duties = repo.duties_of(session, [p.id for p in plans])
@@ -1244,7 +1251,10 @@ def duty_chart_page(session: Session, ctx: UserContext, exam_id: uuid.UUID) -> s
         )
         for r in sorted(
             rooms,
-            key=lambda r: (by_plan[r.plan_id].sits_on, by_plan[r.plan_id].session, r.position),
+            key=lambda r: (
+                _session_order(by_plan[r.plan_id].sits_on, by_plan[r.plan_id].session),
+                r.position,
+            ),
         )
     ]
     data = page.DutyChartData(
