@@ -1,6 +1,6 @@
 # Fee ledger and receipts rules (R2-1B; ADR-0042; docs/03 §3.20; docs/05 §15.1). Versioned
 # configuration shipped inside the package (invariant 13). Read by app/fees/config.py.
-version: 1
+version: 2
 
 # Per-school feature flag (platform.feature_flags, operators). Fees are on for a school only
 # when this flag is on AND the school setting `fees_enabled` is true (owner or principal,
@@ -16,11 +16,15 @@ numbering:
   # The financial year starts on this month (India: April).
   financial_year_start_month: 4
 
-# Printed receipts (FR-FEE-011): A5 by default (D17), A4 per school (fin.fee_settings).
+# Printed receipts (FR-FEE-011, FR-FIT-041): A5 by default (D17); per school (fin.fee_settings) also
+# A4, two A5 sheets or one A4 sheet with the parent's and the school's copy, or an 80 mm roll.
+# template_version is frozen into each receipt: an older receipt always prints as it was issued.
 receipt:
   default_paper_size: A5
   default_gst_note: "Education services: exempt from GST"
-  template_version: v1
+  template_version: v2
+  # Printed on a receipt paid by cheque (FR-FIT-042).
+  cheque_note: "Cheque payment: this receipt is valid once the bank has cleared the cheque."
   # Roles that may open the stored receipt PDF as a document (fee permissions only, FR-FEE-024).
   document_acl_roles: [owner, principal, office_admin, office_staff, accountant, auditor_readonly]
   download_url_ttl_s: 300
@@ -47,6 +51,17 @@ modes:
   bank_reference_pattern: "^[A-Za-z0-9]{12,22}$"
   cheque_number_pattern: "^[0-9]{6}$"
   bank_name_max_length: 80
+  # Card machine (FR-FIT-040): the approval code, or the RRN, of the charge slip. At most 12
+  # characters, so a card number (13-19 digits) is always refused.
+  card_approval_pattern: "^[A-Za-z0-9]{4,12}$"
+  # Cash the parent paid in at the school's bank (FR-FIT-043): the number on the bank's counterfoil.
+  pay_in_slip_pattern: "^[A-Za-z0-9/-]{3,22}$"
+  pay_in_max_days_back: 366
+  # A cheque older than this is refused by the bank (FR-FIT-044). Reported by several bank pages as
+  # the RBI's rule since 1 April 2012; the RBI circular itself was not read: verified: false.
+  cheque_valid_months: 3
+  # A cheque dated further ahead than this is a typing mistake.
+  cheque_max_days_ahead: 366
 
 # Late fees (FR-FEE-009; ADR-0042 P5, D18): never compounding; each posting keyed once.
 late_fees:
@@ -59,6 +74,15 @@ late_fees:
 day_close:
   max_days_back: 366
   open_days_shown: 31
+  # Counting the drawer before closing (FR-FIT-046): notes in use; coins are one amount.
+  denominations: [500, 200, 100, 50, 20, 10]
+  note_max_length: 200
+
+# Fee due slips (FR-FIT-050): six to an A4 sheet, sent home with the children. The words are the
+# school's request and nothing more: no slip says a child is kept out of anything (D16).
+dues_slip:
+  max_days_ahead: 120
+  pay_note: "Please pay at the school office. If you have paid already, please show the receipt."
 
 # Purge and retention (docs/05 §13; owner decision D21): fee records are kept 8 years after the
 # financial year ends; no automatic deletion before that exists yet (the first deletions are due

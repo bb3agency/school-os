@@ -29,8 +29,8 @@ from app.authz.context import UserContext
 from app.core.errors import NotFound
 from app.fees import _common as c
 from app.fees import arrears_repository as arepo
+from app.fees import parents, sponsor_shares
 from app.fees import repository as repo
-from app.fees import sponsor_shares
 from app.fees.account_scope import AccountIds, AccountRef
 from app.fees.models import FeeHead, FeePlan, FeePlanInstalment, StudentFeeAccount
 from app.fees.money import ZERO
@@ -496,6 +496,7 @@ def search_accounts(
         dues.update({d.account.id: d for d in older})
         earlier.update(_earlier_years_due(session, year_id, {d.account.student_id for d in older}))
     rank = {sid: i for i, sid in enumerate(found)}
+    named = parents.names_of(session, {a.student_id for a in accounts}) if data.query else {}
     out: list[AccountSummary] = []
     for account in sorted(accounts, key=lambda a: rank.get(a.student_id, 0)):
         d = dues[account.id]
@@ -514,6 +515,7 @@ def search_accounts(
                 overdue=d.overdue,
                 status="closed" if account.status == "closed" else "open",
                 earlier_years_due=earlier.get(account.student_id, ZERO),
+                parent_name=named.get(account.student_id),
                 earlier_year=account.id in labels,
                 academic_year_label=labels.get(account.id),
             )

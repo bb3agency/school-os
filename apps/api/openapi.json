@@ -503,6 +503,17 @@
             "title": "Overdue",
             "type": "string"
           },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
           "status": {
             "enum": [
               "open",
@@ -1611,6 +1622,8 @@
               "concession_reversal",
               "correction",
               "write_off",
+              "addon_removal",
+              "cheque_return_charge",
               "other"
             ],
             "title": "Reason Code",
@@ -1748,6 +1761,7 @@
               "correction",
               "write_off",
               "addon_removal",
+              "cheque_return_charge",
               "other"
             ],
             "title": "Reason Code",
@@ -1884,7 +1898,8 @@
               "cash",
               "cheque",
               "bank_transfer",
-              "upi_qr"
+              "upi_qr",
+              "card"
             ],
             "title": "Mode",
             "type": "string"
@@ -11551,6 +11566,7 @@
             "enum": [
               "wrong_student",
               "wrong_amount",
+              "wrong_mode",
               "cheque_dishonoured",
               "duplicate_entry",
               "other",
@@ -11637,6 +11653,7 @@
             "enum": [
               "wrong_student",
               "wrong_amount",
+              "wrong_mode",
               "cheque_dishonoured",
               "duplicate_entry",
               "other",
@@ -11842,6 +11859,61 @@
           "conflicts"
         ],
         "title": "CanonicalOut",
+        "type": "object"
+      },
+      "CashCountIn": {
+        "additionalProperties": false,
+        "description": "Notes by their value (``{\"500\": 12}``) and the coins as one amount (FR-FIT-046).",
+        "properties": {
+          "coins": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              }
+            ],
+            "default": "0.00",
+            "title": "Coins"
+          },
+          "notes": {
+            "additionalProperties": {
+              "maximum": 100000.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxProperties": 12,
+            "title": "Notes",
+            "type": "object"
+          }
+        },
+        "title": "CashCountIn",
+        "type": "object"
+      },
+      "CashCountOut": {
+        "properties": {
+          "coins": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Coins",
+            "type": "string"
+          },
+          "notes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Notes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "notes",
+          "coins"
+        ],
+        "title": "CashCountOut",
         "type": "object"
       },
       "CatalogGroupIn": {
@@ -14480,6 +14552,23 @@
             ],
             "title": "Deposited On"
           },
+          "good_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Good Until"
+          },
+          "post_dated": {
+            "default": false,
+            "title": "Post Dated",
+            "type": "boolean"
+          },
           "receipt_date": {
             "format": "date",
             "title": "Receipt Date",
@@ -14539,8 +14628,24 @@
       },
       "ChequeReturnIn": {
         "additionalProperties": false,
-        "description": "The bank returned the cheque (FR-FEE-134): a ``cheque_dishonoured`` cancellation request is\nraised for the receipt (a different holder of ``fee.receipt.cancel`` decides).",
+        "description": "The bank returned the cheque (FR-FEE-134): a ``cheque_dishonoured`` cancellation request is\nraised for the receipt (a different holder of ``fee.receipt.cancel`` decides). ``charge``: what\nthe bank took from the school, asked of the family (FR-FIT-045; ``fee.manage``).",
         "properties": {
+          "charge": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge"
+          },
           "reason": {
             "maxLength": 1000,
             "title": "Reason",
@@ -14563,6 +14668,18 @@
         "properties": {
           "cancellation": {
             "$ref": "#/components/schemas/CancellationOut"
+          },
+          "charge_adjustment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Adjustment Id"
           },
           "cheque": {
             "$ref": "#/components/schemas/ChequeOut"
@@ -21122,6 +21239,13 @@
             "title": "By Collector",
             "type": "array"
           },
+          "by_head": {
+            "items": {
+              "$ref": "#/components/schemas/DayHeadTotal"
+            },
+            "title": "By Head",
+            "type": "array"
+          },
           "by_mode": {
             "items": {
               "$ref": "#/components/schemas/ModeTotal"
@@ -21165,6 +21289,36 @@
             "format": "date",
             "title": "Date",
             "type": "string"
+          },
+          "denominations": {
+            "description": "The notes the drawer is counted by (FR-FIT-046).",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Denominations",
+            "type": "array"
+          },
+          "first_receipt_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Receipt Number"
+          },
+          "last_receipt_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Receipt Number"
           },
           "net_total": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
@@ -21644,6 +21798,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -21654,6 +21809,7 @@
             "enum": [
               "wrong_student",
               "wrong_amount",
+              "wrong_mode",
               "cheque_dishonoured",
               "duplicate_entry",
               "other",
@@ -21691,12 +21847,50 @@
       },
       "DayCloseIn": {
         "additionalProperties": false,
-        "description": "The IST date to close (today or a recent day; never in the future).",
+        "description": "The IST date to close (today or a recent day; never in the future). With ``cash_count``\nthe drawer is counted: when it differs from the cash to hand over, ``note`` says why\n(422 ``note`` ``difference_needs_note``). ``handed_to``: where the cash went.",
         "properties": {
+          "cash_count": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CashCountIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "date": {
             "format": "date",
             "title": "Date",
             "type": "string"
+          },
+          "handed_to": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bank",
+                  "management",
+                  "safe"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handed To"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           }
         },
         "required": [
@@ -21707,6 +21901,41 @@
       },
       "DayCloseOut": {
         "properties": {
+          "cash_count": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CashCountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cash_counted": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Counted"
+          },
+          "cash_difference": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Counted less what should be there (below zero: short).",
+            "title": "Cash Difference"
+          },
           "close_date": {
             "format": "date",
             "title": "Close Date",
@@ -21733,6 +21962,33 @@
             ],
             "title": "Closed By Name"
           },
+          "handed_to": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bank",
+                  "management",
+                  "safe"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handed To"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "receipt_count": {
             "title": "Receipt Count",
             "type": "integer"
@@ -21752,6 +22008,39 @@
           "closed_at"
         ],
         "title": "DayCloseOut",
+        "type": "object"
+      },
+      "DayHeadTotal": {
+        "description": "What the day's receipts were for (FR-FIT-047); ``head_id`` null: late fees.",
+        "properties": {
+          "head_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Id"
+          },
+          "head_name": {
+            "title": "Head Name",
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "head_id",
+          "head_name",
+          "total"
+        ],
+        "title": "DayHeadTotal",
         "type": "object"
       },
       "DayReceipt": {
@@ -21787,6 +22076,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -29051,7 +29341,8 @@
               "cash",
               "cheque",
               "bank_transfer",
-              "upi_qr"
+              "upi_qr",
+              "card"
             ],
             "title": "Mode",
             "type": "string"
@@ -30448,7 +30739,10 @@
           "paper_size": {
             "enum": [
               "A5",
-              "A4"
+              "A4",
+              "A5_2",
+              "A4_2",
+              "ROLL80"
             ],
             "title": "Paper Size",
             "type": "string"
@@ -30488,7 +30782,10 @@
           "paper_size": {
             "enum": [
               "A5",
-              "A4"
+              "A4",
+              "A5_2",
+              "A4_2",
+              "ROLL80"
             ],
             "title": "Paper Size",
             "type": "string"
@@ -30533,7 +30830,10 @@
           "paper_size": {
             "enum": [
               "A5",
-              "A4"
+              "A4",
+              "A5_2",
+              "A4_2",
+              "ROLL80"
             ],
             "title": "Paper Size",
             "type": "string"
@@ -45696,8 +45996,21 @@
       },
       "ModeDetailsIn": {
         "additionalProperties": false,
-        "description": "Cheque: ``cheque_number`` (6 digits), ``bank_name``, ``cheque_date``. Bank transfer:\n``reference`` (12-22 letters or digits).",
+        "description": "Cheque: ``cheque_number`` (6 digits), ``bank_name``, ``cheque_date``. Bank transfer:\n``reference`` (12-22 letters or digits); with ``paid_in_on`` (the parent paid cash in at the\nschool's bank) the number on the pay-in slip instead (3-22). Card machine: ``approval_code``\n(the approval code or RRN of the charge slip, 4-12); never a card number.",
         "properties": {
+          "approval_code": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Code"
+          },
           "bank_name": {
             "anyOf": [
               {
@@ -45736,6 +46049,18 @@
             ],
             "title": "Cheque Number"
           },
+          "paid_in_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid In On"
+          },
           "reference": {
             "anyOf": [
               {
@@ -45772,6 +46097,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing",
               "financing_cost"
@@ -45799,6 +46125,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -52575,6 +52902,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -52585,6 +52913,7 @@
             "enum": [
               "wrong_student",
               "wrong_amount",
+              "wrong_mode",
               "cheque_dishonoured",
               "duplicate_entry",
               "other",
@@ -52773,6 +53102,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -61972,7 +62302,7 @@
       },
       "ReceiptCreate": {
         "additionalProperties": false,
-        "description": "Take a payment at the counter (FR-FEE-010). ``amount`` > 0 and \u2264 what is due now (no\nadvances). ``allocations`` default to oldest due first; when given they must add up to the\namount and stay within each line's due. ``utr``: the 12-digit UPI reference (``upi_qr``\nonly).",
+        "description": "Take a payment at the counter (FR-FEE-010). ``amount`` > 0 and \u2264 what is due now (no\nadvances). ``allocations`` default to oldest due first; when given they must add up to the\namount and stay within each line's due. ``utr``: the 12-digit UPI reference (``upi_qr``\nonly). ``paid_by_name``: who brought the money when it is not the parent; ``note``: a short\nline for the receipt. Both are printed on it (FR-FIT-042).",
         "properties": {
           "account_id": {
             "format": "uuid",
@@ -62012,13 +62342,40 @@
               "cash",
               "cheque",
               "bank_transfer",
-              "upi_qr"
+              "upi_qr",
+              "card"
             ],
             "title": "Mode",
             "type": "string"
           },
           "mode_details": {
             "$ref": "#/components/schemas/ModeDetailsIn"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "paid_by_name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid By Name"
           },
           "utr": {
             "anyOf": [
@@ -62172,6 +62529,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -62311,6 +62669,18 @@
             "title": "Amount In Words",
             "type": "string"
           },
+          "balance_after": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance After"
+          },
           "bank_confirmed_at": {
             "anyOf": [
               {
@@ -62420,6 +62790,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -62432,6 +62803,39 @@
             },
             "title": "Mode Details",
             "type": "object"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "paid_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid By Name"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
           },
           "pdf_status": {
             "enum": [
@@ -74490,7 +74894,8 @@
               "cash",
               "cheque",
               "bank_transfer",
-              "upi_qr"
+              "upi_qr",
+              "card"
             ],
             "title": "Mode",
             "type": "string"
@@ -74546,7 +74951,8 @@
               "cash",
               "cheque",
               "bank_transfer",
-              "upi_qr"
+              "upi_qr",
+              "card"
             ],
             "title": "Mode",
             "type": "string"
@@ -77251,6 +77657,7 @@
                   "correction",
                   "write_off",
                   "addon_removal",
+                  "cheque_return_charge",
                   "other"
                 ],
                 "type": "string"
@@ -77706,7 +78113,8 @@
               "cash",
               "cheque",
               "bank_transfer",
-              "upi_qr"
+              "upi_qr",
+              "card"
             ],
             "title": "Mode",
             "type": "string"
@@ -86786,6 +87194,7 @@
                 "cheque",
                 "bank_transfer",
                 "upi_qr",
+                "card",
                 "razorpay",
                 "financing",
                 "financing_cost"
@@ -112579,6 +112988,74 @@
         ]
       }
     },
+    "/api/v1/fees/accounts/{account_id}/statement/print": {
+      "get": {
+        "description": "The account's fee statement on A4: charged, conceded, paid and left per instalment and fee\nhead, then the receipts (``fee.collect`` or ``finance.read``; FR-FIT-051). Audited.",
+        "operationId": "print_fee_statement_api_v1_fees_accounts__account_id__statement_print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Fee Statement",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/api/v1/fees/addons": {
       "get": {
         "description": "Add-on fees of a year (current unless given) with how many students are on each\n(``fee.addon.read``, ``finance.read`` or ``fee.manage``). Amounts only for\n``finance.read`` or ``fee.manage`` (``amounts_shown``).",
@@ -115866,6 +116343,132 @@
         ]
       }
     },
+    "/api/v1/fees/dues/slips/print": {
+      "get": {
+        "description": "Fee due slips to send home, six to an A4 sheet, for one of a class, a section or a\nstudent's fee account, else the whole school (``finance.read``; FR-FIT-050): what is due by\n``due_by`` (default today). Families whose reminders are paused are left out of a class or\nsection. Audited.",
+        "operationId": "print_fee_due_slips_api_v1_fees_dues_slips_print_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "section_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Section Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "due_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Due By"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Fee Due Slips",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/api/v1/fees/family-payments": {
       "post": {
         "description": "One payment split across siblings' accounts: one receipt per account, consecutive\nnumbers, all or none (``fee.collect``; send ``Idempotency-Key``). Errors (422): ``mode``\n``upi_one_receipt_per_utr``; ``parts`` ``too_many``, ``duplicate``, ``not_in_family``; mode\ndetails and allocations as a counter receipt. (409): ``amount_exceeds_due``,\n``head_not_collectable``, ``day_closed``, ``account_closed``.",
@@ -115927,6 +116530,79 @@
           }
         },
         "summary": "Issue Fee Family Payment",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/family-payments/receipts": {
+      "get": {
+        "description": "Every child's receipt of a family payment in one print, on the school's receipt paper\n(``fee.collect`` or ``finance.read``; FR-FIT-057). 422 ``receipt_ids``\n``printed_one_by_one`` for receipts in the old layout. Audited per receipt.",
+        "operationId": "fee_family_payment_receipts_api_v1_fees_family_payments_receipts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "receipt_ids",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 50,
+              "minItems": 1,
+              "title": "Receipt Ids",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee Family Payment Receipts",
         "tags": [
           "fees"
         ]
@@ -118322,6 +118998,7 @@
                     "cheque",
                     "bank_transfer",
                     "upi_qr",
+                    "card",
                     "razorpay",
                     "financing"
                   ],
@@ -118409,6 +119086,27 @@
               ],
               "description": "Receipts of exactly this amount (matching a bank credit by hand, FR-FEE-128).",
               "title": "Amount"
+            }
+          },
+          {
+            "description": "A receipt number as printed, or its last digits without the series (1234 finds RCT/2026-27/001234; FR-FIT-049).",
+            "in": "query",
+            "name": "number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "pattern": "^[A-Za-z0-9/_.-]+$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A receipt number as printed, or its last digits without the series (1234 finds RCT/2026-27/001234; FR-FIT-049).",
+              "title": "Number"
             }
           },
           {
@@ -118776,7 +119474,7 @@
     },
     "/api/v1/fees/receipts/{receipt_id}/print": {
       "get": {
-        "description": "The receipt as a print-ready A5 (or A4) page; cancelled receipts are marked. Audited.",
+        "description": "The receipt as a print-ready page on the school's paper; cancelled receipts are marked.\n``duplicate``: one copy marked DUPLICATE, for a parent who lost theirs. Audited.",
         "operationId": "print_fee_receipt_api_v1_fees_receipts__receipt_id__print_get",
         "parameters": [
           {
@@ -118787,6 +119485,16 @@
               "format": "uuid",
               "title": "Receipt Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "duplicate",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Duplicate",
+              "type": "boolean"
             }
           }
         ],

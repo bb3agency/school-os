@@ -67,6 +67,7 @@ _MODES = {
     "cheque": "Cheque",
     "bank_transfer": "Bank transfer",
     "upi_qr": "UPI",
+    "card": "Card machine",
     "razorpay": "Online payment",
     "financing": "Financing partner",
     "original_method": "Original payment method",

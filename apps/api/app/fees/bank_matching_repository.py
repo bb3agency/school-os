@@ -134,6 +134,26 @@ def cheque_receipts(
     return list(session.scalars(stmt))
 
 
+def cheques_in_hand(session: Session, *, before: dt.date, limit: int) -> list[Receipt]:
+    """Issued cheque receipts dated before ``before`` with no status event: never taken to the
+    bank (FR-FIT-044), oldest first."""
+    stmt = (
+        select(Receipt)
+        .where(
+            Receipt.mode == "cheque",
+            Receipt.status == "issued",
+            Receipt.receipt_date < before,
+            ~exists().where(
+                ChequeStatusEvent.tenant_id == Receipt.tenant_id,
+                ChequeStatusEvent.receipt_id == Receipt.id,
+            ),
+        )
+        .order_by(Receipt.receipt_date, Receipt.receipt_no)
+        .limit(limit)
+    )
+    return list(session.scalars(stmt))
+
+
 def deposited_on(session: Session, day: dt.date, limit: int) -> list[Receipt]:
     """Cheque receipts marked deposited on ``day`` (the deposit slip)."""
     stmt = (
@@ -178,6 +198,7 @@ def export_tables(session: Session) -> list[RecordTable]:
 __all__ = [
     "cheque_receipts",
     "cheque_status_of",
+    "cheques_in_hand",
     "deposited_on",
     "events_of",
     "export_tables",

@@ -6327,6 +6327,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fees/accounts/{account_id}/statement/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Fee Statement
+         * @description The account's fee statement on A4: charged, conceded, paid and left per instalment and fee
+         *     head, then the receipts (``fee.collect`` or ``finance.read``; FR-FIT-051). Audited.
+         */
+        get: operations["print_fee_statement_api_v1_fees_accounts__account_id__statement_print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fees/accounts/search": {
         parameters: {
             query?: never;
@@ -7217,6 +7238,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/fees/dues/slips/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Fee Due Slips
+         * @description Fee due slips to send home, six to an A4 sheet, for one of a class, a section or a
+         *     student's fee account, else the whole school (``finance.read``; FR-FIT-050): what is due by
+         *     ``due_by`` (default today). Families whose reminders are paused are left out of a class or
+         *     section. Audited.
+         */
+        get: operations["print_fee_due_slips_api_v1_fees_dues_slips_print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fees/family-payments": {
         parameters: {
             query?: never;
@@ -7235,6 +7279,28 @@ export interface paths {
          *     ``head_not_collectable``, ``day_closed``, ``account_closed``.
          */
         post: operations["issue_fee_family_payment_api_v1_fees_family_payments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/fees/family-payments/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Fee Family Payment Receipts
+         * @description Every child's receipt of a family payment in one print, on the school's receipt paper
+         *     (``fee.collect`` or ``finance.read``; FR-FIT-057). 422 ``receipt_ids``
+         *     ``printed_one_by_one`` for receipts in the old layout. Audited per receipt.
+         */
+        get: operations["fee_family_payment_receipts_api_v1_fees_family_payments_receipts_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -7924,7 +7990,8 @@ export interface paths {
         };
         /**
          * Print Fee Receipt
-         * @description The receipt as a print-ready A5 (or A4) page; cancelled receipts are marked. Audited.
+         * @description The receipt as a print-ready page on the school's paper; cancelled receipts are marked.
+         *     ``duplicate``: one copy marked DUPLICATE, for a parent who lost theirs. Audited.
          */
         get: operations["print_fee_receipt_api_v1_fees_receipts__receipt_id__print_get"];
         put?: never;
@@ -20139,6 +20206,8 @@ export interface components {
             earlier_years_due: string;
             /** Overdue */
             overdue: string;
+            /** Parent Name */
+            parent_name?: string | null;
             /**
              * Status
              * @enum {string}
@@ -20556,7 +20625,7 @@ export interface components {
              * Reason Code
              * @enum {string}
              */
-            reason_code: "late_fee_waiver" | "plan_change" | "concession_reversal" | "correction" | "write_off" | "other";
+            reason_code: "late_fee_waiver" | "plan_change" | "concession_reversal" | "correction" | "write_off" | "addon_removal" | "cheque_return_charge" | "other";
             /** Reason Label */
             reason_label: string;
             /** Requested By Name */
@@ -20599,7 +20668,7 @@ export interface components {
              * Reason Code
              * @enum {string}
              */
-            reason_code: "late_fee_waiver" | "plan_change" | "concession_reversal" | "correction" | "write_off" | "addon_removal" | "other";
+            reason_code: "late_fee_waiver" | "plan_change" | "concession_reversal" | "correction" | "write_off" | "addon_removal" | "cheque_return_charge" | "other";
             /**
              * Requested At
              * Format: date-time
@@ -20657,7 +20726,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card";
             mode_details?: components["schemas"]["ModeDetailsIn"];
             /**
              * Plan Id
@@ -24696,7 +24765,7 @@ export interface components {
              * Reason Code
              * @enum {string}
              */
-            reason_code: "wrong_student" | "wrong_amount" | "cheque_dishonoured" | "duplicate_entry" | "other" | "financing_clawback";
+            reason_code: "wrong_student" | "wrong_amount" | "wrong_mode" | "cheque_dishonoured" | "duplicate_entry" | "other" | "financing_clawback";
             /**
              * Receipt Id
              * Format: uuid
@@ -24736,7 +24805,7 @@ export interface components {
              * Reason Code
              * @enum {string}
              */
-            reason_code: "wrong_student" | "wrong_amount" | "cheque_dishonoured" | "duplicate_entry" | "other" | "financing_clawback";
+            reason_code: "wrong_student" | "wrong_amount" | "wrong_mode" | "cheque_dishonoured" | "duplicate_entry" | "other" | "financing_clawback";
         };
         /** CandidateMarksOut */
         CandidateMarksOut: {
@@ -24790,6 +24859,30 @@ export interface components {
             value: string | null;
             /** Verified */
             verified: boolean;
+        };
+        /**
+         * CashCountIn
+         * @description Notes by their value (``{"500": 12}``) and the coins as one amount (FR-FIT-046).
+         */
+        CashCountIn: {
+            /**
+             * Coins
+             * @default 0.00
+             */
+            coins: number | string;
+            /** Notes */
+            notes?: {
+                [key: string]: number;
+            };
+        };
+        /** CashCountOut */
+        CashCountOut: {
+            /** Coins */
+            coins: string;
+            /** Notes */
+            notes: {
+                [key: string]: number;
+            };
         };
         /** CatalogGroupIn */
         CatalogGroupIn: {
@@ -25802,6 +25895,13 @@ export interface components {
             deposit_overdue: boolean;
             /** Deposited On */
             deposited_on: string | null;
+            /** Good Until */
+            good_until?: string | null;
+            /**
+             * Post Dated
+             * @default false
+             */
+            post_dated: boolean;
             /**
              * Receipt Date
              * Format: date
@@ -25824,9 +25924,12 @@ export interface components {
         /**
          * ChequeReturnIn
          * @description The bank returned the cheque (FR-FEE-134): a ``cheque_dishonoured`` cancellation request is
-         *     raised for the receipt (a different holder of ``fee.receipt.cancel`` decides).
+         *     raised for the receipt (a different holder of ``fee.receipt.cancel`` decides). ``charge``: what
+         *     the bank took from the school, asked of the family (FR-FIT-045; ``fee.manage``).
          */
         ChequeReturnIn: {
+            /** Charge */
+            charge?: number | string | null;
             /** Reason */
             reason: string;
             /**
@@ -25838,6 +25941,8 @@ export interface components {
         /** ChequeReturnOut */
         ChequeReturnOut: {
             cancellation: components["schemas"]["CancellationOut"];
+            /** Charge Adjustment Id */
+            charge_adjustment_id?: string | null;
             cheque: components["schemas"]["ChequeOut"];
         };
         /** ChequeSkipped */
@@ -28388,6 +28493,8 @@ export interface components {
         DailyReportOut: {
             /** By Collector */
             by_collector: components["schemas"]["CollectorTotal"][];
+            /** By Head */
+            by_head?: components["schemas"]["DayHeadTotal"][];
             /** By Mode */
             by_mode: components["schemas"]["ModeTotal"][];
             /** Cancellations */
@@ -28404,6 +28511,15 @@ export interface components {
              * Format: date
              */
             date: string;
+            /**
+             * Denominations
+             * @description The notes the drawer is counted by (FR-FIT-046).
+             */
+            denominations?: number[];
+            /** First Receipt Number */
+            first_receipt_number?: string | null;
+            /** Last Receipt Number */
+            last_receipt_number?: string | null;
             /** Net Total */
             net_total: string;
             /**
@@ -28574,12 +28690,12 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "razorpay" | "financing";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card" | "razorpay" | "financing";
             /**
              * Reason Code
              * @enum {string}
              */
-            reason_code: "wrong_student" | "wrong_amount" | "cheque_dishonoured" | "duplicate_entry" | "other" | "financing_clawback";
+            reason_code: "wrong_student" | "wrong_amount" | "wrong_mode" | "cheque_dishonoured" | "duplicate_entry" | "other" | "financing_clawback";
             /**
              * Receipt Date
              * Format: date
@@ -28595,17 +28711,32 @@ export interface components {
         };
         /**
          * DayCloseIn
-         * @description The IST date to close (today or a recent day; never in the future).
+         * @description The IST date to close (today or a recent day; never in the future). With ``cash_count``
+         *     the drawer is counted: when it differs from the cash to hand over, ``note`` says why
+         *     (422 ``note`` ``difference_needs_note``). ``handed_to``: where the cash went.
          */
         DayCloseIn: {
+            cash_count?: components["schemas"]["CashCountIn"] | null;
             /**
              * Date
              * Format: date
              */
             date: string;
+            /** Handed To */
+            handed_to?: ("bank" | "management" | "safe") | null;
+            /** Note */
+            note?: string | null;
         };
         /** DayCloseOut */
         DayCloseOut: {
+            cash_count?: components["schemas"]["CashCountOut"] | null;
+            /** Cash Counted */
+            cash_counted?: string | null;
+            /**
+             * Cash Difference
+             * @description Counted less what should be there (below zero: short).
+             */
+            cash_difference?: string | null;
             /**
              * Close Date
              * Format: date
@@ -28623,10 +28754,26 @@ export interface components {
             closed_by: string;
             /** Closed By Name */
             closed_by_name: string | null;
+            /** Handed To */
+            handed_to?: ("bank" | "management" | "safe") | null;
+            /** Note */
+            note?: string | null;
             /** Receipt Count */
             receipt_count: number;
             /** Receipt Total */
             receipt_total: string;
+        };
+        /**
+         * DayHeadTotal
+         * @description What the day's receipts were for (FR-FIT-047); ``head_id`` null: late fees.
+         */
+        DayHeadTotal: {
+            /** Head Id */
+            head_id: string | null;
+            /** Head Name */
+            head_name: string;
+            /** Total */
+            total: string;
         };
         /** DayReceipt */
         DayReceipt: {
@@ -28645,7 +28792,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "razorpay" | "financing";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card" | "razorpay" | "financing";
             /** Receipt Number */
             receipt_number: string;
             /** Sponsor Name */
@@ -31570,7 +31717,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card";
             mode_details?: components["schemas"]["ModeDetailsIn"];
             /** Parts */
             parts: components["schemas"]["FamilyPaymentPart"][];
@@ -32160,7 +32307,7 @@ export interface components {
              * Paper Size
              * @enum {string}
              */
-            paper_size: "A5" | "A4";
+            paper_size: "A5" | "A4" | "A5_2" | "A4_2" | "ROLL80";
             /**
              * Reminder Offsets
              * @description Days relative to an instalment's due date on which the automatic WhatsApp fee reminder goes (negative = before, 0 = on the day, positive = after; FR-MSG-014). At most 5 different days; empty = no automatic reminders.
@@ -32177,7 +32324,7 @@ export interface components {
              * Paper Size
              * @enum {string}
              */
-            paper_size: "A5" | "A4";
+            paper_size: "A5" | "A4" | "A5_2" | "A4_2" | "ROLL80";
             /** Reminder Offsets */
             reminder_offsets: number[];
             /** Version */
@@ -32243,7 +32390,7 @@ export interface components {
              * Paper Size
              * @enum {string}
              */
-            paper_size: "A5" | "A4";
+            paper_size: "A5" | "A4" | "A5_2" | "A4_2" | "ROLL80";
             /**
              * Today
              * Format: date
@@ -37957,15 +38104,21 @@ export interface components {
         /**
          * ModeDetailsIn
          * @description Cheque: ``cheque_number`` (6 digits), ``bank_name``, ``cheque_date``. Bank transfer:
-         *     ``reference`` (12-22 letters or digits).
+         *     ``reference`` (12-22 letters or digits); with ``paid_in_on`` (the parent paid cash in at the
+         *     school's bank) the number on the pay-in slip instead (3-22). Card machine: ``approval_code``
+         *     (the approval code or RRN of the charge slip, 4-12); never a card number.
          */
         ModeDetailsIn: {
+            /** Approval Code */
+            approval_code?: string | null;
             /** Bank Name */
             bank_name?: string | null;
             /** Cheque Date */
             cheque_date?: string | null;
             /** Cheque Number */
             cheque_number?: string | null;
+            /** Paid In On */
+            paid_in_on?: string | null;
             /** Reference */
             reference?: string | null;
         };
@@ -37977,7 +38130,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "razorpay" | "financing" | "financing_cost";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card" | "razorpay" | "financing" | "financing_cost";
         };
         /** ModeTotal */
         ModeTotal: {
@@ -37987,7 +38140,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "razorpay" | "financing";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card" | "razorpay" | "financing";
             /** Total */
             total: string;
         };
@@ -40396,12 +40549,12 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "razorpay" | "financing";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card" | "razorpay" | "financing";
             /**
              * Reason Code
              * @enum {string}
              */
-            reason_code: "wrong_student" | "wrong_amount" | "cheque_dishonoured" | "duplicate_entry" | "other" | "financing_clawback";
+            reason_code: "wrong_student" | "wrong_amount" | "wrong_mode" | "cheque_dishonoured" | "duplicate_entry" | "other" | "financing_clawback";
             /**
              * Receipt Date
              * Format: date
@@ -40474,7 +40627,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "razorpay" | "financing";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card" | "razorpay" | "financing";
             /**
              * Receipt Date
              * Format: date
@@ -44103,7 +44256,8 @@ export interface components {
          * @description Take a payment at the counter (FR-FEE-010). ``amount`` > 0 and ≤ what is due now (no
          *     advances). ``allocations`` default to oldest due first; when given they must add up to the
          *     amount and stay within each line's due. ``utr``: the 12-digit UPI reference (``upi_qr``
-         *     only).
+         *     only). ``paid_by_name``: who brought the money when it is not the parent; ``note``: a short
+         *     line for the receipt. Both are printed on it (FR-FIT-042).
          */
         ReceiptCreate: {
             /**
@@ -44119,8 +44273,12 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card";
             mode_details?: components["schemas"]["ModeDetailsIn"];
+            /** Note */
+            note?: string | null;
+            /** Paid By Name */
+            paid_by_name?: string | null;
             /** Utr */
             utr?: string | null;
         };
@@ -44177,7 +44335,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "razorpay" | "financing";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card" | "razorpay" | "financing";
             /**
              * Receipt Date
              * Format: date
@@ -44242,6 +44400,8 @@ export interface components {
             amount: string;
             /** Amount In Words */
             amount_in_words: string;
+            /** Balance After */
+            balance_after?: string | null;
             /** Bank Confirmed At */
             bank_confirmed_at?: string | null;
             cancellation: components["schemas"]["CancellationOut"] | null;
@@ -44275,11 +44435,17 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "razorpay" | "financing";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card" | "razorpay" | "financing";
             /** Mode Details */
             mode_details: {
                 [key: string]: string;
             };
+            /** Note */
+            note?: string | null;
+            /** Paid By Name */
+            paid_by_name?: string | null;
+            /** Parent Name */
+            parent_name?: string | null;
             /**
              * Pdf Status
              * @enum {string}
@@ -49198,7 +49364,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card";
             mode_details?: components["schemas"]["ModeDetailsIn"];
             /**
              * Sponsor Id
@@ -49226,7 +49392,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card";
             /** Mode Details */
             mode_details: {
                 [key: string]: string;
@@ -50186,7 +50352,7 @@ export interface components {
             /** Late Fee For */
             late_fee_for?: string | null;
             /** Reason Code */
-            reason_code?: ("late_fee_waiver" | "plan_change" | "concession_reversal" | "correction" | "write_off" | "addon_removal" | "other") | null;
+            reason_code?: ("late_fee_waiver" | "plan_change" | "concession_reversal" | "correction" | "write_off" | "addon_removal" | "cheque_return_charge" | "other") | null;
             /** Receipt Id */
             receipt_id: string | null;
             /** Receipt Number */
@@ -50334,7 +50500,7 @@ export interface components {
              * Mode
              * @enum {string}
              */
-            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr";
+            mode: "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card";
             /**
              * Payment Date
              * Format: date
@@ -68846,6 +69012,50 @@ export interface operations {
             };
         };
     };
+    print_fee_statement_api_v1_fees_accounts__account_id__statement_print_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                account_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Print-ready page (no scripts) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     search_fee_accounts_api_v1_fees_accounts_search_post: {
         parameters: {
             query?: never;
@@ -70873,6 +71083,53 @@ export interface operations {
             };
         };
     };
+    print_fee_due_slips_api_v1_fees_dues_slips_print_get: {
+        parameters: {
+            query?: {
+                account_id?: string | null;
+                class_id?: string | null;
+                due_by?: string | null;
+                section_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Print-ready page (no scripts) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     issue_fee_family_payment_api_v1_fees_family_payments_post: {
         parameters: {
             query?: never;
@@ -70893,6 +71150,50 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FamilyPaymentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    fee_family_payment_receipts_api_v1_fees_family_payments_receipts_get: {
+        parameters: {
+            query: {
+                receipt_ids: string[];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Print-ready page (no scripts) */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
                 };
             };
             /** @description Validation Error */
@@ -72397,7 +72698,9 @@ export interface operations {
                 date?: string | null;
                 /** @description Page size (max 200). */
                 limit?: number;
-                mode?: ("cash" | "cheque" | "bank_transfer" | "upi_qr" | "razorpay" | "financing") | null;
+                mode?: ("cash" | "cheque" | "bank_transfer" | "upi_qr" | "card" | "razorpay" | "financing") | null;
+                /** @description A receipt number as printed, or its last digits without the series (1234 finds RCT/2026-27/001234; FR-FIT-049). */
+                number?: string | null;
                 status?: ("issued" | "cancelled") | null;
             };
             header?: never;
@@ -72623,7 +72926,9 @@ export interface operations {
     };
     print_fee_receipt_api_v1_fees_receipts__receipt_id__print_get: {
         parameters: {
-            query?: never;
+            query?: {
+                duplicate?: boolean;
+            };
             header?: never;
             path: {
                 receipt_id: string;

@@ -54,6 +54,7 @@ MODES: tuple[str, ...] = (
     "cheque",
     "bank_transfer",
     "upi_qr",
+    "card",
     "razorpay",
     "financing",
 )

@@ -90,6 +90,10 @@ def matrix_specs() -> dict[tuple[str, str], Builder]:
         query = "&".join(f"receipt_ids={x}" for x in _receipts(w, a))
         return (f"{PAY}/slip?{query}", None, {})
 
+    def together(w: Any, r: str, a: Engine) -> Request:
+        query = "&".join(f"receipt_ids={x}" for x in _receipts(w, a))
+        return (f"{PAY}/receipts?{query}", None, {})
+
     return {
         ("GET", "/api/v1/fees/students/{student_id}/family"): lambda w, r, a: (
             f"/api/v1/fees/students/{_family(w, a)[0][0]}/family",
@@ -98,6 +102,7 @@ def matrix_specs() -> dict[tuple[str, str], Builder]:
         ),
         ("POST", PAY): pay,
         ("GET", f"{PAY}/slip"): slip,
+        ("GET", f"{PAY}/receipts"): together,
         ("GET", "/api/v1/fees/structure-notice"): lambda w, r, a: (
             f"/api/v1/fees/structure-notice?academic_year_id={year(w)}",
             None,

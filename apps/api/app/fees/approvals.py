@@ -513,6 +513,48 @@ def request_adjustment(
     return _adjustment_out(row, _names(session, [row]))
 
 
+def request_cheque_return_charge(
+    session: Session,
+    ctx: UserContext,
+    account_id: uuid.UUID,
+    *,
+    instalment_no: int,
+    amount: Decimal,
+    reason: str,
+) -> uuid.UUID:
+    """Ask for the bank's charge of a returned cheque from the family (FR-FIT-045; ``fee.manage``):
+    an adjustment above zero on the instalment's late-fee line, so it is never tuition (income tax
+    certificate) and never earns a late fee. Approved by another person like every adjustment."""
+    c.require_school_wide(ctx, c.MANAGE)
+    account = _account_for(session, account_id)
+    with c.db_errors():
+        row = repo.insert_adjustment(
+            session,
+            id=new_id(),
+            tenant_id=account.tenant_id,
+            account_id=account.id,
+            instalment_no=instalment_no,
+            head_id=None,
+            amount=amount,
+            reason_code="cheque_return_charge",
+            reason=reason,
+            requested_by=ctx.membership_id,
+        )
+    c.record(
+        session,
+        action="fee.adjustment.requested",
+        resource_type="fee_adjustment",
+        resource_id=row.id,
+        summary={
+            "account_id": account.id,
+            "reason_code": row.reason_code,
+            "amount": c.money_text(row.amount),
+        },
+    )
+    notify_approvers(session, "adjustment", row.id, account.id)
+    return row.id
+
+
 class AdjustmentExceedsDue(Conflict):
     code = "adjustment_exceeds_due"
 

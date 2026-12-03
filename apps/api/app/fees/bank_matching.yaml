@@ -6,7 +6,7 @@
 # `verified: false`: built from the banks' published statement layouts and synthetic samples, not
 # from a pilot school's real statement (the same rule as the presets, owner decision D3). Narration
 # formats vary by bank, so a rule only PROPOSES and a person confirms every match (D19).
-version: 1
+version: 2
 
 # Cheque number of a credit (stored as `cheque_no`, 6 digits). Only for credits that are not UPI
 # credits (a UPI narration never carries a cheque).
@@ -55,3 +55,5 @@ cheques_list:
   deposit_batch_max: 200
   # "Not deposited" after this many days is shown as overdue on the cheques list.
   deposit_due_days: 2
+  # The most a family can be asked for what the bank charged for a returned cheque (FR-FIT-045).
+  return_charge_max: "1000.00"

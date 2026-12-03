@@ -19,7 +19,9 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator, model_valida
 CONFIG_PATH: Final = Path(__file__).with_name("config.yaml")
 NUMBER_RE: Final = re.compile(r"^[A-Za-z0-9][A-Za-z0-9/_.-]{0,39}$")  # receipts_number_shape
 
-PaperSize = Literal["A5", "A4"]
+# ``A5_2``: two A5 sheets; ``A4_2``: both copies on one A4 sheet; ``ROLL80``: an 80 mm roll
+# (FR-FIT-041).
+PaperSize = Literal["A5", "A4", "A5_2", "A4_2", "ROLL80"]
 
 
 class _Frozen(BaseModel):
@@ -57,6 +59,7 @@ class ReceiptSpec(_Frozen):
     default_paper_size: PaperSize
     default_gst_note: str = Field(min_length=1, max_length=200)
     template_version: str = Field(pattern=r"^v[0-9]{1,3}$")
+    cheque_note: str = Field(min_length=1, max_length=200)
     document_acl_roles: tuple[str, ...] = Field(min_length=1)
     download_url_ttl_s: int = Field(ge=30, le=300)
 
@@ -94,11 +97,24 @@ class Modes(_Frozen):
     bank_reference_pattern: str
     cheque_number_pattern: str
     bank_name_max_length: int = Field(ge=10, le=200)
+    card_approval_pattern: str
+    pay_in_slip_pattern: str
+    pay_in_max_days_back: int = Field(ge=0, le=3660)
+    cheque_valid_months: int = Field(ge=1, le=12)
+    cheque_max_days_ahead: int = Field(ge=0, le=3660)
 
     @model_validator(mode="after")
     def _compile(self) -> Modes:
-        for pattern in (self.utr_pattern, self.bank_reference_pattern, self.cheque_number_pattern):
+        for pattern in (
+            self.utr_pattern,
+            self.bank_reference_pattern,
+            self.cheque_number_pattern,
+            self.card_approval_pattern,
+            self.pay_in_slip_pattern,
+        ):
             re.compile(pattern)
+        if re.match(self.card_approval_pattern, "4" * 13):
+            raise ValueError("a card approval pattern never takes a card number")
         if self.utr_pattern != "^[0-9]{12}$":
             raise ValueError("the UTR pattern is pinned by receipts_utr_shape")
         return self
@@ -111,6 +127,13 @@ class LateFees(_Frozen):
 class DayClose(_Frozen):
     max_days_back: int = Field(ge=0, le=366)
     open_days_shown: int = Field(default=31, ge=1, le=366)
+    denominations: tuple[int, ...] = Field(min_length=1, max_length=12)
+    note_max_length: int = Field(ge=20, le=500)
+
+
+class DuesSlip(_Frozen):
+    max_days_ahead: int = Field(ge=0, le=366)
+    pay_note: str = Field(min_length=1, max_length=200)
 
 
 class Retention(_Frozen):
@@ -126,6 +149,7 @@ class FeesConfig(_Frozen):
     modes: Modes
     late_fees: LateFees
     day_close: DayClose
+    dues_slip: DuesSlip
     retention: Retention
 
 

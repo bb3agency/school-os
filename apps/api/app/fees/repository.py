@@ -850,6 +850,7 @@ def list_receipts(
     status: str | None = None,
     account_id: uuid.UUID | None = None,
     amount: Decimal | None = None,
+    number: str | None = None,
     after: tuple[dt.datetime, uuid.UUID] | None = None,
     limit: int = 50,
 ) -> list[Receipt]:
@@ -866,6 +867,12 @@ def list_receipts(
         stmt = stmt.where(Receipt.account_id == account_id)
     if amount is not None:
         stmt = stmt.where(Receipt.amount == amount)
+    if number is not None:
+        # The digits a clerk reads off the paper, or the whole number (FR-FIT-049).
+        if number.isascii() and number.isdigit() and len(number) <= 6:
+            stmt = stmt.where(Receipt.receipt_no == int(number))
+        else:
+            stmt = stmt.where(Receipt.receipt_number == number.upper())
     if after is not None:
         at, last = after
         stmt = stmt.where(

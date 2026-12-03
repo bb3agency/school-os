@@ -69,7 +69,7 @@ def test_FR_FEE_101_family_lists_siblings_sharing_a_guardian(school: Any) -> Non
     assert sibling.accounts[0].account_id == accounts[1]
     assert sibling.collectable == sibling.accounts[0].collectable > 0
     assert out.total_collectable == sum((m.collectable for m in out.members), D("0"))
-    assert out.modes == ["cash", "cheque", "bank_transfer"]
+    assert out.modes == ["cash", "cheque", "bank_transfer", "card"]
 
 
 def test_FR_FEE_101_student_without_siblings_is_alone(school: Any) -> None:

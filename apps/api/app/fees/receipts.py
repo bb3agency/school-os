@@ -12,6 +12,7 @@ payments add up to the amount.
 
 from __future__ import annotations
 
+import calendar
 import datetime as dt
 import hashlib
 import json
@@ -32,12 +33,12 @@ from app.core.logging import get_logger
 from app.core.pdf import PdfRenderer, get_renderer
 from app.documents import service as documents
 from app.fees import _common as c
-from app.fees import ledger, links, setup, templates
+from app.fees import ledger, links, parents, setup, templates
 from app.fees import repository as repo
 from app.fees import upi_repository as upi_repo
 from app.fees.bank_matching_repository import cheque_status_of
 from app.fees.models import Receipt, ReceiptCancellation, Refund, StudentFeeAccount
-from app.fees.money import group_indian, in_words, spread, total
+from app.fees.money import ZERO, group_indian, in_words, spread, total
 from app.fees.schemas import (
     AllocationIn,
     CancellationOut,
@@ -117,7 +118,50 @@ def _school(session: Session) -> dict[str, str]:
     return {"name": tenant.name, "address": head.address_en, "affiliation": head.affiliation}
 
 
-def _mode_details(data: ReceiptCreate) -> dict[str, str]:
+def _months_after(day: dt.date, months: int) -> dt.date:
+    """The same day ``months`` later, or the last day of a shorter month."""
+    year, index = divmod(day.year * 12 + day.month - 1 + months, 12)
+    return dt.date(year, index + 1, min(day.day, calendar.monthrange(year, index + 1)[1]))
+
+
+def cheque_good_until(day: dt.date) -> dt.date:
+    """The last day the bank takes a cheque dated ``day`` (FR-FIT-044)."""
+    return _months_after(day, c.settings().modes.cheque_valid_months)
+
+
+def _check_cheque_date(day: dt.date, today: dt.date) -> None:
+    """FR-FIT-044: a cheque the bank will not take any more is refused at the counter, not found
+    out at the bank; one dated ahead is taken and waits for its day (``bank_matching``)."""
+    cfg = c.settings().modes
+    if cheque_good_until(day) < today:
+        raise ValidationFailed(
+            [c.error("mode_details.cheque_date", "cheque_too_old")],
+            detail=f"A cheque is good for {cfg.cheque_valid_months} months from its date. Ask "
+            "for a new cheque.",
+        )
+    if day > today + dt.timedelta(days=cfg.cheque_max_days_ahead):
+        raise ValidationFailed([c.error("mode_details.cheque_date", "too_far_ahead")])
+
+
+def _bank_details(
+    reference: str | None, paid_in_on: dt.date | None, today: dt.date
+) -> dict[str, str]:
+    """A transfer's reference, or the pay-in slip of cash the parent paid in at the school's bank
+    (FR-FIT-043): its own, shorter number and the day on it."""
+    cfg = c.settings().modes
+    pattern = cfg.bank_reference_pattern if paid_in_on is None else cfg.pay_in_slip_pattern
+    if reference is None or not re.match(pattern, reference):
+        raise ValidationFailed([c.error("mode_details.reference", "invalid_reference")])
+    if paid_in_on is None:
+        return {"reference": reference.upper()}
+    if paid_in_on > today:
+        raise ValidationFailed([c.error("mode_details.paid_in_on", "in_future")])
+    if paid_in_on < today - dt.timedelta(days=cfg.pay_in_max_days_back):
+        raise ValidationFailed([c.error("mode_details.paid_in_on", "too_old")])
+    return {"reference": reference.upper(), "paid_in_on": paid_in_on.isoformat()}
+
+
+def _mode_details(data: ReceiptCreate, today: dt.date) -> dict[str, str]:
     """Only the fields of the chosen mode, checked (FR-FEE-010)."""
     cfg = c.settings().modes
     d = data.mode_details
@@ -131,16 +175,26 @@ def _mode_details(data: ReceiptCreate) -> dict[str, str]:
         c.refuse_aadhaar("mode_details.bank_name", d.bank_name)
         if d.cheque_date is None:
             raise ValidationFailed([c.error("mode_details.cheque_date", "missing")])
+        _check_cheque_date(d.cheque_date, today)
         return {
             "cheque_number": d.cheque_number,
             "bank_name": d.bank_name,
             "cheque_date": d.cheque_date.isoformat(),
         }
     if data.mode == "bank_transfer":
-        if d.reference is None or not re.match(cfg.bank_reference_pattern, d.reference):
-            raise ValidationFailed([c.error("mode_details.reference", "invalid_reference")])
-        return {"reference": d.reference.upper()}
+        return _bank_details(d.reference, d.paid_in_on, today)
+    if data.mode == "card":
+        if d.approval_code is None or not re.match(cfg.card_approval_pattern, d.approval_code):
+            raise ValidationFailed([c.error("mode_details.approval_code", "invalid_approval_code")])
+        return {"approval_code": d.approval_code.upper()}
     return {}
+
+
+def _payer_and_note(data: ReceiptCreate) -> tuple[str | None, str | None]:
+    """Who brought the money and the line typed for the receipt (FR-FIT-042)."""
+    c.refuse_aadhaar("paid_by_name", data.paid_by_name or "")
+    c.refuse_aadhaar("note", data.note or "")
+    return (data.paid_by_name or "").strip() or None, (data.note or "").strip() or None
 
 
 def _utr(data: ReceiptCreate) -> str | None:
@@ -212,9 +266,10 @@ def issue_receipt(session: Session, ctx: UserContext, data: ReceiptCreate) -> Re
         raise Conflict("This fee account is closed.", code="account_closed")
     if data.amount > c.settings().limits.max_amount:
         raise ValidationFailed([c.error("amount", "too_large")])
-    details = _mode_details(data)
-    utr = _utr(data)
     today = c.today(session)
+    details = _mode_details(data, today)
+    utr = _utr(data)
+    paid_by, note = _payer_and_note(data)
     c.ensure_day_open(session, today)
     if utr is not None:
         repo.lock_utr(session, utr)
@@ -244,6 +299,8 @@ def issue_receipt(session: Session, ctx: UserContext, data: ReceiptCreate) -> Re
         collected_by=ctx.membership_id,
         collector_name=collector,
         actor_user_id=ctx.user_id,
+        payer={"kind": "person", "name": paid_by} if paid_by else None,
+        note=note,
     )
     return receipt_out(session, row)
 
@@ -267,6 +324,7 @@ def write_receipt(
     payment_intent_id: uuid.UUID | None = None,
     system: bool = False,
     payer: dict[str, str] | None = None,
+    note: str | None = None,
 ) -> Receipt:
     """Write one receipt in the caller's transaction (counter or online, FR-FEE-010/011): the
     frozen content and its SHA-256, the number from the locked counter row LAST (gap-free), the
@@ -293,6 +351,8 @@ def write_receipt(
                 "amount_text": _amount_text(part),
             }
         )
+    parent = parents.names_of(session, [account.student_id]).get(account.student_id)
+    sponsored = payer is not None and payer.get("kind") == "sponsor"
     financial_year = c.fy(receipt_date)
     numbering = c.settings().numbering.receipt
     # Last: the counter row stays locked until commit (gap-free, FR-FEE-010).
@@ -322,8 +382,20 @@ def write_receipt(
         "paper_size": fee_settings.paper_size,
         "template_version": c.settings().receipt.template_version,
     }
+    # FR-FIT-042 (template v2): what a parent looks for after the amount.
+    if parent is not None:
+        content["student"]["parent_name"] = parent
+    if note is not None:
+        content["note"] = note
+    if mode == "cheque":
+        content["cheque_note"] = c.settings().receipt.cheque_note
+    if not sponsored:
+        left = max(dues.collectable - amount, ZERO)
+        content["balance_after"] = f"{left:.2f}"
+        content["balance_after_text"] = _amount_text(left)
     if payer is not None:
-        # FM-11 (FR-FEE-212): a sponsor's receipt names the sponsor as the payer.
+        # FM-11 (FR-FEE-212): a sponsor's receipt names the sponsor as the payer; a counter receipt
+        # the relative or friend who brought the money.
         content["payer"] = dict(payer)
     receipt_id = new_id()
     tenant_id = account.tenant_id
@@ -489,6 +561,8 @@ def receipt_out(session: Session, row: Receipt) -> ReceiptOut:
     names = identity.member_display_names(session, people)
     student = content.get("student") or {}
     account = repo.get_account(session, row.account_id)
+    payer = content.get("payer") or {}
+    left = content.get("balance_after")
     return ReceiptOut(
         id=row.id,
         receipt_number=row.receipt_number,
@@ -531,6 +605,10 @@ def receipt_out(session: Session, row: Receipt) -> ReceiptOut:
             else None
         ),
         cheque_status=cheque_status_of(session, row),
+        parent_name=student.get("parent_name"),
+        paid_by_name=payer.get("name") if payer.get("kind") == "person" else None,
+        note=content.get("note"),
+        balance_after=Decimal(str(left)) if left is not None else None,
     )
 
 
@@ -560,6 +638,7 @@ def list_receipts(
     status: str | None,
     account_id: uuid.UUID | None,
     amount: Decimal | None = None,
+    number: str | None = None,
     limit: int,
     cursor: str | None,
 ) -> Page[ReceiptListItem]:
@@ -574,6 +653,7 @@ def list_receipts(
         status=status,
         account_id=account_id,
         amount=amount,
+        number=number,
         after=_after(cursor),
         limit=limit + 1,
     )
@@ -624,19 +704,27 @@ def cancelled_on(session: Session, row: Receipt) -> dt.date | None:
     return None
 
 
-def print_page(session: Session, ctx: UserContext, receipt_id: uuid.UUID) -> str:
+def print_page(
+    session: Session, ctx: UserContext, receipt_id: uuid.UUID, *, duplicate: bool = False
+) -> str:
     """The print view (HTML, no scripts) of a receipt; a cancelled one is marked CANCELLED.
-    Audit ``fee.receipt.print_viewed``."""
+    ``duplicate``: one copy marked DUPLICATE (FR-FIT-041). Audit ``fee.receipt.print_viewed``."""
     c.require_on(session, ctx)
     c.require_school_wide(ctx, c.COLLECT, c.READ)
     row = load_receipt(session, receipt_id)
-    page = templates.render_receipt(row.content, cancelled_on=cancelled_on(session, row))
+    page = templates.render_receipt(
+        row.content, cancelled_on=cancelled_on(session, row), duplicate=duplicate
+    )
     c.record(
         session,
         action="fee.receipt.print_viewed",
         resource_type="fee_receipt",
         resource_id=row.id,
-        summary={"receipt_number": row.receipt_number, "status": row.status},
+        summary={
+            "receipt_number": row.receipt_number,
+            "status": row.status,
+            **({"duplicate": True} if duplicate else {}),
+        },
     )
     return page
 
@@ -779,6 +867,7 @@ __all__ = [
     "HeadNotCollectable",
     "ReceiptCancelled",
     "UtrInUse",
+    "cheque_good_until",
     "content_digest",
     "download_url",
     "get_receipt",

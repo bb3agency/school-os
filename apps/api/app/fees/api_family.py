@@ -82,6 +82,19 @@ def fee_family_payment_slip(
     return _html(service.family_slip(db, ctx, receipt_ids), "family-payment.html", STYLE_CSP)
 
 
+@router.get("/fees/family-payments/receipts", response_class=HTMLResponse, responses=_PAGE)
+def fee_family_payment_receipts(
+    ctx: Viewer,
+    db: TenantDB,
+    receipt_ids: Annotated[list[uuid.UUID], Query(min_length=1, max_length=50)],
+) -> HTMLResponse:
+    """Every child's receipt of a family payment in one print, on the school's receipt paper
+    (``fee.collect`` or ``finance.read``; FR-FIT-057). 422 ``receipt_ids``
+    ``printed_one_by_one`` for receipts in the old layout. Audited per receipt."""
+    page = service.family_receipts(db, ctx, receipt_ids)
+    return _html(page, "family-receipts.html", STYLE_CSP)
+
+
 # --- FM-10 fee structure notice -----------------------------------------------------------------
 
 
