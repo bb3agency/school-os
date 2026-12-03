@@ -199,6 +199,22 @@ def test_FR_ACC_061_the_account_goes_when_the_membership_does_not_commit(
     assert accounts_called(admin_engine, name) == 0
 
 
+def test_FR_ACC_061_a_savepoint_rolled_back_later_does_not_take_the_account(
+    office: Office, admin_engine: Engine
+) -> None:
+    name = f"Synthetic Savepoint {uuid.uuid4().hex}"
+    with tenant_session(office.tenant_id, office.owner.user_id) as session:
+        people.create_person(
+            session,
+            context(office, office.owner),
+            PersonIn(display_name=name, roles=["teacher"]),
+        )
+        session.begin_nested().rollback()
+        session.begin_nested().commit()
+        assert accounts_called(admin_engine, name) == 1
+    assert accounts_called(admin_engine, name) == 1
+
+
 def context(office: Office, who: Any) -> Any:
     from app.authz.resolver import AuthzResolver
     from app.identity.principal import Principal

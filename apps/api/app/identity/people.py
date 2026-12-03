@@ -169,15 +169,26 @@ def _add_new(
 
 
 def _undo_with(session: Session, account_id: uuid.UUID, actor: Actor) -> None:
-    """Delete the account when the caller's transaction does not commit."""
+    """Delete the account when the caller's transaction does not commit. A savepoint that is rolled
+    back or released on the way decides nothing."""
+    settled = False
 
-    def undo(_: Session) -> None:
+    def committed(of: Session) -> None:
+        nonlocal settled
+        settled = settled or not of.in_nested_transaction()
+
+    def undo(of: Session) -> None:
+        nonlocal settled
+        if settled or of.in_nested_transaction():
+            return
+        settled = True
         try:
             accounts.delete_account(account_id, actor=actor)
         except Exception as exc:  # the refusal itself is what the caller must hear
             log.error("identity.account.undo_failed", error_type=type(exc).__name__)
 
-    event.listen(session, "after_rollback", undo, once=True)
+    event.listen(session, "after_commit", committed)
+    event.listen(session, "after_rollback", undo)
 
 
 def make_account(

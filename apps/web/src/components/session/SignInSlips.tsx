@@ -41,7 +41,7 @@ function Slip({ person, schoolName }: { person: SlipPerson; schoolName: string |
   return (
     <article
       aria-label={t("slipFor", { name })}
-      className="space-y-4 rounded-lg border border-dashed border-border-strong bg-surface p-5 break-inside-avoid print:space-y-2 print:rounded-none print:p-3"
+      className="space-y-4 rounded-lg border border-dashed border-border-strong bg-surface p-5 break-inside-avoid print:space-y-1.5 print:rounded-none print:p-3"
     >
       <header className="space-y-0.5">
         {schoolName ? <p className="text-sm text-ink-muted">{schoolName}</p> : null}
@@ -59,7 +59,7 @@ function Slip({ person, schoolName }: { person: SlipPerson; schoolName: string |
           </div>
         ) : null}
       </dl>
-      <ol className="list-decimal space-y-1 ps-5 text-sm text-ink print:space-y-0 print:text-xs">
+      <ol className="list-decimal space-y-1 ps-5 text-sm text-ink print:space-y-0 print:text-xs print:leading-tight">
         <li>
           {t("step1")} <span className="font-semibold break-all">{address}</span>
         </li>
@@ -67,10 +67,10 @@ function Slip({ person, schoolName }: { person: SlipPerson; schoolName: string |
         <li>{t("step3")}</li>
         {person.twoStep ? <li>{t("stepPhone")}</li> : null}
       </ol>
-      <p className="text-sm text-ink print:text-xs">
+      <p className="text-sm text-ink print:text-xs print:leading-tight">
         {t("until", { date: formatDate(credential.expires_at) ?? credential.expires_at })}
       </p>
-      <p className="border-t border-border pt-3 text-xs text-ink-muted print:pt-1.5">
+      <p className="border-t border-border pt-3 text-xs text-ink-muted print:pt-1.5 print:leading-tight">
         {t("neverAsk")}
       </p>
     </article>
