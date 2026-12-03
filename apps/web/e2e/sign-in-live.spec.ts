@@ -66,6 +66,23 @@ const status = async (page: Page, api: string) =>
   (await page.request.get(`/bff/api/v1${api}`)).status();
 const refusal = (page: Page) => page.getByRole("main").getByRole("alert");
 
+async function personId(page: Page, name: string): Promise<string> {
+  let cursor = "";
+  for (let pages = 0; pages < 10; pages += 1) {
+    const response = await page.request.get(`/bff/api/v1/users?limit=100${cursor}`);
+    expect(response.ok(), `GET /users -> ${response.status()}`).toBe(true);
+    const body = (await response.json()) as {
+      data: { id: string; sign_in_name: string | null }[];
+      next_cursor: string | null;
+    };
+    const found = body.data.find((person) => person.sign_in_name === name);
+    if (found) return found.id;
+    if (!body.next_cursor) break;
+    cursor = `&cursor=${encodeURIComponent(body.next_cursor)}`;
+  }
+  throw new Error(`nobody signs in as ${name}`);
+}
+
 async function changePassword(page: Page, from: string, to: string) {
   await page.goto("/account");
   await page.getByRole("button", { name: "Change password" }).click();
@@ -273,11 +290,18 @@ test.describe("signing in on the real stack (FR-DEMO-051)", () => {
     // The right password does not help while it lasts, and says nothing about being right.
     await fillSignIn(page, "clerk2.demo", PASSWORD);
     await expect(refusal(page)).toContainText("Too many attempts");
-    // Somebody else at the same desk is not held up.
+    // Somebody else at the same desk is not held up, and the office ends the pause.
     const office = await elsewhere(browser, "office.demo");
-    const users = await office.request.get("/bff/api/v1/users?limit=100&q=clerk");
-    expect(users.ok()).toBe(true);
+    const clerk = await personId(office, "clerk2.demo");
+    await office.goto(`/settings/users/${clerk}`);
+    await office.getByRole("button", { name: "End the wait" }).click();
+    const dialog = office.getByRole("dialog", { name: /^End the wait for / });
+    await dialog.getByRole("button", { name: "End the wait" }).click();
+    await confirmIfAsked(office, office.getByText("The wait has ended"));
+    await expect(office.getByText("The wait has ended")).toBeVisible({ timeout: 30_000 });
     await office.context().close();
+    await fillSignIn(page, "clerk2.demo", PASSWORD);
+    await page.waitForURL((url) => url.pathname !== "/sign-in", { timeout: 60_000 });
   });
 });
 

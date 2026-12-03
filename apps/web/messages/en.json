@@ -4033,6 +4033,22 @@
       "owner_signed_in": {
         "title": "Somebody of this school has already signed in",
         "body": "Somebody of this school has already signed in, so SchoolOS can't make a password for the owner any more. The owner can use \"Forgot your password?\"."
+      },
+      "busy": {
+        "title": "SchoolOS is busy",
+        "body": "Wait a few seconds and try again."
+      },
+      "email_missing": {
+        "title": "There is no email address for this person",
+        "body": "Add their email address first, or give them a one-time password on a slip."
+      },
+      "sign_in_not_found": {
+        "title": "Nobody signs in with this name",
+        "body": "Check the spelling with the person. It looks like name.school, for example lakshmi.sunrise."
+      },
+      "sign_in_not_set_up": {
+        "title": "They have not finished setting up their sign-in",
+        "body": "Ask them to sign in once at their other school and choose their own password. Then add them here."
       }
     },
     "stepUp": {

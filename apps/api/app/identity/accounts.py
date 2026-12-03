@@ -47,6 +47,7 @@ log = get_logger(__name__)
 ActorKind = Literal["self", "admin", "operator", "system"]
 SIGN_IN_NAME: Final = re.compile(r"[a-z0-9][a-z0-9.-]{1,62}[a-z0-9]")
 EVENT_RESOURCE: Final = "account"
+_DEMO_CODE: Final = re.compile(r"demo-g[0-9]+-a")
 _NOT_NAME: Final = re.compile(r"[^a-z0-9]+")
 _SUGGESTIONS: Final = 50
 LINK_PURPOSES: Final[tuple[LinkPurpose, ...]] = get_args(LinkPurpose)
@@ -118,7 +119,10 @@ def _ascii(value: str) -> list[str]:
 
 
 def school_suffix(school_code: str) -> str:
-    """``.sunrise``: how every sign-in name a school makes ends."""
+    """``.sunrise``: how every sign-in name a school makes ends. The demo school gets a new code
+    with every reset (``demo-g7-a``) and keeps its ending, ``.demo`` (FR-DEMO-047)."""
+    if _DEMO_CODE.fullmatch(school_code):
+        return ".demo"
     return "." + ("-".join(_ascii(school_code))[:40] or "school")
 
 

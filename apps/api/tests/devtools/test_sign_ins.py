@@ -85,6 +85,14 @@ def test_FR_DEMO_046_names_a_presenter_remembers() -> None:
     assert {"owner.synth-a", "teacher6a.synth-a"} <= synth_names
 
 
+def test_FR_DEMO_047_people_added_during_a_demo_get_the_short_ending_too() -> None:
+    for generation in (1, 12):
+        code = demo.code_for(generation)
+        assert accounts.school_suffix(code) == f".{demo.SIGN_IN_SUFFIX}"
+    assert accounts.school_suffix("demo-public-school") == ".demo-public-school"
+    assert accounts.school_suffix("synth-a") == ".synth-a"
+
+
 def test_FR_DEMO_046_operators_sign_in_with_a_short_address() -> None:
     assert [s.email for s in synth.operator_plan()] == [
         "operator.owner@example.invalid",
