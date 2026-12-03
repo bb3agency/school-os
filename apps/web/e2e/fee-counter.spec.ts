@@ -79,6 +79,20 @@ test.describe.serial("fee counter: keyboard only at 1366×768 (US-2102, FR-FEE-0
     const amount = payment.getByRole("textbox", { name: /^Amount \(₹\)/ });
     await expectFocusRing(amount, "amount after picking the student");
     await expect(amount).toHaveValue("19600.00");
+    // The whole payment is on a 768px screen, an announcement above it included (FR-UI-070).
+    await expect(payment.getByRole("button", { name: /^Save/ })).toBeInViewport({ ratio: 1 });
+    // Down is one instalment less; a mode's letter chooses it and goes to its first field.
+    await page.keyboard.press("ArrowDown");
+    await expect(amount).toHaveValue("7600.00");
+    await page.keyboard.press("q");
+    await expect(payment.getByRole("textbox", { name: "Cheque number" })).toBeFocused();
+    await expectNoAxeViolations(page, "/fees/collect by cheque");
+    await expect(payment.getByRole("button", { name: /^Save/ })).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press("Shift+Tab");
+    await page.keyboard.press("c");
+    await page.keyboard.press("Shift+Tab");
+    await expect(amount).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+a");
     await page.keyboard.type("7600");
     await expect(amount).toHaveValue("7600");
     // Oldest due first: term 1 tuition, then its late fee.

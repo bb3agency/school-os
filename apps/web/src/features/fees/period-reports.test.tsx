@@ -6,7 +6,8 @@ import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import type { FeeStatus } from "./data";
-import type { Ageing, CollectionRegister, Dcb, DcbRow, Series } from "./period";
+import { balanceByClass, type Ageing, type CollectionRegister, type Dcb } from "./period";
+import type { DcbRow, Series } from "./period";
 import { collectionBuckets, earlierPeriod } from "./collection-days";
 import { FeeReportsScreen } from "./PeriodReports";
 
@@ -334,6 +335,29 @@ describe("Fee reports (FR-FEE-061..074)", () => {
     for (const title of [en.columns.lateFeesInr, en.columns.adjustmentsInr, en.columns.refundedInr])
       expect(screen.getByRole("columnheader", { name: title })).toBeInTheDocument();
     expect(screen.getAllByText("-₹1,500.00").length).toBeGreaterThan(0);
+  });
+
+  it("FR-UI-073: what each class owes adds its sections up in whole paise, the largest first", () => {
+    const row = (class_id: string | null, balance: string, net: string, collected: string) =>
+      ({
+        class_id,
+        class_label: class_id ?? "Left",
+        balance,
+        net_demand: net,
+        collected,
+      }) as DcbRow;
+    expect(
+      balanceByClass([
+        row("VI", "100.10", "1000.00", "899.90"),
+        row("VII", "500.00", "1000.00", "500.00"),
+        row("VI", "500.20", "1000.00", "499.80"),
+        row(null, "0.00", "0.00", "0.00"),
+      ]),
+    ).toEqual([
+      { id: "VI", label: "VI", balance: 60_030, collected: 70 },
+      { id: "VII", label: "VII", balance: 50_000, collected: 50 },
+      { id: "none", label: "Left", balance: 0, collected: null },
+    ]);
   });
 
   it("shows ageing bands with earlier years in their own column", async () => {

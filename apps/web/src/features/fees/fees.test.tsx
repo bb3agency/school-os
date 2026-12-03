@@ -792,7 +792,10 @@ describe("new fee plan: the late fee is checked before saving (WD-01, FR-FEE-009
 
   async function fillPlan(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole("button", { name: en.setup.newPlan }));
-    await user.type(await screen.findByLabelText(en.setup.planName), "Class IX 2026-27");
+    // The editor opens with the keyboard in it, wherever on the page the button was.
+    const name = await screen.findByLabelText(en.setup.planName);
+    expect(name).toHaveFocus();
+    await user.type(name, "Class IX 2026-27");
     await user.type(screen.getByRole("textbox", { name: "Tuition fee, instalment 1" }), "12000");
     await user.selectOptions(screen.getByLabelText(en.setup.lateRule), "per_day");
   }
@@ -842,6 +845,44 @@ describe("new fee plan: the late fee is checked before saving (WD-01, FR-FEE-009
         grace_days: 0,
         cap: "1250.00",
       });
+    },
+  );
+
+  it(
+    "FR-UI-075: due dates every month after the first and one amount for every instalment",
+    { timeout: 20_000 },
+    async () => {
+      setupRoutes();
+      const user = userEvent.setup();
+      renderWithIntl(<SetupScreen />);
+      await fillPlan(user);
+      await user.selectOptions(screen.getByLabelText(en.setup.lateRule), "none");
+      // Nothing to repeat with one instalment.
+      expect(screen.queryByRole("button", { name: re(en.setup.sameInEach) })).toBeNull();
+      await user.click(screen.getByRole("button", { name: en.setup.addInstalment }));
+      await user.click(screen.getByRole("button", { name: en.setup.addInstalment }));
+      const first = screen.getByLabelText("Due date of instalment 1");
+      await user.clear(first);
+      await user.type(first, "31/08/2026");
+      await user.click(screen.getByRole("button", { name: "Due every month after the first" }));
+      await user.click(screen.getByRole("button", { name: re(en.setup.sameInEach) }));
+      await user.click(screen.getByRole("button", { name: en.setup.saveDraft }));
+      await waitFor(() => expect(stub.callsTo("POST /bff/api/v1/fees/plans")).toHaveLength(1));
+      const body = JSON.parse(stub.callsTo("POST /bff/api/v1/fees/plans")[0]?.body ?? "{}") as {
+        instalments: { due_on: string; amounts: Record<string, string> }[];
+        lines: { annual_amount: string }[];
+      };
+      expect(body.instalments.map((one) => one.due_on)).toEqual([
+        "2026-08-31",
+        "2026-09-30",
+        "2026-10-31",
+      ]);
+      expect(body.instalments.map((one) => one.amounts[HEAD])).toEqual([
+        "12000.00",
+        "12000.00",
+        "12000.00",
+      ]);
+      expect(body.lines[0]?.annual_amount).toBe("36000.00");
     },
   );
 

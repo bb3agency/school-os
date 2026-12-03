@@ -97,7 +97,8 @@
       "recoveryHint": "One of the codes you saved or printed. Each works once.",
       "useRecovery": "Use a recovery code instead",
       "useApp": "Use the code from the app instead"
-    }
+    },
+    "keyNumbers": "Key numbers"
   },
   "shell": {
     "menu": "Menu",
@@ -303,7 +304,8 @@
       "chooseMany": "Choose files",
       "change": "Choose again",
       "chosen": "Files chosen",
-      "remove": "Remove {name}"
+      "remove": "Remove {name}",
+      "dropOne": "Choose a file, or drag it here"
     },
     "inlineEdit": {
       "rename": "Rename {value}",
@@ -1220,7 +1222,6 @@
     "access": {
       "failedTitle": "We couldn't check what you can open"
     },
-    "showMore": "Show more",
     "badge": "Platform admin",
     "nav": {
       "label": "Platform",
@@ -1705,7 +1706,8 @@
       "editTitle": "Edit {name} version {version} (draft)",
       "editBody": "Only drafts can change. Once published, a plan's prices and limits are fixed.",
       "fixedFieldsNote": "The plan code, deployment, billing period, pricing, GST rate and SAC code stay as they are. To change them, save a new version instead.",
-      "saveChanges": "Save changes"
+      "saveChanges": "Save changes",
+      "daysUnit": "days"
     },
     "subscriptions": {
       "title": "Subscriptions",
@@ -1999,7 +2001,8 @@
         }
       },
       "viewJob": "View the job",
-      "filterOverdue": "Overdue"
+      "filterOverdue": "Overdue",
+      "overdue": "Overdue"
     },
     "usage": {
       "title": "Usage and quotas",
@@ -4132,7 +4135,8 @@
       "too_many_attempts": "Too many sign-in attempts from this network. Wait a few minutes, then sign in again.",
       "support_handover_invalid": "This hand-over is no longer valid. It works once, for a minute, in one browser. Open the school again from the admin panel.",
       "support_off": "This school's server does not accept SchoolOS support access. Its sign-in secret needs the control plane's support keys (docs/10, section 11.4)."
-    }
+    },
+    "lock": "Lock"
   },
   "validation": {
     "required": "Fill in this field.",
@@ -4346,7 +4350,7 @@
       "print": "Print this list",
       "searchTitle": "Find students",
       "searchLabel": "Name, admission number or class",
-      "searchHint": "For example: venkat sai 9b, 2019/0457 or a parent's name.",
+      "searchHint": "For example venkat sai 9b, 2019/0457",
       "filterClass": "Class",
       "filterSection": "Section",
       "filterStatus": "Status",
@@ -4363,7 +4367,7 @@
       "unnamed": "Name not recorded",
       "matchedOn": "Found by: {field}",
       "filterYear": "Academic year",
-      "currentYear": "Current year",
+      "currentYear": "This year",
       "crumbHome": "Home",
       "apaarLabel": "APAAR ID",
       "apaarHint": "Finds the student with exactly this 12-digit APAAR ID.",
@@ -4423,13 +4427,12 @@
       "relatedLabel": "Related pages",
       "findingsLink": "Data checks for this student",
       "changeRequestsLink": "Correction requests for this student",
-      "valuesTitle": "Details and their sources",
-      "valuesDescription": "The value used is the one from the most trusted source. For identity fields that is the verified admission register value. Other sources are shown beside it so differences are never hidden.",
+      "valuesTitle": "Student details",
+      "valuesDescription": "The value used comes from the most trusted source. What other records say is shown beside it.",
       "valuesTable": "Student details with every source",
       "colField": "Field",
       "colUsed": "Value used",
-      "colSources": "Values from each source",
-      "identityField": "Identity field: changes need a correction request",
+      "colSources": "In other records",
       "restrictedField": "Restricted: hidden until you choose Show",
       "provisional": "Provisional",
       "apaarNotVerified": "Not verified yet. An APAAR ID counts once someone checks it against the UDISE+ portal or the APAAR card and marks it verified.",
@@ -4466,7 +4469,14 @@
       "metaClass": "Class",
       "goTo": "Go to",
       "tabConsents": "Consents",
-      "tabFees": "Fees"
+      "tabFees": "Fees",
+      "differencesChecks": "See what to fix and how",
+      "identityGroupNote": "Follows the admission register. A change needs a correction request with a document.",
+      "sameIn": "Same in",
+      "otherGroupNote": "The office can record a new value. Earlier values stay in the history.",
+      "otherGroup": "Other details",
+      "identityGroup": "Identity",
+      "differencesTitle": "{count, plural, one {Records disagree on # field} other {Records disagree on # fields}}"
     },
     "record": {
       "open": "Record a value",
@@ -5464,13 +5474,11 @@
     "rulesLink": "What SchoolOS checks",
     "colSeverity": "Severity",
     "colStudent": "Student",
-    "colField": "Field",
     "colValues": "Values found",
     "colExplanation": "What is wrong",
     "colStatus": "Status",
     "admissionNo": "Adm. no. {number}",
     "suggestedFix": "How to fix: {route}",
-    "openFinding": "Open",
     "noValues": "No values to compare",
     "noValue": "Empty",
     "maskedNote": "hidden to protect personal details",
@@ -5483,8 +5491,6 @@
     "warningsTitle": "{count, plural, =0 {Warnings} one {# warning} other {# warnings}}",
     "warningsCaption": "Warnings",
     "noWarnings": "No warnings in this list.",
-    "showMore": "Show more",
-    "shownCount": "{count, plural, one {# problem shown} other {# problems shown}}",
     "severity": {
       "blocker": "Blocker",
       "high": "High",
@@ -5530,7 +5536,6 @@
     "detail": {
       "title": "Problem {rule}",
       "whatTitle": "What was found",
-      "explanation": "What is wrong",
       "matchExplanation": "How the names compare",
       "routesTitle": "How to fix it",
       "routesBody": "Suggested ways to correct this, in order. SchoolOS never changes a record by itself.",
@@ -5574,7 +5579,8 @@
       "blockerResolveBody": "This problem stops certificates and submissions. Say what was done, or link the correction request that fixes it. You will be asked to confirm it's you. If the problem is still there at the next check, it opens again.",
       "blockerNeedsWaive": "This problem stops certificates and submissions. It closes when the correction request that fixes the record is approved, or the office admin or principal can resolve or accept it.",
       "needsConfirmationTitle": "Check this correction before it counts",
-      "needsConfirmationBody": "The values now agree, but they were changed without evidence. Certificates and submissions stay blocked until the office admin or principal checks the paper record and confirms the correction with Resolve. If the values disagree again, the problem comes back."
+      "needsConfirmationBody": "The values now agree, but they were changed without evidence. Certificates and submissions stay blocked until the office admin or principal checks the paper record and confirms the correction with Resolve. If the values disagree again, the problem comes back.",
+      "openStudent": "Open the student's record"
     },
     "rules": {
       "title": "What SchoolOS checks",
@@ -5643,9 +5649,10 @@
       }
     },
     "crumbHome": "Home",
-    "summaryBySeverityLabel": "By severity:",
     "chipSection": "Chosen section",
-    "chipOneStudent": "One student"
+    "chipOneStudent": "One student",
+    "moreFilters": "More filters: status",
+    "unnamedStudent": "Name not recorded"
   },
   "fixLetters": {
     "nav": "Letters to fix owners",
@@ -5823,8 +5830,6 @@
     "emptyWaitingTitle": "Nothing is waiting for you",
     "emptyWaitingBody": "Requests someone else asks for show here until you approve or reject them.",
     "emptyMineTitle": "You have not asked for any corrections",
-    "open": "Open",
-    "showMore": "Show more",
     "emptyTitle": "No correction requests",
     "emptyBody": "Nothing matches these filters.",
     "emptyBodyRequester": "Nothing matches these filters. To fix a student's identity details, request a correction with evidence.",
@@ -5959,15 +5964,11 @@
     "new": {
       "title": "Request a correction",
       "description": "Ask for an identity detail to be corrected. Nothing on the student's record changes until someone else approves it.",
-      "makerChecker": "You make the request; another person with approval rights checks the evidence and decides. The old value is kept in the history.",
       "noPermissionTitle": "You can't request corrections",
       "noPermissionBody": "Ask your school's office admin or principal if you need to request corrections.",
       "studentTitle": "Student",
       "search": "Find the student",
       "searchHint": "Type part of the name, the admission number or the class, for example 9B.",
-      "find": "Find",
-      "searchTooShort": "Type at least 2 characters.",
-      "resultsCount": "{count, plural, =0 {No students found. Check the spelling or try the admission number.} one {# student found} other {# students found}}",
       "chooseStudent": "Choose the student",
       "changeStudent": "Choose a different student",
       "studentUnknown": "Student chosen",
@@ -6010,7 +6011,9 @@
         "change": "Field and new value",
         "evidence": "Evidence",
         "review": "Review and submit"
-      }
+      },
+      "searching": "Searching…",
+      "noStudents": "No students found. Check the spelling or try the admission number."
     },
     "detail": {
       "title": "Correction: {field}",
@@ -7018,7 +7021,6 @@
       "filterType": "Type",
       "filterPurpose": "Group",
       "filterStatus": "In use or archived",
-      "clearFilters": "Clear filters",
       "updating": "Some files are still being checked. This list updates by itself.",
       "emptyTitle": "No documents yet",
       "emptyBody": "Documents you are allowed to see will be listed here.",
@@ -9061,7 +9063,6 @@
     "colStatus": "Status",
     "noSerialYet": "Gets its serial number when approved",
     "waitingForYou": "Waiting for you",
-    "open": "Open",
     "filtersTitle": "Filters",
     "filterType": "Certificate",
     "filterStatus": "Status",
@@ -9071,7 +9072,6 @@
     "emptyTitle": "No certificates",
     "emptyBody": "Nothing matches these filters.",
     "emptyBodyIssuer": "Nothing matches these filters. To issue one, open a student and choose “Issue a certificate”.",
-    "showMore": "Show more",
     "inputs": {
       "leaving_date": "Date of leaving",
       "leaving_reason": "Reason for leaving",
@@ -9356,10 +9356,7 @@
         "body": "Students enrolled in the year, in admission-number order, with their leaving details and TC number."
       },
       "pickerLegend": "Which register?",
-      "a4": "A4 landscape",
-      "sheetSchool": "School letterhead",
-      "sheetYear": "Academic year {label}",
-      "sheetNote": "The rows are filled in the print view."
+      "a4": "A4 landscape"
     },
     "letterhead": {
       "title": "Certificate letterhead",
@@ -10896,7 +10893,8 @@
         "download": "Download Tally file",
         "importHint": "In Tally: Gateway of Tally > Import > Vouchers, then choose this file.",
         "done": "File downloaded. Import it in Tally, then check the vouchers there.",
-        "onSponsor": "{count, plural, one {# voucher goes} other {# vouchers go}} to a sponsor's ledger."
+        "onSponsor": "{count, plural, one {# voucher goes} other {# vouchers go}} to a sponsor's ledger.",
+        "period": "Receipts of"
       },
       "history": {
         "title": "Earlier files",
@@ -10983,7 +10981,6 @@
     "apaarNone": "Not yet",
     "emptyTitle": "No students here",
     "emptyBody": "Choose another section or decision.",
-    "showMore": "Show more students",
     "status": {
       "given": "Consent given",
       "refused": "Refused",
@@ -11110,7 +11107,8 @@
         "guardian_on_record": "Parent or guardian on the admission record (choose them above)",
         "identity_document_seen": "Saw an identity document showing they are an adult"
       }
-    }
+    },
+    "pdf": "PDF"
   },
   "public": {
     "meta": {
@@ -12273,7 +12271,7 @@
       "description": "Find the student, check what is due, take the payment and print the receipt.",
       "findTitle": "Find the student",
       "searchLabel": "Student name or admission number",
-      "searchHint": "Type at least 2 letters, then use the arrow keys and Enter. Press / or F2 to come back here.",
+      "searchHint": "Type at least 2 letters, then use the arrow keys and Enter.",
       "searching": "Searching…",
       "noMatches": "No student with a fee account matches. Check the spelling or the admission number.",
       "matchesLabel": "Matching students",
@@ -12302,9 +12300,9 @@
       "shortcutsLabel": "Keyboard shortcuts",
       "openAccount": "Open the fee account",
       "amount": "Amount (₹)",
-      "amountHint": "Filled with everything left to pay, also instalments that are not due yet; type a smaller amount for a part payment. Advances are not taken.",
+      "amountHint": "Type less for a part payment.",
       "mode": "Paid by",
-      "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI.",
+      "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI, here or while typing the amount.",
       "chequeNumber": "Cheque number",
       "bankName": "Bank name",
       "chequeDate": "Cheque date",
@@ -12317,7 +12315,6 @@
       "useOldestFirst": "Use oldest due first",
       "changeAllocation": "Change allocation",
       "save": "Save and print",
-      "todayNote": "The receipt is dated today, {date}.",
       "dayClosedTitle": "Today's collection is closed",
       "dayClosedBody": "No more receipts can be dated today. Ask the accountant; collection opens again tomorrow.",
       "savedTitle": "Receipt saved",
@@ -12327,7 +12324,7 @@
       "openReceipt": "Open the receipt",
       "errors": {
         "amount": "Enter an amount in rupees greater than zero, like 2500 or 2500.50.",
-        "amountAboveDue": "The amount is more than what is due now. Lower it to the total due or less.",
+        "amountAboveDue": "The amount is more than what is due now, and advances are not taken. Lower it to the total due or less.",
         "chequeNumber": "Enter the 6-digit cheque number.",
         "required": "Fill in this field.",
         "reference": "Enter the bank reference: 12 to 22 letters or digits.",
@@ -12379,7 +12376,7 @@
       "family": {
         "title": "Family",
         "formLabel": "One payment for the family",
-        "description": "Brothers and sisters linked to the same parent or guardian on their student records. Enter what the parent pays for each child: one receipt is saved for each child, all together.",
+        "description": "Brothers and sisters linked to the same parent or guardian on their student records. Change what the parent pays for each child, or empty it: one receipt is saved for each child, all together.",
         "columns": {
           "student": "Student",
           "year": "Year",
@@ -12413,9 +12410,33 @@
           "upi_one_receipt_per_utr": "UPI cannot be used for a family payment. Take each child's UPI payment with its own receipt.",
           "not_in_family": "One of the accounts is not of this family any more. Reload the counter and try again.",
           "duplicate": "The same account is listed twice. Reload the counter and try again."
-        }
+        },
+        "open": "One payment for the family",
+        "close": "Close",
+        "summary": "{count, plural, one {# account with fees due} other {# accounts with fees due}}, {amount} together.",
+        "clear": "Empty the amounts"
       },
-      "overdueNow": "Overdue now:"
+      "overdueNow": "Overdue now:",
+      "receiptNote": "Receipt for {amount}, {mode}, dated today, {date}.",
+      "placed": "{placed} of {amount} placed.",
+      "lastReceipt": "Last receipt:",
+      "printAgain": "Print it again",
+      "quick": {
+        "label": "Amounts to choose",
+        "overdue": "Overdue",
+        "all": "Everything"
+      },
+      "modeShort": {
+        "bank_transfer": "Bank",
+        "upi_qr": "UPI"
+      },
+      "cash": {
+        "given": "Cash given (optional)",
+        "return": "Give back",
+        "short": "Still missing",
+        "exact": "Exact amount"
+      },
+      "amountKeys": "Up and Down: one instalment more or less."
     },
     "receipts": {
       "title": "Receipts",
@@ -12438,7 +12459,8 @@
       },
       "cancelledOn": "Cancelled on {date}",
       "cancellationPending": "Cancellation waiting for approval",
-      "firstUseBody": "Receipts appear here once a payment is recorded at the counter."
+      "firstUseBody": "Receipts appear here once a payment is recorded at the counter.",
+      "today": "Today"
     },
     "receipt": {
       "title": "Receipt {number}",
@@ -12484,7 +12506,8 @@
       "refundOnlineBody": "Razorpay returns the money to the payer's card, bank or UPI after a second person approves. The refund voucher is written when Razorpay confirms the refund.",
       "bankSeen": "Seen in the bank statement on {date}",
       "bankNotSeen": "Not yet seen in a bank statement",
-      "previewLabel": "Receipt preview"
+      "previewLabel": "Receipt preview",
+      "refundUpTo": "Up to {amount} is left on this receipt."
     },
     "account": {
       "title": "Fee account",
@@ -12615,15 +12638,17 @@
       "totalsLabel": "Totals of the day",
       "reversalsTitle": "Cancellations and refunds of the day",
       "cancelled": "Receipt {number} cancelled",
-      "refunded": "Voucher {voucher} for receipt {number}"
+      "refunded": "Voucher {voucher} for receipt {number}",
+      "dayBefore": "Day before",
+      "dayAfter": "Next day",
+      "today": "Today"
     },
     "dues": {
       "title": "Fee dues",
-      "description": "Students with overdue fees, oldest due first.",
+      "description": "Students with overdue fees.",
       "class": "Class",
       "allClasses": "All classes",
       "csv": "Download dues (CSV)",
-      "students": "Students with overdue fees",
       "total": "Total overdue",
       "listTitle": "Overdue fees",
       "emptyTitle": "No overdue fees",
@@ -12647,14 +12672,31 @@
       "arrearsTotal": "Overdue from earlier years",
       "filterLabel": "Filter dues",
       "totalsLabel": "Totals of overdue fees",
-      "noResultsTitle": "No student in this class has an overdue fee",
+      "noResultsTitle": "No overdue fee matches",
       "selectRow": "Select {name}",
       "sendReminder": "Send reminder",
       "remindAll": "Send reminders to everyone in this list",
       "sendPaymentLink": "Send payment link",
       "paymentLinkAll": "Send payment links to everyone in this list",
       "rowActions": "Actions for {name}",
-      "arrearsStudents": "{count, plural, one {# student} other {# students}}"
+      "arrearsStudents": "{count, plural, one {# student} other {# students}}",
+      "studentsOwing": "{count, plural, one {# student owes} other {# students owe}}",
+      "find": "Find in this list",
+      "findClear": "Clear the search",
+      "allFollowups": "Any",
+      "followupFilters": {
+        "broken": "Promises broken",
+        "due": "Promises due",
+        "none": "No contact in {days} days",
+        "paused": "Reminders paused"
+      },
+      "order": "Order",
+      "orders": {
+        "oldest": "Oldest due first",
+        "largest": "Largest amount first",
+        "class": "By class"
+      },
+      "pages": "Pages of dues"
     },
     "setup": {
       "title": "Fee setup",
@@ -12755,7 +12797,12 @@
       "editTitle": "Change the draft {name}",
       "stopEditing": "Close without saving",
       "lateFlatRule": "Late fee: {amount} for each overdue instalment, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}.",
-      "latePerDayRule": "Late fee: {amount} a day, up to {cap}, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}."
+      "latePerDayRule": "Late fee: {amount} a day, up to {cap}, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}.",
+      "daysUnit": "days",
+      "instalments": "Instalments and due dates",
+      "instalmentNo": "Instalment {no}",
+      "sameInEach": "Same in each instalment",
+      "everyMonths": "{months, plural, one {Due every month after the first} other {Due every # months after the first}}"
     },
     "errors": {
       "addon_in_use": {
@@ -13115,7 +13162,8 @@
         "payee": "Enter the payee name (2 to 60 characters).",
         "vpa": "Enter a UPI ID like schoolname@bank.",
         "days": "Enter a whole number of days from 1 to 30."
-      }
+      },
+      "daysUnit": "days"
     },
     "reconcile": {
       "title": "Reconcile UPI",
@@ -13225,7 +13273,8 @@
       "noStatementsBody": "Download the account statement from the bank's website as Excel or CSV and read it above. Matches are proposed for you to confirm.",
       "chequeNo": "Cheque {number}",
       "transferRef": "Ref {ref}",
-      "chequesLink": "Cheques: deposit list and returned cheques"
+      "chequesLink": "Cheques: deposit list and returned cheques",
+      "fileTitle": "Choose the bank's statement, or drag it here"
     },
     "settings": {
       "title": "Fee settings",
@@ -13511,7 +13560,9 @@
         "last": "Last number",
         "used": "Used",
         "cancelledCount": "Cancelled",
-        "missing": "Missing numbers"
+        "missing": "Missing numbers",
+        "class": "Class",
+        "age": "How late"
       },
       "year": "School year",
       "currentYear": "Current school year",
@@ -13535,7 +13586,6 @@
       "noName": "Name not shown",
       "bucketOver": "Over {days} days",
       "bucketRange": "{from} to {to} days",
-      "ageingNote": "Overdue as of {date}. Not yet due: {notDue}.",
       "byClass": "By class",
       "noClass": "No current class",
       "byStudent": "By student",
@@ -13553,7 +13603,14 @@
       },
       "netChange": "{direction, select, up {{percent}% more than} down {{percent}% less than} other {About the same as}} {from} to {to}",
       "byDaySummary": "Highest {by, select, month {in} other {on}} {when}: {amount}. {quiet, plural, =0 {Money came in every {by, select, month {month} other {day}}.} other {Nothing on # of {total} {by, select, month {months} other {days}}.}}",
-      "byDayNothing": "Nothing was collected after cancellations and refunds."
+      "byDayNothing": "Nothing was collected after cancellations and refunds.",
+      "owedByClass": "Who still owes, by class",
+      "owedByClassHint": "The largest balance first, all sections of a class together.",
+      "overdueTotal": "Overdue",
+      "notYetDue": "Not yet due",
+      "asOf": "On {date}",
+      "byAge": "By how late it is",
+      "collectedShare": "{percent}% collected"
     },
     "structureNotice": {
       "title": "Fee structure notice",
@@ -13597,7 +13654,6 @@
       "title": "Cheques",
       "description": "Cheques taken at the counter: mark them deposited, print the list for the bank's pay-in slip and record a cheque the bank returned.",
       "listTitle": "Cheque receipts from {from} to {to}",
-      "listBody": "{received} at school, {deposited} deposited, {cleared} cleared, {returned} returned.",
       "clearedNote": "A cheque shows as cleared once a person confirms it from an imported bank statement (Reconcile UPI and bank).",
       "filter": "Show",
       "allStatuses": "All cheques",
@@ -13640,7 +13696,10 @@
       "returnReasonHint": "What the bank said, for example \"funds insufficient\". Do not write account numbers.",
       "returnReasonDefault": "Cheque returned by the bank",
       "truncated": "Only the first 500 cheques are shown. Choose a shorter period.",
-      "empty": "No cheque receipts in this period."
+      "empty": "No cheque receipts in this period.",
+      "selectAll": "Choose all {count} cheques at school",
+      "statusCount": "{status} ({count})",
+      "chosenTotal": "{count, plural, one {# cheque chosen} other {# cheques chosen}}, {amount}"
     },
     "beforeExams": {
       "title": "Fees before exams",
@@ -13944,7 +14003,8 @@
         "active": "In use",
         "inactive": "Switched off",
         "unverified": "Not yet confirmed with the partner"
-      }
+      },
+      "fileTitle": "Choose the partner's report, or drag it here"
     },
     "sponsors": {
       "title": "Sponsors",
@@ -14262,7 +14322,10 @@
       "countDue": "{count, plural, one {# promise due} other {# promises due}} ({soon} this week)",
       "countBroken": "{count, plural, one {# promise broken} other {# promises broken}}",
       "countNoContact": "{count, plural, one {# account} other {# accounts}} with no contact in {days} days",
-      "openPromises": "Promises to pay"
+      "openPromises": "Promises to pay",
+      "moreFields": "Another day, or pause the reminders",
+      "promiseQuick": "Days to choose",
+      "inDays": "In {days} days"
     },
     "promises": {
       "title": "Promises to pay",
@@ -14989,7 +15052,6 @@
       "notSent": "Nothing is sent from here.",
       "copy": "Copy the text",
       "print": "Print",
-      "copied": "Copied.",
       "makeNotice": "Draft the family notice",
       "makeNoticeTitle": "Make a parent notice draft?",
       "makeNoticeBody": "The family notice becomes a draft in Notices, to complete, approve and send like any notice.",
@@ -15087,13 +15149,15 @@
       "expected": "Expected dates, not yet confirmed"
     },
     "fees": {
-      "title": "Fees",
-      "collected": "{amount} collected in the week, {receipts, plural, one {# receipt} other {# receipts}}",
+      "title": "More about fees",
       "cancelled": "({n} cancelled)",
-      "collectedFew": "{amount} collected in the week, fewer than {n} receipts",
-      "due": "Still due this year: {balance} ({overdue} overdue); students with a balance: {students}",
       "earlierYears": "Still due from earlier years: {amount}; students: {students}",
-      "followupCounts": "Fee follow-ups logged in the week: {logged}; accounts with reminders paused: {paused}; promises due this week: {due}; broken promises: {broken}"
+      "followupCounts": "Fee follow-ups logged in the week: {logged}; accounts with reminders paused: {paused}; promises due this week: {due}; broken promises: {broken}",
+      "collectedLabel": "Fees collected in the week",
+      "receiptsFew": "Fewer than {n} receipts",
+      "overdueLabel": "Fees overdue now",
+      "balanceHint": "{balance} still due this year; students with a balance: {students}",
+      "receiptsCount": "{receipts, plural, one {# receipt} other {# receipts}}"
     },
     "ask": {
       "title": "AI answers this month",
@@ -17017,7 +17081,8 @@
       "chosen": "{count, plural, =0 {No section chosen} one {# section chosen} other {# sections chosen}}",
       "tooMany": "Choose at most {max} sections for one PDF.",
       "make": "Download as one PDF"
-    }
+    },
+    "period": "Attendance from and to"
   },
   "completeness": {
     "nav": "Entry progress",
@@ -18949,13 +19014,12 @@
       "title": "Record an enquiry",
       "description": "Type what the family told you. Only the child's first name now; the full name is written at admission from the admission register.",
       "childFirstName": "Child's first name",
-      "childFirstNameHint": "First name only",
       "class": "Class sought",
       "classWithSeats": "{label} ({seats} seats left)",
       "choose": "Choose…",
       "guardianName": "Parent or guardian",
       "phone": "Mobile number (optional)",
-      "phoneHint": "10 digits, the number the family gave for this enquiry",
+      "phoneHint": "10 digits",
       "source": "How they came to us",
       "year": "Academic year",
       "followUp": "Next follow-up (optional)",
@@ -18982,7 +19046,7 @@
     "filters": {
       "label": "Filter enquiries",
       "search": "Search",
-      "searchHint": "Part of the child's first name, or the phone number",
+      "searchHint": "First name or phone number",
       "class": "Class",
       "all": "All",
       "stage": "Stage",
@@ -19255,7 +19319,8 @@
       "emptyTitle": "No enquiries this year",
       "emptyBody": "Counts appear once the office records enquiries.",
       "year": "Academic year",
-      "currentYear": "Current year"
+      "currentYear": "Current year",
+      "byWeekSummary": "{count, plural, one {Busiest week: # enquiry from {date}.} other {Busiest week: # enquiries from {date}.}}"
     }
   },
   "hpc": {
@@ -19630,7 +19695,11 @@
         "title": "This training was removed",
         "body": "Reload the page to see it as it is now."
       }
-    }
+    },
+    "filterCategory": "Group",
+    "findClear": "Show everyone",
+    "findNone": "Nobody matches. Check the spelling or choose another group.",
+    "find": "Find a person"
   },
   "seniorSecondary": {
     "nav": {

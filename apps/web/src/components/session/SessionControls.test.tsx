@@ -118,6 +118,27 @@ describe("SessionControls (docs/07 §5.2 shared-PC mode)", () => {
     expect(screen.queryByRole("link")).toBeNull();
   });
 
+  it("FR-UI-087: the sidebar's account area is one row: the person's link and the lock, both by keyboard", () => {
+    renderWithIntl(
+      <SessionControls
+        {...{ role: "Office staff" }}
+        kind="staff"
+        displayName="Venkata Naga Sai Lakshmi Prasanna Kumari"
+        variant="sidebar"
+      />,
+    );
+    const link = screen.getByRole("link", {
+      name: /Signed in as Venkata Naga Sai Lakshmi Prasanna Kumari.*Office staff.*Your account/,
+    });
+    const lock = screen.getByRole("button", { name: messages.en.auth.lockNow });
+    // Named "Lock now", seen as "Lock": the visible word is part of the name (WCAG 2.5.3).
+    expect(lock).toHaveTextContent(messages.en.auth.lock);
+    expect(messages.en.auth.lockNow).toContain(messages.en.auth.lock);
+    expect(lock).toHaveAccessibleDescription(messages.en.auth.lockNowHint);
+    expect(link.parentElement).toBe(lock.parentElement);
+    expect([link, lock].every((control) => control.tabIndex === 0)).toBe(true);
+  });
+
   it("shows who is signed in and a visible Lock now button that signs out at once", async () => {
     const navigate = vi.fn();
     logoutRedirect = "https://idp.example/staff/endsession?client_id=staff-client";

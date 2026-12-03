@@ -3,8 +3,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { SearchInput } from "@/components/ui/Input";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { GuidanceNote } from "@/components/ui/GuidanceNote";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
-import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
@@ -23,6 +26,9 @@ import { Loading, NoPermission, QueryGate, SafetyPill, StaffHeader, StaffTabs } 
 export function RegisterScreen() {
   const t = useTranslations("staffRegister");
   const tc = useTranslations("staffRegister.category");
+  const tcommon = useTranslations("common");
+  const [find, setFind] = useState("");
+  const [category, setCategory] = useState("");
   const api = useBffClient("staff");
   const can = useStaffCan();
   const meLoaded = useStaffMe() !== undefined;
@@ -73,6 +79,26 @@ export function RegisterScreen() {
     );
   }
   const data = register.data;
+  // The whole register is already here: found as typed, nothing is asked again.
+  const words = find.toLowerCase().split(/\s+/).filter(Boolean);
+  const people = data.items.filter(
+    (person) =>
+      (category === "" || person.category === category) &&
+      words.every((word) =>
+        `${person.full_name} ${person.designation}`.toLowerCase().includes(word),
+      ),
+  );
+  const categories = [...new Set(data.items.map((person) => person.category))];
+  const chips = [
+    ...(words.length > 0 ? [{ id: "find", label: t("find"), value: find.trim() }] : []),
+    ...(category
+      ? [{ id: "category", label: t("filterCategory"), value: tc(category as Person["category"]) }]
+      : []),
+  ];
+  const clear = () => {
+    setFind("");
+    setCategory("");
+  };
   const columns: ColumnV2<Person>[] = [
     {
       key: "name",
@@ -81,7 +107,7 @@ export function RegisterScreen() {
       cell: (p) => (
         <Link
           href={`/staff-register/${p.id}`}
-          className="font-semibold break-words text-primary underline-offset-4 hover:underline"
+          className="inline-block min-h-6 font-semibold break-words text-primary underline-offset-4 after:absolute after:inset-0 hover:underline"
         >
           {p.full_name}
         </Link>
@@ -146,37 +172,67 @@ export function RegisterScreen() {
     <div className="space-y-5">
       {header}
       <StaffTabs active="people" />
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {(
+      <MetricRow
+        label={tcommon("keyNumbers")}
+        unavailableLabel={tcommon("notAvailable")}
+        items={(
           [
             ["working", data.counts.working],
             ["teaching", data.counts.teaching],
             ["withoutLogin", data.counts.without_login],
             ["udiseIncomplete", data.counts.udise_incomplete],
           ] as const
-        ).map(([key, value]) => (
-          <div key={key} className="rounded-lg border border-line bg-surface p-3">
-            <dt className="text-sm text-ink-muted">{t(`counts.${key}`)}</dt>
-            <dd className="num mt-1 text-xl font-semibold text-ink">{value}</dd>
-          </div>
-        ))}
-      </dl>
-      {!data.catalogue.verified ? (
-        <Alert tone="info" title={t("unverifiedTitle")}>
-          {t("unverifiedBody")}
-        </Alert>
-      ) : null}
+        ).map(([key, value]) => ({
+          id: key,
+          label: t(`counts.${key}`),
+          value: String(value),
+        }))}
+      />
       <DataTableV2
         id="staff-register"
         stacked
         caption={t("title")}
         captionHidden
         columns={columns}
-        state={{ status: "ready", data: data.items }}
+        toolbar={
+          <div role="search" className="flex w-full flex-wrap items-end gap-3">
+            <SearchInput
+              label={t("find")}
+              labelVisible
+              value={find}
+              onChange={(event) => setFind(event.currentTarget.value)}
+              onClear={() => setFind("")}
+              clearLabel={t("findClear")}
+              autoComplete="off"
+              maxLength={100}
+              wrapperClassName="w-full sm:w-72"
+            />
+            {categories.length > 1 ? (
+              <SegmentedControl
+                legend={t("filterCategory")}
+                size="sm"
+                value={category}
+                onValueChange={setCategory}
+                options={[
+                  { value: "", label: tcommon("all") },
+                  ...categories.map((value) => ({ value, label: tc(value) })),
+                ]}
+              />
+            ) : null}
+          </div>
+        }
+        chips={chips}
+        onRemoveChip={(id) => (id === "find" ? setFind("") : setCategory(""))}
+        onClearFilters={clear}
+        noResultsTitle={t("findNone")}
+        state={{ status: "ready", data: people }}
         rowKey={(p) => p.id}
         emptyTitle={t("emptyTitle")}
         emptyBody={data.can_manage ? t("emptyBodyManage") : t("emptyBody")}
       />
+      {data.catalogue.verified ? null : (
+        <GuidanceNote title={t("unverifiedTitle")}>{t("unverifiedBody")}</GuidanceNote>
+      )}
       {adding ? (
         <PersonDialog
           catalogue={data.catalogue}

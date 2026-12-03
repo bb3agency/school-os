@@ -201,7 +201,9 @@ describe("status polling (FR-EXP-002)", () => {
       return Response.json(exportRow(status === "ready" ? { status } : { status, files: [] }));
     };
     renderWithIntl(<ExportDetailScreen exportId={EXPORT_ID} />);
-    expect(await screen.findByText("Waiting to start", { selector: "p" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("progressbar", { name: "Waiting to start" }),
+    ).toBeInTheDocument();
     expect(
       await screen.findByRole("button", { name: /Download Excel \(XLSX\)/ }, { timeout: 3000 }),
     ).toBeInTheDocument();

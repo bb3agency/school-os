@@ -1,4 +1,4 @@
-import { DailyScreen } from "@/features/fees/ReportsScreens";
+import { DailyScreen } from "@/features/fees/DailyScreen";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = pageMetadata((t) => t("fees.daily.title"));

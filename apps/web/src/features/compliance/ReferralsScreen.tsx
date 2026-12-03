@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -189,19 +190,17 @@ function ReferralDialog({ data, onClose }: { data: Referrals; onClose: () => voi
             required
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
+            <DateField
               label={t("referredOn")}
               name="referred_on"
-              type="date"
               max={data.today}
               defaultValue={data.today}
               error={errors.referred_on}
               required
             />
-            <TextField
+            <DateField
               label={t("followUpOn")}
               name="follow_up_on"
-              type="date"
               min={data.today}
               error={errors.follow_up_on}
             />
@@ -254,10 +253,9 @@ function FollowUpDialog({ referral, onClose }: { referral: Referral; onClose: ()
             }))}
             error={errors.status}
           />
-          <TextField
+          <DateField
             label={t("followUpOn")}
             name="follow_up_on"
-            type="date"
             min={referral.referred_on}
             defaultValue={referral.follow_up_on ?? ""}
             error={errors.follow_up_on}

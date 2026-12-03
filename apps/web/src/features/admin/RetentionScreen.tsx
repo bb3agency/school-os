@@ -181,9 +181,9 @@ function RetentionForm({
       >
         <ErrorSummary errors={summary} attempt={attempt} />
         <Card title={t("editableTitle")} description={t("editableDescription")}>
-          <ul className="divide-y divide-border">
+          <ul className="grid items-end gap-x-8 gap-y-6 md:grid-cols-2">
             {editable.map((category) => (
-              <li key={category.key} className="space-y-2 py-4">
+              <li key={category.key} className="space-y-2">
                 {/* The label is the category (unique per field); the hint says what and how long. */}
                 <TextField
                   id={inputId(category.key)}
@@ -203,7 +203,7 @@ function RetentionForm({
                   defaultValue={String(category.days)}
                   inputMode="numeric"
                   maxLength={4}
-                  className="max-w-xl"
+                  className="[&_input]:max-w-28 [&_input]:text-end"
                   required
                 />
                 {!category.is_default ? <Pill variant="tag">{t("changed")}</Pill> : null}

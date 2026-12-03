@@ -18,7 +18,7 @@ import {
   type Receipt,
 } from "./data";
 import { ReceiptDetailScreen, setReceiptPollDelayForTesting } from "./ReceiptDetailScreen";
-import { DailyScreen } from "./ReportsScreens";
+import { DailyScreen } from "./DailyScreen";
 
 /**
  * Round 2 web audit, fees (XF-*): money requests the API would refuse are not offered, and a

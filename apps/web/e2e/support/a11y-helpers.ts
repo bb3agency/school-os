@@ -65,10 +65,11 @@ export async function expectVisibleFocusOnEveryStop(page: Page, label: string, m
       // A choice card draws the ring round the whole card, which is its radio's label.
       const ring = [el, el.closest("label")].some((node) => {
         if (!node) return false;
-        const style = getComputedStyle(node);
-        return (
-          (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-          style.boxShadow !== "none"
+        // A card that is a link draws it round the whole card, on the link's ::after.
+        return [getComputedStyle(node), getComputedStyle(node, "::after")].some(
+          (style) =>
+            (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+            style.boxShadow !== "none",
         );
       });
       const text = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30);
@@ -91,15 +92,21 @@ export async function expectNoHorizontalOverflow(page: Page, label: string) {
   expect(overflow, `${label} horizontal overflow`).toBeLessThanOrEqual(0);
 }
 
-/** The focused element shows a visible focus indicator. */
+/**
+ * The focused element shows a visible focus indicator; a radio or checkbox may show it on the
+ * card that is its label (`ChoiceCards`: the whole card is the target).
+ */
 export async function expectFocusRing(locator: Locator, label: string) {
   await expect(locator, label).toBeFocused();
   const ring = await locator.evaluate((el) => {
-    const style = getComputedStyle(el);
-    return (
-      (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-      style.boxShadow !== "none"
-    );
+    const card = el.matches("input[type=radio], input[type=checkbox]") ? el.closest("label") : null;
+    return [el, ...(card ? [card] : [])]
+      .flatMap((shown) => [getComputedStyle(shown), getComputedStyle(shown, "::after")])
+      .some(
+        (style) =>
+          (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+          style.boxShadow !== "none",
+      );
   });
   expect(ring, `${label}: visible focus indicator`).toBe(true);
 }

@@ -33,16 +33,16 @@
       "budget": 298622
     },
     "/[locale]/admissions": {
-      "measured": 330505,
-      "budget": 363556
+      "measured": 330445,
+      "budget": 363490
     },
     "/[locale]/admissions/board": {
       "measured": 288404,
       "budget": 317245
     },
     "/[locale]/admissions/enquiries/[enquiryId]": {
-      "measured": 327384,
-      "budget": 360123
+      "measured": 326558,
+      "budget": 359214
     },
     "/[locale]/admissions/reports": {
       "measured": 296163,
@@ -53,8 +53,8 @@
       "budget": 318784
     },
     "/[locale]/admissions/today": {
-      "measured": 330505,
-      "budget": 363556
+      "measured": 330445,
+      "budget": 363490
     },
     "/[locale]/apaar": {
       "measured": 308228,
@@ -221,8 +221,8 @@
       "budget": 339852
     },
     "/[locale]/dev/ui": {
-      "measured": 266226,
-      "budget": 292849
+      "measured": 295147,
+      "budget": 324662
     },
     "/[locale]/documents": {
       "measured": 303143,
@@ -293,8 +293,8 @@
       "budget": 391056
     },
     "/[locale]/fees/addons": {
-      "measured": 258072,
-      "budget": 283880
+      "measured": 284082,
+      "budget": 312491
     },
     "/[locale]/fees/approvals": {
       "measured": 291559,
@@ -313,16 +313,16 @@
       "budget": 324053
     },
     "/[locale]/fees/collect": {
-      "measured": 302912,
-      "budget": 333204
+      "measured": 333924,
+      "budget": 367317
     },
     "/[locale]/fees/daily": {
       "measured": 305152,
       "budget": 335668
     },
     "/[locale]/fees/dues": {
-      "measured": 305152,
-      "budget": 335668
+      "measured": 339520,
+      "budget": 373473
     },
     "/[locale]/fees/financing": {
       "measured": 312293,
@@ -333,12 +333,12 @@
       "budget": 337385
     },
     "/[locale]/fees/promises": {
-      "measured": 296662,
-      "budget": 326329
+      "measured": 327737,
+      "budget": 360511
     },
     "/[locale]/fees/receipts": {
-      "measured": 258955,
-      "budget": 284851
+      "measured": 288568,
+      "budget": 317425
     },
     "/[locale]/fees/receipts/[receiptId]": {
       "measured": 301492,
@@ -361,8 +361,8 @@
       "budget": 331193
     },
     "/[locale]/fees/setup": {
-      "measured": 299108,
-      "budget": 329019
+      "measured": 330466,
+      "budget": 363513
     },
     "/[locale]/fees/siblings": {
       "measured": 298617,
@@ -373,8 +373,8 @@
       "budget": 326298
     },
     "/[locale]/fees/sponsors/[sponsorId]": {
-      "measured": 298548,
-      "budget": 328403
+      "measured": 328538,
+      "budget": 361392
     },
     "/[locale]/fees/tax-certificates": {
       "measured": 303903,
@@ -413,8 +413,8 @@
       "budget": 327539
     },
     "/[locale]/findings/rules": {
-      "measured": 252214,
-      "budget": 277436
+      "measured": 278733,
+      "budget": 284307
     },
     "/[locale]/findings/runs/[runId]": {
       "measured": 292002,
@@ -449,8 +449,8 @@
       "budget": 219773
     },
     "/[locale]/go-live": {
-      "measured": 251082,
-      "budget": 276191
+      "measured": 276480,
+      "budget": 282010
     },
     "/[locale]/hpc": {
       "measured": 298312,
@@ -573,8 +573,8 @@
       "budget": 282750
     },
     "/[locale]/platform/groups/[groupId]": {
-      "measured": 269706,
-      "budget": 296677
+      "measured": 297138,
+      "budget": 326852
     },
     "/[locale]/platform/incidents": {
       "measured": 259638,
@@ -585,8 +585,8 @@
       "budget": 291035
     },
     "/[locale]/platform/invoices": {
-      "measured": 269906,
-      "budget": 296897
+      "measured": 297356,
+      "budget": 327092
     },
     "/[locale]/platform/invoices/[invoiceId]": {
       "measured": 267949,
@@ -601,8 +601,8 @@
       "budget": 284225
     },
     "/[locale]/platform/plans": {
-      "measured": 269906,
-      "budget": 296897
+      "measured": 297356,
+      "budget": 327092
     },
     "/[locale]/platform/provision": {
       "measured": 251235,
@@ -613,8 +613,8 @@
       "budget": 284661
     },
     "/[locale]/platform/schools/[schoolId]": {
-      "measured": 280561,
-      "budget": 308618
+      "measured": 309202,
+      "budget": 340123
     },
     "/[locale]/platform/sign-in": {
       "measured": 201093,
@@ -637,8 +637,8 @@
       "budget": 221203
     },
     "/[locale]/platform/subscriptions": {
-      "measured": 269906,
-      "budget": 296897
+      "measured": 297356,
+      "budget": 327092
     },
     "/[locale]/platform/subscriptions/[subscriptionId]": {
       "measured": 263308,
@@ -805,8 +805,8 @@
       "budget": 325063
     },
     "/[locale]/settings/structure": {
-      "measured": 297865,
-      "budget": 327652
+      "measured": 327885,
+      "budget": 334442
     },
     "/[locale]/settings/structure/calendar": {
       "measured": 293809,
@@ -837,8 +837,8 @@
       "budget": 326714
     },
     "/[locale]/settings/tally/vouchers": {
-      "measured": 292774,
-      "budget": 322052
+      "measured": 322610,
+      "budget": 354871
     },
     "/[locale]/settings/upi": {
       "measured": 254670,
@@ -929,8 +929,8 @@
       "budget": 281648
     },
     "/[locale]/students/new": {
-      "measured": 302793,
-      "budget": 333073
+      "measured": 333414,
+      "budget": 340083
     },
     "/[locale]/students/senior-precheck": {
       "measured": 254190,

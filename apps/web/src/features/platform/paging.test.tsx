@@ -7,7 +7,8 @@ import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@
 import { messages, renderWithIntl, testQueryClient } from "@/test/render";
 import { useSchoolDirectory } from "./data";
 import { AnnouncementsScreen } from "./AnnouncementsView";
-import { BreakGlassScreen, FleetScreen } from "./OperationsViews";
+import { BreakGlassScreen } from "./OperationsViews";
+import { FleetScreen } from "./FleetScreen";
 
 /**
  * Cursor paging of the operator lists of deployments, announcements and break-glass requests
@@ -30,13 +31,15 @@ function paged(key: string, first: unknown[], second: unknown[]) {
 
 async function showMore(key: string) {
   const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: pm.showMore }));
+  await user.click(await screen.findByRole("button", { name: messages.en.ui.loadMore.more }));
   await waitFor(() => expect(stub.callsTo(key)).toHaveLength(2));
   const [one, two] = stub.callsTo(key);
   expect(one?.url.searchParams.get("limit")).toBe("50");
   expect(one?.url.searchParams.has("cursor")).toBe(false);
   expect(two?.url.searchParams.get("cursor")).toBe("c1");
-  await waitFor(() => expect(screen.queryByRole("button", { name: pm.showMore })).toBeNull());
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: messages.en.ui.loadMore.more })).toBeNull(),
+  );
 }
 
 const deployment = (id: string, name: string) => ({
@@ -152,7 +155,7 @@ describe("operator lists load more pages (R-14)", () => {
       page([deployment("0192f3a4-0000-7000-8000-00000000d003", "Only Synthetic School")]);
     renderWithIntl(<FleetScreen />);
     expect(await screen.findByText("Only Synthetic School")).toBeVisible();
-    expect(screen.queryByRole("button", { name: pm.showMore })).toBeNull();
+    expect(screen.queryByRole("button", { name: messages.en.ui.loadMore.more })).toBeNull();
   });
 });
 

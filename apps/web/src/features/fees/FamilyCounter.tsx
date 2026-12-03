@@ -2,7 +2,9 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { DateField } from "@/components/form/DateField";
+import { MoneyField } from "@/components/form/MoneyField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -22,6 +24,7 @@ import {
   printHref,
   toPaise,
 } from "./data";
+import { BANK_NAMES } from "./counter-amounts";
 import {
   postFamilyPayment,
   slipHref,
@@ -79,7 +82,9 @@ function rowsOf(data: FamilyCounter): Row[] {
  * what each owes now, and one payment form with an amount per account. Saving issues one
  * receipt per account in one go (all or none, consecutive numbers); UPI is not offered because
  * a UTR belongs to one receipt. Nothing is saved until the clerk saves. Shown only when the
- * student has at least one sibling.
+ * student has at least one sibling, as one line until the clerk opens it: the payment of the
+ * chosen student stays the only form on the counter. Opening it fills in everything due, so a
+ * family that pays it all takes one press and Enter (FR-UI-071).
  */
 export function FamilyPanel({ studentId }: { studentId: string }) {
   const family = useFamily(studentId);
@@ -104,6 +109,16 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
   const formId = useId();
   const rows = useMemo(() => rowsOf(data), [data]);
   const [amounts, setAmounts] = useState<Record<string, string>>({});
+  const [open, setOpen] = useState(false);
+  const firstAmount = useRef<HTMLInputElement | null>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
+  const everything = () => Object.fromEntries(rows.map((r) => [r.accountId, r.collectable]));
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open) firstAmount.current?.focus();
+    else if (wasOpen.current) opener.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
   const [mode, setMode] = useState<FamilyMode>("cash");
   const [chequeNumber, setChequeNumber] = useState("");
   const [bankName, setBankName] = useState("");
@@ -244,8 +259,53 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
     );
   }
 
+  if (!open) {
+    const due = rows.reduce((sum, r) => sum + (toPaise(r.collectable) ?? 0), 0);
+    return (
+      <Card padding="sm" title={t("title")}>
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="num text-sm text-ink-muted">
+            {t("summary", {
+              count: rows.length,
+              amount: formatInr(fromPaise(due), locale) ?? "",
+            })}
+          </p>
+          {rows.length > 1 ? (
+            <Button
+              ref={opener}
+              variant="secondary"
+              onClick={() => {
+                setAmounts(everything());
+                setOpen(true);
+              }}
+            >
+              {t("open")}
+            </Button>
+          ) : null}
+        </div>
+      </Card>
+    );
+  }
+
   return (
-    <Card padding="sm" title={t("title")}>
+    <Card
+      padding="sm"
+      title={t("title")}
+      actions={
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setOpen(false);
+            setFieldErrors({});
+            setCodeMessage(null);
+            setFailure(undefined);
+          }}
+        >
+          {t("close")}
+        </Button>
+      }
+    >
       <form
         id={formId}
         aria-label={t("formLabel")}
@@ -259,8 +319,10 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
             <THead>
               <Tr>
                 <Th>{t("columns.student")}</Th>
-                <Th>{t("columns.year")}</Th>
-                <Th numeric>{t("columns.dueNow")}</Th>
+                <Th className="max-sm:hidden">{t("columns.year")}</Th>
+                <Th numeric className="max-sm:hidden">
+                  {t("columns.dueNow")}
+                </Th>
                 <Th numeric>{t("columns.amount")}</Th>
               </Tr>
             </THead>
@@ -296,30 +358,33 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
                           ) : (
                             <span className="sr-only">{m.display_name ?? "—"}</span>
                           )}
+                          {/* Phones: whose amount it is stays beside the amount. */}
+                          <span className="num block text-xs text-ink-muted sm:hidden">
+                            {a.academic_year_label ?? t("noYear")} ·{" "}
+                            {formatInr(a.collectable, locale)}
+                          </span>
                         </Td>
-                        <Td className="whitespace-nowrap">
+                        <Td className="whitespace-nowrap max-sm:hidden">
                           {a.academic_year_label ?? t("noYear")}
                         </Td>
-                        <Td numeric>{formatInr(a.collectable, locale)}</Td>
+                        <Td numeric className="max-sm:hidden">
+                          {formatInr(a.collectable, locale)}
+                        </Td>
                         <Td numeric>
-                          <TextField
-                            label={
-                              <span className="sr-only">
-                                {t("amountFor", {
-                                  name: m.display_name ?? "—",
-                                  year: a.academic_year_label ?? t("noYear"),
-                                })}
-                              </span>
-                            }
-                            inputMode="decimal"
-                            className="ms-auto w-32 [&_input]:num"
+                          <MoneyField
+                            {...(a.account_id === rows[0]?.accountId
+                              ? { inputRef: firstAmount }
+                              : {})}
+                            label={t("amountFor", {
+                              name: m.display_name ?? "—",
+                              year: a.academic_year_label ?? t("noYear"),
+                            })}
+                            labelHidden
+                            className="ms-auto w-36"
                             value={amounts[a.account_id] ?? ""}
                             error={fieldErrors[a.account_id]}
-                            onChange={(event) =>
-                              setAmounts((current) => ({
-                                ...current,
-                                [a.account_id]: event.target.value,
-                              }))
+                            onValueChange={(value) =>
+                              setAmounts((current) => ({ ...current, [a.account_id]: value }))
                             }
                           />
                         </Td>
@@ -334,15 +399,15 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
           <Button
             variant="ghost"
             size="sm"
-            onClick={() =>
-              setAmounts(Object.fromEntries(rows.map((r) => [r.accountId, r.collectable])))
-            }
+            onClick={() => setAmounts(chosen.length === rows.length ? {} : everything())}
           >
-            {t("fillAll")}
+            {chosen.length === rows.length ? t("clear") : t("fillAll")}
           </Button>
           <p className="text-sm">
             {t("total")}{" "}
-            <span className="font-semibold">{formatInr(fromPaise(totalPaise), locale)}</span>
+            <span className="num text-lg font-semibold">
+              {formatInr(fromPaise(totalPaise), locale)}
+            </span>
           </p>
         </div>
         {fieldErrors.parts ? (
@@ -369,16 +434,22 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
             />
             <TextField
               label={td("bank_name")}
+              list={`${formId}-banks`}
+              autoComplete="off"
               value={bankName}
               error={fieldErrors.bank}
               onChange={(event) => setBankName(event.target.value)}
             />
-            <TextField
+            <datalist id={`${formId}-banks`}>
+              {BANK_NAMES.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+            <DateField
               label={td("cheque_date")}
-              type="date"
               value={chequeDate}
               error={fieldErrors.date}
-              onChange={(event) => setChequeDate(event.target.value)}
+              onValueChange={setChequeDate}
             />
           </div>
         ) : null}

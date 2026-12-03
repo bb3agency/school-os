@@ -9,9 +9,9 @@ import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Menu, type MenuEntry } from "@/components/ui/Menu";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { TabNav } from "@/components/ui/TabNav";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import type { Locale } from "@/i18n/routing";
@@ -19,9 +19,10 @@ import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
 import { CollectionsByDay, CollectionTotals } from "./CollectionsSummary";
-import { FINANCE_READ, KEYS, REPORT, toPaise, useFeeStatus } from "./data";
+import { FINANCE_READ, fromPaise, KEYS, REPORT, toPaise, useFeeStatus } from "./data";
 import { Amount, FeesGate, ModeText, NoAccess, PrintLink } from "./parts";
 import {
+  balanceByClass,
   PERIOD_KEYS,
   monthStart,
   reportFile,
@@ -387,18 +388,20 @@ function DcbReport({ canDownload }: { canDownload: boolean }) {
     : [];
   const line = (r: DcbRow, key: string, label: ReactNode) => ({
     key,
+    // What is still owed stands beside the class, on the screen of an office PC; how the
+    // demand is made up follows.
     cells: [
       label,
+      <Amount key="n" value={r.net_demand} />,
+      <Amount key="p" value={r.collected} />,
+      <Amount key="b" value={r.balance} className="num font-semibold whitespace-nowrap" />,
       formatCount(r.accounts, locale),
       <Amount key="d" value={r.demand} />,
       <Amount key="c" value={r.concessions} />,
       <Amount key="l" value={r.late_fees} />,
       <Amount key="a" value={r.adjustments} />,
       <Amount key="w" value={r.written_off} />,
-      <Amount key="n" value={r.net_demand} />,
-      <Amount key="p" value={r.collected} />,
       <Amount key="r" value={r.refunded} />,
-      <Amount key="b" value={r.balance} />,
     ],
   });
   return (
@@ -421,28 +424,28 @@ function DcbReport({ canDownload }: { canDownload: boolean }) {
       <FeesGate data={report}>
         {(r) => (
           <>
-            <dl aria-label={t("totalsLabel")} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              <StatCard
-                label={t("netDemand")}
-                value={formatInr(r.totals.net_demand, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("collected")}
-                value={formatInr(r.totals.collected, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("balance")}
-                value={formatInr(r.totals.balance, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("earlierYears")}
-                value={formatInr(r.earlier_years_balance, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-            </dl>
+            <MetricRow
+              label={t("totalsLabel")}
+              unavailableLabel={tc("notAvailable")}
+              items={[
+                {
+                  id: "netDemand",
+                  label: t("netDemand"),
+                  value: formatInr(r.totals.net_demand, locale),
+                },
+                {
+                  id: "collected",
+                  label: t("collected"),
+                  value: formatInr(r.totals.collected, locale),
+                },
+                { id: "balance", label: t("balance"), value: formatInr(r.totals.balance, locale) },
+                {
+                  id: "earlierYears",
+                  label: t("earlierYears"),
+                  value: formatInr(r.earlier_years_balance, locale),
+                },
+              ]}
+            />
             {r.credit_accounts ? (
               // FR-FYR-008: why the balance is lower than the dues list and the counter.
               <Alert tone="info" title={t("creditTitle")}>
@@ -452,21 +455,46 @@ function DcbReport({ canDownload }: { canDownload: boolean }) {
                 })}
               </Alert>
             ) : null}
+            {r.rows.length > 1 ? (
+              <Card title={t("owedByClass")} description={t("owedByClassHint")} className="min-w-0">
+                <BarList
+                  caption={t("owedByClass")}
+                  nameHeader={t("columns.class")}
+                  valueHeader={t("columns.balanceInr")}
+                  share
+                  rows={balanceByClass(r.rows).map((one) => ({
+                    id: one.id,
+                    name: (
+                      <>
+                        {one.label}{" "}
+                        {one.collected === null ? null : (
+                          <span className="num text-xs text-ink-muted">
+                            {t("collectedShare", { percent: one.collected })}
+                          </span>
+                        )}
+                      </>
+                    ),
+                    value: one.balance,
+                    text: <Amount value={fromPaise(one.balance)} />,
+                  }))}
+                />
+              </Card>
+            ) : null}
             <Card title={t("dcbTitle", { year: r.academic_year_label })} className="min-w-0">
               <SimpleTable
                 caption={t("dcbTitle", { year: r.academic_year_label })}
                 head={[
                   t("columns.classSection"),
+                  t("columns.netDemandInr"),
+                  t("columns.collectedInr"),
+                  t("columns.balanceInr"),
                   t("columns.accounts"),
                   t("columns.demandInr"),
                   t("columns.concessionsInr"),
                   t("columns.lateFeesInr"),
                   t("columns.adjustmentsInr"),
                   t("columns.writtenOffInr"),
-                  t("columns.netDemandInr"),
-                  t("columns.collectedInr"),
                   t("columns.refundedInr"),
-                  t("columns.balanceInr"),
                 ]}
                 numeric={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10]}
                 rows={[
@@ -585,31 +613,32 @@ function RegistersReport({ today, canDownload }: { today: string; canDownload: b
                   {t("truncatedBody")}
                 </Alert>
               ) : null}
-              <dl
-                aria-label={t("totalsLabel")}
-                className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4"
-              >
-                <StatCard
-                  label={t("concessions")}
-                  value={formatInr(r.concessions_total, locale)}
-                  unavailableLabel={tc("notAvailable")}
-                />
-                <StatCard
-                  label={t("writtenOff")}
-                  value={formatInr(r.written_off_total, locale)}
-                  unavailableLabel={tc("notAvailable")}
-                />
-                <StatCard
-                  label={t("cancelled")}
-                  value={formatInr(r.cancelled_total, locale)}
-                  unavailableLabel={tc("notAvailable")}
-                />
-                <StatCard
-                  label={t("refunded")}
-                  value={formatInr(r.refunded_total, locale)}
-                  unavailableLabel={tc("notAvailable")}
-                />
-              </dl>
+              <MetricRow
+                label={t("totalsLabel")}
+                unavailableLabel={tc("notAvailable")}
+                items={[
+                  {
+                    id: "concessions",
+                    label: t("concessions"),
+                    value: formatInr(r.concessions_total, locale),
+                  },
+                  {
+                    id: "writtenOff",
+                    label: t("writtenOff"),
+                    value: formatInr(r.written_off_total, locale),
+                  },
+                  {
+                    id: "cancelled",
+                    label: t("cancelled"),
+                    value: formatInr(r.cancelled_total, locale),
+                  },
+                  {
+                    id: "refunded",
+                    label: t("refunded"),
+                    value: formatInr(r.refunded_total, locale),
+                  },
+                ]}
+              />
               <Card title={t("concessions")} className="min-w-0">
                 <SimpleTable
                   caption={t("concessions")}
@@ -736,46 +765,68 @@ function AgeingReport({ canDownload }: { canDownload: boolean }) {
       <FeesGate data={report}>
         {(r) => (
           <>
-            <dl aria-label={t("totalsLabel")} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {r.bands.map((b, i) => (
-                <StatCard
-                  key={b.from_days}
-                  label={bucketLabel(b)}
-                  value={formatInr(r.totals[i] ?? "0.00", locale)}
-                  unavailableLabel={tc("notAvailable")}
-                />
-              ))}
-              <StatCard
-                label={t("earlierYears")}
-                value={formatInr(r.earlier_years_total, locale)}
-                unavailableLabel={tc("notAvailable")}
+            <MetricRow
+              label={t("totalsLabel")}
+              unavailableLabel={tc("notAvailable")}
+              items={[
+                {
+                  id: "overdue",
+                  label: t("overdueTotal"),
+                  value: formatInr(r.overdue_total, locale),
+                  hint: t("asOf", { date: formatDate(r.as_of) ?? r.as_of }),
+                },
+                {
+                  id: "notDue",
+                  label: t("notYetDue"),
+                  value: formatInr(r.not_yet_due_total, locale),
+                },
+              ]}
+            />
+            <Card title={t("byAge")} className="min-w-0">
+              <BarList
+                caption={t("byAge")}
+                nameHeader={t("columns.age")}
+                valueHeader={t("columns.overdueInr")}
+                share
+                rows={[
+                  ...r.bands.map((b, i) => ({
+                    id: String(b.from_days),
+                    name: bucketLabel(b),
+                    value: toPaise(r.totals[i] ?? "0.00"),
+                    text: <Amount value={r.totals[i] ?? "0.00"} />,
+                  })),
+                  {
+                    id: "earlier",
+                    name: t("earlierYears"),
+                    value: toPaise(r.earlier_years_total),
+                    text: <Amount value={r.earlier_years_total} />,
+                  },
+                ]}
               />
-            </dl>
-            <p className="text-sm text-ink-muted">
-              {t("ageingNote", {
-                date: formatDate(r.as_of) ?? r.as_of,
-                notDue: formatInr(r.not_yet_due_total, locale) ?? "",
-              })}
-            </p>
+            </Card>
             <Card title={t("byClass")} className="min-w-0">
               <SimpleTable
                 caption={t("byClass")}
                 head={[
                   t("columns.classSection"),
+                  t("columns.overdueInr"),
                   t("columns.students"),
                   ...r.bands.map(bucketLabel),
                   t("earlierYears"),
-                  t("columns.overdueInr"),
                 ]}
                 numeric={Array.from({ length: r.bands.length + 3 }, (_, i) => i + 1)}
                 rows={r.by_class.map((row) => ({
                   key: row.class_section ?? "none",
                   cells: [
                     row.class_section ?? t("noClass"),
+                    <Amount
+                      key="o"
+                      value={row.overdue}
+                      className="num font-semibold whitespace-nowrap"
+                    />,
                     formatCount(row.students, locale),
                     ...row.bands.map((v, i) => <Amount key={i} value={v} />),
                     <Amount key="e" value={row.earlier_years} />,
-                    <Amount key="o" value={row.overdue} />,
                   ],
                 }))}
               />
@@ -790,20 +841,24 @@ function AgeingReport({ canDownload }: { canDownload: boolean }) {
                 caption={t("byStudent")}
                 head={[
                   t("columns.student"),
-                  t("columns.classSection"),
-                  t("earlierYears"),
                   t("columns.overdueInr"),
+                  t("columns.classSection"),
                   t("columns.oldest"),
+                  t("earlierYears"),
                 ]}
-                numeric={[2, 3]}
+                numeric={[1, 4]}
                 rows={r.rows.map((row) => ({
                   key: row.student_id,
                   cells: [
                     row.display_name ?? t("noName"),
+                    <Amount
+                      key="o"
+                      value={row.overdue}
+                      className="num font-semibold whitespace-nowrap"
+                    />,
                     row.class_section ?? t("noClass"),
-                    <Amount key="e" value={row.earlier_years} />,
-                    <Amount key="o" value={row.overdue} />,
                     formatDate(row.oldest_due_on) ?? "—",
+                    <Amount key="e" value={row.earlier_years} />,
                   ],
                 }))}
               />

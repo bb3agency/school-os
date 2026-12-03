@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
 import * as z from "@/lib/zod";
+import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -11,10 +12,10 @@ import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextAreaField, TextField } from "@/components/ui/Input";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SaveBar } from "@/components/ui/SaveBar";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Tabs } from "@/components/ui/Tabs";
 import { Toggle } from "@/components/ui/Toggle";
@@ -580,13 +581,13 @@ function RuleForm({
               </Button>
             ) : null}
           </fieldset>
-          <TextField
+          <MoneyField
             name="cap"
+            className="max-w-xl"
             label={t("cap")}
             hint={t("capHint")}
-            inputMode="decimal"
             value={draft.cap}
-            onChange={(e) => change({ cap: e.target.value })}
+            onValueChange={(next) => change({ cap: next })}
             error={err("cap")}
           />
         </fieldset>
@@ -628,23 +629,23 @@ function ReportTab() {
     <FeesGate data={report}>
       {(r) => (
         <div className="space-y-5">
-          <dl className="grid gap-4 sm:grid-cols-3">
-            <StatCard
-              label={t("totalApproved")}
-              value={formatInr(r.total_approved, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <StatCard
-              label={t("totalReversed")}
-              value={formatInr(r.total_reversed, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <StatCard
-              label={t("netCost")}
-              value={formatInr(r.total_net_cost, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-          </dl>
+          <MetricRow
+            label={tc("keyNumbers")}
+            unavailableLabel={tc("notAvailable")}
+            items={[
+              {
+                id: "totalApproved",
+                label: t("totalApproved"),
+                value: formatInr(r.total_approved, locale),
+              },
+              {
+                id: "totalReversed",
+                label: t("totalReversed"),
+                value: formatInr(r.total_reversed, locale),
+              },
+              { id: "netCost", label: t("netCost"), value: formatInr(r.total_net_cost, locale) },
+            ]}
+          />
           <Card
             title={t("reportTitle", { year: r.academic_year_label ?? "—" })}
             description={t("reportBody", {

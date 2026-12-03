@@ -167,6 +167,29 @@ describe("staff register helpers (FR-STF-004, FR-STF-005)", () => {
   });
 });
 
+describe("staff register: find a person", () => {
+  it("FR-UI-085: finds people as you type by name or work, and says when nobody matches", async () => {
+    school(["staff.read"]);
+    renderWithIntl(<RegisterScreen />);
+    const box = await screen.findByRole("searchbox", { name: "Find a person" });
+    await userEvent.type(box, "science si");
+    expect(screen.getByRole("link", { name: "Synthetic Teacher Sita" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Synthetic Driver Ramesh" })).toBeNull();
+    await userEvent.type(box, "xyz");
+    expect(screen.getByText(/Nobody matches/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show everyone" }));
+    expect(screen.getByRole("link", { name: "Synthetic Driver Ramesh" })).toBeInTheDocument();
+    // Nothing was asked again: the whole register was already here.
+    expect(stub.callsTo("GET /bff/api/v1/staff-register")).toHaveLength(1);
+  });
+
+  it("FR-UI-086: says under the list that the code lists are not checked yet", async () => {
+    school(["staff.read"]);
+    renderWithIntl(<RegisterScreen />);
+    expect(await screen.findByText("Code lists not yet checked")).toBeVisible();
+  });
+});
+
 describe("staff register screens (FR-STF-039)", () => {
   it("without staff.read it explains and loads nothing", async () => {
     school([]);

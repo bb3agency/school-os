@@ -4,9 +4,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
-import { ButtonLink } from "@/components/ui/Button";
+import { DateField } from "@/components/form/DateField";
+import { FilterToolbar } from "@/components/form/FilterToolbar";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import type { FilterChip } from "@/components/ui/FilterChips";
-import { TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { SelectField } from "@/components/ui/Select";
@@ -14,7 +15,9 @@ import { Link } from "@/i18n/navigation";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
+import { todayInIndia } from "@/lib/days";
 import type { Loadable } from "@/lib/loadable";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import {
   COLLECT,
   FINANCE_READ,
@@ -25,16 +28,23 @@ import {
 } from "./data";
 import { Amount, FeesGate, ModeText, NoAccess, ReceiptStatusPill } from "./parts";
 
-interface Filters {
-  date: string;
-  mode: string;
-  status: string;
-}
+/** A date and fixed words only: never a name in the address (SEC-008). */
+const FILTERS = ["date", "mode", "status"] as const;
+type Filters = Record<(typeof FILTERS)[number], string>;
 
-const NO_FILTERS: Filters = { date: "", mode: "", status: "" };
 const PAGE_SIZE = 50;
 const MODES = ["cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "financing"] as const;
 const STATUSES = ["issued", "cancelled"] as const;
+
+/** Anything in the address the list does not know is left out. */
+function readFilters(values: Partial<Filters>): Filters {
+  const { date = "", mode = "", status = "" } = values;
+  return {
+    date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
+    mode: (MODES as readonly string[]).includes(mode) ? mode : "",
+    status: (STATUSES as readonly string[]).includes(status) ? status : "",
+  };
+}
 
 /**
  * Receipts, newest first (docs/17 §5.8): filters are a date and codes only (no names in the
@@ -50,8 +60,15 @@ export function ReceiptsScreen() {
   const allowed = can([COLLECT, FINANCE_READ]);
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
-  const [filters, setFilters] = useState<Filters>(NO_FILTERS);
-  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const url = useUrlFilters(FILTERS);
+  const filters = readFilters(url.values);
+  const filterKey = JSON.stringify(filters);
+  // Pages belong to the filters they were read with: other filters start on the first page.
+  const [paged, setPaged] = useState<{ of: string; cursors: (string | null)[] }>({
+    of: filterKey,
+    cursors: [null],
+  });
+  const cursors = paged.of === filterKey ? paged.cursors : [null];
   const cursor = cursors[cursors.length - 1] ?? null;
   const list = useApiQuery(
     KEYS.receipts(filters, cursor),
@@ -90,13 +107,9 @@ export function ReceiptsScreen() {
     );
   }
   function set(key: keyof Filters, value: string) {
-    setFilters((f) => ({ ...f, [key]: value }));
-    setCursors([null]);
+    url.set({ ...filters, [key]: value });
   }
-  function clear() {
-    setFilters(NO_FILTERS);
-    setCursors([null]);
-  }
+  const today = todayInIndia();
 
   const chips: FilterChip[] = [
     ...(filters.date
@@ -178,6 +191,7 @@ export function ReceiptsScreen() {
       key: "amount",
       header: t("columns.amount"),
       numeric: true,
+      stack: "aside",
       cell: (r) => <Amount value={r.amount} />,
     },
   ];
@@ -199,43 +213,54 @@ export function ReceiptsScreen() {
           state={rows}
           rowKey={(r) => r.id}
           toolbar={
-            <form
-              role="search"
-              aria-label={t("listTitle")}
-              className="flex flex-wrap items-end gap-3"
-              onSubmit={(e) => e.preventDefault()}
-            >
-              <TextField
-                type="date"
-                name="date"
-                label={t("filterDate")}
-                className="w-44 [&_input]:num"
-                value={filters.date}
-                onChange={(e) => set("date", e.target.value)}
-              />
-              <SelectField
-                name="mode"
-                label={t("filterMode")}
-                placeholder={t("any")}
-                className="w-44"
-                value={filters.mode}
-                onChange={(e) => set("mode", e.target.value)}
-                options={MODES.map((m) => ({ value: m, label: tf(`modes.${m}`) }))}
-              />
-              <SelectField
-                name="status"
-                label={t("filterStatus")}
-                placeholder={t("any")}
-                className="w-40"
-                value={filters.status}
-                onChange={(e) => set("status", e.target.value)}
-                options={STATUSES.map((s) => ({ value: s, label: tf(`receiptStatus.${s}`) }))}
-              />
-            </form>
+            <FilterToolbar
+              label={t("listTitle")}
+              onSubmit={(event) => event.preventDefault()}
+              filters={
+                <>
+                  <DateField
+                    name="date"
+                    label={t("filterDate")}
+                    value={filters.date}
+                    max={today}
+                    onValueChange={(day) => set("date", day)}
+                  />
+                  <SelectField
+                    name="mode"
+                    label={t("filterMode")}
+                    placeholder={t("any")}
+                    value={filters.mode}
+                    onChange={(e) => set("mode", e.target.value)}
+                    options={MODES.map((m) => ({ value: m, label: tf(`modes.${m}`) }))}
+                  />
+                  <SelectField
+                    name="status"
+                    label={t("filterStatus")}
+                    placeholder={t("any")}
+                    value={filters.status}
+                    onChange={(e) => set("status", e.target.value)}
+                    options={STATUSES.map((s) => ({
+                      value: s,
+                      label: tf(`receiptStatus.${s}`),
+                    }))}
+                  />
+                </>
+              }
+              actions={
+                <Button
+                  variant="secondary"
+                  aria-pressed={filters.date === today}
+                  onClick={() => set("date", filters.date === today ? "" : today)}
+                >
+                  {t("today")}
+                </Button>
+              }
+              activeCount={FILTERS.filter((key) => filters[key]).length}
+            />
           }
           chips={chips}
           onRemoveChip={(id) => set(id as keyof Filters, "")}
-          onClearFilters={clear}
+          onClearFilters={() => url.set({})}
           emptyTitle={t("emptyTitle")}
           emptyBody={t("firstUseBody")}
           emptyAction={
@@ -256,8 +281,10 @@ export function ReceiptsScreen() {
                 to={pageIndex * PAGE_SIZE + shown}
                 hasPrevious={pageIndex > 0}
                 hasNext={nextCursor !== null && nextCursor !== undefined}
-                onPrevious={() => setCursors((c) => c.slice(0, -1))}
-                onNext={() => setCursors((c) => [...c, nextCursor ?? null])}
+                onPrevious={() => setPaged({ of: filterKey, cursors: cursors.slice(0, -1) })}
+                onNext={() =>
+                  setPaged({ of: filterKey, cursors: [...cursors, nextCursor ?? null] })
+                }
               />
             ) : undefined
           }

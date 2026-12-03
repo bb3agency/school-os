@@ -4,14 +4,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent } from "react";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { FileField } from "@/components/form/FileField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorSummary } from "@/components/ui/ErrorSummary";
-import { Field, TextAreaField, TextField } from "@/components/ui/Input";
+import { TextAreaField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
@@ -411,10 +413,12 @@ function History({ rows }: { rows: HistoryRow[] }) {
   ];
   return (
     <section aria-labelledby="purpose-consent-history" className="space-y-3">
-      <h2 id="purpose-consent-history" className="text-lg font-semibold text-ink">
-        {t("historyTitle")}
-      </h2>
       <DataTableV2
+        toolbar={
+          <h2 id="purpose-consent-history" className="text-lg font-semibold text-ink">
+            {t("historyTitle")}
+          </h2>
+        }
         id="student-consent-history"
         stacked
         caption={t("historyTitle")}
@@ -650,15 +654,11 @@ function RecordDecision({
                 label: ta(`relationships.${value}`),
               }))}
             />
-            <TextField
+            <DateField
               id={fieldId("decided_on")}
               name="decided_on"
               label={t("decidedOn")}
-              hint={tc("dateHintFormat", dates.hint("2026-07-15"))}
               error={errors.decided_on}
-              inputMode="numeric"
-              placeholder={dates.placeholder}
-              autoComplete="off"
             />
             {status === "given" ? (
               <SelectField
@@ -692,24 +692,18 @@ function RecordDecision({
           </div>
         ) : null}
         {status !== "pending" ? (
-          <Field
+          <FileField
+            check={(files) => {
+              const problem = checkEvidence(files[0]);
+              return problem ? clientMessage(problem) : null;
+            }}
             id={fieldId("evidence")}
             label={status === "given" ? t("signedForm") : t("signedFormOptional")}
             hint={t("signedFormHint")}
             error={errors.evidence}
-          >
-            {({ id, describedBy, invalid }) => (
-              <input
-                id={id}
-                name="evidence"
-                type="file"
-                accept={EVIDENCE_ACCEPT}
-                aria-describedby={describedBy}
-                aria-invalid={invalid || undefined}
-                className="block w-full text-sm file:mr-3 file:min-h-10 file:rounded-md file:border file:border-border-strong file:bg-surface file:px-3 file:py-2 file:font-semibold"
-              />
-            )}
-          </Field>
+            name="evidence"
+            accept={EVIDENCE_ACCEPT}
+          />
         ) : null}
         <TextAreaField
           id={fieldId("note")}
