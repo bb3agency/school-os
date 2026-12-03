@@ -91,6 +91,9 @@ test.describe("wave Q4 journey: admissions to leaving (stand-in API)", () => {
     await dialog.getByLabel("Date of admission").fill("2026-06-10");
     await dialog.getByLabel("Section (optional)").selectOption(ACADEMICS_IDS.section9A);
     // FR-ENQ-041 (wave F15): the parents' names from the register, so the TC is not blocked.
+    await dialog
+      .getByLabel("The enquiring parent is the child's")
+      .selectOption({ label: "Father" });
     await dialog.getByLabel("Father's name").fill("Synthetic Father Rao");
     await dialog.getByLabel("Take the admission fee now").check();
     await dialog.getByLabel("Fee plan").selectOption(ACADEMICS_IDS.plan);

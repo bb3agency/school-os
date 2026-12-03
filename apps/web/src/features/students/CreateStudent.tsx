@@ -27,6 +27,7 @@ import {
   columnSchema,
   sourceFor,
 } from "./attribute-fields";
+import { dateInWords } from "./date-words";
 import { toIsoDate } from "./dates";
 import {
   FamilyNotice,
@@ -564,7 +565,7 @@ function EntryForm({
       <ErrorSummary errors={summary} attempt={attempt} />
       <Card title={t("detailsLegend")}>
         <div className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid items-end gap-4 md:grid-cols-2 lg:grid-cols-3">
             <GuardedTextField
               id={id("admission_no")}
               name="admission_no"
@@ -612,14 +613,21 @@ function EntryForm({
                 id={id("dob")}
                 name="dob"
                 label={t("dob")}
-                hint={ts("dateHint", dates.hint("2012-03-14"))}
+                // What was typed, read back in words where the example stood: nothing moves.
+                hint={
+                  dateInWords(dob) ? (
+                    <BirthDateWords iso={dob} />
+                  ) : (
+                    ts("dateHint", dates.hint("2012-03-14"))
+                  )
+                }
                 max={today}
                 onValueChange={setDob}
                 error={errorOf("dob")}
               />
-              <div role="status">
+              <span role="status" className="sr-only">
                 <BirthDateWords iso={dob} />
-              </div>
+              </span>
             </div>
             <SelectField
               id={id("gender")}
@@ -635,7 +643,7 @@ function EntryForm({
       </Card>
       <Card title={t("parentsLegend")} description={t("parentsDescription")}>
         <div className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid items-end gap-4 md:grid-cols-2">
             {parentRow("father")}
             {parentRow("mother")}
           </div>
@@ -660,7 +668,7 @@ function EntryForm({
             <FamilyNotice families={check.families} onUse={linkFamily} />
           )}
           {withGuardian ? (
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid items-end gap-4 md:grid-cols-3">
               <GuardedTextField
                 id={id("guardian_name")}
                 name="guardian_name"
@@ -706,7 +714,9 @@ function EntryForm({
               }))}
             />
           ) : null}
-          <div className="grid gap-4 md:grid-cols-2">{REGISTER_COLUMNS.place.map(column)}</div>
+          <div className="grid items-end gap-4 md:grid-cols-2">
+            {REGISTER_COLUMNS.place.map(column)}
+          </div>
         </div>
       </Card>
       <Card title={t("udiseLegend")}>
@@ -726,12 +736,12 @@ function EntryForm({
           {kind === "transfer_in" ? (
             <>
               <p className="text-sm text-ink-muted">{t("transferHint")}</p>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid items-end gap-4 md:grid-cols-2">
                 {REGISTER_COLUMNS.previous.map(column)}
               </div>
             </>
           ) : null}
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid items-end gap-4 md:grid-cols-2">
             <GuardedTextField
               id={id("udise_pen")}
               name="udise_pen"
@@ -766,13 +776,13 @@ function EntryForm({
         </div>
       </Card>
       <Card title={t("columnsLegend")} description={t("columnsDescription")}>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid items-end gap-4 md:grid-cols-2 lg:grid-cols-3">
           {REGISTER_COLUMNS.register.map(column)}
           {REGISTER_COLUMNS.community.map(column)}
         </div>
       </Card>
       <Card title={t("recordLegend")}>
-        <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid items-end gap-4 md:grid-cols-2 lg:grid-cols-3">
           <SelectField
             id={id("admission_class")}
             name="admission_class"

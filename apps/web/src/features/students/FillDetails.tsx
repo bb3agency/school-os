@@ -93,8 +93,7 @@ export function FillDetailsDialog({
   const hidden = !student.sensitive_revealable;
   return (
     <FormDialog
-      triggerLabel={t("open", { count: attributes.length })}
-      triggerVariant="primary"
+      triggerLabel={t("open")}
       title={t("title")}
       description={t("description")}
       confirmLabel={t("submit")}

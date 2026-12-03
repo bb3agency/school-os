@@ -336,7 +336,7 @@ describe("FR-FIT-008: the empty columns in one go", () => {
         label={(key) => key}
       />,
     );
-    await user.click(screen.getByRole("button", { name: /empty fields/ }));
+    await user.click(screen.getByRole("button", { name: sm.fill.open }));
     const dialog = screen.getByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: sm.fill.submit }));
     expect(within(dialog).getByText(messages.en.validation.fillOne)).toBeInTheDocument();

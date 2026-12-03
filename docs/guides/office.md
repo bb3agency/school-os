@@ -86,6 +86,33 @@ stop you; it ends when you give them a new password or take the phone off, and t
 
 **Nobody from SchoolOS or the school ever asks for a password.** Don't send one-time passwords on WhatsApp groups.
 
+## Find a child, admit a child
+
+**Find.** Open **Students** and type: the cursor is already in the box. Any of these works, also a little
+wrong: `sai 9b`, `lakshmi tenali` (child and village), `sai venkateswarlu` (child and father), the admission
+number or only its last part (`457` for 2019/0457). Each row shows the father, the village and the roll number,
+so you know which Lakshmi it is.
+
+**Admit.** Write the child in the paper register first. Then **Students** > **Add a student**, top to bottom as on
+the form:
+
+1. The next admission number and today's date are filled in. Check the number against the register.
+2. Choose the class and section, type the name as in the register and the date of birth. The date appears in
+   words: read it back to the parent.
+3. Type both parents' names and mobile numbers. Is a brother or sister here? When the number is on record, SchoolOS
+   names the child: select **Brother or sister: use the same parents**. A number changed later changes for all of them.
+4. Somebody else looks after the child? Select **Someone else looks after the child** and say who (Grandmother, Uncle).
+5. **From another school**: the PEN, the school, the class and the number and date of its TC.
+6. The other columns (identification marks, mother tongue, community, blood group) are optional and can wait.
+7. **Add student**, or **Add and type the next child** when more families are waiting: the class and the date stay.
+
+**"Is this child already here?"** means a record with a like name and the same birthday or father, also of a child who
+left. Open it and compare before you add a second one. For a child who came back: **Change status** to Studying on the old
+record, then **Put in a section**.
+
+**Empty fields of an older record.** On the student's page select **Fill in empty fields**, choose the paper you copy
+from, type what it says and **Save** once. A name or date already in the register still needs a correction request.
+
 ## 1. Onboarding: import the admission register
 
 Use this at the start, and whenever you get a fresh list from your old software.
@@ -106,6 +133,11 @@ number for the family, use a column headed **Contact No**. The blank template ha
 
 - The father's and mother's names fill the admission register value and also add them as the
   student's parents. Certificates use the register value.
+- **Class admitted** and **Present class** are two columns. The first is the class the child joined in; only the
+  second puts the child into a class today. A class with one section needs no section column.
+- Headings over two rows, a heading on every printed page, `14.03.12`, `14th March 2012`, `K. Ravi S/o K. Rao` and a
+  surname in a column of its own are read. Where SchoolOS had to read between the lines, the row says so: check it.
+- **BC-B** in the category column is kept as the community (BC-B) and as OBC for UDISE+.
 - Format the number columns as **Text** in Excel before you type. If Excel shows `9.87E+09`, the last
   digits are lost: type the number again.
 - The same name with the same number on several rows is one parent with several children. A shared

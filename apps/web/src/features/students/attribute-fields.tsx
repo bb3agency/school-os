@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import { DateField } from "@/components/form/DateField";
 import { SelectField } from "@/components/ui/Select";
 import { useDateInput } from "@/lib/date-format";
@@ -76,6 +76,24 @@ export function sourceFor(attribute: Attribute | undefined, chosen: ValueSource)
   return VALUE_SOURCES.find((source) => allowed.includes(source)) ?? chosen;
 }
 
+/** What UDISE+ calls the community of the register; OC may be General or EWS, so it says nothing. */
+const CATEGORY_OF: Readonly<Record<string, string>> = {
+  bc_a: "obc",
+  bc_b: "obc",
+  bc_c: "obc",
+  bc_d: "obc",
+  bc_e: "obc",
+  sc: "sc",
+  st: "st",
+};
+
+/** Choosing BC-B also chooses OBC in the category box beside it, while that is empty. */
+function fillCategory(form: HTMLFormElement | null, community: string) {
+  const box = form?.elements.namedItem("category");
+  const category = CATEGORY_OF[community];
+  if (category && box instanceof HTMLSelectElement && box.value === "") box.value = category;
+}
+
 /** One column as the right control: a list of choices, a date, or text. */
 export function ColumnField({
   id,
@@ -108,6 +126,12 @@ export function ColumnField({
         placeholder={tc("chooseOne")}
         error={error}
         defaultValue={defaultValue}
+        {...(name === "community"
+          ? {
+              onChange: (event: ChangeEvent<HTMLSelectElement>) =>
+                fillCategory(event.currentTarget.form, event.currentTarget.value),
+            }
+          : {})}
         options={attribute.allowed_values.map((value) => ({
           value,
           label: format(value, attribute) ?? value,
@@ -149,7 +173,7 @@ export function BirthDateWords({ iso }: { iso: string | null | undefined }) {
   if (!words || !iso) return null;
   const age = ageOn(iso, today);
   return (
-    <span className="block text-sm text-ink-muted">
+    <span className="text-sm font-normal text-ink-muted">
       {words}
       {age ? ` · ${t("age", age)}` : ""}
     </span>

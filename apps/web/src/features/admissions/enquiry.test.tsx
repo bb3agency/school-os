@@ -3,6 +3,8 @@ import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { formatDisplayDate } from "@/lib/date-format";
+import { todayInIndia } from "@/lib/days";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import { BoardScreen } from "./BoardScreen";
@@ -182,8 +184,15 @@ describe("the office edits and admits an enquiry (wave A2-9)", () => {
       await screen.findByRole("button", { name: messages.en.admissions.detail.admit }),
     );
     const dialog = await screen.findByRole("dialog");
+    // FR-FIT-016: today is filled in, and the enquiring parent's name goes into their own box.
     const date = await within(dialog).findByLabelText(new RegExp(t.admissionDate));
-    await user.type(date, "2026-06-10");
+    expect(date).toHaveValue(formatDisplayDate(todayInIndia()));
+    const who = within(dialog).getByLabelText(new RegExp(t.relationship));
+    await user.selectOptions(who, "mother");
+    expect(within(dialog).getByLabelText(t.motherName)).toHaveValue("Synthetic Parent");
+    await user.selectOptions(who, "father");
+    expect(within(dialog).getByLabelText(t.motherName)).toHaveValue("");
+    expect(within(dialog).getByLabelText(t.fatherName)).toHaveValue("Synthetic Parent");
     await user.click(within(dialog).getByLabelText(t.takeFee));
     await user.type(within(dialog).getByRole("textbox", { name: t.amount }), "500");
     await user.selectOptions(within(dialog).getByLabelText(t.mode), "cheque");

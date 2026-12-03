@@ -3540,7 +3540,8 @@
       "password_same_as_before": "This is the password you have now. Choose a different one.",
       "sign_in_name_invalid": "Use small letters, digits, dots and dashes, starting and ending with a letter or digit.",
       "sign_in_name_suffix": "Keep your school's ending.",
-      "email_missing": "Add an email address, or choose a slip."
+      "email_missing": "Add an email address, or choose a slip.",
+      "only_for_guardian": "Leave this empty for a father or mother. It says who another guardian is."
     },
     "api": {
       "year_result_changed": {
@@ -4380,8 +4381,8 @@
       "import": "Import from a spreadsheet",
       "print": "Print this list",
       "searchTitle": "Find students",
-      "searchLabel": "Name, admission number, class or village",
-      "searchHint": "Type what you heard, for example sai 9b, lakshmi tenali, sai venkateswarlu (child and father) or 457",
+      "searchLabel": "Name, number, class or village",
+      "searchHint": "For example sai 9b, lakshmi tenali, 457",
       "filterClass": "Class",
       "filterSection": "Section",
       "filterStatus": "Status",
@@ -4452,10 +4453,10 @@
       "clashTitle": "This number is already on a record",
       "clashBody": "Open the existing record instead of creating a second one.",
       "openExisting": "Open the existing record",
-      "admissionNoNext": "The next number in SchoolOS. Check it against the register.",
+      "admissionNoNext": "Next in SchoolOS. Check the register.",
       "admissionDate": "Date of admission",
       "admissionClass": "Class in which admitted",
-      "admissionClassHint": "The class the child joined in. For an older record, not today's class.",
+      "admissionClassHint": "For an older record, not today's class.",
       "recordLegend": "About this record",
       "parentsLegend": "Parents and address",
       "parentsDescription": "Mobile numbers are restricted: only staff allowed to see them can show them later.",
@@ -4768,7 +4769,7 @@
       "moreChildren": "{count, plural, one {# more} other {# more}}"
     },
     "fill": {
-      "open": "{count, plural, one {Fill in # empty field} other {Fill in # empty fields}}",
+      "open": "Fill in empty fields",
       "title": "Fill in the empty fields",
       "description": "Copy from the paper you have in hand. Fields you leave empty stay empty.",
       "source": "Which paper are you copying from?",
@@ -19389,7 +19390,8 @@
       "amount": "Amount received (₹)",
       "mode": "Paid by",
       "feeHint": "Needs a section. Opens the student's fee account on the plan and prints a receipt like the fee counter.",
-      "feeElsewhere": "Take the admission fee at the fee counter after admitting."
+      "feeElsewhere": "Take the admission fee at the fee counter after admitting.",
+      "chooseRelationship": "Father, mother or guardian?"
     },
     "board": {
       "title": "Pipeline",

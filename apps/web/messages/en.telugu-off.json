@@ -6,7 +6,7 @@
   },
   "students": {
     "list": {
-      "description": "Find a student by name, admission number, class and section, or a parent's name."
+      "description": "Find a student by name, admission number, class, village, or the father's or mother's name."
     }
   },
   "imports": {
