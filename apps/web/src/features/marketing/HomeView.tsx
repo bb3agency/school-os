@@ -108,11 +108,11 @@ export function HomeView({ settings }: { settings: MarketingSettings }) {
 
       {/* The four sources */}
       <section aria-labelledby="sources-title" className="mk-night">
-        <Container className="flex flex-col gap-4 py-7 lg:flex-row lg:items-baseline lg:gap-12">
+        <Container className="flex flex-col gap-4 py-8 lg:flex-row lg:items-baseline lg:justify-between lg:gap-8">
           <h2 id="sources-title" className="mk-night-muted shrink-0">
             {t("home.sourcesLabel")}
           </h2>
-          <ul className="grid flex-1 grid-cols-2 gap-x-6 gap-y-2 md:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-x-6 gap-y-3 md:flex md:justify-between lg:contents">
             {SOURCES.map((source) => (
               <li key={source} className="font-display text-xl text-white md:text-2xl">
                 {t(`home.sources.${source}`)}
