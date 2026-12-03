@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations, signIn } from "./support/a11y-helpers";
 import { ACADEMICS_IDS, ACADEMICS_TEXT } from "./support/academics-api";
-import { EXAMS_IDS, EXAMS_PRINCIPAL, EXAMS_TEACHER, EXAMS_TEXT } from "./support/exams-api";
+import { EXAMS_PRINCIPAL, EXAMS_TEACHER, EXAMS_TEXT } from "./support/exams-api";
 import { API_PORT } from "./support/stand-in";
 
 /**
