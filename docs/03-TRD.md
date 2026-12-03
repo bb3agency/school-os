@@ -3950,7 +3950,6 @@ The public pages were correct but looked like any other product page: icon tiles
 
 | Interface | Direction | Protocol | Notes |
 |---|---|---|---|
-| OIDC provider (Cognito reference) | Out | OIDC/OAuth 2.1 | BFF handles code exchange |
 | Vertex AI Gemini `generateContent` (asia-south1) | Out | HTTPS JSON, streaming (SSE) | Service identity (workload identity federation or service-account key); ZDR configuration checked; provider and model IDs per role in config (ADR-0033) |
 | Anthropic Messages API (fallback only) | Out | HTTPS JSON, streaming | Commercial org API keys; ZDR requested; used only for a role switched back in config |
 | Fleet heartbeat (dedicated host → control plane) | In (to shared) | HTTPS JSON, HMAC-SHA256 signed | `POST /api/v1/fleet/heartbeat`; outbound from host only; no personal data (FR-PLT-024) |
