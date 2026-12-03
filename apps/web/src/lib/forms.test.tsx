@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { act, fireEvent, renderHook, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import * as z from "@/lib/zod";
 import { ApiError } from "@/lib/bff/query";
@@ -156,5 +157,50 @@ describe("an answer lost after the school saved (FR-PHN-004)", () => {
     fireEvent.submit(form);
     expect(await screen.findByText("approved")).toBeInTheDocument();
     expect(submit).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe("FR-QA5-008: the cursor does not jump away from somebody who types on", () => {
+  function TwoFields() {
+    const form = useApiForm({
+      schema: z.object({ name: z.string().min(1), village: z.string() }),
+      submit: () => Promise.resolve({}),
+    });
+    return (
+      <form noValidate onSubmit={form.onSubmit}>
+        <input name="name" aria-label="Name" aria-invalid={Boolean(form.errors.name)} />
+        <input name="village" aria-label="Village" />
+        <button type="submit">Save</button>
+      </form>
+    );
+  }
+
+  /** A slow PC: the next frame comes when the test says so. */
+  function slowFrames() {
+    const frames: FrameRequestCallback[] = [];
+    vi.spyOn(window, "requestAnimationFrame").mockImplementation((frame) => frames.push(frame));
+    return () => act(() => frames.splice(0).forEach((frame) => frame(0)));
+  }
+
+  it("a late frame leaves the field the person went to, with every letter in it", async () => {
+    const draw = slowFrames();
+    const user = userEvent.setup();
+    renderWithIntl(<TwoFields />);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    expect(screen.getByLabelText("Name")).toBeInvalid();
+    await user.type(screen.getByLabelText("Village"), "Sy");
+    draw();
+    await user.keyboard("nthapuram");
+    expect(screen.getByLabelText("Village")).toHaveValue("Synthapuram");
+    expect(screen.getByLabelText("Name")).toHaveValue("");
+  });
+
+  it("without that, the first field to correct has the cursor", async () => {
+    const draw = slowFrames();
+    const user = userEvent.setup();
+    renderWithIntl(<TwoFields />);
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    draw();
+    expect(screen.getByLabelText("Name")).toHaveFocus();
   });
 });

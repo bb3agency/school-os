@@ -288,9 +288,9 @@ describe("notification bell (FR-NOT-001)", () => {
     renderWithIntl(<NotificationBell />);
     await userEvent.click(await screen.findByRole("button", { name: "Notifications, 1 unread" }));
     const panel = screen.getByRole("region", { name: "Latest notifications" });
-    expect(
-      await within(panel).findByRole("heading", { level: 3, name: "26/09/2026" }),
-    ).toBeVisible();
+    // The panel fades in from nothing: the first day is there a moment before it can be seen.
+    const today = await within(panel).findByRole("heading", { level: 3, name: "26/09/2026" });
+    await waitFor(() => expect(today).toBeVisible());
     expect(within(panel).getByRole("heading", { level: 3, name: "25/09/2026" })).toBeVisible();
     expect(within(panel).getAllByText(/^Corrections ·/)).toHaveLength(2);
     await userEvent.click(

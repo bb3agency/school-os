@@ -37,7 +37,7 @@ jobs:
   changes:
     # The private repository has a monthly allowance of runner minutes, and these jobs take about two
     # and a half hours: on a night without a new commit they would only repeat yesterday's answer
-    # (FR-QA5-008). Sunday's run is always whole, because the calendar moves on by itself.
+    # (FR-QA5-007). Sunday's run is always whole, because the calendar moves on by itself.
     name: new commits since yesterday
     runs-on: ubuntu-24.04
     timeout-minutes: 5

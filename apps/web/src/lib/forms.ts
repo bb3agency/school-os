@@ -117,6 +117,20 @@ export function useIntentKey(): IntentKey {
   );
 }
 
+/**
+ * Moves the cursor once the page is drawn again, unless the person moved it first. A busy office PC
+ * draws the next frame late; without this check the cursor then jumped out of the field they had gone
+ * on to, and the rest of the word went into another one (FR-QA5-008).
+ */
+export function focusOnceDrawn(target: () => HTMLElement | null | undefined): void {
+  const before = document.activeElement;
+  requestAnimationFrame(() => {
+    const now = document.activeElement;
+    if (now !== before && now !== document.body) return;
+    target()?.focus();
+  });
+}
+
 export interface ApiFormOptions<TSchema extends z.ZodType, TResult> {
   schema: TSchema;
   /** Extra values not held in named inputs (e.g. checkbox lists). */
@@ -179,9 +193,7 @@ export function useApiForm<TSchema extends z.ZodType, TResult>(
       opts.onInvalid?.(Object.keys(keys));
       if (opts.focusInvalid === false) return;
       const first = form.querySelector<HTMLElement>("[aria-invalid='true']");
-      requestAnimationFrame(() =>
-        (form.querySelector<HTMLElement>("[aria-invalid='true']") ?? first)?.focus(),
-      );
+      focusOnceDrawn(() => form.querySelector<HTMLElement>("[aria-invalid='true']") ?? first);
       return;
     }
     setErrors({});
