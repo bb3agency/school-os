@@ -54,7 +54,9 @@ const OWN_CSP_PATHS: readonly RegExp[] = [
   /^\/bff\/api\/v1\/fees\/tax-certificates\/[0-9a-f-]{36}\/print$/i,
   // FM-07 (FR-FEE-107): the family payment hand-over slip; FM-10 (FR-FEE-115): the fee
   // structure notice (each answer carries its own policy of hashed style blocks).
-  /^\/bff\/api\/v1\/fees\/(family-payments\/slip|structure-notice\/print)$/i,
+  /^\/bff\/api\/v1\/fees\/(family-payments\/(slip|receipts)|structure-notice\/print)$/i,
+  // FR-FIT-050, FR-FIT-051: fee due slips and a student's fee statement.
+  /^\/bff\/api\/v1\/fees\/(dues\/slips|accounts\/[0-9a-f-]{36}\/statement)\/print$/i,
   // FM-08 (FR-FEE-136): the list of cheques deposited on a day, for the bank's pay-in slip.
   /^\/bff\/api\/v1\/fees\/cheques\/deposit-slip\/print$/i,
   // FR-FEE-150/151 (D89): fees due before an exam, the accountant's list and the count summary.

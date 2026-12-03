@@ -18,6 +18,7 @@ import { cn } from "@/lib/cn";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate, formatInr } from "@/lib/format";
+import { printPage } from "@/lib/print-page";
 import {
   COLLECT,
   CONCESSION_APPROVE,
@@ -26,6 +27,7 @@ import {
   fromPaise,
   KEYS,
   MANAGE,
+  printHref,
   REASON_MAX,
   REASON_MIN,
   toPaise,
@@ -154,6 +156,41 @@ export function adjustmentSchema(lines: readonly DueLine[]) {
         context.addIssue({ code: "custom", path: ["amount"], message: "aboveLateFee" });
       }
     });
+}
+
+type ConcessionLine = Pick<DueLine, "instalment_no" | "head_id" | "head_name" | "charged" | "due">;
+
+/** Lines a concession can still lower: a fee head, something charged and something left to pay. */
+const open = (lines: readonly ConcessionLine[]) =>
+  lines.filter((l) => l.head_id && (toPaise(l.charged) ?? 0) > 0 && (toPaise(l.due) ?? 0) > 0);
+
+/** Every head with two or more open instalments, and (head_id null) all heads together. */
+export function wideTargets(
+  lines: readonly ConcessionLine[],
+): { head_id: string | null; head_name: string | null }[] {
+  const rows = open(lines);
+  const heads = [...new Map(rows.map((l) => [l.head_id, l.head_name])).entries()];
+  return [
+    ...(heads.length > 1 ? [{ head_id: null, head_name: null }] : []),
+    ...heads
+      .filter(([head]) => rows.filter((l) => l.head_id === head).length > 1)
+      .map(([head_id, head_name]) => ({ head_id, head_name })),
+  ];
+}
+
+/** "all", "all:<head>" or "<instalment>:<head>" as the API's targets (FR-FIT-055). */
+export function concessionTargets(
+  value: string,
+  lines: readonly ConcessionLine[],
+): { instalment_no: number; head_id: string }[] {
+  if (value === "all" || value.startsWith("all:")) {
+    const head = value.slice(4);
+    return open(lines)
+      .filter((l) => head === "" || l.head_id === head)
+      .map((l) => ({ instalment_no: l.instalment_no, head_id: l.head_id ?? "" }));
+  }
+  const one = parseTarget(value);
+  return [{ instalment_no: one.instalment_no, head_id: one.head_id ?? "" }];
 }
 
 function parseTarget(value: string): { instalment_no: number; head_id: string | null } {
@@ -350,12 +387,23 @@ function ConcessionDialog({ account, control }: { account: Account; control: Dia
   const tf = useTranslations("fees");
   const api = useBffClient("staff");
   const path = { account_id: account.id };
-  const targets = account.lines
-    .filter((line) => line.head_id !== null)
-    .map((line) => ({
-      value: `${line.instalment_no}:${line.head_id}`,
-      label: `${line.label} · ${line.head_name ?? ""}`,
-    }));
+  // FR-FIT-055: "10% off tuition for the year" is one request, not one per term.
+  const wide = wideTargets(account.lines);
+  const targets = [
+    ...(wide.some((w) => w.head_id === null) ? [{ value: "all", label: t("everyLine") }] : []),
+    ...wide
+      .filter((w) => w.head_id !== null)
+      .map((w) => ({
+        value: `all:${w.head_id}`,
+        label: t("everyInstalment", { head: w.head_name ?? "" }),
+      })),
+    ...account.lines
+      .filter((line) => line.head_id !== null)
+      .map((line) => ({
+        value: `${line.instalment_no}:${line.head_id}`,
+        label: `${line.label} · ${line.head_name ?? ""}`,
+      })),
+  ];
   return (
     <ActionDialog
       open={control.open}
@@ -376,10 +424,7 @@ function ConcessionDialog({ account, control }: { account: Account; control: Dia
               concession_type: input.concession_type,
               basis: input.basis,
               value: input.value,
-              targets: [parseTarget(input.target)].map((x) => ({
-                instalment_no: x.instalment_no,
-                head_id: x.head_id ?? "",
-              })),
+              targets: concessionTargets(input.target, account.lines),
               reason: input.reason,
             },
           }),
@@ -407,11 +452,18 @@ function ConcessionDialog({ account, control }: { account: Account; control: Dia
             ]}
           />
           <TextField name="value" label={t("value")} inputMode="decimal" error={errors.value} />
-          <SelectField name="target" label={t("line")} error={errors.target} options={targets} />
+          <SelectField
+            name="target"
+            label={t("line")}
+            hint={t("concessionLineHint")}
+            placeholder={t("chooseLine")}
+            error={errors.target}
+            options={targets}
+          />
           <TextAreaField
             name="reason"
             label={t("reason")}
-            hint={t("reasonHint")}
+            hint={t("concessionReasonHint")}
             error={errors.reason}
             maxLength={REASON_MAX}
             rows={3}
@@ -605,6 +657,21 @@ export function AccountScreen({ accountId }: { accountId: string }) {
   );
   const header = (a: Account | null) => {
     const items: MoreItem[] = [];
+    if (a) {
+      // FR-FIT-050, FR-FIT-051: papers for the parent.
+      items.push({
+        id: "print-statement",
+        label: t("printStatement"),
+        onSelect: () => printPage(printHref(`/api/v1/fees/accounts/${a.id}/statement/print`)),
+      });
+      if (can(FINANCE_READ)) {
+        items.push({
+          id: "print-due-slip",
+          label: t("printDueSlip"),
+          onSelect: () => printPage(printHref(`/api/v1/fees/dues/slips/print?account_id=${a.id}`)),
+        });
+      }
+    }
     if (a && can(CONCESSION_REQUEST)) {
       items.push({
         id: "concession",

@@ -199,6 +199,7 @@ const MODES = new Set([
   "cheque",
   "bank_transfer",
   "upi_qr",
+  "card",
   "razorpay",
   "upi_autopay",
   "financing",

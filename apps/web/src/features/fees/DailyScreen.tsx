@@ -25,6 +25,7 @@ import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { addDays } from "@/lib/days";
 import { useJustDone } from "@/lib/use-feel";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
+import { CashCounted, cashCountOf, CashCountFields, HANDED_TO } from "./CashCount";
 import {
   FINANCE_READ,
   KEYS,
@@ -48,14 +49,17 @@ function DayClosed({ report }: { report: DailyReport }) {
     name: closed.closed_by_name ?? "—",
     count: closed.receipt_count,
   });
+  const drawer = <CashCounted closed={closed} />;
   return justClosed ? (
     <Milestone celebrate title={t("closedTitle")}>
       <p className="num text-base font-semibold">{formatInr(report.net_total, locale)}</p>
       <p>{body}</p>
+      {drawer}
     </Milestone>
   ) : (
     <Alert tone="info" title={t("closedTitle")}>
-      {body}
+      <p>{body}</p>
+      {drawer}
     </Alert>
   );
 }
@@ -185,28 +189,49 @@ export function DailyScreen() {
                 onOpenChange={(open) => {
                   if (open) void queryClient.invalidateQueries({ queryKey: KEYS.daily(day) });
                 }}
-                schema={z.object({})}
+                schema={z.object({
+                  handed_to: z.enum(["", ...HANDED_TO]).default(""),
+                  note: z.string().trim().max(200, { error: "tooLong" }).default(""),
+                  cash_count: z
+                    .object({ notes: z.record(z.string(), z.number()), coins: z.string() })
+                    .nullable(),
+                })}
+                extra={(form) => ({ cash_count: cashCountOf(new FormData(form)) })}
                 invalidate={[KEYS.all]}
                 errorNamespace="fees"
-                submit={() =>
-                  unwrap(api.POST("/api/v1/fees/day-closes", { body: { date: current.date } }))
+                submit={(input) =>
+                  unwrap(
+                    api.POST("/api/v1/fees/day-closes", {
+                      body: {
+                        date: current.date,
+                        cash_count: input.cash_count,
+                        handed_to: input.handed_to || null,
+                        note: input.note || null,
+                      },
+                    }),
+                  )
                 }
               >
-                {() => (
-                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-border p-3 text-sm">
-                    <dt className="text-ink-muted">{t("receipts")}</dt>
-                    <dd className="num text-end">{formatInr(current.receipts_total, locale)}</dd>
-                    <dt className="text-ink-muted">{t("net")}</dt>
-                    <dd className="num text-end font-semibold">
-                      {formatInr(current.net_total, locale)}
-                    </dd>
-                    <dt className="text-ink-muted">{t("cash")}</dt>
-                    <dd className="num text-end">{formatInr(current.cash_to_hand_over, locale)}</dd>
-                    <dt className="text-ink-muted">{t("cheques")}</dt>
-                    <dd className="num text-end">
-                      {formatInr(current.cheque_to_hand_over, locale)}
-                    </dd>
-                  </dl>
+                {(errors) => (
+                  <>
+                    <dl className="grid grid-cols-2 gap-x-4 gap-y-2 rounded-md border border-border p-3 text-sm">
+                      <dt className="text-ink-muted">{t("receipts")}</dt>
+                      <dd className="num text-end">{formatInr(current.receipts_total, locale)}</dd>
+                      <dt className="text-ink-muted">{t("net")}</dt>
+                      <dd className="num text-end font-semibold">
+                        {formatInr(current.net_total, locale)}
+                      </dd>
+                      <dt className="text-ink-muted">{t("cash")}</dt>
+                      <dd className="num text-end">
+                        {formatInr(current.cash_to_hand_over, locale)}
+                      </dd>
+                      <dt className="text-ink-muted">{t("cheques")}</dt>
+                      <dd className="num text-end">
+                        {formatInr(current.cheque_to_hand_over, locale)}
+                      </dd>
+                    </dl>
+                    <CashCountFields report={current} errors={errors} />
+                  </>
                 )}
               </ActionDialog>
             ) : null}
@@ -321,6 +346,14 @@ export function DailyScreen() {
                       { id: "net", label: t("net"), value: formatInr(r.net_total, locale) },
                     ]}
                   />
+                  {r.first_receipt_number ? (
+                    <p className="num text-sm text-ink-muted">
+                      {t("numbers", {
+                        first: r.first_receipt_number,
+                        last: r.last_receipt_number ?? "",
+                      })}
+                    </p>
+                  ) : null}
                   <div className="grid gap-4 lg:grid-cols-2">
                     <Card title={t("byMode")} className="min-w-0">
                       <BarList
@@ -336,6 +369,22 @@ export function DailyScreen() {
                           extra: [formatCount(m.count, locale)],
                           value: toPaise(m.total),
                           text: <Amount value={m.total} />,
+                        }))}
+                      />
+                    </Card>
+                    {/* FR-FIT-047: tuition, bus, books… as the day book is written. */}
+                    <Card title={t("byHead")} className="min-w-0">
+                      <BarList
+                        caption={t("byHead")}
+                        nameHeader={t("columns.head")}
+                        valueHeader={t("columns.amountInr")}
+                        share
+                        empty={t("none")}
+                        rows={(r.by_head ?? []).map((h) => ({
+                          id: h.head_id ?? "late",
+                          name: h.head_name,
+                          value: toPaise(h.total),
+                          text: <Amount value={h.total} />,
                         }))}
                       />
                     </Card>

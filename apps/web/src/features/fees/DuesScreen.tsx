@@ -22,6 +22,7 @@ import type { Locale } from "@/i18n/routing";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
+import { printPage } from "@/lib/print-page";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import { UUID_PATTERN } from "@/lib/validation";
 import { FINANCE_READ, KEYS, REPORT, isFeesOff } from "./data";
@@ -34,6 +35,7 @@ import {
   type DuesRow,
 } from "./dues-list";
 import { Amount, FeesGate, NoAccess } from "./parts";
+import { DueSlipsDialog, slipsHref } from "./DueSlips";
 import { FollowupDialog, promiseTone } from "./FollowupPanel";
 import { FOLLOWUP_RECORD } from "./followups";
 import { mapLoadable, useCsvDownload } from "./report-parts";
@@ -97,6 +99,7 @@ export function DuesScreen() {
   }, []);
   // FM-09 (FR-FEE-264): log a follow-up for one row.
   const tfu = useTranslations("fees.followups");
+  const [slipsOpen, setSlipsOpen] = useState(false);
   const canFollowUp = can(FOLLOWUP_RECORD);
   const [followRow, setFollowRow] = useState<DuesRow | null>(null);
   const [followOpen, setFollowOpen] = useState(false);
@@ -250,6 +253,12 @@ export function DuesScreen() {
                 // An earlier-year row: a reminder with the explicit option only (FR-FEE-035),
                 // never a payment link (earlier years are paid at the office, FR-FEE-039).
                 const entries: MenuEntry[] = [
+                  {
+                    id: "slip",
+                    label: t("printSlip"),
+                    icon: "file" as const,
+                    onSelect: () => printPage(slipsHref({ account_id: row.account_id })),
+                  },
                   ...(canFollowUp
                     ? [
                         {
@@ -294,6 +303,14 @@ export function DuesScreen() {
     [t, tfu, canRemind, canFollowUp, openReminders, openFollowup],
   );
   const moreEntries: MenuEntry[] = [];
+  if (allowed && dues.status === "ready") {
+    moreEntries.push({
+      id: "slips",
+      label: t("printSlips"),
+      icon: "file",
+      onSelect: () => setSlipsOpen(true),
+    });
+  }
   if (allowed && can(REPORT)) {
     moreEntries.push({
       id: "csv",
@@ -603,6 +620,13 @@ export function DuesScreen() {
                   },
                 }
               : {})}
+          />
+          <DueSlipsDialog
+            open={slipsOpen}
+            onOpenChange={setSlipsOpen}
+            classes={classOptions}
+            classId={classId}
+            today={asOf}
           />
           {canRemind ? (
             <FeeRemindersDialog selection={remind} open={remindOpen} onOpenChange={setRemindOpen} />

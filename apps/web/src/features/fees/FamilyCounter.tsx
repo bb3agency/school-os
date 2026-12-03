@@ -15,7 +15,9 @@ import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Ta
 import type { Locale } from "@/i18n/routing";
 import { ApiError, newIdempotencyKey, useBffClient } from "@/lib/bff/query";
 import { formatInr } from "@/lib/format";
+import { onPrintClick } from "@/lib/print-page";
 import {
+  APPROVAL_CODE,
   BANK_REFERENCE,
   CHEQUE_NUMBER,
   fromPaise,
@@ -27,6 +29,7 @@ import {
 import { BANK_NAMES } from "./counter-amounts";
 import {
   postFamilyPayment,
+  receiptsHref,
   slipHref,
   useFamily,
   type FamilyCounter,
@@ -34,7 +37,7 @@ import {
 } from "./family";
 import { Amount, FeesGate } from "./parts";
 
-type FamilyMode = "cash" | "cheque" | "bank_transfer";
+type FamilyMode = "cash" | "cheque" | "bank_transfer" | "card";
 
 /** The 422 codes of a family payment that the panel explains in its own words. */
 const FAMILY_CODES = new Set([
@@ -45,6 +48,8 @@ const FAMILY_CODES = new Set([
   "above_due",
   "invalid_cheque_number",
   "invalid_reference",
+  "invalid_approval_code",
+  "cheque_too_old",
   "missing",
 ]);
 
@@ -113,6 +118,7 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
   const firstAmount = useRef<HTMLInputElement | null>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
   const everything = () => Object.fromEntries(rows.map((r) => [r.accountId, r.collectable]));
+  const printRef = useRef<HTMLAnchorElement | null>(null);
   const wasOpen = useRef(false);
   useEffect(() => {
     if (open) firstAmount.current?.focus();
@@ -130,9 +136,13 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState<FamilyPayment | null>(null);
   const [key, setKey] = useState(() => newIdempotencyKey());
+  // As after one child's receipt: Enter prints.
+  useEffect(() => {
+    if (done) printRef.current?.focus();
+  }, [done]);
 
   const modes = data.modes.filter((m): m is FamilyMode =>
-    ["cash", "cheque", "bank_transfer"].includes(m),
+    ["cash", "cheque", "bank_transfer", "card"].includes(m),
   );
   const chosen = rows
     .map((r) => ({ row: r, paise: toPaise(amounts[r.accountId] ?? "") }))
@@ -159,6 +169,8 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
     }
     if (mode === "bank_transfer" && !BANK_REFERENCE.test(reference.trim()))
       errors.reference = t("errors.invalid_reference");
+    if (mode === "card" && !APPROVAL_CODE.test(reference.trim()))
+      errors.reference = t("errors.invalid_approval_code");
     return errors;
   }
 
@@ -179,7 +191,9 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
           }
         : mode === "bank_transfer"
           ? { reference: reference.trim() }
-          : {};
+          : mode === "card"
+            ? { approval_code: reference.trim() }
+            : {};
     setPending(true);
     try {
       const out = await postFamilyPayment(
@@ -235,6 +249,7 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
                   href={printHref(`/api/v1/fees/receipts/${r.id}/print`)}
                   target="_blank"
                   rel="noopener"
+                  onClick={onPrintClick({ close: true })}
                 >
                   {t("printReceipt", { number: r.receipt_number })}
                 </a>
@@ -243,10 +258,21 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
           </ul>
           <div className="flex flex-wrap gap-2">
             <a
+              ref={printRef}
               className={buttonClasses("primary")}
+              href={receiptsHref(done.receipts.map((r) => r.id))}
+              target="_blank"
+              rel="noopener"
+              onClick={onPrintClick({ close: true })}
+            >
+              {t("printAll", { count: done.receipts.length })}
+            </a>
+            <a
+              className={buttonClasses("secondary")}
               href={slipHref(done.receipts.map((r) => r.id))}
               target="_blank"
               rel="noopener"
+              onClick={onPrintClick({ close: true })}
             >
               {t("printSlip")}
             </a>
@@ -453,9 +479,9 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
             />
           </div>
         ) : null}
-        {mode === "bank_transfer" ? (
+        {mode === "bank_transfer" || mode === "card" ? (
           <TextField
-            label={td("reference")}
+            label={mode === "card" ? td("approval_code") : td("reference")}
             value={reference}
             error={fieldErrors.reference}
             onChange={(event) => setReference(event.target.value)}

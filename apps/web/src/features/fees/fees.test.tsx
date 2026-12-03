@@ -253,6 +253,9 @@ describe("fee counter (US-2102; docs/17 §5.8)", () => {
     await user.keyboard("{Enter}");
     const amount = await screen.findByLabelText(re(en.counter.amount));
     await waitFor(() => expect(amount).toHaveFocus());
+    // FR-FIT-053: what is overdue; Up takes the rest as well.
+    expect(amount).toHaveValue("3100.00");
+    await user.keyboard("{ArrowUp}{ArrowUp}");
     expect(amount).toHaveValue("6100.00");
     // Q chooses cheque from the mode group; its fields appear.
     await user.click(screen.getByRole("radio", { name: re(en.modes.cash) }));

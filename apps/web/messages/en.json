@@ -3540,7 +3540,12 @@
       "password_same_as_before": "This is the password you have now. Choose a different one.",
       "sign_in_name_invalid": "Use small letters, digits, dots and dashes, starting and ending with a letter or digit.",
       "sign_in_name_suffix": "Keep your school's ending.",
-      "email_missing": "Add an email address, or choose a slip."
+      "email_missing": "Add an email address, or choose a slip.",
+      "cheque_too_old": "The bank does not take a cheque older than three months. Ask for a new one.",
+      "choose_one": "Choose one class, one section or one student.",
+      "difference_needs_note": "The counted cash differs from the receipts. Say why, or count again.",
+      "invalid_approval_code": "Enter the approval code from the card machine's slip: 4 to 12 letters or digits. Never the card number.",
+      "unknown_denomination": "Count notes of 500, 200, 100, 50, 20 and 10 rupees. Add other money to the coins."
     },
     "api": {
       "year_result_changed": {
@@ -10874,6 +10879,7 @@
         "cheque": "Cheque",
         "bank_transfer": "Bank transfer",
         "upi_qr": "UPI (school QR)",
+        "card": "Card machine",
         "razorpay": "Online payment",
         "financing": "Financing partner (settlement)",
         "financing_cost": "Fee financing cost"
@@ -12244,6 +12250,7 @@
       "cheque": "Cheque",
       "bank_transfer": "Bank transfer",
       "upi_qr": "UPI (school QR)",
+      "card": "Card machine",
       "razorpay": "Online (Razorpay)",
       "original_method": "Back to the payer (Razorpay)",
       "financing": "Financing partner"
@@ -12253,6 +12260,8 @@
       "bank_name": "Bank",
       "cheque_date": "Cheque date",
       "reference": "Bank reference",
+      "paid_in_on": "Paid in at the bank on",
+      "approval_code": "Approval code",
       "payment_id": "Payment id"
     },
     "receiptStatus": {
@@ -12271,6 +12280,7 @@
     "cancelReasons": {
       "wrong_student": "Wrong student",
       "wrong_amount": "Wrong amount",
+      "wrong_mode": "Wrong way of paying (cash, UPI, cheque…)",
       "cheque_dishonoured": "Cheque bounced",
       "duplicate_entry": "Entered twice",
       "other": "Other reason",
@@ -12291,6 +12301,7 @@
       "correction": "Correction",
       "write_off": "Written off by management",
       "addon_removal": "Add-on fee taken off",
+      "cheque_return_charge": "Bank charge for a returned cheque",
       "other": "Other reason"
     },
     "approvalKinds": {
@@ -12322,9 +12333,10 @@
       "description": "Find the student, check what is due, take the payment and print the receipt.",
       "findTitle": "Find the student",
       "searchLabel": "Student name or admission number",
-      "searchHint": "Type at least 2 letters, then use the arrow keys and Enter.",
+      "searchHint": "Type a name, the parent's name or an admission number, with the class if you like (ravi 5a). Then Enter.",
       "searching": "Searching…",
       "noMatches": "No student with a fee account matches. Check the spelling or the admission number.",
+      "parentOf": "Parent: {name}",
       "matchesLabel": "Matching students",
       "noName": "Name not recorded",
       "balance": "Balance",
@@ -12350,15 +12362,35 @@
       "paymentTitle": "Take the payment",
       "shortcutsLabel": "Keyboard shortcuts",
       "openAccount": "Open the fee account",
+      "addFee": {
+        "open": "Add a fee",
+        "title": "Add a fee for {name}",
+        "body": "Charge one of the school's add-on fees (bus, books, ID card) to this student now. It is then due like any other fee.",
+        "fee": "Fee",
+        "from": "From instalment",
+        "fromHint": "This instalment and the later ones are charged.",
+        "instalment": "Instalment {no}",
+        "confirm": "Add the fee"
+      },
       "amount": "Amount (₹)",
       "amountHint": "Type less for a part payment.",
       "mode": "Paid by",
-      "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI, here or while typing the amount.",
+      "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI, D for card, here or while typing the amount.",
       "chequeNumber": "Cheque number",
       "bankName": "Bank name",
       "chequeDate": "Cheque date",
       "reference": "Bank reference",
       "referenceHint": "12 to 22 letters or digits from the bank's message.",
+      "paidIn": "The parent paid cash in at the bank",
+      "slipNumber": "Number on the pay-in slip",
+      "slipHint": "From the counterfoil the bank stamped.",
+      "paidInOn": "Date on the slip",
+      "approvalCode": "Approval code",
+      "approvalCodeHint": "From the card machine's slip (APPR CODE or RRN). Never the card number.",
+      "moreFields": "Someone else brought the money, or a note",
+      "moreFieldsHint": "Both are printed on the receipt. Do not type Aadhaar numbers.",
+      "paidByName": "Money given by",
+      "note": "Note for the receipt",
       "utr": "UPI reference (UTR)",
       "utrHint": "The 12-digit number shown on the parent's phone after paying.",
       "allocationTitle": "Where the money goes",
@@ -12383,7 +12415,9 @@
         "allocation": "Enter each amount in rupees, or leave it empty.",
         "allocationSum": "The amounts must add up to the receipt amount.",
         "utrInUse": "This UTR is already on another receipt. Open that receipt.",
-        "allocationAboveDue": "A line takes no more than what is due on it. Lower that amount."
+        "allocationAboveDue": "A line takes no more than what is due on it. Lower that amount.",
+        "slip": "Enter the number on the bank's pay-in slip: 3 to 22 letters or digits.",
+        "approvalCode": "Enter the approval code from the card machine's slip: 4 to 12 letters or digits. Never the card number."
       },
       "upi": {
         "showQr": "Show the school's UPI QR",
@@ -12441,12 +12475,13 @@
         "fillAll": "Fill in everything due",
         "total": "Total:",
         "mode": "Paid by",
-        "noUpi": "UPI is not offered here: each UPI payment has its own UTR, so take each child's UPI payment with its own receipt.",
+        "noUpi": "One UPI payment for several children: choose Bank transfer and type the 12-digit UPI reference.",
         "save": "{count, plural, =0 {Save receipts} one {Save # receipt} other {Save # receipts}}",
         "refusedTitle": "The receipts were not saved",
         "savedTitle": "Family payment saved",
         "savedLead": "{count, plural, one {# receipt saved} other {# receipts saved}}",
-        "savedBody": "{amount} received. Print each child's receipt, or the hand-over slip that lists them all.",
+        "savedBody": "{amount} received. Print the receipts together, or the hand-over slip that lists them all.",
+        "printAll": "{count, plural, one {Print the receipt} other {Print all # receipts}}",
         "printReceipt": "Print receipt {number}",
         "printSlip": "Print hand-over slip",
         "another": "Take another family payment",
@@ -12458,9 +12493,11 @@
           "missing": "Fill in this field.",
           "invalid_cheque_number": "Enter the 6-digit cheque number.",
           "invalid_reference": "Enter the bank reference: 12 to 22 letters or digits.",
-          "upi_one_receipt_per_utr": "UPI cannot be used for a family payment. Take each child's UPI payment with its own receipt.",
+          "upi_one_receipt_per_utr": "Choose Bank transfer and type the 12-digit UPI reference: one UPI payment then covers all the children.",
           "not_in_family": "One of the accounts is not of this family any more. Reload the counter and try again.",
-          "duplicate": "The same account is listed twice. Reload the counter and try again."
+          "duplicate": "The same account is listed twice. Reload the counter and try again.",
+          "invalid_approval_code": "Enter the approval code from the card machine's slip: 4 to 12 letters or digits.",
+          "cheque_too_old": "The bank does not take a cheque older than three months. Ask for a new one."
         },
         "open": "One payment for the family",
         "close": "Close",
@@ -12479,7 +12516,8 @@
       },
       "modeShort": {
         "bank_transfer": "Bank",
-        "upi_qr": "UPI"
+        "upi_qr": "UPI",
+        "card": "Card"
       },
       "cash": {
         "given": "Cash given (optional)",
@@ -12492,6 +12530,8 @@
     "receipts": {
       "title": "Receipts",
       "description": "Every receipt issued, newest first. Cancelled receipts keep their number.",
+      "filterNumber": "Receipt number",
+      "numberExample": "1234 or the whole number",
       "filterDate": "Receipt date",
       "filterMode": "Paid by",
       "filterStatus": "Status",
@@ -12521,12 +12561,17 @@
       "pdfPreparing": "The PDF is being made. It is ready in a few seconds.",
       "cancelledTitle": "Cancelled on {date}",
       "cancelledBody": "This receipt was cancelled with a second person's approval. It keeps its number and prints marked CANCELLED.",
+      "writeAgain": "Write the right receipt at the counter",
       "detailsTitle": "Receipt details",
       "student": "Student",
       "date": "Date",
       "mode": "Paid by",
       "utr": "UTR {utr}",
       "collectedBy": "Collected by",
+      "parent": "Parent",
+      "paidByName": "Money given by",
+      "note": "Note",
+      "balanceAfter": "Left to pay after this receipt",
       "linesTitle": "Fee lines",
       "instalment": "Instalment",
       "head": "Fee head",
@@ -12534,7 +12579,8 @@
       "total": "Total",
       "hash": "Content fingerprint (SHA-256): {hash}",
       "actionsTitle": "Print and requests",
-      "print": "Open print view",
+      "print": "Print",
+      "printDuplicate": "Print a duplicate copy",
       "requestCancel": "Request cancellation",
       "cancelTitle": "Request cancellation",
       "cancelBody": "A wrong receipt is never edited. A second person (principal or accountant) approves the cancellation.",
@@ -12587,7 +12633,7 @@
       "lateFee": "late fee",
       "requestConcession": "Request concession",
       "concessionTitle": "Request a concession",
-      "concessionBody": "A percentage of the charge, or an amount, on one fee line. A second person approves it.",
+      "concessionBody": "A percentage of the charge, or an amount, on one fee line or on every instalment. A second person approves it.",
       "needsApproval": "Dues change only after a second person approves.",
       "concessionType": "Type",
       "basis": "Given as",
@@ -12595,6 +12641,13 @@
       "basisPercent": "A percentage of the charge",
       "value": "Amount or percentage",
       "line": "Fee line",
+      "everyLine": "All fees still to pay",
+      "everyInstalment": "{head}: every instalment still to pay",
+      "chooseLine": "Choose what it is for",
+      "concessionLineHint": "A percentage is taken off each line. An amount is taken off the earliest line first.",
+      "concessionReasonHint": "Say who agreed to it and when, for example \"Agreed by the correspondent by phone on 10 June\". Do not type Aadhaar numbers.",
+      "printStatement": "Print fee statement",
+      "printDueSlip": "Print fee due slip",
       "reason": "Reason",
       "reasonHint": "10 to 1000 characters. Do not type Aadhaar numbers.",
       "requestAdjustment": "Request adjustment",
@@ -12649,7 +12702,7 @@
     },
     "daily": {
       "title": "Daily collection",
-      "description": "Receipts of a day by mode and collector, cancellations and refunds, and the cash and cheques to hand over.",
+      "description": "Receipts of a day by how they were paid, by fee head and by collector, cancellations and refunds, and the cash and cheques to hand over.",
       "date": "Date",
       "closedTitle": "This day is closed",
       "closedBody": "Closed by {name} with {count, plural, one {# receipt} other {# receipts}}. Nothing more can be dated this day.",
@@ -12664,14 +12717,16 @@
       "csv": "Download day book (CSV)",
       "close": "Close day",
       "closeTitle": "Close {date}?",
-      "closeBody": "Count the cash and cheques against these totals first.",
+      "closeBody": "Count the cash and the cheques first.",
       "closeConsequence": "{count, plural, one {# receipt} other {# receipts}}, net {net}. After closing, no receipt, cancellation or refund can be dated this day.",
       "byMode": "By mode",
+      "byHead": "By fee head",
       "byCollector": "By collector",
       "none": "No receipts.",
       "count": "{count, plural, one {# receipt} other {# receipts}}",
       "online": "Online",
       "receiptsTitle": "Receipts of the day",
+      "numbers": "Receipts {first} to {last}",
       "emptyTitle": "No receipts",
       "emptyBody": "No receipt was issued on this day.",
       "columns": {
@@ -12683,7 +12738,8 @@
         "amountInr": "Amount (₹)",
         "count": "Receipts",
         "collector": "Collected by",
-        "reversal": "Cancellation or refund"
+        "reversal": "Cancellation or refund",
+        "head": "Fee head"
       },
       "filterLabel": "Choose the day",
       "totalsLabel": "Totals of the day",
@@ -12692,7 +12748,26 @@
       "refunded": "Voucher {voucher} for receipt {number}",
       "dayBefore": "Day before",
       "dayAfter": "Next day",
-      "today": "Today"
+      "today": "Today",
+      "drawer": {
+        "title": "Count the cash (optional)",
+        "hint": "How many of each note, without the change you keep for tomorrow.",
+        "notes": "Number of ₹{value} notes",
+        "coins": "Coins (₹)",
+        "counted": "Cash counted:",
+        "agrees": "agrees with the receipts",
+        "short": "{amount} short",
+        "over": "{amount} too much",
+        "handedTo": "Where the cash goes",
+        "notSaid": "Not recorded",
+        "to": {
+          "bank": "Paid in at the bank",
+          "management": "Given to the management",
+          "safe": "Kept in the school's safe"
+        },
+        "note": "Note",
+        "noteNeeded": "The count differs: say why, or count again."
+      }
     },
     "dues": {
       "title": "Fee dues",
@@ -12700,6 +12775,13 @@
       "class": "Class",
       "allClasses": "All classes",
       "csv": "Download dues (CSV)",
+      "printSlip": "Print due slip",
+      "printSlips": "Print due slips to send home…",
+      "slipsTitle": "Fee due slips",
+      "slipsBody": "One small slip for each child who owes fees, six to an A4 sheet, a new sheet for each section. Families whose reminders are paused are left out.",
+      "slipsConfirm": "Print the slips",
+      "slipsDueBy": "Fees due by",
+      "slipsDueByHint": "Today for what is overdue, or the next due date to ask ahead.",
       "total": "Total overdue",
       "listTitle": "Overdue fees",
       "emptyTitle": "No overdue fees",
@@ -13181,12 +13263,28 @@
         "body": "Another financed payment has the same partner reference. Check the number in the partner's message."
       },
       "addon_head_taken": {
-        "title": "Already on another add-on of this fee",
-        "body": "A student can have one add-on per fee. Change the band of the one they have instead."
+        "title": "Already has a fee of this kind",
+        "body": "The student already has another fee under this head. Change it in Add-on fees."
       },
       "not_collectable": {
         "title": "This fee needs a tax invoice",
         "body": "A taxable fee can't be paid with a SchoolOS receipt. Invoice it in Tally instead."
+      },
+      "addon_no_fee_account": {
+        "title": "No fee account",
+        "body": "This student has no fee account this year. Apply a fee plan in Fee setup first."
+      },
+      "addon_account_closed": {
+        "title": "Account closed",
+        "body": "This fee account is closed, so nothing is added to it."
+      },
+      "addon_already_assigned": {
+        "title": "Already added",
+        "body": "The student already has this fee. Look for it in what is due."
+      },
+      "addon_no_instalments_left": {
+        "title": "No instalment left",
+        "body": "The student's plan has no such instalment. Choose another one."
       }
     },
     "upi": {
@@ -13332,8 +13430,12 @@
       "description": "The receipt paper, the line printed on every receipt, and when WhatsApp fee reminders go.",
       "receiptsTitle": "Receipts",
       "paperSize": "Receipt paper size",
-      "paperA5": "A5 (half an A4 page)",
-      "paperA4": "A4",
+      "paperA5": "A5, one copy",
+      "paperA4": "A4, one copy",
+      "paperA5x2": "A5, two sheets: parent's copy and school's copy",
+      "paperA4x2": "A4 cut in two: parent's copy and school's copy",
+      "paperRoll80": "Receipt roll, 80 mm",
+      "paperHint": "For receipts from now on. A receipt already written prints as it was.",
       "gstNote": "Line printed on every receipt",
       "gstNoteHint": "For example, that school fees are exempt from GST. At most 200 characters.",
       "remindersTitle": "Fee reminders on WhatsApp",
@@ -13725,10 +13827,11 @@
       "status": "Status",
       "actions": "Actions",
       "chequeLabel": "Cheque {number}",
+      "dated": "Dated {date}",
+      "postDated": "Take it to the bank from {date}",
       "depositedOnText": "Deposited on {date}",
       "clearedOnText": "Seen in the bank on {date}",
       "returnedOnText": "Returned on {date}",
-      "overdue": "Not deposited yet",
       "receiptCancelled": "Receipt cancelled",
       "markDeposited": "{count, plural, =0 {Mark deposited} one {Mark # cheque deposited} other {Mark # cheques deposited}}",
       "depositTitle": "{count, plural, one {Mark # cheque deposited} other {Mark # cheques deposited}}",
@@ -13746,11 +13849,14 @@
       "returnReason": "Reason",
       "returnReasonHint": "What the bank said, for example \"funds insufficient\". Do not write account numbers.",
       "returnReasonDefault": "Cheque returned by the bank",
+      "charge": "Bank charge to ask from the family (₹)",
+      "chargeHint": "Optional. Added to what the family owes once another person approves it.",
       "truncated": "Only the first 500 cheques are shown. Choose a shorter period.",
       "empty": "No cheque receipts in this period.",
       "selectAll": "Choose all {count} cheques at school",
       "statusCount": "{status} ({count})",
-      "chosenTotal": "{count, plural, one {# cheque chosen} other {# cheques chosen}}, {amount}"
+      "chosenTotal": "{count, plural, one {# cheque chosen} other {# cheques chosen}}, {amount}",
+      "overdueUntil": "Not deposited yet. The bank takes it until {date}"
     },
     "beforeExams": {
       "title": "Fees before exams",

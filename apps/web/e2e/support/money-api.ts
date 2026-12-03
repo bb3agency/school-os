@@ -202,6 +202,13 @@ function dailyReport(): Schemas["DailyReportOut"] {
         total: "7600.00",
       },
     ],
+    by_head: [
+      { head_id: MONEY_IDS.head, head_name: "Tuition fee", total: "7500.00" },
+      { head_id: null, head_name: "Late fee", total: "100.00" },
+    ],
+    first_receipt_number: "RCT/2026-27/000241",
+    last_receipt_number: "RCT/2026-27/000241",
+    denominations: [500, 200, 100, 50, 20, 10],
     receipts: [],
     cancellations: [],
     refunds: [],
@@ -442,7 +449,20 @@ export function moneyAnswer(
     if (state.closed) {
       return [409, { type: "about:blank", title: "Conflict", status: 409, code: "day_closed" }];
     }
+    const count = (body.cash_count ?? null) as {
+      notes: Record<string, number>;
+      coins: string;
+    } | null;
+    const counted = count
+      ? Object.entries(count.notes).reduce((sum, [v, n]) => sum + Number(v) * n, 0) +
+        Number(count.coins)
+      : null;
     state.closed = {
+      cash_count: count,
+      cash_counted: counted === null ? null : counted.toFixed(2),
+      cash_difference: counted === null ? null : (counted - 7600).toFixed(2),
+      handed_to: (body.handed_to ?? null) as "bank" | "management" | "safe" | null,
+      note: typeof body.note === "string" ? body.note : null,
       close_date: todayIst(),
       closed_at: iso(),
       closed_by: MONEY_IDS.membership,

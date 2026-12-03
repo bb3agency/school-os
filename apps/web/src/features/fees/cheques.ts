@@ -44,7 +44,7 @@ export function markDeposited(
 export function markReturned(
   api: ApiClient,
   receiptId: string,
-  body: { returned_on: string; reason: string },
+  body: { returned_on: string; reason: string; charge?: string },
 ): Promise<Schemas["ChequeReturnOut"]> {
   return unwrap(
     api.POST("/api/v1/fees/cheques/{receipt_id}/returned", {
@@ -68,9 +68,11 @@ export function useCheques(status: ChequeStatus | "", enabled = true): Loadable<
   );
 }
 
-/** Cheques a person may tick for "Mark deposited": issued and still at the school. */
+/** Cheques a person may tick for "Mark deposited": issued, at the school, and not dated ahead. */
 export function depositable(items: readonly Cheque[]): Cheque[] {
-  return items.filter((c) => c.cheque_status === "received" && c.receipt_status === "issued");
+  return items.filter(
+    (c) => c.cheque_status === "received" && c.receipt_status === "issued" && !c.post_dated,
+  );
 }
 
 /** Cheques the bank may have returned: deposited or cleared, receipt not cancelled. */

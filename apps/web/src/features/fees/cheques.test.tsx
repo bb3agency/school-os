@@ -47,6 +47,8 @@ function cheque(overrides: Partial<Cheque>): Cheque {
     cleared_from_statement: false,
     returned_on: null,
     cancellation_id: null,
+    post_dated: false,
+    good_until: "2027-01-31",
     deposit_overdue: false,
     ...overrides,
   };
