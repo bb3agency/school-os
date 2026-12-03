@@ -66,9 +66,18 @@ export async function expectVisibleFocusOnEveryStop(page: Page, label: string, m
       const ring = [el, el.closest("label")].some((node) => {
         if (!node) return false;
         const style = getComputedStyle(node);
-        return (
+        if (
           (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
           style.boxShadow !== "none"
+        ) {
+          return true;
+        }
+        // A card's one link draws its ring round the card (`.card-link a::after`).
+        const after = getComputedStyle(node, "::after");
+        return (
+          after.content !== "none" &&
+          after.outlineStyle !== "none" &&
+          parseFloat(after.outlineWidth) > 0
         );
       });
       const text = (el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30);
