@@ -33,6 +33,7 @@ import { useOnScreenKeyboard } from "./keyboard";
 import { MotionProvider } from "./MotionProvider";
 import { Sidebar } from "./Sidebar";
 import { sidebarControlClasses, sidebarThemes } from "./sidebar-theme";
+import { ShellPages, type ReachablePage } from "./shell-pages";
 import { useSidebarCollapsed } from "./sidebar-state";
 import { SkipLink } from "./SkipLink";
 import { dailyFirst, type DailyMenu } from "./daily-menu";
@@ -344,6 +345,18 @@ export function AppShell({
     tu("palette.groupActions"),
     tu("palette.groupPreferences"),
   ] as const;
+  const reachable: readonly ReachablePage[] = [
+    ...visible.flatMap((section) =>
+      section.items.map((item) => ({
+        href: item.href,
+        label: item.label,
+        hint: section.label,
+        ...(item.words ? { words: item.words } : {}),
+        ...(item.icon ? { icon: item.icon } : {}),
+      })),
+    ),
+    ...pages,
+  ];
   const commands: CommandItem[] = [
     ...visible.flatMap((section) =>
       section.items.map((item): CommandItem => ({
@@ -590,7 +603,9 @@ export function AppShell({
                 className="shell-frame min-w-0 pt-4 pb-8 focus:outline-none print:p-0"
               >
                 {banner}
-                <div ref={pageRef}>{children}</div>
+                <div ref={pageRef}>
+                  <ShellPages.Provider value={reachable}>{children}</ShellPages.Provider>
+                </div>
               </main>
             </div>
           </div>

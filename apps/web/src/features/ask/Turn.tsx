@@ -34,6 +34,7 @@ import {
 import { useSmoothText } from "./motion";
 import { LiveStatus, WorkedFor } from "./Status";
 import { VerifiedAnswerDialog, type VerifiedDraft } from "./VerifiedAnswerDialog";
+import { WhereToLook } from "./WhereToLook";
 
 // The markdown renderer loads after the chat shell (keeps the route's first JS lean); until
 // then the text shows as plain paragraphs.
@@ -362,6 +363,9 @@ function AssistantMessage({ turn, handlers }: { turn: TurnModel; handlers: TurnH
           <Alert tone="info" title={t("notFound.title")}>
             {t("notFound.body")}
           </Alert>
+        ) : null}
+        {finished && (outcome === "not_found" || outcome === "search_only") ? (
+          <WhereToLook question={turn.question} />
         ) : null}
         {outcome === "refused" ? (
           state.text !== "" ? (

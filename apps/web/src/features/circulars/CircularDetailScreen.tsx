@@ -414,6 +414,7 @@ export function CircularDetailScreen({
                     {canReview &&
                     (circular.reading_status === "not_read" || reading?.can_retry === true) ? (
                       <Button
+                        variant="secondary"
                         onClick={() => void read()}
                         disabled={pending}
                         aria-disabled={pending || undefined}

@@ -337,14 +337,31 @@ This cannot be undone.
 
 ## 7. Circulars and tasks
 
-1. Open **Circulars** and select **Upload a circular** (a PDF or photo from the department).
-2. SchoolOS reads it and shows **What the circular says** and **Suggested deadlines**.
-3. For each suggestion: **Confirm as task** or **Dismiss**.
-4. When every suggestion is decided, select **Mark reviewed**.
-5. Your work is on **Tasks**. **Add a task** adds one by hand.
+1. Open **Circulars** and select **Add a circular**. A PDF is fine, and so is a photo from WhatsApp.
+2. Choose the file and write what it is about ("SSC nominal rolls: DEO circular"). Names like
+   "scan0012" help nobody later.
+3. Under **Who will act on it** choose the person and the **Last day**, then **Add the circular**. They
+   are told in SchoolOS the same day and reminded before the last day. You can also do this later on the
+   circular's page with **Give it to someone**.
+4. If the file has typed text, SchoolOS reads it and shows **What the circular says** and **Suggested
+   deadlines**: for each one **Confirm as task** or **Dismiss**, then **Mark as dealt with**.
+5. Photos and scans are not read by AI. Read them yourself; for one that needs nothing, select **I have
+   read it, nothing more to do**.
 
-If the circular shows "Read this circular yourself", the AI could not read it: add its deadlines on
-**Tasks** yourself.
+The list starts with the circulars **Not dealt with**; **All** also shows who has each one and until when.
+Your own work is on **Home** and on **Tasks**.
+
+### Find anything while the phone rings
+
+Press **Ctrl K** (or select **Search or jump to** at the top) and type what you have:
+
+- part of the child's name, the father's name or the admission number;
+- the caller's whole mobile number (only for staff who may see parents' numbers);
+- "receipt 412", "TC 38" or the whole number printed on the paper;
+- words of a circular's title or the office that sent it;
+- what you call the page: "day book", "defaulters", "bonafide", "holidays".
+
+**Enter** opens the first line.
 
 ## 8. Attendance (office admin)
 

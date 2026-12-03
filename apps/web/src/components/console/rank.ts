@@ -6,7 +6,7 @@
  * docs/design/reference/calevate/components/interior/command-palette.tsx. Full notice:
  * ./LICENSE-interior. Changes: typed for SchoolOS (strict, no `any`), NFC-normalised and
  * case-folded text so Telugu and accented labels match as typed. Since FR-FIT-133 a page matches by
- * words, not by its letters in order: "ravi" found "Retention and archive" that way, and Enter
+ * words, not by its letters in order: "sai" found "Staff register" that way, and Enter
  * opened it instead of the child.
  */
 

@@ -184,7 +184,7 @@ describe("pages by the words of the office (FR-FIT-133)", () => {
   });
 
   it("a child's name matches no page by its letters", () => {
-    for (const name of ["ravi", "anitha", "sai teja", "ali", "lakshmi"]) {
+    for (const name of ["sai", "rani", "rao", "ali", "lakshmi"]) {
       expect(rankItems(items, name), name).toEqual([]);
     }
   });

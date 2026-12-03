@@ -4135,6 +4135,10 @@
       "not_available": {
         "title": "This does not work for this account",
         "body": "It is set up another way. Ask the person who manages accounts for you."
+      },
+      "tasks_not_all": {
+        "title": "Only your tasks",
+        "body": "You can see only the tasks given to you."
       }
     },
     "stepUp": {
@@ -7619,7 +7623,8 @@
     },
     "notFound": {
       "title": "Not found in the school records you can access",
-      "body": "Nothing you can see answers this question. If the document exists, upload it, or ask the office to check who can see it."
+      "body": "Ask reads your school’s documents, students, fee totals, attendance totals, tasks and certificates, as far as you may see them. It does not guess. If the paper exists, add it under Documents.",
+      "look": "Where the school keeps this:"
     },
     "searchOnly": {
       "title": "AI answers are not available right now",
@@ -7856,7 +7861,11 @@
       "exams": "When do the half-yearly exams begin?",
       "circular": "What does the latest holidays circular say?",
       "classCount": "How many students are in Class 6?",
-      "certificate": "What is needed for a transfer certificate?"
+      "certificate": "What is needed for a transfer certificate?",
+      "overdueFees": "How much fees is overdue, class by class?",
+      "dueThisWeek": "What is due this week?",
+      "lowAttendance": "Which sections had attendance below 75% this week?",
+      "fireNoc": "When does our fire NOC expire?"
     },
     "chat": {
       "newChat": "New chat",
@@ -9861,10 +9870,6 @@
       "not_task_owner": {
         "title": "Not your task",
         "body": "Only the task's owner can change its status."
-      },
-      "tasks_not_all": {
-        "title": "Only your tasks",
-        "body": "You can see only the tasks given to you."
       },
       "version_mismatch": {
         "title": "Changed meanwhile",

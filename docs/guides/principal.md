@@ -14,8 +14,19 @@ fee messages, attendance or marks.
 
 ## Your day at a glance
 
-**Home** shows the work waiting for you: **Blocking problems**, **Changes waiting for approval**,
-**Fee requests for you**, **Portal readiness** and **Today's day book**. Start every day there.
+**Home** starts with **The school today**, one line for each question you ask every day:
+
+- **Children in school**: how many came, out of how many marked, and which classes have not marked yet.
+- **Fees collected today**: the total, the number of receipts, how much in cash and by UPI.
+- **Fees overdue**: the amount past its date and how many students still owe.
+- **Waiting for your decision**: corrections, certificates and fee requests, never your own.
+- **Late or due**: late tasks of the school and the portal window that closes next.
+- **Day book**: shown only when an earlier day was not closed.
+
+Select a line to open its screen. On a phone it all fits above the other cards, so the owner can read
+it in the evening without opening anything. The owner sees the number of children for the whole school
+only. The menu starts with **Every day**, the pages you use most; the other groups open with one press,
+and **Show the whole menu** keeps them all open on that computer.
 
 ## 1. Approve correction requests
 
@@ -105,8 +116,8 @@ from accounts not billed in rupees.
 
 ## 6. Circulars and tasks
 
-Open **Circulars**, review the **Suggested deadlines** of each uploaded circular (**Confirm as task**
-or **Dismiss**), then **Mark reviewed**. **Tasks** shows every open task in the school; you can add,
+Open **Circulars**: the list says who acts on each one and until when. Review the **Suggested
+deadlines** of each circular (**Confirm as task** or **Dismiss**), then **Mark as dealt with**. **Tasks** shows every open task in the school; you can add,
 edit and reassign them. Details: [office guide, section 7](office.md#7-circulars-and-tasks).
 
 ## 7. Attendance, marks and students to follow up

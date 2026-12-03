@@ -73,7 +73,7 @@ Budgets are versioned in `apps/api/app/core/rate_limits.yaml` (invariant 13); th
 | `data_export` | 3 / 3600 s | school | open | `POST /admin/tenant-export`, charged after authorization |
 | `imports` | 60 / 600 s | person | open | import create, mapping, validate, commit, revert, import templates, sheet versions, attendance and marks sheet uploads |
 | `uploads` | 120 / 600 s | person | open | `POST /documents/uploads` (presign) |
-| `search` | 60 / 60 s | person | open | `POST /students/search`, `/knowledge/search`, `/tally/parties/search`, `/messages/search`, `/privacy/requests/search` |
+| `search` | 60 / 60 s | person | open | `POST /students/search`, `/documents/search`, `/knowledge/search`, `/tally/parties/search`, `/messages/search`, `/privacy/requests/search` |
 | `invitations` | 30 / 3600 s | person | closed | `POST /users`, `/users/{id}/invitation-email`, `POST /platform/operators`, `/platform/operators/{id}/send-link`, owner-invite resend |
 | `render` | 60 / 600 s | person | open | certificate render, duplicates, print, preview; notice render; slip and consent-form print views and their PDFs; privacy letters and notice previews |
 | `heavy_jobs` | 10 / 600 s | school | open | `POST /dq/runs`, promotions preview (one budget for both), charged after authorization |
@@ -432,6 +432,7 @@ Data quality notes (M1, as built):
 | POST | `/documents` (`upload_id` + metadata + ACL) → 202, version 1 `queued` for the malware scan | `document.upload` |
 | GET | `/documents` (`purpose`, `doc_type`, `academic_year_id`, `status`, cursor) · `/documents/{id}` (with versions, `ETag`) | `document.read` (ACL and scopes; 404 outside them) |
 | POST | `/documents/{id}/versions` (`upload_id`) → 202 | `document.upload`, and the caller uploaded the document or holds `document.manage_acl` (`403 document_owner_only` for a visible document; 404 outside the ACL/scope; AA-10); `409 document_archived` for an archived document (also `POST /documents/uploads` with its `document_id`) |
+| POST | `/documents/search` (`{query, library?, purpose?, doc_type?, status?, limit?, cursor?}`): by words of the title, the issuer or the type (FR-FIT-122); same readers, page and cursor as `GET /documents`, which takes `library=true` for the school's own papers only (FR-FIT-123) | `document.read` |
 | PUT | `/documents/{id}/acl` (`If-Match`) | `document.manage_acl` |
 | GET | `/documents/{id}/download-url?version=` | `document.read` (presigned, ≤ 5 min, `attachment`; only `ready` versions; C3 and raw import files need `student.read_sensitive` reaching the file (FR-IAM-038) or being the uploader, else 403 `sensitive_document`; `can_open_file` on the document says so beforehand) |
 | GET | `/documents/{id}/sheet?limit=&cursor=` (`ETag`, `no-store`; first worksheet of the newest `ready` XLSX/CSV version, row 1 as `columns`, `data` rows of `{value, formula}`, `sheet_count`, `editable`, `read_only_reason` ∈ `no_permission`, `not_versionable`, `archived`, `several_sheets`, `formulas`, `newer_version`) (**built**; FR-DOC-009) | `document.read` (as downloads: ACL and scopes, C3 needs `student.read_sensitive` reaching the file or being the uploader). `415 not_a_sheet`, `413` above 10 MB, `409 import_file_sheet` for import files |
@@ -802,7 +803,7 @@ As built (R2-1A): `GET /certificates/types` gives the transfer certificate in th
 | POST | `/fees/accounts/search` (body: `query` name or admission number, `section_id`, `status`, `has_dues`) | `fee.collect` or `finance.read`; rate limit `search` |
 | GET | `/fees/accounts/{account_id}` (dues per instalment and head, late fees, balance) · `/fees/accounts/{account_id}/statement` | `fee.collect` or `finance.read` |
 | POST | `/fees/receipts` (`account_id`, `amount`, `mode`, `mode_details`, `utr`?, `allocations`?) → 201 | `fee.collect` (`Idempotency-Key`); 409 `utr_in_use`, `day_closed`, `amount_exceeds_due`, `head_not_collectable` |
-| GET | `/fees/receipts` (`?date=&mode=&collected_by=&status=&amount=&cursor=`) · `/fees/receipts/{receipt_id}` · `/fees/receipts/{receipt_id}/print` (HTML, no scripts) · `/fees/receipts/{receipt_id}/download-url` | `fee.collect` or `finance.read`; print/download audited |
+| GET | `/fees/receipts` (`?date=&mode=&collected_by=&status=&amount=&number=&cursor=`) · `/fees/receipts/{receipt_id}` · `/fees/receipts/{receipt_id}/print` (HTML, no scripts) · `/fees/receipts/{receipt_id}/download-url` | `fee.collect` or `finance.read`; print/download audited |
 | POST | `/fees/receipts/{receipt_id}/cancellation` (`reason_code`, `reason`) → 201 | `fee.collect` or `fee.manage` |
 | POST | `/fees/cancellations/{cancellation_id}/approve` · `/reject` (`reason`) · `/withdraw` | approve/reject `fee.receipt.cancel`ᴿ (approver ≠ requester: 403 `self_approval_forbidden`); withdraw requester only |
 | GET/POST | `/fees/accounts/{account_id}/concessions` · POST `/fees/concessions/{id}/approve` · `/reject` · `/withdraw` | request `fee.concession.request`; decide `fee.concession.approve`ᴿ |
@@ -1187,6 +1188,7 @@ All routes need `brief.read` (school-wide: owner, principal). Counts only; a stu
 
 | Method | Path | Notes |
 |---|---|---|
+| GET | `/brief/today` | The school today, read live (FR-FIT-124..127): how many children came and which classes have not marked, the day book and what is overdue, what waits for the caller's decision, late tasks, the next portal window. Counts, class labels and rupee totals only; parts behind a permission the caller lacks are `null` |
 | GET | `/brief/weekly` | The newest stored week; before the first Monday job a live preview (`stored: false`) |
 | GET | `/brief/weekly/history` | Stored weeks, newest first (`limit` ≤ 52) |
 | GET | `/brief/weekly/{brief_id}` | One stored week, with the change on the week before; another school's: 404 |
