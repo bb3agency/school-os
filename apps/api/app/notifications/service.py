@@ -729,7 +729,9 @@ def queue_owner_invitation_resend(
     control plane cannot see whether the owner accepted, so this decides). Emails this school's
     invited owner(s) unless one was sent within the staff invitation cool-down. Sends nothing,
     logging an outcome code only, when no owner is still invited (``owner_not_invited``: the
-    owner accepted), an invitation expired or has no address, or within the cool-down."""
+    owner accepted), an invitation expired or has no address, or within the cool-down. An owner's
+    withdrawn invitation is opened again first, also without e-mail (FR-ACC-074)."""
+    people.reopen_owner_invitation(session)
     if not get_settings().email_enabled:
         return
     moment = dt.datetime.now(dt.UTC)

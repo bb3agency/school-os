@@ -323,9 +323,10 @@ def _recover_owner(s: Session, actor: Actor, row: Any) -> OwnerCredentialOut | N
     _tell_school(s, actor, row, DONE)
     by = _account_actor(actor, row["tenant_id"])
     if row["kind"] == "owner_two_step":
-        owner_access.remove_authenticator(owner, by)
+        owner_access.remove_authenticator(row["tenant_id"], owner, by)
         return None
-    return OwnerCredentialOut.model_validate(owner_access.give_one_time_password(owner, by))
+    given = owner_access.give_one_time_password(row["tenant_id"], owner, by)
+    return OwnerCredentialOut.model_validate(given)
 
 
 def withdraw(ctx: OperatorContext, recovery_id: uuid.UUID) -> RecoveryOut:

@@ -154,6 +154,16 @@ policies:
   # cannot pass before one is counted. Charged by app/identity/throttle.py.
   sign_in_attempts:
     {quota: 10, window_s: 60, per: handle, fail: closed, report: false, weighted: false}
+  # X1 (FR-ACC-076): while an address waits for what others typed there (auth_failures
+  # sign_in_address, and the web server's own wait), a person who signed in from it before and has
+  # typed nothing wrong there since may still try: this often, per name and address. Charged by
+  # app/identity/throttle.py.
+  sign_in_known_address:
+    {quota: 5, window_s: 900, per: handle, fail: closed, report: false, weighted: false}
+  # X1 (FR-ACC-077): how often a day admins may end one person's wait (POST /users/{id}/sign-in-unlock),
+  # whoever they are. Each time, whoever guesses starts again from zero.
+  sign_in_unlocks:
+    {quota: 5, window_s: 86400, per: handle, fail: closed, report: false, weighted: false}
   # "Forgot password" and confirmation e-mails per typed name or account, and per address.
   account_emails:
     {quota: 3, window_s: 900, per: handle, fail: closed, report: false, weighted: false}

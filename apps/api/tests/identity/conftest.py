@@ -33,6 +33,7 @@ def _load(name: str, path: Path) -> ModuleType:
 
 W = _load("sos_test_api_world", TESTS / "api" / "world.py")
 A = _load("sos_test_auth_support", TESTS / "identity" / "auth_support.py")
+P = _load("sos_test_people_support", TESTS / "identity" / "people_support.py")
 
 
 @pytest.fixture(scope="session")

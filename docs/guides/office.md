@@ -46,10 +46,11 @@ teachers, tick their classes. SchoolOS chooses the sign-in name (for example `la
 and a **one-time password**: **Print the slip** and hand it over. The password is shown only now and works
 for 7 days. At the first sign-in they choose their own.
 
-- **Email** is optional. With one, the person can get a new password themselves, and you may let SchoolOS
-  send a link instead of printing a slip.
+- **Email** is optional. With one, the person can get a new password themselves once they confirmed it (see
+  below), and you may let SchoolOS send a link instead of printing a slip.
 - **They already sign in to SchoolOS at another school**: select that line and type the sign-in name they
-  tell you. They keep it and their password, and accept your school when they next sign in.
+  tell you. They keep it and their password, and accept your school when they next sign in. If the list says
+  **Invitation ended** before they answered, add them the same way again.
 
 **All the teachers at once.** **Users and roles** > **Add a list of people**.
 
@@ -68,11 +69,20 @@ really them, then:
 | Forgot the password, or lost the slip | **New password**: another one-time password, or a link by email |
 | Lost or changed the phone for two-step sign-in | **Take the phone off** (check in person that it is them) |
 | Left a computer signed in | **Sign out everywhere** |
-| SchoolOS tells them to wait | **End the wait**, or let them wait: at most 30 minutes |
+| SchoolOS tells them to wait | **End the wait** (5 times a day for one person), or let them wait: at most 30 minutes |
+| The right password does not work, however long they wait | **New password**. After very many wrong tries SchoolOS takes the password only where they signed in before |
+
+**After a new one-time password they confirm their email again.** Until then **Forgot your password?** sends them
+nothing. Once signed in, they select their name at the foot of the menu > **Your account**, send themselves the link
+to confirm the email, and open it. This protects them: an address somebody else had put there stops working.
+
+**"Too many attempts" for many people at once.** Somebody typed many wrong names on the school's network. Whoever
+signed in from the school before and types their own password right still gets in. Others wait a few minutes.
 
 The person and the school's owners are told about a new password and a phone taken off. You can't do it for
 yourself (use **Your account**), for someone with more access than you (ask an owner), or for someone who also
-works at another school; the page says who can help.
+works at another school; the page says who can help. Another school's invitation that they have not accepted does not
+stop you; it ends when you give them a new password or take the phone off, and that school can invite them again.
 
 **Nobody from SchoolOS or the school ever asks for a password.** Don't send one-time passwords on WhatsApp groups.
 

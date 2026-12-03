@@ -25,9 +25,16 @@ function isSystemRole(role: string): role is TenantRoleKey {
   return SYSTEM_ROLES.includes(role);
 }
 
-export function UserStatusBadge({ status }: { status: MemberStatus }) {
+/** `withdrawn`: the invitation ended unanswered; they were never here, so "Removed" says too much. */
+export function UserStatusBadge({
+  status,
+  withdrawn,
+}: {
+  status: MemberStatus;
+  withdrawn: boolean;
+}) {
   const t = useTranslations("status.member");
-  return <Badge tone={memberTone[status]}>{t(status)}</Badge>;
+  return <Badge tone={memberTone[status]}>{t(withdrawn ? "withdrawn" : status)}</Badge>;
 }
 
 /**

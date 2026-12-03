@@ -178,7 +178,7 @@ export async function handleAccount(request: Request, runtime: AuthRuntime): Pro
   const { session } = current;
   if (action.method !== "GET") {
     if (!csrfOk(request, session, runtime)) return csrfFailed(requestId);
-    const wait = await addressWait(request, runtime, kind, clientHash(request, runtime));
+    const wait = await addressWait(request, runtime, kind, clientHash(request, runtime), true);
     if (wait > 0) {
       return refusalResponse(requestId, {
         status: 429,

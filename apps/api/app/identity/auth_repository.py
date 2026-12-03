@@ -93,6 +93,25 @@ def names_by_id(session: Session, ids: Sequence[uuid.UUID]) -> dict[uuid.UUID, s
     return {row.id: row.sign_in_name for row in session.execute(stmt)}
 
 
+def others_event_since(
+    session: Session,
+    account_id: uuid.UUID,
+    actions: Sequence[str],
+    since: dt.datetime,
+    school: uuid.UUID,
+) -> bool:
+    """Whether one of ``actions`` happened to the account after ``since``, not by the person and not
+    for ``school``."""
+    stmt = select(AuthEvent.seq).where(
+        AuthEvent.occurred_at > since,
+        AuthEvent.account_id == account_id,
+        AuthEvent.action.in_(actions),
+        AuthEvent.actor_type != "self",
+        AuthEvent.tenant_id.is_distinct_from(school),
+    )
+    return session.execute(stmt.limit(1)).first() is not None
+
+
 # --- credentials ---------------------------------------------------------------------------------
 
 

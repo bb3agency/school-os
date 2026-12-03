@@ -451,7 +451,7 @@ export function UserDetailScreen({ userId }: { userId: string }) {
         ]}
         badge={
           <span className="inline-flex flex-wrap items-center gap-2">
-            <UserStatusBadge status={user.status} />
+            <UserStatusBadge status={user.status} withdrawn={user.invitation_withdrawn} />
             {isSelf ? <Badge tone="info">{td("you")}</Badge> : null}
           </span>
         }
@@ -486,8 +486,11 @@ export function UserDetailScreen({ userId }: { userId: string }) {
         </Alert>
       ) : null}
       {removed ? (
-        <Alert tone="warning" title={td("removedTitle")}>
-          {td("removedBody")}
+        <Alert
+          tone={user.invitation_withdrawn ? "info" : "warning"}
+          title={td(user.invitation_withdrawn ? "withdrawnTitle" : "removedTitle")}
+        >
+          {td(user.invitation_withdrawn ? "withdrawnBody" : "removedBody")}
         </Alert>
       ) : null}
 
@@ -509,7 +512,7 @@ export function UserDetailScreen({ userId }: { userId: string }) {
           </Item>
           {telugu ? <Item label={td("language")}>{tl(user.preferred_language)}</Item> : null}
           <Item label={t("colStatus")}>
-            <UserStatusBadge status={user.status} />
+            <UserStatusBadge status={user.status} withdrawn={user.invitation_withdrawn} />
           </Item>
           <Item label={td("invitedOn")}>
             <span className="num">

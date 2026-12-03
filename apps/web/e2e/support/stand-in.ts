@@ -293,6 +293,7 @@ const USER = {
   last_login_at: "2026-09-20T04:30:00Z",
   created_at: "2026-06-01T04:30:00Z",
   contact_hidden: false,
+  invitation_withdrawn: false,
   profile_shared: false,
   version: 3,
 } satisfies components["schemas"]["UserOut"];

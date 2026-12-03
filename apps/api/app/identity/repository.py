@@ -224,7 +224,8 @@ def user_membership_count(session: Session, user_id: uuid.UUID) -> int | None:
 
 
 def open_membership_count(session: Session, user_id: uuid.UUID) -> int | None:
-    """Schools ``user_id`` works in or can still join, this one included (ADR-0080 decision 8).
+    """Schools ``user_id`` is a member of, having accepted (active or suspended), this one included
+    (ADR-0080 decision 8). An unanswered invitation elsewhere does not count.
 
     ``None`` when the person is not a member of the current school. Needs a ``tenant_session``.
     """
@@ -232,6 +233,20 @@ def open_membership_count(session: Session, user_id: uuid.UUID) -> int | None:
         text("SELECT core.user_open_membership_count(:u)"), {"u": user_id}
     ).scalar_one()
     return int(str(value)) if value is not None else None
+
+
+def withdraw_other_invitations(
+    session: Session, user_id: uuid.UUID
+) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """End the person's unanswered invitations to other schools
+    (``core.withdraw_other_invitations``; FR-ACC-074): ``(tenant_id, membership_id)`` of each. Locks
+    every membership of theirs until this transaction ends. Nothing unless they are an active or
+    suspended member here. Audit: ``membership.invitation_withdrawn`` in those schools."""
+    rows = session.execute(
+        text("SELECT tenant_id, membership_id FROM core.withdraw_other_invitations(:u)"),
+        {"u": user_id},
+    ).all()
+    return [(uuid.UUID(str(r.tenant_id)), uuid.UUID(str(r.membership_id))) for r in rows]
 
 
 def lock_person(session: Session, user_id: uuid.UUID) -> bool:
@@ -430,6 +445,43 @@ def set_membership_status(
             raise NotFound("Membership not found")
         raise PreconditionFailed()
     return membership
+
+
+def withdraw_invitation(session: Session, membership_id: uuid.UUID) -> None:
+    """End one invitation of the current school (FR-ACC-075).
+    Audit: ``membership.invitation_withdrawn``."""
+    session.execute(
+        update(Membership)
+        .where(Membership.id == membership_id)
+        .values(
+            status="removed", invitation_withdrawn_at=func.now(), version=Membership.version + 1
+        )
+    )
+
+
+def reopen_invitation(
+    session: Session,
+    membership_id: uuid.UUID,
+    *,
+    created_by: uuid.UUID | None = None,
+    invited_display_name: str | None = None,
+    expires_at: dt.datetime | None = None,
+    mfa_required: bool | None = None,
+) -> Membership | None:
+    """Open a withdrawn invitation again (``core.reopen_invitation``), counted from now; ``None``
+    when it is not withdrawn. Waits while another school changes how the person signs in.
+    Audit: ``membership.status_changed``."""
+    done: object = session.execute(
+        text("SELECT core.reopen_invitation(:m, :b, :n, :e, :f)"),
+        {
+            "m": membership_id,
+            "b": created_by,
+            "n": invited_display_name,
+            "e": expires_at,
+            "f": mfa_required,
+        },
+    ).scalar_one()
+    return lock_membership(session, membership_id) if done else None
 
 
 def set_membership_window(

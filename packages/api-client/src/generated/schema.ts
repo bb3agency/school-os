@@ -19607,7 +19607,8 @@ export interface paths {
          *     ``auth.login.unlocked``. Also ends the wait after wrong passwords (ADR-0080). Another school's
          *     member: 404. As for suspending them, a member with more access than you: 403
          *     ``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409 ``invalid_state``
-         *     (FR-IAM-032).
+         *     (FR-IAM-032). At most 5 times a day for one person, whoever asks: 429
+         *     ``sign_in_unlock_limit`` (FR-ACC-077).
          */
         post: operations["unlock_sign_in_api_v1_users__user_id__sign_in_unlock_post"];
         delete?: never;
@@ -40600,6 +40601,12 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Invitation Withdrawn
+             * @description The invitation ended before the person answered it (``status`` is ``removed``). The school can invite them again with their sign-in name (FR-ACC-074).
+             * @default false
+             */
+            invitation_withdrawn: boolean;
             /** Last Login At */
             last_login_at: string | null;
             /**
@@ -48668,6 +48675,12 @@ export interface components {
         /** SignInIn */
         SignInIn: {
             /**
+             * Address Wait S
+             * @description Seconds the web server still makes this address wait because of wrong sign-ins there. Only a person known at this address passes (FR-ACC-076); anybody else gets `429 too_many_attempts` with no shorter wait.
+             * @default 0
+             */
+            address_wait_s: number;
+            /**
              * Identifier
              * @description Sign-in name, or a confirmed e-mail address.
              */
@@ -53310,6 +53323,12 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /**
+             * Invitation Withdrawn
+             * @description The invitation ended before the person answered it (``status`` is ``removed``). The school can invite them again with their sign-in name (FR-ACC-074).
+             * @default false
+             */
+            invitation_withdrawn: boolean;
             /** Last Login At */
             last_login_at: string | null;
             /**

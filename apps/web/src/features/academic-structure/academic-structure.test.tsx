@@ -898,6 +898,7 @@ describe("class teachers' access to their section (FR-YEAR-011, FR-TEN-014)", ()
     version: 5,
     profile_shared: false,
     contact_hidden: false,
+    invitation_withdrawn: false,
   };
   const withTeacher = { ...SECTION_A, class_teacher_membership_id: TEACHER_B.membership_id };
 

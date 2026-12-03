@@ -19,6 +19,10 @@ import limits from "./login-protection.json";
  *   credentials (MFA missing, step-up refused, support refused) also counts against that
  *   identity from any address, and a locked identity gets no session. Only someone holding the
  *   credentials can spend it, so it cannot lock out a victim.
+ * - A school office is often one address, so its failures must not stop everybody there
+ *   (FR-ACC-076): a sign-in is asked of the API even while the address waits, with the rest of the
+ *   wait, and the API lets through who signed in from here before; the later steps of a sign-in and
+ *   "confirm it's you" wait only for the person's own failures. The window per address holds for all.
  * - Valkey unreachable: a per-process in-memory limiter takes over (fail closed).
  * - Logs carry `ip_hash` (the same keyed hash as the API, app/core/ratelimit.py) and
  *   `account_hash`, never the address or the subject. Valkey keys hold the hashes only.
@@ -99,9 +103,16 @@ export class AuthLimiter {
 
   /** Seconds to wait before this IP may start or finish a sign-in (0 = go ahead). */
   async check(hash: string): Promise<number> {
-    const until = Number((await this.use((kv) => kv.get(`${PREFIX}:fail:${hash}:block`))) ?? 0);
-    const now = this.now();
-    if (until > now) return Math.max(1, Math.ceil((until - now) / 1000));
+    return (await this.failureWait(hash)) || this.checkWindow(hash);
+  }
+
+  /** Seconds this IP waits after failed sign-ins of anybody there (0 = none). Counts nothing. */
+  async failureWait(hash: string): Promise<number> {
+    return this.blockedFor(`${PREFIX}:fail:${hash}`);
+  }
+
+  /** The limit per window alone: one more request of this IP; seconds to wait, or 0. */
+  async checkWindow(hash: string): Promise<number> {
     const { limit, windowS } = AUTH_RATE_LIMITS.perIp;
     const { count, ttlMs } = await this.use((kv) =>
       kv.incr(`${PREFIX}:auth:${hash}`, windowS * 1000),

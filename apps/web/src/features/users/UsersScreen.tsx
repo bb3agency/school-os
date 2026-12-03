@@ -93,7 +93,7 @@ export function UsersScreen() {
     {
       key: "status",
       header: t("colStatus"),
-      cell: (row) => <UserStatusBadge status={row.status} />,
+      cell: (row) => <UserStatusBadge status={row.status} withdrawn={row.invitation_withdrawn} />,
     },
     {
       key: "last",

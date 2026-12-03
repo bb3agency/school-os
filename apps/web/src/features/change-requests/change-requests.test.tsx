@@ -545,7 +545,7 @@ describe("new change request (US-601 AC1, FR-CR-001, BR-04)", () => {
     expect(await screen.findByText("You can't request corrections")).toBeInTheDocument();
   });
 
-  it("searches students in the request body, never in the URL, and says when it failed (SEC-008, FR-UX-OFF-007)", async () => {
+  it("FR-UI-084: finds the student by typing: the name in the request body, never in the URL, and a failed search is said (SEC-008, FR-UX-OFF-007)", async () => {
     setup();
     let failing = true;
     stub.routes["POST /bff/api/v1/students/search"] = () =>
@@ -568,8 +568,9 @@ describe("new change request (US-601 AC1, FR-CR-001, BR-04)", () => {
       <NewChangeRequestScreen params={{ studentId: null, attributeKey: null, findingId: null }} />,
     );
     const box = await screen.findByRole("combobox", { name: "Find the student" });
-    // Opening the box with nothing typed never lists the school's first students.
-    await userEvent.click(box);
+    // The keyboard alone. Opening the box with nothing typed never lists the school's first students.
+    box.focus();
+    await userEvent.keyboard("{ArrowDown}");
     expect(stub.callsTo("POST /bff/api/v1/students/search")).toHaveLength(0);
     await userEvent.type(box, "Asha");
     expect(await screen.findByRole("alert")).toHaveTextContent(
@@ -583,6 +584,9 @@ describe("new change request (US-601 AC1, FR-CR-001, BR-04)", () => {
       JSON.parse(stub.callsTo("POST /bff/api/v1/students/search").at(-1)?.body ?? "{}"),
     ).toEqual({ query: "Asha", limit: 20 });
     expect(stub.calls.some((call) => call.url.search.includes("Asha"))).toBe(false);
+    await userEvent.keyboard("{Enter}");
+    expect(screen.queryByRole("option", { name: /Asha Test/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Find the student" })).not.toBeInTheDocument(); // chosen
   });
 
   it("a file already in SchoolOS does not block the next one: new upload keys (FR-UX-OFF-008)", async () => {

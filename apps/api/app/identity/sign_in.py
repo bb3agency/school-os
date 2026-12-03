@@ -317,11 +317,17 @@ def _record_lock(
 
 
 def sign_in(
-    request: Request, *, realm: Realm, identifier: str, password: str, request_id: str | None = None
+    request: Request,
+    *,
+    realm: Realm,
+    identifier: str,
+    password: str,
+    address_wait_s: int = 0,
+    request_id: str | None = None,
 ) -> Outcome:
     name = accounts.normalise_identifier(identifier)
     key = accounts.identifier_partition(realm, name)
-    throttle.before_password(request, key)
+    throttle.before_password(request, key, address_wait_s=address_wait_s)
     with auth_session() as session:
         account = repo.account_by_identifier(session, realm, name)
         credential = repo.get_credential(session, account.id if account else _NO_ONE)
@@ -364,8 +370,9 @@ def sign_in(
 
 def _capped(request: Request, key: str, account: Account) -> bool:
     """100 wrong passwords in a row (``sign_in.failure_cap``): the password alone is no longer
-    enough from an address the person never signed in from. A reset or an admin's new password
-    clears it."""
+    enough from an address the person never signed in from. This does not end by itself, and an
+    admin's unlock does not end it either: signing in from a known address, a reset by e-mail or an
+    admin's new password does."""
     over = account.consecutive_failures >= auth_config().sign_in.failure_cap
     return over and not throttle.is_known_address(request, key)
 

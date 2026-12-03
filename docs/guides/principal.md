@@ -179,7 +179,8 @@ facts SchoolOS gives you.
 - **Users and roles**: **Add a person** (name, role and, for teachers, the classes they may see), or
   **Add a list of people** for many at once. You get a slip with a sign-in name and a one-time password to
   hand over. From a person's page you give a new password, take off a lost phone, sign them out or suspend
-  them ([how](office.md)). Changes are recorded in the audit log.
+  them ([how](office.md)). After a new one-time password the person confirms their email again in **Your
+  account**; until then **Forgot your password?** sends them nothing. Changes are recorded in the audit log.
 - **Support access**: approve or deny a SchoolOS support request; you can revoke it at any time.
 - **Audit log**: every important action, with who did it and when.
 - **Plan and billing**: your plan, AI answers used this month and invoices.

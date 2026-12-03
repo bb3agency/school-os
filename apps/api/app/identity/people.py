@@ -10,9 +10,13 @@ so a second school that adds the person at the same moment waits, and then sees 
 - the person is locked (``FOR UPDATE``), and a new membership's foreign key needs that row;
 - the membership is locked, and so is every change of its roles.
 
+An invitation from another school that nobody has answered is no hold on the person (FR-ACC-074): it
+ends in the same transaction as the new password or the lost phone (:func:`_this_school_alone`).
+
 Adding somebody who already has an account looks the other way round: the membership is written
 first, and then :func:`accounts.check_ready_for_another_school` refuses a password or link that the
-first school handed out and that nobody has used yet.
+first school handed out and that nobody has used yet. What was handed out after the invitation is
+looked at again when it is accepted (``service.respond_to_invitation``, FR-ACC-075).
 
 The account lives under another database role, so it commits before the membership does. When the
 membership does not commit, the account is deleted again (:func:`_undo_with`).
@@ -22,7 +26,8 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import contextmanager
 from typing import Final
 
 from sqlalchemy import event
@@ -266,6 +271,23 @@ def _add_existing(
     return PersonOut(**user.model_dump())
 
 
+def reopen_owner_invitation(session: Session) -> bool:
+    """The owner of a school nobody has joined yet, whose invitation ended because another school
+    gave them a new password: the operator's "send again" opens it again, once they have chosen a
+    password of their own (FR-ACC-074)."""
+    try:
+        with session.begin_nested():
+            reopened = service.reopen_owner_invitation(session)
+            if reopened is None:
+                return False
+            subject = repo.subjects_of(session, [reopened.user_id], issuer=service.staff_issuer())
+            join_existing(subject.get(reopened.user_id, ""))
+    except Conflict as waiting:
+        log.info("identity.owner_invitation.not_reopened", error_code=waiting.code)
+        return False
+    return True
+
+
 def join_existing(subject: str) -> None:
     """A new school's owner who already has a sign-in (their invitation is written in the caller's
     open transaction): the same check as for anybody who joins a second school."""
@@ -329,7 +351,8 @@ def _manageable(
     404 not of this school; 409 ``own_account`` (one's own: Your account), ``invalid_state``
     (removed), ``breakglass_membership`` (SchoolOS support); 403 ``role_not_grantable`` (more access
     than the caller may give; FR-IAM-032); 409 ``invitation_needs_consent`` (has another school and
-    has not accepted this one), ``works_elsewhere`` (the account opens another school too),
+    has not accepted this one), ``works_elsewhere`` (a member of another school too, having
+    accepted; an open invitation elsewhere is no reason),
     ``no_sign_in``, ``account_disabled``. Step-up and ``user.manage`` are the route's."""
     membership: Membership | None = service.membership_for_user(session, user_id)
     service.guard_not_own(ctx, user_id)
@@ -350,13 +373,7 @@ def _manageable(
             "your invitation when they sign in.",
             code="invitation_needs_consent",
         )
-    if repo.open_membership_count(session, user_id) != 1:
-        raise Conflict(
-            "This person also works at another school on SchoolOS, so one school cannot change how "
-            "they sign in. They can use 'Forgot your password?' with their e-mail, or you can ask "
-            "SchoolOS support.",
-            code="works_elsewhere",
-        )
+    _guard_alone(session, user_id)
     subject = repo.subjects_of(session, [user_id], issuer=service.staff_issuer()).get(user_id)
     account = accounts.account_for_subject(subject) if subject is not None else None
     if account is None or account.realm != "staff":
@@ -364,6 +381,25 @@ def _manageable(
     if account.status != "active":
         raise Conflict("This sign-in is switched off by SchoolOS.", code="account_disabled")
     return membership, account
+
+
+def _guard_alone(session: Session, user_id: uuid.UUID) -> None:
+    if repo.open_membership_count(session, user_id) != 1:
+        raise Conflict(
+            "This person also works at another school on SchoolOS, so one school cannot change how "
+            "they sign in. They can use 'Forgot your password?' with their e-mail, or you can ask "
+            "SchoolOS support.",
+            code="works_elsewhere",
+        )
+
+
+@contextmanager
+def _this_school_alone(session: Session, ctx: UserContext, user_id: uuid.UUID) -> Iterator[None]:
+    """After :func:`_manageable`, around the change itself: unanswered invitations elsewhere end
+    with it. One that was being accepted at this moment is a membership now, and refuses it."""
+    with service.invitations_elsewhere_end(session, ctx.tenant_id, user_id, ctx):
+        _guard_alone(session, user_id)
+        yield
 
 
 def sign_in_status(session: Session, ctx: UserContext, user_id: uuid.UUID) -> SignInStatusOut:
@@ -402,12 +438,14 @@ def reset_password(
     actor, name = _actor(ctx), account.sign_in_name or ""
     if delivery == "email_link":
         _check_email_link(account.email)
-        until = accounts.send_setup_link(
-            account.id, actor=actor, purpose="reset" if account.has_password else "setup"
-        )
-        credential = _given(name, None, until)
-    else:
-        credential = first_credential(account.id, delivery, actor, name)
+    with _this_school_alone(session, ctx, user_id):
+        if delivery == "email_link":
+            until = accounts.send_setup_link(
+                account.id, actor=actor, purpose="reset" if account.has_password else "setup"
+            )
+            credential = _given(name, None, until)
+        else:
+            credential = first_credential(account.id, delivery, actor, name)
     _keep_open(session, ctx, membership, credential.expires_at)
     return credential
 
@@ -426,7 +464,9 @@ def reset_two_step(session: Session, ctx: UserContext, user_id: uuid.UUID) -> Tw
     """A lost phone: the authenticator and recovery codes go, every session ends, and somebody whose
     role needs two-step sign-in sets it up again at the next one. FR-ACC-068."""
     _, account = _manageable(session, ctx, user_id)
-    return TwoStepResetOut(was_on=accounts.reset_two_step(account.id, actor=_actor(ctx)))
+    with _this_school_alone(session, ctx, user_id):
+        was_on = accounts.reset_two_step(account.id, actor=_actor(ctx))
+    return TwoStepResetOut(was_on=was_on)
 
 
 def sign_out(session: Session, ctx: UserContext, user_id: uuid.UUID) -> SignedOutOut:
@@ -560,6 +600,7 @@ __all__ = [
     "make_account",
     "make_first_owner",
     "renew_first_owner",
+    "reopen_owner_invitation",
     "resend_setup_link",
     "reset_password",
     "reset_two_step",

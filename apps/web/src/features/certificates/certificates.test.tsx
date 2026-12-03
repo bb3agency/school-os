@@ -380,6 +380,27 @@ describe("certificate list (US-1101..US-1105)", () => {
     ).toBe(STUDENT);
   });
 
+  it("FR-UI-082: each choice applies at once and stays in the address as a code, without a history entry", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me([READ]));
+    stub.routes["GET /bff/api/v1/certificates"] = () => page([]);
+    renderWithIntl(
+      <CertificatesScreen filters={parseCertificateFilters({ student_id: STUDENT })} />,
+    );
+    const filters = await screen.findByRole("search");
+    push.mockClear();
+    await userEvent.click(within(filters).getByRole("radio", { name: "Waiting for approval" }));
+    expect(replace).toHaveBeenLastCalledWith(`/certificates?status=pending&student_id=${STUDENT}`, {
+      scroll: false,
+    });
+    await userEvent.selectOptions(within(filters).getByRole("combobox"), "bonafide");
+    const address = new URL(String(replace.mock.lastCall?.[0]), "https://school.example");
+    expect(Object.fromEntries(address.searchParams)).toEqual({
+      certificate_type: "bonafide",
+      student_id: STUDENT,
+    });
+    expect(push).not.toHaveBeenCalled();
+  });
+
   it("shows the filters as chips; removing one drops only that URL parameter", async () => {
     stub.routes["GET /bff/api/v1/me"] = () => Response.json(me([READ]));
     stub.routes["GET /bff/api/v1/certificates"] = () => page([]);

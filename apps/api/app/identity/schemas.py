@@ -310,6 +310,11 @@ class UserOut(_Out):
         "time are not shown (``email`` and ``last_login_at`` are null; audit DL-09). They "
         "appear once they accept.",
     )
+    invitation_withdrawn: bool = Field(
+        default=False,
+        description="The invitation ended before the person answered it (``status`` is "
+        "``removed``). The school can invite them again with their sign-in name (FR-ACC-074).",
+    )
 
 
 class PersonOut(UserOut):

@@ -245,7 +245,7 @@ describe("documents list (US-701, FR-DOC-005..008)", () => {
     expect(screen.queryByRole("link", { name: "Upload a document" })).not.toBeInTheDocument();
   });
 
-  it("lists archived documents only when the filter asks for them (FR-DOC-006)", async () => {
+  it("FR-UI-082: one press applies a filter; archived documents only when it asks for them (FR-DOC-006)", async () => {
     setMe([READ]);
     stub.routes["GET /bff/api/v1/documents"] = () => page([row({ status: "archived" })]);
     const { unmount } = renderWithIntl(<DocumentsScreen filters={parseDocumentListFilters({})} />);
@@ -262,6 +262,7 @@ describe("documents list (US-701, FR-DOC-005..008)", () => {
       within(filter).getByRole("radio", { name: messages.en.documents.list.statusArchived }),
     );
     expect(replace).toHaveBeenLastCalledWith("/documents?status=archived", { scroll: false });
+    expect(push).not.toHaveBeenCalled(); // no history entry for each choice
     await waitFor(() => expect(stub.callsTo("GET /bff/api/v1/documents")).toHaveLength(1));
     expect(stub.callsTo("GET /bff/api/v1/documents")[0]?.url.searchParams.has("status")).toBe(
       false,

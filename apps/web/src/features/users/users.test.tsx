@@ -108,6 +108,7 @@ function user(overrides: Partial<Schemas["UserOut"]> = {}): Schemas["UserOut"] {
     version: 3,
     profile_shared: false,
     contact_hidden: false,
+    invitation_withdrawn: false,
     ...overrides,
   };
 }
@@ -931,6 +932,21 @@ describe("user detail (US-102 AC2, FR-IAM-012..014)", () => {
     expect(screen.queryByRole("button", { name: "Save roles" })).not.toBeInTheDocument();
   });
 
+  it("FR-ACC-074: an invitation that ended unanswered says so, and how to invite them again", async () => {
+    setMe([MANAGE, ASSIGN, READ_BASIC], ["owner"]);
+    serveUser(
+      user({ status: "removed", invitation_withdrawn: true, contact_hidden: true, email: null }),
+    );
+    renderWithIntl(<UserDetailScreen userId={USER} />);
+    expect(await screen.findByText(detailCopy.withdrawnTitle)).toBeInTheDocument();
+    expect(screen.getByText(detailCopy.withdrawnBody)).toHaveTextContent(
+      "They already sign in to SchoolOS at another school",
+    );
+    expect(screen.getAllByText("Invitation ended")).not.toHaveLength(0);
+    expect(screen.queryByText("Removed")).not.toBeInTheDocument();
+    expect(screen.queryByText("This person has been removed")).not.toBeInTheDocument();
+  });
+
   it("temporary SchoolOS support access is changed only on the Support access page", async () => {
     setMe([MANAGE, ASSIGN, READ_BASIC, "breakglass.approve"], ["owner"]);
     serveUser(user({ roles: ["platform_support"], display_name: "SchoolOS support" }));
@@ -1219,6 +1235,17 @@ describe("unlock a colleague's sign-in (FR-IAM-017, ADR-0075)", () => {
     await userEvent.click(within(dialog).getByRole("button", { name: copy.button }));
     return dialog;
   }
+
+  it("FR-ACC-077: says when a wait was ended too often today, and what helps instead", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    serveUser(user());
+    stub.routes[UNLOCK] = () => problem(429, "sign_in_unlock_limit", { retry_after_s: 17_280 });
+    const dialog = await unlock();
+    expect(
+      await within(dialog).findByText("Their wait was ended too often today"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/give them a new one-time password/)).toBeInTheDocument();
+  });
 
   it("unlocks after the global step-up and says the wait has ended when there was one", async () => {
     setMe([MANAGE, READ_BASIC]);

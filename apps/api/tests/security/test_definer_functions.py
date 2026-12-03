@@ -30,6 +30,8 @@ EXPECTED: dict[str, set[str]] = {
     "core.create_user_for_invite(text,text,citext,text)": {"sos_app"},
     "core.user_membership_count(uuid)": {"sos_app"},
     "core.user_open_membership_count(uuid)": {"sos_app"},
+    "core.withdraw_other_invitations(uuid)": {"sos_app"},
+    "core.reopen_invitation(uuid,uuid,text,timestampwithtimezone,boolean)": {"sos_app"},
     # ADR-0047 (R2-0): the public handle resolver.
     "core.resolve_public_handle(text,bytea)": {"sos_app"},
     "core.list_tenant_ids(text[])": {"sos_app", "sos_platform"},
@@ -727,12 +729,12 @@ def test_ADR_0028_membership_count_denied_to_other_roles(
         c.execute(COUNT, {"u": uuid.uuid4()})
 
 
-# --- user_open_membership_count (ADR-0080, migration 0147) ------------------------------------
+# --- user_open_membership_count (ADR-0080, migrations 0147 and 0149) --------------------------
 
 OPEN = text("SELECT core.user_open_membership_count(:u)")
 
 
-def test_FR_ACC_070_open_memberships_are_schools_the_person_can_still_enter(
+def test_FR_ACC_070_open_memberships_are_schools_where_the_person_accepted(
     admin_engine: Engine, engines: None
 ) -> None:
     person, _ = make_user(admin_engine)
@@ -747,20 +749,12 @@ def test_FR_ACC_070_open_memberships_are_schools_the_person_can_still_enter(
             return found
 
     assert count() == 1
-    for n, status in enumerate(("active", "suspended", "invited"), start=2):
+    for n, status in enumerate(("active", "suspended"), start=2):
         make_membership(admin_engine, make_tenant(admin_engine), person, status=status)
         assert count() == n, status
-    make_membership(admin_engine, make_tenant(admin_engine), person, status="removed")
-    assert count() == 4
-    with admin_engine.begin() as c:  # an invitation nobody can answer any more opens nothing
-        c.execute(
-            text(
-                "UPDATE core.memberships SET created_at = now() - interval '31 days' "
-                "WHERE user_id = :u AND status = 'invited'"
-            ),
-            {"u": person},
-        )
-    assert count() == 3
+    for status in ("invited", "removed"):  # any school can invite anybody
+        make_membership(admin_engine, make_tenant(admin_engine), person, status=status)
+        assert count() == 3, status
     stranger, _ = make_user(admin_engine)
     with tenant_session(here, viewer) as s:
         assert s.execute(OPEN, {"u": stranger}).scalar_one() is None
@@ -769,6 +763,98 @@ def test_FR_ACC_070_open_memberships_are_schools_the_person_can_still_enter(
         context_free_session() as s,
     ):
         s.execute(OPEN, {"u": person})
+
+
+# --- withdraw_other_invitations and reopen_invitation (ADR-0080, migration 0149) ---------------
+
+WITHDRAW = text("SELECT tenant_id, membership_id FROM core.withdraw_other_invitations(:u)")
+REOPEN = text("SELECT core.reopen_invitation(:m, NULL, 'Synthetic Again', NULL, true)")
+
+
+def test_FR_ACC_074_only_a_member_school_ends_open_invitations_and_only_those_elsewhere(
+    admin_engine: Engine, engines: None
+) -> None:
+    person, _ = make_user(admin_engine)
+    somebody, _ = make_user(admin_engine)
+    here = make_tenant(admin_engine)
+    mine = make_membership(admin_engine, here, person)
+    elsewhere = {
+        status: (t := make_tenant(admin_engine), make_membership(admin_engine, t, person, status))
+        for status in ("invited", "active", "suspended", "removed")
+    }
+    theirs = make_membership(admin_engine, make_tenant(admin_engine), somebody, status="invited")
+
+    def withdraw(tenant: uuid.UUID, user: uuid.UUID) -> set[tuple[uuid.UUID, uuid.UUID]]:
+        with tenant_session(tenant) as s:
+            return {(r.tenant_id, r.membership_id) for r in s.execute(WITHDRAW, {"u": user})}
+
+    def states() -> dict[uuid.UUID, tuple[str, bool]]:
+        with admin_engine.connect() as c:
+            rows = c.execute(
+                text(
+                    "SELECT id, status, invitation_withdrawn_at IS NOT NULL AS w "
+                    "FROM core.memberships WHERE user_id IN (:a, :b)"
+                ),
+                {"a": person, "b": somebody},
+            )
+            return {r.id: (r.status, r.w) for r in rows}
+
+    before = states()
+    # A school that only invited them, or that they left, ends nothing; nor for a stranger.
+    for status in ("invited", "removed"):
+        assert withdraw(elsewhere[status][0], person) == set()
+    assert withdraw(here, somebody) == set()
+    with pytest.raises(ProgrammingError, match="tenant context"), context_free_session() as s:
+        s.execute(WITHDRAW, {"u": person})
+    assert states() == before
+
+    assert withdraw(here, person) == {elsewhere["invited"]}
+    after = states()
+    assert after.pop(elsewhere["invited"][1]) == ("removed", True)
+    assert before.pop(elsewhere["invited"][1]) == ("invited", False)
+    assert after == before
+    assert after[mine] == ("active", False)
+    assert after[theirs] == ("invited", False)
+
+
+def test_FR_ACC_074_only_a_withdrawn_invitation_of_this_school_opens_again(
+    admin_engine: Engine, engines: None
+) -> None:
+    person, _ = make_user(admin_engine)
+    here, other = make_tenant(admin_engine), make_tenant(admin_engine)
+    make_membership(admin_engine, here, person)
+    invited = make_membership(admin_engine, other, person, status="invited")
+    left_user, _ = make_user(admin_engine)
+    left = make_membership(admin_engine, other, left_user, status="removed")
+
+    def reopen(tenant: uuid.UUID, membership: uuid.UUID) -> bool:
+        with tenant_session(tenant) as s:
+            return bool(s.execute(REOPEN, {"m": membership}).scalar_one())
+
+    assert reopen(other, invited) is False
+    with tenant_session(here) as s:
+        s.execute(WITHDRAW, {"u": person})
+    assert reopen(here, invited) is False, "another school's"
+    assert reopen(other, left) is False, "removed by the school"
+    assert reopen(other, invited) is True
+    assert reopen(other, invited) is False
+    with admin_engine.connect() as c:
+        row = c.execute(
+            text(
+                "SELECT status, invitation_withdrawn_at, invited_display_name, mfa_required, "
+                "created_at > now() - interval '1 minute' AS fresh FROM core.memberships "
+                "WHERE id = :m"
+            ),
+            {"m": invited},
+        ).one()
+    assert tuple(row) == ("invited", None, "Synthetic Again", True, True)
+    # The rest of 0048 stays: the app itself cannot change who invited somebody, or when.
+    for column in ("created_at = now()", "mfa_required = false", "created_by = NULL"):
+        with (
+            pytest.raises(ProgrammingError, match="permission denied"),
+            tenant_session(other) as s,
+        ):
+            s.execute(text(f"UPDATE core.memberships SET {column} WHERE id = :m"), {"m": invited})
 
 
 # --- list_tenant_ids -----------------------------------------------------------------------

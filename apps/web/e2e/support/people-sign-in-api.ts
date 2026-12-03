@@ -45,6 +45,7 @@ function person(body: Record<string, unknown>): Schemas["UserOut"] {
     last_login_at: null,
     created_at: "2026-12-03T04:30:00Z",
     contact_hidden: false,
+    invitation_withdrawn: false,
     profile_shared: false,
     version: 1,
   };
