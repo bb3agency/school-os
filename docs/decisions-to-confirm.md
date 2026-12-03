@@ -229,6 +229,13 @@ not repeated here.
 | D112 | Sign-in names are `<name>.<school code>`; a one-time password lasts 7 days, a set-up link 72 hours, a reset link 30 minutes | ADR-0080 |
 | D112 | A school admin cannot reset a person who also works in another school | ADR-0080 |
 | D112 | The shared platform allows 150 sign-in posts in 5 minutes from one address | docs/03 §3.116 |
+| D112 | A school the person has left does not stop their present school from resetting them | docs/03 §3.117 |
+| D112 | An invitation from another school that nobody answered does not stop a reset either; the reset withdraws it | docs/03 §3.117 |
+| D112 | Only SchoolOS platform owners may recover a school's only owner, and two operators are needed | docs/03 §3.118 |
+| D112 | The operator console stays on the app's own address; a separate address for it would be a new decision | docs/03 §3.118 |
+| D112 | A school on its own server does not receive support requests from SchoolOS yet, so support access works only on the shared platform | docs/03 §3.118 |
+| D113 | The students list keeps its filters in the page address, so Back and a copied link show the same list | docs/03 §3.119 to §3.125 |
+| D113 | Saved views belong to the browser, so people who share a PC share them; they never hold names or numbers of people | docs/03 §3.119 to §3.125 |
 | D113 | Actions done many times a day get little or no animation | docs/17 |
 
 Before the first real school: an outside security test of the sign-in module (ADR-0080). Who does it, and when?

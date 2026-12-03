@@ -1,6 +1,6 @@
 /**
  * What every SchoolOS chart shares that is not markup: the data shape, scales, axis text and
- * series looks (docs/17 §4.6). Plain functions, no React, so they are cheap to test.
+ * series looks (docs/17 §4.6a). Plain functions, no React, so they are cheap to test.
  *
  * Adapted from Arc (uiarc.dev, MIT; see ./LICENSE-arc) by way of the owner's Calevate console.
  * Written for SchoolOS: Indian units, values below zero (a day with more refunds than

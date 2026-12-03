@@ -2,7 +2,7 @@
 
 /**
  * Plot helpers shared by the SVG charts: measured width, the pointed-at place and its readout
- * (docs/17 §4.6). Adapted from Arc (uiarc.dev, MIT; see ./LICENSE-arc).
+ * (docs/17 §4.6a). Adapted from Arc (uiarc.dev, MIT; see ./LICENSE-arc).
  *
  * CSP: nothing here renders a `style` attribute. Geometry is SVG presentation attributes; the
  * readout, which exists only after a pointer action, is placed through the CSSOM.

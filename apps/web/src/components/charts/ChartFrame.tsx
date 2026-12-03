@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The frame every SchoolOS chart sits in (docs/17 §4.6): its name, one sentence that says what
+ * The frame every SchoolOS chart sits in (docs/17 §4.6a): its name, one sentence that says what
  * the picture shows, the drawing, the key and the same numbers as a table.
  *
  * The drawing is `aria-hidden`. The table is always in the page: out of sight until "Show as

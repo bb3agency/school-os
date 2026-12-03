@@ -21,7 +21,7 @@ import { useToast } from "@/components/ui/Toaster";
 import { formatCount, formatInr } from "@/lib/format";
 
 /*
- * Charts, data display and feedback (docs/17 §4.6, §4.7; FR-UI-020..034) under the "Demo data /
+ * Charts, data display and feedback (docs/17 §4.6a, §4.7; FR-UI-020..034) under the "Demo data /
  * Worst case" switch. Synthetic fixtures only (invariant 11).
  */
 

@@ -240,7 +240,7 @@ export function ConsoleReference() {
           <WorstCaseReference />
         </Block>
 
-        <Block label="Charts, data display and feedback (docs/17 §4.6, §4.7)">
+        <Block label="Charts, data display and feedback (docs/17 §4.6a, §4.7)">
           <ChartsReference />
         </Block>
       </div>
