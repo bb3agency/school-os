@@ -59,7 +59,6 @@ FILES_ORIGIN = f"https://{FILES_BUCKET}.s3.{REGION}.amazonaws.com"
 APP_ORIGIN = "https://app.schoolos-synthetic.in"
 STAFF_ISSUER = f"{APP_ORIGIN}/auth/staff"
 OPERATOR_ISSUER = f"{APP_ORIGIN}/auth/operator"
-SUPPORT_CLIENT = "1a3b5c7d9e2f4g6h8j0k1l3m5n"
 TLS = "?sslmode=verify-full&sslrootcert=/etc/ssl/rds/global-bundle.pem"
 RDS = f"sos-prod.c9akciq32rgf.{REGION}.rds.amazonaws.com:5432/schoolos{TLS}"
 
@@ -101,7 +100,7 @@ def api_environment(**overrides: str | None) -> dict[str, str]:
         "SOS_AUTH_SIGNING_KEYS": SIGNING_KEYS,
         "SOS_AUTH_STAFF_ISSUER": STAFF_ISSUER,
         "SOS_AUTH_OPERATOR_ISSUER": OPERATOR_ISSUER,
-        "SOS_SUPPORT_OIDC_AUDIENCE": SUPPORT_CLIENT,
+        "SOS_SUPPORT_ASSERTION_KEYS": SIGNING_KEYS,
         "SOS_BILLING_SUPPLIER_LEGAL_NAME": "Synthetic Supplier Private Limited",
         "SOS_BILLING_SUPPLIER_GSTIN": "37ABCDE1234F1Z5",
         "SOS_BILLING_SUPPLIER_STATE_CODE": "37",

@@ -13,6 +13,7 @@ import re
 from collections.abc import Mapping
 from enum import StrEnum
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 from urllib.parse import parse_qsl, urlsplit
 
@@ -152,7 +153,7 @@ class EmailProviderKind(StrEnum):
 
 MIB = 1024 * 1024
 _LOCAL_HOSTS = frozenset(
-    {"localhost", "127.0.0.1", "::1", "0.0.0.0", "oidc", "mock-oauth2-server"}  # noqa: S104
+    {"localhost", "127.0.0.1", "::1", "0.0.0.0"}  # noqa: S104
 )
 
 
@@ -222,6 +223,8 @@ DEV_SUPPLIER_ADDRESS = "Synthetic supplier address (dev); Vijayawada 520001, And
 # Audiences (``aud``) of access tokens: the web app's staff and operator sides (ADR-0080).
 STAFF_AUDIENCE = "schoolos-staff"
 OPERATOR_AUDIENCE = "schoolos-operator"
+# A SchoolOS operator inside one school during break-glass (app/identity/support_access.py).
+SUPPORT_AUDIENCE = "schoolos-support"
 DEV_AUTH_SECRET = "dev-only-auth-secret-never-used-outside-a-laptop-or-ci"  # noqa: S105
 MIN_AUTH_SECRET_CHARS = 32
 
@@ -385,16 +388,12 @@ class Settings(BaseSettings):
     # ``assumed`` (local and CI only): a right password counts as two-step, so a demo needs no
     # phone.
     auth_local_mfa: Literal["required", "assumed"] = "required"
+    # The one password of every made-up person the seeders create (FR-DEMO-046). Local and CI only:
+    # staging/prod refuse to start when it is set, and the seeders refuse to run there.
+    demo_password: SecretStr | None = None
     # Break-glass hand-over (ADR-0080 decision 11): the control plane's JWK Set with private
     # keys; on a dedicated host the public keys only (empty: break-glass is off there).
     support_assertion_keys: SecretStr | None = None
-    # SchoolOS support sign-in to a school during break-glass (ADR-0023 option C): a dedicated
-    # app client in the OPERATOR pool. Off unless the audience (support app client ID) is set;
-    # a host without it keeps break-glass access unusable (fail closed). The issuer defaults to
-    # the operator issuer. (ADR-0080 decision 11 replaces this with the hand-over.)
-    support_oidc_issuer: str | None = None
-    support_oidc_audience: str | None = None
-    support_oidc_jwks_uri: str | None = None
     service_token_key: SecretStr = SecretStr("dev-only-service-token-key-change-me-0123456789")
 
     key_wrapper: KeyWrapperKind = KeyWrapperKind.LOCAL_DEV
@@ -443,6 +442,9 @@ class Settings(BaseSettings):
     email_from: str | None = None
     email_app_url: str | None = None
     email_ses_configuration_set: str | None = None
+    # Local and CI only, with the ``fake`` provider: a folder that gets one text file per e-mail, so
+    # a developer can open the links in them (FR-DEMO-049).
+    email_outbox_dir: Path | None = None
 
     # R2 public surface (ADR-0046, ADR-0045, ADR-0047; docs/10 §11). Origins only (scheme, host,
     # optional port). Unset: no parent link pages / no verification links. The web app answers
@@ -609,6 +611,8 @@ class Settings(BaseSettings):
             return
         if self.auth_local_mfa != "required":
             raise ValueError(f"SOS_AUTH_LOCAL_MFA must be required in {self.env}")
+        if self.demo_password is not None:
+            raise ValueError(f"SOS_DEMO_PASSWORD must not be set in {self.env}")
         for name, value in (
             ("SOS_AUTH_STAFF_ISSUER", self.auth_staff_issuer),
             ("SOS_AUTH_OPERATOR_ISSUER", self.auth_operator_issuer),
@@ -616,42 +620,29 @@ class Settings(BaseSettings):
             if value is not None and not _is_public_https(value):
                 raise ValueError(f"{name} must be a public https URL in {self.env}")
 
-    @property
-    def support_enabled(self) -> bool:
-        """True when the break-glass support app client is configured (ADR-0023)."""
-        return bool(self.support_oidc_audience and self.support_oidc_audience.strip())
-
-    @property
-    def resolved_support_issuer(self) -> str:
-        """The operator pool issuer that support tokens and operator identities come from."""
-        value = (self.support_oidc_issuer or "").strip()
-        return value or self.operator_issuer
-
-    def _guard_support_client(self) -> None:
-        """ADR-0023: the support client lives in the operator pool and is never one of the other
-        app clients, so no token can be accepted in two places (T1/T2 token confusion)."""
-        if not self.support_enabled:
+    def _guard_support_keys(self) -> None:
+        """ADR-0080 decision 11: only the control plane can make break-glass assertions. A school's
+        own host holds public keys and refuses private ones; the control plane needs the private
+        part of the key it signs with. Unset = break-glass cannot be used here (fail closed)."""
+        if self.support_assertion_keys is None:
             return
-        issuer = self.resolved_support_issuer
-        audience = (self.support_oidc_audience or "").strip()
-        if issuer.rstrip("/") == self.staff_issuer.rstrip("/"):
-            raise ValueError("SOS_SUPPORT_OIDC_ISSUER must not be the staff issuer")
-        if audience in (STAFF_AUDIENCE, OPERATOR_AUDIENCE):
+        try:
+            keys = json.loads(self.support_assertion_keys.get_secret_value())["keys"]
+            private = [bool(key.get("d")) for key in keys]
+        except (ValueError, KeyError, TypeError, AttributeError):
+            private = []
+        if not private:
+            raise ValueError("SOS_SUPPORT_ASSERTION_KEYS must be a JWK Set with at least one key")
+        if self.deployment_mode is not DeploymentMode.SHARED:
+            if any(private):
+                raise ValueError(
+                    "SOS_SUPPORT_ASSERTION_KEYS must hold public keys only on a dedicated host"
+                )
+        elif not private[0]:
             raise ValueError(
-                "SOS_SUPPORT_OIDC_AUDIENCE must be a dedicated app client "
-                "(not the staff or operator admin client)"
+                "SOS_SUPPORT_ASSERTION_KEYS needs the private part of its first key on the control "
+                "plane"
             )
-        if self.deployment_mode is DeploymentMode.SHARED and issuer.rstrip(
-            "/"
-        ) != self.operator_issuer.rstrip("/"):
-            raise ValueError("SOS_SUPPORT_OIDC_ISSUER must be the operator pool issuer")
-        if self.is_production_like:
-            for name, url in (
-                ("SOS_SUPPORT_OIDC_ISSUER", issuer),
-                ("SOS_SUPPORT_OIDC_JWKS_URI", self.support_oidc_jwks_uri),
-            ):
-                if url is not None and not _is_public_https(url):
-                    raise ValueError(f"{name} must be a public https URL in {self.env}")
 
     @property
     def resolved_kb_provider_mode(self) -> KnowledgeProviderMode:
@@ -716,7 +707,9 @@ class Settings(BaseSettings):
 
     def _guard_email(self) -> None:
         """Email that is on needs a sender and a link target; staging/prod: never the fake
-        provider, and links only to a public https address."""
+        provider or e-mails written to files, and links only to a public https address."""
+        if self.email_outbox_dir is not None and self.is_production_like:
+            raise ValueError(f"SOS_EMAIL_OUTBOX_DIR must not be set in {self.env}")
         if not self.email_enabled:
             return
         if self.email_provider is EmailProviderKind.FAKE and self.is_production_like:
@@ -1004,7 +997,7 @@ class Settings(BaseSettings):
     def _guard_production(self) -> Settings:
         """Fail closed: dev-only conveniences can never run in staging or production."""
         self._guard_auth()
-        self._guard_support_client()
+        self._guard_support_keys()
         self._guard_email()
         self._guard_llm_credentials()
         self._guard_public_origins()

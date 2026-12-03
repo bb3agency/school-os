@@ -45,10 +45,23 @@ from app.core.config import Settings, get_settings
 from app.core.errors import Unauthenticated
 
 Label = Literal[
-    "password-pepper", "ticket", "link", "refresh", "recovery-code", "totp-secret", "throttle"
+    "password-pepper",
+    "ticket",
+    "link",
+    "refresh",
+    "support",
+    "recovery-code",
+    "totp-secret",
+    "throttle",
 ]
-TokenKind = Literal["ticket", "link", "refresh"]
-_PREFIX: Final[dict[TokenKind, str]] = {"ticket": "st_", "link": "sl_", "refresh": "sr_"}
+# ``support``: the refresh token of a break-glass session (support_access.py).
+TokenKind = Literal["ticket", "link", "refresh", "support"]
+_PREFIX: Final[dict[TokenKind, str]] = {
+    "ticket": "st_",
+    "link": "sl_",
+    "refresh": "sr_",
+    "support": "ss_",
+}
 _KEY_BYTES: Final = 32
 _NONCE_BYTES: Final = 12
 _TOKEN_BYTES: Final = 16 + 4 + 32
@@ -223,7 +236,7 @@ class _SigningKey:
     public: jwt.PyJWK
 
 
-def _thumbprint(jwk: Mapping[str, Any]) -> str:
+def key_thumbprint(jwk: Mapping[str, Any]) -> str:
     """RFC 7638 thumbprint of an EC key."""
     members = {k: jwk[k] for k in ("crv", "kty", "x", "y")}
     canonical = json.dumps(members, separators=(",", ":"), sort_keys=True).encode()
@@ -232,7 +245,7 @@ def _thumbprint(jwk: Mapping[str, Any]) -> str:
 
 def _signing_key(private: ec.EllipticCurvePrivateKey, kid: str | None) -> _SigningKey:
     public: dict[str, Any] = ECAlgorithm.to_jwk(private.public_key(), as_dict=True)
-    name = kid or _thumbprint(public)
+    name = kid or key_thumbprint(public)
     public.update({"kid": name, "alg": ALGORITHM, "use": "sig"})
     return _SigningKey(name, private, jwt.PyJWK(public))
 
@@ -302,13 +315,19 @@ def parse_signing_keys(raw: str) -> SigningKeys:
 _P256_ORDER: Final = 0xFFFFFFFF00000000FFFFFFFFFFFFFFFFBCE6FAADA7179E84F3B9CAC2FC632551
 
 
+def dev_private_key(text: bytes) -> tuple[str, ec.EllipticCurvePrivateKey]:
+    """``(kid, key)``: the same on every laptop and in CI, made from a fixed dev-only text."""
+    scalar = int.from_bytes(hashlib.sha512(text).digest(), "big") % (_P256_ORDER - 1) + 1
+    private = ec.derive_private_key(scalar, ec.SECP256R1())
+    return key_thumbprint(ECAlgorithm.to_jwk(private.public_key(), as_dict=True)), private
+
+
 @lru_cache(maxsize=4)
 def _signing_keys(raw: str | None) -> SigningKeys:
     if raw is not None:
         return parse_signing_keys(raw)
-    seed = hashlib.sha512(b"dev-only signing key of a laptop or CI, refused elsewhere").digest()
-    scalar = int.from_bytes(seed, "big") % (_P256_ORDER - 1) + 1
-    return SigningKeys((_signing_key(ec.derive_private_key(scalar, ec.SECP256R1()), None),))
+    kid, private = dev_private_key(b"dev-only signing key of a laptop or CI, refused elsewhere")
+    return SigningKeys((_signing_key(private, kid),))
 
 
 def signing_keys(settings: Settings | None = None) -> SigningKeys:
@@ -323,8 +342,10 @@ __all__ = [
     "ParsedToken",
     "SecretUnreadable",
     "SigningKeys",
+    "dev_private_key",
     "key_id",
     "key_ring",
+    "key_thumbprint",
     "make_token",
     "open_secret",
     "parse_signing_keys",

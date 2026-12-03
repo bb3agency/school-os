@@ -25,7 +25,7 @@ const newStaff: NewSession = {
   displayName: null,
   authTime: null,
   mfa: false,
-  tokens: { accessToken: "a", refreshToken: "r", idToken: null },
+  tokens: { accessToken: "a", refreshToken: "r" },
   accessExpiresAt: 0,
 };
 

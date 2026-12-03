@@ -56,8 +56,6 @@ class CertificateText(BaseModel):
     intro: Bilingual
     deleted: Bilingual
     retained: Bilingual
-    pending: Bilingual
-    staff_sign_in_pending: Bilingual
     footer: Bilingual
 
 
@@ -121,6 +119,10 @@ def build_content(
     rows: Mapping[str, int] = run["inventory"] or {}
     if shared:
         deleted = [{"category": n, "count": int(rows.get(n, 0))} for n in CATEGORY_ORDER]
+        # People who worked only in this school: their sign-in is deleted with it (ADR-0080).
+        deleted.append(
+            {"category": "staff_sign_in_accounts", "count": int(run["profiles_cleared"] or 0)}
+        )
         deleted.append({"category": "files", "count": int(run["objects_before"] or 0)})
         deleted.append({"category": "keys", "count": int(run["keys_destroyed"] or 0)})
     else:  # the host (database, files, backups, key) is destroyed as a whole
@@ -182,7 +184,6 @@ def build_content(
         "profiles_cleared": int(run["profiles_cleared"] or 0),
         "retained": retained,
         "backups": backups,
-        "pending": [{"category": "staff_sign_in_accounts", "reason": "identity_rework"}],
     }
 
 
@@ -261,11 +262,6 @@ def render_html(content: Mapping[str, Any], sha256: str, cfg: CertificateConfig)
             f"{_e(backups['kms_deletion_reference'])}; host "
             f"{_e(backups['host_teardown_reference'])}</td></tr>"
         )
-    pending_rows = "".join(
-        f"<tr><td>{_label(cfg, p['category'])}</td>"
-        f"<td>{_bi(cfg.text.staff_sign_in_pending)}</td></tr>"
-        for p in content["pending"]
-    )
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         f"<title>{_e(cfg.title.en)}</title><style>{_css()}</style></head><body>"
@@ -274,7 +270,6 @@ def render_html(content: Mapping[str, Any], sha256: str, cfg: CertificateConfig)
         f"<table>{fact_rows}</table>"
         f"<h2>{_bi(cfg.text.deleted)}</h2><table>{deleted_rows}</table>"
         f"<h2>{_bi(cfg.text.retained)}</h2><table>{retained_rows}</table>"
-        f"<h2>{_bi(cfg.text.pending)}</h2><table>{pending_rows}</table>"
         f'<p>SHA-256: <span class="hash">{_e(sha256)}</span></p>'
         f"<footer>{_bi(cfg.text.footer)} · {_e(content['template_version'])}</footer>"
         "</body></html>"

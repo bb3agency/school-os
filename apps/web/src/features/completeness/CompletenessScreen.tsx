@@ -4,11 +4,11 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { Alert } from "@/components/ui/Alert";
+import { DateField } from "@/components/form/DateField";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
-import { TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
@@ -290,13 +290,12 @@ export function CompletenessScreen() {
         <h2 id="completeness-attendance" className="text-base font-semibold text-ink">
           {t("attendance.title")}
         </h2>
-        <TextField
+        <DateField
           label={t("attendance.date")}
-          type="date"
           className="max-w-xs"
           value={date}
           max={todayIst()}
-          onChange={(event) => setDate(event.target.value)}
+          onValueChange={setDate}
         />
         {attendance.error ? <ApiErrorAlert error={attendance.error} /> : null}
         {attendance.data ? (

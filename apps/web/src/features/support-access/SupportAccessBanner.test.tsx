@@ -23,12 +23,11 @@ describe("SchoolOS support access in the school app (ADR-0023, SEC-021)", () => 
     );
     expect(screen.getByRole("alert")).toHaveTextContent("This support access has ended");
     const back = screen.getByRole("link", { name: "Back to break-glass requests" });
-    expect(back).toHaveAttribute("href", "/platform/break-glass");
+    // The admin panel may be another host than this school's: the BFF knows where it is.
+    expect(back).toHaveAttribute("href", "/bff/auth/support/start");
     expect(screen.queryByRole("link", { name: /Sign in to the school office/ })).toBeNull();
     const hrefs = screen.getAllByRole("link").map((link) => link.getAttribute("href") ?? "");
-    expect(hrefs.some((href) => href.startsWith("/bff/auth/") || href.includes("/dev/"))).toBe(
-      false,
-    );
+    expect(hrefs.some((href) => href.includes("login") || href.includes("/dev/"))).toBe(false);
   });
 
   it("explains a refused support sign-in in Telugu", () => {
@@ -36,6 +35,6 @@ describe("SchoolOS support access in the school app (ADR-0023, SEC-021)", () => 
       <SignedOutView operator={false} support idle={false} error="support_not_allowed" />,
       "te",
     );
-    expect(screen.getByRole("alert")).toHaveTextContent("సపోర్ట్ యాక్సెస్ తెరవలేకపోయాం");
+    expect(screen.getByRole("alert")).toHaveTextContent("సపోర్ట్ అనుమతిని తెరవలేకపోయాం");
   });
 });

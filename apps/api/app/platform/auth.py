@@ -3,7 +3,7 @@
 ``require_platform("platform.<...>")`` is the FastAPI dependency every ``/api/v1/platform/*``
 route declares. It
 
-1. authenticates the operator token (separate OIDC client, MFA mandatory) through
+1. authenticates the operator token (their own realm, MFA mandatory) through
    ``app.identity.principal.get_operator_principal`` (401 / 403 ``mfa_required``);
 2. applies the per-operator and per-route rate limits (429, ``app.core.ratelimit``), and refuses
    while this operator subject is in sign-in backoff from this address;
@@ -47,6 +47,8 @@ class OperatorContext:
     permissions: frozenset[str]
     auth_time: datetime | None
     request_id: str | None
+    subject: str = ""
+    """The operator's account id (``platform.operators.idp_subject``)."""
 
     def has(self, permission: str) -> bool:
         return permission in self.permissions
@@ -96,6 +98,7 @@ def load_operator(principal: Principal, request_id: str | None) -> OperatorConte
         permissions=catalog().permissions_for(roles),
         auth_time=principal.auth_time,
         request_id=request_id,
+        subject=principal.subject,
     )
 
 

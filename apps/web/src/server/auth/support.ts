@@ -1,8 +1,7 @@
 import "server-only";
-import * as oauth from "openid-client";
+import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import { requestIdFrom } from "@/lib/problem";
-import { readSession, seeOther } from "@/server/bff/http";
-import { accountHash } from "@/server/auth/rate-limit";
+import { csrfFailed, jsonResponse, problem, readSession, seeOther } from "@/server/bff/http";
 import { logEvent } from "@/server/log";
 import type { AuthRuntime } from "@/server/runtime";
 import {
@@ -10,324 +9,213 @@ import {
   parseCookies,
   serializeCookie,
   sessionCookieName,
-  transactionCookieName,
+  stepCookieName,
 } from "@/server/session/cookies";
 import type { Session } from "@/server/session/store";
+import { AuthApiError, type SupportTokens } from "./auth-api";
+import { deviceLabel } from "./device";
 import {
   addressWait,
   apiCall,
   clientHash,
-  isFresh,
+  kindDisabled,
   platformDisabled,
-  revokeTokens,
+  readSmallJson,
   recordLoginEvent,
+  revokeTokens,
+  sameOriginPost,
   signedOutUrl,
   UUID,
   type SignInError,
 } from "./flow";
-import { sessionClaims, type OidcClient } from "./oidc";
 import { safeNext } from "./redirect";
-import { TRANSACTION_TTL_SECONDS } from "./transaction";
+import { STEP_TTL_SECONDS } from "./step";
 
 /**
- * Break-glass support sign-in (ADR-0023 option C; SEC-021). THE LAST OIDC CODE IN THE BFF:
- * wave I1-5 replaces it with the signed hand-over of ADR-0080 decision 11, and then this file,
- * `oidc.ts`, `TransactionCodec`, the SUPPORT_OIDC_* settings and `SupportStepUpHost` go.
+ * Break-glass on the school's host (ADR-0080 decision 11, ADR-0030 D7.11; FR-ACC-086..091; SEC-021).
  *
- * An operator opens an approved grant from the admin panel
- * (`/bff/auth/support/login?request=&tenant=`). The BFF runs Authorization Code + PKCE against
- * the support client with a forced fresh sign-in, keeps the tokens in its own
- * `__Host-sos_support_session` session, and starts the support session with the API
- * (`POST /api/v1/breakglass/support-session`, audited in the school's and the control-plane
- * chains) before the operator sees any school page.
+ * 1. `GET /bff/auth/support/start?request=&tenant=`, linked from the operator console: this browser
+ *    gets a secret in a sealed cookie, and goes to the console with only its SHA-256.
+ * 2. The console confirms it's the operator and the control plane signs a hand-over for exactly
+ *    this host, grant and secret. It comes back in the fragment of `/support-sign-in`.
+ * 3. `POST /bff/auth/support/redeem {assertion}`: the API checks it against the secret, once, and
+ *    the support session starts with `POST /breakglass/support-session` (audited in the school's
+ *    chain) before the operator sees any school page.
+ *
+ * A copied address or hand-over is worth nothing in another browser, because the secret is not in
+ * it. There is no password here, so "confirm it's you" in a support session is steps 1 to 3 again.
  */
 
-/** The support client, or null while support sign-in is off on this host (fail closed). */
-function supportClient(runtime: AuthRuntime): OidcClient | null {
-  return runtime.config.supportEnabled ? runtime.supportOidc : null;
+const OPEN_PAGE = "/platform/break-glass/open";
+const LIST_PAGE = "/platform/break-glass";
+
+/** The operator console's own address; another host than this one for a school on its own server. */
+function consoleUrl(runtime: AuthRuntime, path: string): string {
+  return new URL(path, runtime.config.consoleUrl ?? runtime.config.appBaseUrl).href;
 }
 
-/** Redirect the browser to the IdP with a new sign-in transaction (PKCE S256, state, nonce). */
-async function startSignIn(
-  request: Request,
+function begin(
   runtime: AuthRuntime,
-  client: OidcClient,
+  grant: { requestId: string; tenantId: string },
   next: string,
-  stepUpSessionId: string | null,
-  support?: { requestId: string; tenantId: string },
-): Promise<Response> {
-  const wait = await addressWait(request, runtime, "support", clientHash(request, runtime));
-  if (wait > 0) return seeOther(runtime, signedOutUrl("support", "too_many_attempts", wait));
-  const state = oauth.randomState();
-  const nonce = oauth.randomNonce();
-  const codeVerifier = oauth.randomPKCECodeVerifier();
-  let authorizationUrl: URL;
-  try {
-    authorizationUrl = await client.authorizationUrl({
-      state,
-      nonce,
-      codeChallenge: await oauth.calculatePKCECodeChallenge(codeVerifier),
-      // Support sign-in always re-authenticates: step-up at session start (ADR-0023 §4).
-      stepUp: true,
-    });
-  } catch (error) {
-    logEvent(
-      "oidc_discovery_failed",
-      { kind: "support", code: error instanceof Error ? error.name : "unknown" },
-      "error",
-    );
-    return seeOther(runtime, signedOutUrl("support", "signin_unavailable"));
-  }
+): Response {
+  const verifier = randomBytes(32).toString("base64url");
   const secure = runtime.config.secureCookies;
-  const transaction = runtime.transactions.encode({
-    kind: "support",
-    state,
-    nonce,
-    codeVerifier,
-    next,
-    stepUpSessionId,
-    ...(support ? { support } : {}),
+  const params = new URLSearchParams({
+    request: grant.requestId,
+    challenge: createHash("sha256").update(verifier).digest("base64url"),
   });
-  return seeOther(runtime, authorizationUrl.href, [
-    serializeCookie(transactionCookieName(secure), transaction, {
-      secure,
-      maxAge: TRANSACTION_TTL_SECONDS,
-    }),
+  return seeOther(runtime, consoleUrl(runtime, `${OPEN_PAGE}?${params.toString()}`), [
+    serializeCookie(
+      stepCookieName("support", secure),
+      runtime.steps.sealSupport({ ...grant, verifier, next }),
+      { secure, maxAge: STEP_TTL_SECONDS },
+    ),
   ]);
 }
 
-/** GET /bff/auth/support/step-up?next= : re-authenticate now (prompt=login; ADR-0018). */
-export async function handleSupportStepUp(request: Request, runtime: AuthRuntime) {
-  const client = supportClient(runtime);
-  if (!client) return platformDisabled(requestIdFrom(request.headers));
-  const next = safeNext(new URL(request.url).searchParams.get("next"), "support");
-  const current = await readSession(request, runtime, "support", { touch: false });
-  return startSignIn(request, runtime, client, next, current?.session.id ?? null);
+/** GET /bff/auth/support/start?request=<control-plane request>&tenant=<school>; without: the list. */
+export async function handleSupportStart(request: Request, runtime: AuthRuntime) {
+  if (kindDisabled(runtime, "support")) return platformDisabled(requestIdFrom(request.headers));
+  const params = new URL(request.url).searchParams;
+  const requestId = (params.get("request") ?? "").toLowerCase();
+  const tenantId = (params.get("tenant") ?? "").toLowerCase();
+  if (!UUID.test(requestId) || !UUID.test(tenantId)) {
+    return seeOther(runtime, consoleUrl(runtime, LIST_PAGE));
+  }
+  return begin(runtime, { requestId, tenantId }, safeNext(params.get("next"), "support"));
 }
 
-/**
- * Start the support session with the API (ADR-0023 §4): the API checks the grant, the school
- * and a fresh sign-in, and audits `breakglass.session_started`. Anything but 200 refuses.
- */
+/** GET /bff/auth/support/step-up?next= : the hand-over again for the open support session. */
+export async function handleSupportStepUp(request: Request, runtime: AuthRuntime) {
+  if (kindDisabled(runtime, "support")) return platformDisabled(requestIdFrom(request.headers));
+  const current = await readSession(request, runtime, "support", { touch: false });
+  const requestId = current?.session.supportRequestId;
+  const tenantId = current?.session.activeTenantId;
+  if (!requestId || !tenantId) return seeOther(runtime, signedOutUrl("support", "support_ended"));
+  const next = safeNext(new URL(request.url).searchParams.get("next"), "support");
+  return begin(runtime, { requestId, tenantId }, next);
+}
+
+/** Anything but 200 refuses: the API checks the grant and writes the school's audit log first. */
 async function startSupportSession(
   runtime: AuthRuntime,
   session: Session,
-  accessToken: string,
-  platformRequestId: string,
+  tokens: SupportTokens,
   requestId: string,
-): Promise<"ok" | SignInError> {
+): Promise<SignInError | null> {
   try {
     const { status } = await apiCall(
       runtime,
       session,
-      accessToken,
+      tokens.access_token,
       "POST",
       "/api/v1/breakglass/support-session",
       requestId,
-      { platform_request_id: platformRequestId },
+      { platform_request_id: tokens.request_id },
     );
-    if (status === 200) return "ok";
+    if (status === 200) return null;
     logEvent("support_session_refused", { status, request_id: requestId });
     if (status === 409) return "support_ended";
     if (status === 428) return "step_up_failed";
-    if ([401, 403, 404].includes(status)) return "support_not_allowed";
-    return "signin_unavailable";
+    return [401, 403, 404].includes(status) ? "support_not_allowed" : "signin_unavailable";
   } catch {
     logEvent("support_session_refused", { code: "network", request_id: requestId });
     return "signin_unavailable";
   }
 }
 
-/**
- * GET /bff/auth/support/login?request=<control-plane request id>&tenant=<school id>
- * (ADR-0023): start a fresh, MFA sign-in with the support client for one approved grant.
- *
- * The admin panel may live on another host (`admin.<domain>`), and the sign-in cookies are
- * host-only (`__Host-`), so the first request is always sent once to the school app's own
- * address (APP_BASE_URL, never the Host header) with `c=1`; the sign-in starts there.
- */
-export async function handleSupportLogin(request: Request, runtime: AuthRuntime) {
-  const client = supportClient(runtime);
-  if (!client) return platformDisabled(requestIdFrom(request.headers));
-  const params = new URL(request.url).searchParams;
-  const platformRequestId = params.get("request") ?? "";
-  const tenantId = params.get("tenant") ?? "";
-  if (!UUID.test(platformRequestId) || !UUID.test(tenantId)) {
-    return seeOther(runtime, signedOutUrl("support", "support_not_allowed"));
-  }
-  if (params.get("c") !== "1") {
-    const canonical = new URLSearchParams({
-      request: platformRequestId.toLowerCase(),
-      tenant: tenantId.toLowerCase(),
-      c: "1",
-    });
-    return seeOther(runtime, `/bff/auth/support/login?${canonical.toString()}`);
-  }
-  const next = safeNext(params.get("next"), "support");
-  return startSignIn(request, runtime, client, next, null, {
-    requestId: platformRequestId.toLowerCase(),
-    tenantId: tenantId.toLowerCase(),
-  });
+function same(a: string, b: string): boolean {
+  const [left, right] = [Buffer.from(a), Buffer.from(b)];
+  return left.length === right.length && timingSafeEqual(left, right);
 }
 
-/** GET /bff/auth/support/callback */
-export async function handleSupportCallback(request: Request, runtime: AuthRuntime) {
+/** POST /bff/auth/support/redeem {assertion}: `next` is a page to go to, also when refused. */
+export async function handleSupportRedeem(request: Request, runtime: AuthRuntime) {
   const requestId = requestIdFrom(request.headers);
-  const client = supportClient(runtime);
-  const { config, store } = runtime;
-  if (!client || !config.support) return platformDisabled(requestId);
-  const issuer = config.support.issuer.href;
+  if (kindDisabled(runtime, "support")) return platformDisabled(requestId);
+  if (!sameOriginPost(request, runtime)) return csrfFailed(requestId);
+  const { store, config, authLimiter } = runtime;
   const secure = config.secureCookies;
-  const cookies = parseCookies(request.headers.get("cookie"));
-  const clearTransaction = clearCookie(transactionCookieName(secure), secure);
+  const spent = clearCookie(stepCookieName("support", secure), secure);
   const hash = clientHash(request, runtime);
-  let stepUp = false;
-  // Set once the IdP has accepted the credentials (the tokens name the person).
-  let account: string | null = null;
-  // Every refused callback is a failed sign-in (or step-up) from this address (P2-07, ASVS 2.2.1),
-  // and counts against the person once they are known (FR-IAM-015, ADR-0075).
-  const fail = async (error: SignInError) => {
-    const delay = await runtime.authLimiter.fail(hash);
-    const accountDelay = account ? await runtime.authLimiter.failAccount(account) : 0;
-    logEvent(stepUp ? "step_up_failed" : "signin_failed", {
+  const refuse = (error: SignInError, retryAfterS = 0) => {
+    logEvent("signin_failed", {
       kind: "support",
       code: error,
       ip_hash: hash,
-      ...(account ? { account_hash: account } : {}),
-      retry_after_s: Math.max(delay, accountDelay),
+      retry_after_s: retryAfterS,
       request_id: requestId,
     });
-    return seeOther(runtime, signedOutUrl("support", error), [clearTransaction]);
+    return problem(
+      requestId,
+      error === "too_many_attempts" ? 429 : 403,
+      error,
+      "Support access could not be opened",
+      { next: signedOutUrl("support", error, retryAfterS) },
+      { "Set-Cookie": spent },
+    );
   };
   const wait = await addressWait(request, runtime, "support", hash);
-  if (wait > 0) return seeOther(runtime, signedOutUrl("support", "too_many_attempts", wait));
+  if (wait > 0) return refuse("too_many_attempts", wait);
 
-  const transaction = runtime.transactions.decode(
-    cookies.get(transactionCookieName(secure)),
-    "support",
-  );
-  if (!transaction) return fail("signin_expired");
-  stepUp = transaction.stepUpSessionId !== null;
-
-  // The IdP redirected to our registered callback; rebuild it from APP_BASE_URL, not Host.
-  const incoming = new URL(request.url);
-  const callbackUrl = new URL(`${incoming.pathname}${incoming.search}`, config.appBaseUrl);
-  let tokens;
+  const cookies = parseCookies(request.headers.get("cookie"));
+  const handover = runtime.steps.openSupport(cookies.get(stepCookieName("support", secure)));
+  if (!handover) return refuse("signin_expired");
+  const body = (await readSmallJson(request)) as { assertion?: unknown } | null;
+  const assertion = typeof body?.assertion === "string" ? body.assertion : "";
+  let tokens: SupportTokens;
   try {
-    tokens = await client.exchangeCode(callbackUrl, {
-      state: transaction.state,
-      nonce: transaction.nonce,
-      codeVerifier: transaction.codeVerifier,
-    });
+    tokens = await runtime.authApi.redeemSupport(request, assertion, handover.verifier);
   } catch (error) {
-    logEvent("oidc_callback_rejected", {
-      kind: "support",
-      code: error instanceof Error ? error.name : "unknown",
-      request_id: requestId,
-    });
-    return fail("signin_failed");
-  }
-  const claims = sessionClaims(tokens);
-  if (!claims) return fail("signin_failed");
-  account = accountHash(config.serviceTokenKey, issuer, claims.subject);
-  // A locked identity gets no session from any address until the wait is over (FR-IAM-015).
-  const accountWait = await runtime.authLimiter.checkAccount(account);
-  if (accountWait > 0) {
-    logEvent("auth_account_locked", {
-      kind: "support",
-      account_hash: account,
-      ip_hash: hash,
-      retry_after_s: accountWait,
-      request_id: requestId,
-    });
-    return seeOther(runtime, signedOutUrl("support", "too_many_attempts", accountWait), [
-      clearTransaction,
-    ]);
-  }
-  // Operators always need MFA, also as SchoolOS support (ADR-0023); the API checks it again.
-  if (!claims.mfa) return fail("mfa_required");
-  // A support session starts only for a grant, with a sign-in within 5 minutes (step-up).
-  const support = stepUp ? null : transaction.support;
-  if (!stepUp && !support) return fail("support_not_allowed");
-  if (!isFresh(claims.apiAuthTime, Math.floor(runtime.now() / 1000))) return fail("step_up_failed");
-
-  const existing = await store.load(cookies.get(sessionCookieName("support", secure)), {
-    touch: false,
-  });
-  let carried: Partial<
-    Pick<Session, "familyId" | "handle" | "csrfToken" | "activeTenantId" | "idleTimeoutMs">
-  > = {};
-  if (stepUp) {
-    const sameSession =
-      existing !== null &&
-      existing.id === transaction.stepUpSessionId &&
-      existing.subject === claims.subject &&
-      existing.issuer === issuer;
-    // A support session starts only from a grant in the admin panel, never from a step-up where
-    // someone else signed in (ADR-0023).
-    if (!sameSession) return fail("support_not_allowed");
-    carried = {
-      familyId: existing.familyId,
-      handle: existing.handle,
-      csrfToken: existing.csrfToken,
-      activeTenantId: existing.activeTenantId,
-      idleTimeoutMs: existing.idleTimeoutMs,
-    };
-  }
-  if (existing) {
-    // New session id after every sign-in or step-up (session fixation defence).
-    if (!carried.familyId) await revokeTokens(runtime, existing);
-    await store.revoke(existing.id);
+    if (!(error instanceof AuthApiError)) return refuse("signin_unavailable");
+    if (error.status === 404) return refuse("support_off");
+    if (error.status === 429) return refuse("too_many_attempts", error.retryAfterS);
+    if (error.status >= 500) return refuse("signin_unavailable");
+    await authLimiter.fail(hash);
+    return refuse("support_handover_invalid");
   }
 
+  const previous = await readSession(request, runtime, "support", { touch: false });
+  if (previous) {
+    await revokeTokens(runtime, previous.session);
+    await store.revoke(previous.session.id);
+  }
+  // A new session id every time (session fixation defence), pinned to the grant's school.
   const { cookieValue, session } = await store.create({
     kind: "support",
-    subject: claims.subject,
-    issuer,
-    displayName: claims.displayName,
-    authTime: claims.authTime,
-    mfa: claims.mfa,
-    tokens: {
-      accessToken: tokens.accessToken,
-      refreshToken: tokens.refreshToken,
-      idToken: tokens.idToken,
-    },
-    accessExpiresAt: tokens.accessExpiresAt,
-    ...carried,
-    // The support session is pinned to the grant's school (the API refuses any other).
-    ...(support ? { activeTenantId: support.tenantId } : {}),
+    subject: tokens.subject,
+    issuer: "schoolos:support",
+    displayName: tokens.display_name ?? null,
+    authTime: tokens.auth_time ? Math.floor(tokens.auth_time / 1000) : null,
+    mfa: tokens.mfa,
+    tokens: { accessToken: tokens.access_token, refreshToken: tokens.refresh_token },
+    accessExpiresAt: tokens.access_expires_at,
+    activeTenantId: tokens.tenant_id,
+    supportRequestId: tokens.request_id,
+    device: deviceLabel(request.headers.get("user-agent")),
   });
-  if (support) {
-    const started = await startSupportSession(
-      runtime,
-      session,
-      tokens.accessToken,
-      support.requestId,
+  // The signed grant is the one this browser asked for; then the API's own checks.
+  const refused =
+    same(tokens.request_id, handover.requestId) && same(tokens.tenant_id, handover.tenantId)
+      ? await startSupportSession(runtime, session, tokens, requestId)
+      : "support_not_allowed";
+  if (refused) {
+    await revokeTokens(runtime, session);
+    await store.revoke(session.id);
+    return refuse(refused);
+  }
+  await recordLoginEvent(runtime, session, tokens.access_token, requestId);
+  await authLimiter.clear(hash);
+  logEvent("signin_completed", { kind: "support" }, "info");
+  return jsonResponse(
+    { next: handover.next },
+    {
       requestId,
-    );
-    if (started !== "ok") {
-      await revokeTokens(runtime, session);
-      await store.revoke(session.id);
-      return fail(started);
-    }
-    await recordLoginEvent(runtime, session, tokens.accessToken, requestId);
-  }
-  await runtime.authLimiter.clear(hash);
-  await runtime.authLimiter.clearAccount(account);
-  logEvent(stepUp ? "step_up_completed" : "signin_completed", { kind: "support" }, "info");
-  return seeOther(runtime, transaction.next, [
-    serializeCookie(sessionCookieName("support", secure), cookieValue, { secure }),
-    clearTransaction,
-  ]);
-}
-
-/** The address the IdP ends the operator's own session at, when it has one. */
-export async function supportEndSessionUrl(runtime: AuthRuntime): Promise<string | null> {
-  try {
-    // client_id + post_logout_redirect_uri only: the ID token never goes to the browser.
-    return (await supportClient(runtime)?.endSessionUrl(null))?.href ?? null;
-  } catch {
-    logEvent("end_session_unavailable", { kind: "support" });
-    return null;
-  }
+      cookies: [
+        serializeCookie(sessionCookieName("support", secure), cookieValue, { secure }),
+        spent,
+      ],
+    },
+  );
 }

@@ -3,9 +3,10 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { GuidanceNote } from "@/components/ui/GuidanceNote";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
-import { MultiSelect } from "@/components/form/MultiSelect";
 import { DateField } from "@/components/form/DateField";
+import { MultiSelect } from "@/components/form/MultiSelect";
 import { NumberField } from "@/components/form/NumberField";
 import { PickField } from "@/components/form/PickField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
@@ -13,12 +14,12 @@ import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button, ButtonLink, buttonClasses } from "@/components/ui/Button";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { Icon } from "@/components/ui/Icon";
 import { TextAreaField, TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { MetricRow } from "@/components/ui/MetricRow";
 import { toLoadable, useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
@@ -650,8 +651,8 @@ export function WellbeingScreen() {
       {header}
       {data ? (
         <MetricRow
-          label={t("countsLabel")}
-          unavailableLabel=""
+          label={tc("keyNumbers")}
+          unavailableLabel={tc("notAvailable")}
           items={[
             { id: "notMet", label: t("counts.notMet"), value: String(data.counts.not_met) },
             { id: "dueSoon", label: t("counts.dueSoon"), value: String(data.counts.due_soon) },
@@ -662,11 +663,6 @@ export function WellbeingScreen() {
             },
           ]}
         />
-      ) : null}
-      {data && !data.verified ? (
-        <Alert tone="info" title={t("unverifiedTitle")}>
-          {t("unverifiedBody")}
-        </Alert>
       ) : null}
       {data ? (
         <section className="space-y-3" aria-labelledby="wellbeing-setup">
@@ -716,8 +712,8 @@ export function WellbeingScreen() {
           </div>
         </section>
       ) : null}
-      <h2 className="text-lg font-semibold text-ink">{t("dutiesTitle")}</h2>
       <DataTableV2
+        toolbar={<h2 className="text-lg font-semibold text-ink">{t("dutiesTitle")}</h2>}
         id="wellbeing-duties"
         stacked
         caption={t("dutiesTitle")}
@@ -729,6 +725,9 @@ export function WellbeingScreen() {
         emptyBody={t("emptyBody")}
         onRetry={() => void overview.refetch()}
       />
+      {data && !data.verified ? (
+        <GuidanceNote title={t("unverifiedTitle")}>{t("unverifiedBody")}</GuidanceNote>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-ink">{t("servicesTitle")}</h2>
         <span className="flex flex-wrap gap-2">

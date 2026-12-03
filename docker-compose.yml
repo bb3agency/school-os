@@ -1,7 +1,7 @@
 # Local development stack (docs/10 §11, ADR-0014). Synthetic data only.
 # Start with `make dev`. Images are pinned by digest; bump deliberately.
-# Host ports: SOS_DB_PORT, SOS_VALKEY_PORT, SOS_API_PORT and SOS_WEB_PORT in .env (defaults 5432,
-# 6379, 8000, 3000). People sign in to the app itself (ADR-0080): no other service is involved.
+# Host ports: SOS_DB_PORT, SOS_VALKEY_PORT, SOS_S3_PORT, SOS_API_PORT and SOS_WEB_PORT in .env
+# (defaults 5432, 6379, 8333, 8000, 3000). People sign in to the app itself (ADR-0080): no other service is involved.
 name: schoolos
 
 x-python-app: &python-app
@@ -74,7 +74,7 @@ services:
     volumes:
       - s3data:/data
       - ./infra/docker/seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
-    ports: ["127.0.0.1:8333:8333"]
+    ports: ["127.0.0.1:${SOS_S3_PORT:-8333}:8333"]
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8333/status || exit 1"]
       interval: 5s

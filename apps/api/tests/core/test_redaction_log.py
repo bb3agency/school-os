@@ -242,7 +242,7 @@ MODULE_LOGGERS = [
     "app.fees.webhook",
     "app.public.guards",
     "app.public.service",
-    "app.identity.oidc",
+    "app.identity.sign_in",
 ]
 # Allowlisted fields that take free-ish strings (the others are ids, numbers or generated).
 TEXT_FIELDS = ["action", "outcome", "error_code", "resource_type", "policy", "route"]

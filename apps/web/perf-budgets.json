@@ -413,8 +413,8 @@
       "budget": 327539
     },
     "/[locale]/findings/rules": {
-      "measured": 252214,
-      "budget": 277436
+      "measured": 278733,
+      "budget": 284307
     },
     "/[locale]/findings/runs/[runId]": {
       "measured": 292002,
@@ -449,8 +449,8 @@
       "budget": 219773
     },
     "/[locale]/go-live": {
-      "measured": 251082,
-      "budget": 276191
+      "measured": 276480,
+      "budget": 282010
     },
     "/[locale]/hpc": {
       "measured": 298312,
@@ -543,6 +543,10 @@
     "/[locale]/platform/break-glass": {
       "measured": 265774,
       "budget": 292352
+    },
+    "/[locale]/platform/break-glass/open": {
+      "measured": 226909,
+      "budget": 249600
     },
     "/[locale]/platform/drills": {
       "measured": 259548,
@@ -641,12 +645,12 @@
       "budget": 289638
     },
     "/[locale]/platform/support": {
-      "measured": 261199,
-      "budget": 287319
+      "measured": 287586,
+      "budget": 316345
     },
     "/[locale]/platform/support/[ticketId]": {
-      "measured": 261199,
-      "budget": 287319
+      "measured": 287586,
+      "budget": 316345
     },
     "/[locale]/platform/usage": {
       "measured": 265774,
@@ -801,8 +805,8 @@
       "budget": 325063
     },
     "/[locale]/settings/structure": {
-      "measured": 297865,
-      "budget": 327652
+      "measured": 327885,
+      "budget": 334442
     },
     "/[locale]/settings/structure/calendar": {
       "measured": 293809,
@@ -908,10 +912,6 @@
       "measured": 288672,
       "budget": 317540
     },
-    "/[locale]/step-up-complete": {
-      "measured": 171796,
-      "budget": 188976
-    },
     "/[locale]/students": {
       "measured": 298864,
       "budget": 328751
@@ -929,8 +929,8 @@
       "budget": 281648
     },
     "/[locale]/students/new": {
-      "measured": 302793,
-      "budget": 333073
+      "measured": 333414,
+      "budget": 340083
     },
     "/[locale]/students/senior-precheck": {
       "measured": 254190,
@@ -947,6 +947,10 @@
     "/[locale]/support": {
       "measured": 296191,
       "budget": 325811
+    },
+    "/[locale]/support-sign-in": {
+      "measured": 191137,
+      "budget": 210251
     },
     "/[locale]/support/[ticketId]": {
       "measured": 296191,

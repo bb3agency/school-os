@@ -3,16 +3,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { GuidanceNote } from "@/components/ui/GuidanceNote";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { useDocumentOptions } from "@/features/documents/data";
 import { Link } from "@/i18n/navigation";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
@@ -107,11 +109,10 @@ export function PolicyDialog({
             error={errors.document_id}
             required
           />
-          <TextField
+          <DateField
             label={t("reviewDue")}
             hint={policy ? undefined : t("reviewDueHint", { months: library.review_months })}
             name="review_due"
-            type="date"
             defaultValue={policy?.review_due ?? ""}
             error={errors.review_due}
             required={policy !== null}
@@ -175,11 +176,10 @@ export function ReviewDialog({
       onSuccess={onClose}
     >
       {(errors) => (
-        <TextField
+        <DateField
           label={t("nextReview")}
           hint={t("nextReviewHint", { months })}
           name="next_review_due"
-          type="date"
           error={errors.next_review_due}
         />
       )}
@@ -329,28 +329,15 @@ export function PoliciesScreen() {
     <div className="space-y-5">
       {header}
       {data ? (
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <StatCard
-            label={t("counts.overdue")}
-            value={String(data.counts.overdue)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.dueSoon")}
-            value={String(data.counts.due_soon)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.pending")}
-            value={String(data.counts.pending_acks)}
-            unavailableLabel=""
-          />
-        </dl>
-      ) : null}
-      {data && !data.verified ? (
-        <Alert tone="info" title={t("unverifiedTitle")}>
-          {t("unverifiedBody", { months: data.review_months })}
-        </Alert>
+        <MetricRow
+          label={tc("keyNumbers")}
+          unavailableLabel={tc("notAvailable")}
+          items={[
+            { id: "overdue", label: t("counts.overdue"), value: String(data.counts.overdue) },
+            { id: "dueSoon", label: t("counts.dueSoon"), value: String(data.counts.due_soon) },
+            { id: "pending", label: t("counts.pending"), value: String(data.counts.pending_acks) },
+          ]}
+        />
       ) : null}
       <DataTableV2
         id="compliance-policies"
@@ -364,6 +351,11 @@ export function PoliciesScreen() {
         emptyBody={t("emptyBody")}
         onRetry={() => void library.refetch()}
       />
+      {data && !data.verified ? (
+        <GuidanceNote title={t("unverifiedTitle")}>
+          {t("unverifiedBody", { months: data.review_months })}
+        </GuidanceNote>
+      ) : null}
       {editing && data && editing.mode !== "review" ? (
         <PolicyDialog
           library={data}

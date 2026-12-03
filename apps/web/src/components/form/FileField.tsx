@@ -32,8 +32,8 @@ export interface FileFieldProps {
   accept: string;
   multiple?: boolean;
   disabled?: boolean;
-  /** The line in the box ("Choose the spreadsheet, or drag it here"). */
-  title: ReactNode;
+  /** The line in the box ("Choose the spreadsheet, or drag it here"); says "a file" when omitted. */
+  title?: ReactNode;
   icon?: IconName;
   /**
    * Why the chosen files cannot be sent, or null, said at once instead of after "Upload". Runs
@@ -134,7 +134,7 @@ export function FileField({
         >
           <div className="flex flex-col items-center gap-3 text-center">
             <Icon name={icon} className="size-6 text-accent" />
-            <p className="font-semibold text-ink">{title}</p>
+            <p className="font-semibold text-ink">{title ?? t("dropOne")}</p>
             <div className="relative">
               {/* Over the button that is drawn, so a press anywhere on it opens the file window. */}
               <input

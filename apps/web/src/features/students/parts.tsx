@@ -8,9 +8,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { RetryFailed } from "@/lib/bff/retry-failed";
 import { cn } from "@/lib/cn";
-import { formatDate } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
-import { aadhaarDisplay } from "./aadhaar";
 import {
   isStudentStatus,
   isValueSource,
@@ -19,7 +17,7 @@ import {
   type StudentStatus,
 } from "./types";
 
-type Loose = ((key: string) => string) & { has: (key: string) => boolean };
+export { useValueFormatter } from "./value-format";
 
 /* ------------------------------------------------------------------ status badges */
 
@@ -96,7 +94,11 @@ export function SourceChip({
 /* ------------------------------------------------------------------ attributes */
 
 export function attributeLabel(attribute: Attribute | undefined, key: string, locale: string) {
-  if (!attribute) return key;
+  // A field of this school without a name yet: "mother_name" reads as "Mother name".
+  if (!attribute) {
+    const words = key.replace(/_/g, " ");
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  }
   return locale === "te" && attribute.label_te ? attribute.label_te : attribute.label_en;
 }
 
@@ -119,19 +121,6 @@ export function useAttributeIndex(attributes: Loadable<readonly Attribute[]>) {
       label: (key: string) => attributeLabel(byKey.get(key), key, locale),
     };
   }, [attributes, locale]);
-}
-
-/** A stored value for display: ISO dates as DD/MM/YYYY, known codes (gender…) translated. */
-export function useValueFormatter() {
-  const t = useTranslations("students.enumValues") as unknown as Loose;
-  return (value: string | null | undefined, attribute: Attribute | undefined): string | null => {
-    if (value === null || value === undefined || value === "") return null;
-    // Aadhaar is only ever shown as XXXX XXXX 1234 (ADR-0007, invariant 4).
-    if (attribute?.data_type === "digits4") return aadhaarDisplay(value);
-    if (attribute?.data_type === "date") return formatDate(value) ?? value;
-    if (attribute?.data_type === "enum" && t.has(value)) return t(value);
-    return value;
-  };
 }
 
 /* ------------------------------------------------------------------ load states */

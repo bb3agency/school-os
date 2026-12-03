@@ -216,9 +216,9 @@ def test_FR_PLT_005_shared_school_is_deleted_certified_and_marked_deleted(  # no
     retained = {r["category"]: r for r in content["retained"]}
     assert set(retained) == {"school_audit_log", "audit_archives", "backups", "billing_records"}
     assert retained["school_audit_log"]["delete_after"]
-    assert content["pending"] == [
-        {"category": "staff_sign_in_accounts", "reason": "identity_rework"}
-    ]
+    # Sign-in accounts go with the school (ADR-0080): nothing is left for later.
+    assert "staff_sign_in_accounts" in {d["category"] for d in content["deleted"]}
+    assert "pending" not in content
     flat = repr(content).lower()
     for personal in ("synthetic clerk", "synthetic student", "@", "display_name", "email"):
         assert personal not in flat, personal

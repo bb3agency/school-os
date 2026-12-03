@@ -107,6 +107,12 @@ test.describe
       mimeType: "text/csv",
       buffer: Buffer.from(CSV, "utf8"),
     });
+    // The chosen file can be taken out again: that button comes first, then the next field.
+    await page.keyboard.press("Tab");
+    await expectFocusRing(
+      page.getByRole("button", { name: "Remove class-6-admissions.csv" }),
+      "take the file out",
+    );
     await page.keyboard.press("Tab");
     await expectFocusRing(page.getByLabel("Where does this list come from?"), "source select");
     await expect(page.getByLabel("Where does this list come from?")).toHaveValue(
@@ -203,7 +209,7 @@ test.describe
     // Open the parent-name finding by keyboard, then resolve it with a note.
     await page.goto("/findings");
     await pressOn(
-      page.getByRole("link", { name: /^Open\s?: DQ-004 Synthetica Ravi Kumar$/ }),
+      page.getByRole("link", { name: /^Synthetica Ravi Kumar\s?: DQ-004$/ }),
       "Enter",
       "open finding link",
     );
@@ -345,7 +351,7 @@ test.describe
 
     await page.goto("/change-requests");
     await pressOn(
-      page.getByRole("link", { name: /^Open\s?: Date of birth/ }),
+      page.getByRole("link", { name: /^Date of birth\s?,/ }),
       "Enter",
       "open request link",
     );

@@ -35,7 +35,7 @@ def test_FR_DEMO_002_people_carry_the_generator_markers() -> None:
     roles = {s.role for s in school.staff}
     assert {"owner", "principal", "office_admin", "accountant", "class_teacher"} <= roles
     for s in school.staff:
-        assert s.subject.startswith(f"synthetic|{school.code}|")
+        assert s.sign_in_name.endswith(".demo")
         assert s.email.endswith(".example.invalid")
 
 
@@ -92,7 +92,7 @@ def test_FR_DEMO_014_refuses_outside_local_and_ci(env: Environment) -> None:
     )
     calls: list[uuid.UUID] = []
 
-    def bootstrap(tenant_id: uuid.UUID, spec: StaffSpec) -> None:
+    def bootstrap(tenant_id: uuid.UUID, spec: StaffSpec, subject: str) -> None:
         calls.append(tenant_id)
 
     for argv in ([], ["--reset"]):

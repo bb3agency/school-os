@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
@@ -180,10 +181,9 @@ function MemberDialog({
               error={errors.is_woman}
             />
           ) : null}
-          <TextField
+          <DateField
             label={t("fromOn")}
             name="from_on"
-            type="date"
             max={overview.today}
             defaultValue={overview.today}
             error={errors.from_on}
@@ -239,10 +239,9 @@ function MeetingDialog({
           <Alert tone={confidential ? "warning" : "info"}>
             {confidential ? t("confidentialNote") : t("privacyNote")}
           </Alert>
-          <TextField
+          <DateField
             label={t("heldOn")}
             name="held_on"
-            type="date"
             min={committee.term_start}
             max={today}
             defaultValue={today}
@@ -314,7 +313,7 @@ function MeetingDialog({
                     placeholder={t("nobody")}
                     options={active.map((m) => ({ value: m.id, label: m.display_name ?? "" }))}
                   />
-                  <TextField label={t("actionDue")} name={`action_due_${i}`} type="date" />
+                  <DateField label={t("actionDue")} name={`action_due_${i}`} />
                 </div>
               ))}
             </fieldset>
@@ -359,15 +358,14 @@ function EditDialog({ committee, onClose }: { committee: CommitteeDetail; onClos
             required={committee.kind === "other"}
           />
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
+            <DateField
               label={t("termStart")}
               name="term_start"
-              type="date"
               defaultValue={committee.term_start}
               error={errors.term_start}
               required
             />
-            <TextField
+            <DateField
               label={t("termEnd")}
               hint={
                 committee.suggested_term_end
@@ -375,7 +373,6 @@ function EditDialog({ committee, onClose }: { committee: CommitteeDetail; onClos
                   : t("termEndNone")
               }
               name="term_end"
-              type="date"
               defaultValue={committee.term_end ?? ""}
               error={errors.term_end}
             />
@@ -696,8 +693,8 @@ export function CommitteeDetailScreen({ committeeId }: { committeeId: string }) 
         onRetry={() => void detail.refetch()}
       />
       <div data-print="hide" className="space-y-3">
-        <h2 className="text-lg font-semibold text-ink">{t("meetingsTitle")}</h2>
         <DataTableV2
+          toolbar={<h2 className="text-lg font-semibold text-ink">{t("meetingsTitle")}</h2>}
           id="committee-meetings"
           stacked
           caption={t("meetingsTitle")}
@@ -757,10 +754,9 @@ export function CommitteeDetailScreen({ committeeId }: { committeeId: string }) 
         }}
       >
         {(errors) => (
-          <TextField
+          <DateField
             label={t("leftDialog.leftOn")}
             name="left_on"
-            type="date"
             defaultValue={todayInIndia()}
             error={errors.left_on}
           />

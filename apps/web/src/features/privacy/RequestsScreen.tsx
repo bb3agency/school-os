@@ -5,9 +5,10 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { Alert } from "@/components/ui/Alert";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/Button";
 import { type FilterChip } from "@/components/ui/FilterChips";
 import { Icon } from "@/components/ui/Icon";
+import { LoadMore } from "@/components/ui/LoadMore";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { TabNav } from "@/components/ui/TabNav";
@@ -40,7 +41,6 @@ export function RequestsScreen({ tab }: { tab: RequestTab }) {
   const t = useTranslations("privacy.requests");
   const tk = useTranslations("privacy.kinds");
   const tn = useTranslations("school.nav");
-  const tc = useTranslations("common");
   const api = useBffClient("staff");
   const can = useStaffCan();
   const mePending = useStaffMeQuery().isPending;
@@ -156,7 +156,12 @@ export function RequestsScreen({ tab }: { tab: RequestTab }) {
         caption={t(`tabs.${tab}`)}
         captionHidden
         columns={columns}
-        state={toLoadable({ ...list, data: rows })}
+        // A failed next page keeps the rows shown; its error sits by Show more (XO-05).
+        state={toLoadable({
+          ...list,
+          isError: list.isError && !list.isFetchNextPageError,
+          data: rows,
+        })}
         rowKey={(row) => row.id}
         toolbar={
           <SelectField
@@ -179,16 +184,14 @@ export function RequestsScreen({ tab }: { tab: RequestTab }) {
         onRetry={() => void list.refetch()}
         footer={
           list.hasNextPage ? (
-            <div className="flex justify-center p-3">
-              <Button
-                variant="secondary"
-                onClick={() => void list.fetchNextPage()}
-                disabled={list.isFetchingNextPage}
-              >
-                {list.isFetchingNextPage ? tc("loading") : t("showMore")}
-              </Button>
-            </div>
-          ) : null
+            <LoadMore
+              shown={rows.length}
+              hasMore
+              loading={list.isFetchingNextPage}
+              error={list.isFetchNextPageError ? list.error : null}
+              onMore={() => void list.fetchNextPage()}
+            />
+          ) : undefined
         }
       />
     </div>

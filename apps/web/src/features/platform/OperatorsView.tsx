@@ -18,18 +18,13 @@ import { ready } from "@/lib/loadable";
 import { email, text } from "@/lib/validation";
 import { PK, useCan, useOperatorMe } from "./data";
 import { MonoTime } from "./pills";
+import { RecoveriesCard } from "./Recoveries";
 
 const roles = z.array(z.enum(PLATFORM_ROLES)).min(1, { error: "chooseRole" });
 
 const inviteSchema = z.object({
   display_name: text(200),
   email,
-  idp_subject: z
-    .string()
-    .trim()
-    .min(1, { error: "required" })
-    .max(255, { error: "tooLong" })
-    .refine((value) => !/\s/.test(value), { error: "noSpaces" }),
   roles,
 });
 
@@ -77,7 +72,7 @@ function RoleCheckboxes({
   );
 }
 
-/** FR-PLT-028 (docs/16 §5.16): invite, assign roles, deactivate (all step-up MFA). */
+/** FR-PLT-028, FR-ACC-081..084 (docs/16 §5.16): invite, roles, links, deactivate (all step-up). */
 export function OperatorsScreen() {
   const t = useTranslations("platform.operators");
   const tc = useTranslations("common");
@@ -180,6 +175,50 @@ export function OperatorsScreen() {
               {(errors) => <RoleCheckboxes error={errors.roles} selected={row.roles} />}
             </ActionDialog>
             <ActionDialog
+              triggerLabel={t(row.status === "invited" ? "sendSetUp" : "sendReset")}
+              triggerSize="sm"
+              triggerDescription={row.display_name}
+              title={t(row.status === "invited" ? "sendSetUpTitle" : "sendResetTitle", {
+                name: row.display_name,
+              })}
+              description={t(row.status === "invited" ? "sendSetUpBody" : "sendResetBody", {
+                email: row.email,
+              })}
+              confirmLabel={t("sendLink")}
+              stepUp
+              schema={z.object({})}
+              errorNamespace="platform.operators"
+              submit={() =>
+                unwrap(
+                  api.POST("/api/v1/platform/operators/{operator_id}/send-link", {
+                    params: { path: { operator_id: row.id } },
+                  }),
+                )
+              }
+            />
+            {row.status === "active" ? (
+              <ActionDialog
+                triggerLabel={t("lostPhone")}
+                triggerSize="sm"
+                triggerDescription={row.display_name}
+                title={t("lostPhoneTitle", { name: row.display_name })}
+                description={t("lostPhoneBody")}
+                note={t("lostPhoneNote")}
+                confirmLabel={t("lostPhoneAsk")}
+                stepUp
+                schema={z.object({})}
+                errorNamespace="platform.operators"
+                invalidate={[PK.recoveries]}
+                submit={() =>
+                  unwrap(
+                    api.POST("/api/v1/platform/operators/{operator_id}/two-step-reset", {
+                      params: { path: { operator_id: row.id } },
+                    }),
+                  )
+                }
+              />
+            ) : null}
+            <ActionDialog
               triggerLabel={t("deactivate")}
               triggerSize="sm"
               triggerVariant="danger"
@@ -190,6 +229,7 @@ export function OperatorsScreen() {
               confirmVariant="danger"
               stepUp
               schema={z.object({})}
+              errorNamespace="platform.operators"
               invalidate={[PK.operators]}
               submit={() =>
                 unwrap(
@@ -235,6 +275,7 @@ export function OperatorsScreen() {
               confirmLabel={t("inviteSend")}
               stepUp
               schema={inviteSchema}
+              errorNamespace="platform.operators"
               extra={extraRoles}
               invalidate={[PK.operators]}
               submit={(data, key) =>
@@ -258,16 +299,9 @@ export function OperatorsScreen() {
                     name="email"
                     type="email"
                     label={t("inviteEmail")}
+                    hint={t("inviteEmailHint")}
                     error={errors.email}
                     autoComplete="off"
-                  />
-                  <TextField
-                    name="idp_subject"
-                    label={t("inviteSubject")}
-                    hint={t("inviteSubjectHint")}
-                    error={errors.idp_subject}
-                    autoComplete="off"
-                    spellCheck={false}
                   />
                   <RoleCheckboxes error={errors.roles} />
                 </>
@@ -288,6 +322,7 @@ export function OperatorsScreen() {
         emptyTitle={t("emptyTitle")}
         emptyBody={t("emptyBody")}
       />
+      <RecoveriesCard />
       <Card title={t("rolesTitle")} description={t("twoPersonNote")}>
         <DataTableV2
           id="platform.operator-roles"

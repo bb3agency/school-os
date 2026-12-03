@@ -20,6 +20,9 @@ import pytest
 ROOT = Path(__file__).resolve().parents[4]
 
 
+DEMO_NAME = re.compile(r"\b[a-z0-9-]+\.(?:demo|synth-a)\b")
+
+
 def _dev() -> ModuleType:
     spec = importlib.util.spec_from_file_location("sos_dev_script", ROOT / "scripts" / "dev.py")
     assert spec is not None
@@ -274,7 +277,7 @@ def test_FR_DEMO_035_the_sign_in_addresses_name_the_web_port(
     dev = _dev()
     dev.print_sign_in({"SOS_WEB_PORT": "3100"})
     out = capsys.readouterr().out
-    assert "http://localhost:3100/sign-in " in out
+    assert "http://localhost:3100/sign-in\n" in out
     assert "http://localhost:3100/platform/sign-in" in out
     assert ":3000" not in out
 
@@ -610,6 +613,7 @@ def test_FR_DEMO_043_every_setup_step_has_a_next_step() -> None:
         "audit partitions",
         "synthetic schools",
         "demo school",
+        "sign-in accounts of the made-up people",
     ):
         hint = dev.STEP_HINTS[label]
         assert hint.endswith("."), label
@@ -689,3 +693,170 @@ def test_FR_DEMO_045_preflight_says_ask_is_on_and_how_to_turn_it_off(
     env = dev.preflight()
     assert env is not None
     assert "SOS_KB_ENABLED" not in env
+
+
+# --- made-up people, their e-mails, and the containers that already run (wave I1-6) ---------------
+
+
+def test_FR_DEMO_046_dev_host_prints_who_signs_in_and_the_password(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    from app.devtools import demo, plan
+    from app.identity import synthetic
+
+    dev = _dev()
+    assert dev.DEMO_PASSWORD == synthetic.DEFAULT_PASSWORD
+    dev.print_sign_in({})
+    out = capsys.readouterr().out
+    assert f"Password of all of them: {synthetic.DEFAULT_PASSWORD}" in out
+    made = {s.sign_in_name for s in demo.build_demo_plan().tenants[0].staff}
+    made |= {s.sign_in_name for s in plan.build_plan(tenants=1).tenants[0].staff}
+    printed = set(DEMO_NAME.findall(out))
+    assert {"owner.demo", "teacher6a.demo", "owner.synth-a"} <= printed
+    assert printed <= made, "a printed name that nobody has"
+    for spec in plan.operator_plan():
+        who, _, domain = spec.email.partition("@")
+        assert spec.email in out or f".{who.partition('.')[2]}" in out
+        assert domain in out
+    dev.print_sign_in({"SOS_DEMO_PASSWORD": "violet-kettle-morning"})
+    assert "Password of all of them: violet-kettle-morning" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    ("extra", "on"),
+    [
+        ({"SOS_ENV": "local"}, True),
+        ({"SOS_ENV": "local", "SOS_EMAIL_PROVIDER": "fake"}, True),
+        ({"SOS_ENV": "local", "SOS_EMAIL_PROVIDER": "off"}, False),
+        ({"SOS_ENV": "local", "SOS_EMAIL_PROVIDER": "ses"}, False),
+        ({"SOS_ENV": "ci"}, False),
+        ({"SOS_ENV": "prod"}, False),
+        ({}, False),
+    ],
+)
+def test_FR_DEMO_049_local_e_mails_become_files_and_only_locally(
+    extra: dict[str, str], on: bool
+) -> None:
+    dev = _dev()
+    env = {"APP_BASE_URL": "http://localhost:3100", **extra}
+    before = dict(env)
+    folder = dev.local_email_default(env)
+    if not on:
+        assert folder is None
+        assert env == before
+        return
+    assert folder == ROOT / ".data" / "e-mails"
+    assert env["SOS_EMAIL_PROVIDER"] == "fake"
+    assert env["SOS_EMAIL_OUTBOX_DIR"] == str(folder)
+    assert env["SOS_EMAIL_APP_URL"] == "http://localhost:3100"  # links open the page that runs here
+    assert "@" in env["SOS_EMAIL_FROM"]
+
+
+def test_FR_DEMO_050_keeping_the_containers_never_calls_compose(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dev = _dev()
+    calls: list[list[str]] = []
+    monkeypatch.setattr(dev.shutil, "which", lambda name: "docker")
+    monkeypatch.setattr(dev, "docker_running", lambda env: True)
+    monkeypatch.setattr(dev, "listening", lambda port: True)
+
+    def names(filters: list[str], env: object) -> list[str]:
+        calls.append(filters)
+        return ["some-db-1"]
+
+    def no_compose(env: object) -> bool:
+        raise AssertionError("docker compose up must not run")
+
+    monkeypatch.setattr(dev, "_docker_names", names)
+    monkeypatch.setattr(dev, "compose_up", no_compose)
+    env = {**DOTENV, "SOS_DEV_KEEP_CONTAINERS": "1", "SOS_DB_PORT": "5434"}
+    assert dev.start_backing(env) is True
+
+    steps: list[tuple[str, list[str], str | None]] = []
+
+    def fake_step(
+        label: str, command: list[str], env: object, cwd: Path = ROOT, stdin: str | None = None
+    ) -> bool:
+        steps.append((label, command, stdin))
+        return True
+
+    monkeypatch.setattr(dev, "step", fake_step)
+    assert dev.prepare(env, seed=False, people=True)
+    assert [label for label, _, _ in steps][-1] == "sign-in accounts of the made-up people"
+    _, command, sql = next(s for s in steps if "bootstrap.sql" in s[0])
+    assert calls == [["--filter", "publish=5434"]]
+    assert command[:3] == ["docker", "exec", "-i"]
+    assert "some-db-1" in command
+    assert "compose" not in command
+    # Whole files of this checkout, so a container made before role sos_auth gets it; no password
+    # in a command line.
+    assert sql == (ROOT / "infra" / "db" / "bootstrap.sql").read_text(encoding="utf-8")
+    assert "sos_auth" in sql
+    assert command[-1] == (ROOT / "infra" / "docker" / "db-init.sh").read_text(encoding="utf-8")
+    for secret in ("dev-only-app", "dev-only-platform", "dev-only-migrator"):
+        assert not any(secret in part for part in command)
+    assert "SOS_DB_APP_PASSWORD" in command
+
+
+def test_FR_DEMO_050_a_stopped_container_is_named_not_started(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dev = _dev()
+    monkeypatch.setattr(dev, "listening", lambda port: port == 5432)
+    monkeypatch.setattr(dev.time, "sleep", lambda seconds: None)
+    monkeypatch.setattr(
+        dev, "container_of", lambda service, env: {"valkey": "schoolos-valkey-1"}.get(service)
+    )
+    assert dev.running_backing({}) is False
+    out = capsys.readouterr().out
+    assert "not running: Valkey :6379, SeaweedFS S3 :8333" in out
+    assert "docker start schoolos-valkey-1" in out
+    monkeypatch.setattr(dev, "container_of", lambda service, env: None)
+    assert dev.running_backing({}) is False
+    assert "run make dev-host once without --keep-containers" in capsys.readouterr().out
+    # A busy computer answers late: asked again before anything is said.
+    answers = iter([False, True, True, True, True, True, True])
+    monkeypatch.setattr(dev, "listening", lambda port: next(answers))
+    assert dev.running_backing({}) is True
+    assert capsys.readouterr().out == ""
+
+
+def test_FR_DEMO_050_the_flag_is_dev_pys_own_and_env_works_for_the_seeders() -> None:
+    dev = _dev()
+    assert dev.options(["dev.py", "--keep-containers"]) == ["dev.py", "--keep-containers"]
+    assert dev.KEEP_FLAG not in dev.options(["dev.py", "--demo-only", "--", dev.KEEP_FLAG])
+    assert dev.keeps_containers({"SOS_DEV_KEEP_CONTAINERS": "1"})
+    assert not dev.keeps_containers({"SOS_DEV_KEEP_CONTAINERS": "0"})
+    assert not dev.keeps_containers({})
+
+
+def test_FR_DEMO_050_the_file_store_port_can_move(clean_ports: None) -> None:
+    dev = _dev()
+    env = dev.host_env({**DOTENV, "SOS_S3_PORT": "8444"})
+    assert env["SOS_S3_ENDPOINT_URL"] == "http://127.0.0.1:8444"
+    assert env["SOS_S3_PRESIGN_ENDPOINT_URL"] == env["FILES_ORIGIN"] == "http://localhost:8444"
+    assert dev.host_env(dict(DOTENV))["FILES_ORIGIN"] == "http://localhost:8333"
+    assert "${SOS_S3_PORT:-8333}:8333" in (ROOT / "docker-compose.yml").read_text(encoding="utf-8")
+
+
+def test_FR_DEMO_046_the_names_are_printed_once_the_app_answers(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    dev = _dev()
+    up: set[int] = set()
+    waits: list[float] = []
+
+    def wait(seconds: float) -> None:
+        waits.append(seconds)
+        assert capsys.readouterr().out == ""  # nothing yet: a sign-in would be refused
+        up.add({1: 3000, 2: 8000}[len(waits)])
+
+    monkeypatch.setattr(dev, "listening", lambda port: port in up)
+    monkeypatch.setattr(dev, "api_answers", lambda port: port in up)
+    monkeypatch.setattr(dev.time, "sleep", wait)
+    dev.announce({}, ROOT / ".data" / "e-mails")
+    out = capsys.readouterr().out
+    assert len(waits) == 2
+    assert "owner.demo" in out
+    assert "e-mails" in out

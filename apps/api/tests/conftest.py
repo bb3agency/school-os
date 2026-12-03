@@ -220,6 +220,7 @@ def test_database() -> Iterator[TestDatabase]:
         db = TestDatabase(external, url.host or "localhost", url.port or 5432)
         run_bootstrap_with_local_psql(external)
         upgrade_head(db.migrator_url)
+        core_db.set_engine("auth", create_engine(db.auth_url, future=True, pool_size=5))
         yield db
         return
 
@@ -237,6 +238,9 @@ def test_database() -> Iterator[TestDatabase]:
         run_bootstrap_in_container(container.get_wrapped_container().id)
         db = TestDatabase(admin_url, host, port, container.get_wrapped_container().id)
         upgrade_head(db.migrator_url)
+        # The seeders make sign-in accounts (ADR-0080): also for a test that seeds a database of
+        # its own with the app and platform roles only, they go into this one.
+        core_db.set_engine("auth", create_engine(db.auth_url, future=True, pool_size=5))
         yield db
 
 

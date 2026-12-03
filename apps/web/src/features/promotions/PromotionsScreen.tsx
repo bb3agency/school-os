@@ -10,13 +10,13 @@ import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Badge, Pill, type BadgeTone } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { Icon } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Select } from "@/components/ui/Select";
-import { MetricRow } from "@/components/ui/MetricRow";
 import { Steps as StepList } from "@/components/ui/Steps";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Value } from "@/components/ui/Value";
@@ -833,7 +833,7 @@ function PreviewCard({
           </Alert>
         ) : null}
         <MetricRow
-          label={t("countsLabel")}
+          label={tc("keyNumbers")}
           unavailableLabel={tc("notAvailable")}
           items={(["promoted", "held_back", "graduated", "skipped"] as const).map((key) => ({
             id: key,

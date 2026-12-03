@@ -69,9 +69,7 @@ describe("safeNext (open-redirect prevention)", () => {
     expect(safeNext("/settings/users", "operator")).toBe("/platform");
     expect(safeNext("/platform/schools?q=a", "operator")).toBe("/platform/schools?q=a");
     expect(safeNext("/platformx", "operator")).toBe("/platform");
-    // The step-up window ends on a page with no data, whoever confirmed (ADR-0018).
-    expect(safeNext("/step-up-complete", "operator")).toBe("/step-up-complete");
-    expect(safeNext("/step-up-complete/x", "operator")).toBe("/platform");
+    expect(safeNext("/support-sign-in", "support")).toBe("/");
   });
 
   it("accepts only same-origin referers", () => {

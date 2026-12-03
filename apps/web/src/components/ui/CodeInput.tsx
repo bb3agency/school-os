@@ -46,6 +46,12 @@ export function CodeInput({
     if (focus) input.current?.focus();
   }, [focus]);
 
+  // Digits typed, or filled by a password manager, before the scripts arrived.
+  useEffect(() => {
+    const early = digits(input.current?.value ?? "");
+    if (early) setValue(early);
+  }, []);
+
   // Each refusal starts the next try clean (useApiForm empties its errors while it sends).
   const [refused, setRefused] = useState(error);
   if (refused !== error) {

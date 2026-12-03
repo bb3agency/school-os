@@ -41,6 +41,7 @@
       "platform.fleet.read",
       "platform.groups.manage",
       "platform.groups.read",
+      "platform.identity.recover",
       "platform.incidents.contact",
       "platform.incidents.manage",
       "platform.incidents.read",
@@ -2771,6 +2772,13 @@
       ],
       "school_wide": false
     },
+    "GET /api/v1/platform/recoveries": {
+      "any_of": [
+        "platform.identity.recover",
+        "platform.operators.manage"
+      ],
+      "school_wide": false
+    },
     "GET /api/v1/platform/restore-drills": {
       "any_of": [
         "platform.drills.read"
@@ -2853,6 +2861,12 @@
     "GET /api/v1/platform/tenants/{tenant_id}/offboarding/legal-holds": {
       "any_of": [
         "platform.tenants.offboard"
+      ],
+      "school_wide": false
+    },
+    "GET /api/v1/platform/tenants/{tenant_id}/owners": {
+      "any_of": [
+        "platform.identity.recover"
       ],
       "school_wide": false
     },
@@ -5361,6 +5375,12 @@
       ],
       "school_wide": false
     },
+    "POST /api/v1/platform/break-glass-requests/{request_id}/handover": {
+      "any_of": [
+        "platform.breakglass.request"
+      ],
+      "school_wide": false
+    },
     "POST /api/v1/platform/break-glass-requests/{request_id}/withdraw": {
       "any_of": [
         "platform.breakglass.request"
@@ -5523,6 +5543,18 @@
       ],
       "school_wide": false
     },
+    "POST /api/v1/platform/operators/{operator_id}/send-link": {
+      "any_of": [
+        "platform.operators.manage"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/platform/operators/{operator_id}/two-step-reset": {
+      "any_of": [
+        "platform.operators.manage"
+      ],
+      "school_wide": false
+    },
     "POST /api/v1/platform/payment-links/{link_id}/cancel": {
       "any_of": [
         "platform.invoices.manage"
@@ -5556,6 +5588,20 @@
     "POST /api/v1/platform/plans/{plan_id}/retire": {
       "any_of": [
         "platform.plans.manage"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/platform/recoveries/{recovery_id}/confirm": {
+      "any_of": [
+        "platform.identity.recover",
+        "platform.operators.manage"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/platform/recoveries/{recovery_id}/withdraw": {
+      "any_of": [
+        "platform.identity.recover",
+        "platform.operators.manage"
       ],
       "school_wide": false
     },
@@ -5688,6 +5734,12 @@
     "POST /api/v1/platform/tenants/{tenant_id}/owner-password": {
       "any_of": [
         "platform.tenants.provision"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/platform/tenants/{tenant_id}/owner-recoveries": {
+      "any_of": [
+        "platform.identity.recover"
       ],
       "school_wide": false
     },

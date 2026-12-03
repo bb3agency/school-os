@@ -282,19 +282,23 @@ function RecordClasses() {
   ];
   return (
     <section aria-labelledby="privacy-record-classes" className="space-y-3">
-      <h2 id="privacy-record-classes" className="text-lg font-semibold text-ink">
-        {t("title")}
-      </h2>
-      <p className="text-sm text-ink-muted">
-        {t("matches")}{" "}
-        <Link
-          href="/settings/retention"
-          className="font-semibold text-primary underline-offset-4 hover:underline"
-        >
-          {t("retentionLink")}
-        </Link>
-      </p>
       <DataTableV2
+        toolbar={
+          <div className="space-y-0.5">
+            <h2 id="privacy-record-classes" className="text-lg font-semibold text-ink">
+              {t("title")}
+            </h2>
+            <p className="text-sm text-ink-muted">
+              {t("matches")}{" "}
+              <Link
+                href="/settings/retention"
+                className="font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                {t("retentionLink")}
+              </Link>
+            </p>
+          </div>
+        }
         id="privacy-record-classes-table"
         stacked
         caption={t("title")}

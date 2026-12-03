@@ -9,18 +9,21 @@ the configured :class:`EmailSender`. Addresses, subjects and bodies are never lo
 put in an outbox payload or audit summary: log lines carry the template key and IDs only.
 
 Providers (``SOS_EMAIL_PROVIDER``): ``off`` (default: nothing is queued or sent), ``fake``
-(:class:`FakeEmailSender`, in memory; local/CI only, refused in staging/prod by the settings
-guard) and ``ses`` (:class:`SesEmailSender`, Amazon SES v2 in ``AWS_REGION`` with the task
-role; no keys in code, invariant 10).
+(:class:`FakeEmailSender`, in memory and, with ``SOS_EMAIL_OUTBOX_DIR``, one file per e-mail;
+local/CI only, refused in staging/prod by the settings guard) and ``ses``
+(:class:`SesEmailSender`, Amazon SES v2 in ``AWS_REGION`` with the task role; no keys in code,
+invariant 10).
 """
 
 from __future__ import annotations
 
+import datetime as dt
 import re
 import threading
 from dataclasses import dataclass, field
 from functools import lru_cache
 from importlib import resources
+from pathlib import Path
 from typing import Any, Final, Protocol
 
 import boto3
@@ -109,7 +112,9 @@ class EmailSender(Protocol):
 
 
 class FakeEmailSender:
-    """Local/CI provider: keeps messages in memory (tests read :attr:`sent`)."""
+    """Local/CI provider: keeps messages in memory (tests read :attr:`sent`) and, with
+    ``SOS_EMAIL_OUTBOX_DIR``, writes each one to a text file a developer can open. Those files hold
+    working links, so the setting is refused in staging/prod and the folder is git-ignored."""
 
     def __init__(self) -> None:
         self.sent: list[EmailMessage] = []
@@ -119,12 +124,27 @@ class FakeEmailSender:
         with self._lock:
             self.sent.append(message)
             number = len(self.sent)
+            folder = get_settings().email_outbox_dir
+            if folder is not None:
+                write_to_outbox(folder, message)
         log.info("notifications.email.faked", action=message.template_key, count=number)
         return f"fake-{number}"
 
     def clear(self) -> None:
         with self._lock:
             self.sent.clear()
+
+
+def write_to_outbox(folder: Path, message: EmailMessage) -> Path:
+    """One e-mail as a text file, newest last by name
+    (``20261203-101500-123456-account-reset_link.txt``)."""
+    folder.mkdir(parents=True, exist_ok=True)
+    stamp = dt.datetime.now().astimezone().strftime("%Y%m%d-%H%M%S-%f")
+    path = folder / f"{stamp}-{message.template_key.replace('.', '-')}.txt"
+    path.write_text(
+        f"To: {message.to}\nSubject: {message.subject}\n\n{message.text}", encoding="utf-8"
+    )
+    return path
 
 
 class SesEmailSender:
@@ -308,4 +328,5 @@ __all__ = [
     "invitation_valid_days",
     "render_email",
     "resend_cooldown_s",
+    "write_to_outbox",
 ]

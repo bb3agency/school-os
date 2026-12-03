@@ -4,11 +4,13 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, type ReactNode } from "react";
 import * as z from "@/lib/zod";
+import { FileField } from "@/components/form/FileField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
+import { DateField } from "@/components/form/DateField";
 import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import { Field, TextField } from "@/components/ui/Input";
+import { TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
@@ -240,19 +242,13 @@ function NewVersion({ doc, purpose }: { doc: DocumentDetail; purpose: UploadPurp
       }}
     >
       {(errors) => (
-        <Field label={t("file")} hint={t("fileHint")} error={errors.file}>
-          {({ id, describedBy, invalid }) => (
-            <input
-              id={id}
-              name="file"
-              type="file"
-              accept={acceptFor(doc.purpose)}
-              aria-describedby={describedBy}
-              aria-invalid={invalid || undefined}
-              className="block w-full text-sm file:mr-3 file:rounded-md file:border file:border-border-strong file:bg-surface file:px-3 file:py-2 file:font-semibold"
-            />
-          )}
-        </Field>
+        <FileField
+          label={t("file")}
+          hint={t("fileHint")}
+          error={errors.file}
+          name="file"
+          accept={acceptFor(doc.purpose)}
+        />
       )}
     </ActionDialog>
   );
@@ -362,9 +358,8 @@ function EditDetails({ doc }: { doc: DocumentDetail }) {
             autoComplete="off"
             error={errors.issuer}
           />
-          <TextField
+          <DateField
             name="issued_on"
-            type="date"
             label={tn("issuedOn")}
             hint={t("issuedOnHint")}
             defaultValue={doc.issued_on ?? ""}

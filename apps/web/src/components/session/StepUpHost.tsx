@@ -18,7 +18,7 @@ interface Pending {
  * client: when the API answers 428, this dialog asks for the password (and the code) on the page
  * the person is on, and the original request is then sent once more. The form they were filling
  * in stays as it was. If a different person is signed in by now, nothing is sent and the page
- * goes to their home. (A SchoolOS support session uses `SupportStepUpHost`.)
+ * goes to their home. (A SchoolOS support session is confirmed in the operator console instead.)
  */
 export function StepUpHost({
   sessionKind = "staff",

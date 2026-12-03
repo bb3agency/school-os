@@ -49,6 +49,7 @@ import { LegalHoldsWarning, useLegalHolds } from "./LegalHolds";
 import { OffboardingProgress } from "./OffboardingProgress";
 import { MonoTime, SchoolStatusPill, TierTag } from "./pills";
 import { TicketTable } from "./SupportScreens";
+import { OwnerAccessTab } from "./Recoveries";
 import { SCHOOL_TAB_PERMISSION, SCHOOL_TABS, type SchoolTab } from "./school-tabs";
 import { ShowMore } from "./ShowMore";
 import { ReasonField, StartSubscription, SubscriptionActions } from "./SubscriptionActions";
@@ -359,6 +360,8 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
         return <FlagsTab school={school} />;
       case "tickets":
         return <TicketsTab schoolId={schoolId} />;
+      case "owners":
+        return <OwnerAccessTab schoolId={schoolId} dedicated={school.tier === "dedicated"} />;
     }
   }
 

@@ -304,7 +304,8 @@
       "chooseMany": "Choose files",
       "change": "Choose again",
       "chosen": "Files chosen",
-      "remove": "Remove {name}"
+      "remove": "Remove {name}",
+      "dropOne": "Choose a file, or drag it here"
     },
     "inlineEdit": {
       "rename": "Rename {value}",
@@ -1336,7 +1337,8 @@
         "usage": "Usage",
         "deployment": "Deployment",
         "flags": "Flags",
-        "tickets": "Tickets"
+        "tickets": "Tickets",
+        "owners": "Locked-out owner"
       },
       "fields": {
         "code": "Code",
@@ -2297,7 +2299,7 @@
       "m1Note": "Schools approve requests in their own console. Emergency access without the school's approval needs two different operators and is reported to the school within 24 hours.",
       "request": "Request access",
       "openSchool": "Open the school",
-      "openSchoolHint": "Support sign-in: you sign in again with MFA. Only the operator who asked can use it. Read only; every page is recorded in the school's audit log.",
+      "openSchoolHint": "You confirm it's you, then the school opens for this browser. Read only; every page is recorded in the school's audit log.",
       "requestTitle": "Request temporary access",
       "requestBody": "Read-only access to the whole school for the time you choose. The school approves it unless two operators confirm an emergency. Every action is audited in the school's log.",
       "colSchool": "School",
@@ -2331,18 +2333,34 @@
       "confirmBy": "Confirm by {date}",
       "confirmEmergencyFirstTitle": "Give the first confirmation?",
       "confirmEmergencyFirstBody": "No access starts yet. A second, different operator must confirm too; then access starts without the school's approval.",
-      "needsTwoOperators": "Two different operators must confirm"
+      "needsTwoOperators": "Two different operators must confirm",
+      "open": {
+        "title": "Open the school",
+        "asking": "Checking that it's you, then opening the school…",
+        "cancelled": "The school was not opened, because you did not confirm it's you.",
+        "badLink": "This address is not complete. Open the school from the list of requests.",
+        "again": "Try again",
+        "back": "Back to the requests"
+      },
+      "errors": {
+        "support_handover_off": {
+          "title": "Opening schools is not switched on",
+          "body": "The control plane has no support keys. Set them first (docs/10, section 11.4)."
+        },
+        "no_host_address": {
+          "title": "The school's server has no address",
+          "body": "Add its hostname on the fleet page, then open the school again."
+        }
+      }
     },
     "operators": {
       "title": "Operators and roles",
       "description": "People who run SchoolOS. Every operator must use two-step sign-in.",
       "invite": "Invite operator",
       "inviteDialogTitle": "Invite operator",
-      "inviteDialogBody": "They must set up two-step sign-in before first use.",
+      "inviteDialogBody": "They get a link by e-mail that works for 72 hours. With it they choose a password and set up two-step sign-in.",
       "inviteName": "Name",
       "inviteEmail": "Work email",
-      "inviteSubject": "Sign-in ID",
-      "inviteSubjectHint": "The user ID in the operator sign-in service (no spaces).",
       "inviteSend": "Send invite",
       "colName": "Name",
       "colRoles": "Roles",
@@ -2354,10 +2372,10 @@
       "you": "This is you",
       "changeRoles": "Change roles",
       "changeRolesTitle": "Roles for {name}",
-      "changeRolesBody": "At least one active platform owner must remain.",
+      "changeRolesBody": "They are signed out and sign in again with the new roles. At least one active platform owner must remain.",
       "deactivate": "Deactivate",
       "deactivateTitle": "Deactivate {name}?",
-      "deactivateBody": "They are signed out and can no longer sign in to the platform admin panel. Their open tickets become unassigned. Also switch off their account in the operator sign-in system: support access a school has already approved stays open until then. If they come back, invite them again with the same email.",
+      "deactivateBody": "They are signed out everywhere, in schools too, and their password and authenticator are deleted. Their open tickets become unassigned. If they come back, invite them again with the same email.",
       "emptyTitle": "No operators yet",
       "emptyBody": "Invite the people who run billing, support and deployments.",
       "rolesTitle": "Platform roles",
@@ -2378,7 +2396,34 @@
         "billing_admin": "Plans, subscriptions, invoices and payments.",
         "platform_viewer": "Read-only view of everything."
       },
-      "twoPersonNote": "Some actions need two different operators: offboarding a school (also past its legal holds), an emergency break-glass request, confirming an incident's schools and a critical announcement."
+      "twoPersonNote": "Some actions need two different operators: offboarding a school (also past its legal holds), an emergency break-glass request, confirming an incident's schools, a critical announcement, and helping somebody who is locked out.",
+      "inviteEmailHint": "They sign in with this address. Use one only they can read.",
+      "sendLink": "Send the link",
+      "sendSetUp": "Send the link again",
+      "sendSetUpTitle": "Send {name} the set-up link again?",
+      "sendSetUpBody": "A new link goes to {email} and works for 72 hours. The earlier one stops working.",
+      "sendReset": "New password",
+      "sendResetTitle": "Send {name} a link for a new password?",
+      "sendResetBody": "The link goes to {email} and works for 30 minutes. They still need their authenticator app to sign in.",
+      "lostPhone": "Lost phone",
+      "lostPhoneTitle": "{name} lost their authenticator?",
+      "lostPhoneBody": "If they still have a recovery code, they don't need this: a code works once in place of the app. Otherwise talk to them by video or in person first. Never do this for a message or an e-mail.",
+      "lostPhoneNote": "Two-person rule: a different operator must confirm before anything changes.",
+      "lostPhoneAsk": "Ask a second operator",
+      "errors": {
+        "email_disabled": {
+          "title": "E-mail is not switched on",
+          "body": "The link cannot be sent. Switch on e-mail for this deployment first (docs/10, section 11)."
+        },
+        "recovery_open": {
+          "title": "Somebody already asked for this",
+          "body": "A different operator can confirm the open request, or the one who asked can withdraw it."
+        },
+        "email_missing": {
+          "title": "This operator has no e-mail address",
+          "body": "Invite them again with the address they use."
+        }
+      }
     },
     "audit": {
       "title": "Platform audit log",
@@ -3053,6 +3098,100 @@
       "backToDashboard": "Back to the dashboard",
       "notFoundTitle": "Job not found",
       "notFoundBody": "The link may be wrong. A job opens only for the operator who started it and for operators who can read the platform audit log."
+    },
+    "recoveries": {
+      "title": "Locked out: waiting for a second operator",
+      "cardBody": "One operator checked the person and asked. Nothing changes until a different operator confirms.",
+      "colWhat": "What",
+      "colAsked": "Asked by",
+      "colStatus": "Status",
+      "kinds": {
+        "operator_two_step": "Remove an operator's authenticator",
+        "owner_password": "New password for a school's owner",
+        "owner_two_step": "Remove an owner's authenticator"
+      },
+      "statuses": {
+        "requested": "Waiting",
+        "done": "Done",
+        "withdrawn": "Withdrawn",
+        "expired": "Expired"
+      },
+      "someOwner": "An owner of the school",
+      "openSchool": "See the school",
+      "confirmBy": "Confirm by {date}",
+      "confirmedBy": "Confirmed by {name}",
+      "waitingForSecond": "A different operator must confirm.",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this request?",
+      "withdrawBody": "Nothing changes for the person. For a school's owner, the school's log says that it was withdrawn.",
+      "confirm": "Confirm",
+      "confirmTitles": {
+        "operator_two_step": "Remove the authenticator of {name}?",
+        "owner_password": "Give {name} a new password?",
+        "owner_two_step": "Remove the authenticator of {name}?"
+      },
+      "confirmBodies": {
+        "operator_two_step": "They are signed out everywhere. They sign in with their password and set up a new authenticator app.",
+        "owner_password": "They are signed out everywhere and their old password stops working. You see the new one once and read it out to them on the phone. The school is told.",
+        "owner_two_step": "They are signed out everywhere. They sign in with their password and set up a new authenticator app. The school is told."
+      },
+      "secondNote": "Two-person rule: {name} checked the person. Read the ticket and confirm only if you agree.",
+      "credentialHow": "Call the number on the school's contract and read this out. Don't send it. It works once, until {date}; then they choose their own password.",
+      "signInName": "Sign-in name",
+      "oneTimePassword": "One-time password",
+      "authenticatorGone": "The authenticator is removed. They sign in with their password and set up a new one.",
+      "emptyTitle": "Nobody is waiting",
+      "emptyBody": "Requests to help an operator or a school's owner who is locked out appear here.",
+      "tabIntro": "Only for an owner nobody in the school can help. A wrong password or a lock ends by itself, and an owner with a confirmed e-mail can use “Forgot your password?”.",
+      "ownersCaption": "Owners of this school",
+      "colOwner": "Owner",
+      "colPassword": "Password",
+      "colTwoStep": "Authenticator",
+      "colLastSignIn": "Last sign-in",
+      "noPassword": "None of their own yet",
+      "canReset": "Can reset it by e-mail",
+      "cannotReset": "Cannot reset it by e-mail",
+      "noOwnersTitle": "No active owner",
+      "noOwnersBody": "This school has no active owner with an account.",
+      "dedicated": "This school runs on its own server, which has its own accounts. Two people from the operations team help its owner there (docs/10, section 11.4).",
+      "ask": "Help this owner",
+      "askTitle": "Help {name} sign in again",
+      "askBody": "You check the person, then a different operator confirms. The school is told now and when it is done.",
+      "askNote": "Two-person rule: nothing changes until a different operator confirms.",
+      "askSend": "Ask a second operator",
+      "whatLost": "What did they lose?",
+      "what": {
+        "two_step": "The phone with the authenticator app, and the recovery codes",
+        "password": "The password, and they can't reset it by e-mail"
+      },
+      "writtenRequest": "The school asked in writing, from its registered e-mail or address. I wrote it in a ticket.",
+      "calledBack": "I called the number on the contract, not one from the request, and confirmed the person with two facts from the contract.",
+      "errors": {
+        "recovery_open": {
+          "title": "Somebody already asked for this",
+          "body": "A different operator can confirm the open request, or the one who asked can withdraw it."
+        },
+        "owner_not_found": {
+          "title": "Not an active owner any more",
+          "body": "Reload the page to see the school's owners now."
+        },
+        "dedicated_host": {
+          "title": "This school has its own server",
+          "body": "Its accounts are there. Follow docs/10, section 11.4."
+        },
+        "two_step_off": {
+          "title": "There is no authenticator to remove",
+          "body": "They sign in with their password alone. If they forgot it, ask for a new password."
+        },
+        "busy": {
+          "title": "Many people are signing in",
+          "body": "Nothing has changed. Wait a few seconds, then confirm again."
+        },
+        "not_available": {
+          "title": "This owner has no sign-in name yet",
+          "body": "They set up their account with the link in their invitation. Send the invitation again."
+        }
+      }
     }
   },
   "errors": {
@@ -3909,6 +4048,30 @@
       "owner_signed_in": {
         "title": "Somebody of this school has already signed in",
         "body": "Somebody of this school has already signed in, so SchoolOS can't make a password for the owner any more. The owner can use \"Forgot your password?\"."
+      },
+      "busy": {
+        "title": "SchoolOS is busy",
+        "body": "Wait a few seconds and try again."
+      },
+      "email_missing": {
+        "title": "There is no email address for this person",
+        "body": "Add their email address first, or give them a one-time password on a slip."
+      },
+      "sign_in_not_found": {
+        "title": "Nobody signs in with this name",
+        "body": "Check the spelling with the person. It looks like name.school, for example lakshmi.sunrise."
+      },
+      "sign_in_not_set_up": {
+        "title": "They have not finished setting up their sign-in",
+        "body": "Ask them to sign in once at their other school and choose their own password. Then add them here."
+      },
+      "name_in_use": {
+        "title": "The school already has this name",
+        "body": "Look for the person in Users and roles. If it is somebody else, add an initial to the name."
+      },
+      "not_available": {
+        "title": "This does not work for this account",
+        "body": "It is set up another way. Ask the person who manages accounts for you."
       }
     },
     "stepUp": {
@@ -3929,21 +4092,7 @@
     "reminders_off": "Reminders are switched off for this school.",
     "no_class_teacher": "This section has no class teacher to remind. Set one in the school structure.",
     "already_complete": "Nothing is missing for this section any more.",
-    "exam_required": "Choose the exam first.",
-    "supportStepUp": {
-      "title": "Confirm it's you",
-      "body": "For your security, this action needs you to sign in again with your second step (MFA). A small window will open. What you typed on this page is kept.",
-      "signIn": "Sign in again",
-      "openAgain": "Open the sign-in window again",
-      "waiting": "Finish signing in in the other window. This page continues by itself when you are done.",
-      "done": "I have signed in",
-      "blockedTitle": "The sign-in window was blocked",
-      "blockedBody": "Allow pop-up windows for SchoolOS in your browser and try again, or continue in this tab. If you continue in this tab, what you typed on this page is lost.",
-      "continueHere": "Continue in this tab",
-      "completeTitle": "You have signed in again",
-      "completeBody": "Go back to the SchoolOS window. Your action continues there. You can close this window.",
-      "closeWindow": "Close this window"
-    }
+    "exam_required": "Choose the exam first."
   },
   "auth": {
     "signedInAs": "Signed in as {name}",
@@ -3983,8 +4132,11 @@
       "step_up_failed": "We couldn't confirm it's you. Sign in again to continue.",
       "support_not_allowed": "Support access could not be opened. Only the operator who asked can use an approved request, and only while it is active. Check the request in the admin panel.",
       "support_ended": "This support access has ended or the school revoked it. Ask the school to approve a new request.",
-      "too_many_attempts": "Too many sign-in attempts from this network. Wait a few minutes, then sign in again."
-    }
+      "too_many_attempts": "Too many sign-in attempts from this network. Wait a few minutes, then sign in again.",
+      "support_handover_invalid": "This hand-over is no longer valid. It works once, for a minute, in one browser. Open the school again from the admin panel.",
+      "support_off": "This school's server does not accept SchoolOS support access. Its sign-in secret needs the control plane's support keys (docs/10, section 11.4)."
+    },
+    "lock": "Lock"
   },
   "validation": {
     "required": "Fill in this field.",
@@ -4072,6 +4224,7 @@
     "chooseStudent": "Search for the student and choose one from the list.",
     "passwordsDiffer": "The two passwords are different. Type the same one in both boxes.",
     "sixDigits": "Type all six digits.",
+    "tickToGoOn": "Tick this only when it is done.",
     "invalidSignInName": "Use small letters, digits, dots and dashes, starting with a letter or digit."
   },
   "support": {
@@ -4197,7 +4350,7 @@
       "print": "Print this list",
       "searchTitle": "Find students",
       "searchLabel": "Name, admission number or class",
-      "searchHint": "For example: venkat sai 9b, 2019/0457 or a parent's name.",
+      "searchHint": "For example venkat sai 9b, 2019/0457",
       "filterClass": "Class",
       "filterSection": "Section",
       "filterStatus": "Status",
@@ -4214,7 +4367,7 @@
       "unnamed": "Name not recorded",
       "matchedOn": "Found by: {field}",
       "filterYear": "Academic year",
-      "currentYear": "Current year",
+      "currentYear": "This year",
       "crumbHome": "Home",
       "apaarLabel": "APAAR ID",
       "apaarHint": "Finds the student with exactly this 12-digit APAAR ID.",
@@ -4274,13 +4427,12 @@
       "relatedLabel": "Related pages",
       "findingsLink": "Data checks for this student",
       "changeRequestsLink": "Correction requests for this student",
-      "valuesTitle": "Details and their sources",
-      "valuesDescription": "The value used is the one from the most trusted source. For identity fields that is the verified admission register value. Other sources are shown beside it so differences are never hidden.",
+      "valuesTitle": "Student details",
+      "valuesDescription": "The value used comes from the most trusted source. What other records say is shown beside it.",
       "valuesTable": "Student details with every source",
       "colField": "Field",
       "colUsed": "Value used",
-      "colSources": "Values from each source",
-      "identityField": "Identity field: changes need a correction request",
+      "colSources": "In other records",
       "restrictedField": "Restricted: hidden until you choose Show",
       "provisional": "Provisional",
       "apaarNotVerified": "Not verified yet. An APAAR ID counts once someone checks it against the UDISE+ portal or the APAAR card and marks it verified.",
@@ -4317,7 +4469,14 @@
       "metaClass": "Class",
       "goTo": "Go to",
       "tabConsents": "Consents",
-      "tabFees": "Fees"
+      "tabFees": "Fees",
+      "differencesChecks": "See what to fix and how",
+      "identityGroupNote": "Follows the admission register. A change needs a correction request with a document.",
+      "sameIn": "Same in",
+      "otherGroupNote": "The office can record a new value. Earlier values stay in the history.",
+      "otherGroup": "Other details",
+      "identityGroup": "Identity",
+      "differencesTitle": "{count, plural, one {Records disagree on # field} other {Records disagree on # fields}}"
     },
     "record": {
       "open": "Record a value",
@@ -5315,13 +5474,11 @@
     "rulesLink": "What SchoolOS checks",
     "colSeverity": "Severity",
     "colStudent": "Student",
-    "colField": "Field",
     "colValues": "Values found",
     "colExplanation": "What is wrong",
     "colStatus": "Status",
     "admissionNo": "Adm. no. {number}",
     "suggestedFix": "How to fix: {route}",
-    "openFinding": "Open",
     "noValues": "No values to compare",
     "noValue": "Empty",
     "maskedNote": "hidden to protect personal details",
@@ -5334,8 +5491,6 @@
     "warningsTitle": "{count, plural, =0 {Warnings} one {# warning} other {# warnings}}",
     "warningsCaption": "Warnings",
     "noWarnings": "No warnings in this list.",
-    "showMore": "Show more",
-    "shownCount": "{count, plural, one {# problem shown} other {# problems shown}}",
     "severity": {
       "blocker": "Blocker",
       "high": "High",
@@ -5381,7 +5536,6 @@
     "detail": {
       "title": "Problem {rule}",
       "whatTitle": "What was found",
-      "explanation": "What is wrong",
       "matchExplanation": "How the names compare",
       "routesTitle": "How to fix it",
       "routesBody": "Suggested ways to correct this, in order. SchoolOS never changes a record by itself.",
@@ -5425,7 +5579,8 @@
       "blockerResolveBody": "This problem stops certificates and submissions. Say what was done, or link the correction request that fixes it. You will be asked to confirm it's you. If the problem is still there at the next check, it opens again.",
       "blockerNeedsWaive": "This problem stops certificates and submissions. It closes when the correction request that fixes the record is approved, or the office admin or principal can resolve or accept it.",
       "needsConfirmationTitle": "Check this correction before it counts",
-      "needsConfirmationBody": "The values now agree, but they were changed without evidence. Certificates and submissions stay blocked until the office admin or principal checks the paper record and confirms the correction with Resolve. If the values disagree again, the problem comes back."
+      "needsConfirmationBody": "The values now agree, but they were changed without evidence. Certificates and submissions stay blocked until the office admin or principal checks the paper record and confirms the correction with Resolve. If the values disagree again, the problem comes back.",
+      "openStudent": "Open the student's record"
     },
     "rules": {
       "title": "What SchoolOS checks",
@@ -5494,9 +5649,10 @@
       }
     },
     "crumbHome": "Home",
-    "summaryBySeverityLabel": "By severity:",
     "chipSection": "Chosen section",
-    "chipOneStudent": "One student"
+    "chipOneStudent": "One student",
+    "moreFilters": "More filters: status",
+    "unnamedStudent": "Name not recorded"
   },
   "fixLetters": {
     "nav": "Letters to fix owners",
@@ -5674,8 +5830,6 @@
     "emptyWaitingTitle": "Nothing is waiting for you",
     "emptyWaitingBody": "Requests someone else asks for show here until you approve or reject them.",
     "emptyMineTitle": "You have not asked for any corrections",
-    "open": "Open",
-    "showMore": "Show more",
     "emptyTitle": "No correction requests",
     "emptyBody": "Nothing matches these filters.",
     "emptyBodyRequester": "Nothing matches these filters. To fix a student's identity details, request a correction with evidence.",
@@ -5810,15 +5964,11 @@
     "new": {
       "title": "Request a correction",
       "description": "Ask for an identity detail to be corrected. Nothing on the student's record changes until someone else approves it.",
-      "makerChecker": "You make the request; another person with approval rights checks the evidence and decides. The old value is kept in the history.",
       "noPermissionTitle": "You can't request corrections",
       "noPermissionBody": "Ask your school's office admin or principal if you need to request corrections.",
       "studentTitle": "Student",
       "search": "Find the student",
       "searchHint": "Type part of the name, the admission number or the class, for example 9B.",
-      "find": "Find",
-      "searchTooShort": "Type at least 2 characters.",
-      "resultsCount": "{count, plural, =0 {No students found. Check the spelling or try the admission number.} one {# student found} other {# students found}}",
       "chooseStudent": "Choose the student",
       "changeStudent": "Choose a different student",
       "studentUnknown": "Student chosen",
@@ -5861,7 +6011,9 @@
         "change": "Field and new value",
         "evidence": "Evidence",
         "review": "Review and submit"
-      }
+      },
+      "searching": "Searching…",
+      "noStudents": "No students found. Check the spelling or try the admission number."
     },
     "detail": {
       "title": "Correction: {field}",
@@ -6649,8 +6801,7 @@
         "commit": "Promote",
         "undo": "Undo within 24 hours",
         "done": "Done"
-      },
-      "countsLabel": "Students by what happens to them"
+      }
     }
   },
   "schoolSettings": {
@@ -6870,7 +7021,6 @@
       "filterType": "Type",
       "filterPurpose": "Group",
       "filterStatus": "In use or archived",
-      "clearFilters": "Clear filters",
       "updating": "Some files are still being checked. This list updates by itself.",
       "emptyTitle": "No documents yet",
       "emptyBody": "Documents you are allowed to see will be listed here.",
@@ -8675,7 +8825,7 @@
       "console": "Console components",
       "illustrations": "Illustrations"
     },
-    "sidebarNote": "The one sidebar of the school app (on the canvas) and the operator console (dark neutral with an amber marker): brand, school or badge, grouped menu with the current page marked, signed-in account. From lg it sits beside the page and can be made compact; below lg it opens as the menu drawer. docs/17 §5.2 has the rules.",
+    "sidebarNote": "The one sidebar of the school app (on the canvas) and the admin panel (dark neutral with an amber marker): brand, school or badge, grouped menu with the current page marked, signed-in account. From lg it sits beside the page and can be made compact; below lg it opens as the menu drawer. docs/17 §5.2 has the rules.",
     "chatNote": "Ask the school as a chat (docs/17 §5.3): the question bubble, the answer with its Worked-for summary, markdown, citation chips (focus one to see its source), source cards, actions with the version switcher, follow-up chips, and the live status line of an answer still being prepared.",
     "paperNote": "Direction B for the marketing site and the parent and certificate check pages: paper, ruled hairlines, one ledger green and Instrument Serif headings. The staff app stays on the Quiet ledger tokens above.",
     "consoleNote": "The record list with its toolbar, filter chips, row menu, selection and paging; a multi-step job with the error summary and the save bar; the menu, popover, drawer and toast. Try them with the keyboard.",
@@ -8915,7 +9065,6 @@
     "colStatus": "Status",
     "noSerialYet": "Gets its serial number when approved",
     "waitingForYou": "Waiting for you",
-    "open": "Open",
     "filtersTitle": "Filters",
     "filterType": "Certificate",
     "filterStatus": "Status",
@@ -8925,7 +9074,6 @@
     "emptyTitle": "No certificates",
     "emptyBody": "Nothing matches these filters.",
     "emptyBodyIssuer": "Nothing matches these filters. To issue one, open a student and choose “Issue a certificate”.",
-    "showMore": "Show more",
     "inputs": {
       "leaving_date": "Date of leaving",
       "leaving_reason": "Reason for leaving",
@@ -9210,10 +9358,7 @@
         "body": "Students enrolled in the year, in admission-number order, with their leaving details and TC number."
       },
       "pickerLegend": "Which register?",
-      "a4": "A4 landscape",
-      "sheetSchool": "School letterhead",
-      "sheetYear": "Academic year {label}",
-      "sheetNote": "The rows are filled in the print view."
+      "a4": "A4 landscape"
     },
     "letterhead": {
       "title": "Certificate letterhead",
@@ -10864,7 +11009,6 @@
     "apaarNone": "Not yet",
     "emptyTitle": "No students here",
     "emptyBody": "Choose another section or decision.",
-    "showMore": "Show more students",
     "status": {
       "given": "Consent given",
       "refused": "Refused",
@@ -10991,7 +11135,8 @@
         "guardian_on_record": "Parent or guardian on the admission record (choose them above)",
         "identity_document_seen": "Saw an identity document showing they are an adult"
       }
-    }
+    },
+    "pdf": "PDF"
   },
   "public": {
     "meta": {
@@ -14950,7 +15095,6 @@
       "notSent": "Nothing is sent from here.",
       "copy": "Copy the text",
       "print": "Print",
-      "copied": "Copied.",
       "makeNotice": "Draft the family notice",
       "makeNoticeTitle": "Make a parent notice draft?",
       "makeNoticeBody": "The family notice becomes a draft in Notices, to complete, approve and send like any notice.",
@@ -16984,7 +17128,8 @@
       "chosen": "{count, plural, =0 {No section chosen} one {# section chosen} other {# sections chosen}}",
       "tooMany": "Choose at most {max} sections for one PDF.",
       "make": "Download as one PDF"
-    }
+    },
+    "period": "Attendance from and to"
   },
   "completeness": {
     "nav": "Entry progress",
@@ -18755,8 +18900,7 @@
         "title": "This session was already removed",
         "body": "Reload the page to see the current log."
       }
-    },
-    "countsLabel": "The duties in numbers"
+    }
   },
   "wellbeingReferrals": {
     "nav": "Wellbeing referrals",
@@ -18947,13 +19091,12 @@
       "title": "Record an enquiry",
       "description": "Type what the family told you. Only the child's first name now; the full name is written at admission from the admission register.",
       "childFirstName": "Child's first name",
-      "childFirstNameHint": "First name only",
       "class": "Class sought",
       "classWithSeats": "{label} ({seats} seats left)",
       "choose": "Choose…",
       "guardianName": "Parent or guardian",
       "phone": "Mobile number (optional)",
-      "phoneHint": "10 digits, the number the family gave for this enquiry",
+      "phoneHint": "10 digits",
       "source": "How they came to us",
       "year": "Academic year",
       "followUp": "Next follow-up (optional)",
@@ -18980,7 +19123,7 @@
     "filters": {
       "label": "Filter enquiries",
       "search": "Search",
-      "searchHint": "Part of the child's first name, or the phone number",
+      "searchHint": "First name or phone number",
       "class": "Class",
       "all": "All",
       "stage": "Stage",
@@ -19253,7 +19396,8 @@
       "emptyTitle": "No enquiries this year",
       "emptyBody": "Counts appear once the office records enquiries.",
       "year": "Academic year",
-      "currentYear": "Current year"
+      "currentYear": "Current year",
+      "byWeekSummary": "{count, plural, one {Busiest week: # enquiry from {date}.} other {Busiest week: # enquiries from {date}.}}"
     }
   },
   "hpc": {
@@ -19633,7 +19777,11 @@
         "title": "This training was removed",
         "body": "Reload the page to see it as it is now."
       }
-    }
+    },
+    "filterCategory": "Group",
+    "findClear": "Show everyone",
+    "findNone": "Nobody matches. Check the spelling or choose another group.",
+    "find": "Find a person"
   },
   "seniorSecondary": {
     "nav": {
@@ -20425,6 +20573,11 @@
       "cutTitle": "This link is missing its end",
       "cutBody": "Part of it got cut off on the way. The link itself may still work.",
       "cutHow": "Open it from the original e-mail, or copy all of it into the address bar."
+    },
+    "support": {
+      "title": "SchoolOS support access",
+      "opening": "Opening the school…",
+      "offline": "We can't reach SchoolOS. Check your internet connection, then try again."
     }
   },
   "account": {

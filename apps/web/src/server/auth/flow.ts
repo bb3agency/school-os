@@ -25,6 +25,8 @@ export type SignInError =
   | "step_up_failed"
   | "support_not_allowed"
   | "support_ended"
+  | "support_handover_invalid"
+  | "support_off"
   | "too_many_attempts";
 
 export function signedOutUrl(kind: SessionKind, error?: SignInError, retryAfterS = 0): string {
@@ -40,10 +42,10 @@ export function platformDisabled(requestId: string): Response {
   return problem(requestId, 404, "not_found", "Not found");
 }
 
-/** Operator routes need the control plane on this host; support routes the support client. */
+/** Operator routes need the control plane on this host; support routes its address. */
 export function kindDisabled(runtime: AuthRuntime, kind: SessionKind): boolean {
   if (kind === "operator") return !runtime.config.platformEnabled;
-  if (kind === "support") return !runtime.config.supportEnabled;
+  if (kind === "support") return runtime.config.consoleUrl === null;
   return false;
 }
 
@@ -239,12 +241,12 @@ export async function afterStaffSignIn(
   return { kind: "choose" };
 }
 
-/** End the session's tokens at the API (or the support IdP). Best effort: the session goes anyway. */
+/** End the session's tokens at the API. Best effort: the session goes anyway. */
 export async function revokeTokens(runtime: AuthRuntime, session: Session): Promise<void> {
   try {
     const stored = await runtime.store.tokens(session.id);
     if (stored?.tokens.refreshToken) {
-      await runtime.tokenClients[session.kind].revoke(stored.tokens.refreshToken);
+      await runtime.authApi.revoke(stored.tokens.refreshToken);
     }
   } catch {
     logEvent("session_revocation_failed", { kind: session.kind });

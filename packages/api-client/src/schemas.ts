@@ -115,6 +115,10 @@ export type AnnouncementAudience = NonNullable<AnnouncementInput["audience"]>;
 export type BreakGlassRequest = Schemas["BreakGlassOut"];
 export type BreakGlassInput = Schemas["BreakGlassIn"];
 export type Operator = Schemas["OperatorOut"];
+/** ADR-0080 decision 8: two operators help somebody who is locked out. */
+export type AccountRecovery = Schemas["RecoveryOut"];
+export type RecoveryDone = Schemas["RecoveryDoneOut"];
+export type SchoolOwner = Schemas["SchoolOwnerOut"];
 export type OperatorInvite = Schemas["OperatorInvite"];
 export type PlatformRole = Operator["roles"][number];
 export type PersonStatus = Operator["status"];

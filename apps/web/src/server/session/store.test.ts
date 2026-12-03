@@ -28,7 +28,7 @@ function staff(overrides: Partial<NewSession> = {}): NewSession {
     displayName: "Office Clerk",
     authTime: Math.floor(clock / 1000),
     mfa: false,
-    tokens: { accessToken: ACCESS, refreshToken: REFRESH, idToken: null },
+    tokens: { accessToken: ACCESS, refreshToken: REFRESH },
     accessExpiresAt: clock + 10 * MINUTE,
     ...overrides,
   };
@@ -58,7 +58,6 @@ describe("SessionStore (SEC-004, SEC-006, FR-IAM-003)", () => {
     expect((await store.tokens(session.id))?.tokens).toEqual({
       accessToken: ACCESS,
       refreshToken: REFRESH,
-      idToken: null,
     });
   });
 
@@ -266,7 +265,7 @@ describe("per-school idle timeout (FR-IAM-003, FR-TEN-012, SEC-006)", () => {
     const current = await store.load(cookieValue, { touch: false });
     await store.saveTokens(
       current ?? session,
-      { accessToken: "a2", refreshToken: "r2", idToken: null },
+      { accessToken: "a2", refreshToken: "r2" },
       clock + 10 * MINUTE,
     );
     clock += 29 * MINUTE;

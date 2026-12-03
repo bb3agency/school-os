@@ -114,7 +114,7 @@ export async function readSchoolSession(
   options: { touch: boolean },
 ): Promise<RequestSession | null> {
   const staff = await readSession(request, runtime, "staff", options);
-  if (staff || !runtime.config.supportEnabled) return staff;
+  if (staff || !runtime.config.consoleUrl) return staff;
   return readSession(request, runtime, "support", options);
 }
 

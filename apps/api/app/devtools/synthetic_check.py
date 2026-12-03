@@ -11,7 +11,7 @@ synthetic generator's markers (:mod:`app.devtools.plan`, :mod:`app.devtools.stud
 
 - the school itself: its id is the generator's UUIDv5 of ``(dataset_version, code)`` under
   :data:`app.devtools.plan.NAMESPACE`, or its name says "Synthetic" (every generated name does);
-- staff: IdP subject ``synthetic|<code>|<role>|<n>`` or an e-mail under ``.example.invalid``;
+- staff: an e-mail under ``.example.invalid``;
 - students: admission number ``SYN-<n>`` (:data:`app.devtools.students.ADMISSION_PREFIX`);
 - documents (register pages, circulars) created by a synthetic staff member.
 
@@ -51,7 +51,6 @@ EXIT_FOUND: Final = 1
 EXIT_ERROR: Final = 3
 PRODUCTION_LIKE: Final = frozenset({Environment.STAGING, Environment.PROD})
 STATEMENT_TIMEOUT_MS: Final = 30_000
-SUBJECT_PREFIX: Final = "synthetic|"
 NAME_MARKER: Final = "synthetic"
 PURGE_MESSAGE: Final = "synthetic data present: purge before real data"
 
@@ -60,8 +59,7 @@ _TENANT = text("SELECT code, name, status FROM core.tenants WHERE id = :t")
 # LIKE patterns are bound parameters; "_" and "%" in the markers are escaped.
 _STAFF = text(
     "SELECT count(*) AS total, "
-    "count(*) FILTER (WHERE u.idp_subject LIKE :subject ESCAPE '\\' "
-    "OR u.email ILIKE :email ESCAPE '\\') AS synthetic "
+    "count(*) FILTER (WHERE u.email ILIKE :email ESCAPE '\\') AS synthetic "
     "FROM core.memberships m JOIN core.users u ON u.id = m.user_id WHERE m.tenant_id = :t"
 )
 _STUDENTS = text(
@@ -73,8 +71,7 @@ _DOCUMENTS = text(
     "SELECT count(*) AS total, "
     "count(*) FILTER (WHERE d.created_by IN ("
     "  SELECT u.id FROM core.memberships m JOIN core.users u ON u.id = m.user_id "
-    "  WHERE m.tenant_id = :t AND (u.idp_subject LIKE :subject ESCAPE '\\' "
-    "  OR u.email ILIKE :email ESCAPE '\\'))) AS synthetic "
+    "  WHERE m.tenant_id = :t AND u.email ILIKE :email ESCAPE '\\')) AS synthetic "
     "FROM kb.documents d WHERE d.tenant_id = :t"
 )
 
@@ -88,7 +85,6 @@ def _like_suffix(value: str) -> str:
 
 
 _PARAMS: Final = {
-    "subject": _like_prefix(SUBJECT_PREFIX),
     "email": _like_suffix(f".{EMAIL_DOMAIN}"),
     "admission": _like_prefix(ADMISSION_PREFIX),
 }

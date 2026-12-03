@@ -297,7 +297,7 @@ CREATE TABLE core.users (
   id                 uuid PRIMARY KEY,
   -- 0027 (ADR-0023, expand): the identity is (idp_issuer, idp_subject). Nullable with
   -- DEFAULT = the staff issuer until the contract step (NOT NULL, drop UNIQUE (idp_subject)).
-  idp_issuer         text DEFAULT '<SOS_OIDC_ISSUER at migration time>',
+  idp_issuer         text DEFAULT '<the staff issuer at migration time>',
   idp_subject        text NOT NULL,
   display_name       text NOT NULL,
   email              public.citext,
@@ -1975,11 +1975,12 @@ Not a tenant schema: one person may work at several schools, and nothing here na
 | `authenticators` | encrypted TOTP secret (AES-256-GCM, bound to account and row), `key_id`, `last_step` (a code is spent once), `setup_ref` (the ticket or session that may confirm it); at most one `active` and one `pending` per account |
 | `recovery_codes` | keyed digests, `used_at` |
 | `sessions` | one row per sign-in: `salt` and `generation` of the refresh token, `mfa`, `auth_time`, `expires_at` (12 h; a CHECK allows 24 at most), `ended_at` + `end_reason` |
+| `support_sessions` (`0148_i1_operators`) | a SchoolOS operator inside one school during break-glass: `assertion_id` (UNIQUE: a hand-over works once), `subject` (the operator's account on the control plane; no foreign key, a school's own host has no operators), `request_id`, `tenant_id`, the refresh token's `salt` and `generation`, `expires_at` (a CHECK allows 8 h) |
 | `tickets` | state between two steps of a sign-in: `step`, `mfa_done`, `failures`, 10 minutes |
 | `links` | `purpose` (`setup`, `reset`, `verify_email`; `email_changed` is the notice to an old address, never redeemable), the address it went to, single use, and its e-mail's delivery state (the worker's queue) |
 | `events` | append-only: action, IDs and codes, who did it, delivery state. Trigger `events_append_only` (every role): only the delivery columns change, only delivered rows older than 180 days may be deleted, no TRUNCATE. No foreign key: events outlive a deleted account (C1) |
 
-Tickets, links and refresh tokens are not stored: each is an HMAC of its row (`id`, `generation`, `salt`) under a key derived from `SOS_AUTH_SECRET`. Retention: expired tickets, links and sessions 7 days; delivered events 400 days (their copies stay in the audit chains); an account goes when its only school is offboarded. `SOS_AUTH_SECRET` is needed with a restored database: without it nobody can sign in until passwords are reset.
+Tickets, links and refresh tokens are not stored: each is an HMAC of its row (`id`, `generation`, `salt`) under a key derived from `SOS_AUTH_SECRET`. Retention: expired tickets, links, sessions and support sessions 7 days; delivered events 400 days (their copies stay in the audit chains); an account goes when its only school is offboarded. `SOS_AUTH_SECRET` is needed with a restored database: without it nobody can sign in until passwords are reset.
 
 ### 16.7 Classification, export and offboarding (as built)
 

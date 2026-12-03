@@ -23,7 +23,7 @@ Classify findings as quality defects or slop patterns; P0 blocks completion, acc
 ## 3. Browser acceptance
 - Viewports: 1366×768 (primary), 1440×900, 768×1024, 390×844, 360×640, 320px reflow, 200% zoom.
 - Keyboard only end to end; screen reader names on every control; reduced motion on; forced colors on.
-- Real data shapes from the synthetic seed (sign in through /dev/sign-in with a synthetic subject for each role that uses the screen).
+- Real data shapes from the synthetic seed (sign in as each role that uses the screen, with the names `make dev-host` prints: `office.demo`, `teacher6a.demo`).
 - Network throttled to slow 3G for parent and verification pages.
 - Print preview for anything printable.
 

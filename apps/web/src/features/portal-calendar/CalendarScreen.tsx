@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { DateField } from "@/components/form/DateField";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
@@ -165,24 +166,16 @@ function WindowFields({
   return (
     <>
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
+        <DateField
           name="opens_on"
           label={t("opensOn")}
-          hint={t("dateHint", hint)}
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder={dates.placeholder}
-          defaultValue={dates.fromIso(opensOn)}
+          defaultValue={opensOn}
           error={errors.opens_on ? t("dateInvalid", hint) : undefined}
         />
-        <TextField
+        <DateField
           name="closes_on"
           label={t("closesOn")}
-          hint={t("dateHint", hint)}
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder={dates.placeholder}
-          defaultValue={dates.fromIso(closesOn)}
+          defaultValue={closesOn}
           error={errors.closes_on ? t("closesInvalid", hint) : undefined}
         />
       </div>

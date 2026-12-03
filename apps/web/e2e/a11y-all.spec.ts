@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settleAnimations, WCAG } from "./support/a11y-helpers";
-import AxeBuilder from "@axe-core/playwright";
+import { axeViolations, settleAnimations } from "./support/a11y-helpers";
 import {
   appRoutes,
   KNOWN_STAND_IN_GAPS,
@@ -71,8 +70,7 @@ async function checkPage(page: Page, url: string, label = url): Promise<string[]
     }
   }
 
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  for (const violation of results.violations) {
+  for (const violation of await axeViolations(page)) {
     const targets = violation.nodes
       .slice(0, 3)
       .map((node) => node.target.join(" "))
@@ -243,7 +241,7 @@ test.describe("accessibility sweep: signed in (stand-in API)", () => {
 });
 
 test.describe("accessibility sweep: marketing and account pages, signed out", () => {
-  const urls = [...urlsOf("marketing"), ...MARKETING_EXTRA, "/no-access", "/step-up-complete"];
+  const urls = [...urlsOf("marketing"), ...MARKETING_EXTRA, "/no-access"];
 
   test("at 1366×768 (NFR-A11Y-002..006)", async ({ page }) => {
     test.setTimeout(urls.length * 20_000 + 30_000);

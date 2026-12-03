@@ -32,7 +32,7 @@ import {
   useAttributes,
   useProfiles,
 } from "./data";
-import { FindingStatusBadge, SeverityBadge, SourceChip } from "./parts";
+import { FindingStatusBadge, SeverityBadge, SourceChip, useFindingValue } from "./parts";
 import {
   isUnresolved,
   SCHOOL_RECORD_ROUTE,
@@ -106,6 +106,7 @@ function SourceColumns({ finding }: { finding: Finding }) {
   const td = useTranslations("findings.detail");
   const locale = useLocale();
   const attributes = useAttributes();
+  const text = useFindingValue(attributes.data);
   if (finding.values.length === 0) {
     return <p className="text-sm text-ink-muted">{t("noValues")}</p>;
   }
@@ -131,8 +132,8 @@ function SourceColumns({ finding }: { finding: Finding }) {
                   {attributeLabel(attributes.data, item.attribute_key, locale)}
                 </dt>
                 <dd className="mt-0.5 flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-base break-words text-ink">
-                    {item.value ?? item.masked ?? t("noValue")}
+                  <span className="num text-lg font-semibold break-anywhere text-ink">
+                    {text(item) ?? t("noValue")}
                   </span>
                   {item.sensitive || item.value === null ? (
                     <Pill variant="tag" wrap>
@@ -232,9 +233,35 @@ export function FindingDetailScreen({ findingId }: { findingId: string }) {
     <div className="space-y-5">
       <PageHeader
         breadcrumb={[{ label: t("title"), href: "/findings" }, { label: data.rule_id }]}
-        title={td("title", { rule: data.rule_id })}
+        // Whose record and which field: the two things the clerk has to look up.
+        title={
+          <span className="inline-flex items-center gap-3">
+            {data.student.display_name ? (
+              <Avatar name={data.student.display_name} size="lg" decorative />
+            ) : null}
+            <span className="min-w-0 break-anywhere">
+              {data.student.display_name ?? t("unnamedStudent")}
+              {field ? <span className="font-normal text-ink-muted"> · {field}</span> : null}
+            </span>
+          </span>
+        }
         description={
-          locale === "te" && data.explanation.te ? data.explanation.te : data.explanation.en
+          <span className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm">
+            <span>{td("title", { rule: data.rule_id })}</span>
+            {data.student.admission_no ? (
+              <span className="font-mono break-all">
+                {t("admissionNo", { number: data.student.admission_no })}
+              </span>
+            ) : null}
+            {can("student.read_basic") ? (
+              <Link
+                href={`/students/${data.student.id}`}
+                className="inline-block min-h-6 font-semibold text-primary underline-offset-4 hover:underline"
+              >
+                {td("openStudent")}
+              </Link>
+            ) : null}
+          </span>
         }
         badge={
           <span className="flex flex-wrap gap-2">
@@ -356,52 +383,28 @@ export function FindingDetailScreen({ findingId }: { findingId: string }) {
         </Alert>
       ) : null}
 
-      <Card title={td("valuesTitle")} description={td("valuesBody")}>
-        <SourceColumns finding={data} />
-      </Card>
-
       <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
         <Card title={td("whatTitle")}>
-          <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-[max-content_1fr]">
-            <dt className="text-sm text-ink-muted">{t("colStudent")}</dt>
-            <dd className="flex flex-wrap items-center gap-2">
-              {data.student.display_name ? (
-                <Avatar name={data.student.display_name} size="sm" decorative />
+          <div className="space-y-4">
+            <BothLanguages text={data.explanation} />
+            <div className="space-y-2">
+              <SourceColumns finding={data} />
+              {data.values.some((item) => item.sensitive || item.value === null) ? (
+                <p className="text-xs text-ink-muted">{td("valuesBody")}</p>
               ) : null}
-              <span className="font-semibold">
-                <Value>{data.student.display_name}</Value>
-              </span>
-              {data.student.admission_no ? (
-                <Pill variant="tag">
-                  <span className="font-mono">
-                    {t("admissionNo", { number: data.student.admission_no })}
-                  </span>
-                </Pill>
-              ) : null}
-            </dd>
-            <dt className="text-sm text-ink-muted">{t("colField")}</dt>
-            <dd>
-              <Value>{field}</Value>
-            </dd>
-            <dt className="text-sm text-ink-muted">{td("explanation")}</dt>
-            <dd>
-              <BothLanguages text={data.explanation} />
-            </dd>
+            </div>
             {data.match_explanation ? (
-              <>
-                <dt className="text-sm text-ink-muted">{td("matchExplanation")}</dt>
-                <dd>
-                  <BothLanguages text={data.match_explanation} />
-                </dd>
-              </>
+              <div>
+                <p className="text-sm font-semibold text-ink">{td("matchExplanation")}</p>
+                <BothLanguages text={data.match_explanation} />
+              </div>
             ) : null}
             {data.profile_key ? (
-              <>
-                <dt className="text-sm text-ink-muted">{t("filterProfile")}</dt>
-                <dd>{profileLabel(profiles.data, data.profile_key, locale)}</dd>
-              </>
+              <p className="text-sm text-ink-muted">
+                {t("filterProfile")}: {profileLabel(profiles.data, data.profile_key, locale)}
+              </p>
             ) : null}
-          </dl>
+          </div>
         </Card>
 
         <Card title={td("routesTitle")} description={td("routesBody")}>

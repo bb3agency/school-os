@@ -2,8 +2,8 @@
 data.
 
 SYNTHETIC ONLY (CLAUDE.md invariant 11). The demo school is one school of the synthetic dataset
-(:func:`app.devtools.plan.build_plan`, so every person, e-mail and IdP subject follows the
-generator's markers and ``make synthetic-check`` finds it) with a fixed, clearly fictional name
+(:func:`app.devtools.plan.build_plan`, so every person and e-mail follows the generator's
+markers and ``make synthetic-check`` finds it) with a fixed, clearly fictional name
 and the boards that show the AP wedge (State Board SSC, UDISE+, APAAR) and the CBSE disclosure.
 On top of the generator's students, documents and Class X fees, :mod:`app.devtools.demo_seeder`
 applies the scenario below so that every screen built in feature waves F1/F2 has something to
@@ -27,11 +27,13 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Final, Literal
 
-from app.devtools.plan import DatasetPlan, TenantPlan, build_plan
+from app.devtools.plan import DatasetPlan, TenantPlan, build_plan, sign_in_names
 
 DEMO_SEED: Final = 20270201
 DEMO_STUDENTS: Final = 400
 DEMO_CODE_PREFIX: Final = "demo"
+# Sign-in names end in ".demo" whatever the generation (owner.demo, teacher6a.demo; FR-DEMO-047).
+SIGN_IN_SUFFIX: Final = "demo"
 DEMO_CODE_RE: Final = re.compile(r"^demo-g([1-9][0-9]{0,3})-a$")
 MAX_GENERATION: Final = 9999
 # "Synthetic" and "Demo" in the name: nobody mistakes it for a real school (FR-DEMO-002), and
@@ -61,8 +63,15 @@ def build_demo_plan(*, seed: int = DEMO_SEED, generation: int = 1) -> DatasetPla
     (FR-DEMO-001, FR-DEMO-003). Deterministic for ``(seed, generation)``."""
     code_for(generation)
     base = build_plan(seed=seed, tenants=1, code_prefix=f"{DEMO_CODE_PREFIX}-g{generation}")
+    names = sign_in_names(SIGN_IN_SUFFIX)
     school: TenantPlan = dataclasses.replace(
-        base.tenants[0], name=DEMO_SCHOOL_NAME, boards=DEMO_BOARDS
+        base.tenants[0],
+        name=DEMO_SCHOOL_NAME,
+        boards=DEMO_BOARDS,
+        staff=tuple(
+            dataclasses.replace(s, sign_in_name=names[(s.role, s.ordinal)])
+            for s in base.tenants[0].staff
+        ),
     )
     return dataclasses.replace(base, tenants=(school,))
 

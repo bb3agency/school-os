@@ -252,6 +252,7 @@ UNPAGED_LISTS = {
     ("GET", "/api/v1/platform/plans"): "the plan catalogue (operators only)",
     ("GET", "/api/v1/platform/ai-bundles"): "the AI bundle catalogue (operators only)",
     ("GET", "/api/v1/platform/flags"): "the feature flag catalogue (operators only)",
+    ("GET", "/api/v1/platform/tenants/{tenant_id}/owners"): "one school's owners (operators only)",
     # Reported (audit 2026-10-06 R-14): one row per school, not paged; the operator UI reads the
     # whole list. Paging it changes the operator UI.
     ("GET", "/api/v1/platform/deployments"): "one row per school (operators only; R-14)",
@@ -580,6 +581,12 @@ RESPONSE_FIELD_ALLOWLIST = {
     # the authenticator's secret, shown once to the person who scans it.
     "app.identity.auth_schemas.TokensOut.access_token": "the session's access token, to the BFF",
     "app.identity.auth_schemas.TokensOut.refresh_token": "the session's refresh token, to the BFF",
+    "app.identity.auth_schemas.SupportTokensOut.access_token": "a support session's, to the BFF",
+    "app.identity.auth_schemas.SupportTokensOut.refresh_token": "a support session's, to the BFF",
+    # I1-5 (FR-ACC-092): read out to the owner by the second operator, once.
+    "app.platform.schemas.OwnerCredentialOut.one_time_password": "works once, shown once",
+    "app.platform.schemas.RecoveryDoneOut.credential": "the one above, with its name and end",
+    "app.platform.schemas.SchoolOwnerOut.has_password": "yes or no",
     "app.identity.auth_schemas.MfaSetupOut.secret": "authenticator secret, shown once at set-up",
     # FR-ACC-063: how somebody signs in the first time, answered once to who hands it over.
     "app.identity.schemas.CredentialOut.one_time_password": "one-time password, shown once to "
@@ -652,9 +659,19 @@ IDEMPOTENCY_EXEMPT = {
             "links/inspect",
             "links/redeem",
             "refresh",
+            "support/redeem",
             "step-up",
         )
     },
+    # I1-5: operators, somebody who is locked out, and opening a school (ADR-0080).
+    ("POST", "/api/v1/platform/break-glass-requests/{request_id}/handover"): "a signed hand-over "
+    "for 60 seconds and one use, never stored; a repeat signs another one (FR-ACC-086)",
+    ("POST", "/api/v1/platform/operators/{operator_id}/send-link"): "a repeat sends a new link and "
+    "ends the one before (FR-ACC-083)",
+    ("POST", "/api/v1/platform/operators/{operator_id}/two-step-reset"): "one open request per "
+    "person: a repeat is 409 recovery_open (unique index)",
+    ("POST", "/api/v1/platform/tenants/{tenant_id}/owner-recoveries"): "one open request per "
+    "person: a repeat is 409 recovery_open (unique index)",
     # I1-4 (FR-ACC-060..072): the answers carry a password once, which no replay store may hold.
     ("POST", "/api/v1/users/batch"): "a repeat adds nobody twice (409 name_in_use per person); "
     "its answer carries one-time passwords",

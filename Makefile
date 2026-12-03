@@ -26,7 +26,7 @@ TERRAFORM_IMAGE ?= hashicorp/terraform:1.16.4@sha256:985cdc6c1d9b0a65b83377f666e
 GITLEAKS = $(if $(shell command -v gitleaks 2>/dev/null),gitleaks,docker run --rm -v "$(CURDIR):/repo" -w /repo $(GITLEAKS_IMAGE))
 TRIVY    = $(if $(shell command -v trivy 2>/dev/null),trivy,docker run --rm -v "$(CURDIR):/repo" -w /repo $(TRIVY_IMAGE))
 
-# ARGS: extra flags for dev-host (--raw, --no-seed) and sync-system-roles (--apply, --prune, --tenant).
+# ARGS: extra flags for dev-host (--raw, --no-seed, --keep-containers) and sync-system-roles (--apply, --prune, --tenant).
 ARGS ?=
 # seed-synthetic: PROFILE (students per school: none, small = 400, full = 2,000) and SEED_ARGS
 # (e.g. "--tenants 3 --students 800 --no-documents"; see python -m app.devtools.seed_synthetic -h).

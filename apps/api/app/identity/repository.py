@@ -67,7 +67,7 @@ def _issuer(issuer: str) -> str:
     # Never call the definer functions without an issuer: NULL means "older API image" there
     # (subject-only matching, ADR-0023 expand phase).
     if not isinstance(issuer, str) or not issuer.strip():
-        raise ValueError("an OIDC issuer is required")
+        raise ValueError("an issuer is required")
     return issuer
 
 

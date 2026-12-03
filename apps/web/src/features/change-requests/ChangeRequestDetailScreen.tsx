@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import * as z from "@/lib/zod";
+import { Link } from "@/i18n/navigation";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -389,9 +390,16 @@ export function ChangeRequestDetailScreen({ changeRequestId }: { changeRequestId
               <dt className="text-sm text-ink-muted">{td("student")}</dt>
               <dd className="flex flex-wrap items-center gap-2">
                 {student?.name ? <Avatar name={student.name} size="sm" decorative /> : null}
-                <span className="font-semibold">
-                  <Value>{student?.name}</Value>
-                </span>
+                {student?.name ? (
+                  <Link
+                    href={`/students/${data.student_id}`}
+                    className="inline-block min-h-6 font-semibold text-primary underline-offset-4 hover:underline"
+                  >
+                    {student.name}
+                  </Link>
+                ) : (
+                  <Value>{null}</Value>
+                )}
                 {student?.admissionNo ? (
                   <Pill variant="tag">
                     <span className="font-mono">

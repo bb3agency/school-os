@@ -1,6 +1,6 @@
 import "server-only";
 
-/** What renews and ends a session's tokens: the API (ADR-0080), or the support OIDC client. */
+/** What renews and ends a session's tokens: the API (ADR-0080). */
 
 export interface FreshTokens {
   accessToken: string;

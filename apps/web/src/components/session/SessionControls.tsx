@@ -87,80 +87,86 @@ export function SessionControls({
   const dark = tone === "dark";
 
   if (variant === "sidebar") {
+    const shortLock = busy ? lockLabel : kind === "staff" ? t("lock") : t("signOut");
     const who = (
       <>
         <Avatar name={displayName ?? ""} decorative />
         <span className="min-w-0 flex-1 collapsed:sr-only">
+          <span className="sr-only">{t("signedInAs", { name: displayName ?? "" })}</span>
           <span
+            aria-hidden="true"
             className={cn(
-              "block text-sm font-semibold break-anywhere",
+              "block text-sm leading-4.5 font-semibold break-anywhere",
               dark ? "text-platform-ink" : "text-ink",
             )}
           >
-            {/* Heard as "Signed in as …"; seen as the name. */}
-            <span className="sr-only">{t("signedInAs", { name: displayName ?? "" })}</span>
-            <span aria-hidden="true">{displayName}</span>
+            {displayName}
           </span>
           {role ? (
-            <span className={cn("block text-xs", dark ? "text-platform-muted" : "text-ink-subtle")}>
+            <span
+              className={cn(
+                "block text-xs leading-4",
+                dark ? "text-platform-muted" : "text-ink-subtle",
+              )}
+            >
               {role}
             </span>
           ) : null}
-          {kind === "support" ? null : (
-            <span
-              className={cn(
-                "block text-xs font-semibold",
-                dark ? "text-platform-ink" : "text-primary",
-              )}
-            >
-              {ts("account")}
-            </span>
-          )}
+          {kind === "support" ? null : <span className="sr-only">{ts("account")}</span>}
         </span>
       </>
     );
     return (
-      <section aria-label={ts("account")} className="space-y-2.5" data-print="hide">
-        {displayName && kind !== "support" ? (
-          <Link
-            href={kind === "operator" ? "/platform/account" : "/account"}
-            data-tooltip={ts("account")}
+      <section aria-label={ts("account")} data-print="hide">
+        <div className="flex items-center gap-1 collapsed:flex-col">
+          {displayName && kind !== "support" ? (
+            <Link
+              href={kind === "operator" ? "/platform/account" : "/account"}
+              data-tooltip={ts("account")}
+              className={cn(
+                "flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-0.5 transition-colors",
+                "collapsed:flex-none collapsed:justify-center pointer-coarse:min-h-11",
+                dark ? "hover:bg-platform-hover" : "hover:bg-surface-muted",
+              )}
+            >
+              {who}
+            </Link>
+          ) : displayName ? (
+            <div className="flex min-w-0 flex-1 items-center gap-2 px-1 collapsed:flex-none collapsed:justify-center collapsed:px-0">
+              {who}
+            </div>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => void lock()}
+            disabled={busy}
+            // The whole name; the button shows its first word.
+            aria-label={lockLabel}
+            aria-describedby={hintId}
+            data-tooltip={lockLabel}
             className={cn(
-              "flex min-h-10 min-w-0 items-center gap-2.5 rounded-md p-1 transition-colors collapsed:justify-center",
-              dark ? "hover:bg-platform-hover" : "hover:bg-surface-muted",
+              "flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-md border px-2.5 text-sm font-semibold transition-colors disabled:opacity-60",
+              "collapsed:w-10 collapsed:px-0 pointer-coarse:min-h-11",
+              displayName ? undefined : "flex-1",
+              dark
+                ? "border-platform-hover text-platform-ink hover:bg-platform-hover"
+                : "border-border-soft bg-surface text-ink hover:bg-surface-muted",
             )}
           >
-            {who}
-          </Link>
-        ) : displayName ? (
-          <div className="flex min-w-0 items-center gap-2.5 px-1 collapsed:justify-center collapsed:px-0">
-            {who}
-          </div>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => void lock()}
-          disabled={busy}
-          aria-describedby={hintId}
-          data-tooltip={lockLabel}
-          className={cn(
-            "flex min-h-10 w-full items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold transition-colors disabled:opacity-60",
-            "collapsed:px-0",
-            dark
-              ? "border-platform-hover text-platform-ink hover:bg-platform-hover"
-              : "border-border-soft bg-surface text-ink hover:bg-surface-muted",
-          )}
-        >
-          <Icon name="lock" className="size-4.5" />
-          <span className="collapsed:sr-only">{lockLabel}</span>
-        </button>
+            <Icon name="lock" className="size-4" />
+            <span className="collapsed:sr-only">{shortLock}</span>
+          </button>
+        </div>
         <span id={hintId} className="sr-only">
           {t("lockNowHint")}
         </span>
         {failed ? (
           <p
             role="alert"
-            className={cn("text-sm break-anywhere", dark ? "text-platform-ink" : "text-danger")}
+            className={cn(
+              "mt-2 text-sm break-anywhere",
+              dark ? "text-platform-ink" : "text-danger",
+            )}
           >
             {t("signOutFailed")}
           </p>

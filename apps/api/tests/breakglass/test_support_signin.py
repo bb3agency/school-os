@@ -1,8 +1,8 @@
-"""SchoolOS support sign-in during break-glass (ADR-0023 option C; US-103, FR-OPS-004, SEC-021,
-SEC-005, T17). The operator's support principal (support client of the operator pool) reaches
-only its own active, approved grant in that one school, for the grant window, read-only, and
-every sign-in and call is audited in the school's chain (and the session start in the platform
-chain). Synthetic schools and operators only."""
+"""SchoolOS support sign-in during break-glass (ADR-0023, ADR-0080 decision 11; US-103, FR-OPS-004,
+SEC-021, SEC-005, T17). The operator's support principal reaches only its own active, approved grant
+in that one school, for the grant window, read-only, and every sign-in and call is audited in the
+school's chain (and the session start in the platform chain). Synthetic schools and operators
+only."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ SESSION = f"{BASE}/support-session"
 
 @dataclass
 class Support:
-    """The operator signed in with the support client (principal kind ``support``)."""
+    """The operator in a support session (principal kind ``support``)."""
 
     subject: str
     kind: str = "support"
@@ -34,7 +34,7 @@ class Support:
 
 @dataclass
 class StaffToken:
-    """Someone presenting a STAFF-pool token that carries the operator's subject."""
+    """Someone presenting a STAFF token that carries the operator's subject."""
 
     subject: str
     kind: str = "user"
@@ -280,6 +280,6 @@ def test_ADR_0023_operator_identity_carries_the_operator_issuer(
             {"m": uuid.UUID(grant["membership_id"])},
         ).one()
     assert (row.idp_issuer, row.idp_subject) == (
-        get_settings().resolved_support_issuer,
+        get_settings().operator_issuer,
         op.subject,
     )

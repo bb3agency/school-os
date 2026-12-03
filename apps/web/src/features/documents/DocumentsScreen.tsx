@@ -6,21 +6,23 @@ import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
-import { Button, ButtonLink } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/Button";
 import type { FilterChip } from "@/components/ui/FilterChips";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
 import { CursorPagination, useCursorStack } from "@/features/students/paging";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
 import { formatBytes, formatDateTime } from "@/lib/format";
 import type { Locale } from "@/i18n/routing";
 import { useLocale } from "next-intl";
 import type { Loadable } from "@/lib/loadable";
 import { DOCUMENT_KEYS, DOCUMENT_PAGE_SIZE, useDocumentList } from "./data";
-import type { DocumentListFilters } from "./filters";
+import { useInstantFilters } from "@/lib/use-instant-filters";
+import { documentsHref, type DocumentListFilters } from "./filters";
 import { VersionStatusBadge } from "./parts";
 import {
   DOC_TYPES,
@@ -35,7 +37,7 @@ import {
  * Documents (US-701, FR-DOC-005..008): what the member may see (the API filters by the
  * document's "who can see it" list and the member's classes/sections), newest first, with the
  * processing status of the current version. Rows being checked are polled until they settle
- * (not while the tab is hidden). Filters live in the URL as codes only (GET form).
+ * (not while the tab is hidden). Filters live in the URL as codes only.
  */
 export function DocumentsScreen({
   filters,
@@ -58,7 +60,7 @@ export function DocumentsScreen({
   const pages = useCursorStack();
   const allowed = can(DOCUMENT_PERM.read);
   const list = useDocumentList(filters, pages.cursor, allowed);
-  const router = useRouter();
+  const { shown, apply } = useInstantFilters(filters, documentsHref);
   const queryClient = useQueryClient();
 
   if (me.isPending) return <LoadingState label={tc("loading")} />;
@@ -165,7 +167,6 @@ export function DocumentsScreen({
   ];
 
   const canUpload = can(DOCUMENT_PERM.upload);
-  const filtered = Boolean(filters.purpose || filters.docType || filters.status === "archived");
 
   // The active filters as chips. Removing one opens the list without that URL parameter (the
   // same as choosing "All" in the filter form and applying it).
@@ -180,14 +181,6 @@ export function DocumentsScreen({
       ? [{ id: "status", label: tl("filterStatus"), value: tl("statusArchived") }]
       : []),
   ];
-  const hrefWithout = (drop: string | null): string => {
-    const params = new URLSearchParams();
-    if (filters.docType && drop !== "doc_type") params.set("doc_type", filters.docType);
-    if (filters.purpose && drop !== "purpose") params.set("purpose", filters.purpose);
-    if (filters.status === "archived" && drop !== "status") params.set("status", "archived");
-    const query = params.toString();
-    return query ? `/documents?${query}` : "/documents";
-  };
   const hasPages = pages.hasPrevious || Boolean(next);
 
   return (
@@ -222,9 +215,9 @@ export function DocumentsScreen({
         state={rows}
         rowKey={(row) => row.id}
         toolbar={
-          /* GET form: filters live in the URL (codes only), work without JavaScript. */
-          <form
-            method="get"
+          // Three short lists: each choice applies at once, nothing to press after it.
+          <div
+            role="search"
             aria-label={tl("filtersTitle")}
             className="flex w-full flex-wrap items-end gap-3"
           >
@@ -232,7 +225,11 @@ export function DocumentsScreen({
               name="doc_type"
               label={tl("filterType")}
               placeholder={tc("all")}
-              defaultValue={filters.docType ?? ""}
+              value={shown.docType ?? ""}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                apply({ ...shown, docType: DOC_TYPES.find((item) => item === value) ?? null });
+              }}
               options={DOC_TYPES.map((value) => ({ value, label: ttype(value) }))}
               className="min-w-40 flex-1 sm:flex-none"
             />
@@ -240,39 +237,41 @@ export function DocumentsScreen({
               name="purpose"
               label={tl("filterPurpose")}
               placeholder={tc("all")}
-              defaultValue={filters.purpose ?? ""}
+              value={shown.purpose ?? ""}
+              onChange={(event) => {
+                const value = event.currentTarget.value;
+                apply({ ...shown, purpose: PURPOSES.find((item) => item === value) ?? null });
+              }}
               options={PURPOSES.map((value) => ({ value, label: tpurpose(value) }))}
               className="min-w-40 flex-1 sm:flex-none"
             />
             {/* Without a status the API lists documents in use; archived ones only on request. */}
-            <SelectField
+            <SegmentedControl
               name="status"
-              label={tl("filterStatus")}
-              placeholder={tl("statusInUse")}
-              defaultValue={filters.status === "archived" ? "archived" : ""}
-              options={[{ value: "archived", label: tl("statusArchived") }]}
-              className="min-w-40 flex-1 sm:flex-none"
+              legend={tl("filterStatus")}
+              legendVisible
+              size="sm"
+              value={shown.status === "archived" ? "archived" : ""}
+              onValueChange={(value) =>
+                apply({ ...shown, status: value === "archived" ? "archived" : null })
+              }
+              options={[
+                { value: "", label: tl("statusInUse") },
+                { value: "archived", label: tl("statusArchived") },
+              ]}
             />
-            <div className="flex flex-wrap items-center gap-3">
-              <Button type="submit" variant="secondary">
-                <Icon name="filter" className="size-4" />
-                {tc("applyFilters")}
-              </Button>
-              {/* Kept next to the chips: it works without JavaScript and with a single filter. */}
-              {filtered ? (
-                <Link
-                  href="/documents"
-                  className="inline-flex min-h-10 items-center text-sm text-primary underline underline-offset-4"
-                >
-                  {tl("clearFilters")}
-                </Link>
-              ) : null}
-            </div>
-          </form>
+          </div>
         }
         chips={chips}
-        onRemoveChip={(id) => router.replace(hrefWithout(id))}
-        onClearFilters={() => router.replace("/documents")}
+        onRemoveChip={(id) =>
+          apply({
+            ...shown,
+            ...(id === "doc_type" ? { docType: null } : {}),
+            ...(id === "purpose" ? { purpose: null } : {}),
+            ...(id === "status" ? { status: null } : {}),
+          })
+        }
+        onClearFilters={() => apply({ docType: null, purpose: null, status: null })}
         emptyTitle={tl("emptyTitle")}
         emptyBody={canUpload ? tl("emptyBodyUploader") : tl("emptyBody")}
         noResultsTitle={tl("emptyFilteredTitle")}

@@ -36,6 +36,8 @@ NOT_SETTINGS: dict[str, str] = {
     "SOS_DB_AUTH_PASSWORD": "docker compose / scripts/dev.py (builds SOS_AUTH_DATABASE_URL)",
     "SOS_DB_PORT": "docker compose / scripts/dev.py host port",
     "SOS_VALKEY_PORT": "docker compose / scripts/dev.py host port",
+    "SOS_S3_PORT": "docker compose / scripts/dev.py host port",
+    "SOS_DEV_KEEP_CONTAINERS": "scripts/dev.py: 1 = use the containers that run (FR-DEMO-050)",
     "SOS_API_PORT": "docker compose / scripts/dev.py host port (FR-DEMO-035)",
     "SOS_WEB_PORT": "docker compose / scripts/dev.py host port (FR-DEMO-035)",
     "SOS_AUTO_PORTS": "scripts/dev.py: 0 = never pick a free port automatically (FR-DEMO-038)",

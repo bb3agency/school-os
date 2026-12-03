@@ -33,7 +33,7 @@ function fakeTokenSource(options: { rotate?: boolean; delayMs?: number; subject?
 function refresherFor(client: TokenClient, sharedStore = store) {
   return new TokenRefresher({
     store: sharedStore,
-    clients: { staff: client, operator: client, support: client },
+    client,
     pollMs: 2,
   });
 }
@@ -48,7 +48,7 @@ async function newSession(
     displayName: null,
     authTime: null,
     mfa: false,
-    tokens: { accessToken: "access-0", refreshToken: "refresh-0", idToken: "id-0" },
+    tokens: { accessToken: "access-0", refreshToken: "refresh-0" },
     accessExpiresAt: Date.now() + accessExpiresInMs,
   });
   return { cookie: cookieValue, session };
@@ -79,7 +79,6 @@ describe("token refresh (FR-IAM-004)", () => {
     expect(stored?.tokens).toEqual({
       accessToken: "access-1",
       refreshToken: "refresh-1",
-      idToken: "id-0",
     });
     expect(JSON.stringify(kv.dump())).not.toContain("refresh-1");
   });
@@ -95,7 +94,7 @@ describe("token refresh (FR-IAM-004)", () => {
       displayName: null,
       authTime: null,
       mfa: false,
-      tokens: { accessToken: "a", refreshToken: "r", idToken: null },
+      tokens: { accessToken: "a", refreshToken: "r" },
       accessExpiresAt: Date.now() + 10 * MINUTE,
       familyId: session.familyId,
     });
@@ -105,7 +104,7 @@ describe("token refresh (FR-IAM-004)", () => {
     // Replay: an old copy of the session's tokens (refresh-0) comes back into use.
     await store.saveTokens(
       session,
-      { accessToken: "access-0", refreshToken: "refresh-0", idToken: null },
+      { accessToken: "access-0", refreshToken: "refresh-0" },
       Date.now() + 1_000,
     );
     const replayed = await store.load(cookie, { touch: false });
@@ -155,7 +154,7 @@ describe("token refresh (FR-IAM-004)", () => {
       const make = (s: SessionStore) =>
         new TokenRefresher({
           store: s,
-          clients: { staff: idp.client, operator: idp.client, support: idp.client },
+          client: idp.client,
           pollMs: 100,
         });
       const first = make(store).ensureFresh(session);
@@ -199,7 +198,7 @@ describe("token refresh (FR-IAM-004)", () => {
     await kv.set(`sos:web:sess:lock:${session.id}`, "someone-else", { pxMs: 60_000 });
     const refresher = new TokenRefresher({
       store,
-      clients: { staff: idp.client, operator: idp.client, support: idp.client },
+      client: idp.client,
       pollMs: 2,
       lockWaitMs: 20,
     });
@@ -214,7 +213,7 @@ describe("token refresh (FR-IAM-004)", () => {
     const once = await refresher.ensureFresh(session);
     await store.saveTokens(
       once,
-      { accessToken: "access-1", refreshToken: "refresh-0", idToken: null },
+      { accessToken: "access-1", refreshToken: "refresh-0" },
       Date.now() + 1_000,
     );
     await refresher.ensureFresh({ ...once, accessExpiresAt: Date.now() + 1_000 });

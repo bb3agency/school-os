@@ -212,7 +212,7 @@ offboarding:
   # the deletion (monthly snapshot kept 12 months; docs/10 §9). Dedicated hosts are crypto-shredded.
   shared_backup_max_age_days: 365
   certificate:
-    template_version: v0
+    template_version: v1
     # Control-plane prefix of the invoice bucket (never under a school prefix t/<tenant_id>/).
     object_prefix: platform/deletion-certificates/
     download_url_ttl_s: 300
@@ -250,10 +250,6 @@ offboarding:
         te: "సేవను విడిచిపెట్టిన తర్వాత కింద పేర్కొన్న పాఠశాల డేటా SchoolOS సేవ నుండి తొలగించబడిందని SchoolOS ధృవీకరిస్తుంది."
       deleted: {en: "Deleted", te: "తొలగించబడింది"}
       retained: {en: "Kept, then deleted", te: "ఉంచబడింది, తర్వాత తొలగించబడుతుంది"}
-      pending: {en: "Pending", te: "పెండింగ్‌లో ఉంది"}
-      staff_sign_in_pending:
-        en: "Removed by the separate staff account work (identity system); not part of this deletion."
-        te: "ప్రత్యేక సిబ్బంది ఖాతా పని ద్వారా తొలగించబడుతుంది; ఈ తొలగింపులో భాగం కాదు."
       footer:
         en: "Counts only. This certificate contains no student or staff personal data."
         te: "సంఖ్యలు మాత్రమే. ఈ పత్రంలో విద్యార్థుల లేదా సిబ్బంది వ్యక్తిగత డేటా లేదు."

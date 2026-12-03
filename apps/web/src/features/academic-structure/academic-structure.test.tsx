@@ -275,7 +275,7 @@ describe("academic structure screen (US-202, FR-TEN-010)", () => {
     const row = (await within(years).findByText("2025-26")).closest("li") as HTMLElement;
     await userEvent.click(within(row).getByRole("button", { name: "Edit" }));
     const dialog = screen.getByRole("dialog", { name: "Change academic year 2025-26" });
-    expect(within(dialog).getByLabelText("Starts on")).toHaveValue("2025-06-01");
+    expect(within(dialog).getByLabelText("Starts on")).toHaveValue("01/06/2025");
     const before = stub.callsTo("GET /bff/api/v1/academic-years").length;
     await userEvent.click(within(dialog).getByRole("button", { name: "Save changes" }));
     expect(

@@ -30,15 +30,43 @@ export async function settleAnimations(page: Page) {
 }
 
 /**
+ * The WCAG violations of the page. A target half under the docked question box or a save bar is
+ * reported as too small only because of where the page happens to be scrolled (target-size counts
+ * the uncovered part), so each one is measured again in the middle of the screen: what is still
+ * too small there is a violation.
+ */
+export async function axeViolations(page: Page, include?: string) {
+  const builder = new AxeBuilder({ page }).withTags(WCAG);
+  const { violations } = await (include ? builder.include(include) : builder).analyze();
+  const size = violations.find((violation) => violation.id === "target-size");
+  if (!size) return violations;
+  const top = await page.evaluate(() => window.scrollY);
+  const small: typeof size.nodes = [];
+  for (const node of size.nodes) {
+    const target = node.target.join(" ");
+    await page
+      .locator(target)
+      .first()
+      .evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    const again = await new AxeBuilder({ page })
+      .include(target)
+      .withRules(["target-size"])
+      .analyze();
+    if (again.violations.length > 0) small.push(node);
+  }
+  await page.evaluate((y) => window.scrollTo({ top: y, behavior: "instant" }), top);
+  size.nodes = small;
+  return violations.filter((violation) => violation.nodes.length > 0);
+}
+
+/**
  * `include` limits the check to one region, e.g. an open overlay: a fixed popover covers part
  * of the page while it is open, and axe then reports the targets under it as too small
  * (target-size counts only the uncovered area). Check the page itself before opening it.
  */
 export async function expectNoAxeViolations(page: Page, label: string, include?: string) {
   await settleAnimations(page);
-  const builder = new AxeBuilder({ page }).withTags(WCAG);
-  const results = await (include ? builder.include(include) : builder).analyze();
-  const summary = results.violations.map(
+  const summary = (await axeViolations(page, include)).map(
     (violation) =>
       `${violation.id} (${violation.impact ?? "?"}): ${violation.nodes
         .slice(0, 3)
@@ -92,16 +120,22 @@ export async function expectNoHorizontalOverflow(page: Page, label: string) {
   expect(overflow, `${label} horizontal overflow`).toBeLessThanOrEqual(0);
 }
 
-/** The focused element shows a visible focus indicator. */
+/**
+ * The focused element shows a visible focus indicator; a radio or checkbox may show it on the
+ * card that is its label (`ChoiceCards`: the whole card is the target).
+ */
 export async function expectFocusRing(locator: Locator, label: string) {
   await expect(locator, label).toBeFocused();
-  const ring = await locator.evaluate((el) =>
-    [getComputedStyle(el), getComputedStyle(el, "::after")].some(
-      (style) =>
-        (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
-        style.boxShadow !== "none",
-    ),
-  );
+  const ring = await locator.evaluate((el) => {
+    const card = el.matches("input[type=radio], input[type=checkbox]") ? el.closest("label") : null;
+    return [el, ...(card ? [card] : [])]
+      .flatMap((shown) => [getComputedStyle(shown), getComputedStyle(shown, "::after")])
+      .some(
+        (style) =>
+          (style.outlineStyle !== "none" && parseFloat(style.outlineWidth) > 0) ||
+          style.boxShadow !== "none",
+      );
+  });
   expect(ring, `${label}: visible focus indicator`).toBe(true);
 }
 

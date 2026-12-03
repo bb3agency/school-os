@@ -3,7 +3,7 @@
  * tickets, links and rotating refresh tokens, with the contract's answers. Synthetic people only.
  * Used by the BFF unit tests; the e2e stand-in has its own in e2e/support/auth-api.ts.
  */
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 
 export const TEST_PASSWORD = "four synthetic words here";
 export const TEST_CODE = "246810";
@@ -17,6 +17,13 @@ export interface FakePerson {
   askCode?: boolean;
   /** What comes before the tokens, in order. */
   first?: ("mfa_setup_required" | "password_change_required")[];
+}
+
+/** A break-glass hand-over the control plane signed (ADR-0080 decision 11). */
+export interface FakeHandover {
+  challenge: string;
+  request_id: string;
+  tenant_id: string;
 }
 
 const random = () => randomBytes(12).toString("hex");
@@ -34,6 +41,7 @@ export function createFakeAuth(now: () => number = Date.now) {
   const refresh = new Map<string, FakePerson>();
   const access = new Map<string, FakePerson>();
   const links = new Map<string, { person: FakePerson; purpose: string; realm: string }>();
+  const handovers = new Map<string, FakeHandover>();
   const calls: Request[] = [];
   const revoked: string[] = [];
   /** The next answer of one path, instead of the real one. */
@@ -155,6 +163,19 @@ export function createFakeAuth(now: () => number = Date.now) {
         if (person.askCode && body.code !== TEST_CODE) return problem(401, "invalid_code");
         return Response.json(tokens(person));
       }
+      case "support/redeem": {
+        const found = handovers.get(body.assertion ?? "");
+        const challenge = createHash("sha256")
+          .update(body.verifier ?? "")
+          .digest("base64url");
+        if (!found || found.challenge !== challenge) {
+          return problem(401, "support_handover_invalid");
+        }
+        handovers.delete(body.assertion ?? "");
+        const { request_id, tenant_id } = found;
+        const person = { sub: "op-sub-1", name: "SchoolOS support", mfa: true };
+        return Response.json({ ...tokens(person), request_id, tenant_id });
+      }
       default:
         return problem(404, "not_found");
     }
@@ -173,6 +194,11 @@ export function createFakeAuth(now: () => number = Date.now) {
       const token = `link-${random()}`;
       links.set(token, { person, purpose, realm });
       return token;
+    },
+    addHandover(handover: FakeHandover): string {
+      const assertion = `assertion-${random()}`;
+      handovers.set(assertion, handover);
+      return assertion;
     },
     script(path: string, response: () => Response) {
       scripted.set(path, response);

@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
 import * as z from "@/lib/zod";
+import { progressClasses } from "@/components/ui/progress-classes";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { FileField } from "@/components/form/FileField";
 import { Alert } from "@/components/ui/Alert";
@@ -273,7 +274,7 @@ export function UploadSpreadsheet({
                 max={100}
                 value={progress.percent ?? 0}
                 aria-label={t("progressLabel")}
-                className="h-2 w-full accent-primary"
+                className={progressClasses}
               />
             ) : null}
           </>
@@ -446,10 +447,12 @@ export function ImportsView({
       ) : null}
       {permissions.has(PERM.importRun) ? <TemplateLibrary /> : null}
       <section aria-labelledby={historyId} className="space-y-3">
-        <h2 id={historyId} className="text-lg font-semibold text-ink">
-          {t("historyTitle")}
-        </h2>
         <DataTableV2
+          toolbar={
+            <h2 id={historyId} className="text-lg font-semibold text-ink">
+              {t("historyTitle")}
+            </h2>
+          }
           id="imports"
           stacked
           caption={t("historyTitle")}

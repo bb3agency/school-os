@@ -1112,6 +1112,13 @@
     background-attachment: local, local, scroll, scroll;
   }
 
+  /* The edge shading is painted on the scroll box: without its own corners it covers the round
+     bottom corners of the card around a table. */
+  [data-table-v2] .table-scroll {
+    border-end-start-radius: calc(var(--radius-xl) - 1px);
+    border-end-end-radius: calc(var(--radius-xl) - 1px);
+  }
+
   /* The sidebar's menu: the last visible row fades into the edge while more is below it. */
   .menu-edge {
     position: sticky;
