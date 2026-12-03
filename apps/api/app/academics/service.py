@@ -566,7 +566,7 @@ def attendance_month(
 
     shown = [*roster, *(student for student, _, _ in past.values())]
     year_so_far = attendance_summary(
-        session, [s.student_id for s in shown], sec.year.id, until=last
+        session, [s.student_id for s in shown], sec.year.id, until=last, known=(sec.year, cal)
     )
 
     def to_date(student_id: uuid.UUID) -> AttendanceToDateOut | None:

@@ -629,6 +629,27 @@ describe("parent notices (US-1605, US-1606)", () => {
     expect(JSON.parse(call?.body ?? "{}")).toEqual({});
   });
 
+  it("FR-FIT-088: an empty notice starts from a usual text; a blank left in it stops the approval", async () => {
+    signedIn(["notice.draft", "notice.approve"]);
+    stub.routes[`GET /bff/api/v1/notices/${NOTICE}`] = () =>
+      Response.json(notice({ title_en: "", body_en: "", title_te: "", body_te: "" }));
+    renderWithIntl(<NoticeDetailScreen noticeId={NOTICE} />);
+    const usual = await screen.findByLabelText(en.notices.editor.usual.label);
+    await userEvent.selectOptions(usual, "holiday");
+    const title = screen.getByLabelText(en.notices.editor.title);
+    expect(title).toHaveValue("Holiday on [date]");
+    expect(screen.queryByLabelText(en.notices.editor.usual.label)).toBeNull();
+    const approve = screen.getByRole("button", { name: en.notices.editor.approve });
+    expect(approve).toBeDisabled();
+    expect(screen.getByText(/Fill in or remove these blanks/)).toHaveTextContent("[date]");
+    await userEvent.clear(title);
+    await userEvent.type(title, "Holiday on 15/01/2027");
+    const body = screen.getByLabelText(en.notices.editor.body);
+    await userEvent.clear(body);
+    await userEvent.type(body, "The school is closed for Kanuma.");
+    expect(approve).toBeEnabled();
+  });
+
   it("explains a refused retry", async () => {
     signedIn(["notice.draft"]);
     stub.routes[`GET /bff/api/v1/notices/${NOTICE}`] = () =>

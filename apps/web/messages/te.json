@@ -10145,7 +10145,7 @@
     "across": {
       "print": "ఈ రోజు జాబితా ముద్రించండి",
       "title": "{date} న అన్ని తరగతులు",
-      "came": "<b>{roll, number}</b> మందిలో <b>{came, number}</b> మంది పిల్లలు వచ్చారు.",
+      "came": "{roll, number} మందిలో {came, number} మంది పిల్లలు వచ్చారు.",
       "missing": "{count, plural, one {ఇంకా నమోదు కాలేదు: {classes}.} other {ఇంకా నమోదు కాలేదు: {classes}.}}",
       "allOff": "పాఠశాల క్యాలెండర్ ప్రకారం ఈ రోజు ఏ తరగతికీ పాఠశాల లేదు.",
       "show": "చూపించు",

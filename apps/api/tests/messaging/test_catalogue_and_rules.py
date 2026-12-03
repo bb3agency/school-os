@@ -323,6 +323,12 @@ def test_FR_PTM_021_ptm_invitation_is_a_utility_slot_message_without_booking() -
     assert item.te.reviewed is False
 
 
+def test_FR_FIT_091_metas_cap_while_it_reviews_a_category_is_tried_again() -> None:
+    sending = load_config().sending
+    assert 131064 in sending.transient_error_codes
+    assert 131064 not in sending.permanent_error_codes
+
+
 def test_FR_PTM_035_ptm_cancelled_is_a_utility_message_without_a_new_date() -> None:
     item = cat.template("ptm_cancelled")
     assert (item.category, item.optin_category, item.buttons) == ("utility", "notices", ())

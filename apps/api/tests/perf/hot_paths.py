@@ -131,7 +131,9 @@ HOT_PATHS: tuple[HotPath, ...] = (
         "class_teacher",
         "GET",
         _leavers_month,
-        budget=22,
+        # Wave N1 (FR-FIT-083): 22 before the year's totals per child (stays, sections, marks) and
+        # the school's name on the paper; the year and its calendar are not read again.
+        budget=23,
     ),
     HotPath(
         "marks_grid",

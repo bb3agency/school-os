@@ -10145,7 +10145,7 @@
     "across": {
       "print": "Print the day's list",
       "title": "All classes on {date}",
-      "came": "<b>{came, number}</b> of <b>{roll, number}</b> children came.",
+      "came": "{came, number} of {roll, number} children came.",
       "missing": "{count, plural, one {Not marked yet: {classes}. Its children are not counted above.} other {Not marked yet: {classes}. Their children are not counted above.}}",
       "allOff": "No class has school on this day in the school calendar.",
       "show": "Show",

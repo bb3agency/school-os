@@ -165,11 +165,10 @@ export function DayAcrossClasses({ date }: { date: string }) {
               <div className="space-y-4">
                 <p className="hidden font-semibold print:block">{day.school_name}</p>
                 {taken.length > 0 ? (
-                  <p className="text-base text-ink">
-                    {t.rich("came", {
+                  <p className="num text-base font-semibold text-ink">
+                    {t("came", {
                       came: came(taken),
                       roll: taken.reduce((sum, row) => sum + row.students, 0),
-                      b: (chunks) => <b className="num font-semibold">{chunks}</b>,
                     })}
                   </p>
                 ) : null}

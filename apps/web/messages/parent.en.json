@@ -8,7 +8,7 @@
     "pdfPreparing": "The PDF is being prepared. Try again in a minute.",
     "tryAgain": "Try again",
     "pdfPreparingMinutes": "The PDF is being prepared. Try again in {minutes} minutes.",
-    "callOffice": "Questions? Call the school office: {phone}"
+    "callOffice": "Questions? Call the school office:"
   },
   "notice": {
     "dated": "Dated {date}"

@@ -82,3 +82,7 @@ The exchange answers `{kind, expires_at}`; the `__Host-sos_parent` cookie carrie
 ## Follow-up (2026-10-21, wave R2-3J built)
 
 Decision 5's "the notice is withdrawn" is built: `POST /notices/{id}/withdraw` (`notice.approve`, FR-NOTICE-009) revokes the notice's open parent links through `public.service.revoke_for_target` in the withdrawing transaction (reason `notice_withdrawn`, so `/p/*` answers the uniform 404 at once), and the outbox event `notice.withdrawn` has the WhatsApp sender cancel the messages not sent yet and revoke any link issued meanwhile. A withdrawn notice's page never comes back (`withdrawn` is final in the database).
+
+## Follow-up (2026-12-03, wave N1-5; lead decision D114, PO to confirm)
+
+Decision 2 lists the office's phone for the dues page only. It is now on every parent page (`LinkEnvelopeOut.office_phone`, FR-FIT-090): it is the school's own public number from its WhatsApp settings, nobody's personal data, and the automatic WhatsApp reply already gives it. "No page shows a phone number" still holds for every person's number. The expired page (decision 4) no longer tells the parent to reply to the WhatsApp message: replies are not read (FR-MSG-018).

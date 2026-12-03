@@ -215,6 +215,13 @@ body {
   overflow-wrap: anywhere;
 }
 
+/* Never broken in two: a parent may read it out to somebody else's phone. */
+.public-call-number {
+  display: inline-block;
+  font-size: 1.125rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* The forwarding warning is the one line in the footer a parent must read. */
 .public-warning {
   color: var(--ink);

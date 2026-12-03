@@ -122,20 +122,33 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in API)
       version: 1,
     });
 
-    await page.getByText("All classes", { exact: true }).tap();
+    await expect(page.getByText("Changes not saved")).toHaveCount(0);
+    await expect(async () => {
+      await page.getByText("All classes", { exact: true }).tap();
+      await expect(page.getByRole("radio", { name: "All classes" })).toBeChecked({ timeout: 1000 });
+    }).toPass();
     await expect(page.getByText(/children came/)).toHaveText("88 of 92 children came.");
     await expect(page.getByText(/Not marked yet: 10-A/)).toBeVisible();
     const away = page.getByRole("list", { name: "Children to ask after" });
     await expect(away.getByRole("listitem")).toHaveCount(4);
-    await expect(away.getByText("4 days in a row")).toBeVisible();
+    await expect(away.getByText("4 days in a row").first()).toBeVisible();
     await expectPhoneLayout(page, "the day across classes");
     await expectNoAxeViolations(page, "the day across classes");
 
-    await page.getByText("Month register", { exact: true }).tap();
+    await expect(async () => {
+      await page.getByText("Month register", { exact: true }).tap();
+      await expect(page.getByRole("radio", { name: "Month register" })).toBeChecked({
+        timeout: 1000,
+      });
+    }).toPass();
     const register = page.getByRole("table");
     await expect(register.getByRole("rowheader", { name: "Children present" })).toBeAttached();
     await expect(register.getByText("½", { exact: false }).first()).toBeAttached();
     await expectPhoneLayout(page, "the month register");
+    // FR-FIT-082: a class of 50 in a month of at most 27 days on two sheets (it was eight).
+    await page.setViewportSize({ width: 1366, height: 768 });
+    const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
+    expect(pdf.match(/\/Type\s*\/Page\b/g)?.length).toBeLessThanOrEqual(2);
   });
 
   test("attendance saved without a network survives a reload and is sent when it returns", async ({

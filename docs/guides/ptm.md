@@ -8,7 +8,7 @@
 | Data | Every example is synthetic ("Term 1 parent-teacher meeting", Class VII-B). |
 
 The office plans the meeting and gives every family a time. **Parents do not book slots**: if a
-time does not suit a family, they reply or call, and the office changes it.
+time does not suit a family, they call the office, and the office changes it.
 
 | Task | Principal | Office admin | Class teacher |
 |---|---|---|---|

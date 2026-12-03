@@ -86,7 +86,9 @@ function Frame({ envelope, children }: { envelope: LinkEnvelope; children: React
       {phone ? (
         // FR-FIT-090: a parent with a question calls the office; the number is on every page.
         <p className="public-call">
-          <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{tp("common.callOffice", { phone })}</a>
+          <a href={`tel:${phone.replace(/[^\d+]/g, "")}`}>
+            {tp("common.callOffice")} <span className="public-call-number">{phone}</span>
+          </a>
         </p>
       ) : null}
       <footer className="public-footer">
