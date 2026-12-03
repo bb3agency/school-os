@@ -182,7 +182,7 @@ describe("change request detail (US-601 AC1–AC4, FR-CR-002, FR-CR-004)", () =>
     expect(await screen.findByText("Asha Tset", { selector: "dd *, dd" })).toBeInTheDocument();
     await userEvent.click(await screen.findByRole("button", { name: "Approve" }));
     const dialog = screen.getByRole("dialog", { name: "Approve this correction" });
-    expect(within(dialog).getByText(/you may be asked to sign in again/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/you may be asked for your password/)).toBeInTheDocument();
     await userEvent.click(within(dialog).getByRole("button", { name: "Approve" }));
     await waitFor(() =>
       expect(stub.callsTo(`POST /bff/api/v1/change-requests/${CR}/approve`)).toHaveLength(1),
@@ -545,7 +545,7 @@ describe("new change request (US-601 AC1, FR-CR-001, BR-04)", () => {
     expect(await screen.findByText("You can't request corrections")).toBeInTheDocument();
   });
 
-  it("searches students in the request body, never in the URL, and says when it failed (SEC-008, FR-UX-OFF-007)", async () => {
+  it("FR-UI-084: finds the student by typing: the name in the request body, never in the URL, and a failed search is said (SEC-008, FR-UX-OFF-007)", async () => {
     setup();
     let failing = true;
     stub.routes["POST /bff/api/v1/students/search"] = () =>
@@ -567,23 +567,26 @@ describe("new change request (US-601 AC1, FR-CR-001, BR-04)", () => {
     renderWithIntl(
       <NewChangeRequestScreen params={{ studentId: null, attributeKey: null, findingId: null }} />,
     );
-    const box = await screen.findByRole("searchbox", { name: "Find the student" });
-    // Pressing Find twice with nothing typed never lists the school's first students.
-    await userEvent.click(screen.getByRole("button", { name: "Find" }));
-    await userEvent.click(screen.getByRole("button", { name: "Find" }));
+    const box = await screen.findByRole("combobox", { name: "Find the student" });
+    // The keyboard alone. Opening the box with nothing typed never lists the school's first students.
+    box.focus();
+    await userEvent.keyboard("{ArrowDown}");
     expect(stub.callsTo("POST /bff/api/v1/students/search")).toHaveLength(0);
-    await userEvent.type(box, "Asha{Enter}");
+    await userEvent.type(box, "Asha");
     expect(await screen.findByRole("alert")).toHaveTextContent(
       messages.en.errors.api.bad_gateway.title,
     );
     failing = false;
-    // The same name again: "Find" asks again.
-    await userEvent.click(screen.getByRole("button", { name: "Find" }));
-    expect(await screen.findByRole("radio")).toBeInTheDocument();
+    // The same name again asks again; Enter on the match chooses the student.
+    await userEvent.type(box, "{Backspace}a");
+    expect(await screen.findByRole("option", { name: /Asha Test/ })).toBeInTheDocument();
     expect(
       JSON.parse(stub.callsTo("POST /bff/api/v1/students/search").at(-1)?.body ?? "{}"),
     ).toEqual({ query: "Asha", limit: 20 });
     expect(stub.calls.some((call) => call.url.search.includes("Asha"))).toBe(false);
+    await userEvent.keyboard("{Enter}");
+    expect(screen.queryByRole("option", { name: /Asha Test/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("combobox", { name: "Find the student" })).not.toBeInTheDocument(); // chosen
   });
 
   it("a file already in SchoolOS does not block the next one: new upload keys (FR-UX-OFF-008)", async () => {

@@ -91,6 +91,12 @@ policies:
   # authorization like data_export; fails closed (per-process fallback) like invitations.
   school_invitations:
     {quota: 200, window_s: 86400, per: school, fail: closed, report: true, weighted: false}
+  # I1-4 (FR-ACC-064..069): batches of 10 new people, and new passwords, lost phones and sign-outs an
+  # admin does for others. 60 of each covers a school's first week; each costs an Argon2 computation.
+  people_batches:
+    {quota: 60, window_s: 3600, per: user, fail: closed, report: true, weighted: false}
+  account_resets:
+    {quota: 80, window_s: 3600, per: user, fail: closed, report: true, weighted: false}
   render:
     {quota: 60, window_s: 600, per: user, fail: open, report: true, weighted: false}
   # D89 (FR-KB-114): "Draft with AI" calls a model synchronously. Charged by the route guard on
@@ -139,6 +145,31 @@ policies:
   # refuses the next attempt even when it would have found a live handle (no oracle).
   public_lookup_fail:
     {quota: 20, window_s: 600, per: ip, fail: closed, report: false, weighted: false}
+  # --- I1 accounts and sign-in (ADR-0080; FR-ACC-009) ---------------------------------------------
+  # Every call of /api/v1/auth/* that carries the browser's address, per address (one office NAT at
+  # nine in the morning: three or four calls a person). Charged by require_sign_in_surface().
+  sign_in_surface:
+    {quota: 400, window_s: 300, per: ip, fail: closed, report: false, weighted: false}
+  # Password or code checks per typed name or account, taken before the check, so parallel guesses
+  # cannot pass before one is counted. Charged by app/identity/throttle.py.
+  sign_in_attempts:
+    {quota: 10, window_s: 60, per: handle, fail: closed, report: false, weighted: false}
+  # X1 (FR-ACC-076): while an address waits for what others typed there (auth_failures
+  # sign_in_address, and the web server's own wait), a person who signed in from it before and has
+  # typed nothing wrong there since may still try: this often, per name and address. Charged by
+  # app/identity/throttle.py.
+  sign_in_known_address:
+    {quota: 5, window_s: 900, per: handle, fail: closed, report: false, weighted: false}
+  # X1 (FR-ACC-077): how often a day admins may end one person's wait (POST /users/{id}/sign-in-unlock),
+  # whoever they are. Each time, whoever guesses starts again from zero.
+  sign_in_unlocks:
+    {quota: 5, window_s: 86400, per: handle, fail: closed, report: false, weighted: false}
+  # "Forgot password" and confirmation e-mails per typed name or account, and per address.
+  account_emails:
+    {quota: 3, window_s: 900, per: handle, fail: closed, report: false, weighted: false}
+  account_emails_address:
+    {quota: 30, window_s: 900, per: ip, fail: closed, report: false, weighted: false}
+  # --- end I1 -------------------------------------------------------------------------------------
   # Views of one handle (a parent page re-resolves its handle on every request).
   public_token:
     {quota: 30, window_s: 60, per: handle, fail: open, report: true, weighted: false}
@@ -161,12 +192,21 @@ policies:
 # render, invite, support ticket) has none, and when a per: school policy is on a route without a
 # tenant guard (it would never be charged).
 routes:
-  # sign-in (tenantless /me routes the BFF calls after the OIDC callback)
+  # sign-in (tenantless /me routes the BFF calls after sign-in)
   POST /api/v1/me/login-event: [login_event]
   POST /api/v1/me/accept-invitations: [sign_in]
   POST /api/v1/me/invitations/{membership_id}/accept: [sign_in]
   POST /api/v1/me/invitations/{membership_id}/decline: [sign_in]
   POST /api/v1/me/active-tenant: [sign_in]
+  # I1 your own account (ADR-0080): writes of /me/* by any signed-in person
+  POST /api/v1/me/password: [sign_in]
+  POST /api/v1/me/mfa/setup: [sign_in]
+  POST /api/v1/me/mfa/setup/confirm: [sign_in]
+  DELETE /api/v1/me/mfa: [sign_in]
+  POST /api/v1/me/mfa/recovery-codes: [sign_in]
+  POST /api/v1/me/email/verify: [sign_in]
+  POST /api/v1/me/sign-out-everywhere: [sign_in]
+  POST /api/v1/auth/step-up: [sign_in]
   # exports and data export
   POST /api/v1/exports: [exports]
   POST /api/v1/exports/student-list: [exports]
@@ -201,8 +241,15 @@ routes:
   # invitations (create and resend)
   POST /api/v1/users: [invitations, school_invitations]
   POST /api/v1/users/{user_id}/invitation-email: [invitations, school_invitations]
+  POST /api/v1/users/batch: [people_batches]
+  POST /api/v1/users/sign-in-name-suggestion: [search]
+  POST /api/v1/users/{user_id}/password-reset: [account_resets]
+  POST /api/v1/users/{user_id}/mfa-reset: [account_resets]
+  POST /api/v1/users/{user_id}/sign-out: [account_resets]
   POST /api/v1/platform/operators: [invitations]
+  POST /api/v1/platform/operators/{operator_id}/send-link: [invitations]
   POST /api/v1/platform/tenants/{tenant_id}/owner-invite:resend: [invitations]
+  POST /api/v1/platform/tenants/{tenant_id}/owner-password: [invitations]
   # rendering (Chromium PDF jobs and previews)
   POST /api/v1/certificates/{certificate_id}/render: [render]
   POST /api/v1/certificates/{certificate_id}/duplicates: [render]
@@ -388,7 +435,7 @@ routes:
 # API only sees a sign-in after the IdP accepted the password (and MFA where enrolled): an
 # outsider without the credentials cannot spend it. Its first locked failure is audited
 # (`auth.login.locked`); an office admin can clear it (`auth.login.unlocked`, FR-IAM-017).
-# Password guessing itself happens on the IdP's pages (Cognito's own lockout, ADR-0075).
+# Wrong passwords and codes on our own sign-in pages have their own counts below (ADR-0080).
 auth_failures:
   ip:
     {free_failures: 20, base_delay_s: 1, max_delay_s: 300, reset_after_s: 3600}
@@ -396,3 +443,24 @@ auth_failures:
     {free_failures: 5, base_delay_s: 1, max_delay_s: 900, reset_after_s: 3600}
   subject:
     {free_failures: 10, base_delay_s: 60, max_delay_s: 1800, reset_after_s: 3600}
+  # I1 (ADR-0080; FR-ACC-009): wrong passwords and codes on SchoolOS's own sign-in pages
+  # (app/identity/throttle.py). Here an outsider CAN spend someone's count, so the waits are short,
+  # always end by themselves, and the one per name does not apply to an address the person signed
+  # in from before.
+  # One name from one address: typing errors, then a growing wait.
+  password_address:
+    {free_failures: 5, base_delay_s: 5, max_delay_s: 900, reset_after_s: 3600}
+  # One name from any address (guessing through many addresses).
+  password:
+    {free_failures: 10, base_delay_s: 30, max_delay_s: 900, reset_after_s: 3600}
+  # Any names from one address (trying one common password on many names; a whole office's typing
+  # errors stay below it).
+  sign_in_address:
+    {free_failures: 60, base_delay_s: 5, max_delay_s: 900, reset_after_s: 3600}
+  # Two-step codes of one account: only after the right password.
+  code:
+    {free_failures: 5, base_delay_s: 30, max_delay_s: 1800, reset_after_s: 3600}
+  # All wrong passwords of the deployment in an hour: past free_failures one alarm line
+  # (security.auth.sign_in_failures_high). Nobody waits because of it.
+  sign_in_overall:
+    {free_failures: 500, base_delay_s: 1, max_delay_s: 1, reset_after_s: 3600}

@@ -20,6 +20,7 @@ import { ApiErrorAlert, type ErrorNamespace } from "./ApiErrorAlert";
 import { Button, type ButtonSize, type ButtonVariant } from "./Button";
 import { useControlledOpen, useReturnFocus } from "./controlled-dialog";
 import { DialogCloseButton } from "./DialogCloseButton";
+import { SheetHandle } from "./SheetHandle";
 import { ErrorSummary, fieldIdsByName, summaryFor } from "./ErrorSummary";
 import { Icon } from "./Icon";
 
@@ -283,6 +284,7 @@ export function ActionDialog<TSchema extends z.ZodType, TResult>({
       >
         {open ? (
           <>
+            <SheetHandle dialogRef={dialogRef} />
             <div className="flex items-start justify-between gap-4 p-4 pb-2 sm:p-6 sm:pb-2">
               <div className="min-w-0 space-y-1">
                 <h2 id={titleId} className="text-lg font-semibold">

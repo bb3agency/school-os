@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.script import ScriptDirectory
 from pydantic import SecretStr
 from sqlalchemy import Engine, create_engine, text
 from sqlalchemy.engine import make_url
@@ -45,8 +46,6 @@ SETTINGS = Settings(
 
 def _below(cfg: Config) -> str:
     """The revision under 0016_extraction (0011 while developing; the lead relinks wave 2)."""
-    from alembic.script import ScriptDirectory
-
     rev = ScriptDirectory.from_config(cfg).get_revision("0016_extraction")
     assert rev is not None
     down = rev.down_revision
@@ -216,135 +215,7 @@ def test_PRV_016_downgrade_refuses_while_redacted_pages_exist_and_round_trips_ot
         )
     assert _page_flags(admin) == (True, False, 0)
     before = _scalar(admin, "SELECT version_num FROM ops.alembic_version")
-    # head (each later revision is added here)
-    assert before in {
-        REDACTION,
-        "0019_export_access",
-        "0020_provisioning_runs",
-        "0021_kb_tables",
-        "0022_promotions",
-        "0023_api_gaps",
-        "0026_dek_rotation",
-        "0024_kb_metering",
-        "0027_identity_issuer",
-        "0028_profile_scope",
-        "0029_invoice_pdfs",
-        "0029_kb_v2",
-        "0030_import_cell_edits",
-        "0031_admin",
-        "0032_offboarding",
-        "0033_certificates",
-        "0034_circulars",
-        "0035_student_insights",
-        "0036_tally",
-        "0037_notice_drafting",
-        "0038_ask_conversations",
-        "0040_contextual_retrieval",
-        "0041_billing_catalogue",
-        "0042_apaar_id",
-        "0043_plan_row_version",
-        "0044_purge_flag_role",
-        "0045_invitation_consent",
-        "0046_audit_append_guard",
-        "0047_security_decisions",
-        "0048_narrow_app_grants",
-        "0049_open_items",
-        "0050_verified_answer_drafter",
-        "0051_apaar_consent_pen",
-        "0052_boards_import_presets",
-        "0053_readiness",
-        "0054_r1_finish",
-        "0055_public_handles",
-        "0057_messaging_core",  # R2-1C
-        "0056_certificate_verifications",
-        "0058_fees_core",
-        "0060_fees_upi",  # R2-2E (R2-2D adds 0059; re-chained at merge)
-        "0059_payments_online",  # R2-2D
-        "0061_messaging_sends",  # R2-3G
-        "0062_messaging_finish",  # R2-3J
-        "0063_r2_closeout",  # R2-4
-        "0064_portal_calendar",  # R3-1D
-        "0065_disclosure",  # R3-1C
-        "0066_privacy_requests",  # R3-1A (re-chained at merge)
-        "0067_consents_breach",  # R3-1B
-        "0068_incident_reopen",  # R3-2F (D48)
-        "0069_incident_reopen_notice",  # R3-2G track A (D49)
-        "0071_subscription_billing_anchor",  # FR-PLT-015 billing day anchor
-        "0072_outbox_retention",  # D51 outbox retention
-        "0073_admission_no_ci",  # D53
-        "0074_tenant_audit_retention",  # D51 for the control plane
-        "0075_breach_retention",  # D58 breach register retention
-        "0076_drop_adm_no_exact",  # D64 contract step after D53
-        "0077_tally_bills",  # D63 bill-wise Tally dues
-        "0078_accept_invite_suspended",  # D67 (ADR-0056)
-        "0079_audit_outbox_set_once",  # D68 delivered_at set once
-        "0080_audit_ti_fixes",  # audit 2026-11-08 TI-01, TI-02
-        "0081_audit_bl_fixes",  # audit 2026-11-08 BL-05 claimed messages count in the cap
-        "0082_audit_ym_fixes",  # audit 2026-11-09 YM-06 e-mail sent at most once per event
-        "0083_fee_tax_cert",  # FM-06 tuition fee certificate for income tax (D84)
-        "0084_exam_lock_enrol",  # D84 exam lock, marks history, enrolment start (FT-01, FT-09)
-        "0085_fee_arrears",  # FM-01 fee write-off reason (D84)
-        "0086_dpdp_readiness",  # FC-03 / FP-13 DPDP readiness, notice at admission, WhatsApp
-        "0087_legal_holds",  # FC-12 legal holds (ADR-0059)
-        "0088_fee_addons",  # FM-02 per-student add-on fees (D85)
-        "0089_school_calendar",  # FT-06 school calendar (D85)
-        "0090_year_end",  # FT-08 year-end results (D85)
-        "0091_udise_followup",  # FO-01/FO-03 follow-ups and UDISE+ to-do ticks
-        "0092_udise_corrections",  # FO-02 UDISE+ correction requests, FO-04 UDISE+ row matches
-        "0093_msg_reach_closure",  # FP-02 urgent closure messages (D85)
-        "0094_tally_vouchers",  # FM-03 Tally voucher export (D85)
-        "0095_weekly_brief",  # FA-05 weekly management brief
-        "0096_compliance_register",  # FC-01 compliance certificate register
-        "0097_ew_followups",  # FT-13 flag reviews, FT-14 completeness permissions
-        "0098_drills_policies",  # FC-09/FC-10 safety checks, policies and acknowledgements
-        "0099_knowledge_gaps",  # FA-06 knowledge gaps
-        "0100_closure_reopen",  # FP-02 closure parent page and reopening message (D86)
-        "0101_inspection_packs",  # FC-07/FO-12 inspection readiness packs
-        "0102_tc_requests",  # FO-09 TC request log
-        "0103_bank_matching",  # FM-08 cheque and bank transfer matching
-        "0104_board_candidate",  # FO-10 board candidate medium, languages, subjects, photo tick
-        "0105_invoice_payment_links",  # FA-13 SchoolOS invoice payment links
-        "0106_subject_catalogue",  # FT-02 subject catalogue and subject teachers
-        "0107_contact_changes",  # FP-06 guardian phone changes
-        "0108_f5_leftovers",  # F5 follow-ups
-        "0109_absence_replies",  # FP-09 absence alert replies
-        "0110_exam_fee_reminders",  # FR-FEE-143 dues before exams
-        "0111_notice_draft_role",  # FR-KB-108 notice drafts
-        "0112_upi_autopay",  # ADR-0064 UPI Autopay
-        "0113_parent_checks",  # FR-APC/FR-DPDP parent checks
-        "0114_report_cards",  # FT-03/FT-04 schemes and report cards
-        "0115_fee_financing",  # ADR-0063 fee financing
-        "0116_wellbeing",  # FR-WEL student wellbeing guidelines and referrals (ADR-0062)
-        "0117_admissions_enquiries",  # ADR-0061 admissions desk
-        "0118_board_marks",  # FT-10 board marks pre-check, second exam list (D89)
-        "0119_report_card_remark_drafts",  # ADR-0065 remark draft role and feature (D90)
-        "0120_parent_report_card_link",  # F7 report card parent links (FR-PUB-017..030)
-        "0121_hpc_cards",  # ADR-0066 holistic progress cards (D90)
-        "0122_ptm_pack",  # F7 parent-teacher meetings and the PTM pack
-        "0123_committees",  # FC-05 committees register (ADR-0068)
-        "0124_staff_register",  # F8 staff register and staff safety register (ADR-0067)
-        "0125_fee_sponsors",  # FM-11 sponsor and scheme payers
-        "0126_school_groups",  # FA-09 school groups and consolidated invoices
-        "0127_whatsapp_relay",  # FP-12 WhatsApp relay for dedicated schools (ADR-0070)
-        "0128_senior_secondary",  # F9 CBSE Classes XI-XII streams (ADR-0071)
-        "0129_attendance_eligibility",  # FT-07 board attendance eligibility (FR-ATT-036)
-        "0130_dedicated_public",  # ADR-0072 template URL origin for dedicated parent pages
-        "0131_sibling_concessions",  # FR-FEE-226..245 sibling concessions
-        "0132_followups",  # F9 follow-ups (disclosure teachers, PTM cancellation, Tally, staff)
-        "0133_attendance_letters",  # FT-07 attendance-shortage parent letters (FR-ATT-061)
-        "0134_exam_seating",  # F10 exam schedule, seating plans and hall tickets (ADR-0074)
-        "0135_f9_followups",  # F10 follow-ups (sibling suggestion notices)
-        "0136_fee_followups",  # FM-09 fee follow-up log (ADR-0073)
-        "0137_drills",  # F11-E incident and restore drills, CERT-In contact (platform only)
-        "0138_invoice_reminders",  # FR-PLT-019/021 billing e-mails from the control plane (D94)
-        "0139_file_sizes",  # FR-PLT-074..079 generated-file bytes in the usage row (D95)
-        "0140_f14_demo",  # FR-DEMO-033 catalog repair: 0106's three permissions
-        "0141_f14_ports",  # FR-DEMO-036 owner invite takes the identity issuer (ADR-0023)
-        "0142_f16_edge",  # FR-TALLY-055 edge agent automatic-update switch (ADR-0079)
-        "0143_p1_findings",  # wave P1: FR-MSG-125 grant, NFR-PERF-035 evidence indexes
-        "0144_b1_sends",  # NFR-PERF-038 audit events of a bulk action in one statement (D110)
-        "0145_b1_jobs",  # wave B1: FR-OPS-030 events nobody finished are sent again
-    }
+    assert before == ScriptDirectory.from_config(cfg).get_current_head()
     with pytest.raises(DBAPIError, match="irreversible: redacted register pages exist"):
         command.downgrade(cfg, "0017_exports")
     # The refused walk changes nothing: the database stays at the revision it was at.

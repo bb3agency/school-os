@@ -510,8 +510,8 @@ def _issuer_of(admin_engine: Engine, user_id: uuid.UUID) -> str:
 def test_FR_DEMO_036_owner_invite_stamps_the_given_issuer_not_the_column_default(
     admin_engine: Engine, engines: None
 ) -> None:
-    # The column default is whatever SOS_OIDC_ISSUER was when 0027 ran; a stub on another
-    # port (SOS_OIDC_PORT) must still get owners it can sign in.
+    # The column default is whatever the staff issuer was when 0027 ran; a database from
+    # before ADR-0080 must still get owners it can sign in.
     with admin_engine.connect() as c:
         default: object = c.execute(
             text(
@@ -574,7 +574,7 @@ def test_FR_DEMO_036_invite_school_owner_passes_the_configured_issuer(
     from app.core.config import get_settings
     from app.platform import service as platform_service
 
-    moved = get_settings().model_copy(update={"oidc_issuer": OTHER_STUB_ISSUER})
+    moved = get_settings().model_copy(update={"auth_staff_issuer": OTHER_STUB_ISSUER})
     monkeypatch.setattr(platform_service, "get_settings", lambda: moved)
     with platform_session() as s:
         user_id, _m, _a = platform_service.invite_school_owner(

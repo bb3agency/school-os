@@ -28,7 +28,7 @@ function staff(overrides: Partial<NewSession> = {}): NewSession {
     displayName: "Office Clerk",
     authTime: Math.floor(clock / 1000),
     mfa: false,
-    tokens: { accessToken: ACCESS, refreshToken: REFRESH, idToken: null },
+    tokens: { accessToken: ACCESS, refreshToken: REFRESH },
     accessExpiresAt: clock + 10 * MINUTE,
     ...overrides,
   };
@@ -58,7 +58,6 @@ describe("SessionStore (SEC-004, SEC-006, FR-IAM-003)", () => {
     expect((await store.tokens(session.id))?.tokens).toEqual({
       accessToken: ACCESS,
       refreshToken: REFRESH,
-      idToken: null,
     });
   });
 
@@ -100,16 +99,14 @@ describe("SessionStore (SEC-004, SEC-006, FR-IAM-003)", () => {
     expect(session.absoluteExpiresAt - session.createdAt).toBe(8 * 60 * MINUTE);
   });
 
-  it("lists and revokes a person's own sessions by public handle", async () => {
+  it("lists a person's own sessions only", async () => {
     const a = await store.create(staff());
     const b = await store.create(staff());
     await store.create(staff({ subject: "someone-else" }));
     const mine = await store.listFor(a.session);
     expect(mine.map((s) => s.handle).sort()).toEqual([a.session.handle, b.session.handle].sort());
 
-    expect(await store.revokeByHandle(a.session, "unknown")).toBeNull();
-    const revoked = await store.revokeByHandle(a.session, b.session.handle);
-    expect(revoked?.id).toBe(b.session.id);
+    await store.revoke(b.session.id);
     expect(await store.load(b.cookieValue, { touch: false })).toBeNull();
     expect(await store.load(a.cookieValue, { touch: false })).not.toBeNull();
   });
@@ -268,7 +265,7 @@ describe("per-school idle timeout (FR-IAM-003, FR-TEN-012, SEC-006)", () => {
     const current = await store.load(cookieValue, { touch: false });
     await store.saveTokens(
       current ?? session,
-      { accessToken: "a2", refreshToken: "r2", idToken: null },
+      { accessToken: "a2", refreshToken: "r2" },
       clock + 10 * MINUTE,
     );
     clock += 29 * MINUTE;

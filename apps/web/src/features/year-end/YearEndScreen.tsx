@@ -8,11 +8,15 @@ import { Pill } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FoldCard } from "@/components/ui/FoldCard";
 import { Input } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SaveBar } from "@/components/ui/SaveBar";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { LoadGate, SectionPicker } from "@/features/insights/parts";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
@@ -96,10 +100,22 @@ export function YearEndScreen() {
   );
 }
 
+/** No marks, not passed, a rule to check, or a result someone gave against the proposal. */
+export function needsLook(row: YearResults["students"][number]): boolean {
+  const proposed = row.proposal.result;
+  return (
+    proposed === null ||
+    proposed === "detained" ||
+    proposed === "not_appeared" ||
+    row.warnings.length > 0 ||
+    (row.confirmed !== null && row.confirmed.result !== proposed)
+  );
+}
+
 function RulesNote({ data }: { data: YearResults }) {
   const t = useTranslations("yearEnd");
   return (
-    <Alert tone="info" title={t("rules.title")}>
+    <FoldCard title={t("rules.title")} headingLevel={3} className="text-sm">
       <p>
         {t("rules.passMark", { percent: data.rules.pass_percent })}{" "}
         {data.rules.pass_percent_verified ? null : t("rules.unverified")}
@@ -110,7 +126,7 @@ function RulesNote({ data }: { data: YearResults }) {
         </p>
       ) : null}
       <p className="mt-1">{t("rules.days")}</p>
-    </Alert>
+    </FoldCard>
   );
 }
 
@@ -139,6 +155,20 @@ function ResultsForm({
       return choice ? choiceProblem(choice) : null;
     })
     .filter((p) => p !== null);
+  // Forty of fifty pass: the principal reads the others. Settled when the choice is made, so a
+  // row stays while its result is being changed.
+  const [only, setOnly] = useState<ReadonlySet<string> | null>(null);
+  const doubtful = data.students.filter(needsLook).map((row) => row.student.student_id);
+  const listed = only
+    ? data.students.filter((row) => only.has(row.student.student_id))
+    : data.students;
+  const tr = useTranslations("entryRecovery");
+  const touched = JSON.stringify(choices) !== JSON.stringify(initialChoices(data.students));
+  useUnsavedChangesWarning(canConfirm && touched, tr("leaveWarning"));
+  const tally = YEAR_RESULTS.flatMap((code) => {
+    const count = Object.values(choices).filter((choice) => choice.result === code).length;
+    return count > 0 ? [t("tally", { count, result: t(`result.${code}`) })] : [];
+  });
   const save = useApiMutation(() => confirmYearResults(api, data.section.id, entries), {
     invalidate: [YEAR_END_KEYS.all],
     onSuccess: onSaved,
@@ -165,6 +195,18 @@ function ResultsForm({
     >
       <div className="space-y-4">
         <RulesNote data={data} />
+        {doubtful.length > 0 && doubtful.length < data.students.length ? (
+          <SegmentedControl
+            legend={t("show")}
+            size="sm"
+            value={only ? "look" : "all"}
+            onValueChange={(value) => setOnly(value === "look" ? new Set(doubtful) : null)}
+            options={[
+              { value: "all", label: t("showAll", { count: data.students.length }) },
+              { value: "look", label: t("showLook", { count: doubtful.length }) },
+            ]}
+          />
+        ) : null}
         <TableScroll label={t("tableLabel", { section: data.section.label })}>
           <Table>
             <THead>
@@ -178,7 +220,7 @@ function ResultsForm({
               </Tr>
             </THead>
             <TBody>
-              {data.students.map((row) => {
+              {listed.map((row) => {
                 const id = row.student.student_id;
                 const choice = choices[id] ?? { result: "", reason: "" };
                 const problem = choiceProblem(choice);
@@ -272,16 +314,7 @@ function ResultsForm({
           {t("reasonHint")}
         </p>
         {canConfirm ? (
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              onClick={() => save.mutate(undefined)}
-              disabled={entries.length === 0 || problems.length > 0 || save.isPending}
-              loading={save.isPending}
-            >
-              {t("save", { count: entries.length })}
-            </Button>
-            <span className="text-sm text-ink-muted">{t("saveHint")}</span>
-          </div>
+          <p className="text-sm text-ink-muted">{t("saveHint")}</p>
         ) : (
           <p className="text-sm text-ink-muted">{t("readOnly")}</p>
         )}
@@ -299,6 +332,20 @@ function ResultsForm({
           </Alert>
         ) : null}
         <p className="text-sm text-ink-muted">{t("promotionNote")}</p>
+        {canConfirm ? (
+          <SaveBar
+            dirty={entries.length > 0}
+            summary={<span className="num font-semibold text-ink">{tally.join(", ")}</span>}
+          >
+            <Button
+              onClick={() => save.mutate(undefined)}
+              disabled={entries.length === 0 || problems.length > 0 || save.isPending}
+              loading={save.isPending}
+            >
+              {t("save", { count: entries.length })}
+            </Button>
+          </SaveBar>
+        ) : null}
       </div>
     </Card>
   );

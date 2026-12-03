@@ -14,7 +14,7 @@ import { API_PORT } from "./support/stand-in";
 
 /**
  * Browser acceptance of the wave F3 screens (NFR-A11Y-001; CLAUDE.md §8, §10) against the
- * stand-in IdP and the canned F3 API (e2e/support/f3-api.ts; synthetic data only):
+ * stand-in and the canned F3 API (e2e/support/f3-api.ts; synthetic data only):
  *
  * 1. Every screen at 1366×768: its heading and data, no WCAG 2.2 AA axe violations, no sideways
  *    page scroll, nothing clipped or past its card, no target under 24px, and a visible focus
@@ -97,7 +97,7 @@ async function expectPrintPage(page: Page, link: Locator, title: string) {
   await view.close();
 }
 
-test.describe("wave F3 screens (stand-in IdP)", () => {
+test.describe("wave F3 screens (stand-in API)", () => {
   test.skip(!STAND_IN, "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
 
   test.beforeEach(async ({ page }) => {
@@ -319,11 +319,18 @@ test.describe("wave F3 screens (stand-in IdP)", () => {
     await expect(matches.getByRole("option").first()).toBeVisible();
     await page.keyboard.press("Enter");
     await expect(page.getByText(R2_STUDENT.admissionNo).first()).toBeVisible();
+    // One line until it is opened (FR-UI-071); then everything due is filled in.
+    await pressOn(
+      page.getByRole("button", { name: "One payment for the family" }),
+      "Enter",
+      "open the family payment",
+    );
     const family = page.getByRole("form", { name: "One payment for the family" });
     await expect(family).toBeVisible();
     await expect(
       family.getByRole("cell", { name: `${F3_TEXT.sibling} IV-B`, exact: true }),
     ).toBeVisible();
+    await pressOn(family.getByRole("button", { name: "Empty the amounts" }), "Enter", "empty");
     await pressOn(family.getByRole("button", { name: "Fill in everything due" }), "Enter", "fill");
     await expect(family.getByRole("button", { name: "Save 2 receipts" })).toBeVisible();
     await expectNoAxeViolations(page, "fee counter with the Family panel");
@@ -392,16 +399,16 @@ test.describe("wave F3 screens (stand-in IdP)", () => {
     const kind = dialog.getByLabel("What did you do?");
     await kind.focus();
     await kind.selectOption("called_parent");
-    const review = dialog.getByLabel(/^Next review \(optional\)/);
-    const min = (await review.getAttribute("min")) ?? "";
-    expect(min).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    // Typed as people write it here; tomorrow is the first day it takes.
+    const review = dialog.getByLabel("Next review (optional)", { exact: true });
+    const tomorrow = new Date(Date.now() + (24 + 5.5) * 3_600_000).toISOString().slice(0, 10);
+    const [y, m, d] = tomorrow.split("-");
     await review.focus();
     await expectFocusRing(review, "next review");
-    await review.fill(min);
+    await review.fill(`${d}/${m}/${y}`);
     await expectNoAxeViolations(page, "log an action with a next review");
     await pressOn(dialog.getByRole("button", { name: "Save action" }), "Enter", "save action");
     await expect(dialog).toBeHidden();
-    const [y, m, d] = min.split("-");
     await expect(page.getByText("Next review", { exact: true })).toBeVisible();
     await expect(page.getByText(`${d}/${m}/${y}`).first()).toBeVisible();
   });

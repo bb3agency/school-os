@@ -38,7 +38,9 @@ export function UsageTable({
           {
             key: "school",
             header: t("colSchool"),
-            cell: (row: UsageDaily) => schoolName(row.tenant_id),
+            cell: (row: UsageDaily) => (
+              <span className="block min-w-48">{schoolName(row.tenant_id)}</span>
+            ),
           },
         ]
       : []),

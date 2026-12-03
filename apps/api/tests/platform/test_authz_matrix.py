@@ -51,6 +51,8 @@ DOC_MATRIX: dict[str, tuple[str, bool]] = {
     "platform.breakglass.request": ("11100", False),
     "platform.breakglass.emergency": ("10000", True),
     "platform.operators.manage": ("10000", True),
+    # I1-5 (ADR-0030 D7.7): a school's owner who is locked out; two persons.
+    "platform.identity.recover": ("10000", True),
     "platform.audit.read": ("11001", False),
     # R3-1B (ADR-0050): SchoolOS incident records; two operators confirm affected schools.
     "platform.incidents.read": ("11101", False),
@@ -74,6 +76,7 @@ def test_FR_PLT_028_catalog_matches_documented_matrix() -> None:
             assert (key in cat.roles[role]) is (mark == "1"), f"{role} {key}"
     assert cat.permissions["platform.tenants.offboard"].two_person
     assert cat.permissions["platform.breakglass.emergency"].two_person
+    assert cat.permissions["platform.identity.recover"].two_person
     assert cat.permissions["platform.incidents.manage"].two_person
 
 

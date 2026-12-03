@@ -176,6 +176,13 @@ describe("marks drafts on the device (FR-MRK-061)", () => {
             code: "HIN",
             max_marks: null,
           },
+          // With one subject only it is chosen by itself (FR-UI-092).
+          {
+            subject: "Telugu",
+            subject_id: "0192f3a4-0000-7000-8000-00000000b501",
+            code: "TEL",
+            max_marks: null,
+          },
         ],
       });
     };

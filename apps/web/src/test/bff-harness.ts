@@ -1,12 +1,11 @@
 /**
- * Test harness for the BFF route handlers: real config parsing, real openid-client against
- * an in-process fake IdP, in-memory Valkey stand-in, a scriptable fake API and a cookie jar.
+ * Test harness for the BFF route handlers: real config parsing, a fake of the API's sign-in
+ * routes, in-memory Valkey stand-in, a scriptable fake API and a cookie jar.
  */
-import type { CustomFetch } from "@/server/auth/oidc";
 import { loadAuthConfig, type SessionKind } from "@/server/config";
 import { createAuthRuntime, type AuthRuntime } from "@/server/runtime";
 import { MemoryKeyValue } from "@/server/session/kv";
-import { createFakeIdp, type FakeIdp, type FakeUser } from "./fake-idp";
+import { createFakeAuth, TEST_PASSWORD, type FakeAuth, type FakePerson } from "./fake-auth";
 import { testEnv } from "./server-env";
 
 export type ApiHandler = (request: Request) => Response | Promise<Response>;
@@ -14,7 +13,8 @@ export type ApiHandler = (request: Request) => Response | Promise<Response>;
 export interface Harness {
   runtime: AuthRuntime;
   kv: MemoryKeyValue;
-  idp: Record<SessionKind, FakeIdp>;
+  /** The API's own sign-in routes (ADR-0080); never in `apiCalls`. */
+  auth: FakeAuth;
   apiCalls: Request[];
   setApi(handler: ApiHandler): void;
   jar: Map<string, string>;
@@ -22,7 +22,10 @@ export interface Harness {
   request(path: string, init?: RequestInit & { cookies?: boolean }): Request;
   /** Store Set-Cookie headers from a response in the jar. */
   absorb(response: Response): Response;
-  signIn(kind: SessionKind, user: FakeUser, next?: string): Promise<Response>;
+  /** A credential post from our own page, as JSON. */
+  post(path: string, payload: object, headers?: Record<string, string>): Request;
+  /** Sign in with the plain HTML form: 303 to the next page or back with `?error=`. */
+  signIn(kind: "staff" | "operator", person: FakePerson, next?: string): Promise<Response>;
   csrf(kind?: SessionKind): Promise<string>;
   base: string;
 }
@@ -75,43 +78,25 @@ export async function createHarness(
   const env = testEnv(envOverrides);
   const config = loadAuthConfig(env);
   const kv = new MemoryKeyValue();
-  // The support client lives in the operator pool (ADR-0023): one IdP, two app clients.
-  const operatorIdp = await createFakeIdp({
-    issuer: config.operator.issuer.href,
-    clients: {
-      [config.operator.clientId]: config.operator.clientSecret,
-      ...(config.supportEnabled ? { [config.support.clientId]: config.support.clientSecret } : {}),
-    },
-  });
-  const idp = {
-    staff: await createFakeIdp({
-      issuer: config.staff.issuer.href,
-      clients: { [config.staff.clientId]: config.staff.clientSecret },
-    }),
-    operator: operatorIdp,
-    support: operatorIdp,
-  };
-  const oidcFetch: CustomFetch = (url, init) =>
-    url.startsWith(config.operator.issuer.href)
-      ? idp.operator.fetch(url, init)
-      : idp.staff.fetch(url, init);
+  const auth = createFakeAuth();
 
   const apiCalls: Request[] = [];
   let api: ApiHandler = defaultApi;
   const apiFetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const request = new Request(input, init);
+    if (new URL(request.url).pathname.startsWith("/api/v1/auth/")) return auth.answer(request);
     apiCalls.push(request.clone());
     return api(request);
   }) as typeof fetch;
 
-  const runtime = createAuthRuntime(config, { kv, oidcFetch, apiFetch, refreshPollMs: 2 });
+  const runtime = createAuthRuntime(config, { kv, apiFetch, refreshPollMs: 2 });
   const jar = new Map<string, string>();
   const base = config.appBaseUrl.origin;
 
   const harness: Harness = {
     runtime,
     kv,
-    idp,
+    auth,
     apiCalls,
     jar,
     base,
@@ -137,18 +122,27 @@ export async function createHarness(
       }
       return response;
     },
-    async signIn(kind, user, next) {
-      const loginPath = kind === "operator" ? "/bff/auth/platform/login" : "/bff/auth/login";
-      const { handleLogin, handleCallback } = await import("@/server/auth/handlers");
-      const login = harness.absorb(
-        await handleLogin(
-          harness.request(`${loginPath}${next ? `?next=${encodeURIComponent(next)}` : ""}`),
-          runtime,
-          kind,
-        ),
-      );
-      const back = idp[kind].authorize(login.headers.get("location") ?? "", user);
-      return harness.absorb(await handleCallback(harness.request(back.href), runtime, kind));
+    post(path, payload, headers = {}) {
+      return harness.request(path, {
+        method: "POST",
+        headers: { "content-type": "application/json", origin: base, ...headers },
+        body: JSON.stringify(payload),
+      });
+    },
+    async signIn(kind, person, next) {
+      const { handleSignIn } = await import("@/server/auth/sign-in");
+      const form = new URLSearchParams({
+        realm: kind,
+        identifier: auth.addPerson(kind, person),
+        password: TEST_PASSWORD,
+        ...(next ? { next } : {}),
+      });
+      const request = harness.request("/bff/auth/sign-in", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded", origin: base },
+        body: form.toString(),
+      });
+      return harness.absorb(await handleSignIn(request, runtime));
     },
     async csrf(kind = "staff") {
       const { handleSessionInfo } = await import("@/server/auth/handlers");

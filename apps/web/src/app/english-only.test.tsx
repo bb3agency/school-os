@@ -157,7 +157,9 @@ describe("English only while Telugu is switched off (ADR-0036)", () => {
       if (!page) return;
       // WP-04: each page renders with only the message namespaces its area sends to the
       // browser (CLIENT_NAMESPACES), as under its layout; a missing one fails below.
-      const shell = path.includes("/platform/") ? (
+      const shell = path.includes("/(sign-in)/") ? (
+        <ClientMessages scope="signIn">{page}</ClientMessages>
+      ) : path.includes("/platform/") ? (
         <ClientMessages scope="platform">
           <PlatformShell permissions={null}>{page}</PlatformShell>
         </ClientMessages>

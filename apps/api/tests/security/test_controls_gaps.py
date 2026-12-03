@@ -44,7 +44,6 @@ PINNED_HTTP_MODULES: dict[str, str] = {
     "app.devtools.student_seeder": "local/ci synthetic seeding against the local API",
     "app.fees.providers.razorpay": "Razorpay (school as merchant)",
     "app.fees.providers.razorpay_autopay": "Razorpay UPI Autopay",
-    "app.identity.tokens": "OIDC discovery and JWKS",
     "app.knowledge.gateway.embeddings_vertex": "Vertex AI embeddings",
     "app.knowledge.gateway.embeddings_voyage": "Voyage embeddings (fallback)",
     "app.knowledge.gateway.factory": "LLM gateway client construction",
@@ -146,12 +145,27 @@ PINNED_SECRET_RESPONSE_FIELDS: dict[tuple[str, str], str] = {
         "dedicated host heartbeat key at provisioning, first response only; the idempotent "
         "replay (provisioning.provision_result) never repeats it"
     ),
+    # I1 accounts (ADR-0080): the web server's tokens never reach the browser.
+    ("TokensOut", "access_token"): "session tokens to the web server",
+    ("TokensOut", "refresh_token"): "session tokens to the web server",
+    ("SupportTokensOut", "access_token"): "support session tokens to the web server",
+    ("SupportTokensOut", "refresh_token"): "support session tokens to the web server",
+    ("MfaSetupOut", "secret"): "authenticator secret, shown once at set-up",
+    ("CredentialOut", "one_time_password"): "works once; shown once to who hands the slip over",
+    ("PersonOut", "credential"): "the new person's CredentialOut; a replayed request answers null",
+    ("BatchRowOut", "credential"): "the new person's CredentialOut, first answer only",
+    ("ProvisionOut", "owner_credential"): "the new owner's CredentialOut, first answer only",
+    ("OwnerCredentialOut", "one_time_password"): "works once; shown once to the second operator",
+    ("RecoveryDoneOut", "credential"): "the same one-time password (FR-ACC-092)",
 }
 
 # Response fields named like a secret that carry none.
 NOT_SECRETS: dict[tuple[str, str], str] = {
     ("PaymentConnectionOut", "secret_rotated_at"): "a timestamp",
     ("MessagingAccountOut", "manual_token_allowed"): "a boolean",
+    ("SecurityOut", "password_changed_at"): "a timestamp",
+    ("SchoolOwnerOut", "has_password"): "a boolean",
+    ("SignInStatusOut", "password"): "own, one_time or none: a word about it",
 }
 # Field names that are never a credential wherever they appear: key ids name a key, and
 # ``preview_token`` is a SHA-256 digest of the previewed audience that the confirm call must
@@ -326,6 +340,14 @@ TWO_PERSON_CHECKS: list[tuple[str, str, str, str]] = [
         "report_released_by",
         "logged_by",
     ),
+    # SEC-029 somebody is locked out (I1-5, FR-ACC-084, FR-ACC-092)
+    (
+        "platform.account_recoveries",
+        "account_recoveries_two_person",
+        "confirmed_by",
+        "requested_by",
+    ),
+    ("platform.account_recoveries", "account_recoveries_not_own", "operator_id", "requested_by"),
     # SEC-052 incident confirmation
     ("platform.incidents", "incidents_two_people", "second_confirmed_by", "confirmed_by"),
 ]

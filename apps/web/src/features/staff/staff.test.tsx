@@ -99,7 +99,7 @@ function register(overrides: Partial<Register> = {}): Register {
         category: "teaching",
         udise_missing: ["gender", "date_of_birth"],
         safety: { state: "clear", next_due: "2029-02-01" },
-        login: { membership_id: id("m1"), display_name: "Sita", active: true },
+        login: { membership_id: id("m1"), display_name: "Sita", active: true, invited: false },
       }),
     ],
     counts: { working: 2, left: 0, teaching: 1, without_login: 1, udise_incomplete: 1 },
@@ -167,6 +167,29 @@ describe("staff register helpers (FR-STF-004, FR-STF-005)", () => {
   });
 });
 
+describe("staff register: find a person", () => {
+  it("FR-UI-085: finds people as you type by name or work, and says when nobody matches", async () => {
+    school(["staff.read"]);
+    renderWithIntl(<RegisterScreen />);
+    const box = await screen.findByRole("searchbox", { name: "Find a person" });
+    await userEvent.type(box, "science si");
+    expect(screen.getByRole("link", { name: "Synthetic Teacher Sita" })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Synthetic Driver Ramesh" })).toBeNull();
+    await userEvent.type(box, "xyz");
+    expect(screen.getByText(/Nobody matches/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Show everyone" }));
+    expect(screen.getByRole("link", { name: "Synthetic Driver Ramesh" })).toBeInTheDocument();
+    // Nothing was asked again: the whole register was already here.
+    expect(stub.callsTo("GET /bff/api/v1/staff-register")).toHaveLength(1);
+  });
+
+  it("FR-UI-086: says under the list that the code lists are not checked yet", async () => {
+    school(["staff.read"]);
+    renderWithIntl(<RegisterScreen />);
+    expect(await screen.findByText("Code lists not yet checked")).toBeVisible();
+  });
+});
+
 describe("staff register screens (FR-STF-039)", () => {
   it("without staff.read it explains and loads nothing", async () => {
     school([]);
@@ -182,7 +205,7 @@ describe("staff register screens (FR-STF-039)", () => {
       "href",
       `/staff-register/${RAMESH}`,
     );
-    expect(screen.getByText("No login")).toBeInTheDocument();
+    expect(screen.getByText("No sign-in")).toBeInTheDocument();
     expect(screen.getByText("2 fields missing")).toBeInTheDocument();
     expect(screen.getByText("Not on file")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Add a person" })).toBeInTheDocument();

@@ -224,7 +224,7 @@ export function SheetIssues({ issues, total }: { issues: readonly SheetIssue[]; 
 export function PurposeNote() {
   const t = useTranslations("insights");
   return (
-    <p className="flex items-start gap-2 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-ink-muted">
+    <p className="flex items-start gap-2 text-sm text-ink-muted">
       <Icon name="shieldCheck" className="mt-0.5 size-4 shrink-0" />
       <span>{t("purpose")}</span>
     </p>

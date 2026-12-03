@@ -173,6 +173,9 @@ class Idempotency:
     resource id and headers but no body, so no decrypted text sits in Valkey (and none survives
     an erasure or offboarding for 24 h); a replay rebuilds the body with ``refetch(id)``, i.e.
     re-reads it through the normal service with the caller's current permissions.
+
+    ``keep`` (routes that answer something once, e.g. a one-time password; ADR-0080): what is
+    stored, and answered to a replay, instead of the first answer.
     """
 
     def __init__(self, request: Request, ctx: UserContext) -> None:
@@ -236,6 +239,7 @@ class Idempotency:
         status_code: int = 201,
         headers: Callable[[M], dict[str, str]] | None = None,
         refetch: Callable[[uuid.UUID], BaseModel] | None = None,
+        keep: Callable[[M], BaseModel] | None = None,
     ) -> JSONResponse:
         if self.key is None:
             result = operation()
@@ -270,7 +274,9 @@ class Idempotency:
         payload = result.model_dump(mode="json")
         extra = headers(result) if headers else {}
         kept: dict[str, Any] = (
-            {"ref": str(result.id)} if refetch is not None else {"body": payload}  # type: ignore[attr-defined]
+            {"ref": str(result.id)}  # type: ignore[attr-defined]
+            if refetch is not None
+            else {"body": keep(result).model_dump(mode="json") if keep is not None else payload}
         )
         record = json.dumps(
             {

@@ -9,25 +9,11 @@ import { normaliseFilesOrigin } from "@/lib/security-headers";
  */
 
 /**
- * `support`: a SchoolOS operator signed in to the SCHOOL app during break-glass, through the
- * dedicated support app client of the operator pool (ADR-0023 option C). Own cookie, own
- * session; the school console accepts it when there is no staff session.
+ * `staff` and `operator` sign in with SchoolOS's own accounts (ADR-0080), each on its own page.
+ * `support`: a SchoolOS operator in the SCHOOL app during break-glass (ADR-0080 decision 11). Own
+ * cookie, own session; the school console accepts it when there is no staff session.
  */
 export type SessionKind = "staff" | "operator" | "support";
-
-export interface OidcClientConfig {
-  kind: SessionKind;
-  issuer: URL;
-  clientId: string;
-  clientSecret: string;
-  /** Absolute callback URL registered at the IdP. */
-  redirectUri: string;
-  /** Absolute URL the IdP sends the browser to after end-session. */
-  postLogoutRedirectUri: string;
-  scope: string;
-  /** Plain-http issuer (only the local dev stub on a loopback host). */
-  allowInsecureIssuer: boolean;
-}
 
 export interface AuthConfig {
   appBaseUrl: URL;
@@ -37,23 +23,30 @@ export interface AuthConfig {
   redisUrl: string;
   apiInternalUrl: URL;
   serviceTokenKey: Uint8Array;
-  staff: OidcClientConfig;
-  operator: OidcClientConfig;
-  /** Break-glass support client of the operator pool (ADR-0023); see `supportEnabled`. */
-  support: OidcClientConfig;
   /** SOS_DEPLOYMENT_MODE=dedicated switches the control plane off on this host (contract §1). */
   platformEnabled: boolean;
   /**
-   * SUPPORT_OIDC_CLIENT_ID set: operators can use an approved break-glass grant in this school
-   * app. Unset: the support routes answer 404 and approved access cannot be used (fail closed).
+   * Where the operator console is, which signs break-glass hand-overs (ADR-0080 decision 11): this
+   * host itself, or on a school's own server SOS_CONTROL_PLANE_URL. null there without it: the
+   * support routes answer 404 and approved access cannot be used (fail closed).
    */
-  supportEnabled: boolean;
+  consoleUrl: URL | null;
   /**
    * TRUSTED_PROXY_HOPS (default 1): proxies in front of the BFF that append the client address
    * to X-Forwarded-For (the ALB, or Caddy on a dedicated host). 0 = none: the address is
    * unknown and per-IP sign-in limits share one bucket. Used for rate limits only (P2-07).
    */
   trustedProxyHops: number;
+}
+
+/** The sign-in page of school staff and of operators (ADR-0080; docs/03 §3.115). */
+export function signInPath(kind: "staff" | "operator"): string {
+  return kind === "operator" ? "/platform/sign-in" : "/sign-in";
+}
+
+/** The whole-page "Confirm it's you", for a page that cannot show the dialog. */
+export function confirmPath(kind: "staff" | "operator"): string {
+  return `${signInPath(kind)}/confirm`;
 }
 
 /** Where people land after signing out (outside the authenticated route groups). */
@@ -71,7 +64,6 @@ export class ConfigError extends Error {
 }
 
 export const MIN_SECRET_BYTES = 32;
-const OIDC_SCOPE = "openid profile email";
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const DEV_PLACEHOLDER = /^(dev-only|change-me)/i;
 
@@ -79,15 +71,6 @@ type Env = Readonly<Record<string, string | undefined>>;
 
 export function isLoopbackHost(hostname: string): boolean {
   return LOOPBACK_HOSTS.has(hostname.toLowerCase());
-}
-
-/**
- * Hosts a local dev OIDC stub may use: loopback, or a `*.localhost` name (RFC 6761), which
- * browsers resolve to loopback and the compose network resolves to the stub container.
- */
-export function isLocalDevHost(hostname: string): boolean {
-  const host = hostname.toLowerCase();
-  return isLoopbackHost(host) || (host.endsWith(".localhost") && host.length > ".localhost".length);
 }
 
 function parseUrl(value: string | undefined): URL | null {
@@ -156,96 +139,20 @@ export function loadAuthConfig(env: Env = process.env): AuthConfig {
     problems.push("API_INTERNAL_URL must be an absolute http(s) URL");
   }
 
-  const base = appBaseUrl?.origin ?? "https://invalid.example";
-  const client = (
-    kind: SessionKind,
-    issuerVar: string,
-    idVar: string,
-    secretVar: string,
-    callbackPath: string,
-    issuerValue: string | undefined = env[issuerVar],
-  ): OidcClientConfig => {
-    const issuer = parseUrl(issuerValue);
-    let allowInsecureIssuer = false;
-    if (!issuer) {
-      problems.push(`${issuerVar} must be an absolute URL`);
-    } else if (issuer.protocol === "http:") {
-      // The dev stub only: http issuer on loopback/*.localhost, and only when the app is local.
-      if (secureCookies || !isLocalDevHost(issuer.hostname)) {
-        problems.push(`${issuerVar} must use https`);
-      }
-      allowInsecureIssuer = true;
-    } else if (issuer.protocol !== "https:") {
-      problems.push(`${issuerVar} must use https`);
-    }
-    return {
-      kind,
-      issuer: issuer ?? new URL("https://invalid.example"),
-      clientId: need(idVar),
-      clientSecret: need(secretVar),
-      redirectUri: `${base}${callbackPath}`,
-      postLogoutRedirectUri: `${base}${signedOutPath(kind)}`,
-      scope: OIDC_SCOPE,
-      allowInsecureIssuer,
-    };
-  };
-
-  const staff = client(
-    "staff",
-    "OIDC_ISSUER",
-    "OIDC_CLIENT_ID",
-    "OIDC_CLIENT_SECRET",
-    "/bff/auth/callback",
-  );
   const platformEnabled = (env.SOS_DEPLOYMENT_MODE ?? "shared").trim() !== "dedicated";
   const hopsRaw = (env.TRUSTED_PROXY_HOPS ?? "1").trim();
   const trustedProxyHops = /^[0-5]$/.test(hopsRaw) ? Number(hopsRaw) : 1;
   if (!/^[0-5]$/.test(hopsRaw)) problems.push("TRUSTED_PROXY_HOPS must be a whole number 0-5");
-  // Dedicated hosts have no control plane (every operator route answers 404 first), so they
-  // carry no operator client: a placeholder that is never used stands in for it.
-  const operator: OidcClientConfig = platformEnabled
-    ? client(
-        "operator",
-        "PLATFORM_OIDC_ISSUER",
-        "PLATFORM_OIDC_CLIENT_ID",
-        "PLATFORM_OIDC_CLIENT_SECRET",
-        "/bff/auth/platform/callback",
-      )
-    : {
-        ...staff,
-        kind: "operator",
-        clientId: "",
-        clientSecret: "",
-        redirectUri: `${base}/bff/auth/platform/callback`,
-        postLogoutRedirectUri: `${base}${signedOutPath("operator")}`,
-      };
 
-  // Break-glass support sign-in (ADR-0023): a third app client, in the OPERATOR pool. On a
-  // dedicated host without PLATFORM_OIDC_ISSUER its issuer must be given explicitly.
-  const supportEnabled = Boolean(env.SUPPORT_OIDC_CLIENT_ID?.trim());
-  const supportIssuer = env.SUPPORT_OIDC_ISSUER?.trim() || env.PLATFORM_OIDC_ISSUER;
-  let support: OidcClientConfig;
-  if (supportEnabled) {
-    support = client(
-      "support",
-      "SUPPORT_OIDC_ISSUER",
-      "SUPPORT_OIDC_CLIENT_ID",
-      "SUPPORT_OIDC_CLIENT_SECRET",
-      "/bff/auth/support/callback",
-      supportIssuer,
-    );
+  let consoleUrl = appBaseUrl;
+  if (!platformEnabled) {
+    consoleUrl = parseUrl(env.SOS_CONTROL_PLANE_URL);
     if (
-      support.clientId &&
-      [staff.clientId, operator.clientId].filter(Boolean).includes(support.clientId)
+      env.SOS_CONTROL_PLANE_URL?.trim() &&
+      (!consoleUrl || (secureCookies && consoleUrl.protocol !== "https:"))
     ) {
-      problems.push("SUPPORT_OIDC_CLIENT_ID must be its own app client");
+      problems.push("SOS_CONTROL_PLANE_URL must be an https address");
     }
-    if (support.issuer.href === staff.issuer.href) {
-      problems.push("SUPPORT_OIDC_ISSUER must be the operator pool, not the staff pool");
-    }
-  } else {
-    // Placeholder (never used: every support route answers 404 first).
-    support = { ...operator, kind: "support", clientId: "", clientSecret: "" };
   }
 
   if (problems.length > 0) throw new ConfigError(problems);
@@ -257,11 +164,8 @@ export function loadAuthConfig(env: Env = process.env): AuthConfig {
     redisUrl,
     apiInternalUrl: apiInternalUrl as URL,
     serviceTokenKey,
-    staff,
-    operator,
-    support,
     platformEnabled,
-    supportEnabled,
+    consoleUrl,
     trustedProxyHops,
   };
 }

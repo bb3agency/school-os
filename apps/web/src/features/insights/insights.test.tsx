@@ -251,7 +251,15 @@ function timeline(): Timeline {
       {
         kind: "attendance_month",
         on: "2026-09-01",
-        attendance: { month: "2026-09", days: 20, present: 16, late: 1, absent: 3, leave: 0 },
+        attendance: {
+          month: "2026-09",
+          days: 20,
+          present: 16,
+          late: 1,
+          absent: 3,
+          leave: 0,
+          marks: [],
+        },
       },
       {
         kind: "enrolment",
@@ -308,7 +316,9 @@ describe("flags list (US-1705, US-1706, US-1708; FR-EW-009, FR-EW-015)", () => {
     expect(call?.url.searchParams.get("view")).toBe("mine");
     expect(call?.url.searchParams.get("status")).toBeNull();
     // Only the principal changes rules.
-    expect(await screen.findByText(en.insights.rules.names.attendance_rate)).toBeVisible();
+    // The rules are read once a term: folded under the list.
+    await userEvent.click(await screen.findByText(en.insights.rules.title));
+    expect(screen.getByText(en.insights.rules.names.attendance_rate)).toBeVisible();
     expect(screen.queryByRole("button", { name: en.insights.rules.save })).toBeNull();
   });
 
@@ -409,7 +419,8 @@ describe("flags list (US-1705, US-1706, US-1708; FR-EW-009, FR-EW-015)", () => {
     stub.routes["PUT /bff/api/v1/insights/settings"] = () =>
       Response.json({ ...settings(), version: 1 });
     renderWithIntl(<FlagsScreen />);
-    const input = await screen.findByLabelText(
+    await userEvent.click(await screen.findByText(en.insights.rules.title));
+    const input = screen.getByLabelText(
       `Threshold for ${en.insights.rules.names.attendance_rate} (60 to 90)`,
     );
     await userEvent.clear(input);
@@ -696,6 +707,7 @@ describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
     const file = new File(["Admission no.,01/09/2026\nSYN-0001,X\n"], "september.csv", {
       type: "text/csv",
     });
+    await userEvent.click(await screen.findByText(en.attendance.import.title));
     await userEvent.upload(await screen.findByLabelText(en.insights.sheet.file), file);
     await userEvent.click(screen.getByRole("button", { name: en.insights.sheet.read }));
     expect(await screen.findByText("C3")).toBeVisible();
@@ -735,6 +747,7 @@ describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
       type: "text/csv",
       lastModified: 1,
     });
+    await userEvent.click(await screen.findByText(en.attendance.import.title));
     await userEvent.upload(await screen.findByLabelText(en.insights.sheet.file), file);
     await userEvent.click(screen.getByRole("button", { name: en.insights.sheet.read }));
     await screen.findByText(en.errors.api.bad_gateway.title);
@@ -958,6 +971,7 @@ describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
     const picker = await screen.findByLabelText(en.attendance.section);
     await waitFor(() => expect(within(picker).getAllByRole("option").length).toBeGreaterThan(1));
     await userEvent.selectOptions(picker, SECTION);
+    await userEvent.click(await screen.findByText(en.attendance.import.title));
     await userEvent.upload(
       await screen.findByLabelText(en.insights.sheet.file),
       new File(["x"], "photo.jpg", { type: "image/jpeg" }),
@@ -1235,6 +1249,7 @@ describe("marks (US-1703; FR-MRK-001..003)", () => {
       const file = new File(["Admission no.,Telugu\nMaximum,100\nSYN-0001,72\n"], "fa1.csv", {
         type: "text/csv",
       });
+      await userEvent.click(await screen.findByText(en.marks.import.title));
       await userEvent.upload(await screen.findByLabelText(en.insights.sheet.file), file);
       await userEvent.click(screen.getByRole("button", { name: en.insights.sheet.read }));
       expect(await screen.findByRole("button", { name: "Save 1 entry" })).toBeVisible();
@@ -1297,6 +1312,45 @@ describe("marks (US-1703; FR-MRK-001..003)", () => {
 });
 
 describe("student timeline and notes (US-1704, US-1705, US-1707; FR-EW-010..013)", () => {
+  it("FR-UI-022, FR-UI-023: draws the year from the timeline, and nothing the API withheld", async () => {
+    signedIn(TEACHER);
+    const full = timeline();
+    const month = full.items.find((item) => item.kind === "attendance_month");
+    const exam = full.items.find((item) => item.kind === "exam");
+    if (!month?.attendance || !exam?.exam) throw new Error("fixture");
+    month.attendance.marks = [
+      { on: "2026-09-01", status: "present" },
+      { on: "2026-09-04", status: "absent" },
+    ];
+    full.items.push({
+      ...exam,
+      on: "2026-07-20",
+      exam: {
+        ...exam.exam,
+        exam_id: "0192f3a4-0000-7000-8000-00000000ee01",
+        name: "Unit test 1",
+        percent: 70,
+      },
+    });
+    stub.routes[`GET /bff/api/v1/students/${STUDENT_ID}/timeline`] = () => Response.json(full);
+    const { unmount } = renderWithIntl(<StudentInsights studentId={STUDENT_ID} />);
+    const year = await screen.findByRole("table", { name: en.insights.yearView.attendanceTitle });
+    expect(within(year).getByRole("cell", { name: "1 (on 4)" })).toBeInTheDocument();
+    expect(screen.getByRole("figure", { name: en.insights.yearView.marksTitle })).toHaveTextContent(
+      "From 70% in Unit test 1 to 62.5%",
+    );
+    unmount();
+    // AA-17: without attendance.read and marks.read the API leaves these entries out.
+    stub.routes[`GET /bff/api/v1/students/${STUDENT_ID}/timeline`] = () =>
+      Response.json({
+        ...full,
+        items: full.items.filter((item) => !["attendance_month", "exam"].includes(item.kind)),
+      });
+    renderWithIntl(<StudentInsights studentId={STUDENT_ID} />);
+    await screen.findByRole("list", { name: en.insights.timeline.title });
+    expect(screen.queryByRole("figure")).toBeNull();
+  });
+
   it("shows indicators and the timeline newest first with the flag's log", async () => {
     signedIn(TEACHER);
     stub.routes[`GET /bff/api/v1/students/${STUDENT_ID}/timeline`] = () =>

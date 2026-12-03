@@ -31,7 +31,7 @@ function NoAccessBody({ signedIn }: { signedIn: boolean }) {
         <CheckInvitationsButton />
       ) : (
         <p>
-          {/* Plain link: the BFF route starts the OIDC redirect (not a client navigation). */}
+          {/* Plain link: the BFF route leads to the sign-in page, or on when signed in. */}
           <a href={SIGN_IN} className="font-semibold text-primary underline">
             {t("signIn")}
           </a>

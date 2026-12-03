@@ -74,6 +74,9 @@ source_modules =
 forbidden_modules =
     app.identity.repository
     app.identity.models
+    # ADR-0080: schema auth; others call app.identity.accounts
+    app.identity.auth_repository
+    app.identity.auth_models
 allow_indirect_imports = True
 
 [importlinter:contract:tenancy-internals]
@@ -335,6 +338,11 @@ source_modules =
     app.golive
 forbidden_modules =
     app.platform
+# ADR-0080 decision 13: two commands of the admin shell that keep an operator and their account in
+# step. Nothing imports them.
+ignore_imports =
+    app.identity.bootstrap_operator -> app.platform.service
+    app.identity.recover_operator -> app.platform.service
 
 [importlinter:contract:ops-internals]
 name = ops: repository/models are private (use app.ops.service)

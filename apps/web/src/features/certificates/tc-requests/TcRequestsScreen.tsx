@@ -4,12 +4,14 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { TextAreaField, TextField } from "@/components/ui/Input";
+import { TextAreaField } from "@/components/ui/Input";
+import { LoadMore } from "@/components/ui/LoadMore";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
@@ -204,16 +206,13 @@ export function TcRequestsScreen() {
         onRetry={() => void list.refetch()}
         footer={
           list.hasNextPage ? (
-            <div className="flex flex-col items-center gap-2">
-              {list.isFetchNextPageError ? <ApiErrorAlert error={list.error} /> : null}
-              <Button
-                variant="secondary"
-                onClick={() => void list.fetchNextPage()}
-                disabled={list.isFetchingNextPage}
-              >
-                {list.isFetchingNextPage ? tc("loading") : t("showMore")}
-              </Button>
-            </div>
+            <LoadMore
+              shown={rows.length}
+              hasMore
+              loading={list.isFetchingNextPage}
+              error={list.isFetchNextPageError ? list.error : null}
+              onMore={() => void list.fetchNextPage()}
+            />
           ) : undefined
         }
       />
@@ -361,9 +360,8 @@ function LogRequestDialog() {
               onPick={setStudent}
             />
           )}
-          <TextField
+          <DateField
             name="received_on"
-            type="date"
             label={t("receivedOn")}
             hint={t("receivedOnHint")}
             defaultValue={today}
@@ -381,9 +379,8 @@ function LogRequestDialog() {
               label: t(`channels.${value}`),
             }))}
           />
-          <TextField
+          <DateField
             name="leaving_date"
-            type="date"
             label={t("leavingDate")}
             hint={t("optional")}
             error={errors.leaving_date}

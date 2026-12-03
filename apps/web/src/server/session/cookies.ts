@@ -16,18 +16,24 @@ const SESSION_COOKIE: Record<SessionKind, string> = {
   operator: "sos_platform_session",
   support: "sos_support_session",
 };
-const TRANSACTION_COOKIE: Record<SessionKind, string> = {
-  staff: "sos_auth_tx",
-  operator: "sos_platform_auth_tx",
-  support: "sos_support_auth_tx",
-};
+/**
+ * Between the steps of one sign-in (ADR-0080): the sealed ticket, a set-up or reset link, and the
+ * secret of a break-glass hand-over.
+ */
+const STEP_COOKIE = {
+  staff: "sos_sign_in",
+  operator: "sos_platform_sign_in",
+  link: "sos_link",
+  support: "sos_support_start",
+} as const;
+export type StepCookie = keyof typeof STEP_COOKIE;
 
 export function sessionCookieName(kind: SessionKind, secure: boolean): string {
   return secure ? `__Host-${SESSION_COOKIE[kind]}` : SESSION_COOKIE[kind];
 }
 
-export function transactionCookieName(kind: SessionKind, secure: boolean): string {
-  return secure ? `__Host-${TRANSACTION_COOKIE[kind]}` : TRANSACTION_COOKIE[kind];
+export function stepCookieName(which: StepCookie, secure: boolean): string {
+  return secure ? `__Host-${STEP_COOKIE[which]}` : STEP_COOKIE[which];
 }
 
 export interface CookieOptions {

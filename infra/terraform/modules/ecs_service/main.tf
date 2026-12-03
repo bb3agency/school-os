@@ -172,7 +172,7 @@ resource "aws_vpc_security_group_ingress_rule" "from_sg" {
   referenced_security_group_id = each.value
 }
 
-# Outbound HTTPS is required for AWS APIs (when no interface endpoints), Cognito JWKS and the
+# Outbound HTTPS is required for AWS APIs (when no interface endpoints) and the
 # LLM/embeddings/OCR providers (TB5). An egress domain allowlist (proxy/firewall) is the Stage 1 control.
 #trivy:ignore:AVD-AWS-0104
 resource "aws_vpc_security_group_egress_rule" "https" {

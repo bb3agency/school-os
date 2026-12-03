@@ -2,16 +2,15 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useId, useState, type FormEvent } from "react";
+import { Suspense, lazy, useId, useState } from "react";
+import { FilterToolbar } from "@/components/form/FilterToolbar";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
-import { Button, buttonClasses } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { ErrorSummary, type SummaryError } from "@/components/ui/ErrorSummary";
 import { FilterChips, type FilterChip } from "@/components/ui/FilterChips";
 import { Icon } from "@/components/ui/Icon";
-import { TextAreaField, TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
@@ -32,10 +31,7 @@ import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { Link } from "@/i18n/navigation";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
-import { useDateInput } from "@/lib/date-format";
 import { formatDate } from "@/lib/format";
-import { useIntentKey, zodErrorKeys } from "@/lib/forms";
-import { translateOr } from "@/lib/i18n-dynamic";
 import {
   KEYS,
   TASK_ALL,
@@ -43,10 +39,8 @@ import {
   TASK_READ,
   dueState,
   ifMatch,
-  taskSchema,
   TASK_PAGE_SIZE,
   todayIst,
-  useAssignees,
   useTasks,
   type Task,
   type TaskFilters,
@@ -64,6 +58,20 @@ export const TASK_GROUPS = ["overdue", "today", "week", "later", "earlier", "noD
 export type TaskGroup = (typeof TASK_GROUPS)[number];
 
 const DEFAULT_FILTERS: TaskFilters = { view: "mine", status: "active", due: "any" };
+
+const FILTER_KEYS = ["view", "status", "due"] as const;
+const ALLOWED: { [K in (typeof FILTER_KEYS)[number]]: readonly TaskFilters[K][] } = {
+  view: ["mine", "all"],
+  status: ["active", "open", "in_progress", "done", "cancelled"],
+  due: ["any", "overdue", "week", "later"],
+};
+
+/** The address or a saved view → filters; anything that is not one of the fixed words is left. */
+function readFilters(values: Readonly<Partial<Record<string, string>>>): TaskFilters {
+  const pick = <K extends (typeof FILTER_KEYS)[number]>(key: K) =>
+    ALLOWED[key].find((word) => word === values[key]) ?? DEFAULT_FILTERS[key];
+  return { view: pick("view"), status: pick("status"), due: pick("due") };
+}
 
 /**
  * Which inbox group a task belongs to: overdue (still open and past its date), due today,
@@ -101,7 +109,7 @@ export function groupTasks(
 function nextMoves(task: Task, manager: boolean): TaskStatus[] {
   switch (task.status) {
     case "open":
-      return manager ? ["in_progress", "done", "cancelled"] : ["in_progress", "done"];
+      return manager ? ["done", "in_progress", "cancelled"] : ["done", "in_progress"];
     case "in_progress":
       return manager ? ["done", "open", "cancelled"] : ["done", "open"];
     case "done":
@@ -180,140 +188,10 @@ function RowActions({
   );
 }
 
-const FIELD_IDS = {
-  title: "new-task-title",
-  owner_membership_id: "new-task-owner",
-  due_on: "new-task-due",
-  details: "new-task-details",
-} as const;
-
-/**
- * Add a task by hand (task.manage): title, owner, due date, details. The due date is typed in
- * the school's format, as in the edit dialog, and sent as `YYYY-MM-DD`. After a failed submit
- * an error summary at the top of the form links to each field (docs/17 §4.4).
- */
-function NewTaskCard() {
-  const t = useTranslations("tasks.new");
-  const tv = useTranslations("validation");
-  const api = useBffClient("staff");
-  const queryClient = useQueryClient();
-  const assignees = useAssignees(true);
-  const dates = useDateInput();
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [attempt, setAttempt] = useState(0);
-  const [error, setError] = useState<unknown>(undefined);
-  const [saved, setSaved] = useState(false);
-  const [pending, setPending] = useState(false);
-  const intent = useIntentKey();
-
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const values = Object.fromEntries(new FormData(form)) as Record<string, string>;
-    const parsed = taskSchema.safeParse(values);
-    setSaved(false);
-    if (!parsed.success) {
-      setErrors(zodErrorKeys(parsed.error));
-      setAttempt((value) => value + 1);
-      return;
-    }
-    setErrors({});
-    setError(undefined);
-    setPending(true);
-    try {
-      const { details, ...rest } = parsed.data;
-      const body = { ...rest, ...(details ? { details } : {}) };
-      await unwrap(
-        api.POST("/api/v1/tasks", {
-          // The same key when the same task is tried again after a lost answer (WD-02).
-          headers: { "Idempotency-Key": intent.next(body) },
-          body,
-        }),
-      );
-      intent.succeeded();
-      form.reset();
-      setSaved(true);
-      await queryClient.invalidateQueries({ queryKey: KEYS.tasks });
-    } catch (failure) {
-      intent.failed(failure);
-      setError(failure);
-    } finally {
-      setPending(false);
-    }
-  }
-
-  const fieldError = (name: string) =>
-    errors[name] ? translateOr(tv, errors[name] ?? "invalid", "invalid") : undefined;
-  const options = assignees.status === "ready" ? assignees.data : [];
-  const hint = dates.hint(todayIst());
-  const dueError = errors.due_on ? t("dueInvalid", hint) : undefined;
-  const summary: SummaryError[] = (
-    [
-      ["title", fieldError("title")],
-      ["owner_membership_id", fieldError("owner_membership_id")],
-      ["due_on", dueError],
-      ["details", fieldError("details")],
-    ] as const
-  ).flatMap(([name, message]) => (message ? [{ fieldId: FIELD_IDS[name], message }] : []));
-
-  return (
-    <div id="new-task" className="scroll-mt-20">
-      <Card title={t("title")} description={t("description")}>
-        <form onSubmit={(event) => void submit(event)} noValidate className="space-y-3">
-          <ErrorSummary errors={summary} attempt={attempt} />
-          <div className="grid gap-3 md:grid-cols-3">
-            <TextField
-              id={FIELD_IDS.title}
-              name="title"
-              label={t("taskTitle")}
-              maxLength={200}
-              error={fieldError("title")}
-              className="min-w-0"
-            />
-            <SelectField
-              id={FIELD_IDS.owner_membership_id}
-              name="owner_membership_id"
-              label={t("owner")}
-              placeholder={t("chooseOwner")}
-              defaultValue=""
-              error={fieldError("owner_membership_id")}
-              options={options.map((a) => ({ value: a.membership_id, label: a.display_name }))}
-              className="min-w-0"
-            />
-            <TextField
-              id={FIELD_IDS.due_on}
-              name="due_on"
-              label={t("dueOn")}
-              hint={t("dueHint", hint)}
-              inputMode="numeric"
-              autoComplete="off"
-              placeholder={dates.placeholder}
-              error={dueError}
-              className="min-w-0"
-            />
-          </div>
-          <TextAreaField
-            id={FIELD_IDS.details}
-            name="details"
-            label={t("details")}
-            rows={2}
-            maxLength={2000}
-            error={fieldError("details")}
-          />
-          <Button type="submit" disabled={pending} aria-disabled={pending || undefined}>
-            {t("submit")}
-          </Button>
-          {saved ? (
-            <Alert tone="success" live>
-              {t("saved")}
-            </Alert>
-          ) : null}
-          <ApiErrorAlert error={error} namespace="tasks" />
-        </form>
-      </Card>
-    </div>
-  );
-}
+/** Comes with its button: most people open the page to see what is due. */
+const NewTaskCard = lazy(() =>
+  import("./NewTaskCard").then((module) => ({ default: module.NewTaskCard })),
+);
 
 /**
  * Tasks (US-1603, US-1604): "My tasks" for everyone with `task.read`; the whole school's tasks
@@ -330,12 +208,22 @@ export function TasksScreen() {
   const allowed = can(TASK_READ);
   const manager = can(TASK_MANAGE);
   const filtersId = useId();
-  const [filters, setFilterState] = useState<TaskFilters>(DEFAULT_FILTERS);
+  // Fixed words only, in the address: Back from a circular shows the same list.
+  const address = useUrlFilters(FILTER_KEYS);
+  const filters = readFilters(address.values);
+  const [adding, setAdding] = useState(false);
   // Cursor paging (docs/09 §2): a page holds 100 tasks; new filters start at the first page.
   const pages = useCursorStack();
   const setFilters = (next: TaskFilters) => {
     pages.reset();
-    setFilterState(next);
+    address.set(
+      Object.fromEntries(
+        FILTER_KEYS.filter((key) => next[key] !== DEFAULT_FILTERS[key]).map((key) => [
+          key,
+          next[key],
+        ]),
+      ),
+    );
   };
   const list = useTasks(filters, allowed, pages.cursor);
   const [edited, setEdited] = useState(false);
@@ -412,11 +300,14 @@ export function TasksScreen() {
         description={t("description")}
         actions={
           allowed && manager ? (
-            // The add form is on this page, under the inbox: the action jumps to it.
-            <a href="#new-task" className={buttonClasses("secondary")}>
+            <Button
+              variant="secondary"
+              aria-expanded={adding}
+              onClick={() => setAdding((now) => !now)}
+            >
               <Icon name="plus" className="size-4" />
               {t("addTask")}
-            </a>
+            </Button>
           ) : null
         }
       />
@@ -424,6 +315,11 @@ export function TasksScreen() {
         <EmptyState icon="lock" title={t("noAccessTitle")} body={t("noAccessBody")} />
       ) : (
         <>
+          {adding && manager ? (
+            <Suspense fallback={null}>
+              <NewTaskCard onClose={() => setAdding(false)} />
+            </Suspense>
+          ) : null}
           <section
             aria-labelledby={filtersId}
             className="min-w-0 rounded-xl border border-border bg-surface"
@@ -432,45 +328,64 @@ export function TasksScreen() {
             <h2 id={filtersId} className="sr-only">
               {t("filtersLabel")}
             </h2>
-            <div className="flex flex-wrap items-end gap-4 px-3 py-3 sm:px-4">
-              {can(TASK_ALL) ? (
-                <SegmentedControl
-                  legend={t("viewLabel")}
-                  legendVisible
-                  size="sm"
-                  value={filters.view}
-                  onValueChange={(view) =>
-                    setFilters({ ...filters, view: view as TaskFilters["view"] })
-                  }
-                  options={[
-                    { value: "mine", label: t("view.mine") },
-                    { value: "all", label: t("view.all") },
-                  ]}
-                />
-              ) : null}
-              <SelectField
-                label={t("statusLabel")}
-                value={filters.status}
-                onChange={(event) =>
-                  setFilters({ ...filters, status: event.target.value as TaskFilters["status"] })
+            <div className="px-3 py-3 sm:px-4">
+              <FilterToolbar
+                label={t("filtersLabel")}
+                // Every choice applies at once; there is nothing to send.
+                onSubmit={(event) => event.preventDefault()}
+                actions={null}
+                activeCount={chips.length}
+                views={{
+                  listId: "tasks",
+                  values: address.values as Readonly<Record<string, string>>,
+                  onApply: (values) => setFilters(readFilters(values)),
+                }}
+                search={
+                  can(TASK_ALL) ? (
+                    <SegmentedControl
+                      legend={t("viewLabel")}
+                      value={filters.view}
+                      onValueChange={(view) =>
+                        setFilters({ ...filters, view: view as TaskFilters["view"] })
+                      }
+                      options={[
+                        { value: "mine", label: t("view.mine") },
+                        { value: "all", label: t("view.all") },
+                      ]}
+                    />
+                  ) : undefined
                 }
-                options={(["active", "open", "in_progress", "done", "cancelled"] as const).map(
-                  (value) => ({
-                    value,
-                    label: t(`filter.status.${value}`),
-                  }),
-                )}
-              />
-              <SelectField
-                label={t("dueLabel")}
-                value={filters.due}
-                onChange={(event) =>
-                  setFilters({ ...filters, due: event.target.value as TaskFilters["due"] })
+                filters={
+                  <>
+                    <SelectField
+                      label={t("statusLabel")}
+                      value={filters.status}
+                      onChange={(event) =>
+                        setFilters({
+                          ...filters,
+                          status: event.target.value as TaskFilters["status"],
+                        })
+                      }
+                      options={(
+                        ["active", "open", "in_progress", "done", "cancelled"] as const
+                      ).map((value) => ({
+                        value,
+                        label: t(`filter.status.${value}`),
+                      }))}
+                    />
+                    <SelectField
+                      label={t("dueLabel")}
+                      value={filters.due}
+                      onChange={(event) =>
+                        setFilters({ ...filters, due: event.target.value as TaskFilters["due"] })
+                      }
+                      options={(["any", "overdue", "week", "later"] as const).map((value) => ({
+                        value,
+                        label: t(`filter.due.${value}`),
+                      }))}
+                    />
+                  </>
                 }
-                options={(["any", "overdue", "week", "later"] as const).map((value) => ({
-                  value,
-                  label: t(`filter.due.${value}`),
-                }))}
               />
             </div>
             <FilterChips
@@ -521,7 +436,6 @@ export function TasksScreen() {
               </div>
             )}
           </LoadGate>
-          {manager ? <NewTaskCard /> : null}
         </>
       )}
     </div>

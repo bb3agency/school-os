@@ -3,7 +3,8 @@
 #
 #   restore.sh [--from s3://bucket/daily/.../x.dump | --latest] [--keep]
 #       Drill: restores into a scratch database schoolos_drill_<ts> on this host, checks row counts,
-#       verifies the audit hash chain with the API image, records timings (RPO/RTO evidence, R6),
+#       verifies the audit hash chain with the API image, checks that this host's sign-in secret fits
+#       the passwords in the copy (ADR-0080), records timings (RPO/RTO evidence, R6),
 #       uploads the report to s3://<backup bucket>/restore-drills/ and drops the scratch database.
 #
 #   restore.sh --production --from <s3 uri> --yes-i-understand
@@ -117,8 +118,8 @@ info "restoring into scratch database $db"
 restore_into "$db"
 restore_s=$((SECONDS - started))
 
-tables="$(psql_db "$db" -At -c "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind IN ('r','p') AND n.nspname IN ('core','sis','kb','audit','ops','fin','msg','platform')")"
-rows="$(psql_db "$db" -At -c "SELECT coalesce(sum(n_live_tup),0) FROM pg_stat_user_tables WHERE schemaname IN ('core','sis','kb','audit','ops','fin','msg','platform')")"
+tables="$(psql_db "$db" -At -c "SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace WHERE c.relkind IN ('r','p') AND n.nspname IN ('core','sis','kb','audit','ops','fin','msg','platform','auth')")"
+rows="$(psql_db "$db" -At -c "SELECT coalesce(sum(n_live_tup),0) FROM pg_stat_user_tables WHERE schemaname IN ('core','sis','kb','audit','ops','fin','msg','platform','auth')")"
 info "restored $tables tables, ~$rows rows"
 
 # Audit chain verification with the application code (school chains as sos_app, the platform chain
@@ -137,17 +138,28 @@ if ! sos_compose run --rm --no-deps -e SOS_DATABASE_URL -e SOS_PLATFORM_DATABASE
   audit_result=failed
   warn "audit chain verification FAILED on the restored copy"
 fi
+# Passwords and authenticators are only usable with the SOS_AUTH_SECRET they were made with, which no
+# backup holds (docs/10 section 11.4): a copy that needs another one would let nobody sign in.
+export SOS_AUTH_DATABASE_URL="postgresql+psycopg://sos_auth:${SOS_AUTH_DB_PASSWORD}@db:5432/$db"
+sign_in_result=ok
+if ! sos_compose run --rm --no-deps -e SOS_AUTH_DATABASE_URL \
+  api python -m app.identity.make_keys status; then
+  sign_in_result=failed
+  warn "the restored accounts need a sign-in secret this host does not have (docs/10 section 11.4)"
+fi
 total_s=$((SECONDS - started))
 
 report="$SOS_DATA_DIR/state/restore-drill-$ts.json"
 jq -n --arg at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" --arg from "$from" --arg audit "$audit_result" \
+  --arg sign_in "$sign_in_result" \
   --argjson tables "$tables" --argjson rows "$rows" --argjson dl "$download_s" --argjson rs "$restore_s" \
   --argjson total "$total_s" --arg version "$SOS_VERSION" --arg school "$SCHOOL_CODE" \
   '{school: $school, version: $version, at: $at, source: $from, tables: $tables, approx_rows: $rows,
-    audit_chain: $audit, download_s: $dl, restore_s: $rs, total_s: $total}' >"$report"
+    audit_chain: $audit, sign_in_secret: $sign_in, download_s: $dl, restore_s: $rs, total_s: $total}' >"$report"
 aws s3 cp --only-show-errors --region "$SOS_BACKUP_REGION" --sse aws:kms --sse-kms-key-id "$SOS_BACKUP_KMS_KEY_ARN" \
   "$report" "s3://$SOS_BACKUP_BUCKET/restore-drills/$(basename "$report")" || warn "could not upload drill report"
 put_metric RestoreDrillSeconds "$total_s"
 
 [[ $audit_result == ok ]] || die "restore drill completed with audit verification failure (report: $report)"
+[[ $sign_in_result == ok ]] || die "restore drill completed, but nobody could sign in to the copy (report: $report)"
 info "restore drill ok in ${total_s}s (report: $report)"

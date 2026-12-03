@@ -8,14 +8,15 @@ import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
-import { Card, cardClasses } from "@/components/ui/Card";
+import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
-import { TextField } from "@/components/ui/Input";
+import { PickField } from "@/components/form/PickField";
+import { useDocumentOptions } from "@/features/documents/data";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { Link } from "@/i18n/navigation";
 import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
@@ -78,16 +79,7 @@ function GapActions({ gap }: { gap: KnowledgeGap }) {
           })
         }
       >
-        {(errors) => (
-          <TextField
-            name="document"
-            label={t("documentField")}
-            hint={t("documentHint")}
-            autoComplete="off"
-            spellCheck={false}
-            error={errors.document}
-          />
-        )}
+        {(errors) => <DocumentChoice error={errors.document} />}
       </ActionDialog>
       <ActionDialog
         triggerLabel={t("dismiss")}
@@ -103,6 +95,22 @@ function GapActions({ gap }: { gap: KnowledgeGap }) {
         submit={() => api.close(gap, { resolution: "dismissed" })}
       />
     </div>
+  );
+}
+
+/** The document that now holds the answer, by its title (pasting its page's link was the way). */
+function DocumentChoice({ error }: { error: string | undefined }) {
+  const t = useTranslations("ask.gaps");
+  const docs = useDocumentOptions({ purpose: null, docType: null, status: "active" }, null, "");
+  return (
+    <PickField
+      name="document"
+      label={t("documentField")}
+      hint={docs.problem ?? t("documentHint")}
+      empty={docs.ready ? t("documentChoose") : t("documentLoading")}
+      options={docs.options}
+      error={error}
+    />
   );
 }
 
@@ -172,30 +180,26 @@ function Summary() {
   const thisMonth = s.months[0];
   const closed = thisMonth ? thisMonth.closed_with_answer + thisMonth.closed_with_document : null;
   return (
-    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label={t("summaryLabel")}>
-      <StatCard
-        label={t("openGaps")}
-        value={String(s.open_gaps)}
-        unavailableLabel={tc("notAvailable")}
-      />
-      <StatCard
-        label={t("notFound")}
-        value={String(s.not_found)}
-        unavailableLabel={tc("notAvailable")}
-      />
-      <StatCard
-        label={t("notHelpful")}
-        value={String(s.not_helpful + s.unchecked)}
-        unavailableLabel={tc("notAvailable")}
-        hint={t("uncheckedHint", { count: s.unchecked })}
-      />
-      <StatCard
-        label={t("closedThisMonth")}
-        value={closed === null ? null : String(closed)}
-        unavailableLabel={tc("notAvailable")}
-        hint={t("retention", { days: s.retention_days })}
-      />
-    </dl>
+    <MetricRow
+      label={t("summaryLabel")}
+      unavailableLabel={tc("notAvailable")}
+      items={[
+        { id: "open", label: t("openGaps"), value: String(s.open_gaps) },
+        { id: "notFound", label: t("notFound"), value: String(s.not_found) },
+        {
+          id: "notHelpful",
+          label: t("notHelpful"),
+          value: String(s.not_helpful + s.unchecked),
+          hint: t("uncheckedHint", { count: s.unchecked }),
+        },
+        {
+          id: "closed",
+          label: t("closedThisMonth"),
+          value: closed === null ? null : String(closed),
+          hint: t("retention", { days: s.retention_days }),
+        },
+      ]}
+    />
   );
 }
 
@@ -250,18 +254,15 @@ export function KnowledgeGapsScreen() {
       <AskTabs active="gaps" />
       <Summary />
       <p className="text-sm text-ink-muted">{t("privacyNote")}</p>
-      <div className={cardClasses({ padding: "sm" })}>
-        <SelectField
-          label={t("statusFilter")}
-          value={status}
-          onChange={(event) => {
-            const value = event.currentTarget.value;
-            pages.reset();
-            setStatus(STATUSES.find((s) => s === value) ?? "open");
-          }}
-          options={STATUSES.map((value) => ({ value, label: t(`status.${value}`) }))}
-        />
-      </div>
+      <SegmentedControl
+        legend={t("statusFilter")}
+        value={status}
+        onValueChange={(value) => {
+          pages.reset();
+          setStatus(STATUSES.find((s) => s === value) ?? "open");
+        }}
+        options={STATUSES.map((value) => ({ value, label: t(`status.${value}`) }))}
+      />
       {list.status === "loading" ? <LoadingState label={tc("loading")} /> : null}
       {list.status === "error" || list.status === "unavailable" ? (
         <Alert tone="danger" title={tc("loadErrorTitle")}>

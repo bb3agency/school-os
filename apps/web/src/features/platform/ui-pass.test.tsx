@@ -246,11 +246,34 @@ describe("invoices: PDF download and GST split (FR-PLT-015..019)", () => {
       });
     const user = userEvent.setup();
     renderWithIntl(<InvoicesScreen />);
+    // How the tax is made up is one press away (FR-UI-077); what is owed is on the screen.
+    await user.click(await screen.findByRole("button", { name: messages.en.ui.table.columns }));
+    await user.click(screen.getByRole("checkbox", { name: pm.invoices.colGst }));
     expect(await screen.findByText("CGST ₹449.91 + SGST ₹449.91")).toBeVisible();
     await user.click(screen.getByRole("button", { name: "Download PDF SOS/2026-27/000123" }));
     await waitFor(() =>
       expect(opened).toHaveBeenCalledWith("https://s3.example/invoice.pdf?sig=synthetic"),
     );
+  });
+
+  it("FR-UI-077: says which issued invoices are past their due date, and only those", async () => {
+    const other = (n: number, over: Partial<typeof INVOICE>) => ({
+      ...INVOICE,
+      id: `0192f3a4-0000-7000-8000-00000000c0${10 + n}`,
+      invoice_number: `SOS/2026-27/00020${n}`,
+      ...over,
+    });
+    stub.routes["GET /bff/api/v1/platform/invoices"] = () =>
+      page([
+        other(1, { due_date: "2020-01-31" }),
+        other(2, { due_date: "2999-01-31" }),
+        other(3, { due_date: "2020-01-31", status: "paid" }),
+      ]);
+    renderWithIntl(<InvoicesScreen />);
+    await screen.findAllByText("SOS/2026-27/000201");
+    const late = within(screen.getByRole("table")).getAllByText(pm.invoices.overdue);
+    expect(late).toHaveLength(1);
+    expect(late[0]?.closest("tr")).toHaveTextContent("SOS/2026-27/000201");
   });
 
   it("explains a PDF that is still being prepared (409 invoice_pdf_pending)", async () => {

@@ -5,14 +5,16 @@ import { useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
+import { DateField } from "@/components/form/DateField";
+import { PickField } from "@/components/form/PickField";
 import { Alert } from "@/components/ui/Alert";
+import { useSchoolDays } from "@/features/school-calendar/days";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
 import { SourceChip } from "@/features/ask/parts";
 import { useTeluguEnabled } from "@/i18n/LanguagesProvider";
@@ -43,9 +45,9 @@ import { AiNote, LoadGate, ReadingPill } from "./parts";
 
 function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div className="min-w-0 space-y-1 rounded-lg border border-border bg-surface-muted px-4 py-3">
+    <div className="contents">
       <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd className="font-semibold break-words text-ink">{children}</dd>
+      <dd className="min-w-0 text-sm break-words text-ink">{children}</dd>
     </div>
   );
 }
@@ -145,15 +147,15 @@ function ConfirmForm({
   const fieldError = (name: string) =>
     errors[name] ? translateOr(tv, errors[name] ?? "invalid", "invalid") : undefined;
   const hint = dates.hint(suggestion.due_on);
+  const schoolDays = useSchoolDays();
 
   return (
     <form onSubmit={(event) => void confirm(event)} noValidate className="space-y-3">
       <div className="grid gap-3 md:grid-cols-3">
-        <SelectField
+        <PickField
           name="owner_membership_id"
           label={t("owner")}
-          placeholder={t("chooseOwner")}
-          defaultValue=""
+          empty={t("chooseOwner")}
           error={fieldError("owner_membership_id")}
           options={assignees.map((a) => ({ value: a.membership_id, label: a.display_name }))}
         />
@@ -165,17 +167,13 @@ function ConfirmForm({
           maxLength={200}
           error={fieldError("title")}
         />
-        <TextField
-          // Remounts with the suggested date in the school's format once GET /me brings it.
-          key={dates.format}
+        <DateField
           name="due_on"
           label={t("dueOn")}
           hint={t("dueHint", hint)}
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder={dates.placeholder}
-          defaultValue={dates.fromIso(suggestion.due_on)}
+          defaultValue={suggestion.due_on}
           error={errors.due_on ? t("dueInvalid", hint) : undefined}
+          {...schoolDays}
         />
       </div>
       <div className="flex flex-wrap gap-3">
@@ -253,14 +251,6 @@ function ReadingCard({ circular, reading }: { circular: CircularDetail; reading:
     <Card title={t("readingTitle")} actions={<ReadingPill status={circular.reading_status} />}>
       <div className="space-y-4">
         <AiNote />
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <Fact label={t("fields.issuer")}>{reading.issuer ?? nothing}</Fact>
-          <Fact label={t("fields.reference")}>{reading.reference_no ?? nothing}</Fact>
-          <Fact label={t("fields.issuedOn")}>
-            <Value>{formatDate(reading.issued_on)}</Value>
-          </Fact>
-          <Fact label={t("fields.subject")}>{reading.subject ?? nothing}</Fact>
-        </dl>
         <div className={telugu ? "grid gap-4 lg:grid-cols-2" : undefined}>
           <section aria-label={t("summaryEn")} className="space-y-1">
             <h3 className="text-sm font-semibold text-ink">{t("summaryEn")}</h3>
@@ -279,6 +269,14 @@ function ReadingCard({ circular, reading }: { circular: CircularDetail; reading:
           ) : null}
         </div>
         <Chips citations={reading.summary_sources} title={circular.title} />
+        <dl className="grid grid-cols-label-value gap-x-6 gap-y-1.5 border-t border-border pt-4">
+          <Fact label={t("fields.issuer")}>{reading.issuer ?? nothing}</Fact>
+          <Fact label={t("fields.reference")}>{reading.reference_no ?? nothing}</Fact>
+          <Fact label={t("fields.issuedOn")}>
+            <Value>{formatDate(reading.issued_on)}</Value>
+          </Fact>
+          <Fact label={t("fields.subject")}>{reading.subject ?? nothing}</Fact>
+        </dl>
         {reading.passages_total !== null &&
         reading.passages_sent !== null &&
         reading.passages_sent < reading.passages_total ? (

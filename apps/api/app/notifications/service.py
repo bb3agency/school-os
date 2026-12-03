@@ -48,6 +48,7 @@ from app.core.db import tenant_session
 from app.core.errors import Conflict, NotFound, RateLimited, ValidationFailed
 from app.core.ids import new_id
 from app.core.logging import get_context, get_logger
+from app.identity import people
 from app.identity import service as identity
 from app.identity.schemas import UserOut
 from app.notifications import email, templates
@@ -419,11 +420,14 @@ def queue_owner_invitation_email(
     session: Session,
     tenant_id: uuid.UUID,
     resource_id: uuid.UUID | None,
-    _summary: Mapping[str, Any],
+    summary: Mapping[str, Any],
 ) -> None:
     """``audit.on_platform_event("tenant.owner_invited")`` (FR-PLT-002, D62): queue the school
     owner's invitation email in the tenant transaction that copies the control plane's owner
-    invite into the school's chain (once per invite). ``resource_id`` is the owner's user ID."""
+    invite into the school's chain (once per invite). ``resource_id`` is the owner's user ID.
+    An owner who got a set-up link by e-mail has their invitation already (FR-ACC-072)."""
+    if summary.get("setup_link") is True:
+        return
     if resource_id is None:
         log.warning("notifications.email.owner_invite_without_user", outcome="skipped")
         return
@@ -725,7 +729,9 @@ def queue_owner_invitation_resend(
     control plane cannot see whether the owner accepted, so this decides). Emails this school's
     invited owner(s) unless one was sent within the staff invitation cool-down. Sends nothing,
     logging an outcome code only, when no owner is still invited (``owner_not_invited``: the
-    owner accepted), an invitation expired or has no address, or within the cool-down."""
+    owner accepted), an invitation expired or has no address, or within the cool-down. An owner's
+    withdrawn invitation is opened again first, also without e-mail (FR-ACC-074)."""
+    people.reopen_owner_invitation(session)
     if not get_settings().email_enabled:
         return
     moment = dt.datetime.now(dt.UTC)
@@ -743,6 +749,8 @@ def queue_owner_invitation_resend(
         if not _cooldown(user.membership_id):
             log.info("notifications.email.skipped", action=INVITATION_TEMPLATE, outcome="cooldown")
             continue
+        if people.resend_setup_link(session, user.id):
+            continue  # no password of their own yet: a link to choose one is the invitation
         request_email(
             session,
             tenant_id=tenant_id,
@@ -821,5 +829,7 @@ tenancy.register_data_owner(
 
 # F12 (ADR-0077) and F13 (FR-IAM-031): the lockout and invitation accepted notices live in
 # their own producer modules (each registers its identity hook on import and calls notify()).
+from app.notifications import account_notices as _account_notices  # noqa: E402, F401
 from app.notifications import invitations as _invitations  # noqa: E402, F401
 from app.notifications import lockouts as _lockouts  # noqa: E402, F401
+from app.notifications import owner_recovery as _owner_recovery  # noqa: E402, F401

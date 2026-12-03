@@ -19,9 +19,10 @@ import pytest
 from sqlalchemy import Engine, text
 
 from app.audit import service as audit
-from app.core.config import EmailProviderKind, Settings
+from app.core.config import EmailProviderKind, Settings, get_settings
+from app.identity import accounts, people
 from app.notifications import email, service, tasks
-from app.platform import tenant_audit
+from app.platform import provisioning, tenant_audit
 
 from .conftest import Api, Operator, provision_payload
 
@@ -38,6 +39,10 @@ OWNER_EVENT = "tenant.owner_invited"
 @pytest.fixture
 def email_on(monkeypatch: pytest.MonkeyPatch) -> email.FakeEmailSender:
     monkeypatch.setattr(service, "get_settings", lambda: ON)
+    # The sign-in made with the school (ADR-0080); the staff issuer stays this deployment's.
+    on = ON.model_copy(update={"auth_staff_issuer": get_settings().staff_issuer})
+    for module in (accounts, people, provisioning):
+        monkeypatch.setattr(module, "get_settings", lambda: on)
     monkeypatch.setattr(email, "get_settings", lambda: ON)
     fake = email.fake_sender()
     fake.clear()
@@ -49,6 +54,7 @@ def body(make_plan: Callable[..., uuid.UUID]) -> dict[str, Any]:
     payload = provision_payload(make_plan())
     payload["owner"]["email"] = f"owner.{uuid.uuid4().hex[:10]}@school.example.test"
     payload["owner"]["language"] = "en"
+    payload["owner"]["delivery"] = "one_time_password"  # a link is an invitation itself
     return payload
 
 
@@ -155,7 +161,12 @@ def test_FR_PLT_002_provisioning_emails_the_owner_invitation_once(  # noqa: PLR0
         "user",
         user_id,
     )
-    assert set(invited.summary) == {"membership_id", "owner_role_assigned", "platform_event_id"}
+    assert set(invited.summary) == {
+        "membership_id",
+        "owner_role_assigned",
+        "platform_event_id",
+        "setup_link",
+    }
     assert email_on.sent == [], "nothing is sent inside the request"
 
     assert _send(tid, payload) == "sent"
@@ -321,6 +332,16 @@ def test_FR_PLT_002_owner_event_waits_for_a_process_with_the_email_hook(  # noqa
     assert len(_email_events(admin_engine, tid)) == 1
 
 
+def _setup_links(admin: Engine, user_id: uuid.UUID) -> int:
+    n: int = _scalar(
+        admin,
+        "SELECT count(*) FROM auth.links l JOIN core.users u ON u.idp_subject = l.account_id::text "
+        "WHERE u.id = :u AND l.purpose = 'setup' AND l.email IS NOT NULL",
+        u=user_id,
+    )
+    return n
+
+
 def test_FR_PLT_002_operator_resend_emails_the_invited_owner_again(  # noqa: PLR0917 - fixtures
     api: Api,
     owner: Operator,
@@ -342,9 +363,9 @@ def test_FR_PLT_002_operator_resend_emails_the_invited_owner_again(  # noqa: PLR
     monkeypatch.setattr(service, "_cooldown", lambda _membership_id: True)
     res = api.call("POST", f"/tenants/{tid}/owner-invite:resend", owner)
     assert res.status_code == 202, res.text
-    events = _email_events(admin_engine, tid)
-    assert len(events) == 2
-    assert events[-1]["user_id"] == str(user_id)
+    # FR-ACC-072: an owner without a password of their own gets a link to choose one instead.
+    assert len(_email_events(admin_engine, tid)) == 1
+    assert _setup_links(admin_engine, user_id) == 1
     with admin_engine.connect() as c:
         vias: list[str] = list(
             c.execute(
@@ -355,14 +376,19 @@ def test_FR_PLT_002_operator_resend_emails_the_invited_owner_again(  # noqa: PLR
                 {"t": tid},
             ).scalars()
         )
-    assert vias == ["owner_invite", "owner_resend"]
+    assert vias == ["owner_invite"]
     assert _school_actions(admin_engine, tid).count("tenant.owner_invite_resent") == 2
 
 
 def test_D62_owner_event_names_are_shared_and_the_hooks_are_registered() -> None:
     assert service.OWNER_INVITED_EVENT == tenant_audit.OWNER_INVITED == OWNER_EVENT
     assert service.OWNER_INVITE_RESENT_EVENT == tenant_audit.OWNER_INVITE_RESENT
-    assert {OWNER_EVENT, tenant_audit.OWNER_INVITE_RESENT} == tenant_audit.HOOKED_ACTIONS
+    assert {
+        OWNER_EVENT,
+        tenant_audit.OWNER_INVITE_RESENT,
+        tenant_audit.OWNER_RECOVERY_REQUESTED,  # FR-ACC-092: tests/platform/test_recovery.py
+        tenant_audit.OWNER_RECOVERY_DONE,
+    } == tenant_audit.HOOKED_ACTIONS
     assert service.queue_owner_invitation_email in audit.platform_event_hooks(OWNER_EVENT)
     assert service.queue_owner_invitation_resend in audit.platform_event_hooks(
         tenant_audit.OWNER_INVITE_RESENT
@@ -408,16 +434,14 @@ def test_FR_PLT_002_D65_resend_after_go_live_emails_the_still_invited_owner(  # 
     res = _resend(api, owner, tid)
     assert res.status_code == 202, res.text
     assert res.json() == {"status": "queued"}
-    events = _email_events(admin_engine, tid)
-    assert len(events) == 2
-    assert events[-1]["user_id"] == str(user_id)
+    assert _setup_links(admin_engine, user_id) == 1
     assert _school_actions(admin_engine, tid).count(RESEND_EVENT) == 1
     assert _platform_actions(admin_engine, tid, "tenant.owner_invite_sent") == 1
 
     # The cool-down still applies after go-live: recorded on both sides, nothing sent.
     monkeypatch.setattr(service, "_cooldown", lambda _membership_id: False)
     assert _resend(api, owner, tid).status_code == 202
-    assert len(_email_events(admin_engine, tid)) == 2
+    assert _setup_links(admin_engine, user_id) == 1
     assert _school_actions(admin_engine, tid).count(RESEND_EVENT) == 2
     assert _platform_actions(admin_engine, tid, "tenant.owner_invite_sent") == 2
 
@@ -475,3 +499,19 @@ def test_FR_PLT_002_D65_resend_is_refused_once_the_school_is_closing(  # noqa: P
     assert _platform_actions(admin_engine, tid, "tenant.owner_invite_sent") == 0
     assert RESEND_EVENT not in _school_actions(admin_engine, tid)
     assert len(_email_events(admin_engine, tid)) == 1
+
+
+def test_FR_ACC_072_an_owner_with_a_link_gets_no_second_invitation(
+    api: Api,
+    owner: Operator,
+    body: dict[str, Any],
+    admin_engine: Engine,
+    email_on: email.FakeEmailSender,
+) -> None:
+    body["owner"].update(delivery="email_link")
+    out = api.call("POST", "/tenants", owner, json=body)
+    assert out.status_code == 201, out.text
+    assert out.json()["owner_credential"]["one_time_password"] is None
+    tid = uuid.UUID(out.json()["tenant_id"])
+    assert _setup_links(admin_engine, _owner_user(admin_engine, tid)) == 1
+    assert _email_events(admin_engine, tid) == []

@@ -24,7 +24,7 @@ from app.platform import billing, payment_links, payment_webhook
 from app.platform.link_providers.fake import FakeInvoiceLinks, webhook_body
 from app.platform.link_providers.razorpay import signature
 
-from .conftest import Api, MakeOperator, Operator, letters, provision_payload
+from .conftest import Api, MakeOperator, Operator, letters, owner_subject, provision_payload
 
 pytestmark = pytest.mark.db
 
@@ -75,7 +75,7 @@ def _issued_invoice(
             text("SELECT id FROM platform.invoices WHERE tenant_id = :t"), {"t": tid}
         ).scalar_one()
     billing.issue_invoice(owner.actor, inv)
-    return tid, str(inv), body["owner"]["idp_subject"]
+    return tid, str(inv), owner_subject(admin, tid) if admin is not None else ""
 
 
 def _post_webhook(

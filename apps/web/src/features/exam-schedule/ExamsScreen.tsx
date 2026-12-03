@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { NumberField } from "@/components/form/NumberField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -108,12 +109,38 @@ export function ExamsScreen() {
     },
   ];
   const duties: MyDuty[] = mine.data?.items ?? [];
+  const myDuties = (
+    <Card key="duties" title={t("myDutiesTitle")} description={t("myDutiesDescription")}>
+      {mine.isError ? (
+        <ApiErrorAlert error={mine.error} namespace="examSchedule" />
+      ) : mine.isPending ? (
+        <LoadingState label={tc("loading")} />
+      ) : duties.length === 0 ? (
+        <p className="text-sm text-ink-muted">{t("myDutiesEmpty")}</p>
+      ) : (
+        <ul className="divide-y divide-border border-y border-border">
+          {duties.map((d) => (
+            <li
+              key={`${d.plan_id}:${d.room_id}`}
+              className="flex flex-wrap items-baseline gap-x-4 gap-y-0.5 py-2.5"
+            >
+              {/* When and where first: that is what is looked up on the morning. */}
+              <span className="font-semibold text-ink">
+                <span className="num">{formatDate(d.sits_on)}</span>, {t(`session.${d.session}`)}
+              </span>
+              <span className="font-semibold text-ink">{d.room_name}</span>
+              <span className="text-sm text-ink-muted">{d.exam_name}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
+  );
   return (
     <div className="space-y-5">
       {header}
-      <Alert tone="info" title={t("scopeTitle")}>
-        {t("scopeBody")}
-      </Alert>
+      {/* A teacher comes for their duty, the coordinator for the exams. */}
+      {manage ? null : myDuties}
       {exams.isError ? (
         <ApiErrorAlert error={exams.error} namespace="examSchedule" />
       ) : (
@@ -127,30 +154,18 @@ export function ExamsScreen() {
           }
           rowKey={(e) => e.id}
           emptyTitle={t("examsEmpty")}
+          emptyAction={
+            manage ? (
+              <ButtonLink href="/marks" variant="secondary">
+                {t("addExam")}
+              </ButtonLink>
+            ) : undefined
+          }
           onRetry={() => void exams.refetch()}
         />
       )}
-      <Card title={t("myDutiesTitle")} description={t("myDutiesDescription")}>
-        {mine.isError ? (
-          <ApiErrorAlert error={mine.error} namespace="examSchedule" />
-        ) : mine.isPending ? (
-          <LoadingState label={tc("loading")} />
-        ) : duties.length === 0 ? (
-          <p className="text-sm text-ink-muted">{t("myDutiesEmpty")}</p>
-        ) : (
-          <ul className="space-y-2 text-sm">
-            {duties.map((d) => (
-              <li key={`${d.plan_id}:${d.room_id}`}>
-                <span className="font-semibold">{d.exam_name}</span>
-                {" · "}
-                <span className="num">{formatDate(d.sits_on)}</span> {t(`session.${d.session}`)}
-                {" · "}
-                {d.room_name}
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      {manage ? myDuties : null}
+      <p className="text-sm text-ink-muted">{t("scopeBody")}</p>
     </div>
   );
 }
@@ -189,33 +204,27 @@ function RoomDialog({ room, onClose }: { room: Room | null; onClose: () => void 
             required
           />
           <div className="grid gap-4 sm:grid-cols-3">
-            <TextField
+            <NumberField
               label={t("rows")}
               name="bench_rows"
-              type="number"
-              inputMode="numeric"
               min={1}
               max={40}
               defaultValue={String(room?.bench_rows ?? 5)}
               error={errors.bench_rows}
               required
             />
-            <TextField
+            <NumberField
               label={t("columns")}
               name="bench_columns"
-              type="number"
-              inputMode="numeric"
               min={1}
               max={12}
               defaultValue={String(room?.bench_columns ?? 4)}
               error={errors.bench_columns}
               required
             />
-            <TextField
+            <NumberField
               label={t("seats")}
               name="seats_per_bench"
-              type="number"
-              inputMode="numeric"
               min={1}
               max={3}
               defaultValue={String(room?.seats_per_bench ?? 2)}

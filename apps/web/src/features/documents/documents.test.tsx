@@ -245,18 +245,24 @@ describe("documents list (US-701, FR-DOC-005..008)", () => {
     expect(screen.queryByRole("link", { name: "Upload a document" })).not.toBeInTheDocument();
   });
 
-  it("lists archived documents only when the filter asks for them (FR-DOC-006)", async () => {
+  it("FR-UI-082: one press applies a filter; archived documents only when it asks for them (FR-DOC-006)", async () => {
     setMe([READ]);
     stub.routes["GET /bff/api/v1/documents"] = () => page([row({ status: "archived" })]);
     const { unmount } = renderWithIntl(<DocumentsScreen filters={parseDocumentListFilters({})} />);
-    const filter = await screen.findByLabelText(messages.en.documents.list.filterStatus);
+    const filter = await screen.findByRole("group", {
+      name: messages.en.documents.list.filterStatus,
+    });
     // No status sent: the API lists documents in use; the choice says so instead of "All".
-    expect(filter).toHaveValue("");
+    expect(within(filter).getAllByRole("radio")).toHaveLength(2);
     expect(
-      within(filter)
-        .getAllByRole("option")
-        .map((option) => option.textContent),
-    ).toEqual([messages.en.documents.list.statusInUse, messages.en.documents.list.statusArchived]);
+      within(filter).getByRole("radio", { name: messages.en.documents.list.statusInUse }),
+    ).toBeChecked();
+    // One press shows the archived ones (nothing to apply).
+    await userEvent.click(
+      within(filter).getByRole("radio", { name: messages.en.documents.list.statusArchived }),
+    );
+    expect(replace).toHaveBeenLastCalledWith("/documents?status=archived", { scroll: false });
+    expect(push).not.toHaveBeenCalled(); // no history entry for each choice
     await waitFor(() => expect(stub.callsTo("GET /bff/api/v1/documents")).toHaveLength(1));
     expect(stub.callsTo("GET /bff/api/v1/documents")[0]?.url.searchParams.has("status")).toBe(
       false,
@@ -269,7 +275,7 @@ describe("documents list (US-701, FR-DOC-005..008)", () => {
     const calls = stub.callsTo("GET /bff/api/v1/documents");
     expect(calls.at(-1)?.url.searchParams.get("status")).toBe("archived");
     expect(
-      screen.getByRole("link", { name: messages.en.documents.list.clearFilters }),
+      screen.getByRole("button", { name: "Remove filter In use or archived: Archived" }),
     ).toBeInTheDocument();
   });
 
@@ -284,9 +290,9 @@ describe("documents list (US-701, FR-DOC-005..008)", () => {
     // Nothing matches: the table says so and offers to clear the filters.
     expect(await screen.findByText("No documents match these filters")).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Remove filter Type: Circular" }));
-    expect(replace).toHaveBeenLastCalledWith("/documents?purpose=circular");
+    expect(replace).toHaveBeenLastCalledWith("/documents?purpose=circular", { scroll: false });
     await userEvent.click(screen.getByRole("button", { name: "Clear all" }));
-    expect(replace).toHaveBeenLastCalledWith("/documents");
+    expect(replace).toHaveBeenLastCalledWith("/documents", { scroll: false });
   });
 
   it("offers upload to uploaders and confirms a delete", async () => {

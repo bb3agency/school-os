@@ -4,9 +4,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Badge } from "@/components/ui/Badge";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -136,24 +136,20 @@ export function PromisesScreen() {
       <FeesGate data={promises}>
         {(data) => (
           <div className="space-y-5">
-            <dl aria-label={t("countsLabel")} className="grid gap-3 sm:grid-cols-3">
-              <StatCard
-                label={t("due")}
-                value={formatCount(data.due, locale)}
-                hint={t("dueSoon", { count: data.due_soon, days: data.due_soon_days })}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("broken")}
-                value={formatCount(data.broken, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("kept")}
-                value={formatCount(data.kept, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-            </dl>
+            <MetricRow
+              label={t("countsLabel")}
+              unavailableLabel={tc("notAvailable")}
+              items={[
+                {
+                  id: "due",
+                  label: t("due"),
+                  value: formatCount(data.due, locale),
+                  hint: t("dueSoon", { count: data.due_soon, days: data.due_soon_days }),
+                },
+                { id: "broken", label: t("broken"), value: formatCount(data.broken, locale) },
+                { id: "kept", label: t("kept"), value: formatCount(data.kept, locale) },
+              ]}
+            />
             <DataTableV2
               id="fees-promises"
               caption={t("caption")}

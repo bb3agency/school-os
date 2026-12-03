@@ -70,11 +70,11 @@ describe("All chats (FR-KB-012)", () => {
         : Response.json({ data: [summary({ id: A, title: "Exam dates" })], next_cursor: "c2" });
     renderWithIntl(<AskHistoryPage />);
     await screen.findByRole("link", { name: /Exam dates/ });
-    await userEvent.click(screen.getByRole("button", { name: "Load more chats" }));
+    await userEvent.click(screen.getByRole("button", { name: "Show more" }));
     // A 5xx is asked once more before it counts as failed (no back-off in tests: test/render.tsx).
     await screen.findByRole("alert");
     expect(screen.getByRole("link", { name: /Exam dates/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Load more chats" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Show more" })).toBeEnabled();
   });
 
   it("lists pinned chats first and filters loaded titles as you type (no request)", async () => {
@@ -209,9 +209,9 @@ describe("All chats (FR-KB-012)", () => {
         ? listOf(summary({ id: C, title: "Older chat", updated_at: "2026-08-01T00:00:00Z" }))
         : Response.json({ data: [summary({ id: A })], next_cursor: "next" });
     renderWithIntl(<AskHistoryPage />);
-    await userEvent.setup().click(await screen.findByRole("button", { name: "Load more chats" }));
+    await userEvent.setup().click(await screen.findByRole("button", { name: "Show more" }));
     expect(await screen.findByRole("link", { name: "Older chat" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Load more chats" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Show more" })).toBeNull();
   });
 
   it("says what to do when there are no chats, in Telugu too", async () => {

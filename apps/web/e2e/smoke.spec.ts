@@ -8,9 +8,9 @@ import {
 } from "./support/telugu";
 
 /**
- * Smoke tests without an identity provider: every console page needs a session, so a
- * visitor is sent to sign-in; the public signed-out page carries the CSP and i18n checks.
- * Full sign-in is verified manually against the dev OIDC stub (apps/web/README.md).
+ * Smoke tests without the API: every console page needs a session, so a visitor is sent to
+ * sign-in; the public signed-out page carries the CSP and i18n checks. Signing in itself is in
+ * sign-in.spec.ts.
  * No URL carries a locale (product owner 2026-09-30; ADR-0036 note).
  */
 test.describe("smoke (SEC-010, NFR-I18N-001, FR-IAM-001)", () => {
@@ -51,7 +51,7 @@ test.describe("smoke (SEC-010, NFR-I18N-001, FR-IAM-001)", () => {
     await expect(page.getByRole("heading", { level: 1, name: "You are signed out" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Sign in to the school office" })).toHaveAttribute(
       "href",
-      "/bff/auth/login",
+      "/sign-in",
     );
     expect(violations).toEqual([]);
   });

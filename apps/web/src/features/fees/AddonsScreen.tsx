@@ -2,6 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useMemo, useRef, useState, type FormEvent } from "react";
+import { MoneyField } from "@/components/form/MoneyField";
+import { NumberField } from "@/components/form/NumberField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
@@ -229,15 +231,12 @@ function CreateAddon() {
           <legend className="text-sm font-semibold">{t("amounts")}</legend>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {values.map((value, index) => (
-              <TextField
+              <MoneyField
                 key={index}
                 label={t("instalment", { no: index + 1 })}
-                inputMode="decimal"
                 value={value}
-                onChange={(event) =>
-                  setValues((rows) =>
-                    rows.map((row, i) => (i === index ? event.target.value : row)),
-                  )
+                onValueChange={(next) =>
+                  setValues((rows) => rows.map((row, i) => (i === index ? next : row)))
                 }
               />
             ))}
@@ -445,14 +444,13 @@ function AssignForm({ addon }: { addon: Addon }) {
           value={mode}
           onChange={(event) => setMode(event.target.value as Mode)}
         />
-        <TextField
+        <NumberField
           label={action === "assign" ? t("startInstalment") : t("fromInstalment")}
           hint={action === "assign" ? t("startHint") : t("fromHint")}
-          type="number"
           min={1}
           max={24}
           value={instalment}
-          onChange={(event) => setInstalment(event.target.value)}
+          onValueChange={setInstalment}
         />
       </div>
       {mode === "class" ? (

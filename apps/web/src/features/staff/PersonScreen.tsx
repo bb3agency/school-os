@@ -4,8 +4,9 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { ActionDialog } from "@/components/ui/ActionDialog";
+import { DateField } from "@/components/form/DateField";
 import { Alert } from "@/components/ui/Alert";
-import { Button } from "@/components/ui/Button";
+import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
@@ -95,9 +96,16 @@ export function PersonScreen({ staffId }: { staffId: string }) {
         sticky
         actions={
           can(STAFF_PERM.manage) && catalogue ? (
-            <Button variant="secondary" onClick={() => setEditing(true)}>
-              {t("edit")}
-            </Button>
+            <>
+              {p.working && !p.login && can("user.manage") ? (
+                <ButtonLink href={`/settings/users/new?staff=${p.id}`}>
+                  {t("giveSignIn")}
+                </ButtonLink>
+              ) : null}
+              <Button variant="secondary" onClick={() => setEditing(true)}>
+                {t("edit")}
+              </Button>
+            </>
           ) : undefined
         }
       />
@@ -115,7 +123,13 @@ export function PersonScreen({ staffId }: { staffId: string }) {
           />
           <Fact
             label={t("login")}
-            value={p.login ? (p.login.display_name ?? t("loginLinked")) : t("noLogin")}
+            value={
+              p.login
+                ? p.login.invited
+                  ? t("loginWaiting")
+                  : (p.login.display_name ?? t("loginLinked"))
+                : t("noLogin")
+            }
           />
           <Fact label={t("withChildren")} value={p.works_with_children ? t("yes") : t("no")} />
           <Fact
@@ -298,17 +312,15 @@ function CheckDialog({
             options={RESULTS.map((r) => ({ value: r, label: tres(r) }))}
             error={errors.result}
           />
-          <TextField
+          <DateField
             label={t("requestedOn")}
             name="requested_on"
-            type="date"
             defaultValue={check?.requested_on ?? ""}
             error={errors.requested_on}
           />
-          <TextField
+          <DateField
             label={t("receivedOn")}
             name="received_on"
-            type="date"
             defaultValue={check?.received_on ?? ""}
             error={errors.received_on}
           />
@@ -320,11 +332,10 @@ function CheckDialog({
             defaultValue={check?.issuer ?? ""}
             error={errors.issuer}
           />
-          <TextField
+          <DateField
             label={t("validUntil")}
             hint={t("validUntilHint")}
             name="valid_until"
-            type="date"
             defaultValue={check?.valid_until ?? ""}
             error={errors.valid_until}
           />

@@ -176,7 +176,9 @@ describe("subjects screen (FR-MRK-026..029)", () => {
       Response.json({ added: 7, classes: 1, skipped_no_board: 0, verified: false });
     const user = userEvent.setup();
     renderWithIntl(<SubjectsScreen />);
-    expect(await screen.findByText(t.defaults.unverified)).toBeVisible();
+    // Every class has subjects already: the once-a-year card is folded.
+    await user.click(await screen.findByText(t.defaults.title));
+    expect(screen.getByText(t.defaults.unverified)).toBeVisible();
     await user.click(screen.getByRole("button", { name: t.defaults.add }));
     expect(await screen.findByText(/Added 7 subjects to 1 class/)).toBeVisible();
     const [call] = stub.callsTo(`POST /bff/api/v1/academic-years/${YEAR}/subjects/defaults`);
@@ -373,7 +375,7 @@ describe("subject teacher's marks (FR-MRK-032..034)", () => {
     expect(screen.queryByText(tm.import.title)).toBeNull();
     const subjectBox = screen.getByRole("combobox", { name: tm.entry.subject });
     await user.selectOptions(subjectBox, "Mathematics");
-    expect(screen.getByLabelText(tm.entry.max)).toHaveValue(80);
+    expect(screen.getByLabelText(tm.entry.max)).toHaveValue("80");
     await user.type(screen.getByLabelText("Marks of Synthetica Kumar"), "70");
     await user.click(screen.getByRole("button", { name: tm.entry.save }));
     await waitFor(() =>

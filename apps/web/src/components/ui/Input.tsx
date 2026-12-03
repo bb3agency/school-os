@@ -1,4 +1,4 @@
-import { useId, type ComponentProps, type ReactNode } from "react";
+import { useId, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import { Icon, type IconName } from "./Icon";
 import { Label } from "./Label";
@@ -30,6 +30,13 @@ export interface SearchInputProps extends Omit<ComponentProps<"input">, "type"> 
   icon?: IconName;
   /** Class of the wrapper (width, margins). */
   wrapperClassName?: string;
+  /**
+   * For a controlled box that filters as you type: empties it. Shows a clear button while there
+   * is text (the browser's own is small, and missing on phones); Escape does the same.
+   */
+  onClear?: () => void;
+  /** Names the clear button ("Show all chats"); needed with `onClear`. */
+  clearLabel?: string;
 }
 
 /**
@@ -43,9 +50,13 @@ export function SearchInput({
   id,
   className,
   wrapperClassName,
+  onClear,
+  clearLabel,
+  onKeyDown,
   ...props
 }: SearchInputProps) {
   const generated = useId();
+  const filled = onClear !== undefined && Boolean(props.value);
   const inputId = id ?? `search-${generated}`;
   return (
     <div className={cn("space-y-1", wrapperClassName)}>
@@ -62,9 +73,39 @@ export function SearchInput({
           type="search"
           // Phones label the keyboard's Enter key "Search" (docs/17 §5.7); a caller may override.
           enterKeyHint="search"
-          className={cn(controlClasses, "min-h-10 pl-10 pointer-coarse:min-h-11", className)}
+          className={cn(
+            controlClasses,
+            "min-h-10 pl-10 pointer-coarse:min-h-11",
+            onClear && "pe-11 [&::-webkit-search-cancel-button]:hidden",
+            className,
+          )}
           {...props}
+          {...(onClear || onKeyDown
+            ? {
+                onKeyDown: (event: KeyboardEvent<HTMLInputElement>) => {
+                  onKeyDown?.(event);
+                  if (event.key !== "Escape" || !filled || event.defaultPrevented) return;
+                  event.preventDefault();
+                  event.stopPropagation();
+                  onClear?.();
+                },
+              }
+            : {})}
         />
+        {filled ? (
+          <button
+            type="button"
+            aria-label={clearLabel}
+            onClick={(event) => {
+              onClear?.();
+              // Back to the box, where the next word is typed.
+              event.currentTarget.parentElement?.querySelector("input")?.focus();
+            }}
+            className="absolute end-1 top-1/2 inline-flex size-8 -translate-y-1/2 items-center justify-center rounded-md text-ink-muted hover:bg-surface-sunken hover:text-ink pointer-coarse:end-0 pointer-coarse:size-11"
+          >
+            <Icon name="close" className="size-4" />
+          </button>
+        ) : null}
       </div>
     </div>
   );

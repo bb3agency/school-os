@@ -13,7 +13,9 @@ import {
 import { messages, renderWithIntl } from "@/test/render";
 import { AnnouncementsScreen } from "./AnnouncementsView";
 import { InvoicesScreen, PlansScreen, SubscriptionsScreen } from "./BillingViews";
-import { BreakGlassScreen, FleetScreen, FlagsScreen, PlatformAuditScreen } from "./OperationsViews";
+import { BreakGlassScreen, FlagsScreen } from "./OperationsViews";
+import { FleetScreen } from "./FleetScreen";
+import { PlatformAuditScreen } from "./PlatformAuditScreen";
 import { OperatorsScreen } from "./OperatorsView";
 import { SchoolDetailScreen } from "./SchoolDetailView";
 import { PlatformTicketScreen } from "./SupportScreens";
@@ -250,7 +252,7 @@ describe("school detail actions (FR-PLT-004..005, SEC-027)", () => {
     const user = userEvent.setup();
     renderWithIntl(<SchoolDetailScreen schoolId={T} tab="tickets" />);
     expect(await screen.findByText("Ticket 2")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: pm.showMore }));
+    await user.click(screen.getByRole("button", { name: messages.en.ui.loadMore.more }));
     expect(await screen.findByText("Ticket 1")).toBeVisible();
     const next = stub.callsTo("GET /bff/api/v1/platform/support/tickets").at(-1);
     expect(next?.url.searchParams.get("cursor")).toBe("c1");
@@ -579,6 +581,35 @@ describe("school provisioning state and resume (FR-PLT-002, docs/16 §5.4)", () 
 
   beforeEach(() => {
     stub.routes[`GET /bff/api/v1/platform/tenants/${T}`] = () => Response.json(PROVISIONING);
+  });
+
+  const GIVEN = {
+    sign_in_name: "owner.sample",
+    one_time_password: "k7mq-x2wd-9hrt-pb4c",
+    expires_at: "2026-10-05T04:30:00Z",
+    sign_in_url: "https://app.school.example/sign-in",
+  };
+
+  it("FR-ACC-072: a resumed provisioning and a lost first password show the owner's slip once", async () => {
+    const user = userEvent.setup({ delay: null });
+    stub.routes[RESUME] = () => Response.json({ owner_invite: "created", owner_credential: GIVEN });
+    const { unmount } = renderWithIntl(<SchoolDetailScreen schoolId={T} tab="overview" />);
+    await user.click(await screen.findByRole("button", { name: sd.provisioning.resume }));
+    await user.click(
+      within(screen.getByRole("dialog")).getByRole("button", { name: sd.provisioning.resume }),
+    );
+    expect(await screen.findByText(GIVEN.one_time_password)).toBeInTheDocument();
+    unmount();
+    const renew = `POST /bff/api/v1/platform/tenants/${T}/owner-password`;
+    stub.routes[renew] = () => problem(409, "owner_signed_in");
+    renderWithIntl(<SchoolDetailScreen schoolId={T} tab="overview" />);
+    await user.click(await screen.findByRole("button", { name: sd.ownerPassword }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: sd.ownerPassword }));
+    expect((await within(dialog).findAllByText(/already signed in/)).length).toBeGreaterThan(0);
+    stub.routes[renew] = () => Response.json(GIVEN);
+    await user.click(within(dialog).getByRole("button", { name: sd.ownerPassword }));
+    expect(await screen.findByText(GIVEN.one_time_password)).toBeInTheDocument();
   });
 
   it("explains a failed run in plain language: step, error code for support, attempts", async () => {
@@ -991,11 +1022,14 @@ describe("plans, subscriptions and invoices (FR-PLT-010..019)", () => {
     await user.click(screen.getByRole("button", { name: pm.invoices.recordPayment }));
     const dialog = screen.getByRole("dialog", { name: pm.invoices.recordPaymentTitle });
     const amount = within(dialog).getByLabelText(pm.invoices.amount);
-    expect(amount).toHaveValue("5898.82");
+    expect(amount).toHaveValue("5,898.82");
     await user.clear(amount);
     await user.type(amount, "5399.00");
     await user.type(within(dialog).getByLabelText(pm.invoices.tds), "499.82");
-    await user.type(within(dialog).getByLabelText(pm.invoices.receivedOn), "2026-09-10");
+    // Today until the operator says otherwise.
+    const received = within(dialog).getByLabelText(pm.invoices.receivedOn);
+    await user.clear(received);
+    await user.type(received, "2026-09-10");
     await user.type(within(dialog).getByLabelText(pm.invoices.reference), "UTR 123");
     await user.click(within(dialog).getByRole("button", { name: pm.invoices.recordPayment }));
     expect(within(dialog).getByLabelText(pm.invoices.reference)).toHaveAttribute(
@@ -1152,7 +1186,7 @@ describe("fleet, flags, audit, operators, announcements, break-glass, support", 
     const user = userEvent.setup();
     renderWithIntl(<PlatformAuditScreen filters={{}} />);
     expect(await screen.findByText("tenant.event_2")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: pm.showMore }));
+    await user.click(screen.getByRole("button", { name: messages.en.ui.loadMore.more }));
     expect(await screen.findByText("tenant.event_1")).toBeVisible();
     const paged = stub.callsTo("GET /bff/api/v1/platform/audit/events").at(-1);
     expect(paged?.url.searchParams.get("cursor")).toBe("1");
@@ -1214,7 +1248,6 @@ describe("fleet, flags, audit, operators, announcements, break-glass, support", 
       within(dialog).getByLabelText(pm.operators.inviteEmail),
       "ravi@schoolos.example",
     );
-    await user.type(within(dialog).getByLabelText(pm.operators.inviteSubject), "op-ravi");
     await user.click(within(dialog).getByRole("button", { name: pm.operators.inviteSend }));
     expect(within(dialog).getByText(messages.en.validation.chooseRole)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("checkbox", { name: /Support agent/ }));
@@ -1227,7 +1260,6 @@ describe("fleet, flags, audit, operators, announcements, break-glass, support", 
     expect(JSON.parse(call?.body ?? "{}")).toEqual({
       display_name: "Ravi Kumar",
       email: "ravi@schoolos.example",
-      idp_subject: "op-ravi",
       roles: ["support_agent"],
     });
   });

@@ -114,9 +114,34 @@ class ScopeOut(_Out):
 # --- users ----------------------------------------------------------------------------------
 
 
+SignInName = Annotated[
+    str,
+    BeforeValidator(_nfc),
+    StringConstraints(min_length=3, max_length=64, to_lower=True),
+]
+Delivery = Literal["one_time_password", "email_link"]
+BATCH_MAX = 10
+"""People in one ``POST /users/batch``: each costs one Argon2 computation, so a request stays well
+under a second of work and the page shows progress between requests."""
+
+
+class CredentialOut(BaseModel):
+    """How somebody signs in for the first time. Answered once and kept nowhere (ADR-0080 decision
+    7): a lost answer is solved by a new password."""
+
+    sign_in_name: str = Field(repr=False)
+    one_time_password: str | None = Field(
+        default=None,
+        repr=False,
+        description="Null when the person gets a link by e-mail to choose their password.",
+    )
+    expires_at: dt.datetime = Field(description="Until when the password or the link works.")
+    sign_in_url: str = Field(description="The school's sign-in page, for the slip.")
+
+
 class InviteIn(_In):
-    """Invite a staff member. ``idp_subject`` is the identity provider's ``sub`` of the account
-    created for them (admin-created username; docs/07 §5.1)."""
+    """A membership for a known account (``idp_subject``: the account's id). Not a request body:
+    ``POST /users`` takes :class:`PersonIn` and makes or finds the account."""
 
     idp_subject: Subject
     display_name: DisplayName
@@ -135,6 +160,86 @@ class InviteIn(_In):
     def _unique_scopes(cls, v: list[ScopeIn]) -> list[ScopeIn]:
         _unique([(s.type, s.ref) for s in v])
         return v
+
+
+class NewPersonIn(_In):
+    """A new person with a new sign-in: one row of ``POST /users/batch``."""
+
+    display_name: DisplayName
+    sign_in_name: SignInName | None = Field(
+        default=None,
+        repr=False,
+        description="Ends in a dot and the school's code. Left out: SchoolOS chooses a free one.",
+    )
+    roles: list[RoleKey] = Field(min_length=1, max_length=20)
+    scopes: list[ScopeIn] = Field(default_factory=list, max_length=200)
+    staff_id: uuid.UUID | None = Field(
+        default=None,
+        description="The person's row in the staff register, which then shows this sign-in "
+        "(needs ``staff.manage``).",
+    )
+
+    @field_validator("roles")
+    @classmethod
+    def _unique_roles(cls, v: list[str]) -> list[str]:
+        return _unique(v)
+
+    @field_validator("scopes")
+    @classmethod
+    def _unique_scopes(cls, v: list[ScopeIn]) -> list[ScopeIn]:
+        _unique([(s.type, s.ref) for s in v])
+        return v
+
+
+class PersonIn(NewPersonIn):
+    """Add a person (``POST /users``; FR-ACC-060, FR-ACC-061). Either a new sign-in is made for
+    them, or ``existing_sign_in_name`` names the one they already use in another school."""
+
+    existing_sign_in_name: SignInName | None = Field(default=None, repr=False)
+    email: Email | None = None
+    preferred_language: Language = "en"
+    delivery: Delivery = Field(
+        default="one_time_password",
+        description="Not used with ``existing_sign_in_name``: they keep their own password.",
+    )
+
+    @model_validator(mode="after")
+    def _one_way(self) -> Self:
+        if self.existing_sign_in_name is not None and (
+            self.sign_in_name is not None or self.email is not None
+        ):
+            raise ValueError("somebody who already has a sign-in keeps their own name and e-mail")
+        return self
+
+
+class PeopleBatchIn(_In):
+    people: list[NewPersonIn] = Field(min_length=1, max_length=BATCH_MAX)
+
+
+class SignInNameIn(_In):
+    """A name in a body, never in an address: staff names stay out of access logs."""
+
+    display_name: DisplayName
+
+
+class SignInNameOut(_Out):
+    sign_in_name: str
+    suffix: str = Field(description="How every sign-in name of this school ends.")
+    same_name: bool = Field(
+        description="Somebody with this name already has access to this school."
+    )
+
+
+class PasswordResetIn(_In):
+    delivery: Delivery = "one_time_password"
+
+
+class TwoStepResetOut(_Out):
+    was_on: bool
+
+
+class SignedOutOut(_Out):
+    sessions_ended: int
 
 
 class UserUpdateIn(_In):
@@ -177,6 +282,12 @@ class UserOut(_Out):
     id: uuid.UUID
     membership_id: uuid.UUID
     display_name: str
+    sign_in_name: str | None = Field(
+        default=None,
+        repr=False,
+        description="The name the person signs in with, when this school made it (it ends in the "
+        "school's code). Never one made by another school.",
+    )
     email: str | None
     preferred_language: Language
     status: MembershipStatus
@@ -199,6 +310,56 @@ class UserOut(_Out):
         "time are not shown (``email`` and ``last_login_at`` are null; audit DL-09). They "
         "appear once they accept.",
     )
+    invitation_withdrawn: bool = Field(
+        default=False,
+        description="The invitation ended before the person answered it (``status`` is "
+        "``removed``). The school can invite them again with their sign-in name (FR-ACC-074).",
+    )
+
+
+class PersonOut(UserOut):
+    """The answer of ``POST /users``."""
+
+    credential: CredentialOut | None = Field(
+        default=None,
+        description="Only in the first answer. Null for somebody who already has a sign-in, and "
+        "when the same request is sent again.",
+    )
+
+
+class BatchRowOut(_Out):
+    display_name: str
+    user: UserOut | None = Field(description="Null when this person was not added.")
+    credential: CredentialOut | None = None
+    code: str | None = Field(
+        default=None,
+        description="Why not: e.g. ``name_in_use``, ``sign_in_name_taken``, "
+        "``role_not_grantable``.",
+    )
+
+
+class PeopleBatchOut(_Out):
+    """One entry per person, in the order sent."""
+
+    results: list[BatchRowOut]
+
+
+class SignInStatusOut(_Out):
+    """How a person of this school signs in, and whether the caller may change it."""
+
+    password: Literal["own", "one_time", "none"] | None = Field(
+        description="``own``: one they chose; ``one_time``: the one-time password waits to be "
+        "used; ``none``: they have a link or nothing yet. Null when ``can_change`` is false."
+    )
+    one_time_until: dt.datetime | None
+    two_step: bool | None
+    can_change: bool
+    reason: str | None = Field(
+        description="Why not: ``own_account``, ``role_not_grantable``, ``works_elsewhere``, "
+        "``invitation_needs_consent``, ``invalid_state``, ``breakglass_membership``, "
+        "``no_sign_in`` or ``account_disabled``."
+    )
+    email_link: bool = Field(description="A link by e-mail is possible (address known, e-mail on).")
 
 
 # --- roles and permissions ------------------------------------------------------------------

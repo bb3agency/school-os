@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Pill } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -80,13 +81,7 @@ function TrainingDialog({ topics, onClose }: { topics: Trainings["topics"]; onCl
               options={topics.map((o) => ({ value: o.value, label: o.label }))}
               error={errors.topic}
             />
-            <TextField
-              label={t("heldOn")}
-              name="held_on"
-              type="date"
-              error={errors.held_on}
-              required
-            />
+            <DateField label={t("heldOn")} name="held_on" error={errors.held_on} required />
             {topic === "other" ? (
               <TextField
                 label={t("label")}

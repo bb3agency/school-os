@@ -12,8 +12,9 @@ evals/reports
 **/.pytest_cache
 **/node_modules
 **/.next
-.env
-.env.*
+# In any folder: next dev also reads apps/web/.env.local, and `COPY apps/web` would take it along.
+**/.env
+**/.env.*
 !.env.example
 infra/terraform/**/.terraform
 docs

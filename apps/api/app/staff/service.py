@@ -46,7 +46,13 @@ from app.authz.context import UserContext
 from app.core import holds
 from app.core import purge as purging
 from app.core.db import tenant_session
-from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
+from app.core.errors import (
+    Conflict,
+    Forbidden,
+    NotFound,
+    PreconditionFailed,
+    ValidationFailed,
+)
 from app.core.ids import new_id
 from app.core.logging import get_context, get_logger
 from app.core.records import RecordTable
@@ -54,6 +60,7 @@ from app.core.redaction import contains_full_aadhaar
 from app.core.report_format import fmt_date, humanise
 from app.core.subjects import ReportSection, Subject
 from app.documents import service as documents
+from app.identity import people
 from app.identity import service as identity
 from app.notifications import service as notifications
 from app.staff import config as cfg
@@ -332,6 +339,7 @@ def _outs(
     links = {r.membership_id for r in rows if r.membership_id is not None}
     names = identity.member_display_names(session, links) if links else {}
     active = {m for m in links if identity.is_active_member(session, m)}
+    statuses = identity.member_statuses(session, links) if links - active else {}
     latest: Mapping[tuple[uuid.UUID, str], StaffVerification] = {}
     if ctx.has(SAFETY_READ):
         latest = _latest(repo.verifications(session, [r.id for r in rows]))
@@ -369,6 +377,7 @@ def _outs(
                         membership_id=r.membership_id,
                         display_name=names.get(r.membership_id),
                         active=r.membership_id in active,
+                        invited=statuses.get(r.membership_id) == "invited",
                     )
                     if r.membership_id is not None
                     else None
@@ -588,6 +597,33 @@ def update_member(
         )
     (out,) = _outs(session, ctx, [updated])
     return out
+
+
+def link_sign_in(
+    session: Session, ctx: UserContext, staff_id: uuid.UUID, membership_id: uuid.UUID
+) -> None:
+    """``people.STAFF_LINKS`` (FR-ACC-065): a sign-in was just made for this person of the register,
+    in the same transaction. Needs ``staff.manage`` school-wide. 404 another school's or
+    ``module_hidden``; 409 ``login_already_linked`` (they have a sign-in) or ``staff_left``. Audited
+    ``staff.member.updated``."""
+    if not ctx.has_school_wide(MANAGE):
+        raise Forbidden()
+    _require_enabled(session)
+    row = _load_member(session, staff_id, lock=True)
+    if row.membership_id is not None:
+        raise Conflict(
+            "This person of the staff register already has a sign-in.", code="login_already_linked"
+        )
+    if not _working(row, today_ist()):
+        raise Conflict("This person has left the school.", code="staff_left")
+    values = {"membership_id": membership_id, "updated_by": ctx.user_id}
+    if repo.update_member(session, row, values, expected_version=row.version) is None:
+        raise PreconditionFailed(STALE)  # pragma: no cover - the row is locked
+    _audit(session, "staff.member.updated", "staff_member", staff_id, {"fields": ["membership_id"]})
+
+
+if link_sign_in not in people.STAFF_LINKS:
+    people.STAFF_LINKS.append(link_sign_in)
 
 
 # --- verifications (FR-STF-013..FR-STF-020) -----------------------------------------------------

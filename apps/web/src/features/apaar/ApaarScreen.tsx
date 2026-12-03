@@ -11,10 +11,10 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { type FilterChip } from "@/components/ui/FilterChips";
+import { LoadMore } from "@/components/ui/LoadMore";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Value } from "@/components/ui/Value";
 import { PdfJobButton } from "@/features/exports/PdfJobButton";
 import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
@@ -202,21 +202,21 @@ export function ApaarScreen() {
           size="sm"
           value={status}
           onValueChange={(value) => setStatus(isConsentStatus(value) ? value : "")}
+          // The counts stand on the choices: how many are pending is what people come to see.
           options={[
-            { value: "", label: tc("all") },
-            ...CONSENT_STATUSES.map((value) => ({ value, label: t(`status.${value}`) })),
+            { value: "", label: counted(tc("all"), summary.data?.totals.total) },
+            ...CONSENT_STATUSES.map((value) => ({
+              value,
+              label: counted(t(`status.${value}`), summary.data?.totals[value]),
+            })),
           ]}
         />
       </section>
 
       {can(APAAR_READ) ? (
-        <section aria-labelledby="apaar-summary" className="space-y-3">
-          <h2 id="apaar-summary" className="text-lg font-semibold text-ink">
-            {t("summaryTitle")}
-          </h2>
+        <section aria-label={t("summaryTitle")}>
           {summary.data ? (
             <>
-              <Totals counts={summary.data.totals} />
               <SectionTable sections={summary.data.sections} />
             </>
           ) : (
@@ -227,16 +227,23 @@ export function ApaarScreen() {
 
       {can(APAAR_READ) ? (
         <section aria-labelledby="apaar-students" className="space-y-3">
-          <h2 id="apaar-students" className="text-lg font-semibold text-ink">
-            {status === "pending" ? t("followUpTitle") : t("studentsTitle")}
-          </h2>
           <DataTableV2
+            toolbar={
+              <h2 id="apaar-students" className="text-lg font-semibold text-ink">
+                {status === "pending" ? t("followUpTitle") : t("studentsTitle")}
+              </h2>
+            }
             id="apaar-students"
             stacked
             caption={t("studentsTitle")}
             captionHidden
             columns={columns}
-            state={toLoadable({ ...list, data: rows })}
+            // A failed next page keeps the rows shown; its error sits by Show more (XO-05).
+            state={toLoadable({
+              ...list,
+              isError: list.isError && !list.isFetchNextPageError,
+              data: rows,
+            })}
             rowKey={(row) => row.student_id}
             chips={chips}
             onRemoveChip={removeChip}
@@ -249,16 +256,14 @@ export function ApaarScreen() {
             onRetry={() => void list.refetch()}
             footer={
               list.hasNextPage ? (
-                <div className="flex justify-center p-3">
-                  <Button
-                    variant="secondary"
-                    onClick={() => void list.fetchNextPage()}
-                    disabled={list.isFetchingNextPage}
-                  >
-                    {list.isFetchingNextPage ? tc("loading") : t("showMore")}
-                  </Button>
-                </div>
-              ) : null
+                <LoadMore
+                  shown={rows.length}
+                  hasMore
+                  loading={list.isFetchingNextPage}
+                  error={list.isFetchNextPageError ? list.error : null}
+                  onMore={() => void list.fetchNextPage()}
+                />
+              ) : undefined
             }
           />
         </section>
@@ -269,36 +274,23 @@ export function ApaarScreen() {
   );
 }
 
+/** "Pending 12": the choice and how many it holds, once the count is known. */
+function counted(label: string, count: number | undefined) {
+  return count === undefined ? (
+    label
+  ) : (
+    <span>
+      {label} <span className="num ms-0.5">{count}</span>
+    </span>
+  );
+}
+
 /** Whether a record is in place, in words (colour only repeats the text). */
 function ReadinessPill({ ready, label }: { ready: boolean; label: string }) {
   return (
     <Pill variant={ready ? "done" : "tag"} size="sm" icon={ready ? "check" : null}>
       {label}
     </Pill>
-  );
-}
-
-function Totals({ counts }: { counts: StatusCounts }) {
-  const t = useTranslations("apaar");
-  const tc = useTranslations("common");
-  const items = [
-    { key: "total", label: t("totalStudents"), value: counts.total },
-    { key: "given", label: t("status.given"), value: counts.given },
-    { key: "refused", label: t("status.refused"), value: counts.refused },
-    { key: "pending", label: t("status.pending"), value: counts.pending },
-    { key: "withdrawn", label: t("status.withdrawn"), value: counts.withdrawn },
-  ];
-  return (
-    <dl className="grid grid-cols-2 gap-3 md:grid-cols-5">
-      {items.map((item) => (
-        <StatCard
-          key={item.key}
-          label={item.label}
-          value={String(item.value)}
-          unavailableLabel={tc("notAvailableYetTitle")}
-        />
-      ))}
-    </dl>
   );
 }
 
@@ -336,36 +328,40 @@ function SectionTable({
       stack: "actions",
       header: t("colPrint"),
       cell: (row) => (
-        <span className="flex flex-col gap-1">
+        <span className="grid grid-cols-[auto_auto] items-center justify-start gap-x-3 gap-y-1">
           <a
             href={sectionFormsHref(row.section_id, "pending")}
             target="_blank"
             rel="noopener"
-            className="font-semibold whitespace-nowrap text-primary underline-offset-4 hover:underline"
+            className="inline-block min-h-6 font-semibold whitespace-nowrap text-primary underline-offset-4 hover:underline"
           >
             {t("printPending")}
             <span className="sr-only">: {row.class_section}</span>
           </a>
-          <a
-            href={sectionFormsHref(row.section_id)}
-            target="_blank"
-            rel="noopener"
-            className="whitespace-nowrap text-primary underline-offset-4 hover:underline"
-          >
-            {t("printAll")}
-            <span className="sr-only">: {row.class_section}</span>
-          </a>
           {row.counts.pending > 0 ? (
             <PdfJobButton
-              label={`${t("pdfPending")}: ${row.class_section}`}
+              label={t("pdf")}
+              context={`${t("pdfPending")}: ${row.class_section}`}
               request={{
                 kind: "apaar_consent_forms",
                 body: { section_id: row.section_id, status: "pending" },
               }}
             />
-          ) : null}
+          ) : (
+            <span />
+          )}
+          <a
+            href={sectionFormsHref(row.section_id)}
+            target="_blank"
+            rel="noopener"
+            className="inline-block min-h-6 whitespace-nowrap text-primary underline-offset-4 hover:underline"
+          >
+            {t("printAll")}
+            <span className="sr-only">: {row.class_section}</span>
+          </a>
           <PdfJobButton
-            label={`${t("pdfAll")}: ${row.class_section}`}
+            label={t("pdf")}
+            context={`${t("pdfAll")}: ${row.class_section}`}
             request={{ kind: "apaar_consent_forms", body: { section_id: row.section_id } }}
           />
         </span>
@@ -375,6 +371,7 @@ function SectionTable({
   return (
     <DataTableV2
       id="apaar-sections"
+      toolbar={<h2 className="text-lg font-semibold text-ink">{t("summaryTitle")}</h2>}
       stacked
       caption={t("summaryTitle")}
       captionHidden

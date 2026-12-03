@@ -17,7 +17,7 @@ import type { FamilyCounter } from "./family";
 import { FeeSettingsScreen } from "./FeeSettingsScreen";
 import { refundSchema } from "./ReceiptDetailScreen";
 import { ReconcileScreen } from "./ReconcileScreen";
-import { DuesScreen } from "./ReportsScreens";
+import { DuesScreen } from "./DuesScreen";
 
 /**
  * Wave A2-9: the money screens as an office clerk uses them on a patchy line (FR-UX-OFF-013..
@@ -199,6 +199,8 @@ describe("the fee counter on a patchy line", () => {
     stub.routes[RECEIPTS] = () => Response.json(RECEIPT, { status: 201 });
     const user = userEvent.setup();
     renderWithIntl(<CounterScreen initialAccountId={ACC_ANU} />);
+    await user.click(await screen.findByRole("button", { name: en.counter.family.open }));
+    await user.click(screen.getByRole("button", { name: en.counter.family.clear }));
     const ravi = await screen.findByLabelText("Amount paid for Synthetica Ravi, 2026-27");
     await screen.findByRole("form", { name: en.counter.paymentTitle });
     await user.type(ravi, "1000");
@@ -243,10 +245,13 @@ describe("the family and earlier years panels of the next student", () => {
       Response.json({ receipts: [], amount: "2000.00", mode: "cash" }, { status: 201 });
     const user = userEvent.setup();
     renderWithIntl(<Next panel={(id) => <FamilyPanel studentId={id} />} />, "en", keeping());
+    const open = { name: en.counter.family.open };
+    await user.click(await screen.findByRole("button", open));
     await screen.findByLabelText("Amount paid for Synthetica Other, 2026-27");
     await user.click(screen.getByRole("button", { name: "first student" }));
     const anu = () => screen.getByLabelText("Amount paid for Synthetica Anu, 2026-27");
-    await screen.findByLabelText("Amount paid for Synthetica Anu, 2026-27");
+    await user.click(await screen.findByRole("button", open));
+    await user.click(screen.getByRole("button", { name: en.counter.family.clear }));
     await user.type(anu(), "1000");
     await user.type(screen.getByLabelText("Amount paid for Synthetica Ravi, 2026-27"), "1000");
     await user.click(screen.getByRole("button", { name: "Save 2 receipts" }));
@@ -258,6 +263,7 @@ describe("the family and earlier years panels of the next student", () => {
     await screen.findByText(en.counter.family.savedTitle);
     await user.click(screen.getByRole("button", { name: "next student" }));
     expect(screen.queryByText(en.counter.family.savedTitle)).toBeNull();
+    expect(screen.getByRole("button", open)).toBeInTheDocument();
   });
 
   it("FR-UX-OFF-015: the split starts from what this student owes", async () => {
@@ -300,7 +306,7 @@ describe("the family and earlier years panels of the next student", () => {
     await screen.findByLabelText(re(en.counter.years.splitAmount));
     expect(split()).toHaveValue("700.00");
     await user.click(screen.getByRole("button", { name: "first student" }));
-    await waitFor(() => expect(split()).toHaveValue("4800.00"));
+    await waitFor(() => expect(split()).toHaveValue("4,800.00"));
     await user.click(screen.getByRole("button", { name: "next student" }));
     await waitFor(() => expect(split()).toHaveValue("700.00"));
   });

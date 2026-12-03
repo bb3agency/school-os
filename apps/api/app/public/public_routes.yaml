@@ -15,8 +15,37 @@
 #        webhook_signature  require_webhook_signature(provider): provider calls straight to the
 #                           API; body limit, registered verifier, replay detection.
 #        meta_verify_token  require_meta_verify_token(): Meta's GET subscription challenge.
+#        sign_in_surface    require_sign_in_surface(): SchoolOS's own sign-in (ADR-0080), under
+#                           /api/v1/auth/ only: the BFF's service token, no user token (404
+#                           otherwise), per-address budget.
 version: 1
 routes:
+  # --- I1 accounts and sign-in (ADR-0080; FR-ACC-006). Every other /api/v1/auth/ route needs a
+  # signed-in person (require_own_account()) ------------------------------------------------------
+  POST /api/v1/auth/sign-in:
+    guard: sign_in_surface
+  POST /api/v1/auth/mfa:
+    guard: sign_in_surface
+  POST /api/v1/auth/mfa/setup:
+    guard: sign_in_surface
+  POST /api/v1/auth/mfa/setup/confirm:
+    guard: sign_in_surface
+  POST /api/v1/auth/password/first:
+    guard: sign_in_surface
+  POST /api/v1/auth/password/forgot:
+    guard: sign_in_surface
+  POST /api/v1/auth/links/inspect:
+    guard: sign_in_surface
+  POST /api/v1/auth/links/redeem:
+    guard: sign_in_surface
+  POST /api/v1/auth/refresh:
+    guard: sign_in_surface
+  POST /api/v1/auth/revoke:
+    guard: sign_in_surface
+  # Break-glass hand-over (ADR-0080 decision 11; FR-ACC-087)
+  POST /api/v1/auth/support/redeem:
+    guard: sign_in_surface
+  # --- end I1 ---------------------------------------------------------------------------------
   # --- R2-0 foundation: parent link exchange and the current link's envelope (ADR-0046) -------
   # (FP-02 follow-up, D86: parent_closure, the closure message's read-only page, FR-PUB-013.)
   # (ADR-0064, D89: parent_autopay, the UPI Autopay page of a fee account, FR-FEE-182.)
@@ -94,9 +123,3 @@ routes:
     guard: webhook_signature
     provider: meta_relay
   # --- end FP-12 ------------------------------------------------------------------------------
-  # --- F12 Cognito sign-in events (ADR-0077; FR-IAM-019..025, SEC-055): SchoolOS's own Cognito
-  # trigger Lambda; 404 until SOS_COGNITO_AUTH_EVENTS_SECRET is set.
-  POST /api/v1/webhooks/cognito-auth-events:
-    guard: webhook_signature
-    provider: cognito
-  # --- end F12 --------------------------------------------------------------------------------

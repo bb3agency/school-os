@@ -87,6 +87,7 @@ async function openEdit(title = task().title) {
   const edit = await screen.findByRole("button", { name: e.action, description: title });
   await user.click(edit);
   const dialog = await screen.findByRole("dialog", { name: e.title });
+  await within(dialog).findByLabelText(e.taskTitle);
   return { user, edit, dialog: within(dialog), element: dialog };
 }
 

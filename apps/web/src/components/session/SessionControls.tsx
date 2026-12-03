@@ -5,37 +5,45 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import {
   ACTIVITY_EVENT,
   defaultNavigate,
+  homeOf,
   keepAlive,
+  leaveSession,
   loadSessionInfo,
+  onSessionDoubt,
+  pageSession,
   SESSION_INFO_EVENT,
   sessionEnded,
   signOut,
-  signOutEverywhere,
   type Navigate,
   type SessionInfo,
   type SessionKind,
 } from "@/lib/bff/session-client";
 
 /** Warn this long before the idle timeout signs the user out. */
-export const IDLE_WARNING_MS = 60_000;
+export const IDLE_WARNING_MS = 120_000;
 /** A server deadline this close is treated as reached (clock and network slack). */
 const RECHECK_SLACK_MS = 5_000;
 /** While the server cannot be reached, ask again this often (and as soon as back online). */
 export const IDLE_RETRY_MS = 30_000;
 const RETRY_MS = IDLE_RETRY_MS;
 
-/** Add reason=idle to our own signed-out page (the IdP's end-session URL is left alone). */
+/** Add reason=idle to our own signed-out page (a support IdP's end-session URL is left alone). */
 function idleTarget(target: string): string {
   if (!target.startsWith("/signed-out")) return target;
   return `${target}${target.includes("?") ? "&" : "?"}reason=idle`;
 }
 
+function signedOut(kind: SessionKind): string {
+  return kind === "staff" ? "/signed-out" : `/signed-out?kind=${kind}`;
+}
+
 function signedOutIdle(kind: SessionKind): string {
-  return idleTarget(kind === "staff" ? "/signed-out" : `/signed-out?kind=${kind}`);
+  return idleTarget(signedOut(kind));
 }
 
 export interface SessionControlsProps {
@@ -83,88 +91,90 @@ export function SessionControls({
     }
   }, [kind, navigate]);
 
-  const everywhere = useCallback(async () => {
-    setBusy(true);
-    setFailed(false);
-    try {
-      await signOutEverywhere(kind, navigate);
-    } catch {
-      setFailed(true);
-      setBusy(false);
-    }
-  }, [kind, navigate]);
-  const everywhereHintId = useId();
-
   const lockLabel = busy ? t("signingOut") : kind === "staff" ? t("lockNow") : t("signOut");
   const dark = tone === "dark";
 
   if (variant === "sidebar") {
+    const shortLock = busy ? lockLabel : kind === "staff" ? t("lock") : t("signOut");
+    const who = (
+      <>
+        <Avatar name={displayName ?? ""} decorative />
+        <span className="min-w-0 flex-1 collapsed:sr-only">
+          <span className="sr-only">{t("signedInAs", { name: displayName ?? "" })}</span>
+          <span
+            aria-hidden="true"
+            className={cn(
+              "block text-sm leading-4.5 font-semibold break-anywhere",
+              dark ? "text-platform-ink" : "text-ink",
+            )}
+          >
+            {displayName}
+          </span>
+          {role ? (
+            <span
+              className={cn(
+                "block text-xs leading-4",
+                dark ? "text-platform-muted" : "text-ink-subtle",
+              )}
+            >
+              {role}
+            </span>
+          ) : null}
+          {kind === "support" ? null : <span className="sr-only">{ts("account")}</span>}
+        </span>
+      </>
+    );
     return (
-      <section aria-label={ts("account")} className="space-y-2.5" data-print="hide">
-        {displayName ? (
-          <div className="flex min-w-0 items-center gap-2.5 px-1 collapsed:justify-center collapsed:px-0">
-            <Avatar name={displayName} decorative />
-            <div className="min-w-0 flex-1 collapsed:sr-only">
-              <p
-                className={cn(
-                  "text-sm font-semibold break-anywhere",
-                  dark ? "text-platform-ink" : "text-ink",
-                )}
-              >
-                {/* Heard as "Signed in as …"; seen as the name under "Your account". */}
-                <span className="sr-only">{t("signedInAs", { name: displayName })}</span>
-                <span aria-hidden="true">{displayName}</span>
-              </p>
-              {role ? (
-                <p className={cn("text-xs", dark ? "text-platform-muted" : "text-ink-subtle")}>
-                  {role}
-                </p>
-              ) : null}
+      <section aria-label={ts("account")} data-print="hide">
+        <div className="flex items-center gap-1 collapsed:flex-col">
+          {displayName && kind !== "support" ? (
+            <Link
+              href={kind === "operator" ? "/platform/account" : "/account"}
+              data-tooltip={ts("account")}
+              className={cn(
+                "flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-0.5 transition-colors",
+                "collapsed:flex-none collapsed:justify-center pointer-coarse:min-h-11",
+                dark ? "hover:bg-platform-hover" : "hover:bg-surface-muted",
+              )}
+            >
+              {who}
+            </Link>
+          ) : displayName ? (
+            <div className="flex min-w-0 flex-1 items-center gap-2 px-1 collapsed:flex-none collapsed:justify-center collapsed:px-0">
+              {who}
             </div>
-          </div>
-        ) : null}
-        <button
-          type="button"
-          onClick={() => void lock()}
-          disabled={busy}
-          aria-describedby={hintId}
-          data-tooltip={lockLabel}
-          className={cn(
-            "flex min-h-10 w-full items-center justify-center gap-2 rounded-md border px-3 py-2 text-sm font-semibold transition-colors disabled:opacity-60",
-            "collapsed:px-0",
-            dark
-              ? "border-platform-hover text-platform-ink hover:bg-platform-hover"
-              : "border-border-soft bg-surface text-ink hover:bg-surface-muted",
-          )}
-        >
-          <Icon name="lock" className="size-4.5" />
-          <span className="collapsed:sr-only">{lockLabel}</span>
-        </button>
+          ) : null}
+          <button
+            type="button"
+            onClick={() => void lock()}
+            disabled={busy}
+            // The whole name; the button shows its first word.
+            aria-label={lockLabel}
+            aria-describedby={hintId}
+            data-tooltip={lockLabel}
+            className={cn(
+              "flex min-h-10 shrink-0 items-center justify-center gap-1.5 rounded-md border px-2.5 text-sm font-semibold transition-colors disabled:opacity-60",
+              "collapsed:w-10 collapsed:px-0 pointer-coarse:min-h-11",
+              displayName ? undefined : "flex-1",
+              dark
+                ? "border-platform-hover text-platform-ink hover:bg-platform-hover"
+                : "border-border-soft bg-surface text-ink hover:bg-surface-muted",
+            )}
+          >
+            <Icon name="lock" className="size-4" />
+            <span className="collapsed:sr-only">{shortLock}</span>
+          </button>
+        </div>
         <span id={hintId} className="sr-only">
           {t("lockNowHint")}
-        </span>
-        {/* Compact sidebar: hidden, not sr-only. A visually hidden button still takes focus,
-            so a keyboard user would land on an invisible 1px control (WCAG 2.4.7, 2.5.8);
-            widening the sidebar brings it back. */}
-        <button
-          type="button"
-          onClick={() => void everywhere()}
-          disabled={busy}
-          aria-describedby={everywhereHintId}
-          className={cn(
-            "min-h-10 w-full rounded-md px-3 py-2 text-sm underline-offset-2 hover:underline disabled:opacity-60 collapsed:hidden",
-            dark ? "text-platform-muted" : "text-ink-subtle",
-          )}
-        >
-          {t("signOutEverywhere")}
-        </button>
-        <span id={everywhereHintId} className="sr-only">
-          {t("signOutEverywhereHint")}
         </span>
         {failed ? (
           <p
             role="alert"
-            className={cn("text-sm break-anywhere", dark ? "text-platform-ink" : "text-danger")}
+            className={cn(
+              "mt-2 text-sm break-anywhere",
+              dark ? "text-platform-ink" : "text-danger",
+            )}
           >
             {t("signOutFailed")}
           </p>
@@ -206,8 +216,8 @@ export function SessionControls({
 }
 
 /**
- * Native <dialog> shown 1 minute before the idle timeout. "Stay signed in" slides the
- * server-side timeout; doing nothing signs the user out (and ends the IdP session).
+ * Native <dialog> shown 2 minutes before the idle timeout. "Stay signed in" slides the
+ * server-side timeout; doing nothing signs the user out.
  * Every successful BFF call counts as activity (the server slides the timeout too).
  * Mount exactly one per page: the header SessionControls includes it; the consoles mount it
  * through AppShell's `session` slot.
@@ -268,9 +278,26 @@ export function IdleWarning({
     try {
       await signOut(kind, (target) => navigate(idleTarget(target)));
     } catch {
-      navigate(signedOutIdle(kind));
+      leaveSession(signedOutIdle(kind), navigate);
     }
   }, [kind, navigate]);
+
+  // "Lock now" in one tab, or somebody else signing in, also concerns the tabs that stayed open:
+  // their names, marks and slips must not wait on the screen for the idle timeout (FR-ACC-048).
+  useEffect(
+    () =>
+      onSessionDoubt(() => {
+        loadSessionInfo(kind, { fresh: true })
+          .then((info) => {
+            const now = pageSession(kind, info);
+            if (now === "ended") leaveSession(signedOut(kind), navigate);
+            else if (now === "someone_else") leaveSession(homeOf(kind), navigate);
+          })
+          // Offline or a server error proves nothing; the timers ask again.
+          .catch(() => undefined);
+      }),
+    [kind, navigate],
+  );
 
   /**
    * "Stay signed in". Only a session the server says is gone (signed out, 401) leaves the page;
@@ -282,7 +309,7 @@ export function IdleWarning({
     try {
       const info = await keepAlive(kind);
       if (!info.authenticated) {
-        navigate(signedOutIdle(kind));
+        leaveSession(signedOutIdle(kind), navigate);
         return;
       }
       wantsStayRef.current = false;
@@ -290,7 +317,7 @@ export function IdleWarning({
       dialogRef.current?.close();
       setDeadline(Date.now() + info.expires_in_ms);
     } catch (error) {
-      if (sessionEnded(error)) navigate(signedOutIdle(kind));
+      if (sessionEnded(error)) leaveSession(signedOutIdle(kind), navigate);
       else setUnreachable(true);
     }
   }, [kind, navigate]);

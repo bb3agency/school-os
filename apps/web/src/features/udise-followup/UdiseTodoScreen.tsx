@@ -8,9 +8,9 @@ import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
-import { KpiCard } from "@/components/ui/StatCard";
 import { Value } from "@/components/ui/Value";
 import type { Locale } from "@/i18n/routing";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
@@ -186,23 +186,27 @@ export function UdiseTodoScreen() {
           <p>{t("unverifiedBody")}</p>
         </Alert>
       ) : null}
-      <div className="grid gap-3 sm:grid-cols-3">
-        <KpiCard
-          label={t("kpiOpen")}
-          value={list.data ? count(list.data.totals.open) : null}
-          unavailableLabel={tc("notAvailable")}
-        />
-        <KpiCard
-          label={t("kpiWaitingLong", { days: list.data?.overdue_after_days ?? 14 })}
-          value={list.data ? count(list.data.totals.overdue) : null}
-          unavailableLabel={tc("notAvailable")}
-        />
-        <KpiCard
-          label={t("kpiDone")}
-          value={list.data ? count(list.data.totals.done + list.data.totals.not_needed) : null}
-          unavailableLabel={tc("notAvailable")}
-        />
-      </div>
+      <MetricRow
+        label={tc("keyNumbers")}
+        unavailableLabel={tc("notAvailable")}
+        items={[
+          {
+            id: "kpiOpen",
+            label: t("kpiOpen"),
+            value: list.data ? count(list.data.totals.open) : null,
+          },
+          {
+            id: "kpiWaitingLong",
+            label: t("kpiWaitingLong", { days: list.data?.overdue_after_days ?? 14 }),
+            value: list.data ? count(list.data.totals.overdue) : null,
+          },
+          {
+            id: "kpiDone",
+            label: t("kpiDone"),
+            value: list.data ? count(list.data.totals.done + list.data.totals.not_needed) : null,
+          },
+        ]}
+      />
       {change.isError ? <ApiErrorAlert error={change.error} /> : null}
       <SegmentedControl
         legend={t("view")}

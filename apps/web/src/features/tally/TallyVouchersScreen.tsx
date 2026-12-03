@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState, type FormEvent } from "react";
+import { PeriodField } from "@/components/form/PeriodField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
@@ -18,6 +19,7 @@ import type { Locale } from "@/i18n/routing";
 import { apiFieldErrors } from "@/lib/api-errors";
 import { useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
+import { todayInIndia } from "@/lib/days";
 import { formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
 import { translateOr } from "@/lib/i18n-dynamic";
 import { isConnectorOff } from "./data";
@@ -386,22 +388,15 @@ function ExportCard({ configured }: { configured: boolean }) {
         </Alert>
       ) : null}
       <form onSubmit={check} className="mt-4 flex flex-wrap items-end gap-4">
-        <TextField
-          label={t("export.from")}
-          type="date"
-          value={from}
-          onChange={(e) => {
-            setFrom(e.target.value);
-          }}
-          required
-        />
-        <TextField
-          label={t("export.to")}
-          type="date"
-          value={to}
-          min={from || undefined}
-          onChange={(e) => {
-            setTo(e.target.value);
+        <PeriodField
+          legend={t("export.period")}
+          fromLabel={t("export.from")}
+          toLabel={t("export.to")}
+          today={todayInIndia()}
+          value={{ from, to }}
+          onValueChange={(period) => {
+            setFrom(period.from);
+            setTo(period.to);
           }}
         />
         <label className="flex items-center gap-2 pb-2">

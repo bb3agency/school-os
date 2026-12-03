@@ -1,6 +1,8 @@
 # Offboarding purge of one school's data (FR-PLT-005; ADR-0029; docs/16 §5.5, docs/05 §13).
 # Versioned configuration shipped inside the package (read by app/tenancy/offboarding.py).
 version: 1
+# Schema `auth` (ADR-0080: sign-in accounts) has no tenant tables. Before this module purges, the
+# accounts of people who were only in this school are deleted there (identity's prepare step).
 # Modules that own school tables, in purge order (children before parents). Each registers its
 # tenant_data_counts / purge_tenant_data with app.tenancy.service at import time. The purge
 # refuses to start when any of them is not registered (fail closed).

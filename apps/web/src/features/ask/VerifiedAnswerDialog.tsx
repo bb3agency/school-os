@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Button } from "@/components/ui/Button";
 import { TextAreaField, TextField } from "@/components/ui/Input";
@@ -226,12 +227,7 @@ export function VerifiedAnswerDialog({
             error={errors.answer_text}
           />
           <CitationRows initial={draft?.citations ?? []} errors={errors} />
-          <TextField
-            name="review_due"
-            type="date"
-            label={t("reviewDue")}
-            error={errors.review_due}
-          />
+          <DateField name="review_due" label={t("reviewDue")} error={errors.review_due} />
         </>
       )}
     </ActionDialog>

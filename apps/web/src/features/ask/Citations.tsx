@@ -13,6 +13,7 @@ import {
   type PointerEvent,
 } from "react";
 import { Pill } from "@/components/ui/Badge";
+import { ExpandableText } from "@/components/ui/ExpandableText";
 import { Icon } from "@/components/ui/Icon";
 import { DownloadButton } from "@/features/documents/parts";
 import { Link } from "@/i18n/navigation";
@@ -140,7 +141,12 @@ export function CitationChip({
         onClick={onClick}
         onFocus={() => {
           // A tap focuses the chip before its click: the click decides (see above).
-          if (!touchTap.current) show();
+          if (touchTap.current) return;
+          // Focus first brings an off-screen chip into view, and scrolling closes the preview:
+          // it opens in the next frame, when the chip is where it stays.
+          requestAnimationFrame(() => {
+            if (document.activeElement === chip.current) show();
+          });
         }}
         className={cn(
           "relative -top-[0.4em] mx-0.5 inline-flex h-[1.35em] min-w-[1.35em] items-center justify-center rounded-full px-1",
@@ -188,7 +194,7 @@ export function SourceCard({ citation, id }: { citation: AskCitation; id: string
     <li
       id={id}
       tabIndex={-1}
-      className="chat-enter flex min-w-0 gap-2.5 rounded-lg border border-border bg-surface px-3 py-2.5 focus:outline-2 focus:outline-primary"
+      className="chat-enter flex min-w-0 gap-2.5 px-3 py-2.5 focus:outline-2 focus:outline-primary"
     >
       <span
         aria-hidden="true"
@@ -202,7 +208,7 @@ export function SourceCard({ citation, id }: { citation: AskCitation; id: string
           {ref && ref.kind !== "count" && href ? (
             <Link
               href={href}
-              className="font-semibold text-primary underline underline-offset-4 break-anywhere hover:no-underline"
+              className="inline-block min-h-6 font-semibold text-primary underline underline-offset-4 break-anywhere hover:no-underline"
               // The visible title starts the name (WCAG 2.5.3); the rest says what opens.
               aria-label={`${name} (${ref.kind === "fee" ? tt("sourceOpen") : openLabel(ref, t)})`}
             >
@@ -236,8 +242,11 @@ export function SourceCard({ citation, id }: { citation: AskCitation; id: string
           <p className="text-xs text-ink-muted">{t("noLink")}</p>
         ) : null}
         {!citation.withheld && citation.snippet ? (
-          <blockquote className="border-s-2 border-border-soft ps-2 text-sm whitespace-pre-line text-ink-muted">
-            {citation.snippet}
+          // The words the answer rests on, two lines of them; "Show all" for the rest.
+          <blockquote className="border-s-2 border-border-soft ps-2 text-sm text-ink-muted">
+            <ExpandableText lines={2} label={name}>
+              {citation.snippet}
+            </ExpandableText>
           </blockquote>
         ) : null}
         {ref?.kind === "doc" ? (
@@ -246,7 +255,7 @@ export function SourceCard({ citation, id }: { citation: AskCitation; id: string
             versionNo={ref.version}
             label={t("download", { version: ref.version })}
             description={t("downloadOf", { title: name })}
-            variant="secondary"
+            variant="ghost"
           />
         ) : null}
       </div>

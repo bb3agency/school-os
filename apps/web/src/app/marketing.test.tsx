@@ -1,10 +1,18 @@
 import { screen, within } from "@testing-library/react";
 import { NextIntlClientProvider } from "next-intl";
 import type * as Navigation from "next/navigation";
+import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { FEATURE_SECTIONS, FEATURE_STATUS } from "@/features/marketing/links";
+import {
+  DAY_STORIES,
+  FEATURE_SECTIONS,
+  FEATURE_STATUS,
+  RECORD_FEATURES,
+  ROLES,
+  ROLE_FEATURES,
+} from "@/features/marketing/links";
 import { readMarketingSettings } from "@/features/marketing/settings";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 
@@ -190,37 +198,91 @@ describe("marketing pages render with structure and calls to action (FR-IAM-001)
       expect(item.firstElementChild?.tagName).toBe("SUMMARY");
       expect(item).not.toHaveAttribute("open");
     }
-    // Every feature tile links to its section on /features.
+    // Every feature links to its section on /features: the school day first, by the clock, then
+    // the records underneath. Together they are every section, each once (FR-UI-057).
     const tiles = within(
       screen.getByRole("region", { name: m.home.highlights.title }),
     ).getAllByRole("link");
     expect(tiles.map((a) => bare(a.getAttribute("href")))).toEqual([
-      "/features#records",
-      "/features#checks",
+      "/features#attendance",
+      "/features#fees",
       "/features#corrections",
       "/features#ask",
-      "/features#audit",
+      "/features#messages",
+      "/features#brief",
+      "/features#records",
+      "/features#checks",
       "/features#certificates",
+      "/features#audit",
     ]);
+    expect([...DAY_STORIES, ...RECORD_FEATURES].sort()).toEqual([...FEATURE_SECTIONS].sort());
     // Without a contact address, "See how it works" leads to the steps.
     expect(screen.getByRole("link", { name: m.home.secondary })).toHaveAttribute("href", "#how");
     expect(container.querySelector("section#how")).not.toBeNull();
   });
 
-  it("the hero illustration is sample data, described for screen readers", () => {
+  it("the hero shows the wrong spelling caught, as sample data described for screen readers (FR-UI-055)", () => {
     const { container } = render("welcome");
     const figure = container.querySelector("figure");
     expect(figure?.querySelector("figcaption")).toHaveTextContent(m.mock.hero);
-    expect(figure?.querySelector('[aria-hidden="true"]')).toHaveTextContent(m.sample);
+    const picture = figure?.querySelector('[aria-hidden="true"]');
+    expect(picture).toHaveTextContent(m.sample);
+    expect(picture).toHaveTextContent("LAXMI");
+    expect(picture).toHaveTextContent("K. Lakshmi Prasanna");
+    expect(picture).toHaveTextContent(m.mock.book.differs);
+    expect(picture).toHaveTextContent(m.mock.book.approved);
+    // It plays from the server markup (CSS only); every other scene waits for the reader.
+    expect(picture?.querySelector('[data-play="load"]')).not.toBeNull();
+    expect(container.querySelectorAll("[data-scene][data-play]")).toHaveLength(0);
+  });
+
+  it("every product picture on every page is labelled as sample data (FR-UI-056)", () => {
+    for (const name of NAMES) {
+      const { container, unmount } = render(name);
+      for (const picture of container.querySelectorAll('figure > [aria-hidden="true"]')) {
+        expect(picture.textContent, name).toContain(m.sample);
+      }
+      unmount();
+    }
+  });
+
+  it("each reader has their own way in: a role, its job and links to the sections (FR-UI-059)", () => {
+    render("welcome");
+    const roles = screen.getByRole("region", { name: m.home.roles.title });
+    expect(ROLES).toEqual(["owner", "principal", "office", "accountant", "teacher"]);
+    for (const role of ROLES) {
+      const term = within(roles).getByText(m.home.roles[role].name);
+      const entry = term.parentElement as HTMLElement;
+      expect(entry).toHaveTextContent(m.home.roles[role].body);
+      expect(
+        within(entry)
+          .getAllByRole("link")
+          .map((a) => bare(a.getAttribute("href"))),
+      ).toEqual(ROLE_FEATURES[role].map((feature) => `/features#${feature}`));
+    }
+  });
+
+  it("who can open a child's record is a real table on home and security (FR-UI-060)", () => {
+    for (const name of ["welcome", "security"] as const) {
+      const { unmount } = render(name);
+      const table = screen.getByRole("table", { name: m.home.security.accessTitle });
+      for (const { who, answer } of Object.values(m.home.security.access)) {
+        const row = within(table).getByRole("rowheader", { name: who }).closest("tr");
+        expect(row, who).toHaveTextContent(answer);
+      }
+      // SchoolOS staff: never without the school, and the one exception is said here too.
+      expect(table).toHaveTextContent(/Only with your school's approval, except in .* emergency/);
+      unmount();
+    }
   });
 
   it("a feature shows the Planned badge exactly when FEATURE_STATUS says so (FR-MKT-001)", () => {
     for (const feature of FEATURE_SECTIONS) {
       const planned = FEATURE_STATUS[feature].status === "planned";
       const home = render("welcome");
-      const tile = within(home.container)
-        .getByRole("heading", { level: 3, name: m.home.highlights[feature].title })
-        .closest("a");
+      const tile = within(screen.getByRole("region", { name: m.home.highlights.title }))
+        .getAllByText(m.home.highlights[feature].title)[0]!
+        .closest("li");
       expect(tile?.textContent?.includes(m.planned), feature).toBe(planned);
       home.unmount();
       const page = render("features");
@@ -244,7 +306,19 @@ describe("marketing pages render with structure and calls to action (FR-IAM-001)
     const ids = within(jump)
       .getAllByRole("link")
       .map((a) => a.getAttribute("href"));
-    expect(ids).toEqual(["#records", "#checks", "#corrections", "#ask", "#audit", "#certificates"]);
+    expect(ids).toEqual(FEATURE_SECTIONS.map((feature) => `#${feature}`));
+    expect(ids).toEqual([
+      "#records",
+      "#checks",
+      "#corrections",
+      "#certificates",
+      "#attendance",
+      "#fees",
+      "#messages",
+      "#ask",
+      "#brief",
+      "#audit",
+    ]);
     for (const id of ids) {
       expect(container.querySelector(`section${id ?? ""}`), id ?? "").not.toBeNull();
     }
@@ -267,7 +341,12 @@ describe("marketing pages render with structure and calls to action (FR-IAM-001)
     expect(dedicated).toHaveTextContent("₹9,900 a month");
     expect(dedicated).toHaveTextContent("plus ₹49,000 once");
     const table = screen.getByRole("table", { name: m.pricing.compare.caption });
-    expect(within(table).getAllByRole("row")).toHaveLength(7);
+    expect(within(table).getAllByRole("row")).toHaveLength(9);
+    // The table compares the prices too, from the same catalogue.
+    const row = (name: string) =>
+      within(table).getByRole("rowheader", { name }).closest("tr") as HTMLElement;
+    expect(row(m.pricing.compare.monthly)).toHaveTextContent(/₹4,999.*₹9,900/);
+    expect(row(m.pricing.compare.once)).toHaveTextContent(/₹15,000.*₹49,000/);
     expect(within(table).getByText(m.pricing.compare.domainDedicated)).toBeInTheDocument();
     // WA-03 (axe landmark-unique): no two landmarks share a role and a name.
     expect(await duplicateLandmarks()).toEqual([]);
@@ -349,6 +428,23 @@ describe("marketing pages render with structure and calls to action (FR-IAM-001)
       m.pricing.next.steps.quote.title,
       m.pricing.next.steps.start.title,
     ]);
+  });
+
+  it("pricing works out the first invoice for the chosen plan and bundle (FR-UI-062)", async () => {
+    render("pricing");
+    const basis = screen.getByRole("region", { name: m.pricing.basis.title });
+    const amount = (label: string) =>
+      within(basis).getByText(label, { selector: "dt" }).parentElement as HTMLElement;
+    // Shared, no AI bundle: (4,999 + 15,000) + 18%.
+    expect(within(basis).getByRole("radio", { name: m.pricing.shared.name })).toBeChecked();
+    expect(amount(m.pricing.quote.first)).toHaveTextContent("₹23,598.82");
+    expect(amount(m.pricing.quote.later)).toHaveTextContent("₹5,898.82");
+    await userEvent.click(within(basis).getByRole("radio", { name: m.pricing.dedicated.name }));
+    await userEvent.click(within(basis).getByRole("radio", { name: m.pricing.ai.lite.name }));
+    // (9,900 + 699 + 49,000) + 18%, then (9,900 + 699) + 18%.
+    expect(amount(m.pricing.quote.first)).toHaveTextContent("₹70,326.82");
+    expect(amount(m.pricing.quote.later)).toHaveTextContent("₹12,506.82");
+    expect(basis).toHaveTextContent(m.pricing.quote.note);
   });
 
   it("pricing describes Dedicated as a managed, isolated environment, never 'your own server'", () => {
@@ -629,7 +725,7 @@ describe("the signed-out page links to the public home page", () => {
     renderWithIntl(await SignedOutPage({ searchParams: Promise.resolve({}) }));
     expect(screen.getByRole("link", { name: messages.en.auth.signedOut.signIn })).toHaveAttribute(
       "href",
-      "/bff/auth/login",
+      "/sign-in",
     );
     expect(
       bare(

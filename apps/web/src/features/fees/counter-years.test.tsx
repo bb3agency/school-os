@@ -281,7 +281,7 @@ describe("Split oldest first (FR-FEE-037)", () => {
         .every((call) => !call.url.searchParams.has("split_amount")),
     ).toBe(true);
     const field = screen.getByLabelText(re(en.years.splitAmount));
-    expect(field).toHaveValue("8300.00");
+    expect(field).toHaveValue("8,300.00");
     // Above what is owed: refused on the page, no call.
     await user.clear(field);
     await user.type(field, "9000");

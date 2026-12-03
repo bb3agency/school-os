@@ -5,7 +5,6 @@ import { useLocale, useTranslations } from "next-intl";
 import {
   useCallback,
   useEffect,
-  useId,
   useMemo,
   useRef,
   useState,
@@ -13,6 +12,10 @@ import {
   type KeyboardEvent,
   type RefObject,
 } from "react";
+import { Combobox } from "@/components/form/Combobox";
+import { DateField } from "@/components/form/DateField";
+import { MoneyField } from "@/components/form/MoneyField";
+import type { ChoiceOption } from "@/components/form/options";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button, buttonClasses } from "@/components/ui/Button";
@@ -20,7 +23,7 @@ import { HeroFigure } from "@/components/ui/HeroFigure";
 import { Card } from "@/components/ui/Card";
 import { ErrorSummary, type SummaryError } from "@/components/ui/ErrorSummary";
 import { Icon } from "@/components/ui/Icon";
-import { Input, TextField } from "@/components/ui/Input";
+import { TextField } from "@/components/ui/Input";
 import { Kbd } from "@/components/ui/Kbd";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -31,6 +34,14 @@ import { cn } from "@/lib/cn";
 import { ApiError, newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate, formatInr } from "@/lib/format";
+import {
+  BANK_NAMES,
+  cashChange,
+  FIRST_FIELD,
+  quickAmounts,
+  stepAmount,
+  type QuickAmount,
+} from "./counter-amounts";
 import {
   BANK_REFERENCE,
   CHEQUE_NUMBER,
@@ -64,6 +75,9 @@ const MNEMONIC: Record<CounterMode, string> = {
   upi_qr: "U",
 };
 
+/** Keys are named only where there is a keyboard: never on a phone or a tablet. */
+const KEYBOARD_ONLY = "max-sm:hidden pointer-coarse:hidden";
+
 /** Fixed ids of the payment fields, so the error summary can link to each one. */
 const FIELD_ID = {
   amount: "fee-amount",
@@ -84,7 +98,7 @@ function ShortcutHints() {
   const t = useTranslations("fees.counter");
   const item = "inline-flex items-center gap-1";
   return (
-    <section aria-label={t("shortcutsLabel")} data-print="hide">
+    <section aria-label={t("shortcutsLabel")} data-print="hide" className={KEYBOARD_ONLY}>
       <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-muted">
         <li className={item}>
           <Kbd>/</Kbd>
@@ -114,157 +128,63 @@ function ShortcutHints() {
   );
 }
 
-/** Student search as a combobox with a listbox of up to 8 matches (WAI-ARIA combobox). */
+interface FoundAccount extends ChoiceOption {
+  account: AccountSummary;
+}
+
+/** The student whose fees are paid (FR-FEE-010): the name goes in a POST body, never in a URL. */
 function StudentSearch({
   onPick,
   inputRef,
+  showHint,
 }: {
   onPick: (account: AccountSummary) => void;
   inputRef: RefObject<HTMLInputElement | null>;
+  /** How to search: once a student is on the form it only takes room. */
+  showHint: boolean;
 }) {
   const t = useTranslations("fees.counter");
   const api = useBffClient("staff");
-  const listId = useId();
-  const [query, setQuery] = useState("");
-  const [found, setFound] = useState<{ query: string; rows: AccountSummary[] } | null>(null);
-  const [active, setActive] = useState(0);
-  const [error, setError] = useState<unknown>(undefined);
-  const text = query.trim();
 
-  useEffect(() => {
-    if (text.length < 2) return;
-    let cancelled = false;
-    const timer = window.setTimeout(() => {
-      unwrap(api.POST("/api/v1/fees/accounts/search", { body: { query: text } }))
-        .then((rows) => {
-          if (cancelled) return;
-          setFound({ query: text, rows: rows.slice(0, 8) });
-          setActive(0);
-          setError(undefined);
-        })
-        .catch((failure: unknown) => {
-          if (!cancelled) setError(failure);
-        });
-    }, 200);
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [api, text]);
-
-  const current = text.length >= 2 && found?.query === text ? found.rows : [];
-  const searching = text.length >= 2 && found?.query !== text && !error;
-
-  function choose(account: AccountSummary | undefined) {
-    if (!account) return;
-    onPick(account);
-    setQuery("");
-    setFound(null);
-  }
-
-  function onKeyDown(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "ArrowDown" && current.length) {
-      event.preventDefault();
-      setActive((i) => (i + 1) % current.length);
-    } else if (event.key === "ArrowUp" && current.length) {
-      event.preventDefault();
-      setActive((i) => (i - 1 + current.length) % current.length);
-    } else if (event.key === "Enter" && current.length) {
-      event.preventDefault();
-      choose(current[active]);
-    } else if (event.key === "Escape") {
-      setQuery("");
-    }
-  }
-
-  const open = current.length > 0;
-  return (
-    <div className="relative space-y-1">
-      <label htmlFor={`${listId}-input`} className="text-sm font-semibold text-ink">
-        {t("searchLabel")}
-      </label>
-      <p id={`${listId}-hint`} className="text-sm text-ink-muted">
-        {t("searchHint")}
-      </p>
-      <div className="relative">
-        <Icon
-          name="search"
-          className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-ink-muted"
-        />
-        <Input
-          ref={inputRef}
-          id={`${listId}-input`}
-          role="combobox"
-          aria-expanded={open}
-          aria-controls={`${listId}-list`}
-          aria-autocomplete="list"
-          aria-describedby={`${listId}-hint`}
-          aria-activedescendant={open ? `${listId}-opt-${active}` : undefined}
-          autoComplete="off"
-          className="ps-9"
-          // A name typed at the counter never leaves this field except in a POST body.
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          onKeyDown={onKeyDown}
-        />
-      </div>
-      {searching ? <p className="text-sm text-ink-muted">{t("searching")}</p> : null}
-      {text.length >= 2 && !searching && !open && !error ? (
-        <p className="text-sm text-ink-muted" role="status">
-          {t("noMatches")}
-        </p>
-      ) : null}
-      <div
-        id={`${listId}-list`}
-        role="listbox"
-        aria-label={t("matchesLabel")}
-        hidden={!open}
-        className="overlay-panel absolute z-10 mt-1 w-full p-1"
-      >
-        {current.map((m, i) => (
-          <div
-            key={m.account_id}
-            id={`${listId}-opt-${i}`}
-            role="option"
-            tabIndex={-1}
-            aria-selected={i === active}
-            className={cn(
-              "flex cursor-pointer flex-wrap items-baseline justify-between gap-x-4 gap-y-0.5 rounded-md px-3 py-2",
-              i === active ? "bg-accent-soft" : "hover:bg-surface-muted",
-            )}
-            onMouseDown={(event) => {
-              event.preventDefault();
-              choose(m);
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") choose(m);
-            }}
-          >
-            <span className="min-w-0">
-              <span className="font-semibold">{m.display_name ?? t("noName")}</span>{" "}
-              <span className="text-sm text-ink-muted">
-                {[m.admission_no, m.class_section].filter(Boolean).join(" · ")}
-              </span>
-              {/* FR-FYR-005: no account this year, dues of an earlier one. */}
-              {m.earlier_year ? (
-                <span className="block text-xs text-ink-muted">
-                  {t("onlyEarlierYear", { year: m.academic_year_label ?? "" })}
-                </span>
-              ) : null}
-            </span>{" "}
-            <span className="text-sm whitespace-nowrap">
-              {t("balance")} <Amount value={m.balance} />
-              {!m.earlier_year && (toPaise(m.earlier_years_due) ?? 0) > 0 ? (
-                <span className="block text-end text-xs text-ink-muted">
-                  {t("earlierYearsDue")} <Amount value={m.earlier_years_due} />
-                </span>
-              ) : null}
+  async function search(query: string): Promise<FoundAccount[]> {
+    const rows = await unwrap(api.POST("/api/v1/fees/accounts/search", { body: { query } }));
+    return rows.slice(0, 8).map((m) => ({
+      value: m.account_id,
+      label: m.display_name ?? t("noName"),
+      description: [
+        m.admission_no,
+        m.class_section,
+        // FR-FYR-005: no account this year, dues of an earlier one.
+        m.earlier_year ? t("onlyEarlierYear", { year: m.academic_year_label ?? "" }) : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
+      meta: (
+        <span className="shrink-0 text-end whitespace-nowrap">
+          {t("balance")} <Amount value={m.balance} />
+          {!m.earlier_year && (toPaise(m.earlier_years_due) ?? 0) > 0 ? (
+            <span className="block text-xs text-ink-muted">
+              {t("earlierYearsDue")} <Amount value={m.earlier_years_due} />
             </span>
-          </div>
-        ))}
-      </div>
-      <ApiErrorAlert error={error} namespace="fees" />
-    </div>
+          ) : null}
+        </span>
+      ),
+      account: m,
+    }));
+  }
+
+  return (
+    <Combobox
+      inputRef={inputRef}
+      label={t("searchLabel")}
+      hint={showHint ? t("searchHint") : undefined}
+      listLabel={t("matchesLabel")}
+      loadingText={t("searching")}
+      emptyText={t("noMatches")}
+      search={search}
+      onPick={(option) => onPick(option.account)}
+      renderError={(error) => <ApiErrorAlert error={error} namespace="fees" />}
+    />
   );
 }
 
@@ -279,19 +199,31 @@ function DuesTable({ account }: { account: Account }) {
         <THead>
           <Tr>
             <Th>{t("columns.instalment")}</Th>
-            <Th>{t("columns.head")}</Th>
+            <Th className="max-sm:hidden">{t("columns.head")}</Th>
             <Th>{t("columns.dueOn")}</Th>
-            <Th numeric>{t("columns.charged")}</Th>
-            <Th numeric>{t("columns.lateFee")}</Th>
-            <Th numeric>{t("columns.paid")}</Th>
+            <Th numeric className="max-sm:hidden">
+              {t("columns.charged")}
+            </Th>
+            <Th numeric className="max-sm:hidden">
+              {t("columns.lateFee")}
+            </Th>
+            <Th numeric className="max-sm:hidden">
+              {t("columns.paid")}
+            </Th>
             <Th numeric>{t("columns.due")}</Th>
           </Tr>
         </THead>
         <TBody>
           {rows.map((line) => (
             <Tr key={lineKey(line)}>
-              <Td>{line.label}</Td>
               <Td>
+                {line.label}
+                {/* On a phone the head stands under its instalment, so what is due fits. */}
+                <span className="block text-xs text-ink-muted sm:hidden">
+                  {line.head_name ?? t("lateFee")}
+                </span>
+              </Td>
+              <Td className="max-sm:hidden">
                 {line.head_name ?? t("lateFee")}
                 {!line.collectable ? (
                   <span className="block text-xs text-ink-muted">{t("taxable")}</span>
@@ -303,9 +235,15 @@ function DuesTable({ account }: { account: Account }) {
                   <span className="block text-xs font-semibold text-danger">{t("overdue")}</span>
                 ) : null}
               </Td>
-              <Td numeric>{formatInr(line.charged, locale)}</Td>
-              <Td numeric>{formatInr(line.late_fee, locale)}</Td>
-              <Td numeric>{formatInr(line.paid, locale)}</Td>
+              <Td numeric className="max-sm:hidden">
+                {formatInr(line.charged, locale)}
+              </Td>
+              <Td numeric className="max-sm:hidden">
+                {formatInr(line.late_fee, locale)}
+              </Td>
+              <Td numeric className="max-sm:hidden">
+                {formatInr(line.paid, locale)}
+              </Td>
               <Td numeric className="font-semibold">
                 {formatInr(line.due, locale)}
               </Td>
@@ -417,6 +355,108 @@ function check(
   return errors;
 }
 
+/** "Overdue ₹7,600.00", "Term 1 ₹12,000.00", "Everything ₹19,600.00": one press, no typing. */
+function QuickAmounts({
+  options,
+  current,
+  onChoose,
+}: {
+  options: readonly QuickAmount[];
+  current: number | null;
+  onChoose: (paise: number) => void;
+}) {
+  const t = useTranslations("fees.counter.quick");
+  const locale = useLocale() as Locale;
+  if (options.length === 0) return null;
+  return (
+    <div role="group" aria-label={t("label")} className="flex flex-wrap gap-2">
+      {options.map((one) => (
+        <button
+          key={one.id}
+          type="button"
+          // One Tab from the amount to the mode: Up and Down in the amount reach the same sums
+          // (its hint says so), as Down opens a date's calendar.
+          tabIndex={-1}
+          aria-pressed={one.paise === current}
+          onClick={() => onChoose(one.paise)}
+          className={cn(
+            "pressable inline-flex min-h-8 items-center gap-1.5 rounded-md border border-border bg-surface px-2.5 text-sm text-ink-muted hover:bg-surface-muted",
+            "aria-pressed:border-border-control aria-pressed:bg-surface-sunken aria-pressed:text-ink",
+            "pointer-coarse:min-h-11",
+          )}
+        >
+          {one.id === "instalment" ? one.label : t(one.id)}
+          <span className="num font-semibold whitespace-nowrap text-ink">
+            {formatInr(fromPaise(one.paise), locale)}
+          </span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** The mode as it fits beside three others; screen readers hear the whole name. */
+function ModeName({ mode }: { mode: CounterMode }) {
+  const tf = useTranslations("fees.modes");
+  const t = useTranslations("fees.counter.modeShort");
+  if (mode === "cash" || mode === "cheque") return <>{tf(mode)}</>;
+  return (
+    <>
+      <span aria-hidden="true">{t(mode)}</span>
+      <span className="sr-only">{tf(mode)}</span>
+    </>
+  );
+}
+
+/** Optional: notes handed over and what goes back. The receipt is the same with or without it. */
+function CashGiven({
+  given,
+  amount,
+  onGiven,
+}: {
+  given: string;
+  amount: string;
+  onGiven: (value: string) => void;
+}) {
+  const t = useTranslations("fees.counter.cash");
+  const locale = useLocale() as Locale;
+  const change = cashChange(given, amount);
+  return (
+    <div className="grid grid-cols-2 items-end gap-3">
+      <MoneyField label={t("given")} value={given} onValueChange={onGiven} className="min-w-0" />
+      <p role="status" className="min-h-10 min-w-0 text-sm text-ink-muted">
+        {change ? (
+          change.kind === "exact" ? (
+            t("exact")
+          ) : (
+            <>
+              {t(change.kind)}{" "}
+              <span className="num block text-xl font-semibold whitespace-nowrap text-ink">
+                {formatInr(fromPaise(change.paise), locale)}
+              </span>
+            </>
+          )
+        ) : null}
+      </p>
+    </div>
+  );
+}
+
+/** While the clerk shares the amount out by hand: how much of it has a place. */
+function Placed({ custom, amount }: { custom: ReadonlyMap<string, string>; amount: string }) {
+  const t = useTranslations("fees.counter");
+  const locale = useLocale() as Locale;
+  const placed = [...custom.values()].reduce((sum, value) => sum + (toPaise(value || "0") ?? 0), 0);
+  return (
+    <p className="num text-sm text-ink-muted" role="status">
+      {t("placed", {
+        placed: formatInr(fromPaise(placed), locale) ?? "",
+        amount: formatInr(fromPaise(toPaise(amount) ?? 0), locale) ?? "",
+      })}
+    </p>
+  );
+}
+
 /**
  * Taking one payment for one account. Keyed by the account, so a newly chosen student starts
  * from a fresh form (the amount pre-filled with what is due now and selected for typing).
@@ -451,6 +491,10 @@ function PaymentForm({
     utr: "",
   });
   const [custom, setCustom] = useState<Map<string, string> | null>(null);
+  /** The field to go to once the chosen mode has drawn it. */
+  const nextField = useRef<string | null>(null);
+  /** Only to work out the change; never sent or kept. */
+  const [given, setGiven] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [attempt, setAttempt] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -472,6 +516,53 @@ function PaymentForm({
   function update<K extends keyof Form>(key: K, value: Form[K]) {
     setForm((current) => ({ ...current, [key]: value }));
   }
+
+  const quick = useMemo(
+    () => quickAmounts(account.lines, collectable),
+    [account.lines, collectable],
+  );
+
+  /**
+   * In the amount (digits only): a mode's letter chooses it and goes on to its first field, Up
+   * and Down take one instalment more or less (FR-UI-070). The parent's answer is typed in the
+   * order it is said: "seven thousand six hundred, by cheque".
+   */
+  function onAmountKey(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const mode = MODE_KEYS[event.key.toLowerCase()];
+    if (mode) {
+      event.preventDefault();
+      const field = FIRST_FIELD[mode] ?? null;
+      if (mode === form.mode) {
+        if (field) document.getElementById(field)?.focus();
+      } else {
+        nextField.current = field;
+        update("mode", mode);
+      }
+      return;
+    }
+    if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+      event.preventDefault();
+      const now = toPaise(form.amount) ?? 0;
+      const next = stepAmount(
+        account.lines,
+        collectable,
+        now,
+        event.key === "ArrowUp" ? "up" : "down",
+      );
+      if (next !== now) chooseAmount(next);
+    }
+  }
+
+  function chooseAmount(paise: number) {
+    update("amount", fromPaise(paise));
+    amountRef.current?.focus();
+  }
+
+  useEffect(() => {
+    if (nextField.current) document.getElementById(nextField.current)?.focus();
+    nextField.current = null;
+  }, [form.mode]);
 
   function onModeKey(event: KeyboardEvent<HTMLInputElement>) {
     // Enter on the mode records the payment, like Enter in any field of the form.
@@ -592,30 +683,40 @@ function PaymentForm({
       className="space-y-4 rounded-xl border border-border bg-surface p-3 sm:p-4"
     >
       <ErrorSummary errors={summary} attempt={attempt} />
-      <TextField
-        ref={amountRef}
-        id={FIELD_ID.amount}
-        name="amount"
-        label={t("amount")}
-        hint={t("amountHint")}
-        error={errors.amount}
-        inputMode="decimal"
-        className="[&_input]:num [&_input]:text-lg [&_input]:font-semibold"
-        value={form.amount}
-        onChange={(event) => update("amount", event.target.value)}
-        onFocus={(event) => event.currentTarget.select()}
-      />
+      {/* The keys work inside the amount only (WCAG 2.1.4). */}
+      <div role="presentation" onKeyDown={onAmountKey} className="space-y-2">
+        <MoneyField
+          inputRef={amountRef}
+          id={FIELD_ID.amount}
+          name="amount"
+          label={t("amount")}
+          hint={
+            <>
+              {t("amountHint")} <span className={KEYBOARD_ONLY}>{t("amountKeys")}</span>
+            </>
+          }
+          error={errors.amount}
+          large
+          value={form.amount}
+          onValueChange={(value) => update("amount", value)}
+        />
+        <QuickAmounts
+          options={quick}
+          current={toPaise(form.amount)}
+          onChoose={(paise) => chooseAmount(paise)}
+        />
+      </div>
       <fieldset className="min-w-0 space-y-1" aria-describedby="fee-mode-hint">
         <legend className="text-sm font-semibold text-ink">{t("mode")}</legend>
-        <p id="fee-mode-hint" className="text-sm text-ink-muted">
+        <p id="fee-mode-hint" className="sr-only">
           {t("modeHint")}
         </p>
-        <div className="flex w-full flex-wrap gap-1 rounded-lg bg-surface-sunken p-1">
+        <div className="grid w-full grid-cols-2 gap-1 rounded-lg bg-surface-sunken p-1 sm:grid-cols-4">
           {MODES.map((mode) => (
             <label
               key={mode}
               className={cn(
-                "relative inline-flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-transparent px-3 text-sm font-semibold whitespace-nowrap text-ink-muted transition-colors",
+                "relative inline-flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-transparent px-1.5 text-sm font-semibold whitespace-nowrap text-ink-muted transition-colors",
                 "hover:text-ink",
                 "has-checked:border-border has-checked:bg-surface has-checked:text-ink has-checked:shadow-raised",
                 "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
@@ -633,11 +734,14 @@ function PaymentForm({
                 aria-keyshortcuts={MNEMONIC[mode]}
                 className="sr-only"
               />
-              {tf(`modes.${mode}`)} <Kbd>{MNEMONIC[mode]}</Kbd>
+              <ModeName mode={mode} /> <Kbd className={KEYBOARD_ONLY}>{MNEMONIC[mode]}</Kbd>
             </label>
           ))}
         </div>
       </fieldset>
+      {form.mode === "cash" ? (
+        <CashGiven given={given} amount={form.amount} onGiven={setGiven} />
+      ) : null}
       {form.mode === "cheque" ? (
         <div className="grid gap-3 sm:grid-cols-2">
           <TextField
@@ -652,24 +756,31 @@ function PaymentForm({
             onChange={(event) => update("chequeNumber", event.target.value)}
           />
           <TextField
-            id={FIELD_ID.chequeDate}
-            name="cheque_date"
-            type="date"
-            label={t("chequeDate")}
-            error={errors.chequeDate}
-            className="min-w-0 [&_input]:num"
-            value={form.chequeDate}
-            onChange={(event) => update("chequeDate", event.target.value)}
-          />
-          <TextField
             id={FIELD_ID.bankName}
             name="bank_name"
             label={t("bankName")}
             error={errors.bankName}
             maxLength={80}
-            className="min-w-0 sm:col-span-2"
+            list="fee-bank-names"
+            autoComplete="off"
+            className="min-w-0"
             value={form.bankName}
             onChange={(event) => update("bankName", event.target.value)}
+          />
+          <datalist id="fee-bank-names">
+            {BANK_NAMES.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+          {/* Last: it is today already, so Enter in the bank saves. */}
+          <DateField
+            id={FIELD_ID.chequeDate}
+            name="cheque_date"
+            label={t("chequeDate")}
+            error={errors.chequeDate}
+            className="min-w-0"
+            value={form.chequeDate}
+            onValueChange={(day) => update("chequeDate", day)}
           />
         </div>
       ) : null}
@@ -704,7 +815,29 @@ function PaymentForm({
           <UpiCounterHelp utr={form.utr} />
         </div>
       ) : null}
-      <section aria-labelledby="fee-allocation-title" className="space-y-2">
+      <ApiErrorAlert error={failure} namespace="fees" />
+      <div className="space-y-2">
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          loading={saving}
+          aria-keyshortcuts="Control+Enter"
+        >
+          {t("save")} <Kbd className={KEYBOARD_ONLY}>Ctrl+Enter</Kbd>
+        </Button>
+        <p className="text-sm text-ink-muted">
+          {t("receiptNote", {
+            amount: formatInr(fromPaise(toPaise(form.amount) ?? 0), locale) ?? "",
+            mode: tf(`modes.${form.mode}`),
+            date: formatDate(today) ?? "",
+          })}
+        </p>
+      </div>
+      <section
+        aria-labelledby="fee-allocation-title"
+        className="space-y-2 border-t border-border pt-3"
+      >
         <h2 id="fee-allocation-title" className="text-sm font-semibold text-ink">
           {t("allocationTitle")}
         </h2>
@@ -713,18 +846,17 @@ function PaymentForm({
             {account.lines
               .filter((line) => line.collectable && (toPaise(line.due) ?? 0) > 0)
               .map((line) => (
-                <TextField
+                <MoneyField
                   key={lineKey(line)}
                   name={`alloc-${lineKey(line)}`}
                   label={`${line.label} · ${line.head_name ?? t("lateFee")}`}
                   hint={t("upTo", { amount: formatInr(line.due, locale) ?? line.due })}
-                  inputMode="decimal"
-                  className="min-w-0 [&_input]:num"
+                  className="min-w-0"
                   value={custom.get(lineKey(line)) ?? ""}
-                  onChange={(event) =>
+                  onValueChange={(value) =>
                     setCustom((current) => {
                       const next = new Map(current ?? []);
-                      next.set(lineKey(line), event.target.value);
+                      next.set(lineKey(line), value);
                       return next;
                     })
                   }
@@ -743,6 +875,7 @@ function PaymentForm({
             ))}
           </ul>
         )}
+        {custom ? <Placed custom={custom} amount={form.amount} /> : null}
         {errors.allocation ? (
           <p id={FIELD_ID.allocation} tabIndex={-1} className="text-sm font-semibold text-danger">
             {errors.allocation}
@@ -762,21 +895,6 @@ function PaymentForm({
           {custom ? t("useOldestFirst") : t("changeAllocation")}
         </Button>
       </section>
-      <ApiErrorAlert error={failure} namespace="fees" />
-      <div className="space-y-2 border-t border-border pt-3">
-        <Button
-          type="submit"
-          size="lg"
-          className="w-full"
-          loading={saving}
-          aria-keyshortcuts="Control+Enter"
-        >
-          {t("save")} <Kbd>Ctrl+Enter</Kbd>
-        </Button>
-        <p className="text-sm text-ink-muted">
-          {t("todayNote", { date: formatDate(today) ?? "" })}
-        </p>
-      </div>
     </form>
   );
 }
@@ -821,7 +939,7 @@ function SavedPanel({
           aria-keyshortcuts="P"
         >
           <Icon name="file" className="size-4" />
-          {t("print")} <Kbd>P</Kbd>
+          {t("print")} <Kbd className={KEYBOARD_ONLY}>P</Kbd>
           <span className="sr-only"> ({tf("newTab")})</span>
         </a>
         {nextPart && onNextPart ? (
@@ -830,7 +948,7 @@ function SavedPanel({
           </Button>
         ) : null}
         <Button variant="secondary" size="lg" onClick={onNext} aria-keyshortcuts="N">
-          {t("next")} <Kbd>N</Kbd>
+          {t("next")} <Kbd className={KEYBOARD_ONLY}>N</Kbd>
         </Button>
         <Link
           href={`/fees/receipts/${saved.id}`}
@@ -847,19 +965,48 @@ function SavedPanel({
   );
 }
 
+/** Under the empty search: the receipt just saved, to print again when the paper jammed. */
+function LastReceipt({ receipt }: { receipt: Receipt | null }) {
+  const t = useTranslations("fees.counter");
+  const tf = useTranslations("fees");
+  if (receipt === null) return null;
+  return (
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 text-sm text-ink-muted">
+      <span>
+        {t("lastReceipt")}{" "}
+        <Link
+          href={`/fees/receipts/${receipt.id}`}
+          className="num font-semibold text-primary underline underline-offset-4"
+        >
+          {receipt.receipt_number}
+        </Link>{" "}
+        · <Amount value={receipt.amount} />
+      </span>
+      <a
+        href={printHref(`/api/v1/fees/receipts/${receipt.id}/print`)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={buttonClasses("secondary", "sm")}
+      >
+        {t("printAgain")}
+        <span className="sr-only"> ({tf("newTab")})</span>
+      </a>
+    </p>
+  );
+}
+
 /**
  * The fee counter (US-2102; FR-FEE-010, FR-FEE-022; docs/17 §5.8): keyboard-only at 1366×768.
  * Focus starts in the search box (`/` or `F2` brings it back); Enter picks a student; the
- * amount is pre-filled with what is due and selected; C/Q/B/U on the mode choose it; Enter or
- * Ctrl+Enter saves; after saving P prints and N starts the next student. Receipts are dated
- * today (IST) by the server: there is no date field (no backdating). From `lg` the dues sit
- * left of the payment so a typical student fits without scrolling; the tab order stays
- * search → dues → amount → mode → mode fields → save.
+ * amount is pre-filled with what is due and selected; C/Q/B/U choose the mode, in the amount or
+ * on the mode itself; Enter or Ctrl+Enter saves; after saving P prints and N starts the next
+ * student. Receipts are dated today (IST) by the server: there is no date field (no backdating).
+ * From `lg` the dues sit left of the payment so a typical student fits without scrolling; the
+ * order is search → dues → amount → mode → mode fields → save → where the money goes → earlier
+ * years → family.
  */
 export function CounterScreen({ initialAccountId = null }: { initialAccountId?: string | null }) {
   const t = useTranslations("fees.counter");
-  const tf = useTranslations("fees");
-  const tn = useTranslations("school.nav");
   const tc = useTranslations("common");
   const can = useStaffCan();
   const me = useStaffMe();
@@ -870,6 +1017,8 @@ export function CounterScreen({ initialAccountId = null }: { initialAccountId?: 
   const [accountId, setAccountId] = useState<string | null>(initialAccountId);
   const account = useAccount(accountId);
   const [saved, setSaved] = useState<Receipt | null>(null);
+  /** The receipt before this student: printed again without looking for it (a paper jam). */
+  const [last, setLast] = useState<Receipt | null>(null);
   const loaded = account.status === "ready" ? account.data : null;
   // FM-01 (FR-FEE-037): the clerk's "oldest first" split and the part on the form now.
   const [plan, setPlan] = useState<SplitPlan | null>(null);
@@ -891,6 +1040,7 @@ export function CounterScreen({ initialAccountId = null }: { initialAccountId?: 
       }
       setPreset(null);
       setSaved(receipt);
+      setLast(receipt);
     },
     [preset],
   );
@@ -935,16 +1085,13 @@ export function CounterScreen({ initialAccountId = null }: { initialAccountId?: 
     return () => window.removeEventListener("keydown", onKey);
   }, [saved, nextStudent]);
 
+  const collecting = status.status === "ready" && !status.data.day_closed && !saved;
   const header = (
     <PageHeader
       title={t("title")}
-      description={t("description")}
-      breadcrumb={[
-        { label: tn("home"), href: "/" },
-        { label: tf("nav.receipts"), href: "/fees/receipts" },
-        { label: t("title") },
-      ]}
-      className="mb-2 md:mb-3"
+      // The keys sit beside the title: every row saved here keeps "Save" on a 768px screen.
+      actions={collecting ? <ShortcutHints /> : undefined}
+      className="mb-0 md:mb-0"
     />
   );
   if (me !== undefined && !allowed) {
@@ -974,45 +1121,34 @@ export function CounterScreen({ initialAccountId = null }: { initialAccountId?: 
               onNextPart={takePart}
             />
           ) : (
-            <>
-              <ShortcutHints />
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:items-start">
-                <div className="min-w-0 space-y-4">
-                  <Card padding="sm">
-                    <StudentSearch
-                      inputRef={searchRef}
-                      onPick={(m) => {
-                        setAccountId(m.account_id);
-                        setPreset(null);
-                        if (plan?.studentId !== m.student_id) setPlan(null);
-                      }}
-                    />
-                  </Card>
-                  {accountId === null ? null : account.status === "loading" ? (
-                    <LoadingState label={tc("loading")} />
-                  ) : loaded ? (
-                    <>
-                      <DuesPanel account={loaded} />
-                      <EarlierYearsPanel
-                        studentId={loaded.student_id}
-                        currentAccountId={loaded.id}
-                        plan={plan}
-                        onCollect={(id) => {
-                          setAccountId(id);
-                          setPreset(null);
-                        }}
-                        onSplit={setPlan}
-                        onTakePart={takePart}
-                      />
-                      {/* FM-07 (FR-FEE-101..107): siblings and one payment for the family. */}
-                      <FamilyPanel studentId={loaded.student_id} />
-                    </>
-                  ) : (
-                    <FeesGate data={account}>{() => null}</FeesGate>
-                  )}
-                </div>
-                {loaded ? (
-                  <div className="min-w-0">
+            // The payment comes right after the dues, on a phone too; earlier years and the
+            // family follow it. From lg it stands beside them, its Save button on the screen.
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:grid-rows-[auto_1fr] lg:items-start">
+              <div className="min-w-0 space-y-4">
+                <Card padding="sm">
+                  <StudentSearch
+                    inputRef={searchRef}
+                    showHint={accountId === null}
+                    onPick={(m) => {
+                      setAccountId(m.account_id);
+                      setPreset(null);
+                      if (plan?.studentId !== m.student_id) setPlan(null);
+                    }}
+                  />
+                </Card>
+                {accountId === null ? (
+                  <LastReceipt receipt={last} />
+                ) : account.status === "loading" ? (
+                  <LoadingState label={tc("loading")} />
+                ) : loaded ? (
+                  <DuesPanel account={loaded} />
+                ) : (
+                  <FeesGate data={account}>{() => null}</FeesGate>
+                )}
+              </div>
+              {loaded ? (
+                <>
+                  <div className="min-w-0 lg:row-span-2">
                     <PaymentForm
                       key={`${loaded.id}:${loaded.version}:${presetAmount ?? ""}`}
                       account={loaded}
@@ -1021,9 +1157,24 @@ export function CounterScreen({ initialAccountId = null }: { initialAccountId?: 
                       onSaved={onSaved}
                     />
                   </div>
-                ) : null}
-              </div>
-            </>
+                  <div className="min-w-0 space-y-4 empty:hidden">
+                    <EarlierYearsPanel
+                      studentId={loaded.student_id}
+                      currentAccountId={loaded.id}
+                      plan={plan}
+                      onCollect={(id) => {
+                        setAccountId(id);
+                        setPreset(null);
+                      }}
+                      onSplit={setPlan}
+                      onTakePart={takePart}
+                    />
+                    {/* FM-07 (FR-FEE-101..107): siblings and one payment for the family. */}
+                    <FamilyPanel studentId={loaded.student_id} />
+                  </div>
+                </>
+              ) : null}
+            </div>
           )
         }
       </FeesGate>

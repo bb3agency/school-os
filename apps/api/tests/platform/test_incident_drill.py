@@ -41,7 +41,7 @@ from app.platform import incidents, two_person
 from app.privacy import breach_repository, breach_service, breach_sync
 from app.students import crypto
 
-from .conftest import Api, MakeOperator, Operator, letters, provision_payload
+from .conftest import Api, MakeOperator, Operator, letters, owner_subject, provision_payload
 
 pytestmark = pytest.mark.db
 
@@ -93,7 +93,7 @@ def _shared_school(
         c.execute(
             text("UPDATE core.memberships SET status = 'active' WHERE tenant_id = :t"), {"t": tid}
         )
-    return uuid.UUID(tid), body["owner"]["idp_subject"]
+    return uuid.UUID(tid), owner_subject(admin, tid)
 
 
 def _dedicated_school() -> uuid.UUID:

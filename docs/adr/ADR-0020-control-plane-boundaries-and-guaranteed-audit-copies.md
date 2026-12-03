@@ -261,3 +261,30 @@ function; recipients and contents come from platform rows only (invoice snapshot
 (`TENANT_SIDE_IMPORTS` and `test_D94_billing_emails_use_only_the_email_transport`). The earlier
 statement of D70 that "the control plane sends no e-mail" is superseded for the billing contact
 only; owners and principals keep being told by the school-side pulls.
+
+## Amendments (2026-12-03, ADR-0080; wave I1-5)
+
+**B11 · Operators' accounts and a school owner who is locked out (FR-ACC-081..093).** `platform` may
+import three modules of `app.identity`: `accounts` (an operator's own account in schema `auth`: make,
+send a link, sign out, delete; role `sos_auth`, no tenant table), `support_access` (sign the
+break-glass hand-over of ADR-0080 decision 11; no table of a school) and `owner_access`. The last one
+is the only new look into a school: in the school's own `tenant_session` it reads the **names of its
+active owners** (memberships and roles, RLS applies) and, from schema `auth`, whether each has a
+password, an authenticator and a confirmed e-mail; it can give one of them a one-time password or
+remove an authenticator. It returns no address and no sign-in name, except the sign-in name together
+with the one-time password to the second operator. Used by `platform/recovery.py` only, always by two
+different operators. Nothing is stored on the control plane but IDs (`platform.account_recoveries`),
+and the school sees every step (its own chain, a notice to its owner and principal). No
+`SECURITY DEFINER` function, `definer_access` policy, grant on a tenant table, new `tenant_session`
+file or tenant relation in SQL inside `platform`. Pinned in `tests/platform/test_boundaries.py`.
+
+**B12 · The first owner's sign-in (ADR-0080 decision 7; FR-ACC-072; 2026-12-03).** The operator's "new
+school" makes the owner's account instead of taking an id somebody made elsewhere. `platform` may
+import from `app.identity.people` exactly `check_new_name`, `existing_account`, `join_existing`,
+`make_first_owner` and `renew_first_owner`, the `Actor` of `app.identity.accounts` and three schema
+types. They write schema `auth` (accounts, no school data). `renew_first_owner` opens the school's own
+`tenant_session` inside `identity`, like the lifecycle functions of `tenancy`, to check that the
+school has one member, its owner, and that nobody of it has ever signed in; it returns the sign-in
+name and the one-time password, and nothing else. Once somebody has signed in it refuses, so the
+control plane cannot enter a school that is in use. No new SQL relation and no new file that opens a
+`tenant_session`. Pinned in `tests/platform/test_boundaries.py` (`TENANT_SIDE_IMPORTS`).

@@ -233,7 +233,11 @@ def test_A_13_emergency_confirmations_expire_recheck_and_can_be_withdrawn(
 
 
 def test_A_14_new_owner_cannot_be_the_second_person_for_their_inviter(
-    api: Api, make_operator: MakeOperator, owner: Operator, make_plan: Callable[..., uuid.UUID]
+    api: Api,
+    make_operator: MakeOperator,
+    owner: Operator,
+    make_plan: Callable[..., uuid.UUID],
+    email_on: None,
 ) -> None:
     """Owner A invites a second account and makes it an owner. It cannot approve A's request:
     its role is too new, and A granted it. After the waiting period it still cannot act for A,
@@ -246,7 +250,6 @@ def test_A_14_new_owner_cannot_be_the_second_person_for_their_inviter(
         json={
             "email": f"sock-{uuid.uuid4().hex[:6]}@example.test",
             "display_name": "Synthetic Second Account",
-            "idp_subject": f"sub-{uuid.uuid4()}",
             "roles": ["platform_owner"],
         },
     )

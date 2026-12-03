@@ -170,6 +170,25 @@ def test_SEC_037_name_value_secrets_keep_the_name_only(text: str, expected: str)
     assert redact_log(text) == expected
 
 
+# Synthetic: the twelve digits in the middle pass the Verhoeff check, as 1 signature in 40 has some.
+WITH_AADHAAR_LIKE = "a10721e808b5bf583b3c8b57bd6a798337952159f873ab027d98eca142a24652"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        (f"sha256={WITH_AADHAAR_LIKE}", "sha256=[redacted]"),
+        (f"bad signature {WITH_AADHAAR_LIKE}!", "bad signature [redacted-token]!"),
+        (f"token=Ab-{WITH_AADHAAR_LIKE[24:52]}_x&a=1", "token=[redacted]&a=1"),
+    ],
+)
+def test_SEC_037_a_signature_with_aadhaar_like_digits_leaves_nothing(
+    text: str, expected: str
+) -> None:
+    assert redact_log(text) == expected
+    assert redact_log(redact_log(text)) == expected
+
+
 @pytest.mark.parametrize("value", KEPT)
 def test_SEC_008_ids_codes_and_names_stay_readable(value: str) -> None:
     assert redact_log(value) == value
@@ -242,7 +261,7 @@ MODULE_LOGGERS = [
     "app.fees.webhook",
     "app.public.guards",
     "app.public.service",
-    "app.identity.oidc",
+    "app.identity.sign_in",
 ]
 # Allowlisted fields that take free-ish strings (the others are ids, numbers or generated).
 TEXT_FIELDS = ["action", "outcome", "error_code", "resource_type", "policy", "route"]

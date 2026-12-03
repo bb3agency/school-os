@@ -6,14 +6,16 @@ import { useRef, useState, type FormEvent } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
+import { FilterToolbar } from "@/components/form/FilterToolbar";
+import { FoldCard } from "@/components/ui/FoldCard";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { Pill } from "@/components/ui/Badge";
 import { type FilterChip } from "@/components/ui/FilterChips";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
+
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { Link } from "@/i18n/navigation";
@@ -22,6 +24,7 @@ import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import { translateOr } from "@/lib/i18n-dynamic";
 import type { Loadable } from "@/lib/loadable";
+import { useUrlFilters } from "@/lib/use-url-filters";
 import {
   INDICATORS,
   KEYS,
@@ -51,22 +54,27 @@ function SummaryCards({ summary }: { summary: Summary }) {
   const acted =
     summary.raised === 0 ? null : Math.round((summary.actioned_on_time * 100) / summary.raised);
   return (
-    <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <StatCard
-        label={t("raised")}
-        value={String(summary.raised)}
-        unavailableLabel={t("none")}
-        hint={t("since", { date: formatDate(summary.since) ?? summary.since })}
-      />
-      <StatCard
-        label={t("onTime")}
-        value={acted === null ? null : `${acted}%`}
-        unavailableLabel={t("none")}
-        hint={t("onTimeHint", { count: summary.actioned_on_time })}
-      />
-      <StatCard label={t("overdue")} value={String(summary.overdue)} unavailableLabel={t("none")} />
-      <StatCard label={t("open")} value={String(summary.open)} unavailableLabel={t("none")} />
-    </dl>
+    <MetricRow
+      label={t("label")}
+      unavailableLabel={t("none")}
+      items={[
+        // What someone must do first: overdue, then what is open.
+        { id: "overdue", label: t("overdue"), value: String(summary.overdue) },
+        { id: "open", label: t("open"), value: String(summary.open) },
+        {
+          id: "onTime",
+          label: t("onTime"),
+          value: acted === null ? null : `${acted}%`,
+          hint: t("onTimeHint", { count: summary.actioned_on_time }),
+        },
+        {
+          id: "raised",
+          label: t("raised"),
+          value: String(summary.raised),
+          hint: t("since", { date: formatDate(summary.since) ?? summary.since }),
+        },
+      ]}
+    />
   );
 }
 
@@ -117,7 +125,7 @@ function RulesCard({ settings, canManage }: { settings: Settings; canManage: boo
   }
 
   return (
-    <Card title={t("title")} description={t("description", { days: settings.due_days })}>
+    <FoldCard title={t("title")} description={t("description", { days: settings.due_days })}>
       <form onSubmit={(event) => void submit(event)} noValidate className="space-y-3">
         <TableScroll label={t("title")}>
           <Table>
@@ -154,6 +162,8 @@ function RulesCard({ settings, canManage }: { settings: Settings; canManage: boo
                           max: rule.max,
                         })}
                         inputMode="numeric"
+                        // The wheel scrolls the page, it never changes a rule.
+                        onWheel={(event) => event.currentTarget.blur()}
                         className="min-h-10 w-20 rounded-md border border-border-control bg-surface px-2 font-mono text-base text-ink pointer-coarse:min-h-11"
                       />
                     ) : (
@@ -202,7 +212,7 @@ function RulesCard({ settings, canManage }: { settings: Settings; canManage: boo
         <ApiErrorAlert error={error} fieldTexts={false} />
         <ProblemList error={error} />
       </form>
-    </Card>
+    </FoldCard>
   );
 }
 
@@ -212,6 +222,26 @@ const DEFAULT_FILTERS: FlagFilters = {
   indicator: "any",
   due: "any",
 };
+
+const FILTER_KEYS = ["view", "status", "indicator", "due"] as const;
+const ALLOWED: { [K in (typeof FILTER_KEYS)[number]]: readonly FlagFilters[K][] } = {
+  view: ["mine", "all"],
+  status: ["active", "open", "in_progress", "closed"],
+  indicator: ["any", ...INDICATORS],
+  due: ["any", "overdue", "review_due"],
+};
+
+/** The address or a saved view → filters; anything that is not one of the fixed words is left. */
+function readFilters(values: Readonly<Partial<Record<string, string>>>): FlagFilters {
+  const pick = <K extends keyof FlagFilters & (typeof FILTER_KEYS)[number]>(key: K) =>
+    ALLOWED[key].find((word) => word === values[key]) ?? DEFAULT_FILTERS[key];
+  return {
+    view: pick("view"),
+    status: pick("status"),
+    indicator: pick("indicator"),
+    due: pick("due"),
+  };
+}
 
 /**
  * Students to follow up (US-1705, US-1706, US-1708): "My flags" for the owner, every flag of the
@@ -225,12 +255,21 @@ export function FlagsScreen() {
   const queryClient = useQueryClient();
   const meLoaded = useStaffMe() !== undefined;
   const allowed = can(PERM.insightsRead);
-  const [filters, setFilterState] = useState<FlagFilters>(DEFAULT_FILTERS);
+  // Fixed words only, in the address: Back from a flag shows the same list.
+  const address = useUrlFilters(FILTER_KEYS);
+  const filters = readFilters(address.values);
   // Cursor paging (docs/09 §2): a page holds 100 flags; new filters start at the first page.
   const pages = useCursorStack();
   const setFilters = (next: FlagFilters) => {
     pages.reset();
-    setFilterState(next);
+    address.set(
+      Object.fromEntries(
+        FILTER_KEYS.filter((key) => next[key] !== DEFAULT_FILTERS[key]).map((key) => [
+          key,
+          next[key],
+        ]),
+      ),
+    );
   };
   const list = useFlags(filters, allowed, pages.cursor);
   const summary = useSummary(allowed);
@@ -279,7 +318,7 @@ export function FlagsScreen() {
         <span className="flex flex-col gap-0.5">
           <Link
             href={`/flags/${flag.id}`}
-            className="font-semibold break-words text-primary underline-offset-4 hover:underline"
+            className="inline-block min-h-6 font-semibold break-words text-primary underline-offset-4 hover:underline"
           >
             {flag.student.full_name ?? t("unnamed")}
           </Link>
@@ -316,6 +355,8 @@ export function FlagsScreen() {
     },
     {
       key: "owner",
+      // "My flags" on a phone: no need to be told it is yours on every card.
+      stack: filters.view === "mine" ? "hidden" : "field",
       header: t("columns.owner"),
       cell: (flag) => flag.owner?.display_name ?? t("unassigned"),
     },
@@ -349,58 +390,77 @@ export function FlagsScreen() {
             rowKey={(flag) => flag.id}
             stacked
             toolbar={
-              <div className="flex flex-wrap items-end gap-3">
-                <SegmentedControl
-                  legend={t("viewLabel")}
-                  legendVisible
-                  size="sm"
-                  value={filters.view}
-                  onValueChange={(view) =>
-                    setFilters({ ...filters, view: view as FlagFilters["view"] })
-                  }
-                  options={[
-                    { value: "mine", label: t("view.mine") },
-                    { value: "all", label: t("view.all") },
-                  ]}
-                />
-                <SelectField
-                  label={t("statusLabel")}
-                  value={filters.status}
-                  onChange={(event) =>
-                    setFilters({ ...filters, status: event.target.value as FlagFilters["status"] })
-                  }
-                  options={(["active", "open", "in_progress", "closed"] as const).map((value) => ({
-                    value,
-                    label: t(`filter.${value}`),
-                  }))}
-                />
-                <SelectField
-                  label={t("indicatorLabel")}
-                  value={filters.indicator}
-                  onChange={(event) =>
-                    setFilters({
-                      ...filters,
-                      indicator: event.target.value as FlagFilters["indicator"],
-                    })
-                  }
-                  options={[
-                    { value: "any", label: t("filter.any") },
-                    ...INDICATORS.map((value) => ({ value, label: t(`indicator.${value}`) })),
-                  ]}
-                />
-                <SelectField
-                  label={t("dueLabel")}
-                  value={filters.due}
-                  onChange={(event) =>
-                    setFilters({ ...filters, due: event.target.value as FlagFilters["due"] })
-                  }
-                  options={[
-                    { value: "any", label: t("filter.any") },
-                    { value: "overdue", label: t("overdue") },
-                    { value: "review_due", label: t("reviewDue") },
-                  ]}
-                />
-              </div>
+              <FilterToolbar
+                label={t("filterLabel")}
+                // Every choice applies at once; there is nothing to send.
+                onSubmit={(event) => event.preventDefault()}
+                actions={null}
+                activeCount={chips.length}
+                views={{
+                  listId: "flags",
+                  values: address.values as Readonly<Record<string, string>>,
+                  onApply: (values) => setFilters(readFilters(values)),
+                }}
+                search={
+                  <SegmentedControl
+                    legend={t("viewLabel")}
+                    value={filters.view}
+                    onValueChange={(view) =>
+                      setFilters({ ...filters, view: view as FlagFilters["view"] })
+                    }
+                    options={[
+                      { value: "mine", label: t("view.mine") },
+                      { value: "all", label: t("view.all") },
+                    ]}
+                  />
+                }
+                filters={
+                  <>
+                    <SelectField
+                      label={t("statusLabel")}
+                      value={filters.status}
+                      onChange={(event) =>
+                        setFilters({
+                          ...filters,
+                          status: event.target.value as FlagFilters["status"],
+                        })
+                      }
+                      options={(["active", "open", "in_progress", "closed"] as const).map(
+                        (value) => ({
+                          value,
+                          label: t(`filter.${value}`),
+                        }),
+                      )}
+                    />
+                    <SelectField
+                      label={t("indicatorLabel")}
+                      value={filters.indicator}
+                      onChange={(event) =>
+                        setFilters({
+                          ...filters,
+                          indicator: event.target.value as FlagFilters["indicator"],
+                        })
+                      }
+                      options={[
+                        { value: "any", label: t("filter.any") },
+                        ...INDICATORS.map((value) => ({ value, label: t(`indicator.${value}`) })),
+                      ]}
+                    />
+                    <SelectField
+                      label={t("dueLabel")}
+                      value={filters.due}
+                      onChange={(event) =>
+                        setFilters({ ...filters, due: event.target.value as FlagFilters["due"] })
+                      }
+                      options={[
+                        { value: "any", label: t("filter.any") },
+                        { value: "overdue", label: t("overdue") },
+                        { value: "review_due", label: t("reviewDue") },
+                      ]}
+                    />
+                  </>
+                }
+              />
             }
             chips={chips}
             onRemoveChip={removeChip}

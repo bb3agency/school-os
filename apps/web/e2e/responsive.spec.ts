@@ -37,7 +37,7 @@ const tag = (locale: string) => (locale === "te" ? ` ${TELUGU}` : "");
  * and no touch target under 24px (WCAG 2.5.8). The shell's menu drawer works keyboard-only,
  * dialogs fit a phone and print stays inside an A4 page.
  *
- * Signed-in screens need E2E_STAND_IN=1 (scripted IdP + canned API, Valkey at REDIS_URL);
+ * Signed-in screens need E2E_STAND_IN=1 (canned API, Valkey at REDIS_URL);
  * e2e/support/layout-fixtures.ts answers the browser's GET /bff/api/v1/* calls with long,
  * mixed-script SYNTHETIC content so every list and detail has rows to lay out.
  * The wider sweep (ten viewports, screenshots, JSON report) is e2e/audit/responsive.audit.ts.

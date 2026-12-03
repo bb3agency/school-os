@@ -1,9 +1,11 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHarness, type Harness } from "@/test/bff-harness";
+import { TEST_CODE, TEST_PASSWORD } from "@/test/fake-auth";
 import { callApi } from "@/server/bff/upstream";
 import { MemoryKeyValue, type KeyValue } from "@/server/session/kv";
-import { handleCallback, handleLogin, handleStepUp } from "./handlers";
+import { clientHash } from "./flow";
+import { handleMfa, handleSignIn, handleStepUp } from "./sign-in";
 import {
   AUTH_RATE_LIMITS,
   AuthLimiter,
@@ -119,75 +121,126 @@ describe("sign-in routes", () => {
       .map((args: unknown[]) => JSON.parse(String(args[0])) as Record<string, unknown>)
       .filter((line: Record<string, unknown>) => line.event === name);
 
-  const from = (ip: string) => ({ headers: { "x-forwarded-for": ip } });
+  const wrong = (ip: string) =>
+    handleSignIn(
+      h.post(
+        "/bff/auth/sign-in",
+        { realm: "staff", identifier: "lakshmi.sample", password: "not-the-password" },
+        { "x-forwarded-for": ip },
+      ),
+      h.runtime,
+    );
 
-  it("refused callbacks log signin_failed with an ip hash and then back off", async () => {
+  it("wrong passwords log signin_failed with an address hash and then back off (FR-ACC-031)", async () => {
     const { free } = AUTH_RATE_LIMITS.failures;
     for (let i = 0; i <= free; i += 1) {
-      const response = await handleCallback(
-        h.request("/bff/auth/callback?code=x&state=y", from("198.51.100.7")),
-        h.runtime,
-        "staff",
-      );
-      expect(response.headers.get("location")).toContain("error=signin_expired");
+      const response = await wrong("198.51.100.7");
+      expect(response.status).toBe(401);
+      await expect(response.json()).resolves.toMatchObject({ code: "invalid_credentials" });
     }
     const failed = events("signin_failed");
     expect(failed).toHaveLength(free + 1);
     expect(failed[0]?.ip_hash).toMatch(/^[a-p]{16}$/);
-    expect(JSON.stringify(failed)).not.toContain("198.51.100.7");
+    expect(JSON.stringify(failed)).not.toMatch(/198\.51\.100\.7|lakshmi|not-the-password/);
     expect(failed.at(-1)?.retry_after_s).toBe(AUTH_RATE_LIMITS.failures.baseDelayS);
 
-    const waiting = await handleLogin(
-      h.request("/bff/auth/login", from("198.51.100.7")),
-      h.runtime,
-      "staff",
-    );
-    expect(waiting.headers.get("location")).toContain("error=too_many_attempts");
+    const waiting = await wrong("198.51.100.7");
+    expect(waiting.status).toBe(429);
+    expect(waiting.headers.get("retry-after")).toBe("1");
+    await expect(waiting.json()).resolves.toMatchObject({
+      code: "too_many_attempts",
+      retry_after_s: 1,
+    });
+    // The API is told of the wait, and only it can let somebody through (FR-ACC-076).
+    await expect(h.auth.calls.at(-1)?.json()).resolves.toMatchObject({ address_wait_s: 1 });
     expect(events("auth_rate_limited")).toHaveLength(1);
     // Another address is not affected (no lockout of other people).
-    const other = await handleLogin(
-      h.request("/bff/auth/login", from("198.51.100.8")),
-      h.runtime,
-      "staff",
-    );
-    expect(other.headers.get("location")).toContain("idp.example");
+    expect((await wrong("198.51.100.8")).status).toBe(401);
   });
 
-  it("locks one identity across addresses after refused callbacks, with the wait in minutes (FR-IAM-015)", async () => {
-    const { free, baseDelayS } = AUTH_RATE_LIMITS.accountFailures;
-    const unknownIp = ipHash(h.runtime.config.serviceTokenKey, "unknown");
-    for (let i = 0; i <= free; i += 1) {
-      const refused = await h.signIn("operator", { sub: "op-locked", mfa: false });
-      expect(refused.headers.get("location")).toContain("error=mfa_required");
-      await h.runtime.authLimiter.clear(unknownIp); // as if each attempt came from a new address
+  it("FR-ACC-076: wrong names from the school's own address stop nobody who signed in there before", async () => {
+    const here = { "x-forwarded-for": "198.51.100.7" };
+    const signIn = (sub: string, password = TEST_PASSWORD) =>
+      handleSignIn(
+        h.post("/bff/auth/sign-in", { realm: "staff", identifier: sub, password }, here),
+        h.runtime,
+      );
+    h.auth.addPerson("staff", { sub: "office.sample" });
+    h.auth.addPerson("staff", { sub: "owner.sample", askCode: true, mfa: true });
+    h.auth.addPerson("staff", { sub: "new.sample" });
+    expect((await signIn("office.sample")).status).toBe(200);
+    expect((await handleMfaAfter(await signIn("owner.sample"))).status).toBe(200);
+    const type = async () => {
+      for (let i = 0; i < AUTH_RATE_LIMITS.failures.free + 4; i += 1) {
+        await h.runtime.authLimiter.fail(clientHash(h.post("/x", {}, here), h.runtime));
+      }
+    };
+    await type();
+
+    expect((await signIn("office.sample")).status).toBe(200); // and this ends the address's wait
+    await type();
+    const [unknown, stranger] = [await signIn("new.sample"), await signIn("nobody.sample")];
+    const answer = async (res: Response) => ({ ...(await res.json()), request_id: "" });
+    expect([unknown.status, stranger.status]).toEqual([429, 429]);
+    expect(await answer(unknown)).toEqual(await answer(stranger));
+    expect((await signIn("", "")).status).toBe(429);
+
+    // The code after a right password does not wait for what others typed meanwhile.
+    const halfway = await signIn("owner.sample");
+    expect(halfway.status).toBe(200);
+    await type();
+    expect((await handleMfaAfter(halfway)).status).toBe(200);
+    await type();
+    const withoutStep = h.post("/bff/auth/mfa", { realm: "staff", code: TEST_CODE }, here);
+    withoutStep.headers.delete("cookie");
+    expect((await handleMfa(withoutStep, h.runtime)).status).toBe(429);
+
+    async function handleMfaAfter(signedIn: Response): Promise<Response> {
+      const cookie = signedIn.headers.getSetCookie().map((line) => line.split(";")[0]);
+      const headers = { ...here, cookie: cookie.join("; ") };
+      return handleMfa(
+        h.post("/bff/auth/mfa", { realm: "staff", code: TEST_CODE }, headers),
+        h.runtime,
+      );
     }
-    const failed = events("signin_failed");
+  });
+
+  it("FR-ACC-076: the number of requests per address holds for everybody", async () => {
+    const here = { "x-forwarded-for": "198.51.100.9" };
+    h.auth.addPerson("staff", { sub: "office.sample" });
+    const hash = clientHash(h.post("/x", {}, here), h.runtime);
+    for (let i = 0; i < AUTH_RATE_LIMITS.perIp.limit; i += 1) {
+      await h.runtime.authLimiter.checkWindow(hash);
+    }
+    const body = { realm: "staff", identifier: "office.sample", password: TEST_PASSWORD };
+    const asked = h.auth.calls.length;
+    expect((await handleSignIn(h.post("/bff/auth/sign-in", body, here), h.runtime)).status).toBe(
+      429,
+    );
+    expect(h.auth.calls.length).toBe(asked);
+  });
+
+  it("locks one person's step-up across addresses after wrong passwords (FR-IAM-015)", async () => {
+    const { free, baseDelayS } = AUTH_RATE_LIMITS.accountFailures;
+    await h.signIn("staff", { sub: "staff-locked", mfa: true });
+    const csrf = await h.csrf();
+    const confirm = (password: string, ip: string) =>
+      handleStepUp(
+        h.post("/bff/auth/step-up", { password }, { "x-csrf-token": csrf, "x-forwarded-for": ip }),
+        h.runtime,
+        "staff",
+      );
+    for (let i = 0; i <= free; i += 1) {
+      expect((await confirm("not-the-password", `198.51.100.${i + 1}`)).status).toBe(422);
+    }
+    const failed = events("step_up_failed");
     expect(failed.at(-1)?.account_hash).toMatch(/^[0-9a-f]{32}$/);
     expect(failed.at(-1)?.retry_after_s).toBe(baseDelayS);
-    expect(JSON.stringify(failed)).not.toContain("op-locked");
-
-    // Now even a correct sign-in (MFA used) gets no session until the wait is over.
-    const locked = await h.signIn("operator", { sub: "op-locked", mfa: true });
-    expect(locked.headers.get("location")).toContain("error=too_many_attempts&retry=1");
-    expect(h.jar.has("__Host-sos_platform_session")).toBe(false);
+    expect(JSON.stringify(failed)).not.toContain("staff-locked");
+    // Even the right password waits now, from any address; the session itself goes on.
+    expect((await confirm(TEST_PASSWORD, "198.51.100.200")).status).toBe(429);
     expect(events("auth_account_locked")).toHaveLength(1);
-    // Someone else from the same address is not affected.
-    const other = await h.signIn("operator", { sub: "op-other", mfa: true });
-    expect(h.jar.has("__Host-sos_platform_session")).toBe(true);
-    expect(other.headers.get("location")).not.toContain("error=");
-  });
-
-  it("limits step-up starts per IP too", async () => {
-    const { limit } = AUTH_RATE_LIMITS.perIp;
-    for (let i = 0; i < limit; i += 1) {
-      await h.runtime.authLimiter.check(ipHash(h.runtime.config.serviceTokenKey, "198.51.100.9"));
-    }
-    const response = await handleStepUp(
-      h.request("/bff/auth/step-up", from("198.51.100.9")),
-      h.runtime,
-      "staff",
-    );
-    expect(response.headers.get("location")).toContain("error=too_many_attempts");
+    expect(await h.csrf()).toBe(csrf);
   });
 });
 

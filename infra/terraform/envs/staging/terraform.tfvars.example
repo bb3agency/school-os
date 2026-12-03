@@ -5,13 +5,12 @@ cost_center    = "<cost centre>"
 
 release_version = "2026.10.1"
 
-app_domain            = "app.staging.<your-domain>"
-admin_domain          = "admin.staging.<your-domain>"
+app_domain      = "app.staging.<your-domain>"
+admin_domain    = "admin.staging.<your-domain>"
 # Parent pages and certificate checks, each on a host name of its own (docs/10 §11.2). Unset = off.
 # public_domain = "my.staging.<your-domain>"
 # verify_domain = "verify.staging.<your-domain>"
-route53_zone_id       = null
-cognito_domain_prefix = "<globally-unique-prefix>-staging"
+route53_zone_id = null
 
 # Invoice supplier: STAGING ONLY, synthetic and NOT valid for tax invoices. It only needs to differ
 # from the dev placeholder, which the app refuses in staging/prod. Prod uses the registered values.
@@ -21,7 +20,7 @@ billing_supplier_state_code = "37"
 billing_supplier_address    = "Synthetic staging supplier (not a tax invoice); Vijayawada 520001, Andhra Pradesh"
 # platform_invoice_bucket   = null # optional separate invoice-PDF bucket (docs/16 §5.8)
 
-# Staff invitation email via SES (US-102; docs/10 §5.2). 1) set email_domain and apply, 2) publish the
+# Invitations, set-up links and forgotten passwords by email, via SES (US-102, ADR-0080; docs/10 §5.2). 1) set email_domain and apply, 2) publish the
 # DKIM CNAMEs (terraform output ses) unless email_route53_zone_id manages them, 3) request SES
 # production access, 4) set email_from and email_provider = "ses" and apply.
 email_provider = "off"

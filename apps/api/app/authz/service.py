@@ -2,7 +2,7 @@
 
 - :func:`switch_active_tenant`: validate that the caller may work in a school (the BFF then sends
   it as ``X-Active-Tenant``); same checks as every request.
-- :func:`record_login`: the BFF calls ``POST /me/login-event`` once after the OIDC callback. It
+- :func:`record_login`: the BFF calls ``POST /me/login-event`` once after a sign-in. It
   resolves the membership and audits ``auth.login.succeeded`` or, when the school refuses the
   session (suspended school, MFA missing), ``auth.login.denied`` in that school's own chain.
   Rate-limited per user by the route guard (policy ``login_event`` in app/core/rate_limits.yaml).

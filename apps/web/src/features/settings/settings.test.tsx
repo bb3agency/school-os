@@ -355,7 +355,7 @@ describe("school settings (FR-TEN-012)", () => {
     expect(await screen.findByText(en.errors.precondition_failed.title)).toBeInTheDocument();
     tenant = { ...TENANT, settings: { ...SETTINGS, ai_monthly_budget_inr: 6000 }, version: 8 };
     await userEvent.click(screen.getByRole("button", { name: en.form.reload }));
-    await waitFor(() => expect(screen.getByLabelText(en.form.budgetField)).toHaveValue("6000"));
+    await waitFor(() => expect(screen.getByLabelText(en.form.budgetField)).toHaveValue("6,000"));
     expect(screen.queryByText(en.errors.precondition_failed.title)).toBeNull();
   });
 

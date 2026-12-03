@@ -27,14 +27,17 @@ from app.authz.catalog import AUTHENTICATED, CatalogError, permission_catalog
 from app.authz.dependencies import require
 from app.core.config import DeploymentMode, Settings
 from app.core.health import PUBLIC_PATHS
+from app.identity.auth_guards import RequireOwnAccount
 from app.main import create_app
 from app.public import allowlist
 from app.public.guards import (
     PSEUDO_HANDLE,
     PSEUDO_META_VERIFY,
+    PSEUDO_SIGN_IN,
     PSEUDO_WEBHOOK,
     require_meta_verify_token,
     require_public_handle,
+    require_sign_in_surface,
     require_webhook_signature,
 )
 
@@ -47,6 +50,19 @@ TENANTLESS = {
     ("POST", "/api/v1/me/invitations/{membership_id}/decline"),
     ("POST", "/api/v1/me/active-tenant"),
     ("POST", "/api/v1/me/login-event"),
+}
+# I1 (ADR-0080, FR-ACC-015): a person's own account, staff or operator, no school. Exactly these
+# routes declare require_own_account(); it is nowhere else.
+OWN_ACCOUNT = {
+    ("POST", "/api/v1/auth/step-up"),
+    ("GET", "/api/v1/me/security"),
+    ("POST", "/api/v1/me/password"),
+    ("POST", "/api/v1/me/mfa/setup"),
+    ("POST", "/api/v1/me/mfa/setup/confirm"),
+    ("DELETE", "/api/v1/me/mfa"),
+    ("POST", "/api/v1/me/mfa/recovery-codes"),
+    ("POST", "/api/v1/me/email/verify"),
+    ("POST", "/api/v1/me/sign-out-everywhere"),
 }
 # Machine-authenticated route (HMAC, require_fleet_signature(); CLAUDE.md §6.2, docs/16 §12).
 FLEET_HEARTBEAT = ("POST", "/api/v1/fleet/heartbeat")
@@ -105,7 +121,7 @@ def app() -> FastAPI:
     return create_app()
 
 
-def test_SEC_003_every_route_has_exactly_one_known_guard(app: FastAPI) -> None:
+def test_SEC_003_every_route_has_exactly_one_known_guard(app: FastAPI) -> None:  # noqa: PLR0912
     routes = api_routes(app)
     assert len(routes) > 30, "the tenant routers are mounted"
     catalog = permission_catalog()
@@ -144,9 +160,23 @@ def test_SEC_003_every_route_has_exactly_one_known_guard(app: FastAPI) -> None:
             continue
         if pdef.is_platform != path.startswith("/api/v1/platform/"):
             problems.append(f"{method} {path}: platform/tenant permission mismatch ({perm})")
-        if getattr(found[0], "sos_tenantless", False) != ((method, path) in TENANTLESS):
+        own = (method, path) in OWN_ACCOUNT
+        if isinstance(found[0], RequireOwnAccount) != own:
+            problems.append(f"{method} {path}: require_own_account() only on the listed routes")
+        if getattr(found[0], "sos_tenantless", False) != (own or (method, path) in TENANTLESS):
             problems.append(f"{method} {path}: unexpected tenantless guard")
     assert problems == []
+
+
+# Stricter than the catalog on purpose: asking for support access does not need step-up, opening the
+# school does (ADR-0080 decision 11; FR-ACC-086).
+EXTRA_STEP_UP = {("POST", "/api/v1/platform/break-glass-requests/{request_id}/handover")}
+# Reads sent as POST so that a name is not in an address (docs/07): they change nothing, so a person
+# is not asked to confirm who they are while typing. Each entry says what it answers.
+READS_BY_POST = {
+    # FR-ACC-060: a free sign-in name for a typed name, and whether the school has that name.
+    ("POST", "/api/v1/users/sign-in-name-suggestion"),
+}
 
 
 def test_SEC_005_step_up_flags_match_catalog(app: FastAPI) -> None:
@@ -157,8 +187,14 @@ def test_SEC_005_step_up_flags_match_catalog(app: FastAPI) -> None:
             if _machine_or_public(guard):
                 continue
             pdef = catalog[guard.sos_permission]
+            if (method, path) in EXTRA_STEP_UP:
+                assert guard.sos_step_up
+                assert not pdef.step_up, "the catalog asks for it now: drop the entry"
+                continue
             if guard.sos_step_up and not pdef.step_up:
                 problems.append(f"{method} {path}: step-up on a non-step-up permission")
+            if (method, path) in READS_BY_POST:
+                continue
             if method in MUTATING and pdef.step_up and not guard.sos_step_up:
                 problems.append(f"{method} {path}: {pdef.key} changes need step-up")
     assert problems == []
@@ -240,10 +276,29 @@ def test_FR_PUB_003_public_routes_match_the_allowlist(app: FastAPI) -> None:
 
 
 def test_FR_PUB_003_public_pseudo_permissions_are_not_grantable() -> None:
-    for pseudo in (PSEUDO_HANDLE, PSEUDO_WEBHOOK, PSEUDO_META_VERIFY):
+    for pseudo in (PSEUDO_HANDLE, PSEUDO_WEBHOOK, PSEUDO_META_VERIFY, PSEUDO_SIGN_IN):
         assert pseudo not in permission_catalog()
         with pytest.raises(CatalogError):
             require(pseudo)
+
+
+def test_FR_ACC_006_sign_in_routes_are_exactly_the_listed_ones(app: FastAPI) -> None:
+    """Under /api/v1/auth/ a route either needs a signed-in person (step-up) or is one of the
+    eleven pinned sign-in routes; the two the web server calls on its own have no per-address
+    budget."""
+    surface = {
+        (m, p): guards(r)[0]
+        for m, p, r in api_routes(app)
+        if getattr(guards(r)[0] if guards(r) else None, "sos_public_guard", "") == "sign_in_surface"
+    }
+    assert {p.removeprefix("/api/v1/auth/") for _, p in surface} == {
+        "sign-in", "mfa", "mfa/setup", "mfa/setup/confirm", "password/first", "password/forgot",
+        "links/inspect", "links/redeem", "refresh", "revoke", "support/redeem",
+    }  # fmt: skip
+    under = {(m, p) for m, p, _ in api_routes(app) if p.startswith("/api/v1/auth/")}
+    assert under - set(surface) == {("POST", "/api/v1/auth/step-up")}
+    server_only = {p for (_, p), g in surface.items() if not g.sos_per_address}
+    assert server_only == {"/api/v1/auth/refresh", "/api/v1/auth/revoke"}
 
 
 def _synthetic(build: Any) -> FastAPI:
@@ -290,7 +345,17 @@ def test_FR_PUB_003_check_fails_for_unlisted_and_misplaced_public_guards() -> No
         @app.get("/api/v1/webhooks/meta/again", dependencies=[Depends(require_meta_verify_token())])
         def challenge() -> None: ...
 
+    def unlisted_sign_in(app: FastAPI) -> None:
+        @app.post("/api/v1/auth/magic", dependencies=[Depends(require_sign_in_surface())])
+        def magic() -> None: ...
+
+    def sign_in_guard_on_a_tenant_path(app: FastAPI) -> None:
+        @app.get("/api/v1/students/all", dependencies=[Depends(require_sign_in_surface())])
+        def everyone() -> None: ...
+
     cases = {
+        unlisted_sign_in: "missing from public_routes.yaml",
+        sign_in_guard_on_a_tenant_path: "missing from public_routes.yaml",
         unlisted_webhook: "missing from public_routes.yaml",
         handle_guard_on_a_tenant_path: "missing from public_routes.yaml",
         unguarded_public_path: "without a public guard",

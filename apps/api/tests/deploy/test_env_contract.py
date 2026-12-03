@@ -26,6 +26,7 @@ from app.core.config import (
     KeyWrapperKind,
     Settings,
 )
+from app.identity import make_keys
 
 REPO = Path(__file__).resolve().parents[4]
 DEDICATED = REPO / "deploy" / "dedicated"
@@ -50,6 +51,7 @@ NOT_SETTINGS: dict[str, str] = {
     "AWS_CONFIG_FILE": "dedicated per-container AWS credentials",
 }
 
+SYNTHETIC_KEY_SET = make_keys.key_set([make_keys.new_signing_key()])
 SYNTHETIC_TENANT = "0192a0de-0000-7000-8000-00000000a001"
 SYNTHETIC_DEPLOYMENT = "0192a0de-0000-7000-8000-00000000d001"
 
@@ -147,14 +149,23 @@ def template_derived_names() -> set[str]:
 def synthetic_secret(name: str) -> str:
     if name == "SOS_HEARTBEAT_KEY_ID":
         return "hb-synthetickeyidab"
+    if name in ("SOS_AUTH_SIGNING_KEYS", "SOS_SUPPORT_ASSERTION_KEYS"):
+        return SYNTHETIC_KEY_SET
     return f"synthetic-{name.lower().replace('_', '-')}-0123456789abcdef"
+
+
+def host_secret(name: str) -> str:
+    """As on a school's own server: the control plane's public assertion keys only (FR-ACC-089)."""
+    if name == "SOS_SUPPORT_ASSERTION_KEYS":
+        return make_keys.public_key_set(SYNTHETIC_KEY_SET)
+    return synthetic_secret(name)
 
 
 def dedicated_host_env() -> dict[str, str]:
     """What scripts/lib.sh renders into compose.env: host.env + version/release + secrets.env."""
     env = template_assignments("host.env")
     env.update(template_assignments("version.env"))
-    env.update({name: synthetic_secret(name) for name in template_secret_names()})
+    env.update({name: host_secret(name) for name in template_secret_names()})
     env.update({name: synthetic_secret(name) for name in template_derived_names()})
     return env
 
@@ -290,11 +301,9 @@ def synthetic_value(name: str) -> str:
     if name in values:
         return values[name]
     if name.endswith("_ISSUER"):
-        # Cognito issuers are public https URLs (the support-client guard checks that in
-        # staging/prod);
-        # one pool per name, so the staff and operator issuers differ as they do in reality.
-        pool = name.removeprefix("SOS_").removesuffix("_OIDC_ISSUER").replace("_", "") or "STAFF"
-        return f"https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_{pool.title()}Pool"
+        # "https://${var.app_domain}/auth/staff" and "/auth/operator": public https URLs.
+        realm = name.removeprefix("SOS_AUTH_").removesuffix("_ISSUER").lower()
+        return f"https://app.example.test/auth/{realm}"
     if name.endswith("_ARN"):
         return "arn:aws:kms:ap-south-1:111122223333:key/00000000-0000-0000-0000-000000000001"
     return synthetic_secret(name)
@@ -422,9 +431,9 @@ DEFAULT_IS_RIGHT: dict[str, str] = {
     "SOS_LOCAL_DEV_MASTER_KEY": "local/ci key wrapper only",
     "SOS_S3_ENDPOINT_URL": "SeaweedFS locally and in CI only",
     "SOS_S3_PRESIGN_ENDPOINT_URL": "SeaweedFS locally and in CI only",
-    "SOS_OIDC_JWKS_URI": "unset = the issuer's discovery document",
-    "SOS_PLATFORM_OIDC_JWKS_URI": "unset = the issuer's discovery document",
-    "SOS_SUPPORT_OIDC_JWKS_URI": "unset = the issuer's discovery document",
+    "SOS_AUTH_LOCAL_MFA": "required is the default; anything else is refused outside local/ci",
+    "SOS_DEMO_PASSWORD": "made-up people of the seeders; refused outside local/ci",
+    "SOS_EMAIL_OUTBOX_DIR": "e-mails as files for a developer; refused outside local/ci",
     "SOS_HEARTBEAT_ANSWER_UNSIGNED_OK": "one-release transition switch (ADR-0058)",
     "SOS_OTEL_EXPORTER_OTLP_ENDPOINT": "no collector is deployed yet (docs/11)",
     "SOS_TELUGU_ENABLED": "hidden until the owner decides (ADR-0036)",
@@ -437,7 +446,6 @@ SHARED_OPERATOR_SECRETS = {
     "SOS_RAZORPAY_PARTNER_CLIENT_SECRET",
     "SOS_PLATFORM_RAZORPAY_KEY_SECRET",
     "SOS_PLATFORM_RAZORPAY_WEBHOOK_SECRET",
-    "SOS_COGNITO_AUTH_EVENTS_SECRET",
 }
 DEDICATED_ONLY = {
     "SOS_CONTROL_PLANE_URL",
@@ -448,7 +456,6 @@ DEDICATED_ONLY = {
     "SOS_WHATSAPP_RELAY_ENABLED",
     "SOS_WHATSAPP_RELAY_CALLBACK_URL",
     "SOS_WHATSAPP_RELAY_PRIVATE_KEY",
-    "SOS_SUPPORT_OIDC_ISSUER",  # shared: the operator pool, the default
 }
 SHARED_ONLY: dict[str, str] = {
     "SOS_BILLING_SUPPLIER_ADDRESS": "invoices (control plane)",
@@ -456,8 +463,6 @@ SHARED_ONLY: dict[str, str] = {
     "SOS_BILLING_SUPPLIER_LEGAL_NAME": "invoices (control plane)",
     "SOS_BILLING_SUPPLIER_STATE_CODE": "invoices (control plane)",
     "SOS_PLATFORM_INVOICE_BUCKET": "invoices (control plane)",
-    "SOS_PLATFORM_OIDC_AUDIENCE": "operator sign-in (control plane)",
-    "SOS_PLATFORM_OIDC_ISSUER": "operator sign-in (control plane)",
     "SOS_PLATFORM_PAYMENTS_ENABLED": "SchoolOS's own invoices",
     "SOS_PLATFORM_RAZORPAY_KEY_ID": "SchoolOS's own invoices",
     "SOS_PLATFORM_RAZORPAY_KEY_SECRET": "SchoolOS's own invoices",
@@ -467,7 +472,6 @@ SHARED_ONLY: dict[str, str] = {
     "SOS_META_APP_SECRET": "ADR-0070: no Meta app on a host",
     "SOS_META_EMBEDDED_SIGNUP_CONFIG_ID": "ADR-0070: no Meta app on a host",
     "SOS_META_GRAPH_API_VERSION": "pinned in app/messaging/config.yaml",
-    "SOS_COGNITO_AUTH_EVENTS_SECRET": "ADR-0077: the shared staff pool's trigger",
     # Online fee payments on a dedicated host wait for the webhook route (ADR-0072 follow-up 3).
     "SOS_WEBHOOK_BASE_URL": "ADR-0072 follow-up 3",
     "SOS_RAZORPAY_MANUAL_KEYS_ALLOWED": "ADR-0072 follow-up 3",
@@ -478,7 +482,6 @@ SHARED_ONLY: dict[str, str] = {
     # Staff invitation email needs an SES identity per host account: not built (docs/10 §15.1).
     "SOS_EMAIL_PROVIDER": "no SES on a host",
     "SOS_EMAIL_FROM": "no SES on a host",
-    "SOS_EMAIL_APP_URL": "no SES on a host",
     "SOS_EMAIL_SES_CONFIGURATION_SET": "no SES on a host",
     "SOS_KB_CONTEXTUAL_CHUNKS": "the value in retrieval.yaml",
     "SOS_KB_RERANK": "the value in retrieval.yaml",
@@ -560,9 +563,6 @@ WEB_REQUIRED = {
     "SOS_SERVICE_TOKEN_KEY",
     "REDIS_URL",
     "API_INTERNAL_URL",
-    "OIDC_ISSUER",
-    "OIDC_CLIENT_ID",
-    "OIDC_CLIENT_SECRET",
 }
 
 
@@ -576,9 +576,7 @@ def web_env_names() -> set[str]:
         names |= set(re.findall(r"\benv\.([A-Z][A-Z0-9_]+)\b", text))
         names |= set(re.findall(r"\benv\[[\"']([A-Z][A-Z0-9_]+)[\"']\]", text))
     config = (WEB_SRC / "server" / "config.ts").read_text(encoding="utf-8")
-    names |= set(
-        re.findall(r'"((?:OIDC|PLATFORM_OIDC|SUPPORT_OIDC)_[A-Z_]+|[A-Z_]+_SECRET)"', config)
-    )
+    names |= set(re.findall(r'"([A-Z_]+_SECRET)"', config))
     return names
 
 
@@ -589,116 +587,185 @@ def test_FR_INF_004_web_gets_what_its_code_reads_in_both_tiers() -> None:
     assert read | {"REDIS_URL", "SOS_SERVICE_TOKEN_KEY"} >= WEB_REQUIRED
     assert shared >= WEB_REQUIRED
     assert dedicated >= WEB_REQUIRED
-    # Not set there: a dedicated host's own domain and mode, and the support issuer, which defaults
-    # to the operator pool.
-    dedicated_only = {"SOS_DEPLOYMENT_MODE", "SOS_CUSTOM_DOMAIN", "SUPPORT_OIDC_ISSUER"}
+    # The host's own mode and domain, and where the admin panel is (break-glass, FR-ACC-086).
+    dedicated_only = {"SOS_DEPLOYMENT_MODE", "SOS_CUSTOM_DOMAIN", "SOS_CONTROL_PLANE_URL"}
     missing = read - shared - WEB_NOT_DEPLOYED - dedicated_only
     assert missing == set(), f"the web task never gets {sorted(missing)}"
-    platform = {n for n in read if n.startswith("PLATFORM_")}
-    missing = read - dedicated - WEB_NOT_DEPLOYED - platform - set(PUBLIC_SITE)
+    missing = read - dedicated - WEB_NOT_DEPLOYED - set(PUBLIC_SITE)
     assert missing == set(), f"the dedicated web container never gets {sorted(missing)}"
     for tier, passed in (("shared", shared), ("dedicated", dedicated)):
         unread = passed - read - WEB_REQUIRED - {"SOS_ENV"}
         assert unread == set(), f"{tier}: the web never reads {sorted(unread)}"
 
 
-# --- break-glass support sign-in (ADR-0023 option C) ---------------------------------------------
+# --- our own sign-in (ADR-0080; FR-ACC-050..053) -------------------------------------------------
+
+AUTH_WORKER_SECRETS = ("SOS_AUTH_DATABASE_URL", "SOS_AUTH_SECRET")
+AUTH_API_SECRETS = (*AUTH_WORKER_SECRETS, "SOS_AUTH_SIGNING_KEYS", "SOS_SUPPORT_ASSERTION_KEYS")
+AUTH_ISSUERS = ("SOS_AUTH_STAFF_ISSUER", "SOS_AUTH_OPERATOR_ISSUER")
+# Who gets which secret, in both tiers. The api signs tokens; the worker delivers auth.events and
+# derives emailed links; nobody else checks a password or a token, so nobody else gets anything.
+AUTH_SECRETS_OF: dict[str, tuple[str, ...]] = {
+    "api": AUTH_API_SECRETS,
+    "worker": AUTH_WORKER_SECRETS,
+    "worker_pdf": (),
+    "beat": (),
+    "migrate": (),
+    "web": (),
+}
 
 
-@pytest.mark.parametrize("module", SHARED_TASKS)
-def test_US_103_shared_tier_tasks_know_the_support_client(module: str) -> None:
-    """The support app client of the operator pool is created per environment (modules/cognito,
-    create_support_client) and every app container gets its audience; the issuer and JWKS stay at
-    their defaults (the operator pool), which the shared-tier guard requires."""
-    env = shared_hcl().container_env(module)
-    assert env.get("SOS_SUPPORT_OIDC_AUDIENCE") == "module.cognito.support_client_id"
-    assert "SOS_SUPPORT_OIDC_ISSUER" not in env
-    assert "SOS_SUPPORT_OIDC_JWKS_URI" not in env
-    assert shared_hcl().block("module", "cognito")["create_support_client"] == "true"
+def auth_secret_keys() -> set[str]:
+    """The JSON keys of a dedicated host's sign-in secret (modules/dedicated_host)."""
+    text = host_hcl().text
+    body = _brace_body(text, text.index('resource "aws_secretsmanager_secret_version" "auth"'))
+    return set(re.findall(r"\b(SOS_[A-Z_]+)\s*=", body))
+
+
+def _is_auth(name: str) -> bool:
+    return name.startswith("SOS_AUTH_") or name == "SOS_SUPPORT_ASSERTION_KEYS"
+
+
+@pytest.mark.parametrize("module", sorted(AUTH_SECRETS_OF))
+def test_FR_ACC_051_shared_tier_gives_each_task_only_its_sign_in_secrets(module: str) -> None:
+    hcl = shared_hcl()
+    attrs = hcl.block("module", module)
+    secrets = {n for n in hcl.map_entries(attrs["secrets"]) if _is_auth(n)}
+    assert secrets == set(AUTH_SECRETS_OF[module])
+    environment = {n for n in hcl.map_entries(attrs["environment"]) if _is_auth(n)}
+    expected = set() if module == "web" else set(AUTH_ISSUERS)
+    assert environment == expected, "the issuers are names, not secrets; everything else is"
+
+
+@pytest.mark.parametrize("service", ["api", "worker", "beat", "migrate", "web"])
+def test_FR_ACC_051_a_dedicated_host_gives_each_container_only_its_sign_in_secrets(
+    service: str,
+) -> None:
+    names = {n for n in compose_env(service) if _is_auth(n)}
+    expected = set(AUTH_SECRETS_OF[service]) | (set() if service == "web" else set(AUTH_ISSUERS))
+    assert names == expected
+
+
+def test_FR_ACC_051_the_execution_roles_can_read_what_the_tasks_are_given_and_no_more() -> None:
+    """ECS reads a task's secrets with the execution role, whose policy lists ``secret_arns``."""
+    hcl = shared_hcl()
+    assert "local.auth_api_secret_arns" in hcl.block("module", "api")["secret_arns"]
+    assert "local.auth_worker_secret_arns" in hcl.block("module", "worker")["secret_arns"]
+    for module in ("web", "worker_pdf", "beat", "migrate"):
+        arns = hcl.block("module", module)["secret_arns"]
+        assert "auth" not in arns, module
+    worker = hcl.locals["auth_worker_secret_arns"]
+    assert "auth_signing_keys" not in worker
+    assert "support_assertion_keys" not in worker
+
+
+def test_FR_ACC_053_the_sign_in_secret_is_never_regenerated_by_terraform() -> None:
+    """``generated_secret_version`` and ``random_secrets`` throw the old value away. The sign-in
+    secret is the password pepper: that would lock every person out."""
+    generated = host_hcl().locals["generated_keys"]
+    assert "SOS_AUTH_DB_PASSWORD" in generated  # a role password like the others
+    assert "SOS_AUTH_SECRET" not in generated
+    assert "SOS_AUTH_SIGNING_KEYS" not in generated
+    secrets = shared_hcl().block("module", "secrets")
+    assert "auth" not in secrets["random_secrets"]
+    assert "local.auth_operator_secrets" in secrets["operator_secrets"]
+    # Terraform's placeholder is refused by the code and, on a host, by fetch-secrets.sh.
+    with pytest.raises(make_keys.Refused):
+        make_keys.entries(make_keys.SECRET, "__SET_ME__")
+
+
+@pytest.mark.parametrize("env_dir", ["staging", "prod"])
+def test_FR_ACC_052_the_sign_in_secrets_have_a_copy_in_hyderabad(env_dir: str) -> None:
+    root = REPO / "infra" / "terraform" / "envs" / env_dir
+    hcl = Hcl(root / "main.tf", root / "variables.tf")
+    replica = hcl.block("module", "platform")["auth_secrets_replica"]
+    assert '"ap-south-2"' in replica
+    assert 'module.kms_dr.key_arns["secrets"]' in replica, "not the key of the database backups"
+    host = host_hcl().text
+    body = _brace_body(host, host.index('resource "aws_secretsmanager_secret" "auth"'))
+    assert re.search(r"replica \{\s*region\s*= var\.backup_region", body)
+
+
+def test_FR_ACC_050_both_tiers_create_the_sign_in_role_with_its_own_password() -> None:
+    bootstrap = (REPO / "infra" / "db" / "bootstrap.sql").read_text(encoding="utf-8")
+    assert ":'auth_password'" in bootstrap
+    command = shared_hcl().block("module", "db_bootstrap")["command"]
+    assert "getenv auth_password SOS_AUTH_PASSWORD" in command
+    assert 'username = "sos_auth"' in (
+        REPO / "infra/terraform/modules/secrets/variables.tf"
+    ).read_text("utf-8")
+    service = compose_doc()["services"]["db-bootstrap"]
+    assert "getenv auth_password SOS_AUTH_DB_PASSWORD" in service["command"][0]
+    assert service["environment"]["SOS_AUTH_DB_PASSWORD"] == "${SOS_AUTH_DB_PASSWORD:?}"
+    local = (REPO / "infra" / "docker" / "db-init.sh").read_text(encoding="utf-8")
+    assert "-v auth_password=" in local
+    for service_name in ("api", "worker"):
+        assert "//sos_auth:" in compose_env(service_name)["SOS_AUTH_DATABASE_URL"]
+
+
+def test_FR_ACC_050_break_glass_is_off_on_a_host_until_the_public_keys_are_pinned() -> None:
+    """SEC-021, ADR-0080 decision 11: a new host has no support keys (fail closed), and what it gets
+    later holds no private half."""
+    text = host_hcl().text
+    body = _brace_body(text, text.index('resource "aws_secretsmanager_secret_version" "auth"'))
+    assert 'SOS_SUPPORT_ASSERTION_KEYS = ""' in body
+    assert compose_env("api")["SOS_SUPPORT_ASSERTION_KEYS"] == "${SOS_SUPPORT_ASSERTION_KEYS:-}"
 
 
 @pytest.mark.parametrize("env", ["staging", "prod"])
-@pytest.mark.parametrize("module", ["api", "worker"])
-def test_US_103_shared_tier_support_sign_in_is_on(
-    module: str, env: str, monkeypatch: pytest.MonkeyPatch
+def test_FR_ACC_050_the_shared_api_and_worker_pass_their_sign_in_checks(
+    env: str, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    settings = build_settings(monkeypatch, terraform_container_env(module, env))
-    assert settings.support_enabled, "break-glass support sign-in is configured (ADR-0023)"
-    assert settings.resolved_support_issuer == settings.platform_oidc_issuer
-    assert settings.support_oidc_audience not in (
-        settings.oidc_audience,
-        settings.platform_oidc_audience,
-    )
+    api = build_settings(monkeypatch, terraform_container_env("api", env))
+    assert api.checked_auth_database_url()
+    assert api.checked_auth_secret()
+    assert api.checked_auth_signing_keys() == SYNTHETIC_KEY_SET
+    worker = build_settings(monkeypatch, terraform_container_env("worker", env))
+    assert worker.checked_auth_database_url()
+    assert worker.checked_auth_secret()
+    with pytest.raises(ValueError, match="SOS_AUTH_SIGNING_KEYS"):
+        worker.checked_auth_signing_keys()
 
 
-def test_US_103_shared_tier_web_gets_the_support_client() -> None:
-    """apps/web/src/server/config.ts: SUPPORT_OIDC_CLIENT_ID (+ secret) turns support sign-in on;
-    SUPPORT_OIDC_ISSUER defaults to PLATFORM_OIDC_ISSUER. The secret comes from Secrets Manager."""
-    attrs = shared_hcl().block("module", "web")
-    environment = shared_hcl().map_entries(attrs["environment"])
-    secrets = shared_hcl().map_entries(attrs["secrets"])
-    assert environment.get("SUPPORT_OIDC_CLIENT_ID") == "module.cognito.support_client_id"
-    assert secrets.get("SUPPORT_OIDC_CLIENT_SECRET") == "module.cognito.support_client_secret_arn"
-    assert "SUPPORT_OIDC_CLIENT_SECRET" not in environment
-    assert "module.cognito.support_client_secret_arn" in attrs["secret_arns"]
-
-
-@pytest.mark.parametrize("service", ["api", "worker"])
-def test_US_103_dedicated_support_sign_in_is_off_by_default(
-    service: str, monkeypatch: pytest.MonkeyPatch
+def test_FR_ACC_050_a_dedicated_api_and_worker_pass_their_sign_in_checks(
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A host without its own support client keeps break-glass access unusable (fail closed)."""
     host_env = dedicated_host_env()
-    assert host_env["SOS_SUPPORT_OIDC_AUDIENCE"] == ""
-    env = {k: interpolate(v, host_env) for k, v in compose_env(service).items()}
-    settings = build_settings(monkeypatch, env)
-    assert not settings.support_enabled
+    for service in ("api", "worker"):
+        env = {k: interpolate(v, host_env) for k, v in compose_env(service).items()}
+        settings = build_settings(monkeypatch, env)
+        assert settings.checked_auth_database_url()
+        assert settings.checked_auth_secret()
+        assert settings.auth_staff_issuer == f"https://{host_env['SOS_PUBLIC_HOST']}/auth/staff"
+        assert settings.auth_operator_issuer == f"{host_env['SOS_CONTROL_PLANE_URL']}/auth/operator"
+        # The name a break-glass hand-over must carry is the host's own, as the web's (FR-ACC-086).
+        assert settings.app_origin == interpolate(compose_env("web")["APP_BASE_URL"], host_env)
 
 
-@pytest.mark.parametrize("service", ["api", "worker"])
-def test_US_103_dedicated_support_sign_in_when_configured(
-    service: str, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """Terraform (envs/dedicated-template operator_user_pool_id) fills the three host.env values;
-    the containers then accept the prod operator pool's support tokens for this host only."""
-    host_env = dedicated_host_env()
-    operator_issuer = "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_OperatorPool"
-    host_env.update(
-        SOS_SUPPORT_OIDC_ISSUER=operator_issuer,
-        SOS_SUPPORT_OIDC_AUDIENCE="dedicatedsupportclientid",
-        SUPPORT_OIDC_CLIENT_ID="dedicatedsupportclientid",
-    )
-    env = {k: interpolate(v, host_env) for k, v in compose_env(service).items()}
-    settings = build_settings(monkeypatch, env)
-    assert settings.support_enabled
-    assert settings.resolved_support_issuer == operator_issuer
-    assert settings.resolved_support_issuer != settings.oidc_issuer
-    web = {k: interpolate(v, host_env) for k, v in compose_env("web").items()}
-    assert web["SUPPORT_OIDC_CLIENT_ID"] == "dedicatedsupportclientid"
-    assert web["SUPPORT_OIDC_ISSUER"] == operator_issuer
-    assert web["SUPPORT_OIDC_CLIENT_SECRET"] == host_env["SUPPORT_OIDC_CLIENT_SECRET"]
+# Names a deploy file may never mention again (FR-ACC-050). GitHub's own sign-in to AWS is another
+# thing (modules/ci_oidc, its variables and the workflows' "GitHub OIDC" comments).
+OUTSIDE_PROVIDER = re.compile(r"cognito|oidc", re.IGNORECASE)
+GITHUB_TO_AWS = re.compile(
+    r"ci_oidc|github_oidc_provider|create_oidc_provider|existing_oidc_provider_arn"
+    r"|GitHub OIDC|credentials \(OIDC\)",
+    re.IGNORECASE,
+)
 
 
-def test_US_103_dedicated_support_client_is_created_in_the_operator_pool() -> None:
-    """envs/dedicated-template creates the host's own support client (callbacks on its hosts) and
-    passes issuer, client ID and secret ARN to the host module (cloud-init host.env)."""
-    root = REPO / "infra" / "terraform" / "envs" / "dedicated-template"
-    hcl = Hcl(root / "main.tf", root / "variables.tf")
-    support = hcl.block("module", "support")
-    assert support["source"] == '"../../modules/cognito_support_client"'
-    assert "var.operator_user_pool_id" in support["user_pool_id"]
-    assert "/bff/auth/support/callback" in support["callback_urls"]
-    host = hcl.block("module", "host")
-    for name in ("support_oidc_issuer", "support_oidc_client_id", "support_oidc_client_secret_arn"):
-        assert "module.support" in host[name], name
-    text = CLOUD_INIT.read_text(encoding="utf-8")
-    for line in (
-        "SOS_SUPPORT_OIDC_ISSUER=${support_oidc_issuer}",
-        "SOS_SUPPORT_OIDC_AUDIENCE=${support_oidc_client_id}",
-        "SUPPORT_OIDC_CLIENT_ID=${support_oidc_client_id}",
-        "SUPPORT_OIDC_CLIENT_SECRET=${support_oidc_client_secret_arn}",
-    ):
-        assert line in text, line
+def test_FR_ACC_050_no_deploy_file_names_an_outside_sign_in_provider() -> None:
+    files = [REPO / n for n in ("docker-compose.yml", ".env.example", "Makefile", "scripts/dev.py")]
+    for folder in ("deploy", "infra", ".github"):
+        files += [p for p in (REPO / folder).rglob("*") if p.is_file()]
+    found = []
+    for path in files:
+        if {"ci_oidc", ".terraform"} & set(path.parts) or path.suffix == ".pem":
+            continue
+        for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            if "strcontains(" in line:
+                continue  # a Terraform test that checks the same thing
+            if OUTSIDE_PROVIDER.search(GITHUB_TO_AWS.sub("", line)):
+                found.append(f"{path.relative_to(REPO).as_posix()}:{number}")
+    assert found == []
 
 
 # --- staff invitation email (US-102, FR-IAM-013) --------------------------------------------------
@@ -718,6 +785,16 @@ def test_US_102_email_settings_reach_only_api_and_worker() -> None:
         assert "SOS_EMAIL_PROVIDER" in hcl.container_env(module)
     for module in ("worker_pdf", "beat", "migrate"):
         assert "SOS_EMAIL_PROVIDER" not in hcl.container_env(module), module
+
+
+def test_FR_ACC_050_slips_and_hand_overs_name_the_real_address_without_email_too() -> None:
+    """Found in X1-2: with email off (the default) the shared tier's api did not know its own
+    address, so a slip told people to sign in at localhost and a support hand-over went there."""
+    terraform = (SHARED / "main.tf").read_text(encoding="utf-8")
+    always = terraform.split("email_env = merge(", 1)[1].split("var.email_from == null", 1)[0]
+    assert 'SOS_EMAIL_APP_URL  = "https://${var.app_domain}"' in always
+    app_env = compose_doc()["x-app-env"]
+    assert app_env["SOS_EMAIL_APP_URL"] == "https://${SOS_PUBLIC_HOST:?}"
 
 
 # --- Claude safety lock (owner decision 2026-10-01; docs/10 §11) ---------------------------------
@@ -816,12 +893,14 @@ def test_SEC_009_host_secret_keys_match_template() -> None:
     hcl = host_hcl()
     generated = set(re.findall(r'"([A-Z][A-Z0-9_]*)"', hcl.locals["generated_keys"]))
     operator = set(re.findall(r'"([A-Z][A-Z0-9_]*)"', hcl.var_defaults["operator_secret_keys"]))
-    plain_line = CLOUD_INIT.read_text(encoding="utf-8").split("SOS_SECRET_PLAIN=", 1)[1]
-    plain = set(re.findall(r"([A-Z][A-Z0-9_]*)=\$\{", plain_line.splitlines()[0]))
+    auth = auth_secret_keys()
     assert generated
     assert operator
-    assert plain
-    assert generated | operator | plain == template_secret_names()
+    assert auth == set(AUTH_API_SECRETS) - {"SOS_AUTH_DATABASE_URL"}
+    assert generated | operator | auth == template_secret_names()
+    ids = hcl.text.split("secret_json_ids", 1)[1].splitlines()[0]
+    for resource in ("generated", "operator", "auth"):
+        assert f"aws_secretsmanager_secret.{resource}.arn" in ids, "fetch-secrets.sh reads it"
 
 
 def test_SEC_009_compose_needs_only_what_the_host_provides() -> None:
@@ -984,43 +1063,36 @@ def _local_services(env: Mapping[str, str]) -> dict[str, dict[str, Any]]:
 
 
 @pytest.mark.parametrize(
-    ("env", "api", "web", "oidc"),
-    [
-        ({}, 8000, 3000, 8080),
-        (
-            {"SOS_API_PORT": "8100", "SOS_WEB_PORT": "3100", "SOS_OIDC_PORT": "8180"},
-            8100,
-            3100,
-            8180,
-        ),
-    ],
+    ("env", "api", "web"),
+    [({}, 8000, 3000), ({"SOS_API_PORT": "8100", "SOS_WEB_PORT": "3100"}, 8100, 3100)],
 )
 def test_FR_DEMO_035_local_compose_derives_every_url_from_the_ports(
-    env: dict[str, str], api: int, web: int, oidc: int
+    env: dict[str, str], api: int, web: int
 ) -> None:
     services = _local_services(env)
     assert services["api"]["ports"] == [f"127.0.0.1:{api}:8000"]
     assert services["web"]["ports"] == [f"127.0.0.1:{web}:3000"]
-    # The stub listens on the same port inside the network: the issuer in its tokens (derived
-    # from the Host header) is then one name for the browser and the containers.
-    assert services["oidc"]["ports"] == [f"127.0.0.1:{oidc}:{oidc}"]
-    assert services["oidc"]["environment"]["SERVER_PORT"] == str(oidc)
     web_env = services["web"]["environment"]
-    assert web_env["OIDC_ISSUER"] == f"http://oidc.localhost:{oidc}/schoolos"
-    assert web_env["PLATFORM_OIDC_ISSUER"] == f"http://oidc.localhost:{oidc}/platform"
     assert web_env["APP_BASE_URL"] == f"http://localhost:{web}"
     assert web_env["API_INTERNAL_URL"] == "http://api:8000"  # in-network, never the host port
+
+
+def test_FR_ACC_058_local_issuers_are_names_that_do_not_move_with_a_port() -> None:
+    """Every person belongs to an issuer: one that followed SOS_WEB_PORT would turn the demo
+    school's people into strangers when the port moved."""
     doc = yaml.safe_load(LOCAL_COMPOSE.read_text(encoding="utf-8"))
-    app_env = {k: _local(v, env) for k, v in doc["x-python-app"]["environment"].items()}
-    assert app_env["SOS_OIDC_ISSUER"] == web_env["OIDC_ISSUER"]
-    assert app_env["SOS_PLATFORM_OIDC_ISSUER"] == web_env["PLATFORM_OIDC_ISSUER"]
-    assert app_env["SOS_OIDC_JWKS_URI"] == f"http://oidc:{oidc}/schoolos/jwks"
-    assert app_env["SOS_PLATFORM_OIDC_JWKS_URI"] == f"http://oidc:{oidc}/platform/jwks"
+    moved = {"SOS_API_PORT": "8100", "SOS_WEB_PORT": "3100"}
+    for env in ({}, moved):
+        app_env = {k: _local(v, env) for k, v in doc["x-python-app"]["environment"].items()}
+        assert app_env["SOS_AUTH_STAFF_ISSUER"] == "http://localhost:3000/auth/staff"
+        assert app_env["SOS_AUTH_OPERATOR_ISSUER"] == "http://localhost:3000/auth/operator"
+        assert app_env["SOS_AUTH_LOCAL_MFA"] == "assumed"
+        assert app_env["SOS_AUTH_DATABASE_URL"].startswith("postgresql+psycopg://sos_auth:")
 
 
 def test_FR_DEMO_035_no_local_compose_url_hard_codes_a_movable_port() -> None:
     text = LOCAL_COMPOSE.read_text(encoding="utf-8")
     body = "\n".join(line for line in text.splitlines() if not line.lstrip().startswith("#"))
-    assert not re.search(r"(localhost|oidc):8080\b", body)
+    body = re.sub(r"SOS_AUTH_\w+_ISSUER: .*", "", body)  # names, not addresses (FR-ACC-058)
     assert not re.search(r"localhost:(8000|3000)\b", body)
-    assert not re.search(r'"127\.0\.0\.1:(8000|3000|8080):', body)
+    assert not re.search(r'"127\.0\.0\.1:(8000|3000):', body)

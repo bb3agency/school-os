@@ -21,7 +21,6 @@ export const CLIENT_NAMESPACES = {
     "auth",
     "chooseSchool",
     "common",
-    "devSignIn",
     "errors",
     "invitations",
     "language",
@@ -122,12 +121,18 @@ export const CLIENT_NAMESPACES = {
   ...SCHOOL_AREAS,
   /** The operator console, app/[locale]/platform. */
   platform: [
+    "account",
     "auth",
     "breaches",
     "common",
     "deploymentMode",
     "errors",
     "findings",
+    "formKit.choose",
+    "formKit.date",
+    "formKit.info",
+    "formKit.money",
+    "formKit.number",
     "invoicePayments",
     "language",
     "metadata",
@@ -135,23 +140,33 @@ export const CLIENT_NAMESPACES = {
     "platform",
     "privacy",
     "shell",
+    "signInSlip",
     "status",
     "students",
     "support",
     "ui",
     "validation",
   ],
-  /** The public marketing pages (welcome, features, pricing, security, about). */
+  /**
+   * Everything the public marketing pages (welcome, features, pricing, security, about) use, on
+   * the server. Not sent to the browser: the pages are server-rendered and only their header
+   * is a client component (`marketingHeader`, sent by MarketingShell; FR-UI-063). The tests
+   * render the pages with this list.
+   */
   marketing: ["common", "marketing", "ui"],
-  /** Local development pages (dev sign-in, UI reference). */
+  /** The marketing header (phone menu, scroll state): the only texts those pages send. */
+  marketingHeader: ["common", "marketing.cta", "marketing.nav"],
+  /** Signing in, staff and operators (ADR-0080). */
+  signIn: ["common", "errors", "language", "signIn", "validation"],
+  /** Local development page (UI reference). */
   dev: [
     "ask",
     "common",
-    "devSignIn",
     "devUi",
     "documents",
     "errors",
     "findings",
+    "formKit",
     "language",
     "school",
     "tally",

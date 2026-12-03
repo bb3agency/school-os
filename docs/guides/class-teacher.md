@@ -24,9 +24,11 @@ teachers do not take or see attendance.
 
 1. Open **Attendance** (or **Take attendance** on **Home**).
 2. Choose your **Section**. **Show** is **One day**; the **Date** is today.
-3. Select **Mark everyone present**, then change the few who are **Absent**, **Late** or on
-   **Leave**.
-4. Select **Save attendance**. The page says how many entries were saved.
+3. Everyone starts as present. Change the few who are not: on a phone press **A** (absent), **L**
+   (late) or **LV** (leave) beside the name, on a computer the word. Or type the absent roll numbers
+   with a space between them, for example `3 7 22`, and press **Mark absent**.
+4. Beside **Save attendance** you see how many are present and which roll numbers are absent. Check
+   them against the class and save. The page says how many entries were saved.
 
 If you made a mistake before saving, select **Undo changes**. After saving, change the mark and save
 again.
@@ -60,9 +62,11 @@ The exam coordinator creates the exams. You enter marks for your sections.
 
 1. Open **Marks** (or **Enter marks** on **Home**).
 2. Choose the **Section** and the **Exam**.
-3. In **Enter marks for one subject**, choose the **Subject** and type the **Maximum marks**.
-4. Type each student's marks. Type **AB** for absent. Leave a box empty to skip a student. Press
-   **Enter** or the down arrow to move to the next student.
+3. In **Enter marks for one subject**, choose the **Subject** and type the **Maximum**. An exam or a
+   subject that is the only one is chosen already.
+4. Type each student's marks. Type **AB** for absent, or press **Absent** on a phone. Leave a box
+   empty to skip a student. Press **Enter** or the down arrow to move to the next student. With
+   whole marks you can switch on **Go to the next student by itself** and leave Enter out.
 5. Select **Save marks**.
 
 To enter a whole sheet at once, use **Add marks from a sheet** (row 1: admission or roll number and
@@ -113,8 +117,8 @@ Parents get WhatsApp messages from the school only if they agreed.
 
 1. Open the student and find **WhatsApp messages**.
 2. Select **Record a decision**. Choose **Messages about** (for example school notices), the
-   **Decision** and the **Date of the decision**. For a signed form, the office uploads the form first
-   and gives you its document ID.
+   **Decision** and the **Date of the decision**. A **signed form** is recorded by
+   the office, which adds a photo or scan of it in the same dialog: give them the paper.
 3. Select **Save**. Every decision is kept with your name; nothing is overwritten.
 
 If a line says "The number changed after this: ask again", ask the parent again and record the new
@@ -208,9 +212,9 @@ see [join slips](join-slips.md).
 
 | I want to… | Go to | Press |
 |---|---|---|
-| Take today's attendance | **Attendance** → my section | **Mark everyone present** → change absentees → **Save attendance** |
+| Take today's attendance | **Attendance** → my section | **A**, **L** or **LV** beside the absentees, or their roll numbers → **Save attendance** |
 | Print the month register | **Attendance** → **Month register** | **Print the register** |
-| Enter marks | **Marks** → section + exam | subject, **Maximum marks** → type (AB = absent) → **Save marks** |
+| Enter marks | **Marks** → section + exam | subject, **Maximum** → type (AB = absent) → **Save marks** |
 | Import marks | **Marks** | **Add marks from a sheet** → confirm |
 | Act on a flag | **Students to follow up** → flag | **Log an action** → **Save action** / **Close the flag** |
 | Write a behaviour note | student page | **Add a behaviour note** → **Save note** |

@@ -25,7 +25,6 @@ flowchart LR
   staff[School staff<br/>office, principal, teachers] -->|HTTPS| sos[SchoolOS<br/>shared tier or dedicated host]
   operator[Platform operator team] -->|HTTPS + MFA<br/>admin host| cp[SchoolOS control plane<br/>in shared deployment]
   sos -. heartbeat from dedicated hosts .-> cp
-  sos -->|OIDC| idp[Identity provider<br/>Cognito reference]
   sos -->|Vertex AI generateContent<br/>asia-south1| llm[Google Gemini on Vertex AI]
   sos -->|Embeddings API| emb[Embeddings provider]
   sos -->|OCR/extraction| ocr[OCR provider]
@@ -81,7 +80,7 @@ flowchart TB
 | Module | Owns | Public service functions (examples) | May depend on |
 |---|---|---|---|
 | `core` | config, DB/session/tenant context, errors, logging, redaction, crypto helpers | `tenant_session()`, `redact()`, `encrypt_field()` | — |
-| `identity` | users, OIDC, sessions, operator principals, BFF service tokens | `get_current_user()`, `revoke_sessions()` | core, authz, audit, tenancy (via service) |
+| `identity` | accounts, passwords and two-step sign-in (ADR-0080), users, sessions, operator principals, BFF service tokens | `get_current_user()`, `revoke_sessions()` | core, authz, audit, tenancy (via service) |
 | `authz` | roles, permissions, scopes, policy, break-glass guard | `require()`, `require_any()`, `scope_filter()`, `can()` | core, identity, audit (break-glass guard) |
 | `audit` | audit events, chain verification, audit viewer and export routes | `record()`, `verify_chain()` | core; authz, identity (its routes only) |
 | `tenancy` | tenants, years, classes, sections, enrolments, settings, tenant keys, the AI answer allowance set from the school's AI answer bundle (ADR-0038) | `register_tenant()` / `set_tenant_status()` (wrappers over the definer functions), `initialise_tenant()` (keys + post-provision hooks), `set_ai_answer_allowance()`, `ai_answer_allowance()` | core, authz, audit, identity, students (school data counts and key rotation, via service) |
@@ -126,8 +125,8 @@ Browser → WAF → ALB → web (BFF)
     (X-Service-Token) and a request ID; CSRF check on state-changing requests
 → api middleware chain
   1. request ID + trace context (OpenTelemetry)
-  2. authenticate: verify the BFF service token (X-Service-Token) and the user JWT (issuer, audience —
-     for Cognito client_id + token_use —, expiry, signature via JWKS cache; ADR-0018)
+  2. authenticate: verify the BFF service token (X-Service-Token) and the user's access token (issuer, audience,
+     token_use, expiry, ES256 signature against the process's own public keys; ADR-0080)
   3. resolve tenant: active membership for token subject; reject if suspended
      (except the owner's Plan & billing and full-export routes, 16 §5.5)
   4. rate limit: per user, per tenant, per route class (Valkey token bucket)
@@ -312,7 +311,6 @@ Stored in `kb.document_chunks.embedding` (pgvector). Index: HNSW (cosine). Filte
 
 | Cache | Store | TTL | Key includes tenant? |
 |---|---|---|---|
-| JWKS keys | in-process | 1 h | n/a |
 | Permission snapshot per session | Valkey | 60 s (invalidated on change) | yes |
 | Embedding of identical chunk text | Postgres (hash → vector) | permanent per model | yes (never shared across tenants) |
 | Query embedding | Valkey | 10 min | yes |
@@ -360,7 +358,7 @@ Never cache AI answers across users. Never build cache keys without `tenant_id`.
 | Frontend | Next.js + TS + Tailwind | SSR, BFF route handlers, ecosystem | Remix, SvelteKit |
 | DB | PostgreSQL + pgvector | One store for relational, FTS, vectors; RLS | Separate vector DB |
 | Files | S3 | Durable, lifecycle, Object Lock | GCS, Azure Blob |
-| Identity | OIDC provider (Cognito ref.) | Managed MFA and account security | Keycloak, Auth0 |
+| Identity | Our own accounts in PostgreSQL (schema `auth`, ADR-0080) | Staff without e-mail work, one place to add people, the same on a laptop, a host and the shared tier | Cognito (used until wave I1), Keycloak, Auth0 |
 | LLM | Google Gemini on Vertex AI via gateway (ADR-0033) | India region (asia-south1), low cost Flash/Flash-Lite, tool use, structured output, ZDR configuration | Anthropic Claude (config-selectable fallback), other providers via same gateway |
 | Embeddings | Provider interface; Voyage as default candidate | Multilingual retrieval models; chosen by eval | Open-source multilingual models self-hosted |
 | PDF | Chromium (Playwright) | Correct Telugu shaping (needed again when `SOS_TELUGU_ENABLED` is on; English only by default, ADR-0036), CSS print | WeasyPrint |
@@ -439,7 +437,6 @@ The local stack mirrors a dedicated host plus the control plane, using permissiv
 | `worker` | api image | — | Celery worker (`sos_worker.celery_app`), queues `ingest,embed,ocr,dq,exports,pdf,maintenance` |
 | `beat` | api image | — | Celery beat |
 | `web` | web image | 3000 | Next.js school app and platform route group |
-| `oidc` (profile `dev`) | `ghcr.io/navikt/mock-oauth2-server` (pinned) | 8080 | Dev OIDC stub for staff and operators; never in staging/prod |
 
 CI starts the same `db`, `valkey` and `s3` images through testcontainers so integration tests match local behaviour. An OpenTelemetry collector is not part of the local stack; set `SOS_OTEL_EXPORTER_OTLP_ENDPOINT` to export traces.
 

@@ -1,8 +1,8 @@
-"""Sign-in lockout notices (F12; ADR-0077; FR-IAM-026..029; lead decision D95).
+"""Sign-in lockout notices (F12; FR-IAM-026..029; lead decision D95).
 
 A producer like ``quota_sync``: registered on ``identity.LOCKED_HOOKS`` when
 ``app.notifications.service`` is imported, and run in the transaction that audited
-``auth.login.locked`` (SchoolOS, ADR-0075, or Cognito, ADR-0077).
+``auth.login.locked`` (refused sign-ins, ADR-0075; wrong passwords and codes, ADR-0080).
 """
 
 from __future__ import annotations

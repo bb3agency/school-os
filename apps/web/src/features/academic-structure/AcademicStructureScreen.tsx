@@ -6,6 +6,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
 import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
+import { DateField } from "@/components/form/DateField";
 import { Alert } from "@/components/ui/Alert";
 import { Badge, Pill } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
@@ -267,20 +268,18 @@ function YearFields({ errors, year }: { errors: FieldErrors; year?: AcademicYear
         required
       />
       <div className="grid gap-4 sm:grid-cols-2">
-        <TextField
+        <DateField
           name="starts_on"
-          type="date"
           label={t("startsField")}
           error={errors.starts_on}
-          defaultValue={year?.starts_on}
+          defaultValue={year?.starts_on ?? ""}
           required
         />
-        <TextField
+        <DateField
           name="ends_on"
-          type="date"
           label={t("endsField")}
           error={errors.ends_on}
-          defaultValue={year?.ends_on}
+          defaultValue={year?.ends_on ?? ""}
           required
         />
       </div>

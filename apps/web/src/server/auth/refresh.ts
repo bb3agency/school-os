@@ -1,5 +1,4 @@
 import "server-only";
-import type { SessionKind } from "@/server/config";
 import { logEvent } from "@/server/log";
 import { randomToken } from "@/server/session/crypto";
 import {
@@ -8,7 +7,7 @@ import {
   type SessionStore,
   type TokenSet,
 } from "@/server/session/store";
-import { OIDC_TIMEOUT_SECONDS, OidcGrantError, type OidcClient } from "./oidc";
+import { GrantRefusedError, TOKEN_TIMEOUT_SECONDS, type TokenClient } from "./token-client";
 
 /**
  * Access-token refresh with rotation and reuse detection (FR-IAM-004, docs/07 §5.2).
@@ -25,13 +24,12 @@ import { OIDC_TIMEOUT_SECONDS, OidcGrantError, type OidcClient } from "./oidc";
 export const REFRESH_SKEW_MS = 60_000;
 
 /**
- * XB-04: how long one refresh may hold the lock. A refresh can wait for OIDC discovery (not
- * cached after a start or a failure) and then the token request, each up to the IdP timeout;
- * the lock must outlive both, or another web task takes it and spends the same refresh token,
- * which looks like reuse and signs the person out everywhere. Plus a margin for Valkey.
+ * XB-04: how long one refresh may hold the lock. The lock must outlive the slowest refresh, or
+ * another web task takes it and spends the same refresh token, which looks like reuse and signs the
+ * person out everywhere. Twice the request's timeout, plus a margin for Valkey.
  */
-export function refreshLockTtlMs(idpTimeoutMs: number = OIDC_TIMEOUT_SECONDS * 1000): number {
-  return Math.max(30_000, 2 * idpTimeoutMs + 10_000);
+export function refreshLockTtlMs(timeoutMs: number = TOKEN_TIMEOUT_SECONDS * 1000): number {
+  return Math.max(30_000, 2 * timeoutMs + 10_000);
 }
 
 export type SessionEndReason =
@@ -54,11 +52,9 @@ export class RefreshBusyError extends Error {
 
 export interface RefresherOptions {
   store: SessionStore;
-  oidc: Record<SessionKind, OidcClient>;
+  client: TokenClient;
   now?: () => number;
   lockTtlMs?: number;
-  /** The OIDC clients' request timeout (default OIDC_TIMEOUT_SECONDS); sets the lock TTL. */
-  idpTimeoutMs?: number;
   lockWaitMs?: number;
   pollMs?: number;
 }
@@ -103,7 +99,7 @@ export class TokenRefresher {
     const lockKey = sessionKeys.lock(session.id);
     const lockToken = randomToken(16);
     const deadline = this.now() + (this.options.lockWaitMs ?? 8_000);
-    const lockTtl = this.options.lockTtlMs ?? refreshLockTtlMs(this.options.idpTimeoutMs);
+    const lockTtl = this.options.lockTtlMs ?? refreshLockTtlMs();
 
     while (!(await store.kv.set(lockKey, lockToken, { nx: true, pxMs: lockTtl }))) {
       if (this.now() >= deadline) throw new RefreshBusyError();
@@ -118,7 +114,7 @@ export class TokenRefresher {
       if (!current) throw new SessionEndedError("session_gone");
       if (await this.isFresh(current, check)) return current;
       return await this.refresh(current, async () => {
-        // Still ours? Then give it a full TTL again for the IdP call (XB-04).
+        // Still ours? Then give it a full TTL again for the token request (XB-04).
         if ((await store.kv.get(lockKey)) !== lockToken) return false;
         await store.kv.pexpire(lockKey, lockTtl);
         return true;
@@ -149,23 +145,21 @@ export class TokenRefresher {
       throw new RefreshBusyError();
     }
 
-    const client = this.options.oidc[session.kind];
     let fresh;
     try {
-      fresh = await client.refresh(refreshToken);
+      fresh = await this.options.client.refresh(refreshToken);
     } catch (error) {
-      if (error instanceof OidcGrantError) {
+      if (error instanceof GrantRefusedError) {
         await store.revoke(session.id);
         logEvent("refresh_refused", { kind: session.kind, code: error.code });
         throw new SessionEndedError("refresh_failed");
       }
-      // Network or IdP outage: the token may still be valid, allow a later retry.
+      // Network or API outage: the token may still be valid, allow a later retry.
       await store.unspendRefreshToken(session.familyId, refreshToken);
       throw error;
     }
 
-    const newSubject = fresh.idClaims?.sub;
-    if (typeof newSubject === "string" && newSubject !== session.subject) {
+    if (fresh.subject !== null && fresh.subject !== session.subject) {
       await store.revokeFamily(session.familyId);
       throw new SessionEndedError("subject_changed");
     }
@@ -175,9 +169,12 @@ export class TokenRefresher {
     const tokens: TokenSet = {
       accessToken: fresh.accessToken,
       refreshToken: rotated ? fresh.refreshToken : refreshToken,
-      idToken: fresh.idToken ?? stored.tokens.idToken,
     };
-    await store.saveTokens(session, tokens, fresh.accessExpiresAt);
-    return { ...session, accessExpiresAt: fresh.accessExpiresAt };
+    await store.saveTokens(session, tokens, fresh.accessExpiresAt, fresh.mfa);
+    return {
+      ...session,
+      accessExpiresAt: fresh.accessExpiresAt,
+      mfa: fresh.mfa ?? session.mfa,
+    };
   }
 }

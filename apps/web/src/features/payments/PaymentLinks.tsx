@@ -1,11 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useState } from "react";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { CopyButton } from "@/components/ui/CopyButton";
 import { Input } from "@/components/ui/Input";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Link } from "@/i18n/navigation";
@@ -80,22 +80,13 @@ function ShareLink({
   onDone: () => void;
 }) {
   const t = useTranslations("payments.links");
-  const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(intent.short_url);
-      setCopied("copied");
-    } catch {
-      setCopied("failed");
-    }
-  }
   return (
     <div className="space-y-4">
       {testMode ? <TestModeAlert /> : null}
       <Alert tone="success" title={intent.reused ? t("reusedTitle") : t("createdTitle")}>
         {t("createdBody", { date: formatDate(intent.expires_at) ?? "" })}
       </Alert>
-      <div className="flex gap-2">
+      <div className="space-y-2">
         <Input
           readOnly
           aria-label={t("url")}
@@ -103,13 +94,8 @@ function ShareLink({
           className="font-mono text-sm"
           onFocus={(event) => event.currentTarget.select()}
         />
-        <Button variant="secondary" onClick={() => void copy()}>
-          {t("copy")}
-        </Button>
+        <CopyButton text={intent.short_url} label={t("copy")} />
       </div>
-      <p role="status" className="text-sm text-ink-muted">
-        {copied === "copied" ? t("copied") : copied === "failed" ? t("copyFailed") : ""}
-      </p>
       <div className="flex justify-end">
         <Button onClick={onDone}>{t("done")}</Button>
       </div>

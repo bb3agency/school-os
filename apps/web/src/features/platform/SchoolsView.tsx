@@ -6,8 +6,7 @@ import { Icon } from "@/components/ui/Icon";
 import { SearchInput } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { DataTableV2 } from "@/components/console/DataTableV2";
-import type { Column } from "@/components/ui/Table";
+import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Value } from "@/components/ui/Value";
 import { deploymentTone, known, subscriptionTone } from "@/features/status";
 import { Link } from "@/i18n/navigation";
@@ -43,7 +42,7 @@ export function SchoolsView({
   const tdep = useTranslations("status.deployment");
   const tmode = useTranslations("deploymentMode");
 
-  const columns: Column<TenantSummary>[] = [
+  const columns: ColumnV2<TenantSummary>[] = [
     {
       key: "name",
       header: t("colName"),
@@ -69,15 +68,6 @@ export function SchoolsView({
     },
     { key: "tier", header: t("colDeployment"), cell: (row) => <TierTag tier={row.tier} /> },
     {
-      key: "plan",
-      header: t("colPlan"),
-      cell: (row) => (
-        <span className="font-mono text-xs">
-          <Value>{row.plan_code}</Value>
-        </span>
-      ),
-    },
-    {
       key: "subscription",
       header: t("colSubscription"),
       cell: (row) =>
@@ -88,6 +78,15 @@ export function SchoolsView({
         ) : (
           <Value>{null}</Value>
         ),
+    },
+    {
+      key: "plan",
+      header: t("colPlan"),
+      cell: (row) => (
+        <span className="block min-w-24 font-mono text-xs">
+          <Value>{row.plan_code}</Value>
+        </span>
+      ),
     },
     {
       key: "deployment",
@@ -102,18 +101,19 @@ export function SchoolsView({
       },
     },
     {
+      key: "heartbeat",
+      header: t("colHeartbeat"),
+      cell: (row) => <MonoTime value={row.last_heartbeat_at} />,
+    },
+    {
       key: "version",
+      defaultHidden: true,
       header: t("colVersion"),
       cell: (row) => (
         <span className="font-mono text-xs">
           <Value>{row.app_version}</Value>
         </span>
       ),
-    },
-    {
-      key: "heartbeat",
-      header: t("colHeartbeat"),
-      cell: (row) => <MonoTime value={row.last_heartbeat_at} />,
     },
   ];
 

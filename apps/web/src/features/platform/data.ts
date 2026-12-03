@@ -24,6 +24,7 @@ export const PK = {
   tickets: ["operator", "tickets"],
   breakGlass: ["operator", "break-glass"],
   operators: ["operator", "operators"],
+  recoveries: ["operator", "recoveries"],
   audit: ["operator", "audit"],
 } as const;
 

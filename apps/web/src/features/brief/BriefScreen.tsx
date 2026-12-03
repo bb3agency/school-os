@@ -8,9 +8,10 @@ import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { MetricRow, type MetricItem } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { ProgressRing } from "@/components/ui/ProgressRing";
 import { SelectField } from "@/components/ui/Select";
-import { KpiCard } from "@/components/ui/StatCard";
 import { Toggle } from "@/components/ui/Toggle";
 import type { Locale } from "@/i18n/routing";
 import { useApiMutation, useBffClient } from "@/lib/bff/query";
@@ -53,26 +54,31 @@ function Readiness({ brief }: { brief: WeeklyBrief }) {
           {brief.readiness.map((line) => {
             const share = readyShare(line);
             return (
-              <li
-                key={line.profile_key}
-                className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3"
-              >
-                <span className="min-w-48 font-semibold break-words text-ink">{line.label}</span>
-                <span className="num text-ink">
-                  {t("ready", { ready: show(line.ready), students: show(line.students) })}
-                  {share !== null ? ` (${share}%)` : ""}
-                </span>
-                {line.ready_change !== null ? (
-                  <span className="text-sm text-ink-muted">
-                    {t("change", { change: signed(line.ready_change) })}
+              <li key={line.profile_key} className="flex items-center gap-4 py-3">
+                {share === null ? (
+                  // Suppressed: no drawing either, it would give the count away.
+                  <span aria-hidden="true" className="size-10 shrink-0" />
+                ) : (
+                  <ProgressRing value={share} label={line.label} size="sm" />
+                )}
+                <span className="flex min-w-0 flex-wrap items-baseline gap-x-4 gap-y-1">
+                  <span className="min-w-48 font-semibold break-words text-ink">{line.label}</span>
+                  <span className="num text-ink">
+                    {t("ready", { ready: show(line.ready), students: show(line.students) })}
+                    {share !== null ? ` (${share}%)` : ""}
                   </span>
-                ) : null}
-                <span className="w-full text-sm text-ink-muted">
-                  {t("breakdown", {
-                    parent: show(line.needs_parent),
-                    school: show(line.needs_school),
-                    blocked: show(line.blocked),
-                  })}
+                  {line.ready_change !== null ? (
+                    <span className="text-sm text-ink-muted">
+                      {t("change", { change: signed(line.ready_change) })}
+                    </span>
+                  ) : null}
+                  <span className="w-full text-sm text-ink-muted">
+                    {t("breakdown", {
+                      parent: show(line.needs_parent),
+                      school: show(line.needs_school),
+                      blocked: show(line.blocked),
+                    })}
+                  </span>
                 </span>
               </li>
             );
@@ -116,31 +122,16 @@ function MoneyAndAsk({ brief }: { brief: WeeklyBrief }) {
   const t = useTranslations("brief");
   const locale = useLocale() as Locale;
   const show = useCount(brief);
-  if (brief.fees === null && brief.ask === null) return null;
+  // The week's money and what is overdue are the first numbers of the page; here is the rest.
+  const more =
+    brief.fees !== null &&
+    (Number(brief.fees.earlier_years_due ?? 0) > 0 || Boolean(brief.fees.followups));
+  if (!more && brief.ask === null) return null;
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      {brief.fees ? (
+      {brief.fees && more ? (
         <Card className="space-y-2">
           <h2 className="text-lg font-semibold text-ink">{t("fees.title")}</h2>
-          <p className="num text-ink">
-            {brief.fees.receipts === null
-              ? t("fees.collectedFew", {
-                  amount: formatInr(brief.fees.collected, locale) ?? brief.fees.collected,
-                  n: brief.small_cell_min,
-                })
-              : t("fees.collected", {
-                  amount: formatInr(brief.fees.collected, locale) ?? brief.fees.collected,
-                  receipts: brief.fees.receipts,
-                })}
-            {brief.fees.cancelled ? ` ${t("fees.cancelled", { n: brief.fees.cancelled })}` : null}
-          </p>
-          <p className="num text-sm text-ink-muted">
-            {t("fees.due", {
-              balance: formatInr(brief.fees.balance, locale) ?? brief.fees.balance,
-              overdue: formatInr(brief.fees.overdue, locale) ?? brief.fees.overdue,
-              students: show(brief.fees.students_owing),
-            })}
-          </p>
           {Number(brief.fees.earlier_years_due ?? 0) > 0 ? (
             // FR-FYR-007: last year's dues stay in sight after the new year began.
             <p className="num text-sm text-ink-muted">
@@ -297,6 +288,87 @@ export function BriefScreen({ initialWeek }: { initialWeek: string | null }) {
   const items = weeks.data?.items ?? [];
   const show = (value: number | null | undefined): string | null =>
     value === null || value === undefined ? null : formatCount(value, locale);
+  const smallCount = (value: number | null): string =>
+    value === null
+      ? t("fewerThan", { n: brief?.small_cell_min ?? 0 })
+      : (formatCount(value, locale) ?? "");
+  // Money first: it is what the owner opens the brief for. Nothing the API left out is shown.
+  const numbers: MetricItem[] = brief
+    ? [
+        ...(brief.fees
+          ? [
+              {
+                id: "collected",
+                label: t("fees.collectedLabel"),
+                value: formatInr(brief.fees.collected, locale),
+                hint: [
+                  brief.fees.receipts === null
+                    ? t("fees.receiptsFew", { n: brief.small_cell_min })
+                    : t("fees.receiptsCount", { receipts: brief.fees.receipts }),
+                  brief.fees.cancelled ? t("fees.cancelled", { n: brief.fees.cancelled }) : null,
+                ]
+                  .filter(Boolean)
+                  .join(" "),
+              },
+              {
+                id: "overdue",
+                label: t("fees.overdueLabel"),
+                value: formatInr(brief.fees.overdue, locale),
+                hint: t("fees.balanceHint", {
+                  balance: formatInr(brief.fees.balance, locale) ?? brief.fees.balance,
+                  students: smallCount(brief.fees.students_owing),
+                }),
+              },
+            ]
+          : []),
+        ...(brief.findings
+          ? [
+              {
+                id: "blockers",
+                label: t("kpi.blockers"),
+                value:
+                  // Hidden with the students it describes (FR-BRF-016): there may be more
+                  // problems than the minimum, but fewer students.
+                  brief.findings.blockers === null
+                    ? t("kpi.blockersFew", { n: brief.small_cell_min })
+                    : show(brief.findings.blockers),
+                hint: t("kpi.warnings", { count: brief.findings.warnings }),
+                href: "/findings",
+              },
+            ]
+          : []),
+        ...(brief.changes_waiting !== null
+          ? [
+              {
+                id: "waiting",
+                label: t("kpi.waiting"),
+                value: show(brief.changes_waiting),
+                href: "/change-requests",
+              },
+            ]
+          : []),
+        ...(brief.certificates_issued !== null
+          ? [
+              {
+                id: "certificates",
+                label: t("kpi.certificates"),
+                value: show(brief.certificates_issued),
+                href: "/certificates",
+              },
+            ]
+          : []),
+        ...(brief.deadlines !== null
+          ? [
+              {
+                id: "deadlines",
+                label: t("kpi.deadlines", { days: brief.deadline_days }),
+                value: show(brief.deadlines.length),
+                href: "/findings/calendar",
+              },
+            ]
+          : []),
+      ]
+    : [];
   return (
     <div className="space-y-5">
       {header}
@@ -331,47 +403,13 @@ export function BriefScreen({ initialWeek }: { initialWeek: string | null }) {
                 })
               : t("preview", { asOf: formatDate(brief.as_of) ?? brief.as_of })}
           </p>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            {brief.findings ? (
-              <KpiCard
-                label={t("kpi.blockers")}
-                value={
-                  // Hidden with the students it describes (FR-BRF-016): there may be more
-                  // problems than the minimum, but fewer students.
-                  brief.findings.blockers === null
-                    ? t("kpi.blockersFew", { n: brief.small_cell_min })
-                    : show(brief.findings.blockers)
-                }
-                unavailableLabel={tc("notAvailable")}
-                comparison={t("kpi.warnings", { count: brief.findings.warnings })}
-                href="/findings"
-              />
-            ) : null}
-            {brief.changes_waiting !== null ? (
-              <KpiCard
-                label={t("kpi.waiting")}
-                value={show(brief.changes_waiting)}
-                unavailableLabel={tc("notAvailable")}
-                href="/change-requests"
-              />
-            ) : null}
-            {brief.certificates_issued !== null ? (
-              <KpiCard
-                label={t("kpi.certificates")}
-                value={show(brief.certificates_issued)}
-                unavailableLabel={tc("notAvailable")}
-                href="/certificates"
-              />
-            ) : null}
-            {brief.deadlines !== null ? (
-              <KpiCard
-                label={t("kpi.deadlines", { days: brief.deadline_days })}
-                value={show(brief.deadlines.length)}
-                unavailableLabel={tc("notAvailable")}
-                href="/findings/calendar"
-              />
-            ) : null}
-          </div>
+          {numbers.length > 0 ? (
+            <MetricRow
+              label={tc("keyNumbers")}
+              unavailableLabel={tc("notAvailable")}
+              items={numbers}
+            />
+          ) : null}
           <Readiness brief={brief} />
           <Deadlines brief={brief} />
           <MoneyAndAsk brief={brief} />

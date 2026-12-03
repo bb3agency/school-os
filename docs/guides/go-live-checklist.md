@@ -27,7 +27,7 @@ your school's records each time you open the page: nothing is ticked by hand.
 | Academic year and structure | **Set up the structure** | Office admin or principal |
 | Students imported (with their parents and mobile numbers, [office guide](office.md) section 1) | **Import students** | Office staff |
 | Admission register reconciled | **Open the findings** | Office staff |
-| Staff invited and roles given | **Invite staff** | Office admin |
+| Staff added and roles given (one by one, or all teachers from a sheet, [office guide](office.md)) | **Add staff** | Office admin |
 | Staff register filled in | **Open the staff register** | Office admin or principal ([guide](staff-register.md)) |
 | Class teachers appointed | **Appoint class teachers** | Principal |
 | WhatsApp connected and parents opted in | **Set up WhatsApp** | Office admin ([join slips](join-slips.md)) |

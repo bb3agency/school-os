@@ -3,12 +3,12 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { Invoice } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
 import { DataTableV2 } from "@/components/console/DataTableV2";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { CopyButton } from "@/components/ui/CopyButton";
 import type { Column } from "@/components/ui/Table";
 import { ApiError, useApiMutation, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatDate, formatInr } from "@/lib/format";
@@ -34,24 +34,10 @@ const LINK_PILL: Record<LinkStatus, PillVariant> = {
 /** A payment link's short URL with "Copy link" (the clipboard is Baseline; failure says so). */
 function LinkUrl({ url }: { url: string }) {
   const t = useTranslations("invoicePayments");
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(url);
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
-  }
   return (
     <span className="flex max-w-64 min-w-40 flex-col items-start gap-1">
       <span className="font-mono text-xs [overflow-wrap:anywhere] text-ink">{url}</span>
-      <Button variant="secondary" size="sm" onClick={() => void copy()}>
-        {t("copy")}
-      </Button>
-      <span role="status" className="text-xs text-ink-muted">
-        {state === "copied" ? t("copied") : state === "failed" ? t("copyFailed") : ""}
-      </span>
+      <CopyButton text={url} label={t("copy")} size="sm" />
     </span>
   );
 }

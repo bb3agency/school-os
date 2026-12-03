@@ -1,6 +1,15 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
-import { BusyLink, ExpiredLink, LinkFrame, PaidPage, type LinkEnvelope } from "./PublicPages";
+import {
+  BusyLink,
+  ExpiredLink,
+  LinkFrame,
+  PaidPage,
+  schoolInitial,
+  type LinkEnvelope,
+} from "./PublicPages";
 
 /**
  * Parent pages (ADR-0044, ADR-0046 decision 2; FR-PUB-008, FR-PUB-009; US-2401..US-2403; docs/17
@@ -456,6 +465,28 @@ describe("closure page (FP-02 follow-up, FR-PUB-013)", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("The school is closed on 13/11/2026.");
     expect(screen.getByRole("status")).toHaveTextContent("The school reopens on 14/11/2026.");
     expect(container.textContent).not.toContain("Message from the school");
+  });
+});
+
+describe("the school comes first on a parent page (FR-UI-066)", () => {
+  it("draws the initial as text, also for Telugu and empty names", () => {
+    expect(schoolInitial("  green field school")).toBe("G");
+    expect(schoolInitial("శ్రీ విద్యా పాఠశాల").normalize("NFC").startsWith("శ")).toBe(true);
+    expect(schoolInitial("")).toBe("");
+  });
+
+  it("the seal is decoration in text; the school's name stays the words", () => {
+    const { container } = render(<LinkFrame envelope={notice} />);
+    const seal = container.querySelector(".public-seal");
+    expect(seal).toHaveTextContent(/^S$/);
+    expect(seal).toHaveAttribute("aria-hidden", "true");
+    expect(container.querySelector("header img")).toBeNull();
+    expect(container.querySelector("header .public-school")).toHaveTextContent(SCHOOL);
+  });
+
+  it("the amount is the largest figure on the sheet", () => {
+    const css = readFileSync(resolve(process.cwd(), "src/app/(public)/public.css"), "utf8");
+    expect(css).toMatch(/\.public-total > \.public-figure,[^{]*\{\s*font-size: 1\.375rem/);
   });
 });
 

@@ -24,6 +24,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.identity.schemas import CredentialOut, SignInName
 from app.platform.meters import StoredFilesBreakdown, UsageMeter
 
 
@@ -149,16 +150,89 @@ class OperatorOut(Out):
 
 
 class OperatorInvite(In):
+    """A new SchoolOS operator (ADR-0080). Their account is made here and they get a set-up link by
+    e-mail (72 hours): a password, an authenticator, then the first sign-in."""
+
     email: EmailStr
     display_name: Text200
-    # The operator user is created first in the operator user pool (MFA ON); its ``sub`` links
-    # the account on first sign-in (runbook).
-    idp_subject: Annotated[str, StringConstraints(min_length=1, max_length=255, pattern=r"^\S+$")]
     roles: list[PlatformRole] = Field(min_length=1, max_length=5)
+
+
+class OperatorLinkOut(Out):
+    purpose: Literal["setup", "reset"]
+    expires_at: dt.datetime
 
 
 class OperatorRolesIn(In):
     roles: list[PlatformRole] = Field(max_length=5)
+
+
+# --- locked out: two operators help (ADR-0030 D7.7; FR-ACC-084, FR-ACC-092..094) ------------------
+
+
+class SchoolOwnerOut(Out):
+    """An owner of a school, to compare with the person who called. No address, no sign-in name."""
+
+    membership_id: uuid.UUID
+    display_name: str
+    two_step: bool = Field(description="They have an authenticator.")
+    has_password: bool
+    email_confirmed: bool = Field(
+        description='They can use "Forgot your password?" themselves; only a lost phone needs help.'
+    )
+    works_elsewhere: bool = Field(
+        description="Their sign-in opens another school too: check the person with that school as "
+        "well, not only with this one."
+    )
+    last_sign_in_at: dt.datetime | None
+
+
+class OwnerRecoveryIn(In):
+    """What the first operator asks for, and that they checked the person (docs/10 §11.4)."""
+
+    membership_id: uuid.UUID
+    what: Literal["password", "two_step"]
+    written_request: Literal[True] = Field(
+        description="The school asked in writing from its registered e-mail or address."
+    )
+    called_back: Literal[True] = Field(
+        description="Called the number on the contract and confirmed the person with two facts."
+    )
+
+
+class RecoveryOut(Out):
+    id: uuid.UUID
+    kind: Literal["operator_two_step", "owner_password", "owner_two_step"]
+    status: Literal["requested", "done", "withdrawn", "expired"]
+    operator_id: uuid.UUID | None
+    operator_name: str | None = None
+    tenant_id: uuid.UUID | None
+    membership_id: uuid.UUID | None
+    owner_name: str | None = Field(
+        default=None, description="Read from the school while the request is open; not stored."
+    )
+    requested_by: uuid.UUID
+    requested_by_name: str | None = None
+    confirmed_by: uuid.UUID | None
+    confirmed_by_name: str | None = None
+    confirmed_at: dt.datetime | None
+    created_at: dt.datetime
+    confirm_by: dt.datetime | None = Field(
+        default=None, description="Until when a second operator can confirm an open request."
+    )
+
+
+class OwnerCredentialOut(Out):
+    """Shown to the second operator once, to read out to the owner; works once, for 7 days."""
+
+    sign_in_name: str
+    one_time_password: str = Field(validation_alias="password")
+    expires_at: dt.datetime
+
+
+class RecoveryDoneOut(Out):
+    recovery: RecoveryOut
+    credential: OwnerCredentialOut | None = None
 
 
 class MeOut(Out):
@@ -826,9 +900,26 @@ class JobOut(Out):
 class OwnerIn(In):
     display_name: Text200
     email: EmailStr | None = None
-    # Sign-in subject created in the staff user pool by the provisioning runbook.
-    idp_subject: Annotated[str, StringConstraints(min_length=1, max_length=255, pattern=r"^\S+$")]
     language: Literal["en", "te"] = "en"
+    # FR-ACC-072: a new sign-in (left out: SchoolOS chooses the name), or the one they already use
+    # in another school.
+    sign_in_name: SignInName | None = Field(default=None, repr=False)
+    existing_sign_in_name: SignInName | None = Field(default=None, repr=False)
+    delivery: Literal["one_time_password", "email_link"] | None = Field(
+        default=None,
+        description="How a new owner gets their first password. Left out: a link when there is an "
+        "e-mail address and e-mail is on, otherwise a one-time password.",
+    )
+
+    @model_validator(mode="after")
+    def _one_way(self) -> Self:
+        if self.existing_sign_in_name is not None and (
+            self.sign_in_name is not None or self.delivery is not None
+        ):
+            raise ValueError("somebody who already has a sign-in keeps their name and password")
+        if self.delivery == "email_link" and self.email is None:
+            raise ValueError("a link needs an e-mail address")
+        return self
 
 
 class ProvisionIn(In):
@@ -870,6 +961,9 @@ class ProvisionOut(Out):
     tier: Tier
     tenant_status: TenantStatus
     owner_invite: Literal["created", "pending_role", "not_applicable", "existing"]
+    # How a new owner signs in, answered ONCE by the request that finished the provisioning
+    # (FR-ACC-072). Lost: POST /platform/tenants/{id}/owner-password.
+    owner_credential: CredentialOut | None = None
     # Dedicated tier only, returned ONCE at creation for the provisioning runbook (SSM).
     heartbeat_key_id: str | None = None
     heartbeat_key: str | None = None
@@ -1506,6 +1600,25 @@ class BreakGlassOut(Out):
     # When an emergency request still waiting for its two confirmations stops being
     # confirmable (audit 2026-10-05 A-13); null otherwise.
     confirm_by: dt.datetime | None = None
+    # ADR-0080 decision 11: the school's host to open it on, for the operator who asked, while the
+    # grant can be used; null otherwise.
+    open_url: str | None = None
+
+
+class HandoverIn(In):
+    """Open the school of an approved request (ADR-0080 decision 11)."""
+
+    challenge: Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{43}$")] = Field(
+        description="SHA-256 (base64url) of the secret the school's host keeps in this browser."
+    )
+
+
+class HandoverOut(Out):
+    """Goes to ``redeem_url`` in the URL fragment, then in one POST: never in a logged address."""
+
+    assertion: str = Field(repr=False)
+    redeem_url: str
+    expires_in_s: int
 
 
 # --- dashboard / audit ------------------------------------------------------------------------

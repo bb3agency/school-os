@@ -50,12 +50,13 @@ x-app-env: &app-env
   SOS_S3_BUCKET_AUDIT: ${SOS_S3_BUCKET_AUDIT:?}
   # SSE-KMS with the host key, which also encrypts the files bucket (FR-DOC-003, SEC-011).
   SOS_S3_KMS_KEY_ID: ${SOS_KMS_DATA_KEY_ARN:?}
-  SOS_OIDC_ISSUER: ${SOS_OIDC_ISSUER:?}
-  SOS_OIDC_AUDIENCE: ${SOS_OIDC_AUDIENCE:?}
-  # Break-glass support sign-in (ADR-0023): this host's support app client in the prod operator pool.
-  # Empty audience (the default) = off: approved break-glass access cannot be used here (fail closed).
-  SOS_SUPPORT_OIDC_ISSUER: ${SOS_SUPPORT_OIDC_ISSUER:-}
-  SOS_SUPPORT_OIDC_AUDIENCE: ${SOS_SUPPORT_OIDC_AUDIENCE:-}
+  # Our own sign-in (ADR-0080): the names access tokens are signed with. Staff sign in here, in this
+  # host's own name; operators only on the control plane, whose break-glass assertions carry its name.
+  # They are part of every person's identity: never change them once people have accounts.
+  SOS_AUTH_STAFF_ISSUER: https://${SOS_PUBLIC_HOST:?}/auth/staff
+  SOS_AUTH_OPERATOR_ISSUER: ${SOS_CONTROL_PLANE_URL:?}/auth/operator
+  # This host's own address: links in e-mails, and the host a break-glass hand-over is made for.
+  SOS_EMAIL_APP_URL: https://${SOS_PUBLIC_HOST:?}
   SOS_SERVICE_TOKEN_KEY: ${SOS_SERVICE_TOKEN_KEY:?}
   SOS_KEY_WRAPPER: kms
   SOS_KMS_DATA_KEY_ARN: ${SOS_KMS_DATA_KEY_ARN:?}
@@ -107,6 +108,13 @@ x-app-env: &app-env
   # Rate limits (P2-07): X-Forwarded-For is trusted only from the internal container network
   # (Caddy -> web -> api); the api is not published.
   SOS_TRUSTED_PROXIES: 10.0.0.0/8,172.16.0.0/12,192.168.0.0/16
+
+# The sign-in secrets (ADR-0080, docs/10 §11.4): only for the api and the worker. The worker carries
+# auth.events to the audit chain and makes emailed links; the api alone gets the keys that sign
+# tokens, and the control plane's public keys that check a break-glass assertion (empty = off).
+x-auth-env: &auth-env
+  SOS_AUTH_DATABASE_URL: postgresql+psycopg://sos_auth:${SOS_AUTH_DB_PASSWORD:?}@db:5432/schoolos
+  SOS_AUTH_SECRET: ${SOS_AUTH_SECRET:?}
 
 services:
   caddy:
@@ -161,6 +169,8 @@ services:
       SOS_ENV: prod
       SOS_DEPLOYMENT_MODE: dedicated
       APP_BASE_URL: https://${SOS_PUBLIC_HOST:?}
+      # Where the operator console is, which signs break-glass hand-overs (ADR-0080 decision 11).
+      SOS_CONTROL_PLANE_URL: ${SOS_CONTROL_PLANE_URL:?}
       SOS_CUSTOM_DOMAIN: ${SOS_CUSTOM_DOMAIN:-}
       # ADR-0072: the (public) route group answers only on the parent host; empty = /p, /v, /d 404.
       PUBLIC_BASE_URL: ${SOS_PARENT_BASE_URL:-}
@@ -170,13 +180,6 @@ services:
       TRUSTED_PROXY_HOPS: "1"
       SESSION_SECRET: ${SESSION_SECRET:?}
       SOS_SERVICE_TOKEN_KEY: ${SOS_SERVICE_TOKEN_KEY:?}
-      OIDC_ISSUER: ${SOS_OIDC_ISSUER:?}
-      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?}
-      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?}
-      # Break-glass support sign-in (ADR-0023); empty client ID = off.
-      SUPPORT_OIDC_ISSUER: ${SOS_SUPPORT_OIDC_ISSUER:-}
-      SUPPORT_OIDC_CLIENT_ID: ${SUPPORT_OIDC_CLIENT_ID:-}
-      SUPPORT_OIDC_CLIENT_SECRET: ${SUPPORT_OIDC_CLIENT_SECRET:-}
       # P2-06: Valkey ACL user `web`: only the keys sos:web:* (sessions) and sos:rl:v1:bff:* (sign-in
       # rate limits), read/write commands and its two Lua scripts; no queue, no SELECT, no pub/sub.
       REDIS_URL: redis://web:${VALKEY_WEB_PASSWORD:?}@valkey:6379/0
@@ -206,8 +209,10 @@ services:
     image: ${SOS_ECR_REGISTRY:?}/${SOS_API_IMAGE:?}
     user: "10001:10001"
     environment:
-      <<: *app-env
+      <<: [*app-env, *auth-env]
       SOS_SERVICE_NAME: api
+      SOS_AUTH_SIGNING_KEYS: ${SOS_AUTH_SIGNING_KEYS:?}
+      SOS_SUPPORT_ASSERTION_KEYS: ${SOS_SUPPORT_ASSERTION_KEYS:-}
       # P2-06: each service is its own Valkey ACL user (password derived by scripts/lib.sh).
       SOS_REDIS_URL: redis://api:${VALKEY_API_PASSWORD:?}@valkey:6379/0
       # Audit W3-06: the api role's own short-lived credentials (scripts/app-credentials.sh); it can
@@ -251,7 +256,7 @@ services:
       - apparmor=schoolos-worker
     stop_grace_period: 120s
     environment:
-      <<: *app-env
+      <<: [*app-env, *auth-env]
       SOS_SERVICE_NAME: worker
       SOS_REDIS_URL: redis://worker:${VALKEY_WORKER_PASSWORD:?}@valkey:6379/0
       # Audit W3-06: the worker role (files incl. discard, audit archive, signing key).
@@ -340,6 +345,7 @@ services:
         -c '\getenv migrator_password SOS_MIGRATOR_DB_PASSWORD'
         -c '\getenv platform_password SOS_PLATFORM_DB_PASSWORD'
         -c '\getenv readonly_password SOS_READONLY_DB_PASSWORD'
+        -c '\getenv auth_password SOS_AUTH_DB_PASSWORD'
         -f /bootstrap/bootstrap.sql
     environment:
       PGHOST: db
@@ -350,6 +356,7 @@ services:
       SOS_MIGRATOR_DB_PASSWORD: ${SOS_MIGRATOR_DB_PASSWORD:?}
       SOS_PLATFORM_DB_PASSWORD: ${SOS_PLATFORM_DB_PASSWORD:?}
       SOS_READONLY_DB_PASSWORD: ${SOS_READONLY_DB_PASSWORD:?}
+      SOS_AUTH_DB_PASSWORD: ${SOS_AUTH_DB_PASSWORD:?}
     volumes:
       - ./db/bootstrap.sql:/bootstrap/bootstrap.sql:ro
     tmpfs:
@@ -504,7 +511,7 @@ networks:
   # the api). Internal: no route out of the host; the api reaches the internet through `app`.
   edge_api:
     internal: true
-  # app tier: outbound internet for S3/KMS/Cognito/LLM providers/heartbeat
+  # app tier: outbound internet for S3/KMS/LLM providers/heartbeat
   app: {}
   # data tier (Postgres): no route out of the host (internal). web is not on it: it holds no DB
   # password and has no reason to reach db:5432 (audit 2026-10-05, network segmentation).

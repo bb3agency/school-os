@@ -39,7 +39,7 @@
     "working": "Working…",
     "reason": "Reason",
     "reasonHint": "At least 10 characters. Say why, without any student's personal details.",
-    "stepUpNote": "For your security, you may be asked to sign in again to confirm it's you.",
+    "stepUpNote": "For your security, you may be asked for your password to confirm it's you.",
     "istHint": "Indian Standard Time (IST).",
     "secret": {
       "onceTitle": "Shown only once",
@@ -51,7 +51,54 @@
       "stored": "I have stored this key safely"
     },
     "dateHintFormat": "Use {format}, for example {example}.",
-    "breadcrumb": "You are here"
+    "breadcrumb": "You are here",
+    "password": {
+      "show": "Show",
+      "hide": "Hide",
+      "showLabel": "Show password",
+      "newPassword": "New password",
+      "repeat": "Type the new password again",
+      "rules": "At least 12 characters. A few words you can remember work well, and spaces are fine.",
+      "hideLabel": "Hide password",
+      "nowShown": "Your password is visible.",
+      "nowHidden": "Your password is hidden.",
+      "capsLock": "Caps Lock is on.",
+      "advice": {
+        "more": "{count, plural, one {# more character} other {# more characters}} to go.",
+        "digits": "Only numbers are easy to guess. Add a word or two.",
+        "repeats": "The same few characters repeat. Use different words.",
+        "good": "Long enough."
+      }
+    },
+    "twoStep": {
+      "qrAlt": "QR code for your authenticator app",
+      "noCamera": "Can't scan it? Type a key instead",
+      "typeKey": "In the app, choose to enter a key by hand. Use any account name, and choose “time based”.",
+      "copyKey": "Copy the key",
+      "copied": "Copied.",
+      "copyFailed": "Your browser didn't allow copying. Print the codes or write them down.",
+      "fileTitle": "SchoolOS recovery codes. Each code works once.",
+      "codesIntro": "If you lose your phone, one of these codes lets you sign in. Each works once.",
+      "codesLabel": "Recovery codes",
+      "print": "Print",
+      "saveFile": "Save as a file",
+      "savedFile": "Saved to this computer's downloads. Move it somewhere private if others use this computer.",
+      "copy": "Copy",
+      "codesWarning": "You won't see these codes again. Keep them somewhere only you can reach, not with your phone.",
+      "savedCheck": "I have saved or printed these codes",
+      "onThisPhone": "Setting this up on the phone in your hand?",
+      "openApp": "Open it in the app"
+    },
+    "code": {
+      "label": "Six-digit code from your app",
+      "hint": "From your authenticator app. It changes every 30 seconds.",
+      "hintSends": "We check it when you type the last digit.",
+      "recovery": "Recovery code",
+      "recoveryHint": "One of the codes you saved or printed. Each works once.",
+      "useRecovery": "Use a recovery code instead",
+      "useApp": "Use the code from the app instead"
+    },
+    "keyNumbers": "Key numbers"
   },
   "shell": {
     "menu": "Menu",
@@ -86,7 +133,7 @@
       "takeAttendance": "Take attendance",
       "enterMarks": "Enter marks",
       "askSchool": "Ask the school",
-      "inviteUser": "Invite a staff member",
+      "inviteUser": "Add a staff member",
       "studentList": "Download a student list",
       "provisionSchool": "Set up a new school",
       "groupRecent": "Recent",
@@ -109,7 +156,9 @@
     },
     "toast": {
       "region": "Notifications from SchoolOS",
-      "dismiss": "Dismiss"
+      "dismiss": "Dismiss",
+      "reach": "Press {key} to reach the button.",
+      "waiting": "{count, plural, one {# more} other {# more}}"
     },
     "pagination": {
       "label": "Pages",
@@ -153,6 +202,141 @@
       "bulkActions": "Actions for the selected rows",
       "clearSelection": "Clear selection",
       "scrollRegion": "{label} table, scrolls sideways"
+    },
+    "chart": {
+      "showTable": "Show as table",
+      "hideTable": "Hide the table",
+      "loading": "Loading {title}…",
+      "empty": "Nothing to show yet.",
+      "month": "Month",
+      "notMarked": "Not marked",
+      "countWithDates": "{count} (on {dates})",
+      "share": "Share",
+      "percent": "{value}%",
+      "underOne": "under 1%"
+    },
+    "copy": {
+      "copied": "Copied",
+      "failed": "Your browser did not allow it. Select the text and copy it."
+    },
+    "loadMore": {
+      "more": "Show more",
+      "loading": "Loading…",
+      "shown": "{count, plural, one {# shown} other {# shown}}",
+      "all": "{count, plural, one {The only one} other {All # shown}}"
+    },
+    "newItems": {
+      "show": "{count, plural, one {Show # new} other {Show # new}}"
+    },
+    "expandable": {
+      "more": "Show all",
+      "less": "Show less"
+    },
+    "job": {
+      "count": "{done} of {total}",
+      "waiting": "Waiting to start",
+      "done": "Finished",
+      "working": "Working"
+    }
+  },
+  "formKit": {
+    "choose": {
+      "searching": "Searching…",
+      "nothing": "Nothing matches. Check the spelling or type less of it.",
+      "results": "{count, plural, =0 {No results} one {# result} other {# results}}",
+      "more": "First {shown, number} of {total, number}. Type more to narrow the list.",
+      "chosen": "Chosen",
+      "clear": "Clear the choice",
+      "none": "None chosen",
+      "count": "{count, plural, =0 {None chosen} one {# chosen} other {# chosen}}",
+      "find": "Find in {label}",
+      "findPlaceholder": "Type to find",
+      "all": "Choose all",
+      "allFound": "{count, plural, one {Choose the # found} other {Choose the # found}}",
+      "clearAll": "Clear all",
+      "limit": "{limit, number} at most"
+    },
+    "date": {
+      "open": "Open the calendar",
+      "choose": "Choose a date: {label}",
+      "previousMonth": "Previous month",
+      "nextMonth": "Next month",
+      "month": "Month",
+      "year": "Year",
+      "today": "Today",
+      "todayMark": "today",
+      "clear": "Clear the date",
+      "unreadable": "This is not a date. Type it as {format}, for example {example}.",
+      "tooEarly": "Choose {date} or a later day.",
+      "tooLate": "Choose {date} or an earlier day.",
+      "weeklyOff": "Weekly holiday",
+      "saturdayOff": "Saturday off"
+    },
+    "period": {
+      "quick": "Period",
+      "own": "Dates below",
+      "from": "From",
+      "to": "To",
+      "reversed": "The last day is before the first day. Change one of them.",
+      "quickPeriods": {
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "week": "This week",
+        "month": "This month",
+        "lastMonth": "Last month",
+        "financialYear": "This financial year"
+      }
+    },
+    "money": {
+      "unreadable": "This is not an amount. Type rupees, for example 1250 or 1250.50.",
+      "wholeRupees": "Type whole rupees, without paise."
+    },
+    "number": {
+      "unreadable": "Type a number in digits.",
+      "whole": "Type a whole number.",
+      "decimals": "{count, plural, one {Use at most # digit after the point.} other {Use at most # digits after the point.}}",
+      "between": "Type a number from {min, number} to {max, number}.",
+      "atLeast": "Type {min, number} or more.",
+      "atMost": "Type {max, number} or less."
+    },
+    "files": {
+      "choose": "Choose a file",
+      "chooseMany": "Choose files",
+      "change": "Choose again",
+      "chosen": "Files chosen",
+      "remove": "Remove {name}",
+      "dropOne": "Choose a file, or drag it here"
+    },
+    "inlineEdit": {
+      "rename": "Rename {value}",
+      "save": "Save the name",
+      "cancel": "Keep the old name",
+      "empty": "Type a name, or press Escape to keep the old one.",
+      "failed": "This was not saved. Your text is still here: try again."
+    },
+    "info": {
+      "about": "About {about}"
+    },
+    "checklist": {
+      "next": "Next step"
+    },
+    "views": {
+      "title": "Saved views",
+      "name": "Name of the view",
+      "none": "No views saved yet. A view is a set of filters you use often.",
+      "saveAs": "Save these filters as",
+      "save": "Save",
+      "note": "Kept on this computer, for everyone who uses it. Only the filters are kept, never the search text.",
+      "setFirst": "Set some filters first, then save them here as a view.",
+      "remove": "Remove the view {name}",
+      "nameEmpty": "Give the view a name.",
+      "taken": "There is already a view with this name.",
+      "full": "You have {max, number} views. Remove one to save another."
+    },
+    "toolbar": {
+      "fold": "Filters",
+      "foldCount": "Filters ({count, number})",
+      "more": "More filters"
     }
   },
   "language": {
@@ -230,7 +414,8 @@
       "invited": "Invited",
       "active": "Active",
       "suspended": "Suspended",
-      "removed": "Removed"
+      "removed": "Removed",
+      "withdrawn": "Invitation ended"
     }
   },
   "deploymentMode": {
@@ -271,7 +456,16 @@
       "gettingStartedTitle": "Getting started",
       "gettingStartedBody": "Two steps to bring your records in. Each one opens the screen where you do it.",
       "eyebrow": "Today at your school",
-      "greeting": "Hello, {name}. Here is the work waiting for you.",
+      "hello": {
+        "morning": "Good morning, {name}",
+        "afternoon": "Good afternoon, {name}",
+        "evening": "Good evening, {name}"
+      },
+      "summary": {
+        "plain": "Here is the work waiting for you.",
+        "count": "{count, plural, =0 {Nothing is waiting for you.} one {1 thing is waiting for you.} other {# things are waiting for you.}}"
+      },
+      "shortcuts": "Start something",
       "askAction": "Ask the school",
       "kpi": {
         "label": "Key numbers",
@@ -385,8 +579,8 @@
     },
     "users": {
       "title": "Users and roles",
-      "description": "Invite staff, give them roles and choose which classes they can see.",
-      "invite": "Invite user",
+      "description": "Add people, choose what they can do, and help them when they can't sign in.",
+      "invite": "Add a person",
       "colName": "Name",
       "colEmail": "Email",
       "colRoles": "Roles",
@@ -394,7 +588,7 @@
       "colStatus": "Status",
       "colLastSignIn": "Last sign-in",
       "emptyTitle": "No users yet",
-      "emptyBody": "Invite the principal and office staff first. Each person signs in with their own account.",
+      "emptyBody": "Add the principal and the office staff first. Each person signs in with their own name and password.",
       "rolesTitle": "Roles",
       "rolesDescription": "Each role gives a set of permissions. Changes take effect within a minute and are recorded in the audit log.",
       "colRole": "Role",
@@ -424,7 +618,7 @@
       "rolesEmpty": "No roles found",
       "rolesForm": {
         "hint": "Changes take effect within a minute.",
-        "needsMfa": "Needs two-step sign-in (MFA).",
+        "needsMfa": "Needs two-step sign-in with a phone.",
         "schoolRole": "Made for this school.",
         "notGrantable": "You can't give or take away this role: it has more access than your own, or needs the permission to assign roles.",
         "scopedRole": "Works only in the classes and sections chosen below."
@@ -459,14 +653,16 @@
         "breakGlassTitle": "Temporary SchoolOS support access",
         "breakGlassBody": "This account is SchoolOS support with time-limited access. It can't be changed here; check it or end it on the Support access page.",
         "breakGlassLink": "Go to Support access",
-        "invitedTitle": "Waiting for them to sign in",
-        "invitedBody": "The invitation becomes active the first time this person signs in with their sign-in ID.",
-        "contactHidden": "This person already has a SchoolOS account, so they accept or decline the invitation themselves when they sign in. Their email appears here only after they accept.",
+        "invitedTitle": "Has not signed in yet",
+        "invitedBody": "Their access starts the first time they sign in. If they lost their slip, give them a new password below.",
+        "contactHidden": "This person already had a SchoolOS sign-in, so they accept or decline the invitation themselves the next time they sign in. Their email appears here only after they accept.",
+        "withdrawnTitle": "Their invitation is no longer open",
+        "withdrawnBody": "It ended before they answered it. You can invite them again: choose Add person, then \"They already sign in to SchoolOS at another school\" and type their sign-in name.",
         "removedTitle": "This person has been removed",
-        "removedBody": "They can no longer sign in to this school. To give them access again, send a new invitation.",
+        "removedBody": "They can no longer use this school. To give them access again, add them as a new person.",
         "aboutTitle": "About",
         "language": "Language",
-        "invitedOn": "Invited on",
+        "invitedOn": "Added on",
         "accessEnds": "Access ends",
         "noEnd": "No end date",
         "detailsNote": "Only people who can manage users (for example the principal or office admin) can change these details.",
@@ -496,8 +692,8 @@
           "remove": {
             "button": "Remove",
             "title": "Remove {name}?",
-            "body": "They lose access to this school for good. This can't be undone; to add them again you must send a new invitation.",
-            "invitedBody": "The invitation is cancelled and can't be used. To add them later, send a new invitation.",
+            "body": "They lose access to this school for good. This can't be undone; if they come back, you add them as a new person.",
+            "invitedBody": "Their sign-in no longer opens this school. If you need them later, you add them as a new person.",
             "consequence": "This can't be undone."
           }
         },
@@ -560,7 +756,7 @@
         "edit": {
           "trigger": "Edit details",
           "title": "Edit name, email and language",
-          "description": "Correct how this person is shown and how SchoolOS writes to them. Their sign-in ID does not change. The change is recorded in the audit log.",
+          "description": "Correct how this person is shown and how SchoolOS writes to them. Their sign-in name does not change. The change is recorded in the audit log.",
           "name": "Name",
           "nameHint": "As the staff will see it, for example \"Lakshmi K\".",
           "email": "Email (optional)",
@@ -569,28 +765,7 @@
           "languageHint": "The language SchoolOS uses for this person.",
           "submit": "Save details"
         },
-        "profileShared": "This person also works at another school on SchoolOS, so their name, email and language are shared and can't be changed here. Ask them to update their profile, or contact SchoolOS support.",
-        "resend": {
-          "button": "Send the invitation again",
-          "title": "Send the invitation email again?",
-          "body": "We'll email the invitation to {email} again. It can be sent once every 10 minutes.",
-          "sentTitle": "Invitation email on its way",
-          "sentBody": "It should arrive in a few minutes. The invitation works until {date}.",
-          "noEmail": "There is no email address for this person, so the invitation can't be emailed. Add one with Edit details, or give them their sign-in ID yourself."
-        },
-        "unlock": {
-          "title": "Sign-in lockout",
-          "body": "After too many failed sign-ins, SchoolOS makes a person wait before trying again. If {name} is locked out and has confirmed who they are, you can unlock them here.",
-          "button": "Unlock sign-in",
-          "beyondReach": "{name} has more access than you, so you can't unlock them. The lockout ends by itself within 30 minutes, or an owner (another owner, if {name} is one) can unlock them now.",
-          "dialogTitle": "Unlock sign-in for {name}?",
-          "dialogBody": "This clears SchoolOS's count of failed sign-ins for this person, from any address and from this office's address. It does not change their password.",
-          "consequence": "They can try to sign in again straight away. The unlock is recorded in the audit log.",
-          "unlockedTitle": "Sign-in unlocked",
-          "unlockedBody": "{name} can sign in again now. If the sign-in page still refuses their password, the sign-in service's own lock ends on its own after a short while.",
-          "notLockedTitle": "This person was not locked out",
-          "notLockedBody": "Nothing needed unlocking. If {name} still cannot sign in, check their e-mail address and that they have set up their sign-in code."
-        }
+        "profileShared": "This person also works at another school on SchoolOS, so their name, email and language are shared and can't be changed here. Ask them to update their profile, or contact SchoolOS support."
       },
       "errors": {
         "role_not_grantable": {
@@ -615,7 +790,7 @@
         },
         "duplicate": {
           "title": "This person already has access",
-          "body": "Someone with this sign-in ID is already in this school's list of users. Find them in the list instead."
+          "body": "Someone with this sign-in name is already in this school's list. Find them there instead."
         },
         "invalid_state": {
           "title": "This can't be done in their current status",
@@ -631,50 +806,233 @@
         },
         "email_disabled": {
           "title": "Email isn't switched on for this school",
-          "body": "Give the person their sign-in ID yourself, or contact SchoolOS support to switch email on."
-        },
-        "not_invited": {
-          "title": "This person is no longer waiting for an invitation",
-          "body": "They have already signed in, or they were removed. Reload the page to see their status."
-        },
-        "invitation_expired": {
-          "title": "This invitation has expired",
-          "body": "Remove this person and invite them again to send a new invitation."
+          "body": "Give the person a one-time password on a slip instead, or contact SchoolOS support to switch email on."
         },
         "email_missing": {
           "title": "There is no email address for this person",
-          "body": "Add their email address with Edit details, then send the invitation again."
-        },
-        "rate_limited": {
-          "title": "The invitation was sent a few minutes ago",
-          "body": "Wait 10 minutes before sending it again, and ask them to check their spam folder."
+          "body": "Add their email address with Edit details, or give them a one-time password on a slip."
         },
         "invitation_needs_consent": {
           "title": "They must accept the invitation first",
           "body": "This person has a SchoolOS account already. Ask them to sign in and accept your school's invitation."
+        },
+        "sign_in_name_taken": {
+          "title": "This sign-in name is taken",
+          "body": "Press Change and choose another one, for example with an initial."
+        },
+        "sign_in_not_found": {
+          "title": "Nobody signs in with this name",
+          "body": "Check the spelling with the person. It looks like name.school, for example lakshmi.sunrise."
+        },
+        "sign_in_not_set_up": {
+          "title": "They have not finished setting up their sign-in",
+          "body": "Ask them to sign in once at their other school and choose their own password. Then add them here."
+        },
+        "was_removed": {
+          "title": "This person was removed from your school",
+          "body": "Add them as a new person, with a new sign-in name."
+        },
+        "sign_in_unlock_limit": {
+          "title": "Their wait was ended too often today",
+          "body": "SchoolOS does this only a few times a day for one person, because each time whoever guesses starts again. The wait ends by itself after 30 minutes at most. If they forgot their password, give them a new one-time password."
+        },
+        "works_elsewhere": {
+          "title": "They also work at another school",
+          "body": "They also work at another school on SchoolOS, and one school can't change a sign-in that opens another. They can use \"Forgot your password?\" with their email. Without one, ask SchoolOS support."
+        },
+        "login_already_linked": {
+          "title": "They already have a sign-in",
+          "body": "The staff register already shows a sign-in for this person. Open their page under Users and roles instead."
+        },
+        "staff_left": {
+          "title": "This person has left the school",
+          "body": "The staff register says they no longer work here. Correct the register first if that is wrong."
+        },
+        "busy": {
+          "title": "SchoolOS is busy",
+          "body": "Wait a few seconds and try again."
+        },
+        "no_sign_in": {
+          "title": "No sign-in for this person",
+          "body": "SchoolOS has no sign-in for this person. Remove them and add them as a new person."
+        },
+        "account_disabled": {
+          "title": "This sign-in is switched off",
+          "body": "SchoolOS support has switched this sign-in off. Contact support."
         }
       },
-      "inviteForm": {
-        "title": "Invite user",
-        "description": "Add a staff member and choose what they can do. They get access when they first sign in.",
-        "stepUpTitle": "You may need to sign in again",
-        "stepUpBody": "Inviting staff is a sensitive action. SchoolOS may ask you to confirm it's you with your second step (MFA) before it sends the invitation.",
-        "personTitle": "Who",
-        "name": "Name",
-        "nameHint": "As the staff will see it, for example \"Lakshmi K\".",
-        "email": "Email (optional)",
-        "emailHint": "Leave it empty if they have no email address.",
-        "subject": "Sign-in ID",
-        "subjectHint": "The user ID of their account in the school's sign-in service, exactly as it is there (no spaces). Create the account there first.",
-        "language": "Language",
-        "languageHint": "The language SchoolOS uses for this person.",
-        "rolesTitle": "Roles",
-        "rolesLegend": "Roles for this person",
-        "scopeTitle": "Classes and sections",
-        "submit": "Send invitation"
-      },
       "youBadge": "You",
-      "sharedBadge": "Also at another school"
+      "sharedBadge": "Also at another school",
+      "addMany": "Add a list of people",
+      "colSignInName": "Sign-in name",
+      "add": {
+        "title": "Add a person",
+        "description": "A name and what they do is enough. You get a slip with their sign-in name and a one-time password to hand over.",
+        "whoTitle": "Who",
+        "name": "Full name",
+        "nameHint": "As the staff will see it, for example \"Lakshmi K\".",
+        "sameNameTitle": "Someone with this name already has access",
+        "sameNameBody": "Look for them in the list first. Go on only if this is another person.",
+        "signInAs": "They will sign in as",
+        "signInAsEmpty": "Type the name first",
+        "changeName": "Change",
+        "ownName": "Sign-in name",
+        "ownNameHint": "Small letters, digits, dots and dashes. The ending {suffix} stays: it is your school's.",
+        "email": "Email (optional)",
+        "emailHint": "With an email they can get a new password themselves when they forget it.",
+        "delivery": "How do they get their first password?",
+        "deliveryOption": {
+          "one_time_password": "On a slip from you",
+          "email_link": "By email"
+        },
+        "deliveryHint": {
+          "one_time_password": "You print or write down a one-time password and hand it over.",
+          "email_link": "They get a link to choose a password. It works for 3 days."
+        },
+        "language": "Language",
+        "isExisting": "They already sign in to SchoolOS at another school",
+        "isNew": "They are new to SchoolOS",
+        "existing": "Their sign-in name",
+        "existingHint": "Ask them: it is the name they sign in with at the other school. They keep it and their password, and accept your school themselves.",
+        "workTitle": "What they do here",
+        "rolesLegend": "Choose one or more",
+        "submit": "Add this person",
+        "doneTitle": "{name} has been added",
+        "doneSlip": "Hand over this slip. The password is shown only now; if it gets lost, you can give a new one from their page.",
+        "doneLink": "We are sending a link to {email}. They choose their own password with it and can then sign in.",
+        "doneExisting": "They will see your school's invitation the next time they sign in. Nothing more to do.",
+        "leaveWarning": "The one-time password is shown only here. Leave without printing or copying it?",
+        "another": "Add another person",
+        "toList": "Back to users"
+      },
+      "list": {
+        "title": "Add a list of people",
+        "description": "All the teachers at once: paste them from a sheet, look the list over, and print one page of slips to cut out.",
+        "sourceTitle": "Who",
+        "sourceBody": "Use one of these, or several. Nobody is added until you press the button under the list.",
+        "paste": "Paste from Excel or Google Sheets",
+        "pasteHint": "One person a line: name, role, class and section. Only the name is needed; you can choose the rest below.",
+        "pasteExample": "Lakshmi K, Class teacher, 9A\nRamesh Babu, Teacher, 8A / 8B",
+        "pasteButton": "Put on the list",
+        "registerButton": "{count, plural, one {Take # person from the staff register} other {Take # people from the staff register}}",
+        "oneMore": "Type one more",
+        "rowsTitle": "{count, plural, one {# person on the list} other {# people on the list}}",
+        "rowsBody": "Check the names: they are how the staff will see each other.",
+        "rowNumber": "Person {number}",
+        "name": "Full name",
+        "role": "Role",
+        "chooseRole": "Choose a role",
+        "classes": "Classes and sections",
+        "noClasses": "None yet",
+        "wholeSchool": "Works across the whole school.",
+        "unknownClass": "No section called \"{typed}\" this year. Choose one.",
+        "remove": "Take {name} off the list",
+        "clear": "Empty the list",
+        "problem": {
+          "nameMissing": "Type a name, or take this line off the list.",
+          "nameTwice": "This name is on the list twice. Add an initial, or take one off.",
+          "roleMissing": "Choose a role.",
+          "aadhaar": "Don't enter Aadhaar numbers."
+        },
+        "problemsTitle": "{count, plural, one {# person needs attention} other {# people need attention}}",
+        "problemsBody": "Nobody has been added yet. Correct the lines marked below and press the button again.",
+        "submitNote": "Each person gets a sign-in name and a one-time password on a slip.",
+        "submit": "{count, plural, one {Add # person} other {Add # people}}",
+        "adding": "Adding people",
+        "addingBody": "Keep this page open. Ten people are added at a time.",
+        "addedTitle": "{count, plural, one {# person has been added} other {# people have been added}}",
+        "addedBody": "Print the slips now and hand each person theirs. The passwords are shown only here.",
+        "lostTitle": "Some people may not have been added",
+        "lostBody": "The people with a slip above are done. Press the button again for the rest: nobody is added twice. For someone who turns out to be there already, give a new password from their page.",
+        "toList": "Back to users",
+        "leaveSlips": "The one-time passwords are shown only here. Leave without printing the slips?",
+        "leaveList": "The people on your list are not added yet. Leave this page anyway?",
+        "refused": {
+          "name_in_use": "Already has access to this school. If they have no password, open their page and give a new one.",
+          "role_not_grantable": "You can't give this role: it has more access than your own. Ask the owner.",
+          "not_found": "This class or section is no longer there. Choose another one.",
+          "login_already_linked": "Already has a sign-in in the staff register.",
+          "staff_left": "Has left the school, says the staff register.",
+          "busy": "SchoolOS was busy for a moment. Press the button again.",
+          "forbidden": "You can't add people from the staff register. Type them in instead.",
+          "other": "Could not be added. Try again; if it keeps happening, contact support."
+        }
+      },
+      "signIn": {
+        "title": "Signing in",
+        "name": "Sign-in name",
+        "copyName": "Copy the sign-in name",
+        "state": {
+          "own": "They chose their own password.",
+          "one_time": "Their one-time password is waiting to be used, until {date}.",
+          "none": "They have not chosen a password yet.",
+          "twoStepOn": "Two-step sign-in is on: they also need their phone.",
+          "twoStepOff": "Two-step sign-in is off."
+        },
+        "password": {
+          "when": "Forgot the password, or lost the slip",
+          "whenBody": "Give a new one-time password. They choose their own at the next sign-in.",
+          "button": "New password",
+          "title": "Give {name} a new password?",
+          "body": "Make sure it is really this person who asks. You get a one-time password to hand over.",
+          "consequence": "A one-time password ends their old one and signs them out everywhere. They and the school's owners are told.",
+          "how": "How do they get it?",
+          "option": {
+            "one_time_password": "On a slip from you",
+            "email_link": "By email"
+          },
+          "hint": {
+            "one_time_password": "You print or write down a one-time password and hand it over.",
+            "email_link": "They get a link at {email}. Their old password works until they use it."
+          },
+          "givenTitle": "New one-time password for {name}",
+          "givenBody": "Hand over this slip. The password is shown only now.",
+          "sentTitle": "The link is on its way",
+          "sentBody": "It goes to {email} and works once, until {date}."
+        },
+        "phone": {
+          "when": "Lost or changed the phone",
+          "whenBody": "Take the old phone off when they have no recovery code left.",
+          "button": "Take the phone off",
+          "title": "Take the phone off {name}'s sign-in?",
+          "body": "Check in person that it is them: without the phone, the password alone opens their account.",
+          "consequence": "They are signed out everywhere. They and the school's owners are told.",
+          "consequenceNeeded": "They are signed out everywhere and set up their new phone at the next sign-in. They and the school's owners are told.",
+          "done": "The old phone no longer works for {name}"
+        },
+        "signOut": {
+          "when": "Left a computer signed in",
+          "whenBody": "Sign them out on every computer and phone. Their password stays the same.",
+          "button": "Sign out everywhere",
+          "title": "Sign {name} out everywhere?",
+          "body": "Anything they have not saved is lost. They can sign in again straight away.",
+          "done": "{count, plural, =0 {{name} was not signed in anywhere} one {{name} has been signed out in # place} other {{name} has been signed out in # places}}"
+        },
+        "unlock": {
+          "when": "Told to wait after wrong passwords",
+          "whenBody": "The wait ends by itself, after 30 minutes at most. You can end it now.",
+          "button": "End the wait",
+          "title": "End the wait for {name}?",
+          "dialogBody": "They can try again straight away. Their password stays the same.",
+          "unlockedTitle": "The wait has ended",
+          "unlockedBody": "{name} can sign in again now. If they don't know their password, give them a new one.",
+          "notLockedTitle": "There was no wait",
+          "notLockedBody": "If {name} still can't sign in, check the sign-in name above with them, or give them a new password."
+        },
+        "cannotTitle": "You can't change how this person signs in",
+        "cannot": {
+          "own_account": "This is you. Change your own password and phone under Your account.",
+          "role_not_grantable": "They have more access than you. An owner can give them a new password; they can also use \"Forgot your password?\" if they have an email.",
+          "works_elsewhere": "They also work at another school on SchoolOS, and one school can't change a sign-in that opens another. They can use \"Forgot your password?\" with their email. Without one, ask SchoolOS support.",
+          "invitation_needs_consent": "They already had a SchoolOS sign-in and have not accepted your invitation yet. If they can't sign in, they use \"Forgot your password?\" or ask their other school.",
+          "breakglass_membership": "This is temporary SchoolOS support access. End it on the Support access page.",
+          "no_sign_in": "SchoolOS has no sign-in for this person. Remove them and add them as a new person.",
+          "account_disabled": "SchoolOS support has switched this sign-in off. Contact support.",
+          "other": "Reload the page. If this stays, contact SchoolOS support."
+        },
+        "ownAccountLink": "Go to Your account",
+        "leaveWarning": "{name}'s one-time password is shown only here. Leave without printing or copying it?"
+      }
     },
     "billing": {
       "title": "Plan and billing",
@@ -813,7 +1171,7 @@
       "filterByUser": "Show only events by {who}",
       "clearFilters": "Clear filters",
       "exporting": "Preparing the file…",
-      "exportNote": "The file holds the events the filters select, oldest first. You may be asked to sign in again to confirm it's you. Every download is recorded in this audit log.",
+      "exportNote": "The file holds the events the filters select, oldest first. You may be asked for your password to confirm it's you. Every download is recorded in this audit log.",
       "exported": "Downloaded {name}.",
       "errors": {
         "too_many_events": {
@@ -871,7 +1229,6 @@
     "access": {
       "failedTitle": "We couldn't check what you can open"
     },
-    "showMore": "Show more",
     "badge": "Platform admin",
     "nav": {
       "label": "Platform",
@@ -905,6 +1262,7 @@
       "title": "Platform dashboard",
       "description": "Revenue, schools and fleet health across SchoolOS. Counts only, never student data.",
       "kpisLabel": "Key numbers",
+      "otherNumbers": "More numbers",
       "mrr": "Monthly recurring revenue",
       "arr": "Annual recurring revenue",
       "activeSchools": "Active schools",
@@ -986,7 +1344,8 @@
         "usage": "Usage",
         "deployment": "Deployment",
         "flags": "Flags",
-        "tickets": "Tickets"
+        "tickets": "Tickets",
+        "owners": "Locked-out owner"
       },
       "fields": {
         "code": "Code",
@@ -1005,9 +1364,9 @@
       "activate": "Go live",
       "activateTitle": "Make this school live?",
       "activateBody": "Staff can sign in once the school is active.",
-      "resendInvite": "Re-send owner invitation",
-      "resendInviteTitle": "Send the owner's invitation again?",
-      "resendInviteBody": "A new invitation email goes to the owner.",
+      "resendInvite": "Email the owner again",
+      "resendInviteTitle": "Send the owner's link again?",
+      "resendInviteBody": "The owner gets a new email with a link to choose a password and sign in.",
       "suspend": "Suspend school",
       "suspendDialogTitle": "Suspend this school?",
       "suspendDialogBody": "Staff will not be able to sign in until the school is reactivated. The owner can still download the school's data. Records are kept. For non-payment, suspend the subscription on the Subscription tab instead.",
@@ -1198,7 +1557,15 @@
       "offboardExpiredTitle": "The offboarding request has expired",
       "offboardExpiredBody": "Requested on {date} and not approved in time. Withdraw it, or make a new request.",
       "resendInviteLiveNote": "Only sent if the owner has not accepted yet. If they already signed in, nothing is sent. A second re-send within 10 minutes is not sent either.",
-      "invoicesLatest": "Latest 12 invoices"
+      "invoicesLatest": "Latest 12 invoices",
+      "ownerPassword": "New password for the owner",
+      "ownerPasswordTitle": "Give the owner a new one-time password?",
+      "ownerPasswordBody": "For an owner who lost their first password or let it run out. It only works while nobody of this school has signed in yet.",
+      "ownerPasswordConsequence": "The password they had stops working.",
+      "ownerPasswordGiven": "Hand this slip to the owner in person. The password is shown only now.",
+      "ownerPasswordDone": "New one-time password for the owner",
+      "ownerSlipName": "School owner",
+      "ownerLeave": "The owner's one-time password is shown only here. Leave without printing or copying it?"
     },
     "provision": {
       "title": "Provision school",
@@ -1208,7 +1575,7 @@
       "steps": {
         "school": "School",
         "deployment": "Deployment",
-        "owner": "Owner invite",
+        "owner": "Owner",
         "plan": "Plan",
         "billing": "Billing account",
         "review": "Review"
@@ -1230,13 +1597,11 @@
         "dedicatedHint": "One isolated server for this school, with its own storage and keys. You get a heartbeat key for the host.",
         "customDomain": "Custom domain (optional)",
         "customDomainHint": "Dedicated deployments only, for example office.school.edu.in.",
-        "ownerHint": "The owner gets an invite and must use two-step sign-in. Required for shared schools.",
-        "ownerHintDedicated": "Optional for dedicated schools: the owner can be added on the host during setup.",
+        "ownerHint": "SchoolOS makes the owner's sign-in. You see their sign-in name at the end, and hand it over with a one-time password, or they get a link by email.",
+        "ownerHintDedicated": "Optional here: the owner of a dedicated school is added on its own host during setup.",
         "ownerName": "Owner's name",
         "ownerEmail": "Owner's email (optional)",
-        "ownerEmailHint": "Where the invitation is sent.",
-        "ownerSubject": "Owner's sign-in ID",
-        "ownerSubjectHint": "The user ID created for the owner in the staff sign-in service (no spaces).",
+        "ownerEmailHint": "With an email the owner gets a link to choose a password. Without one you get a one-time password to hand over.",
         "ownerLanguage": "Owner's language",
         "plan": "Plan",
         "planHint": "Only published plans for the chosen deployment are listed.",
@@ -1250,7 +1615,9 @@
         "overrideReason": "Reason for the negotiated price",
         "legalName": "Legal name",
         "gstin": "GSTIN",
-        "billingEmail": "Billing email"
+        "billingEmail": "Billing email",
+        "ownerExisting": "Owner's sign-in name at another school (optional)",
+        "ownerExistingHint": "Only when the owner already signs in to SchoolOS for another school. They keep that name and password."
       },
       "reviewIntro": "Check these details before you provision the school.",
       "notProvided": "Not provided",
@@ -1265,14 +1632,17 @@
       "doneShared": "The school, its keys, roles and subscription are ready. Make it live from its page when the owner is set up.",
       "doneDedicated": "The deployment, subscription and billing account are recorded. Build the host with the runbook next.",
       "ownerInvite": {
-        "created": "The owner's invitation was created.",
+        "created": "The owner has been added.",
         "pending_role": "The owner's invitation will be sent once the school is set up.",
         "not_applicable": "No owner invitation: add the owner on the dedicated host.",
         "existing": "The owner already has a SchoolOS account; they were added to this school."
       },
       "openSchool": "Open the school's page",
       "backToSchools": "Back to schools",
-      "reviewEdit": "Change"
+      "reviewEdit": "Change",
+      "ownerSlip": "Hand this slip to the owner in person. The password is shown only now.",
+      "ownerLink": "The owner's sign-in name is {name}. We are sending a link to choose a password; it works for 3 days.",
+      "ownerLeave": "The owner's one-time password is shown only here. Leave without printing or copying it?"
     },
     "plans": {
       "title": "Plans and pricing",
@@ -1343,7 +1713,8 @@
       "editTitle": "Edit {name} version {version} (draft)",
       "editBody": "Only drafts can change. Once published, a plan's prices and limits are fixed.",
       "fixedFieldsNote": "The plan code, deployment, billing period, pricing, GST rate and SAC code stay as they are. To change them, save a new version instead.",
-      "saveChanges": "Save changes"
+      "saveChanges": "Save changes",
+      "daysUnit": "days"
     },
     "subscriptions": {
       "title": "Subscriptions",
@@ -1637,7 +2008,8 @@
         }
       },
       "viewJob": "View the job",
-      "filterOverdue": "Overdue"
+      "filterOverdue": "Overdue",
+      "overdue": "Overdue"
     },
     "usage": {
       "title": "Usage and quotas",
@@ -1934,7 +2306,7 @@
       "m1Note": "Schools approve requests in their own console. Emergency access without the school's approval needs two different operators and is reported to the school within 24 hours.",
       "request": "Request access",
       "openSchool": "Open the school",
-      "openSchoolHint": "Support sign-in: you sign in again with MFA. Only the operator who asked can use it. Read only; every page is recorded in the school's audit log.",
+      "openSchoolHint": "You confirm it's you, then the school opens for this browser. Read only; every page is recorded in the school's audit log.",
       "requestTitle": "Request temporary access",
       "requestBody": "Read-only access to the whole school for the time you choose. The school approves it unless two operators confirm an emergency. Every action is audited in the school's log.",
       "colSchool": "School",
@@ -1968,18 +2340,34 @@
       "confirmBy": "Confirm by {date}",
       "confirmEmergencyFirstTitle": "Give the first confirmation?",
       "confirmEmergencyFirstBody": "No access starts yet. A second, different operator must confirm too; then access starts without the school's approval.",
-      "needsTwoOperators": "Two different operators must confirm"
+      "needsTwoOperators": "Two different operators must confirm",
+      "open": {
+        "title": "Open the school",
+        "asking": "Checking that it's you, then opening the school…",
+        "cancelled": "The school was not opened, because you did not confirm it's you.",
+        "badLink": "This address is not complete. Open the school from the list of requests.",
+        "again": "Try again",
+        "back": "Back to the requests"
+      },
+      "errors": {
+        "support_handover_off": {
+          "title": "Opening schools is not switched on",
+          "body": "The control plane has no support keys. Set them first (docs/10, section 11.4)."
+        },
+        "no_host_address": {
+          "title": "The school's server has no address",
+          "body": "Add its hostname on the fleet page, then open the school again."
+        }
+      }
     },
     "operators": {
       "title": "Operators and roles",
       "description": "People who run SchoolOS. Every operator must use two-step sign-in.",
       "invite": "Invite operator",
       "inviteDialogTitle": "Invite operator",
-      "inviteDialogBody": "They must set up two-step sign-in before first use.",
+      "inviteDialogBody": "They get a link by e-mail that works for 72 hours. With it they choose a password and set up two-step sign-in.",
       "inviteName": "Name",
       "inviteEmail": "Work email",
-      "inviteSubject": "Sign-in ID",
-      "inviteSubjectHint": "The user ID in the operator sign-in service (no spaces).",
       "inviteSend": "Send invite",
       "colName": "Name",
       "colRoles": "Roles",
@@ -1991,10 +2379,10 @@
       "you": "This is you",
       "changeRoles": "Change roles",
       "changeRolesTitle": "Roles for {name}",
-      "changeRolesBody": "At least one active platform owner must remain.",
+      "changeRolesBody": "They are signed out and sign in again with the new roles. At least one active platform owner must remain.",
       "deactivate": "Deactivate",
       "deactivateTitle": "Deactivate {name}?",
-      "deactivateBody": "They are signed out and can no longer sign in to the platform admin panel. Their open tickets become unassigned. Also switch off their account in the operator sign-in system: support access a school has already approved stays open until then. If they come back, invite them again with the same email.",
+      "deactivateBody": "They are signed out everywhere, in schools too, and their password and authenticator are deleted. Their open tickets become unassigned. If they come back, invite them again with the same email.",
       "emptyTitle": "No operators yet",
       "emptyBody": "Invite the people who run billing, support and deployments.",
       "rolesTitle": "Platform roles",
@@ -2015,7 +2403,34 @@
         "billing_admin": "Plans, subscriptions, invoices and payments.",
         "platform_viewer": "Read-only view of everything."
       },
-      "twoPersonNote": "Some actions need two different operators: offboarding a school (also past its legal holds), an emergency break-glass request, confirming an incident's schools and a critical announcement."
+      "twoPersonNote": "Some actions need two different operators: offboarding a school (also past its legal holds), an emergency break-glass request, confirming an incident's schools, a critical announcement, and helping somebody who is locked out.",
+      "inviteEmailHint": "They sign in with this address. Use one only they can read.",
+      "sendLink": "Send the link",
+      "sendSetUp": "Send the link again",
+      "sendSetUpTitle": "Send {name} the set-up link again?",
+      "sendSetUpBody": "A new link goes to {email} and works for 72 hours. The earlier one stops working.",
+      "sendReset": "New password",
+      "sendResetTitle": "Send {name} a link for a new password?",
+      "sendResetBody": "The link goes to {email} and works for 30 minutes. They still need their authenticator app to sign in.",
+      "lostPhone": "Lost phone",
+      "lostPhoneTitle": "{name} lost their authenticator?",
+      "lostPhoneBody": "If they still have a recovery code, they don't need this: a code works once in place of the app. Otherwise talk to them by video or in person first. Never do this for a message or an e-mail.",
+      "lostPhoneNote": "Two-person rule: a different operator must confirm before anything changes.",
+      "lostPhoneAsk": "Ask a second operator",
+      "errors": {
+        "email_disabled": {
+          "title": "E-mail is not switched on",
+          "body": "The link cannot be sent. Switch on e-mail for this deployment first (docs/10, section 11)."
+        },
+        "recovery_open": {
+          "title": "Somebody already asked for this",
+          "body": "A different operator can confirm the open request, or the one who asked can withdraw it."
+        },
+        "email_missing": {
+          "title": "This operator has no e-mail address",
+          "body": "Invite them again with the address they use."
+        }
+      }
     },
     "audit": {
       "title": "Platform audit log",
@@ -2690,6 +3105,101 @@
       "backToDashboard": "Back to the dashboard",
       "notFoundTitle": "Job not found",
       "notFoundBody": "The link may be wrong. A job opens only for the operator who started it and for operators who can read the platform audit log."
+    },
+    "recoveries": {
+      "title": "Locked out: waiting for a second operator",
+      "cardBody": "One operator checked the person and asked. Nothing changes until a different operator confirms.",
+      "colWhat": "What",
+      "colAsked": "Asked by",
+      "colStatus": "Status",
+      "kinds": {
+        "operator_two_step": "Remove an operator's authenticator",
+        "owner_password": "New password for a school's owner",
+        "owner_two_step": "Remove an owner's authenticator"
+      },
+      "statuses": {
+        "requested": "Waiting",
+        "done": "Done",
+        "withdrawn": "Withdrawn",
+        "expired": "Expired"
+      },
+      "someOwner": "An owner of the school",
+      "openSchool": "See the school",
+      "confirmBy": "Confirm by {date}",
+      "confirmedBy": "Confirmed by {name}",
+      "waitingForSecond": "A different operator must confirm.",
+      "withdraw": "Withdraw",
+      "withdrawTitle": "Withdraw this request?",
+      "withdrawBody": "Nothing changes for the person. For a school's owner, the school's log says that it was withdrawn.",
+      "confirm": "Confirm",
+      "confirmTitles": {
+        "operator_two_step": "Remove the authenticator of {name}?",
+        "owner_password": "Give {name} a new password?",
+        "owner_two_step": "Remove the authenticator of {name}?"
+      },
+      "confirmBodies": {
+        "operator_two_step": "They are signed out everywhere. They sign in with their password and set up a new authenticator app.",
+        "owner_password": "They are signed out everywhere and their old password stops working. You see the new one once and read it out to them on the phone. The school is told.",
+        "owner_two_step": "They are signed out everywhere. They sign in with their password and set up a new authenticator app. The school is told."
+      },
+      "secondNote": "Two-person rule: {name} checked the person. Read the ticket and confirm only if you agree.",
+      "credentialHow": "Call the number on the school's contract and read this out. Don't send it. It works once, until {date}; then they choose their own password.",
+      "signInName": "Sign-in name",
+      "oneTimePassword": "One-time password",
+      "authenticatorGone": "The authenticator is removed. They sign in with their password and set up a new one.",
+      "emptyTitle": "Nobody is waiting",
+      "emptyBody": "Requests to help an operator or a school's owner who is locked out appear here.",
+      "tabIntro": "Only for an owner nobody in the school can help. A wait after wrong passwords ends by itself, and an owner with a confirmed e-mail can use “Forgot your password?”.",
+      "ownersCaption": "Owners of this school",
+      "colOwner": "Owner",
+      "colPassword": "Password",
+      "colTwoStep": "Authenticator",
+      "colLastSignIn": "Last sign-in",
+      "noPassword": "None of their own yet",
+      "canReset": "Can reset it by e-mail",
+      "cannotReset": "Cannot reset it by e-mail",
+      "worksElsewhere": "Also works at another school, which the same password opens. Check the person with that school too.",
+      "noOwnersTitle": "No active owner",
+      "noOwnersBody": "This school has no active owner with an account.",
+      "dedicated": "This school runs on its own server, which has its own accounts. Two people from the operations team help its owner there (docs/10, section 11.4).",
+      "ask": "Help this owner",
+      "askTitle": "Help {name} sign in again",
+      "askBody": "You check the person, then a different operator confirms. The school is told now and when it is done.",
+      "askNote": "Two-person rule: nothing changes until a different operator confirms.",
+      "askSend": "Ask a second operator",
+      "whatLost": "What did they lose?",
+      "what": {
+        "two_step": "The phone with the authenticator app, and the recovery codes",
+        "password": "The password, and they can't reset it by e-mail"
+      },
+      "writtenRequest": "The school asked in writing, from its registered e-mail or address. I wrote it in a ticket.",
+      "calledBack": "I called the number on the contract, not one from the request, and confirmed the person with two facts from the contract.",
+      "errors": {
+        "recovery_open": {
+          "title": "Somebody already asked for this",
+          "body": "A different operator can confirm the open request, or the one who asked can withdraw it."
+        },
+        "owner_not_found": {
+          "title": "Not an active owner any more",
+          "body": "Reload the page to see the school's owners now."
+        },
+        "dedicated_host": {
+          "title": "This school has its own server",
+          "body": "Its accounts are there. Follow docs/10, section 11.4."
+        },
+        "two_step_off": {
+          "title": "There is no authenticator to remove",
+          "body": "They sign in with their password alone. If they forgot it, ask for a new password."
+        },
+        "busy": {
+          "title": "Many people are signing in",
+          "body": "Nothing has changed. Wait a few seconds, then confirm again."
+        },
+        "not_available": {
+          "title": "This owner has no sign-in name yet",
+          "body": "They set up their account with the link in their invitation. Send the invitation again."
+        }
+      }
     }
   },
   "errors": {
@@ -2701,7 +3211,7 @@
     "load": {
       "forbidden": "You don't have access to this. Ask your school's office admin if you need it.",
       "active_tenant_required": "You work in more than one school. Choose the school first, then open this page again.",
-      "mfa_required": "Your role needs two-step verification (MFA). Set it up, then sign in again.",
+      "mfa_required": "Your role needs two-step sign-in. Turn it on in “Your account”, then try again.",
       "tenant_suspended": "This school's access is paused. The owner can contact SchoolOS support.",
       "not_found": "We couldn't find this. It may have been removed, or the link is wrong."
     },
@@ -2935,8 +3445,8 @@
       "date_of_birth_out_of_range": "Check the date of birth: the person must be at least 14.",
       "date_too_far_ahead": "Choose a date within the next year.",
       "unknown_code": "Choose a value from the list.",
-      "login_not_active": "Choose an active SchoolOS login of this school.",
-      "login_already_linked": "This login is already linked to another person in the register.",
+      "login_not_active": "Choose somebody who can sign in to this school.",
+      "login_already_linked": "This sign-in already belongs to another person in the register.",
       "received_on_required": "Enter the date the result came back.",
       "received_before_requested": "The result can't come back before it was requested.",
       "valid_until_before_received": "The re-verification date must be after the date received.",
@@ -3015,7 +3525,22 @@
       "upi_one_receipt": "One UPI payment makes one receipt. Enter an amount for one student at a time.",
       "room_not_in_plan": "This room is not in the seating plan. Reload the page.",
       "weights_not_100": "The weights must add up to 100.",
-      "no_student_reference": "This row names no student. Add the admission number."
+      "no_student_reference": "This row names no student. Add the admission number.",
+      "password_too_short": "This is too short. Use at least 12 characters, for example three or four words.",
+      "password_too_long": "This is too long. Use a shorter password.",
+      "password_common_password": "Many people use this password, so it is easy to guess. Choose another one.",
+      "password_context_word": "This has your name, your school's name or your e-mail in it. Choose another one.",
+      "password_low_variety": "This repeats the same few characters. Use different words or characters.",
+      "password_repeated_pattern": "This repeats the same pattern. Use different words instead.",
+      "password_sequence": "This is a sequence like 123456 or qwerty. Use words instead.",
+      "password_refused": "This password can't be used. Choose another one, for example three or four words.",
+      "wrong_password": "That is not your password. Type it again.",
+      "invalid_code": "That code is not right. Wait for the app to show a new one, then type it here.",
+      "code_required": "Enter the code from your app.",
+      "password_same_as_before": "This is the password you have now. Choose a different one.",
+      "sign_in_name_invalid": "Use small letters, digits, dots and dashes, starting and ending with a letter or digit.",
+      "sign_in_name_suffix": "Keep your school's ending.",
+      "email_missing": "Add an email address, or choose a slip."
     },
     "api": {
       "year_result_changed": {
@@ -3143,8 +3668,8 @@
         "body": "Non-payment suspensions go through the school's subscription, not this button."
       },
       "mfa_required": {
-        "title": "Two-step verification is needed",
-        "body": "Set up two-step verification (MFA) for your account, then sign in again."
+        "title": "Two-step sign-in is needed",
+        "body": "Turn on two-step sign-in in “Your account”, then try again."
       },
       "tenant_suspended": {
         "title": "This school's access is paused",
@@ -3197,7 +3722,7 @@
       "openExistingFile": "Open the existing file",
       "step_up_cancelled": {
         "title": "Not done: we still need to confirm it's you",
-        "body": "This action needs a fresh sign-in with your second step (MFA). Try again and choose \"Sign in again\"."
+        "body": "You closed the question before confirming. Try again and enter your password. What you typed is still here."
       },
       "breakglass_read_only": {
         "title": "Support access is read-only",
@@ -3507,21 +4032,68 @@
       "subscription_exists": {
         "title": "This school already has a subscription",
         "body": "Reload the page to see it."
+      },
+      "two_step_needed": {
+        "title": "Two-step sign-in is needed",
+        "body": "This action is only for people who sign in with two steps. Turn it on in “Your account”, then try again. What you typed is still here."
+      },
+      "account_disabled": {
+        "title": "This account is switched off",
+        "body": "Switch the account on first, then try again."
+      },
+      "account_not_found": {
+        "title": "This person has no sign-in account",
+        "body": "Reload the page. If it stays like this, ask SchoolOS support."
+      },
+      "email_taken": {
+        "title": "This e-mail address is already used",
+        "body": "Use another address, or find the person who already has it."
+      },
+      "sign_in_name_taken": {
+        "title": "This sign-in name is already used",
+        "body": "Choose another one, for example with a number at the end."
+      },
+      "owner_signed_in": {
+        "title": "Somebody of this school has already signed in",
+        "body": "Somebody of this school has already signed in, so SchoolOS can't make a password for the owner any more. The owner can use \"Forgot your password?\"."
+      },
+      "busy": {
+        "title": "SchoolOS is busy",
+        "body": "Wait a few seconds and try again."
+      },
+      "email_missing": {
+        "title": "There is no email address for this person",
+        "body": "Add their email address first, or give them a one-time password on a slip."
+      },
+      "sign_in_not_found": {
+        "title": "Nobody signs in with this name",
+        "body": "Check the spelling with the person. It looks like name.school, for example lakshmi.sunrise."
+      },
+      "sign_in_not_set_up": {
+        "title": "They have not finished setting up their sign-in",
+        "body": "Ask them to sign in once at their other school and choose their own password. Then add them here."
+      },
+      "name_in_use": {
+        "title": "The school already has this name",
+        "body": "Look for the person in Users and roles. If it is somebody else, add an initial to the name."
+      },
+      "not_available": {
+        "title": "This does not work for this account",
+        "body": "It is set up another way. Ask the person who manages accounts for you."
       }
     },
     "stepUp": {
       "title": "Confirm it's you",
-      "body": "For your security, this action needs you to sign in again with your second step (MFA). A small window will open. What you typed on this page is kept.",
-      "signIn": "Sign in again",
-      "openAgain": "Open the sign-in window again",
-      "waiting": "Finish signing in in the other window. This page continues by itself when you are done.",
-      "done": "I have signed in",
-      "blockedTitle": "The sign-in window was blocked",
-      "blockedBody": "Allow pop-up windows for SchoolOS in your browser and try again, or continue in this tab. If you continue in this tab, what you typed on this page is lost.",
-      "continueHere": "Continue in this tab",
-      "completeTitle": "You have signed in again",
-      "completeBody": "Go back to the SchoolOS window. Your action continues there. You can close this window.",
-      "closeWindow": "Close this window"
+      "body": "Enter your password to go on. What you typed on this page is kept.",
+      "pageBody": "Enter your password to go on.",
+      "password": "Password",
+      "confirm": "Confirm",
+      "checking": "Checking…",
+      "wait": "Too many attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
+      "offline": "We can't reach SchoolOS. Check your internet connection, then try again.",
+      "unavailable": "We couldn't check this right now. Try again in a minute.",
+      "asWho": "Signed in as {name}.",
+      "notYou": "Not you? Press Cancel, then “Lock now”."
     },
     "review_not_after_today": "Choose a review date after today.",
     "review_too_far": "Choose a review date within the next 60 days.",
@@ -3537,11 +4109,9 @@
     "signOut": "Sign out",
     "signingOut": "Signing out…",
     "signOutFailed": "We couldn't sign you out. Check your internet connection, then try again.",
-    "signOutEverywhere": "Sign out everywhere",
-    "signOutEverywhereHint": "Sign out on every computer and phone where you are signed in, including this one.",
     "idle": {
       "title": "Are you still there?",
-      "body": "To keep school records safe on shared computers, you will be signed out in about 1 minute.",
+      "body": "To keep school records safe on shared computers, you will be signed out in about 2 minutes.",
       "stay": "Stay signed in",
       "signOut": "Sign out now",
       "unreachable": "We can't reach SchoolOS right now, so you are still signed in. Check your internet connection.",
@@ -3566,12 +4136,15 @@
       "signin_expired": "Signing in took too long. Sign in again.",
       "signin_failed": "We couldn't sign you in. Sign in again. If it keeps happening, contact your school's office admin.",
       "signin_unavailable": "Sign-in is not available right now. Try again in a few minutes.",
-      "mfa_required": "Your account needs two-step verification (MFA). Set it up, then sign in again.",
+      "mfa_required": "Your role needs two-step sign-in. Sign in again and we will help you set it up.",
       "step_up_failed": "We couldn't confirm it's you. Sign in again to continue.",
       "support_not_allowed": "Support access could not be opened. Only the operator who asked can use an approved request, and only while it is active. Check the request in the admin panel.",
       "support_ended": "This support access has ended or the school revoked it. Ask the school to approve a new request.",
-      "too_many_attempts": "Too many sign-in attempts from this network. Wait a few minutes, then sign in again."
-    }
+      "too_many_attempts": "Too many sign-in attempts from this network. Wait a few minutes, then sign in again.",
+      "support_handover_invalid": "This hand-over is no longer valid. It works once, for a minute, in one browser. Open the school again from the admin panel.",
+      "support_off": "This school's server does not accept SchoolOS support access. Its sign-in secret needs the control plane's support keys (docs/10, section 11.4)."
+    },
+    "lock": "Lock"
   },
   "validation": {
     "required": "Fill in this field.",
@@ -3656,7 +4229,11 @@
     "hostLabel": "Use lower-case letters, digits and hyphens, for example ded-school-01.",
     "timesInOrder": "The times must run: backup point, failure, restore start, restore finish.",
     "failedCheck": "A drill with a failed check is recorded as failed.",
-    "chooseStudent": "Search for the student and choose one from the list."
+    "chooseStudent": "Search for the student and choose one from the list.",
+    "passwordsDiffer": "The two passwords are different. Type the same one in both boxes.",
+    "sixDigits": "Type all six digits.",
+    "tickToGoOn": "Tick this only when it is done.",
+    "invalidSignInName": "Use small letters, digits, dots and dashes, starting with a letter or digit."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -3781,7 +4358,7 @@
       "print": "Print this list",
       "searchTitle": "Find students",
       "searchLabel": "Name, admission number or class",
-      "searchHint": "For example: venkat sai 9b, 2019/0457 or a parent's name.",
+      "searchHint": "For example venkat sai 9b, 2019/0457",
       "filterClass": "Class",
       "filterSection": "Section",
       "filterStatus": "Status",
@@ -3798,7 +4375,7 @@
       "unnamed": "Name not recorded",
       "matchedOn": "Found by: {field}",
       "filterYear": "Academic year",
-      "currentYear": "Current year",
+      "currentYear": "This year",
       "crumbHome": "Home",
       "apaarLabel": "APAAR ID",
       "apaarHint": "Finds the student with exactly this 12-digit APAAR ID.",
@@ -3858,13 +4435,12 @@
       "relatedLabel": "Related pages",
       "findingsLink": "Data checks for this student",
       "changeRequestsLink": "Correction requests for this student",
-      "valuesTitle": "Details and their sources",
-      "valuesDescription": "The value used is the one from the most trusted source. For identity fields that is the verified admission register value. Other sources are shown beside it so differences are never hidden.",
+      "valuesTitle": "Student details",
+      "valuesDescription": "The value used comes from the most trusted source. What other records say is shown beside it.",
       "valuesTable": "Student details with every source",
       "colField": "Field",
       "colUsed": "Value used",
-      "colSources": "Values from each source",
-      "identityField": "Identity field: changes need a correction request",
+      "colSources": "In other records",
       "restrictedField": "Restricted: hidden until you choose Show",
       "provisional": "Provisional",
       "apaarNotVerified": "Not verified yet. An APAAR ID counts once someone checks it against the UDISE+ portal or the APAAR card and marks it verified.",
@@ -3901,7 +4477,14 @@
       "metaClass": "Class",
       "goTo": "Go to",
       "tabConsents": "Consents",
-      "tabFees": "Fees"
+      "tabFees": "Fees",
+      "differencesChecks": "See what to fix and how",
+      "identityGroupNote": "Follows the admission register. A change needs a correction request with a document.",
+      "sameIn": "Same in",
+      "otherGroupNote": "The office can record a new value. Earlier values stay in the history.",
+      "otherGroup": "Other details",
+      "identityGroup": "Identity",
+      "differencesTitle": "{count, plural, one {Records disagree on # field} other {Records disagree on # fields}}"
     },
     "record": {
       "open": "Record a value",
@@ -4226,7 +4809,8 @@
       "uploadAgain": "Upload the file again",
       "newImport": "Start another import",
       "undoStuckTitle": "The undo is taking longer than it should",
-      "undoStuckBody": "Nothing is half undone. Start it again."
+      "undoStuckBody": "Nothing is half undone. Start it again.",
+      "busyRows": "{count, plural, one {# row in the file.} other {# rows in the file.}}"
     },
     "failure": {
       "generic": "Something went wrong with this file. Upload it again, or contact support with the time of the import.",
@@ -4898,13 +5482,11 @@
     "rulesLink": "What SchoolOS checks",
     "colSeverity": "Severity",
     "colStudent": "Student",
-    "colField": "Field",
     "colValues": "Values found",
     "colExplanation": "What is wrong",
     "colStatus": "Status",
     "admissionNo": "Adm. no. {number}",
     "suggestedFix": "How to fix: {route}",
-    "openFinding": "Open",
     "noValues": "No values to compare",
     "noValue": "Empty",
     "maskedNote": "hidden to protect personal details",
@@ -4917,8 +5499,6 @@
     "warningsTitle": "{count, plural, =0 {Warnings} one {# warning} other {# warnings}}",
     "warningsCaption": "Warnings",
     "noWarnings": "No warnings in this list.",
-    "showMore": "Show more",
-    "shownCount": "{count, plural, one {# problem shown} other {# problems shown}}",
     "severity": {
       "blocker": "Blocker",
       "high": "High",
@@ -4964,7 +5544,6 @@
     "detail": {
       "title": "Problem {rule}",
       "whatTitle": "What was found",
-      "explanation": "What is wrong",
       "matchExplanation": "How the names compare",
       "routesTitle": "How to fix it",
       "routesBody": "Suggested ways to correct this, in order. SchoolOS never changes a record by itself.",
@@ -5008,7 +5587,8 @@
       "blockerResolveBody": "This problem stops certificates and submissions. Say what was done, or link the correction request that fixes it. You will be asked to confirm it's you. If the problem is still there at the next check, it opens again.",
       "blockerNeedsWaive": "This problem stops certificates and submissions. It closes when the correction request that fixes the record is approved, or the office admin or principal can resolve or accept it.",
       "needsConfirmationTitle": "Check this correction before it counts",
-      "needsConfirmationBody": "The values now agree, but they were changed without evidence. Certificates and submissions stay blocked until the office admin or principal checks the paper record and confirms the correction with Resolve. If the values disagree again, the problem comes back."
+      "needsConfirmationBody": "The values now agree, but they were changed without evidence. Certificates and submissions stay blocked until the office admin or principal checks the paper record and confirms the correction with Resolve. If the values disagree again, the problem comes back.",
+      "openStudent": "Open the student's record"
     },
     "rules": {
       "title": "What SchoolOS checks",
@@ -5028,7 +5608,8 @@
       "dependsOnNames": "Depends on how different the names are",
       "profileOnly": "Only for a submission",
       "always": "Always",
-      "empty": "Nothing to show."
+      "empty": "Nothing to show.",
+      "profileOnlyHelp": "This check runs only when you prepare a submission that asks for the field, such as a board registration. It is not part of the everyday checks."
     },
     "run": {
       "open": "Check now",
@@ -5076,9 +5657,10 @@
       }
     },
     "crumbHome": "Home",
-    "summaryBySeverityLabel": "By severity:",
     "chipSection": "Chosen section",
-    "chipOneStudent": "One student"
+    "chipOneStudent": "One student",
+    "moreFilters": "More filters: status",
+    "unnamedStudent": "Name not recorded"
   },
   "fixLetters": {
     "nav": "Letters to fix owners",
@@ -5256,8 +5838,6 @@
     "emptyWaitingTitle": "Nothing is waiting for you",
     "emptyWaitingBody": "Requests someone else asks for show here until you approve or reject them.",
     "emptyMineTitle": "You have not asked for any corrections",
-    "open": "Open",
-    "showMore": "Show more",
     "emptyTitle": "No correction requests",
     "emptyBody": "Nothing matches these filters.",
     "emptyBodyRequester": "Nothing matches these filters. To fix a student's identity details, request a correction with evidence.",
@@ -5392,15 +5972,11 @@
     "new": {
       "title": "Request a correction",
       "description": "Ask for an identity detail to be corrected. Nothing on the student's record changes until someone else approves it.",
-      "makerChecker": "You make the request; another person with approval rights checks the evidence and decides. The old value is kept in the history.",
       "noPermissionTitle": "You can't request corrections",
       "noPermissionBody": "Ask your school's office admin or principal if you need to request corrections.",
       "studentTitle": "Student",
       "search": "Find the student",
       "searchHint": "Type part of the name, the admission number or the class, for example 9B.",
-      "find": "Find",
-      "searchTooShort": "Type at least 2 characters.",
-      "resultsCount": "{count, plural, =0 {No students found. Check the spelling or try the admission number.} one {# student found} other {# students found}}",
       "chooseStudent": "Choose the student",
       "changeStudent": "Choose a different student",
       "studentUnknown": "Student chosen",
@@ -5443,7 +6019,9 @@
         "change": "Field and new value",
         "evidence": "Evidence",
         "review": "Review and submit"
-      }
+      },
+      "searching": "Searching…",
+      "noStudents": "No students found. Check the spelling or try the admission number."
     },
     "detail": {
       "title": "Correction: {field}",
@@ -5516,13 +6094,37 @@
     "empty": "No notifications",
     "emptyBody": "You'll see messages here when a request needs you or a check finishes.",
     "seeAll": "See all notifications",
-    "showMore": "Show more",
     "filterLegend": "Show notifications",
     "filterAll": "All",
     "filterUnread": "Unread",
     "today": "Today · {date}",
     "emptyUnread": "No unread notifications",
-    "emptyUnreadBody": "You have read everything. Choose \"All\" to see older messages."
+    "emptyUnreadBody": "You have read everything. Choose \"All\" to see older messages.",
+    "topic": {
+      "requests": "Corrections",
+      "certificates": "Certificates",
+      "checks": "Checks",
+      "supportAccess": "Support access",
+      "exports": "Exports",
+      "imports": "Imports",
+      "documents": "Documents",
+      "circulars": "Circulars and tasks",
+      "followUp": "Follow-up",
+      "attendance": "Attendance",
+      "marks": "Marks",
+      "messages": "Messages",
+      "fees": "Fees",
+      "privacy": "Privacy",
+      "compliance": "Compliance",
+      "staff": "Staff",
+      "calendar": "Portal calendar",
+      "admissions": "Admissions",
+      "brief": "Weekly brief",
+      "plan": "Plan and billing",
+      "support": "SchoolOS support",
+      "other": "General"
+    },
+    "yesterday": "Yesterday · {date}"
   },
   "breakGlass": {
     "nav": "Support access",
@@ -5746,7 +6348,7 @@
     },
     "new": {
       "stepUpTitle": "You will be asked to confirm it's you",
-      "stepUpBody": "Exports carry many students' personal details. When you press the button at the end, SchoolOS asks you to sign in again with your second step (MFA) if you have not done so in the last 5 minutes. Your choices on this page are kept, and the export starts as soon as you have confirmed.",
+      "stepUpBody": "Exports carry many students' personal details. When you press the button at the end, SchoolOS asks for your password if you have not entered it in the last 5 minutes. Your choices on this page are kept, and the export starts as soon as you have confirmed.",
       "language": "Language of the file",
       "languageHint": "Headings and labels in the file use this language. Student details stay as recorded.",
       "studentsTitle": "Students",
@@ -5899,41 +6501,6 @@
       "pick": "Pick students and files",
       "check": "SchoolOS checks and makes the files",
       "download": "Download"
-    }
-  },
-  "devSignIn": {
-    "title": "Dev sign-in",
-    "link": "Dev sign-in (local only)",
-    "localOnly": "Local development only. This page does not exist in staging or production, and it does not skip any sign-in check.",
-    "steps": {
-      "copy": "Copy the subject of the person you want to be.",
-      "signIn": "Select Sign in. The local sign-in page opens.",
-      "paste": "Paste the subject in the user box and select Sign-in. Leave the claims box empty."
-    },
-    "mfaNote": "The local sign-in page marks every sign-in as two-step verified (MFA), so owner, principal and office admin work without extra claims. SchoolOS still checks MFA as in production.",
-    "school": "School {code}",
-    "tableCaption": "Synthetic staff of school {code}",
-    "columns": {
-      "role": "Role",
-      "subject": "Subject",
-      "actions": "Actions"
-    },
-    "more": "{count} people: change the last number (1 to {count})",
-    "copy": "Copy",
-    "copied": "Copied",
-    "copyFailed": "Could not copy. Select the subject and copy it yourself.",
-    "signIn": "Sign in",
-    "signInAs": "Sign in as {role} of {code}",
-    "stepUp": {
-      "title": "Confirming it's you (step-up)",
-      "body": "Some actions ask you to sign in again. The local sign-in page does not add the sign-in time by itself, so copy these claims just before, paste them in its claims box and sign in with the same subject. They are valid for 5 minutes.",
-      "copy": "Copy step-up claims"
-    },
-    "operators": {
-      "title": "Platform operators",
-      "body": "make seed-synthetic adds one operator per platform role. Copy a subject, select Sign in and type it at the local sign-in page of the operator console.",
-      "tableCaption": "Synthetic platform operators",
-      "signInAs": "Sign in as {role} (operator console)"
     }
   },
   "academicStructure": {
@@ -6367,7 +6934,8 @@
       "offNote": "Turning fees off hides the fee screens. Every receipt and record is kept.",
       "waitingTitle": "Waiting for SchoolOS",
       "waitingBody": "Your school has turned fees on, but SchoolOS has not opened them for your school yet. Open a ticket in Support to ask for it."
-    }
+    },
+    "contents": "On this page"
   },
   "documents": {
     "nav": "Documents",
@@ -6461,7 +7029,6 @@
       "filterType": "Type",
       "filterPurpose": "Group",
       "filterStatus": "In use or archived",
-      "clearFilters": "Clear filters",
       "updating": "Some files are still being checked. This list updates by itself.",
       "emptyTitle": "No documents yet",
       "emptyBody": "Documents you are allowed to see will be listed here.",
@@ -6965,7 +7532,8 @@
       "resolveGone": "Source you can no longer open",
       "resolveNoScreen": "This source has no screen to open.",
       "resolveFailed": "Could not open the source. Try again.",
-      "openPageHint": "(open {title} at this page in a new tab)"
+      "openPageHint": "(open {title} at this page in a new tab)",
+      "sourcesHint": "Each number in the answer leads to the words it rests on."
     },
     "notFound": {
       "title": "Not found in the school records you can access",
@@ -7170,13 +7738,14 @@
       "filterPlaceholder": "Words from the question or answer",
       "filterCount": "{count} of {total} answers on this page match.",
       "filterEmptyTitle": "No answers on this page match",
-      "filterEmptyBody": "Try other words, clear the box, or go to the next page."
+      "filterEmptyBody": "Try other words, clear the box, or go to the next page.",
+      "citationsCount": "{count, plural, one {# source} other {# sources}}"
     },
     "search": {
       "title": "Search documents",
       "description": "Find passages in the documents you can read. No AI is used.",
       "query": "Search for",
-      "queryHint": "Words from the document, up to 300 characters.",
+      "queryHint": "Words from the document",
       "docType": "Document type",
       "from": "Issued on or after",
       "submit": "Search",
@@ -7303,14 +7872,13 @@
       "deleteTitle": "Delete this chat?",
       "deleteBody": "“{title}” and its answers will be removed from your chats. This cannot be undone.",
       "deleteConfirm": "Delete chat",
-      "loadMore": "Load more chats",
-      "loadingMore": "Loading more chats…",
       "failed": "That change could not be saved, so it was undone. Check your connection and try again.",
       "renamed": "Chat renamed.",
       "pinnedDone": "Chat pinned.",
       "unpinnedDone": "Chat unpinned.",
       "deleted": "Chat deleted.",
-      "open": "Open chat"
+      "open": "Open chat",
+      "filterClear": "Show all chats"
     },
     "memory": {
       "nav": "Memory",
@@ -7415,10 +7983,10 @@
       "writeAnswer": "Write a verified answer",
       "linkDocument": "Fixed by a document",
       "linkDocumentTitle": "Mark as fixed by a document",
-      "linkDocumentBody": "Upload the missing document first (Documents), then paste its page link here. Ask will find it once it is indexed.",
+      "linkDocumentBody": "Upload the missing document first (Documents), then choose it here. Ask finds it once it is indexed.",
       "linkDocumentConfirm": "Mark as fixed",
-      "documentField": "Document link",
-      "documentHint": "Paste the address of the document's page, for example from the Documents list.",
+      "documentField": "Document",
+      "documentHint": "Only documents you can open are listed, newest first.",
       "dismiss": "Dismiss",
       "dismissTitle": "Dismiss this question?",
       "dismissBody": "Use this for questions the school's records should not answer. If people ask it again, it shows here again.",
@@ -7458,7 +8026,9 @@
           "title": "Changed somewhere else",
           "body": "This was changed in another window. Reload the page and try again."
         }
-      }
+      },
+      "documentChoose": "Choose the document",
+      "documentLoading": "Loading the documents"
     }
   },
   "marketing": {
@@ -7484,7 +8054,7 @@
     "sample": "Sample data",
     "planned": "Planned",
     "footer": {
-      "tagline": "Student records for Indian school offices, checked against the sources that matter.",
+      "tagline": "Checked student records and the daily work of an Indian school office.",
       "product": "Product",
       "company": "Company",
       "account": "For schools",
@@ -7495,12 +8065,11 @@
     },
     "home": {
       "title": "School office records, checked",
-      "eyebrow": "For school offices in Andhra Pradesh",
-      "headlineLead": "Enter student details once.",
-      "headlineAccent": "Catch mismatches before the portal does.",
-      "body": "SchoolOS keeps one checked record for every student, compares it with the admission register, Aadhaar as printed, UDISE+ and board registration, and answers questions from your school's own records, with sources.",
+      "headlineLead": "Catch the wrong spelling",
+      "headlineAccent": "before the portal does.",
+      "body": "Enter each student once. SchoolOS checks the record against your admission register, Aadhaar as printed, UDISE+ and the board list, and shows what differs while there is still time to fix it.",
       "secondary": "See how it works",
-      "note": "For private schools. Your staff keep submitting on the portals as today.",
+      "note": "For private schools, starting in Andhra Pradesh. Your staff keep submitting on the portals as today.",
       "sourcesLabel": "Every record is checked against",
       "sources": {
         "register": "Admission register",
@@ -7509,26 +8078,23 @@
         "board": "Board registration"
       },
       "how": {
-        "eyebrow": "How it works",
         "title": "Three steps, using the records you already keep",
-        "step": "Step {number}",
         "import": {
           "title": "Bring in what you have",
           "body": "Import the Excel or Google Sheets lists you keep today. Staff confirm each row before it becomes a record."
         },
         "check": {
           "title": "See every mismatch",
-          "body": "Each student's details are compared across the four sources. Differences and missing fields become findings, with the record that likely needs fixing."
+          "body": "Each student's details are compared across the four sources. What differs or is missing is listed, with the record that likely needs fixing."
         },
         "submit": {
           "title": "Submit with confidence",
-          "body": "Fix findings through approved corrections, then download pre-check sheets in the portal's field order. Your staff submit as they do now."
+          "body": "Fix differences through approved corrections, then download sheets in the portal's field order. Your staff submit as they do now."
         }
       },
       "highlights": {
-        "eyebrow": "What it does",
-        "title": "Built around the work the office already does",
-        "intro": "Less typing, fewer corrections, and an answer when someone asks what the records say.",
+        "title": "One school day, from first bell to closing",
+        "intro": "Six moments when someone usually reaches for a register, a phone or a calculator.",
         "records": {
           "title": "Enter once, import the rest",
           "body": "Excel and Google Sheets imports with a preview. Changed your mind? Undo a whole import within 24 hours."
@@ -7538,12 +8104,16 @@
           "body": "Four sources compared field by field, before a board or UDISE+ deadline finds them for you."
         },
         "corrections": {
-          "title": "A second pair of eyes",
-          "body": "Changes to a name or date of birth need evidence and approval by another person. Nothing is corrected on its own."
+          "title": "A wrong spelling, fixed with evidence",
+          "body": "The clerk asks for the change and attaches the birth certificate. The principal compares old and new, and approves. Nobody approves their own request.",
+          "when": "11:40 am",
+          "who": "Office clerk and principal"
         },
         "ask": {
-          "title": "Ask the school",
-          "body": "Questions answered from your own records and documents, with the sources shown, or a plain \"not found\"."
+          "title": "An answer, with the page it came from",
+          "body": "Ask the school reads your own records and documents, shows its sources, and says \"not found\" when the answer is not there.",
+          "when": "2:30 pm",
+          "who": "Principal"
         },
         "audit": {
           "title": "Every change on record",
@@ -7552,24 +8122,88 @@
         "certificates": {
           "title": "Certificates and registers",
           "body": "Transfer, bonafide, study and conduct certificates, and the registers that go with them."
+        },
+        "alsoTitle": "And underneath, the records themselves",
+        "attendance": {
+          "when": "8:50 am",
+          "who": "Class teacher",
+          "title": "The roll call, on the teacher's phone",
+          "body": "Everyone starts as present. The teacher marks only who is absent or late, and saves."
+        },
+        "brief": {
+          "when": "Monday, 7:45 am",
+          "who": "Owner",
+          "title": "The week on one page",
+          "body": "Fees collected, corrections waiting and the portal dates ahead. Counts only, never a child's name."
+        },
+        "fees": {
+          "when": "10:15 am",
+          "who": "Accountant",
+          "title": "The receipt is ready before the parent leaves",
+          "body": "Enter the amount and print. The dues are up to date at once, and receipt numbers never skip."
+        },
+        "messages": {
+          "when": "4:10 pm",
+          "who": "School office",
+          "title": "A notice reaches parents on WhatsApp",
+          "body": "It goes out from the school's own number, to parents who agreed to get messages. The office sees what was delivered."
         }
       },
       "security": {
-        "eyebrow": "Security and privacy",
         "title": "Children's records deserve more than a password",
-        "intro": "SchoolOS is built for student data from the first line of code.",
-        "india": "Stored in India: AWS Mumbai, encrypted backups in Hyderabad",
-        "isolation": "Each school separated in the database itself",
-        "aadhaar": "No Aadhaar numbers stored, only the last 4 digits",
-        "ai": "AI sees only what the person asking may see",
-        "support": "No standing access for SchoolOS staff",
-        "audit": "Every change and every question recorded",
-        "link": "How SchoolOS protects your data"
+        "intro": "A school holds the name, birth date and marks of every child it teaches. Here is who can open them.",
+        "link": "How SchoolOS protects your data",
+        "accessTitle": "Who can open this record?",
+        "accessWho": "Who",
+        "accessAnswer": "Can they open it?",
+        "access": {
+          "teacher": {
+            "who": "Her class teacher",
+            "answer": "Yes, like the rest of that section"
+          },
+          "otherTeacher": {
+            "who": "A teacher who does not teach her class",
+            "answer": "No"
+          },
+          "otherSchool": {
+            "who": "Another school",
+            "answer": "No. Schools are kept apart in the database itself"
+          },
+          "ai": {
+            "who": "Ask the school (AI)",
+            "answer": "Only what the person asking may see"
+          },
+          "staff": {
+            "who": "SchoolOS staff",
+            "answer": "Only with your school's approval, except in a legal or security emergency"
+          },
+          "school": {
+            "who": "The principal and the office",
+            "answer": "Yes, as far as their role allows"
+          }
+        },
+        "facts": {
+          "india": {
+            "title": "Stored in India",
+            "body": "AWS Mumbai, with encrypted backups in Hyderabad."
+          },
+          "aadhaar": {
+            "title": "No Aadhaar numbers",
+            "body": "Only the last 4 digits. A full number found in an upload is masked."
+          },
+          "audit": {
+            "title": "A log nobody can edit",
+            "body": "Every change and every question is recorded in it."
+          },
+          "purpose": {
+            "title": "For school work only",
+            "body": "No advertising, no selling, no marketing with children's data."
+          }
+        }
       },
       "plans": {
-        "eyebrow": "Plans",
         "title": "One product, two ways to run it",
-        "intro": "The same features and the same security on both. Prices are agreed with each school before it starts.",
+        "intro": "The same features and the same security on both. Starting prices, before GST.",
         "link": "Compare the plans"
       },
       "faq": {
@@ -7596,16 +8230,39 @@
         }
       },
       "closing": {
-        "title": "See your own records, checked",
+        "title": "See it with your own questions",
         "body": "Tell us about your school and we will show you SchoolOS on sample data.",
         "bodyNoContact": "If your school already uses SchoolOS, sign in with your school account."
+      },
+      "roles": {
+        "title": "Start from your own desk",
+        "intro": "Five people, five different mornings. Go straight to the part that does your job.",
+        "owner": {
+          "name": "Owner",
+          "body": "See the week's collections, the corrections still waiting and the next portal dates, without asking anyone for a report."
+        },
+        "principal": {
+          "name": "Principal",
+          "body": "Approve corrections with the evidence in front of you, and look something up in the records before a parent walks in."
+        },
+        "office": {
+          "name": "Office",
+          "body": "Type a student's details once, clear the differences early, and print certificates from the checked record."
+        },
+        "accountant": {
+          "name": "Accountant",
+          "body": "Take the payment, print the receipt, count the drawer, close the day."
+        },
+        "teacher": {
+          "name": "Teacher",
+          "body": "Mark attendance from your phone, for your own sections only, and get back to the class."
+        }
       }
     },
     "features": {
       "title": "Features",
-      "eyebrow": "Features",
-      "headline": "What SchoolOS does to keep student records right",
-      "intro": "From the first import to the portal deadline: records you can trust, corrections you can trace and answers you can check.",
+      "headline": "What your office can do with SchoolOS",
+      "intro": "From the first import to the Monday brief: records you can trust, work you can finish and answers you can check.",
       "jumpLabel": "Jump to a feature",
       "records": {
         "nav": "Records and imports",
@@ -7666,13 +8323,57 @@
           "two": "Transfer certificates approved by a second person",
           "three": "Printed TC, certificate issue and admission registers"
         }
+      },
+      "groups": {
+        "records": "Keep the records right",
+        "day": "Run the school day",
+        "oversight": "Know where you stand"
+      },
+      "attendance": {
+        "nav": "Attendance",
+        "title": "Attendance in the time of a roll call",
+        "body": "The class teacher opens the section on a phone or a PC, marks the exceptions and saves. If the connection drops first, the unsaved marks stay on that device and can be restored.",
+        "points": {
+          "one": "Everyone starts as present: mark only who is absent, late or on leave",
+          "two": "Teachers see their own sections only",
+          "three": "A month register to print, or to fill from the sheet you keep today"
+        }
+      },
+      "fees": {
+        "nav": "Fees and receipts",
+        "title": "A fee counter that keeps its own books",
+        "body": "Look up the student, enter the amount and print. Cash, UPI and cheques are recorded against the right dues, and the day closes with a total you can count against the drawer.",
+        "points": {
+          "one": "Receipt numbers without gaps: a cancelled receipt keeps its number",
+          "two": "Concessions, cancellations and refunds need a second person",
+          "three": "The school is always the one paid: SchoolOS never holds your money"
+        }
+      },
+      "messages": {
+        "nav": "Messages to parents",
+        "title": "Parents hear from the school's own number",
+        "body": "Once your school connects its WhatsApp number, notices, absence alerts, fee reminders and receipts go out from it, to parents who agreed to get them. A parent can reply STOP at any time.",
+        "points": {
+          "one": "See which messages were sent, delivered and read",
+          "two": "Parents can be told the same morning when a child is absent",
+          "three": "Your school pays Meta directly for its messages"
+        }
+      },
+      "brief": {
+        "nav": "Weekly brief",
+        "title": "The week on one page, every Monday",
+        "body": "Each Monday morning the owner and the principal get one page: fees collected, corrections waiting, students ready for each portal and the dates coming up.",
+        "points": {
+          "one": "Counts only: no names and no student details",
+          "two": "Very small groups are hidden, so no child can be singled out",
+          "three": "Built from fixed counts, not written by AI"
+        }
       }
     },
     "security": {
       "title": "Security and privacy",
-      "eyebrow": "Security and privacy",
-      "headline": "Built for children's data from the first line of code",
-      "intro": "Student records are some of the most sensitive data a school holds. Here is how SchoolOS keeps them safe, private and in India.",
+      "headline": "Who can see a child's record, and who cannot",
+      "intro": "Student records are some of the most sensitive data a school holds. This page says plainly how SchoolOS keeps them private, safe and in India.",
       "where": {
         "title": "Where your data lives",
         "body": "Your school's records and files are stored in Amazon Web Services in Mumbai. Encrypted backups are copied to Hyderabad. Data is stored in India on both plans.",
@@ -7749,11 +8450,9 @@
     },
     "pricing": {
       "title": "Pricing",
-      "eyebrow": "Pricing",
-      "headline": "How SchoolOS is priced",
-      "intro": "Published starting prices, before GST. Your written quote shows the subscription, the one-time implementation and data verification fee and the AI answer bundle, each on its own line, with GST added.",
+      "headline": "Every price, on one page",
+      "intro": "Published starting prices, before GST. Your written quote shows the subscription, the one-time fee and the AI answer bundle, each on its own line, with GST added.",
       "forLabel": "Who it is for",
-      "includedLabel": "What is included",
       "shared": {
         "name": "Shared",
         "summary": "Your school runs as a separate, isolated school on the managed SchoolOS platform in AWS Mumbai.",
@@ -7792,7 +8491,9 @@
         "domain": "Web address",
         "domainShared": "SchoolOS domain",
         "domainDedicated": "SchoolOS domain or your own",
-        "yes": "Included"
+        "yes": "Included",
+        "monthly": "Each month, before GST",
+        "once": "One-time fee, before GST"
       },
       "faq": {
         "title": "Pricing questions",
@@ -7819,9 +8520,8 @@
       },
       "plansLabel": "The two ways to run SchoolOS",
       "basis": {
-        "eyebrow": "Your fee",
         "title": "What you pay for",
-        "intro": "Four parts, each shown on its own line in your quote and on your tax invoices.",
+        "intro": "Four parts, each on its own line in your quote and on your tax invoices. Choose a plan and see them added up.",
         "tier": {
           "title": "Shared or Dedicated",
           "body": "The monthly subscription: {shared} a month for Shared, {dedicated} a month for Dedicated."
@@ -7852,7 +8552,6 @@
         }
       },
       "implementation": {
-        "eyebrow": "One-time fee",
         "title": "Implementation and data verification",
         "intro": "{shared} on Shared and {dedicated} on Dedicated, before GST, invoiced once with the first invoice. It is how we get your records right before you rely on them.",
         "coversLabel": "What it covers",
@@ -7867,7 +8566,6 @@
         }
       },
       "ai": {
-        "eyebrow": "Ask the school",
         "title": "AI answers as monthly bundles",
         "intro": "Answers from your own records and documents, with sources, come in a monthly bundle with a set number of answers. A bundle is optional, needs monthly billing and can be changed from the next invoice.",
         "bundle": "{answers} answers a month",
@@ -7923,12 +8621,24 @@
         "label": "Price before GST",
         "monthly": "{amount} a month",
         "oneTime": "plus {amount} once, for implementation and data verification"
+      },
+      "quote": {
+        "planLabel": "Plan",
+        "bundleLabel": "AI answers",
+        "none": "None",
+        "title": "Your first invoice, worked out",
+        "subscription": "{plan}, one month",
+        "oneTime": "Implementation and data verification",
+        "bundle": "AI answers, {bundle}, one month",
+        "gst": "GST at {rate}",
+        "first": "First invoice",
+        "later": "Each month after that",
+        "note": "Worked out from the published starting prices on this page. Your written quote is what counts."
       }
     },
     "about": {
       "title": "About",
-      "eyebrow": "About SchoolOS",
-      "headline": "Software for the school office, built with the office",
+      "headline": "Software that starts from the admission register",
       "intro": "SchoolOS is a managed service for private schools in India, starting in Andhra Pradesh. We run it, keep it secure and keep it up to date, so your office can get on with the work.",
       "who": {
         "title": "Who it is for",
@@ -7969,23 +8679,6 @@
     },
     "mock": {
       "label": "Illustration with sample data",
-      "window": "SchoolOS · Findings",
-      "hero": "Illustration with made-up data: a date of birth that differs between the admission register and Aadhaar as printed, an import waiting for confirmation, and an answer from school records that shows its sources.",
-      "finding": {
-        "badge": "Mismatch",
-        "title": "Date of birth differs",
-        "student": "Sample student A · Class 7-B",
-        "register": "Admission register",
-        "aadhaar": "Aadhaar as printed",
-        "udise": "UDISE+",
-        "board": "Board registration",
-        "matches": "Matches",
-        "differs": "Differs",
-        "route": "Register is the legal record. Fix it with a change request and evidence.",
-        "missing": "Missing field",
-        "missingTitle": "Board registration number",
-        "missingStudent": "Sample student C · Class 7-B"
-      },
       "import": {
         "title": "Class 7 list.xlsx",
         "steps": {
@@ -7998,30 +8691,21 @@
       },
       "ask": {
         "label": "Ask the school",
-        "question": "When did Sample student B join the school?",
-        "answer": "Sample student B joined Class 1 on 12 June 2019.",
+        "question": "When did Lakshmi Prasanna join the school?",
+        "answer": "She joined Class 1 on 12 June 2016.",
         "sources": "Sources",
         "sourceRegister": "Admission register, page 18",
         "sourceRecord": "Student record",
-        "notFound": "Not found in school records"
-      },
-      "change": {
-        "title": "Change request",
-        "field": "Date of birth",
-        "old": "Old",
-        "new": "New",
-        "evidence": "Evidence: Birth certificate.pdf",
-        "requested": "Requested by Office clerk",
-        "approve": "Waiting for the principal",
-        "rule": "The requester cannot approve"
+        "notFound": "Not found in school records",
+        "question2": "How tall was she in Class 3?"
       },
       "audit": {
         "title": "Audit log",
         "check": "Chain checked · no changes found",
-        "e1": "Change request approved",
         "e2": "Export created",
         "e3": "Question asked",
-        "e4": "Signed in"
+        "e4": "Signed in",
+        "e1": "Change request approved"
       },
       "certificate": {
         "title": "Transfer certificate",
@@ -8037,6 +8721,88 @@
         "time": "Up to 8 hours",
         "approve": "Approve",
         "decline": "Decline"
+      },
+      "book": {
+        "register": "Admission register",
+        "registerNote": "Page 18",
+        "board": "Board list, Class 10",
+        "boardNote": "As typed for the portal",
+        "differs": "Spelling differs",
+        "fixedWith": "Birth certificate attached",
+        "waiting": "Waiting for the principal",
+        "approved": "Approved by the principal",
+        "stamp": "Checked"
+      },
+      "sheet": {
+        "title": "UDISE+ pre-check",
+        "name": "Student name",
+        "birth": "Date of birth",
+        "mother": "Mother's name",
+        "ready": "Ready to submit"
+      },
+      "attendance": {
+        "title": "Attendance",
+        "present": "Present",
+        "absent": "Absent",
+        "late": "Late",
+        "save": "Save attendance",
+        "saved": "Attendance saved"
+      },
+      "fees": {
+        "counter": "Collect fees",
+        "amount": "Amount",
+        "mode": "Paid by UPI",
+        "receipt": "Fee receipt",
+        "number": "Receipt",
+        "date": "Date",
+        "student": "Student",
+        "head": "Tuition, Term 2",
+        "total": "Received",
+        "words": "Twelve thousand five hundred rupees only",
+        "balance": "Still due"
+      },
+      "message": {
+        "title": "Notice: sports day",
+        "to": "Parents of Classes 6 to 10",
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "read": "Read",
+        "from": "Sample School",
+        "body": "New notice from Sample School: Sports day on 14 December. Tap the button below to read the full notice.",
+        "button": "Read notice"
+      },
+      "brief": {
+        "title": "Weekly brief",
+        "collected": "Fees collected",
+        "waiting": "Corrections waiting",
+        "certificates": "Certificates issued",
+        "ready": "Ready for the portal",
+        "board": "Board registration",
+        "udise": "UDISE+",
+        "closes": "UDISE+ closes on 12 December"
+      },
+      "record": "Student record",
+      "hero": "Illustration with made-up data: the admission register says Lakshmi Prasanna, the list typed for the board says Laxmi Prasanna. SchoolOS marks the difference, the school corrects it with the birth certificate and the principal's approval, and the list is stamped as checked.",
+      "finding": {
+        "badge": "Mismatch",
+        "title": "Date of birth differs",
+        "register": "Admission register",
+        "aadhaar": "Aadhaar as printed",
+        "udise": "UDISE+",
+        "board": "Board registration",
+        "matches": "Matches",
+        "differs": "Differs",
+        "route": "Register is the legal record. Fix it with a change request and evidence."
+      },
+      "change": {
+        "title": "Change request",
+        "field": "Student name",
+        "old": "Old",
+        "new": "New",
+        "evidence": "Birth certificate.pdf",
+        "requested": "Asked for by the office clerk",
+        "waiting": "Waiting for the principal",
+        "approved": "Approved by the principal"
       }
     }
   },
@@ -8067,7 +8833,7 @@
       "console": "Console components",
       "illustrations": "Illustrations"
     },
-    "sidebarNote": "The one sidebar of the school app (on the canvas) and the operator console (dark neutral with an amber marker): brand, school or badge, grouped menu with the current page marked, signed-in account. From lg it sits beside the page and can be made compact; below lg it opens as the menu drawer. docs/17 §5.2 has the rules.",
+    "sidebarNote": "The one sidebar of the school app (on the canvas) and the admin panel (dark neutral with an amber marker): brand, school or badge, grouped menu with the current page marked, signed-in account. From lg it sits beside the page and can be made compact; below lg it opens as the menu drawer. docs/17 §5.2 has the rules.",
     "chatNote": "Ask the school as a chat (docs/17 §5.3): the question bubble, the answer with its Worked-for summary, markdown, citation chips (focus one to see its source), source cards, actions with the version switcher, follow-up chips, and the live status line of an answer still being prepared.",
     "paperNote": "Direction B for the marketing site and the parent and certificate check pages: paper, ruled hairlines, one ledger green and Instrument Serif headings. The staff app stays on the Quiet ledger tokens above.",
     "consoleNote": "The record list with its toolbar, filter chips, row menu, selection and paging; a multi-step job with the error summary and the save bar; the menu, popover, drawer and toast. Try them with the keyboard.",
@@ -8307,7 +9073,6 @@
     "colStatus": "Status",
     "noSerialYet": "Gets its serial number when approved",
     "waitingForYou": "Waiting for you",
-    "open": "Open",
     "filtersTitle": "Filters",
     "filterType": "Certificate",
     "filterStatus": "Status",
@@ -8317,7 +9082,6 @@
     "emptyTitle": "No certificates",
     "emptyBody": "Nothing matches these filters.",
     "emptyBodyIssuer": "Nothing matches these filters. To issue one, open a student and choose “Issue a certificate”.",
-    "showMore": "Show more",
     "inputs": {
       "leaving_date": "Date of leaving",
       "leaving_reason": "Reason for leaving",
@@ -8602,10 +9366,7 @@
         "body": "Students enrolled in the year, in admission-number order, with their leaving details and TC number."
       },
       "pickerLegend": "Which register?",
-      "a4": "A4 landscape",
-      "sheetSchool": "School letterhead",
-      "sheetYear": "Academic year {label}",
-      "sheetNote": "The rows are filled in the print view."
+      "a4": "A4 landscape"
     },
     "letterhead": {
       "title": "Certificate letterhead",
@@ -8894,7 +9655,7 @@
   "tasks": {
     "nav": "Tasks",
     "title": "Tasks",
-    "description": "Work with an owner and a due date, from circulars or added by hand. You get a reminder before the due date and when it is late.",
+    "description": "Work with an owner and a due date. You get a reminder before it is due and when it is late.",
     "noAccessTitle": "You can't see tasks",
     "noAccessBody": "Ask your school's office admin if you need tasks.",
     "viewLabel": "Whose tasks",
@@ -8972,7 +9733,8 @@
       "dueInvalid": "Enter a real date as {format}, for example {example}.",
       "details": "Details (optional)",
       "submit": "Add task",
-      "saved": "Task added."
+      "saved": "Task added.",
+      "close": "Close"
     },
     "edit": {
       "action": "Edit",
@@ -8986,7 +9748,8 @@
       "dueInvalid": "Enter a real date as {format}, for example {example}.",
       "details": "Details (optional)",
       "save": "Save changes",
-      "updated": "Task updated."
+      "updated": "Task updated.",
+      "chooseOwner": "Choose a person"
     },
     "errors": {
       "task_closed": {
@@ -9024,7 +9787,7 @@
     "noAccessBody": "Ask your school's office admin if you need to make parent notices.",
     "listTitle": "Notices",
     "emptyTitle": "No notices yet",
-    "emptyBody": "Start one below, or from a circular's page.",
+    "emptyBody": "Start one above, or from a circular's page.",
     "pagesLabel": "Pages of notices",
     "untitled": "Untitled notice",
     "columns": {
@@ -9253,7 +10016,7 @@
   "attendance": {
     "nav": "Attendance",
     "title": "Attendance",
-    "description": "Mark a section's attendance for the day, see the month register or add a month from the register sheet.",
+    "description": "Mark who is absent, late or on leave, then save.",
     "print": "Print the register",
     "noAccessTitle": "You can't see attendance",
     "noAccessBody": "Ask your school's office admin if you need to mark or see attendance.",
@@ -9271,7 +10034,7 @@
     "monthTitle": "Register for {month}",
     "emptyTitle": "No students in this section",
     "emptyBody": "Students appear here once they are placed in the section.",
-    "notMarkedYet": "Attendance for this day is not marked yet. Everyone starts as present: change the students who are absent, late or on leave, then save.",
+    "notMarkedYet": "Not marked yet. Everyone starts as present: change the ones who are not, then save.",
     "dayTable": "Attendance of {section}",
     "columns": {
       "roll": "Roll no.",
@@ -9333,6 +10096,18 @@
       "pendingTitle": "{count, plural, one {# day} other {# days}} not saved yet",
       "pendingBody": "You marked these on this device but they did not reach the school. Open one to save it.",
       "pendingOpen": "{section}, {date}"
+    },
+    "absentRolls": "Absent: {rolls}",
+    "absentMore": "and {count, number} more",
+    "rolls": {
+      "label": "Absent roll numbers",
+      "example": "3 7 22",
+      "mark": "Mark absent",
+      "marked": "Marked absent: {names}",
+      "unnamed": "Name not recorded",
+      "empty": "Type the roll numbers, with a space between them.",
+      "unknown": "{count, plural, one {Nobody here has roll number {rolls}.} other {Nobody here has roll numbers {rolls}.}}",
+      "shared": "{count, plural, one {Two students have roll number {rolls}. Mark them in the list.} other {Several students share roll numbers {rolls}. Mark them in the list.}}"
     }
   },
   "marks": {
@@ -9343,7 +10118,7 @@
       "body": "You typed these on this device but did not save them. Open them to restore and save.",
       "open": "{section}, {exam}"
     },
-    "description": "Create exams, enter or import a section's marks and see the results.",
+    "description": "Enter a section's marks, see the results and lock the exam.",
     "noAccessTitle": "You can't see marks",
     "noAccessBody": "Ask your school's office admin if you need to enter or see marks.",
     "section": "Section",
@@ -9371,9 +10146,9 @@
     },
     "entry": {
       "title": "Enter marks for one subject",
-      "description": "Type the marks for each student. For a student who was absent, type AB or press Absent. Leave a box empty to skip that student.",
+      "description": "Type AB or press Absent for a student who was absent. An empty box leaves that student as they are.",
       "subject": "Subject",
-      "max": "Maximum marks",
+      "max": "Maximum",
       "roll": "Roll no.",
       "student": "Student",
       "marks": "Marks",
@@ -9400,7 +10175,16 @@
       "discard": "Clear typed marks",
       "changedBySomeone": "Someone else saved marks for this exam while you were typing, so nothing was saved. The table now shows their marks and your typed marks are kept. Check them, then save again.",
       "lockedWhileTyping": "This exam was locked while you were typing, so nothing was saved. Ask the principal to unlock it if the marks must change.",
-      "chooseSubject": "Choose a subject"
+      "chooseSubject": "Choose a subject",
+      "absentShort": "AB",
+      "advance": "Go to the next student by itself",
+      "advanceHint": "For whole marks: after the last digit, without pressing Next.",
+      "savedNow": "Saved: {mark}",
+      "savedColumn": "Saved now",
+      "previousShort": "Previous",
+      "nextShort": "Next",
+      "goTo": "Go to a student",
+      "typedCount": "{typed, number} of {total, number} typed"
     },
     "import": {
       "title": "Add marks from a sheet",
@@ -9459,7 +10243,7 @@
   "insights": {
     "nav": "Students to follow up",
     "title": "Students to follow up",
-    "description": "Flags from fixed rules on attendance, behaviour notes and marks. Each flag needs a person to act; nothing here is decided by AI.",
+    "description": "Raised by fixed rules on attendance, behaviour notes and marks. Each one needs a person to act.",
     "purpose": "Use this only to support the student's learning and safety. Do not share it outside the school or use it for anything else.",
     "noAccessTitle": "You can't see these flags",
     "noAccessBody": "Only the class teacher of the student's section and the principal can see follow-up flags.",
@@ -9471,7 +10255,7 @@
     },
     "statusLabel": "Status",
     "filter": {
-      "active": "Open and in progress",
+      "active": "Not closed",
       "open": "Open",
       "in_progress": "In progress",
       "closed": "Closed",
@@ -9522,7 +10306,8 @@
       "onTime": "Acted on in time",
       "onTimeHint": "{count, plural, =0 {No flag acted on by its due date} one {# flag acted on by its due date} other {# flags acted on by their due date}}",
       "overdue": "Overdue now",
-      "open": "Not closed"
+      "open": "Not closed",
+      "label": "Follow-up so far"
     },
     "rules": {
       "title": "How flags are raised",
@@ -9766,7 +10551,8 @@
         "subject_not_allocated": "You don't teach this subject in this section, so this column was left out.",
         "other": "Check this cell."
       },
-      "closest": "Did you mean {subject}?"
+      "closest": "Did you mean {subject}?",
+      "drop": "Choose the sheet, or drag it here"
     },
     "problems": {
       "not_in_section": "Some students are not in this section. Reload the page and try again.",
@@ -9824,7 +10610,23 @@
       "call_me": "Parent asked for a call",
       "flagTitle": "Parents' answers to absence messages",
       "checkNote": "\"On leave\" is what the parent says. It is not leave permission: check it before you record leave."
-    }
+    },
+    "yearView": {
+      "attendanceTitle": "Attendance day by day",
+      "attendanceSummary": "{days} days marked: {present} present, {late} late, {absent} absent, {leave} on leave.",
+      "status": {
+        "present": "Present",
+        "late": "Late",
+        "absent": "Absent",
+        "leave": "Leave"
+      },
+      "marksTitle": "Overall marks, exam by exam",
+      "marksSummary": "From {firstPercent}% in {first} to {lastPercent}% in {last}.",
+      "exam": "Exam",
+      "overall": "Overall",
+      "noMarks": "No marks"
+    },
+    "filterLabel": "Filter the flags"
   },
   "tally": {
     "nav": {
@@ -10127,7 +10929,8 @@
         "download": "Download Tally file",
         "importHint": "In Tally: Gateway of Tally > Import > Vouchers, then choose this file.",
         "done": "File downloaded. Import it in Tally, then check the vouchers there.",
-        "onSponsor": "{count, plural, one {# voucher goes} other {# vouchers go}} to a sponsor's ledger."
+        "onSponsor": "{count, plural, one {# voucher goes} other {# vouchers go}} to a sponsor's ledger.",
+        "period": "Receipts of"
       },
       "history": {
         "title": "Earlier files",
@@ -10214,7 +11017,6 @@
     "apaarNone": "Not yet",
     "emptyTitle": "No students here",
     "emptyBody": "Choose another section or decision.",
-    "showMore": "Show more students",
     "status": {
       "given": "Consent given",
       "refused": "Refused",
@@ -10341,7 +11143,8 @@
         "guardian_on_record": "Parent or guardian on the admission record (choose them above)",
         "identity_document_seen": "Saw an identity document showing they are an adult"
       }
-    }
+    },
+    "pdf": "PDF"
   },
   "public": {
     "meta": {
@@ -10612,12 +11415,12 @@
       "method": "Decision",
       "choices": {
         "in_person": "Agreed in person",
-        "signed_form": "Signed form (upload it first)",
+        "signed_form": "Signed form",
         "staff_recorded_stop": "Asked to stop"
       },
       "decidedOn": "Date of the decision",
-      "evidence": "Signed form document ID",
-      "evidenceHint": "Needed for a signed form: upload the form under Documents (purpose: evidence) and paste its ID.",
+      "evidence": "Signed form",
+      "evidenceHint": "Take a photo or choose a PDF, JPG or PNG. Up to 25 MB.",
       "save": "Save",
       "categories": {
         "notices": "Notices",
@@ -10647,7 +11450,10 @@
         "school": "The school's choice",
         "en": "English",
         "te": "Telugu"
-      }
+      },
+      "evidenceDrop": "Take a photo, or choose the file",
+      "evidenceTitle": "Signed form for WhatsApp messages",
+      "formByOffice": "A signed form is recorded by the office, which keeps the scan. Give them the paper."
     },
     "log": {
       "purpose": "Message",
@@ -10909,7 +11715,9 @@
       "confirm": "Send to {count} parents",
       "nobody": "Nobody in these sections can get this notice yet.",
       "preparing": "Preparing {count} messages. This takes a few seconds; keep this page open.",
-      "queued": "The messages are queued. Delivery counts update below."
+      "queued": "The messages are queued. Delivery counts update below.",
+      "sectionsLabel": "Who gets it",
+      "sectionsNone": "No section chosen yet"
     },
     "broadcasts": {
       "title": "Notice broadcasts",
@@ -10941,7 +11749,14 @@
       "noSection": "Not in a section now",
       "reasonsTitle": "Why some were not delivered",
       "notFoundTitle": "Report not found",
-      "notFoundBody": "This report does not exist, or WhatsApp messages are not offered here."
+      "notFoundBody": "This report does not exist, or WhatsApp messages are not offered here.",
+      "sending": "Sending the notice",
+      "sendingLeave": "You can leave this page; sending goes on.",
+      "figures": "What became of the messages",
+      "ofMessages": "of {total} messages",
+      "onTheWay": "On the way",
+      "notDelivered": "Not delivered",
+      "reason": "Why"
     },
     "automatic": {
       "title": "Automatic messages",
@@ -11208,7 +12023,9 @@
         "reopensOn": "Reopens {date}",
         "none": "No reopening message yet"
       },
-      "dateBetween": "Choose a date from {min} to {max}."
+      "dateBetween": "Choose a date from {min} to {max}.",
+      "sections": "Sections",
+      "noSections": "No section chosen yet"
     },
     "contacts": {
       "open": "Number changes",
@@ -11295,7 +12112,8 @@
       "done": "Done"
     },
     "scopedTitle": "Messages are shown per student",
-    "scopedBody": "Open a student of your section, then choose Go to and Messages to the family."
+    "scopedBody": "Open a student of your section, then choose Go to and Messages to the family.",
+    "scopedOpen": "Open your students"
   },
   "fees": {
     "addons": {
@@ -11504,7 +12322,7 @@
       "description": "Find the student, check what is due, take the payment and print the receipt.",
       "findTitle": "Find the student",
       "searchLabel": "Student name or admission number",
-      "searchHint": "Type at least 2 letters, then use the arrow keys and Enter. Press / or F2 to come back here.",
+      "searchHint": "Type at least 2 letters, then use the arrow keys and Enter.",
       "searching": "Searching…",
       "noMatches": "No student with a fee account matches. Check the spelling or the admission number.",
       "matchesLabel": "Matching students",
@@ -11533,9 +12351,9 @@
       "shortcutsLabel": "Keyboard shortcuts",
       "openAccount": "Open the fee account",
       "amount": "Amount (₹)",
-      "amountHint": "Filled with everything left to pay, also instalments that are not due yet; type a smaller amount for a part payment. Advances are not taken.",
+      "amountHint": "Type less for a part payment.",
       "mode": "Paid by",
-      "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI.",
+      "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI, here or while typing the amount.",
       "chequeNumber": "Cheque number",
       "bankName": "Bank name",
       "chequeDate": "Cheque date",
@@ -11548,7 +12366,6 @@
       "useOldestFirst": "Use oldest due first",
       "changeAllocation": "Change allocation",
       "save": "Save and print",
-      "todayNote": "The receipt is dated today, {date}.",
       "dayClosedTitle": "Today's collection is closed",
       "dayClosedBody": "No more receipts can be dated today. Ask the accountant; collection opens again tomorrow.",
       "savedTitle": "Receipt saved",
@@ -11558,7 +12375,7 @@
       "openReceipt": "Open the receipt",
       "errors": {
         "amount": "Enter an amount in rupees greater than zero, like 2500 or 2500.50.",
-        "amountAboveDue": "The amount is more than what is due now. Lower it to the total due or less.",
+        "amountAboveDue": "The amount is more than what is due now, and advances are not taken. Lower it to the total due or less.",
         "chequeNumber": "Enter the 6-digit cheque number.",
         "required": "Fill in this field.",
         "reference": "Enter the bank reference: 12 to 22 letters or digits.",
@@ -11610,7 +12427,7 @@
       "family": {
         "title": "Family",
         "formLabel": "One payment for the family",
-        "description": "Brothers and sisters linked to the same parent or guardian on their student records. Enter what the parent pays for each child: one receipt is saved for each child, all together.",
+        "description": "Brothers and sisters linked to the same parent or guardian on their student records. Change what the parent pays for each child, or empty it: one receipt is saved for each child, all together.",
         "columns": {
           "student": "Student",
           "year": "Year",
@@ -11644,9 +12461,33 @@
           "upi_one_receipt_per_utr": "UPI cannot be used for a family payment. Take each child's UPI payment with its own receipt.",
           "not_in_family": "One of the accounts is not of this family any more. Reload the counter and try again.",
           "duplicate": "The same account is listed twice. Reload the counter and try again."
-        }
+        },
+        "open": "One payment for the family",
+        "close": "Close",
+        "summary": "{count, plural, one {# account with fees due} other {# accounts with fees due}}, {amount} together.",
+        "clear": "Empty the amounts"
       },
-      "overdueNow": "Overdue now:"
+      "overdueNow": "Overdue now:",
+      "receiptNote": "Receipt for {amount}, {mode}, dated today, {date}.",
+      "placed": "{placed} of {amount} placed.",
+      "lastReceipt": "Last receipt:",
+      "printAgain": "Print it again",
+      "quick": {
+        "label": "Amounts to choose",
+        "overdue": "Overdue",
+        "all": "Everything"
+      },
+      "modeShort": {
+        "bank_transfer": "Bank",
+        "upi_qr": "UPI"
+      },
+      "cash": {
+        "given": "Cash given (optional)",
+        "return": "Give back",
+        "short": "Still missing",
+        "exact": "Exact amount"
+      },
+      "amountKeys": "Up and Down: one instalment more or less."
     },
     "receipts": {
       "title": "Receipts",
@@ -11669,7 +12510,8 @@
       },
       "cancelledOn": "Cancelled on {date}",
       "cancellationPending": "Cancellation waiting for approval",
-      "firstUseBody": "Receipts appear here once a payment is recorded at the counter."
+      "firstUseBody": "Receipts appear here once a payment is recorded at the counter.",
+      "today": "Today"
     },
     "receipt": {
       "title": "Receipt {number}",
@@ -11715,7 +12557,8 @@
       "refundOnlineBody": "Razorpay returns the money to the payer's card, bank or UPI after a second person approves. The refund voucher is written when Razorpay confirms the refund.",
       "bankSeen": "Seen in the bank statement on {date}",
       "bankNotSeen": "Not yet seen in a bank statement",
-      "previewLabel": "Receipt preview"
+      "previewLabel": "Receipt preview",
+      "refundUpTo": "Up to {amount} is left on this receipt."
     },
     "account": {
       "title": "Fee account",
@@ -11846,15 +12689,17 @@
       "totalsLabel": "Totals of the day",
       "reversalsTitle": "Cancellations and refunds of the day",
       "cancelled": "Receipt {number} cancelled",
-      "refunded": "Voucher {voucher} for receipt {number}"
+      "refunded": "Voucher {voucher} for receipt {number}",
+      "dayBefore": "Day before",
+      "dayAfter": "Next day",
+      "today": "Today"
     },
     "dues": {
       "title": "Fee dues",
-      "description": "Students with overdue fees, oldest due first.",
+      "description": "Students with overdue fees.",
       "class": "Class",
       "allClasses": "All classes",
       "csv": "Download dues (CSV)",
-      "students": "Students with overdue fees",
       "total": "Total overdue",
       "listTitle": "Overdue fees",
       "emptyTitle": "No overdue fees",
@@ -11878,14 +12723,31 @@
       "arrearsTotal": "Overdue from earlier years",
       "filterLabel": "Filter dues",
       "totalsLabel": "Totals of overdue fees",
-      "noResultsTitle": "No student in this class has an overdue fee",
+      "noResultsTitle": "No overdue fee matches",
       "selectRow": "Select {name}",
       "sendReminder": "Send reminder",
       "remindAll": "Send reminders to everyone in this list",
       "sendPaymentLink": "Send payment link",
       "paymentLinkAll": "Send payment links to everyone in this list",
       "rowActions": "Actions for {name}",
-      "arrearsStudents": "{count, plural, one {# student} other {# students}}"
+      "arrearsStudents": "{count, plural, one {# student} other {# students}}",
+      "studentsOwing": "{count, plural, one {# student owes} other {# students owe}}",
+      "find": "Find in this list",
+      "findClear": "Clear the search",
+      "allFollowups": "Any",
+      "followupFilters": {
+        "broken": "Promises broken",
+        "due": "Promises due",
+        "none": "No contact in {days} days",
+        "paused": "Reminders paused"
+      },
+      "order": "Order",
+      "orders": {
+        "oldest": "Oldest due first",
+        "largest": "Largest amount first",
+        "class": "By class"
+      },
+      "pages": "Pages of dues"
     },
     "setup": {
       "title": "Fee setup",
@@ -11986,7 +12848,12 @@
       "editTitle": "Change the draft {name}",
       "stopEditing": "Close without saving",
       "lateFlatRule": "Late fee: {amount} for each overdue instalment, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}.",
-      "latePerDayRule": "Late fee: {amount} a day, up to {cap}, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}."
+      "latePerDayRule": "Late fee: {amount} a day, up to {cap}, after {days, plural, =0 {the due date} one {# grace day} other {# grace days}}.",
+      "daysUnit": "days",
+      "instalments": "Instalments and due dates",
+      "instalmentNo": "Instalment {no}",
+      "sameInEach": "Same in each instalment",
+      "everyMonths": "{months, plural, one {Due every month after the first} other {Due every # months after the first}}"
     },
     "errors": {
       "addon_in_use": {
@@ -12346,7 +13213,8 @@
         "payee": "Enter the payee name (2 to 60 characters).",
         "vpa": "Enter a UPI ID like schoolname@bank.",
         "days": "Enter a whole number of days from 1 to 30."
-      }
+      },
+      "daysUnit": "days"
     },
     "reconcile": {
       "title": "Reconcile UPI",
@@ -12456,7 +13324,8 @@
       "noStatementsBody": "Download the account statement from the bank's website as Excel or CSV and read it above. Matches are proposed for you to confirm.",
       "chequeNo": "Cheque {number}",
       "transferRef": "Ref {ref}",
-      "chequesLink": "Cheques: deposit list and returned cheques"
+      "chequesLink": "Cheques: deposit list and returned cheques",
+      "fileTitle": "Choose the bank's statement, or drag it here"
     },
     "settings": {
       "title": "Fee settings",
@@ -12742,7 +13611,9 @@
         "last": "Last number",
         "used": "Used",
         "cancelledCount": "Cancelled",
-        "missing": "Missing numbers"
+        "missing": "Missing numbers",
+        "class": "Class",
+        "age": "How late"
       },
       "year": "School year",
       "currentYear": "Current school year",
@@ -12766,7 +13637,6 @@
       "noName": "Name not shown",
       "bucketOver": "Over {days} days",
       "bucketRange": "{from} to {to} days",
-      "ageingNote": "Overdue as of {date}. Not yet due: {notDue}.",
       "byClass": "By class",
       "noClass": "No current class",
       "byStudent": "By student",
@@ -12781,7 +13651,17 @@
       "series": {
         "receipt": "Receipts",
         "refund": "Refund vouchers"
-      }
+      },
+      "netChange": "{direction, select, up {{percent}% more than} down {{percent}% less than} other {About the same as}} {from} to {to}",
+      "byDaySummary": "Highest {by, select, month {in} other {on}} {when}: {amount}. {quiet, plural, =0 {Money came in every {by, select, month {month} other {day}}.} other {Nothing on # of {total} {by, select, month {months} other {days}}.}}",
+      "byDayNothing": "Nothing was collected after cancellations and refunds.",
+      "owedByClass": "Who still owes, by class",
+      "owedByClassHint": "The largest balance first, all sections of a class together.",
+      "overdueTotal": "Overdue",
+      "notYetDue": "Not yet due",
+      "asOf": "On {date}",
+      "byAge": "By how late it is",
+      "collectedShare": "{percent}% collected"
     },
     "structureNotice": {
       "title": "Fee structure notice",
@@ -12825,7 +13705,6 @@
       "title": "Cheques",
       "description": "Cheques taken at the counter: mark them deposited, print the list for the bank's pay-in slip and record a cheque the bank returned.",
       "listTitle": "Cheque receipts from {from} to {to}",
-      "listBody": "{received} at school, {deposited} deposited, {cleared} cleared, {returned} returned.",
       "clearedNote": "A cheque shows as cleared once a person confirms it from an imported bank statement (Reconcile UPI and bank).",
       "filter": "Show",
       "allStatuses": "All cheques",
@@ -12868,7 +13747,10 @@
       "returnReasonHint": "What the bank said, for example \"funds insufficient\". Do not write account numbers.",
       "returnReasonDefault": "Cheque returned by the bank",
       "truncated": "Only the first 500 cheques are shown. Choose a shorter period.",
-      "empty": "No cheque receipts in this period."
+      "empty": "No cheque receipts in this period.",
+      "selectAll": "Choose all {count} cheques at school",
+      "statusCount": "{status} ({count})",
+      "chosenTotal": "{count, plural, one {# cheque chosen} other {# cheques chosen}}, {amount}"
     },
     "beforeExams": {
       "title": "Fees before exams",
@@ -13172,7 +14054,8 @@
         "active": "In use",
         "inactive": "Switched off",
         "unverified": "Not yet confirmed with the partner"
-      }
+      },
+      "fileTitle": "Choose the partner's report, or drag it here"
     },
     "sponsors": {
       "title": "Sponsors",
@@ -13490,7 +14373,10 @@
       "countDue": "{count, plural, one {# promise due} other {# promises due}} ({soon} this week)",
       "countBroken": "{count, plural, one {# promise broken} other {# promises broken}}",
       "countNoContact": "{count, plural, one {# account} other {# accounts}} with no contact in {days} days",
-      "openPromises": "Promises to pay"
+      "openPromises": "Promises to pay",
+      "moreFields": "Another day, or pause the reminders",
+      "promiseQuick": "Days to choose",
+      "inDays": "In {days} days"
     },
     "promises": {
       "title": "Promises to pay",
@@ -13661,8 +14547,6 @@
       "createdBody": "Share it with the parent. It works until {date}. The receipt is issued by itself when the parent pays.",
       "url": "Payment link",
       "copy": "Copy link",
-      "copied": "Copied.",
-      "copyFailed": "Could not copy. Select the link and copy it.",
       "done": "Done",
       "cancel": "Cancel link",
       "cancelFor": "Cancel payment link {code}",
@@ -14219,7 +15103,6 @@
       "notSent": "Nothing is sent from here.",
       "copy": "Copy the text",
       "print": "Print",
-      "copied": "Copied.",
       "makeNotice": "Draft the family notice",
       "makeNoticeTitle": "Make a parent notice draft?",
       "makeNoticeBody": "The family notice becomes a draft in Notices, to complete, approve and send like any notice.",
@@ -14317,13 +15200,15 @@
       "expected": "Expected dates, not yet confirmed"
     },
     "fees": {
-      "title": "Fees",
-      "collected": "{amount} collected in the week, {receipts, plural, one {# receipt} other {# receipts}}",
+      "title": "More about fees",
       "cancelled": "({n} cancelled)",
-      "collectedFew": "{amount} collected in the week, fewer than {n} receipts",
-      "due": "Still due this year: {balance} ({overdue} overdue); students with a balance: {students}",
       "earlierYears": "Still due from earlier years: {amount}; students: {students}",
-      "followupCounts": "Fee follow-ups logged in the week: {logged}; accounts with reminders paused: {paused}; promises due this week: {due}; broken promises: {broken}"
+      "followupCounts": "Fee follow-ups logged in the week: {logged}; accounts with reminders paused: {paused}; promises due this week: {due}; broken promises: {broken}",
+      "collectedLabel": "Fees collected in the week",
+      "receiptsFew": "Fewer than {n} receipts",
+      "overdueLabel": "Fees overdue now",
+      "balanceHint": "{balance} still due this year; students with a balance: {students}",
+      "receiptsCount": "{receipts, plural, one {# receipt} other {# receipts}}"
     },
     "ask": {
       "title": "AI answers this month",
@@ -14702,6 +15587,13 @@
       "choose": "Choose a window",
       "save": "Link and confirm the date",
       "consequence": "The window's closing date becomes the task's due date, confirmed from this circular."
+    },
+    "toast": {
+      "title": "Dates confirmed",
+      "undo": "Undo",
+      "undone": "Confirmation undone",
+      "failed": "Could not undo the confirmation",
+      "failedBody": "It may have changed since. Check the row and use \"Undo confirmation\" there."
     }
   },
   "udiseFollowup": {
@@ -15671,7 +16563,7 @@
   "yearEnd": {
     "nav": "Year-end results",
     "title": "Year-end results",
-    "description": "SchoolOS proposes each student's annual result from the year's marks and register. The principal confirms every result before the promotion and the UDISE+ progression.",
+    "description": "SchoolOS proposes each result from the year's marks and register; the principal confirms it.",
     "progressionLink": "UDISE+ progression sheet",
     "promotionsLink": "Promote students to the next year",
     "section": "Section",
@@ -15788,7 +16680,11 @@
       "noDetention": "{count, plural, one {# of them is in a no-detention class: check the rule.} other {# of them are in a no-detention class: check the rule.}}",
       "add": "Add them to the held-back list",
       "added": "Added to the held-back list. Review it before you preview."
-    }
+    },
+    "show": "Show",
+    "showAll": "All ({count, number})",
+    "showLook": "To look at ({count, number})",
+    "tally": "{count, number} {result}"
   },
   "udise": {
     "nav": "UDISE+ corrections",
@@ -16240,7 +17136,8 @@
       "chosen": "{count, plural, =0 {No section chosen} one {# section chosen} other {# sections chosen}}",
       "tooMany": "Choose at most {max} sections for one PDF.",
       "make": "Download as one PDF"
-    }
+    },
+    "period": "Attendance from and to"
   },
   "completeness": {
     "nav": "Entry progress",
@@ -16301,7 +17198,10 @@
     "reviewDue": "Reviews due",
     "open": "Still open",
     "outcomes": "{count} closed, by outcome",
-    "footnote": "Counts only. They are for supporting students, never for judging a student or a teacher."
+    "footnote": "Counts only. They are for supporting students, never for judging a student or a teacher.",
+    "label": "Follow-up counts",
+    "outcome": "How it ended",
+    "flags": "Flags"
   },
   "complianceChecks": {
     "nav": "Safety checks",
@@ -16995,8 +17895,6 @@
     "createConsequence": "The school's Plan and billing page shows \"Pay online\" for this invoice.",
     "rowLabel": "Payment link for {amount}",
     "copy": "Copy link",
-    "copied": "Link copied.",
-    "copyFailed": "Could not copy. Select the link and copy it yourself.",
     "check": "Check payment",
     "cancel": "Cancel link",
     "cancelTitle": "Cancel this payment link?",
@@ -17163,7 +18061,10 @@
       "toSubjects": "Open subjects",
       "save": "Save teachers",
       "discard": "Undo changes",
-      "saved": "Saved. Teachers see their subjects the next time they open Marks."
+      "saved": "Saved. Teachers see their subjects the next time they open Marks.",
+      "without": "{count, plural, one {# subject without a teacher} other {# subjects without a teacher}}",
+      "allGiven": "Every subject has a teacher",
+      "nextSection": "Next: {section}"
     },
     "errors": {
       "subject_in_use": {
@@ -17187,7 +18088,9 @@
         "body": "Someone entered or changed marks since you checked. Check what changes again, then confirm."
       }
     },
-    "readOnlyNote": "You can see the subjects. Only the owner, principal or office admin can add or change them."
+    "readOnlyNote": "You can see the subjects. Only the owner, principal or office admin can add or change them.",
+    "countOf": "{count, plural, =0 {No subjects yet} one {# subject} other {# subjects}}",
+    "toCheck": "{count, number} to check"
   },
   "policyTemplates": {
     "title": "Policy templates",
@@ -17335,7 +18238,7 @@
   "ptm": {
     "nav": "Parent-teacher meetings",
     "title": "Parent-teacher meetings",
-    "description": "Plan the term's meeting, give each family a slot, invite them on WhatsApp and print each section's pack.",
+    "description": "Give each family a time, invite them on WhatsApp and note who came.",
     "meeting": "Meeting",
     "planButton": "Plan a meeting",
     "noPermissionTitle": "You cannot see parent-teacher meetings",
@@ -17354,7 +18257,6 @@
     "emptyBody": "When the office plans a meeting for your section it shows here.",
     "emptyBodyManage": "Plan the term's meeting: choose the date, the time and the sections.",
     "meetingDescription": "{date}, {from} to {to}, {minutes} minutes per family. Report cards for {period}.",
-    "sectionCounts": "{slots} of {students} with a slot · {came} came · {missed} did not come",
     "chooseSection": "Section",
     "sectionPlaceholder": "Choose a section",
     "periods": {
@@ -17581,12 +18483,21 @@
       },
       "confirm": "{count, plural, one {Send # message} other {Send # messages}}",
       "consequence": "Each family gets one message now or after quiet hours. Sent messages cannot be taken back."
+    },
+    "counts": {
+      "label": "How far the meeting is",
+      "slots": "With a slot",
+      "of": "{count, number} of {total, number}",
+      "came": "Came",
+      "missed": "Did not come",
+      "bySection": "Section by section",
+      "section": "Section"
     }
   },
   "reportCards": {
     "nav": "Report cards",
     "title": "Report cards",
-    "description": "Term and annual results computed from the marks, the class teacher's remarks, and the printed report cards of each section.",
+    "description": "A section's results, the class teacher's remarks and the printed cards.",
     "schemesLink": "Assessment schemes",
     "noAccessTitle": "Report cards are not part of your role",
     "noAccessBody": "Ask the principal if you need to see results or report cards.",
@@ -17616,7 +18527,10 @@
       "student": "Student",
       "overall": "Overall",
       "unnamed": "Name not recorded",
-      "derivedNote": "Results are computed by SchoolOS from the marks and update when a mark changes. They cannot be typed."
+      "derivedNote": "Results are computed by SchoolOS from the marks and update when a mark changes. They cannot be typed.",
+      "gradesTitle": "Children by overall grade",
+      "grade": "Grade",
+      "students": "Children"
     },
     "remarks": {
       "title": "Remarks for {section}",
@@ -17650,7 +18564,11 @@
         "fromAi": "Suggested draft (AI, check before use)",
         "fromPhraseBank": "Suggested draft (phrase bank)",
         "use": "Use this draft for {name}"
-      }
+      },
+      "show": "Show",
+      "showAll": "All ({count, number})",
+      "showMissing": "Without a remark ({count, number})",
+      "written": "{written, number} of {total, number} written"
     },
     "draftSetting": {
       "title": "Draft remarks on report cards",
@@ -17716,7 +18634,9 @@
         "queued": "Being made",
         "ready": "Ready",
         "failed": "Failed"
-      }
+      },
+      "pdfsMaking": "Making the PDFs",
+      "pdfsLeave": "You can leave this page. Cards that are ready can be printed now."
     },
     "schemes": {
       "title": "Assessment schemes",
@@ -17758,10 +18678,18 @@
       "body": "These apply to report cards generated from now on.",
       "rank": "Print each student's rank in the section",
       "rankHint": "Off by default. Ranking children publicly is discouraged; turn it on only if your school decided to.",
-      "logo": "Logo document ID",
-      "logoHint": "Upload a PNG or JPEG of at most 256 KB under Documents (purpose: other) and paste its ID here. Leave empty for no logo.",
-      "logoInvalid": "That is not a document ID. Copy it from the document's page.",
-      "save": "Save settings"
+      "logo": "School logo",
+      "logoHint": "PNG or JPG, up to 256 KB. It is printed at the top of every card.",
+      "save": "Save settings",
+      "logoReplace": "Another school logo",
+      "logoDrop": "Choose the logo, or drag it here",
+      "logoType": "Choose a PNG or JPG picture.",
+      "logoSize": "The picture is larger than 256 KB. Make it smaller and try again.",
+      "logoSet": "A logo is printed on the cards.",
+      "logoGoes": "The logo is taken off when you save.",
+      "logoRemove": "Take the logo off",
+      "logoKeep": "Keep the logo",
+      "logoUpload": "The picture could not be uploaded or did not pass the virus check. Try again, or use another file."
     },
     "share": {
       "title": "Share with parents",
@@ -18039,10 +18967,7 @@
       "record": "Record referral",
       "student": "Student",
       "studentHint": "Type a name or admission number, then Find.",
-      "find": "Find",
       "results": "Students found",
-      "choose": "Choose {name}",
-      "chosen": "Chosen: {name}",
       "service": "Referred to",
       "serviceHint": "A service from the Student wellbeing page.",
       "chooseService": "Choose a service",
@@ -18174,13 +19099,12 @@
       "title": "Record an enquiry",
       "description": "Type what the family told you. Only the child's first name now; the full name is written at admission from the admission register.",
       "childFirstName": "Child's first name",
-      "childFirstNameHint": "First name only",
       "class": "Class sought",
       "classWithSeats": "{label} ({seats} seats left)",
       "choose": "Choose…",
       "guardianName": "Parent or guardian",
       "phone": "Mobile number (optional)",
-      "phoneHint": "10 digits, the number the family gave for this enquiry",
+      "phoneHint": "10 digits",
       "source": "How they came to us",
       "year": "Academic year",
       "followUp": "Next follow-up (optional)",
@@ -18207,7 +19131,7 @@
     "filters": {
       "label": "Filter enquiries",
       "search": "Search",
-      "searchHint": "Part of the child's first name, or the phone number",
+      "searchHint": "First name or phone number",
       "class": "Class",
       "all": "All",
       "stage": "Stage",
@@ -18480,7 +19404,8 @@
       "emptyTitle": "No enquiries this year",
       "emptyBody": "Counts appear once the office records enquiries.",
       "year": "Academic year",
-      "currentYear": "Current year"
+      "currentYear": "Current year",
+      "byWeekSummary": "{count, plural, one {Busiest week: # enquiry from {date}.} other {Busiest week: # enquiries from {date}.}}"
     }
   },
   "hpc": {
@@ -18534,7 +19459,11 @@
       "unsaved": "{count, plural, one {# change not saved yet} other {# changes not saved yet}}",
       "notSaved": "{count, plural, one {# change not saved yet. Check the connection and try again.} other {# changes not saved yet. Check the connection and try again.}}",
       "retry": "Try again",
-      "saveNow": "Save now"
+      "saveNow": "Save now",
+      "taps": "Press a level for each child; press it again to empty it. Everything is saved by itself.",
+      "item": "Item",
+      "itemOption": "{item} ({filled, number} of {total, number})",
+      "nextItem": "Next item"
     },
     "cards": {
       "readyTitle": "Generate the cards",
@@ -18568,7 +19497,8 @@
         "queued": "Being made",
         "ready": "Ready",
         "failed": "Failed"
-      }
+      },
+      "pdfsMaking": "Making the PDFs"
     },
     "settings": {
       "title": "Progress card setup",
@@ -18636,18 +19566,18 @@
       "description": "Turn the staff register on or off for your school."
     },
     "title": "Staff register",
-    "description": "Everyone who works at the school, with or without a SchoolOS login: teachers, office, drivers, ayahs, cooks and security.",
+    "description": "Everyone who works at the school, with or without a SchoolOS sign-in: teachers, office, drivers, ayahs, cooks and security.",
     "addButton": "Add a person",
     "noPermissionTitle": "You cannot see the staff register",
     "noPermissionBody": "Ask the principal for access if your work needs it.",
     "colName": "Name",
     "colDesignation": "Designation",
-    "colLogin": "SchoolOS login",
+    "colLogin": "SchoolOS sign-in",
     "colJoined": "Joined",
     "colUdise": "UDISE+ fields",
     "colSafety": "Safety checks",
     "hasLogin": "Linked",
-    "noLogin": "No login",
+    "noLogin": "No sign-in",
     "leftValue": "Left {date}",
     "udiseNotAsked": "Not asked",
     "udiseReady": "Ready to enter",
@@ -18655,7 +19585,7 @@
     "counts": {
       "working": "Working now",
       "teaching": "Teaching staff",
-      "withoutLogin": "Without a login",
+      "withoutLogin": "Without a sign-in",
       "udiseIncomplete": "UDISE+ fields to fill"
     },
     "unverifiedTitle": "Code lists not yet checked",
@@ -18720,10 +19650,10 @@
       "phone": "Mobile number",
       "phoneHint": "10 digits. Stored encrypted.",
       "phoneKeep": "Ends in {last4}. Leave empty to keep it.",
-      "login": "SchoolOS login",
-      "loginHint": "Link the person's login if they have one.",
-      "noLogin": "No login",
-      "loginUnknown": "Linked login",
+      "login": "SchoolOS sign-in",
+      "loginHint": "Link the person's sign-in if they have one.",
+      "noLogin": "No sign-in",
+      "loginUnknown": "Linked sign-in",
       "removePhone": "Remove the stored mobile number",
       "withChildren": "Works with or near children",
       "withChildrenHint": "Teachers, drivers, attendants and ayahs need a police verification and a psychometric evaluation.",
@@ -18747,9 +19677,9 @@
       "joinedOn": "Joined on",
       "phone": "Mobile number",
       "phoneEnds": "Ends in {last4}",
-      "login": "SchoolOS login",
+      "login": "SchoolOS sign-in",
       "loginLinked": "Linked",
-      "noLogin": "No login",
+      "noLogin": "No sign-in",
       "withChildren": "Works with children",
       "yes": "Yes",
       "no": "No",
@@ -18757,7 +19687,9 @@
       "dateOfBirth": "Date of birth",
       "academic": "Academic qualification",
       "professional": "Professional qualification",
-      "subjects": "Subjects taught"
+      "subjects": "Subjects taught",
+      "loginWaiting": "Added, has not signed in yet",
+      "giveSignIn": "Give this person a sign-in"
     },
     "checks": {
       "title": "Verifications",
@@ -18812,12 +19744,12 @@
       "description": "Child protection, POCSO awareness, first aid, fire safety, policy briefings and student wellbeing, with who attended.",
       "record": "Log a training",
       "recordTitle": "Log a training",
-      "recordDescription": "Tick who attended from the register. People without a login count too.",
+      "recordDescription": "Tick who attended from the register. People without a sign-in count too.",
       "topic": "Topic",
       "heldOn": "Held on",
       "label": "Name the topic",
       "policy": "Policy",
-      "policyHint": "Attending a briefing counts as reading the policy for people without a login.",
+      "policyHint": "Attending a briefing counts as reading the policy for people without a sign-in.",
       "choosePolicy": "Choose a policy",
       "provider": "Given by",
       "providerHint": "The trainer or the organisation.",
@@ -18853,7 +19785,11 @@
         "title": "This training was removed",
         "body": "Reload the page to see it as it is now."
       }
-    }
+    },
+    "filterCategory": "Group",
+    "findClear": "Show everyone",
+    "findNone": "Nobody matches. Check the spelling or choose another group.",
+    "find": "Find a person"
   },
   "seniorSecondary": {
     "nav": {
@@ -19059,7 +19995,7 @@
       "noDocument": "No document",
       "loading": "Loading documents",
       "days": "Days asked to condone (optional)",
-      "daysHint": "A whole number."
+      "documentDrop": "Take a photo, or choose the file"
     },
     "recommend": {
       "title": "Principal's recommendation for {name}",
@@ -19273,10 +20209,10 @@
         "action": "Open the findings"
       },
       "staff": {
-        "title": "Staff invited and roles given",
-        "help": "Invite your colleagues and give each of them a role.",
-        "counts": "{active, plural, one {# active member} other {# active members}} · {invited, plural, one {# invitation} other {# invitations}} not accepted · {withoutRole, plural, =0 {everyone has a role} one {# without a role} other {# without a role}}",
-        "action": "Invite staff"
+        "title": "Staff added and roles given",
+        "help": "Add your colleagues and give each of them a role.",
+        "counts": "{active, plural, one {# active member} other {# active members}} · {invited, plural, one {# person} other {# people}} not signed in yet · {withoutRole, plural, =0 {everyone has a role} one {# without a role} other {# without a role}}",
+        "action": "Add staff"
       },
       "class_teachers": {
         "title": "Class teachers appointed",
@@ -19322,7 +20258,7 @@
       },
       "staff_register": {
         "title": "Staff register filled in",
-        "help": "Add the people working at the school to the staff register, with or without a login.",
+        "help": "Add the people working at the school to the staff register, with or without a sign-in.",
         "counts": "{working, plural, =0 {Nobody on the register yet} one {# person working} other {# people working}} · {teaching} teaching",
         "action": "Open the staff register"
       }
@@ -19338,7 +20274,6 @@
     "noPermissionBody": "Ask the principal or the exam coordinator if you need it.",
     "colExam": "Exam",
     "colHeldOn": "Starts",
-    "scopeTitle": "Exams only, not the timetable",
     "scopeBody": "Plan the papers of each exam here. The weekly class timetable is not part of SchoolOS.",
     "examsTitle": "Exams this year",
     "examsEmpty": "No exams yet. Add one on the marks page first.",
@@ -19389,7 +20324,11 @@
       "startsOf": "Start time of {paper}",
       "endsOf": "End time of {paper}",
       "save": "Save date sheet",
-      "saved": "Saved. {warnings, plural, =0 {No warnings.} one {# paper has a warning.} other {# papers have warnings.}}"
+      "saved": "Saved. {warnings, plural, =0 {No warnings.} one {# paper has a warning.} other {# papers have warnings.}}",
+      "copy": "Use these dates for the other classes",
+      "copied": "{count, plural, one {# date of {from} copied. Check it, then save.} other {# dates of {from} copied. Check them, then save.}}",
+      "unreadable": "One of the dates cannot be read, so nothing was saved. Fix the date marked in red, or empty it.",
+      "papers": "{count, plural, =0 {No papers yet} one {# paper} other {# papers}}"
     },
     "rooms": {
       "title": "Exam rooms",
@@ -19446,13 +20385,17 @@
       "front": "Front of the room (board)",
       "mapCaption": "Seats in {room}",
       "seatWith": "Seat {seat}: {name}, {section}",
-      "seatEmpty": "Seat {seat}: empty"
+      "seatEmpty": "Seat {seat}: empty",
+      "find": "Find a student",
+      "findHint": "Name, section or roll number",
+      "foundIn": "{section}, roll {roll} · {room}, seat {seat}"
     },
     "duties": {
       "title": "Invigilators",
       "description": "One room per person in a session.",
       "save": "Save invigilators",
-      "notAvailable": "no longer available, untick"
+      "notAvailable": "no longer available, untick",
+      "nobody": "Nobody yet"
     },
     "tickets": {
       "title": "Hall tickets",
@@ -19525,7 +20468,9 @@
         "title": "Too many students",
         "body": "Print a smaller group, or ask SchoolOS support."
       }
-    }
+    },
+    "addExam": "Add an exam on the Marks page",
+    "onThisPage": "On this page"
   },
   "entryRecovery": {
     "offlineTitle": "You are offline",
@@ -19543,5 +20488,216 @@
     "retrying": "Retrying…",
     "leaveWarning": "You have entries that are not saved yet. Leave this page anyway?",
     "switchWarning": "Some entries are not saved yet and will be lost. Change anyway?"
+  },
+  "signIn": {
+    "title": "Sign in",
+    "intro": "Use the sign-in name your school office gave you.",
+    "operatorTitle": "Operator sign-in",
+    "operatorIntro": "For people who run SchoolOS.",
+    "identifier": "Sign-in name or e-mail",
+    "identifierHint": "For example lakshmi.sunrise",
+    "operatorIdentifierHint": "The one you set up your account with",
+    "password": "Password",
+    "submit": "Sign in",
+    "forgotLink": "Forgot your password?",
+    "noAccount": "No sign-in name yet? Your school office makes one for you.",
+    "startAgain": "Start again with your name and password",
+    "backToSignIn": "Back to sign in",
+    "shell": {
+      "home": "SchoolOS home",
+      "aside": "About this page",
+      "staffLine": "Your school's records, in one place.",
+      "staffNote": "On a shared computer, press “Lock now” before you leave your desk.",
+      "operatorBadge": "Platform admin",
+      "operatorLine": "This is not the school sign-in.",
+      "operatorNote": "Work at a school?",
+      "operatorSchoolLink": "Go to the school sign-in"
+    },
+    "errors": {
+      "invalid_credentials": "That sign-in name and password don't match. Check both, and that Caps Lock is off, then try again.",
+      "too_many_attempts": "Too many attempts. Wait a few minutes, then try again.",
+      "waitSeconds": "Too many attempts. Wait {seconds, plural, one {# second} other {# seconds}}, then try again.",
+      "waitMinutes": "Too many attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}. It unlocks by itself; nobody has to do anything.",
+      "signin_expired": "This took longer than 10 minutes, so we stopped for safety. Sign in again.",
+      "signin_unavailable": "Signing in is not available right now. Your password is fine. Try again in a few minutes.",
+      "link_invalid": "This link no longer works. Ask for a new one.",
+      "mfa_required": "Your new role needs two-step sign-in. Sign in again and we will help you set it up.",
+      "csrf_failed": "Something blocked this page. Reload it and try again.",
+      "offline": "We can't reach SchoolOS. Check your internet connection, then try again.",
+      "busy": "Many people are signing in at this moment. Wait a few seconds, then try again.",
+      "email_in_use": "Another SchoolOS account already uses this e-mail. Choose a different address in “Your account”."
+    },
+    "twoStep": {
+      "title": "Enter your code",
+      "intro": "Open the authenticator app on your phone and type the code it shows for SchoolOS.",
+      "submit": "Continue",
+      "lost": "No phone and no codes? Ask your school office to turn off your two-step sign-in.",
+      "lostOperator": "No phone and no codes? Ask a platform owner to reset your two-step sign-in."
+    },
+    "setUp": {
+      "title": "Set up two-step sign-in",
+      "intro": "Your role can change school records, so it needs a code from your phone as well as your password. It takes about two minutes.",
+      "stepApp": "On your phone, install an authenticator app, for example Google Authenticator or Microsoft Authenticator.",
+      "stepScan": "In the app, add an account and scan this picture.",
+      "stepCode": "Type the six-digit code the app shows",
+      "submit": "Turn on two-step sign-in",
+      "codesTitle": "Save your recovery codes",
+      "continue": "Continue to SchoolOS"
+    },
+    "newPassword": {
+      "title": "Choose your own password",
+      "intro": "The password from your school office works once. From now on you use the one you choose here.",
+      "submit": "Save and continue"
+    },
+    "forgot": {
+      "title": "Forgot your password?",
+      "intro": "We can e-mail you a link to choose a new one.",
+      "identifier": "Sign-in name or e-mail",
+      "submit": "Send the link",
+      "sentTitle": "Check your e-mail",
+      "sentBody": "If this sign-in name has a confirmed e-mail, we have sent a link to it. The link works for 30 minutes. Look in the spam folder too.",
+      "noEmailTitle": "No e-mail with SchoolOS?",
+      "noEmailBody": "Ask your school office for a new password. They can make one for you in a minute."
+    },
+    "link": {
+      "title": "Your SchoolOS link",
+      "checking": "Checking your link…",
+      "deadTitle": "This link no longer works",
+      "deadBody": "It was used already, or its time ran out. Ask for a new one.",
+      "askAgain": "Ask for a new link",
+      "deadOffice": "If your school office sent it to set up your account, ask them to send it again.",
+      "setupTitle": "Welcome to SchoolOS",
+      "setupIntro": "Choose a password to finish setting up your account.",
+      "resetTitle": "Choose a new password",
+      "resetIntro": "Your old password stops working when you save this one, and you are signed out everywhere else.",
+      "yourName": "Your sign-in name",
+      "yourNameHint": "You need it every time you sign in. Write it down.",
+      "submit": "Save password",
+      "emailTitle": "Confirm your e-mail",
+      "emailIntro": "Then you can sign in with it, and get a link there if you forget your password.",
+      "emailSubmit": "Yes, this is my e-mail",
+      "emailDoneTitle": "Your e-mail is confirmed",
+      "emailDoneBody": "You can close this page. Next time you can sign in with your e-mail too.",
+      "cutTitle": "This link is missing its end",
+      "cutBody": "Part of it got cut off on the way. The link itself may still work.",
+      "cutHow": "Open it from the original e-mail, or copy all of it into the address bar."
+    },
+    "support": {
+      "title": "SchoolOS support access",
+      "opening": "Opening the school…",
+      "offline": "We can't reach SchoolOS. Check your internet connection, then try again."
+    }
+  },
+  "account": {
+    "title": "Your account",
+    "description": "How you sign in, and where you are signed in. Only you can see this.",
+    "loadFailed": "We couldn't load this. Check your internet connection, then reload the page.",
+    "details": {
+      "title": "Signing in",
+      "name": "Sign-in name",
+      "nameHint": "You can't change it. You need it every time you sign in.",
+      "password": "Password",
+      "passwordChanged": "Last changed on {date}",
+      "passwordSet": "Set",
+      "changePassword": "Change password",
+      "changePasswordHint": "You stay signed in here.",
+      "currentPassword": "Your password now",
+      "savePassword": "Save password",
+      "passwordConsequence": "You are signed out on every other computer and phone.",
+      "passwordDone": "Your password is changed. Use the new one from now on.",
+      "email": "E-mail",
+      "noEmail": "None yet",
+      "emailHint": "With a confirmed e-mail you can sign in with it, and reset your password yourself.",
+      "emailConfirmHint": "Open the link we sent you, or ask for a new one.",
+      "emailConfirmed": "Confirmed",
+      "emailNotConfirmed": "Not confirmed",
+      "addEmail": "Add an e-mail",
+      "confirmEmail": "Send the link again",
+      "changeEmail": "Change e-mail",
+      "emailTitle": "Confirm your e-mail",
+      "emailDialog": "We send a link to this address. Use one that only you read, not the school's shared mailbox.",
+      "sendLink": "Send the link",
+      "emailSent": "We have sent you a link. Open it to confirm your e-mail."
+    },
+    "twoStep": {
+      "title": "Two-step sign-in",
+      "description": "A code from your phone as well as your password, so a stolen password is not enough.",
+      "on": "On",
+      "off": "Off",
+      "app": "Authenticator app",
+      "appOn": "You are asked for a code when you sign in.",
+      "appOff": "You sign in with your password only.",
+      "appNeeded": "Your role needs it. Turn it on now, or you will be asked at your next sign-in.",
+      "turnOn": "Turn on two-step sign-in",
+      "turnOnBody": "Install an authenticator app on your phone (for example Google Authenticator), add an account in it and scan this picture.",
+      "newPhone": "Use a new phone",
+      "newPhoneBody": "Scan this picture with the app on your new phone. The old phone stops working when you finish.",
+      "code": "Six-digit code from the app",
+      "confirmCode": "Check the code",
+      "turnOff": "Turn off",
+      "turnOffTitle": "Turn off two-step sign-in?",
+      "turnOffBody": "Anyone who learns your password can then sign in as you. Your recovery codes stop working too.",
+      "codes": "Recovery codes",
+      "codesLeft": "{count, plural, one {# code left} other {# codes left}}",
+      "codesFew": "Make new ones before they run out.",
+      "newCodes": "Make new recovery codes",
+      "newCodesBody": "You get ten new codes. The old ones stop working at once.",
+      "makeCodes": "Make new codes",
+      "codesDone": "Done"
+    },
+    "places": {
+      "title": "Where you are signed in",
+      "description": "If you don't recognise one, sign it out and change your password.",
+      "unknownDevice": "Another browser",
+      "here": "This one",
+      "times": "Since {since}, last used {seen}",
+      "end": "Sign out",
+      "endOne": "Sign out {device}",
+      "everywhere": "Sign out everywhere",
+      "everywhereBody": "You are signed out on every computer and phone, including this one."
+    },
+    "errors": {
+      "two_step_required": {
+        "title": "Your role needs two-step sign-in",
+        "body": "It can't be turned off. If you have a new phone, choose “Use a new phone”."
+      },
+      "email_disabled": {
+        "title": "E-mail is not set up here yet",
+        "body": "SchoolOS can't send you a link right now. If you forget your password, your school office can give you a new one."
+      },
+      "too_many_attempts": {
+        "title": "Too many attempts",
+        "body": "Wait a few minutes, then try again."
+      },
+      "ticket_invalid": {
+        "title": "This took too long",
+        "body": "Close this and start again."
+      },
+      "two_step_off": {
+        "title": "Two-step sign-in is off",
+        "body": "Turn it on first; you get recovery codes then."
+      },
+      "busy": {
+        "title": "SchoolOS is busy",
+        "body": "Many people are signing in at this moment. Wait a few seconds, then try again."
+      }
+    }
+  },
+  "signInSlip": {
+    "title": "{count, plural, one {Sign-in slip} other {# sign-in slips}}",
+    "slipFor": "Slip for {name}",
+    "signInName": "Sign-in name",
+    "password": "One-time password",
+    "copyName": "Copy the sign-in name of {name}",
+    "copyPassword": "Copy the one-time password of {name}",
+    "step1": "Open",
+    "step2": "Type the sign-in name and the one-time password. Capitals and dashes don't matter.",
+    "step3": "Choose your own password: at least 12 characters, a few words you can remember.",
+    "stepPhone": "Have your phone with you. SchoolOS shows you how to add it as the second step.",
+    "until": "The one-time password works until {date}. After that, ask the school office for a new one.",
+    "neverAsk": "Keep this slip to yourself and tear it up afterwards. Nobody from SchoolOS or the school will ever ask for your password.",
+    "print": "{count, plural, one {Print the slip} other {Print all # slips}}",
+    "onceHint": "Shown only now: print or copy before you leave this page.",
+    "printedHint": "Printed? Hand it over in person."
   }
 }

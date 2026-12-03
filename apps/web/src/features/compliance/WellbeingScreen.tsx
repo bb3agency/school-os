@@ -3,18 +3,23 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { GuidanceNote } from "@/components/ui/GuidanceNote";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { DateField } from "@/components/form/DateField";
+import { MultiSelect } from "@/components/form/MultiSelect";
+import { NumberField } from "@/components/form/NumberField";
+import { PickField } from "@/components/form/PickField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button, ButtonLink, buttonClasses } from "@/components/ui/Button";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { Icon } from "@/components/ui/Icon";
 import { TextAreaField, TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { toLoadable, useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
@@ -191,12 +196,11 @@ function ServiceDialog({ data, onClose }: { data: WellbeingOverview; onClose: ()
             required={kind !== "in_house_counsellor" && kind !== "other" && kind !== ""}
           />
           {kind === "in_house_counsellor" ? (
-            <SelectField
+            <PickField
               label={t("member")}
               hint={t("memberHint")}
               name="membership_id"
-              defaultValue=""
-              placeholder={t("notStaff")}
+              empty={t("notStaff")}
               options={data.staff.map((m) => ({
                 value: m.membership_id,
                 label: m.display_name ?? m.membership_id,
@@ -204,11 +208,10 @@ function ServiceDialog({ data, onClose }: { data: WellbeingOverview; onClose: ()
               error={errors.membership_id}
             />
           ) : null}
-          <TextField
+          <DateField
             label={t("verifiedOn")}
             hint={t("verifiedOnHint")}
             name="verified_on"
-            type="date"
             max={data.today}
             defaultValue={data.today}
             error={errors.verified_on}
@@ -280,10 +283,9 @@ function SessionDialog({
             />
           ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
-            <TextField
+            <DateField
               label={t("heldOn")}
               name="held_on"
-              type="date"
               max={data.today}
               defaultValue={data.today}
               error={errors.held_on}
@@ -310,37 +312,22 @@ function SessionDialog({
             required
           />
           {staff ? (
-            <fieldset className="space-y-2" aria-describedby="wellbeing-attendees-hint">
-              <legend className="text-sm font-semibold text-ink">{t("attendees")}</legend>
-              <p id="wellbeing-attendees-hint" className="text-sm text-ink-muted">
-                {t("attendeesHint")}
-              </p>
-              <div className="grid max-h-60 gap-2 overflow-y-auto sm:grid-cols-2">
-                {data.staff.map((m) => (
-                  <label key={m.membership_id} className="flex items-start gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      name="attendee_membership_ids"
-                      value={m.membership_id}
-                      className="mt-1 size-4 accent-primary"
-                    />
-                    <span className="break-words">{m.display_name ?? m.membership_id}</span>
-                  </label>
-                ))}
-              </div>
-              {errors.attendee_membership_ids ? (
-                <p className="text-sm text-danger-ink" role="alert">
-                  {errors.attendee_membership_ids}
-                </p>
-              ) : null}
-            </fieldset>
+            <MultiSelect
+              name="attendee_membership_ids"
+              label={t("attendees")}
+              hint={t("attendeesHint")}
+              error={errors.attendee_membership_ids}
+              options={data.staff.map((m) => ({
+                value: m.membership_id,
+                label: m.display_name ?? m.membership_id,
+              }))}
+            />
           ) : (
-            <TextField
+            <NumberField
               label={t("parentsCount")}
               hint={t("parentsCountHint")}
               name="parents_count"
-              inputMode="numeric"
-              autoComplete="off"
+              min={1}
               error={errors.parents_count}
             />
           )}
@@ -381,10 +368,9 @@ function ConfirmDialog({
       {(errors) => (
         <div className="space-y-4">
           {duty.note ? <p className="text-sm text-ink-muted">{duty.note}</p> : null}
-          <TextField
+          <DateField
             label={t("confirmedOn")}
             name="confirmed_on"
-            type="date"
             max={today}
             defaultValue={today}
             error={errors.confirmed_on}
@@ -664,28 +650,19 @@ export function WellbeingScreen() {
     <div className="space-y-5">
       {header}
       {data ? (
-        <dl className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-          <StatCard
-            label={t("counts.notMet")}
-            value={String(data.counts.not_met)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.dueSoon")}
-            value={String(data.counts.due_soon)}
-            unavailableLabel=""
-          />
-          <StatCard
-            label={t("counts.met", { total: data.counts.applicable })}
-            value={String(data.counts.met)}
-            unavailableLabel=""
-          />
-        </dl>
-      ) : null}
-      {data && !data.verified ? (
-        <Alert tone="info" title={t("unverifiedTitle")}>
-          {t("unverifiedBody")}
-        </Alert>
+        <MetricRow
+          label={tc("keyNumbers")}
+          unavailableLabel={tc("notAvailable")}
+          items={[
+            { id: "notMet", label: t("counts.notMet"), value: String(data.counts.not_met) },
+            { id: "dueSoon", label: t("counts.dueSoon"), value: String(data.counts.due_soon) },
+            {
+              id: "met",
+              label: t("counts.met", { total: data.counts.applicable }),
+              value: String(data.counts.met),
+            },
+          ]}
+        />
       ) : null}
       {data ? (
         <section className="space-y-3" aria-labelledby="wellbeing-setup">
@@ -735,8 +712,8 @@ export function WellbeingScreen() {
           </div>
         </section>
       ) : null}
-      <h2 className="text-lg font-semibold text-ink">{t("dutiesTitle")}</h2>
       <DataTableV2
+        toolbar={<h2 className="text-lg font-semibold text-ink">{t("dutiesTitle")}</h2>}
         id="wellbeing-duties"
         stacked
         caption={t("dutiesTitle")}
@@ -748,6 +725,9 @@ export function WellbeingScreen() {
         emptyBody={t("emptyBody")}
         onRetry={() => void overview.refetch()}
       />
+      {data && !data.verified ? (
+        <GuidanceNote title={t("unverifiedTitle")}>{t("unverifiedBody")}</GuidanceNote>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold text-ink">{t("servicesTitle")}</h2>
         <span className="flex flex-wrap gap-2">

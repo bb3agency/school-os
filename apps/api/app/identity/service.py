@@ -14,14 +14,14 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping, Sequence
-from contextlib import contextmanager
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass, replace
 from functools import lru_cache
 from importlib import resources
-from typing import Any
+from typing import Any, cast
 
 import yaml
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, event, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
@@ -46,14 +46,16 @@ from app.core.config import get_settings
 from app.core.db import context_free_session, tenant_session
 from app.core.errors import Conflict, Forbidden, NotFound, PreconditionFailed, ValidationFailed
 from app.core.languages import output_language, telugu_text
-from app.core.logging import get_context
+from app.core.logging import get_context, get_logger
 from app.core.ratelimit import SignInFailure
+from app.identity import accounts
 from app.identity import repository as repo
-from app.identity.auth_event_rules import AuthEventKind, LockoutSource
-from app.identity.auth_event_rules import (
+from app.identity.auth_config import (
+    LockoutSource,
+)
+from app.identity.auth_config import (
     lockout_notice_key as lockout_notice_key,  # noqa: PLC0414 - re-export (notifications)
 )
-from app.identity.auth_event_rules import rules as auth_event_rules
 from app.identity.models import Membership, Role
 from app.identity.schemas import (
     InvitationAnswerOut,
@@ -62,6 +64,7 @@ from app.identity.schemas import (
     InviteIn,
     LoginChoice,
     MembershipAccess,
+    MembershipStatus,
     MeOut,
     PermissionOut,
     PrivacyContactOut,
@@ -80,6 +83,8 @@ from app.identity.schemas import (
 from app.identity.subjects import subject_report as subject_report  # noqa: PLC0414 - re-export
 from app.tenancy import service as tenancy
 
+log = get_logger(__name__)
+
 OWNER_ROLE = "owner"
 PROFILE_FIELDS = ("display_name", "email", "preferred_language")
 # Permissions that open the staff directory (GET /staff); either must reach the whole school.
@@ -93,7 +98,12 @@ LockedHook = Callable[[Session, uuid.UUID, uuid.UUID, uuid.UUID, LockoutSource],
 LOCKED_HOOKS: list[LockedHook] = []
 """``hook(session, tenant_id, user_id, membership_id, source)`` after ``auth.login.locked`` was
 audited in a school's chain, in the same transaction (FR-IAM-026, ADR-0077; notifications: the
-in-app lockout notices). ``source``: ``schoolos`` (ADR-0075) or ``cognito``."""
+in-app lockout notices). ``source``: ``schoolos`` (ADR-0075) or ``password`` (ADR-0080)."""
+AccountHook = Callable[[Session, uuid.UUID, uuid.UUID, uuid.UUID, str, uuid.UUID], object]
+ACCOUNT_HOOKS: list[AccountHook] = []
+"""``hook(session, tenant_id, user_id, membership_id, action, event_id)`` after a change to a
+member's account (``auth.*``, not a lock) was copied into a school's chain, in the same transaction
+(FR-ACC-019, ADR-0080; notifications: the notices to the person and, for a reset, the owners)."""
 AcceptedHook = Callable[[Session, uuid.UUID, uuid.UUID, uuid.UUID], object]
 ACCEPTED_HOOKS: list[AcceptedHook] = []
 """``hook(session, tenant_id, user_id, membership_id)`` after ``membership.invitation_accepted``
@@ -179,7 +189,7 @@ def _record(
     )
 
 
-def _membership_for_user(session: Session, user_id: uuid.UUID) -> Membership:
+def membership_for_user(session: Session, user_id: uuid.UUID) -> Membership:
     rows = repo.list_memberships_for_user(session, user_id)
     if not rows:
         raise NotFound("User not found")
@@ -190,7 +200,7 @@ def _scope_out(scopes: Iterable[Any]) -> list[ScopeOut]:
     return [ScopeOut(type=s.scope_type, ref=s.scope_ref) for s in scopes]
 
 
-def _contact_hidden(membership: Membership, shared: bool) -> bool:
+def contact_hidden(membership: Membership, shared: bool) -> bool:
     """Audit DL-09: a school sees the email and the last sign-in time (audit 2026-10-05 A-03) of
     a person who also belongs to another school only while they are its member (active or
     suspended), i.e. after they accepted. An open or declined invitation, or a removed
@@ -220,7 +230,7 @@ def _user_out(session: Session, membership: Membership) -> UserOut:
     if user is None:  # pragma: no cover - RLS shows users with a membership here
         raise NotFound("User not found")
     shared = (repo.user_membership_count(session, user.id) or 0) > 1
-    hidden = _contact_hidden(membership, shared)
+    hidden = contact_hidden(membership, shared)
     # Audit A-18: while hidden, show the name this school typed (older invitations without one
     # keep the account's name) and do not say the profile is shared with another school.
     name = (membership.invited_display_name or user.display_name) if hidden else user.display_name
@@ -239,6 +249,7 @@ def _user_out(session: Session, membership: Membership) -> UserOut:
         created_at=membership.created_at,
         version=membership.version,
         profile_shared=shared and not hidden,
+        invitation_withdrawn=membership.invitation_withdrawn_at is not None,
     )
 
 
@@ -393,7 +404,7 @@ def _guard_invite_school_scope(
     _guard_grantable(session, ctx, scoped, [(s.type, s.ref) for s in data.scopes])
 
 
-def _guard_status_reach(session: Session, ctx: UserContext, membership: Membership) -> None:
+def guard_status_reach(session: Session, ctx: UserContext, membership: Membership) -> None:
     """Suspending, removing or reactivating a member takes away or gives back every role they
     hold, so it follows the invite rule (SEC-003): a member with a privileged or custom role is
     reached only with ``role.assign`` and roles whose permissions the caller holds (the owner
@@ -406,7 +417,7 @@ def _guard_status_reach(session: Session, ctx: UserContext, membership: Membersh
     )
 
 
-def _guard_not_breakglass(session: Session, membership: Membership) -> None:
+def guard_not_breakglass(session: Session, membership: Membership) -> None:
     """Temporary support memberships change only through the break-glass workflow."""
     roles = repo.list_roles_for_membership(session, membership.id)
     if any(r.key == BREAKGLASS_ROLE for r in roles):
@@ -416,7 +427,7 @@ def _guard_not_breakglass(session: Session, membership: Membership) -> None:
         )
 
 
-def _guard_not_own(ctx: UserContext, user_id: uuid.UUID) -> None:
+def guard_not_own(ctx: UserContext, user_id: uuid.UUID) -> None:
     """Nobody suspends or removes their own membership (as ``own_account`` for operators)."""
     if user_id == ctx.user_id:
         raise Conflict(
@@ -427,7 +438,10 @@ def _guard_not_own(ctx: UserContext, user_id: uuid.UUID) -> None:
 
 def _guard_profile_not_shared(session: Session, user_id: uuid.UUID) -> None:
     """ADR-0028: a profile is shared by every school the person belongs to; a school may edit
-    it only when the person belongs to that school alone."""
+    it only when the person belongs to that school alone. The person is locked first, so a school
+    adding them at this moment waits and the count stays true (a name or e-mail changed here could
+    otherwise reach their account after they joined the other school)."""
+    repo.lock_person(session, user_id)
     count = repo.user_membership_count(session, user_id)
     if count is None:  # pragma: no cover - the membership was read in this transaction
         raise NotFound("User not found")
@@ -462,15 +476,83 @@ def _guard_last_owner(session: Session, membership: Membership) -> None:
 
 
 def staff_issuer() -> str:
-    """Issuer of school staff identities (``SOS_OIDC_ISSUER``; the tenant token verifier
-    accepts only this issuer for staff tokens)."""
-    return get_settings().oidc_issuer
+    """Issuer of school staff identities (``SOS_AUTH_STAFF_ISSUER``; the tenant token verifier
+    accepts only this issuer for staff tokens). ``core.users`` = (this, the account's id)."""
+    return get_settings().staff_issuer
 
 
 def operator_issuer() -> str:
-    """Issuer of SchoolOS operator identities: the operator pool, whose support app client signs
-    operators in to a school during break-glass (ADR-0023)."""
-    return get_settings().resolved_support_issuer
+    """Issuer of SchoolOS operator identities, also inside a school during break-glass (ADR-0023).
+    On a school's own server it names the control plane."""
+    return get_settings().operator_issuer
+
+
+def needs_two_step(subject: str) -> bool:
+    """FR-IAM-002 at sign-in (ADR-0080): whether one of the person's schools will ask for two-step.
+    The same rule as the resolver (a privileged system role, or the membership's flag), plus open
+    invitations to a privileged role: the person must be able to set it up before they can accept.
+    No audit, IDs in and a yes or no out."""
+    privileged = mfa_roles()
+    with context_free_session() as session:
+        active = repo.resolve_login(session, subject, issuer=staff_issuer())
+        if any(
+            privileged.intersection(i.role_keys)
+            for i in repo.pending_invitations(session, subject, issuer=staff_issuer())
+        ):
+            return True
+    for member in active:
+        access = membership_access(member.tenant_id, member.user_id, member.membership_id)
+        if access.mfa_required or any(r.is_system and r.key in privileged for r in access.roles):
+            return True
+    return False
+
+
+@dataclass(frozen=True, slots=True)
+class AccountSchool:
+    """A school whose audit chain gets an account's events. Without a membership: the school an
+    admin acted in, for someone who is not (or no longer) an active member there."""
+
+    tenant_id: uuid.UUID
+    user_id: uuid.UUID | None
+    membership_id: uuid.UUID | None
+
+
+def schools_of_account(subject: str, *, acted_in: uuid.UUID | None = None) -> list[AccountSchool]:
+    """Where an account's events belong (FR-ACC-017): every school where the person is an active
+    member; for someone who is in none yet, the one school whose invitation they have not answered
+    (a school they have not accepted learns nothing while they have another one, DL-09); and the
+    school the actor acted in. Schools that are gone are left out."""
+    with context_free_session() as session:
+        found = [
+            AccountSchool(m.tenant_id, m.user_id, m.membership_id)
+            for m in repo.resolve_login(session, subject, issuer=staff_issuer())
+            if m.tenant_status in ("active", "suspended")
+        ]
+        if not found:
+            waiting = repo.pending_invitations(session, subject, issuer=staff_issuer())
+            user_id = repo.find_user_id_by_subject(session, subject, issuer=staff_issuer())
+            if len(waiting) == 1:
+                found = [AccountSchool(waiting[0].tenant_id, user_id, waiting[0].membership_id)]
+    if acted_in is not None and acted_in not in {f.tenant_id for f in found}:
+        with tenant_session(acted_in) as session, suppress(NotFound):
+            tenancy.get_tenant(session)
+            found.append(AccountSchool(acted_in, None, None))
+    return found
+
+
+def school_names_of(subject: str) -> list[str]:
+    """Names and codes of the person's schools and of those that invited them, as words a new
+    password may not contain (ADR-0075; never shown or logged)."""
+    with context_free_session() as session:
+        active = repo.resolve_login(session, subject, issuer=staff_issuer())
+        names = [
+            i.school_name for i in repo.pending_invitations(session, subject, issuer=staff_issuer())
+        ]
+    for member in active:
+        with tenant_session(member.tenant_id, member.user_id) as session:
+            tenant = tenancy.get_tenant(session)
+            names += [tenant.name, tenant.code]
+    return names
 
 
 def login_memberships(subject: str, *, support: bool = False) -> list[LoginChoice]:
@@ -580,79 +662,63 @@ def record_login_event(
             repo.record_login(session, user_id)
 
 
-def record_idp_event(subject: str, kind: AuthEventKind, *, request_id: str | None = None) -> int:
-    """FR-IAM-021..024 (ADR-0077): a verified Cognito event about the staff identity
-    ``subject`` (a password reset requested or completed, a sign-in lockout raised by Cognito).
-
-    The subject is mapped to the person's active, unexpired memberships through the existing
-    login lookup (``core.resolve_login`` in a ``context_free_session``; no new definer
-    function); schools that are not active are skipped. In each such school, one
-    ``tenant_session`` transaction audits the event's action (``auth_events.yaml`` kinds)
-    against the membership, and a lockout also runs
-    :data:`LOCKED_HOOKS` (the notices) in that same transaction. IDs and codes only: the
-    subject is never written or logged. Returns the number of schools; 0 for an unknown,
-    disabled or memberless subject (the route answers the same either way)."""
-    action = auth_event_rules().kinds[kind]
-    issuer = staff_issuer()
-    with context_free_session() as session:
-        found = [
-            m
-            for m in repo.resolve_login(session, subject, issuer=issuer)
-            if m.tenant_status == "active"
-        ]
-    schools = 0
-    for member in found:
-        with tenant_session(member.tenant_id, member.user_id) as session:
-            summary: dict[str, Any] = {"membership_id": member.membership_id, "source": "cognito"}
-            if kind == "sign_in_locked":
-                summary["scope"] = "cognito"
-            audit.record(
-                session,
-                action=action,
-                resource_type="membership",
-                resource_id=member.membership_id,
-                summary=summary,
-                actor_type="system",
-                request_id=request_id or _request_id(),
-            )
-            if kind == "sign_in_locked":
-                for hook in LOCKED_HOOKS:
-                    hook(session, member.tenant_id, member.user_id, member.membership_id, "cognito")
-        schools += 1
-    return schools
-
-
-def _audit_in_school(
-    session: Session,
-    *,
-    tenant_id: uuid.UUID,
-    membership_id: uuid.UUID,
-    user_id: uuid.UUID,
-    action: str,
-    request_id: str | None,
-) -> None:
-    """Audit an invitee's own answer in the inviting school's chain: the tenant context is
-    switched with transaction-local ``set_config`` (invariant 7)."""
+def _set_context(session: Session, tenant_id: uuid.UUID | None, user_id: uuid.UUID | None) -> None:
+    """Work in another school's context in this transaction (transaction-local ``set_config``,
+    invariants 1 and 7); ``None, None`` ends it. What is pending belongs to the context before."""
+    session.flush()
     session.execute(
         text("SELECT set_config('app.tenant_id', :t, true), set_config('app.user_id', :u, true)"),
-        {"t": str(tenant_id), "u": str(user_id)},
+        {"t": str(tenant_id or ""), "u": str(user_id or "")},
     )
+
+
+def _audit_invitation(
+    session: Session,
+    action: str,
+    membership_id: uuid.UUID,
+    *,
+    user_id: uuid.UUID | None,
+    request_id: str | None,
+) -> None:
+    """What became of an invitation, in the inviting school's chain (the context is already that
+    school's). ``user_id``: the invited person answered; without one SchoolOS ended it, and nothing
+    says why or where."""
     audit.record(
         session,
         action=action,
         resource_type="membership",
         resource_id=membership_id,
         summary={"membership_id": membership_id},
-        actor_type="user",
+        actor_type="user" if user_id is not None else "system",
         actor_id=user_id,
         request_id=request_id or _request_id(),
     )
 
 
-def _clear_school_context(session: Session) -> None:
-    session.execute(
-        text("SELECT set_config('app.tenant_id', '', true), set_config('app.user_id', '', true)")
-    )
+@contextmanager
+def invitations_elsewhere_end(
+    session: Session, tenant_id: uuid.UUID, user_id: uuid.UUID, ctx: UserContext | None = None
+) -> Iterator[None]:
+    """Around a new password, link or lost phone that this school gives a person of its own
+    (FR-ACC-074): their unanswered invitations to other schools end in the same transaction, so
+    whoever learns the new password cannot accept one with it. The person is locked already.
+
+    On entering, an answer on its way is finished first: look at
+    :func:`repository.open_membership_count` inside. The audit events in the other schools' chains
+    come last, so their chains are held only for a moment."""
+    ended = repo.withdraw_other_invitations(session, user_id)
+    yield
+    for other_school, membership_id in sorted(ended):
+        _set_context(session, other_school, None)
+        _audit_invitation(
+            session,
+            "membership.invitation_withdrawn",
+            membership_id,
+            user_id=None,
+            request_id=_request_id(ctx),
+        )
+    if ended:
+        _set_context(session, tenant_id, ctx.user_id if ctx is not None else None)
 
 
 def accept_invitations(
@@ -672,18 +738,18 @@ def accept_invitations(
         for tenant_id, membership_id, user_id in repo.accept_invitations(
             session, subject, issuer=issuer
         ):
-            _audit_in_school(
+            _set_context(session, tenant_id, user_id)
+            _audit_invitation(
                 session,
-                tenant_id=tenant_id,
-                membership_id=membership_id,
+                "membership.invitation_accepted",
+                membership_id,
                 user_id=user_id,
-                action="membership.invitation_accepted",
                 request_id=request_id,
             )
             for hook in ACCEPTED_HOOKS:
                 hook(session, tenant_id, user_id, membership_id)
             accepted.append(tenant_id)
-        _clear_school_context(session)
+        _set_context(session, None, None)
     return accepted
 
 
@@ -707,6 +773,13 @@ def list_invitations(subject: str, *, issuer: str) -> InvitationsOut:
     )
 
 
+def _invitation_gone() -> NotFound:
+    return NotFound(
+        "This invitation is no longer open. Ask the school to invite you again.",
+        code="invitation_not_found",
+    )
+
+
 def respond_to_invitation(
     subject: str,
     *,
@@ -719,31 +792,42 @@ def respond_to_invitation(
     amendment). Anything else (someone else's, already answered, expired, school not active, or
     suspended and the invitation is not for the owner or principal: D67, ADR-0056) is
     404 ``invitation_not_found``. Audit, in the inviting school's chain and the same transaction:
-    ``membership.invitation_accepted`` or ``membership.invitation_declined``."""
+    ``membership.invitation_accepted`` or ``membership.invitation_declined``.
+
+    An invitation from before another school (or SchoolOS) gave this account a new password or took
+    its authenticator off is never accepted (FR-ACC-075): it was withdrawn with that change, and if
+    that half was lost it is withdrawn here. The row is held from the answer on, so a change that
+    starts now waits for it and then sees a member."""
     with context_free_session() as session:
         row = repo.respond_to_invitation(
             session, subject, issuer=issuer, membership_id=membership_id, accept=accept
         )
         if row is None:
-            raise NotFound(
-                "This invitation is no longer open. Ask the school to invite you again.",
-                code="invitation_not_found",
-            )
+            raise _invitation_gone()
         tenant_id, answered, user_id = row
-        _audit_in_school(
+        _set_context(session, tenant_id, user_id)
+        invited = repo.get_membership(session, answered)
+        stale = (
+            accept
+            and invited is not None
+            and accounts.handed_over_since(subject, invited.created_at, school=tenant_id)
+        )
+        if stale:
+            repo.withdraw_invitation(session, answered)
+        outcome = "withdrawn" if stale else "accepted" if accept else "declined"
+        _audit_invitation(
             session,
-            tenant_id=tenant_id,
-            membership_id=answered,
-            user_id=user_id,
-            action=(
-                "membership.invitation_accepted" if accept else "membership.invitation_declined"
-            ),
+            f"membership.invitation_{outcome}",
+            answered,
+            user_id=None if stale else user_id,
             request_id=request_id,
         )
-        if accept:
+        if accept and not stale:
             for hook in ACCEPTED_HOOKS:
                 hook(session, tenant_id, user_id, answered)
-        _clear_school_context(session)
+        _set_context(session, None, None)
+    if stale:
+        raise _invitation_gone()
     return InvitationAnswerOut(
         tenant_id=tenant_id,
         membership_id=answered,
@@ -855,6 +939,18 @@ def is_active_member(session: Session, membership_id: uuid.UUID) -> bool:
     return membership.expires_at is None or membership.expires_at > dt.datetime.now(dt.UTC)
 
 
+def member_statuses(
+    session: Session, membership_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, MembershipStatus]:
+    """Membership id -> status, of this school's members (RLS). No permission check: the staff
+    register shows whether a linked sign-in has been used."""
+    return {
+        m.id: cast(MembershipStatus, m.status)
+        for m in repo.list_memberships(session)
+        if m.id in set(membership_ids)
+    }
+
+
 def members_for_users(
     session: Session, user_ids: Collection[uuid.UUID]
 ) -> dict[uuid.UUID, tuple[uuid.UUID, str]]:
@@ -873,7 +969,7 @@ def user_id_for_membership(session: Session, membership_id: uuid.UUID) -> uuid.U
 
 
 def get_user(session: Session, user_id: uuid.UUID) -> UserOut:
-    return _user_out(session, _membership_for_user(session, user_id))
+    return _user_out(session, membership_for_user(session, user_id))
 
 
 def unlock_sign_in(
@@ -881,25 +977,30 @@ def unlock_sign_in(
     ctx: UserContext,
     user_id: uuid.UUID,
     *,
+    spend: Callable[[str], None],
     clear: Callable[[str], bool],
+    clear_password: Callable[[list[str]], bool] = lambda _: False,
 ) -> SignInUnlockOut:
     """FR-IAM-017 (ADR-0075): an office admin clears a colleague's SchoolOS sign-in lockout.
 
     The member must belong to this school (RLS; another school's member is 404) and be within
-    the caller's reach, as for suspending them (FR-IAM-032, :func:`_guard_status_reach`: an
+    the caller's reach, as for suspending them (FR-IAM-032, :func:`guard_status_reach`: an
     office admin does not unlock an owner, a principal or another office admin; 403
     ``role_not_grantable``). Nobody unlocks themselves (409 ``own_account``), a removed member
     (409 ``invalid_state``) or a person of another school who has not accepted the invitation
     (409 ``invitation_needs_consent``; DL-09: ``was_locked`` would tell this school about their
-    sign-ins). A school is never shut out: a lockout ends by itself, after at most
-    ``auth_failures.subject.max_delay_s`` (30 minutes).
+    sign-ins). A school is never shut out: a wait ends by itself, after at most
+    ``auth_failures.subject.max_delay_s`` (30 minutes). What does not end by itself, and not here:
+    100 wrong passwords in a row (FR-ACC-023); a new password does.
 
-    ``clear``
+    ``spend`` raises when this person's waits were ended too often today (FR-ACC-077): it counts
+    also when nothing was locked, because the counts start again from zero either way. ``clear``
     takes the person's rate-limit partition (:func:`app.core.ratelimit.principal_key`, a hash
     of the identity, never the subject itself) and returns whether a lockout was active.
-    Audit ``auth.login.unlocked`` in the same transaction, IDs only. Cognito's own password
-    lockout is not touched (it expires on its own; ADR-0075)."""
-    membership = _membership_for_user(session, user_id)
+    ``clear_password`` does the same for the wait after wrong passwords (ADR-0080): it takes the
+    partitions of the names the person signs in with (keyed hashes).
+    Audit ``auth.login.unlocked`` in the same transaction, IDs only."""
+    membership = membership_for_user(session, user_id)
     user = repo.get_user(session, membership.user_id)
     if user is None:  # pragma: no cover - RLS shows users with a membership here
         raise NotFound("User not found")
@@ -907,15 +1008,18 @@ def unlock_sign_in(
     kind = "support" if issuer != staff_issuer() and issuer == operator_issuer() else "user"
     if membership.status == "removed":
         raise Conflict("This user has been removed.", code="invalid_state")
-    _guard_not_own(ctx, user_id)
-    _guard_status_reach(session, ctx, membership)
-    if _contact_hidden(membership, (repo.user_membership_count(session, user.id) or 0) > 1):
+    guard_not_own(ctx, user_id)
+    guard_status_reach(session, ctx, membership)
+    if contact_hidden(membership, (repo.user_membership_count(session, user.id) or 0) > 1):
         raise Conflict(
             "This person has not accepted the invitation yet, so this school cannot unlock "
             "their sign-in.",
             code="invitation_needs_consent",
         )
-    was_locked = clear(ratelimit.principal_key(kind, issuer, user.idp_subject))
+    person = ratelimit.principal_key(kind, issuer, user.idp_subject)
+    spend(person)
+    was_locked = clear(person)
+    was_locked = clear_password(accounts.sign_in_lock_partitions(user.idp_subject)) or was_locked
     audit.record(
         session,
         action="auth.login.unlocked",
@@ -929,14 +1033,22 @@ def unlock_sign_in(
     return SignInUnlockOut(user_id=user.id, was_locked=was_locked)
 
 
-def invite_user(session: Session, ctx: UserContext, data: InviteIn) -> UserOut:
-    """US-102: create (or find) the account, an ``invited`` membership, roles and scopes.
+def invite_user(
+    session: Session, ctx: UserContext, data: InviteIn, *, notify: bool = True
+) -> UserOut:
+    """US-102: an ``invited`` membership with roles and scopes for a known account.
+
+    Internal: the office adds people through ``people.create_person``, which makes or finds
+    the account. ``notify=False`` queues no invitation e-mail.
 
     Roles must exist in this school; privileged roles need ``role.assign`` (see
     :func:`_guard_invite_roles`). Memberships with
     a time-bound role (``auditor_readonly``) expire after the role's TTL (07 §6.2); privileged
     roles set ``mfa_required`` (FR-IAM-002). Audit: ``user.invited``, ``membership.created``,
     ``membership.role_granted`` per role and ``membership.scope_added`` per scope.
+
+    Somebody whose invitation SchoolOS withdrew is invited again in the same row (FR-ACC-074), with
+    the new roles and classes only: ``membership.status_changed`` instead of ``created``.
     """
     roles = _roles_by_key(session, data.roles)
     _guard_invite_roles(session, ctx, roles.values(), [(s.type, s.ref) for s in data.scopes])
@@ -954,17 +1066,28 @@ def invite_user(session: Session, ctx: UserContext, data: InviteIn) -> UserOut:
             email=data.email,
             language=data.preferred_language,
         )
-        if repo.list_memberships_for_user(session, user_id):
-            raise Conflict("This person already has access to this school.", code="duplicate")
-        membership = repo.create_membership(
-            session,
-            user_id=user_id,
-            status="invited",
-            expires_at=expires_at,
-            created_by=ctx.user_id,
-            mfa_required=any(d.mfa_required for d in defs),
-            invited_display_name=data.display_name,
+        had = repo.list_memberships_for_user(session, user_id)
+        again = bool(had) and had[0].invitation_withdrawn_at is not None
+        if had and not again and had[0].status == "removed":
+            raise Conflict(
+                "This person was removed from this school. Add them as a new person.",
+                code="was_removed",
+            )
+        invitation: dict[str, Any] = {
+            "expires_at": expires_at,
+            "created_by": ctx.user_id,
+            "mfa_required": any(d.mfa_required for d in defs),
+            "invited_display_name": data.display_name,
+        }
+        membership = (
+            repo.reopen_invitation(session, had[0].id, **invitation)
+            if again
+            else repo.create_membership(session, user_id=user_id, status="invited", **invitation)
+            if not had
+            else None
         )
+        if membership is None:  # also when a colleague invited them again a moment ago
+            raise Conflict("This person already has access to this school.", code="duplicate")
     _record(
         session,
         ctx,
@@ -973,14 +1096,18 @@ def invite_user(session: Session, ctx: UserContext, data: InviteIn) -> UserOut:
         resource_id=user_id,
         summary={"membership_id": membership.id, "roles": list(data.roles)},
     )
-    _record(
-        session,
-        ctx,
-        action="membership.created",
-        resource_type="membership",
-        resource_id=membership.id,
-        summary={"user_id": user_id, "status": "invited", "time_bound": expires_at is not None},
-    )
+    if again:
+        _clear_access(session, membership.id)
+        _record_reopened(session, ctx, membership)
+    else:
+        _record(
+            session,
+            ctx,
+            action="membership.created",
+            resource_type="membership",
+            resource_id=membership.id,
+            summary={"user_id": user_id, "status": "invited", "time_bound": expires_at is not None},
+        )
     for key, role in roles.items():
         repo.add_membership_role(session, membership.id, role.id, granted_by=ctx.user_id)
         _record(
@@ -993,17 +1120,72 @@ def invite_user(session: Session, ctx: UserContext, data: InviteIn) -> UserOut:
         )
     _add_scopes(session, ctx, membership.id, data.scopes)
     cache.invalidate_on_commit(session, ctx.tenant_id, membership.id)
-    for hook in INVITED_HOOKS:
-        hook(session, ctx.tenant_id, user_id)
+    if notify:
+        for hook in INVITED_HOOKS:
+            hook(session, ctx.tenant_id, user_id)
     return _user_out(session, membership)
+
+
+def _clear_access(session: Session, membership_id: uuid.UUID) -> None:
+    """Roles and classes of an invitation that ended unanswered: they never gave any access."""
+    for role in repo.list_roles_for_membership(session, membership_id):
+        repo.remove_membership_role(session, membership_id, role.id)
+    for scope in repo.list_membership_scopes(session, membership_id):
+        repo.remove_membership_scope(session, scope.id)
+
+
+def _record_reopened(session: Session, ctx: UserContext | None, membership: Membership) -> None:
+    _record(
+        session,
+        ctx,
+        action="membership.status_changed",
+        resource_type="membership",
+        resource_id=membership.id,
+        summary={"user_id": membership.user_id, "from": "removed", "to": "invited"},
+    )
+
+
+def reopen_owner_invitation(session: Session) -> Membership | None:
+    """Open the first owner's withdrawn invitation again, for an operator's "send again"
+    (FR-ACC-074): a school nobody has joined has nobody who could invite them. ``None``: there is
+    none, or the school has somebody. The caller checks the account (:mod:`app.identity.people`)."""
+    members = repo.list_memberships(session)
+    if any(m.status != "removed" for m in members):
+        return None
+    keys = repo.role_keys_by_membership(session, [m.id for m in members])
+    for member in members:
+        if member.invitation_withdrawn_at is None or OWNER_ROLE not in keys.get(member.id, set()):
+            continue
+        reopened = repo.reopen_invitation(session, member.id)
+        if reopened is not None:
+            _record_reopened(session, None, reopened)
+            return reopened
+    return None
+
+
+def activate_invited(session: Session, ctx: UserContext | None, membership: Membership) -> None:
+    """Activate a new person's invitation by hand (ADR-0019), without their answer. The caller
+    checked that no other school has a say. Audit: ``membership.status_changed``."""
+    repo.set_membership_status(
+        session, membership.id, status="active", expected_version=membership.version
+    )
+    _record(
+        session,
+        ctx,
+        action="membership.status_changed",
+        resource_type="membership",
+        resource_id=membership.id,
+        summary={"user_id": membership.user_id, "from": "invited", "to": "active"},
+    )
+    cache.invalidate_on_commit(session, membership.tenant_id, membership.id)
 
 
 def set_membership_status(
     session: Session, ctx: UserContext, user_id: uuid.UUID, *, status: str, expected_version: int
 ) -> UserOut:
     """Activate, suspend or remove (FR-IAM-014). Audit: ``membership.status_changed``."""
-    membership = _membership_for_user(session, user_id)
-    _guard_not_breakglass(session, membership)
+    membership = membership_for_user(session, user_id)
+    guard_not_breakglass(session, membership)
     if membership.version != expected_version:
         raise PreconditionFailed("This user was changed by someone else. Reload and try again.")
     previous = membership.status
@@ -1014,8 +1196,8 @@ def set_membership_status(
     _guard_consent(session, membership, previous, status)
     if previous == "active":
         _guard_last_owner(session, membership)
-    _guard_not_own(ctx, user_id)
-    _guard_status_reach(session, ctx, membership)
+    guard_not_own(ctx, user_id)
+    guard_status_reach(session, ctx, membership)
     updated = repo.set_membership_status(
         session, membership.id, status=status, expected_version=expected_version
     )
@@ -1038,6 +1220,28 @@ def _membership_ended(session: Session, membership_id: uuid.UUID, status: str) -
     members."""
     if status == "removed":
         tenancy.clear_class_teacher(session, membership_id)
+
+
+def _sync_account_on_commit(session: Session, subject: str, profile: Mapping[str, Any]) -> None:
+    """The sign-in account keeps the same name and address (ADR-0080; a changed address is
+    unconfirmed). After the commit: it is another role's transaction. A failure is logged and the
+    next profile edit repeats it."""
+    account_id = accounts.subject_id(subject)
+    if account_id is None or not {"display_name", "email"} & set(profile):
+        return
+
+    def sync(_session: Session) -> None:
+        try:
+            accounts.set_profile(
+                account_id,
+                display_name=profile.get("display_name"),
+                email=profile.get("email"),
+                change_email="email" in profile,
+            )
+        except Exception as exc:
+            log.error("identity.account.sync_failed", error_type=type(exc).__name__)
+
+    event.listen(session, "after_commit", sync, once=True)
 
 
 def _same(field: str, old: object, new: object) -> bool:
@@ -1068,8 +1272,8 @@ def update_user(
     Audit: ``user.profile_updated`` with the changed field NAMES only (never values) and
     ``membership.status_changed`` {from, to}.
     """
-    membership = _membership_for_user(session, user_id)
-    _guard_not_breakglass(session, membership)
+    membership = membership_for_user(session, user_id)
+    guard_not_breakglass(session, membership)
     if membership.version != expected_version:
         raise PreconditionFailed("This user was changed by someone else. Reload and try again.")
     user = repo.get_user(session, user_id)
@@ -1093,18 +1297,19 @@ def update_user(
         _guard_consent(session, membership, previous, status)
         if previous == "active":
             _guard_last_owner(session, membership)
-        _guard_not_own(ctx, user_id)
-        _guard_status_reach(session, ctx, membership)
+        guard_not_own(ctx, user_id)
+        guard_status_reach(session, ctx, membership)
     if profile:
         if user_id != ctx.user_id:
             # R-07 (SEC-003): the email and name of a member outside the caller's reach
             # (owner, principal, office admin, custom roles) follow the status rule.
-            _guard_status_reach(session, ctx, membership)
+            guard_status_reach(session, ctx, membership)
         _guard_profile_not_shared(session, user_id)
         with _db_errors():
             repo.update_user_profile(
                 session, user_id, expected_version=user.version, values=profile
             )
+        _sync_account_on_commit(session, user.idp_subject, profile)
         _record(
             session,
             ctx,
@@ -1150,8 +1355,8 @@ def set_roles(
             detail="A staff member needs at least one role. To stop their access, suspend or "
             "remove them instead.",
         )
-    membership = _membership_for_user(session, user_id)
-    _guard_not_breakglass(session, membership)
+    membership = membership_for_user(session, user_id)
+    guard_not_breakglass(session, membership)
     if membership.status == "removed":
         raise Conflict("This user has been removed.", code="invalid_state")
     membership = repo.bump_membership_version(
@@ -1252,8 +1457,8 @@ def set_scopes(
     :func:`set_roles` rule (SEC-003): the caller must hold every permission of every role the
     member has, for every class and section the member had or gets (FR-IAM-033; the owner
     reaches everyone); otherwise 403 ``role_not_grantable``."""
-    membership = _membership_for_user(session, user_id)
-    _guard_not_breakglass(session, membership)
+    membership = membership_for_user(session, user_id)
+    guard_not_breakglass(session, membership)
     if membership.status == "removed":
         raise Conflict("This user has been removed.", code="invalid_state")
     membership = repo.bump_membership_version(
@@ -1952,8 +2157,7 @@ _register_hooks()
 # --- offboarding purge (FR-PLT-005, ADR-0029) ------------------------------------------------
 
 FORMER_STAFF_DISPLAY_NAME = "Former staff member"
-"""Profile name left on a person whose only school was offboarded (ADR-0029). The account row
-(and its sign-in identity) is removed by the identity work that replaces Cognito (docs/16 §5.5)."""
+"""Profile name left on a person whose only school was offboarded (ADR-0029)."""
 
 
 def clear_sole_profiles(session: Session) -> int:
@@ -1961,7 +2165,15 @@ def clear_sole_profiles(session: Session) -> int:
     (name, email, phone, last sign-in) of each person whose ONLY membership is the current school
     (``core.user_membership_count``, ADR-0028). People who also work at another school keep their
     shared profile. Returns the number of profiles cleared. No audit here: the purge records
-    ``tenant.data_purged`` with this count in the same transaction."""
+    ``tenant.data_purged`` with this count in the same transaction.
+
+    Their sign-in account (password, authenticator, sessions, links; schema ``auth``, another role
+    and transaction) is deleted first (ADR-0080; FR-ACC-020). Idempotent: when the purge is rolled
+    back and tried again, the same people are found again."""
+    for subject in repo.sole_member_subjects(session, issuer=staff_issuer()):
+        account_id = accounts.subject_id(subject)
+        if account_id is not None:
+            accounts.delete_account(account_id, actor=accounts.SYSTEM)
     return repo.clear_sole_profiles(session, placeholder=FORMER_STAFF_DISPLAY_NAME)
 
 

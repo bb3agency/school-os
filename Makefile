@@ -26,7 +26,7 @@ TERRAFORM_IMAGE ?= hashicorp/terraform:1.16.4@sha256:985cdc6c1d9b0a65b83377f666e
 GITLEAKS = $(if $(shell command -v gitleaks 2>/dev/null),gitleaks,docker run --rm -v "$(CURDIR):/repo" -w /repo $(GITLEAKS_IMAGE))
 TRIVY    = $(if $(shell command -v trivy 2>/dev/null),trivy,docker run --rm -v "$(CURDIR):/repo" -w /repo $(TRIVY_IMAGE))
 
-# ARGS: extra flags for dev-host (--raw, --no-seed) and sync-system-roles (--apply, --prune, --tenant).
+# ARGS: extra flags for dev-host (--raw, --no-seed, --keep-containers) and sync-system-roles (--apply, --prune, --tenant).
 ARGS ?=
 # seed-synthetic: PROFILE (students per school: none, small = 400, full = 2,000) and SEED_ARGS
 # (e.g. "--tenants 3 --students 800 --no-documents"; see python -m app.devtools.seed_synthetic -h).
@@ -48,7 +48,7 @@ E2E_ARGS ?=
 # e2e-audit: report and screenshot directory, relative to apps/web.
 AUDIT_OUT ?= audit-out
 
-.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset dev-restamp-issuer restore-drill release-check release-apply sync-system-roles telugu-review test test-api test-web test-security test-perf test-fuzz web-budgets eval-live eval-embeddings eval-embeddings-live \
+.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset restore-drill release-check release-apply sync-system-roles telugu-review test test-api test-web test-security test-perf test-fuzz web-budgets eval-live eval-embeddings eval-embeddings-live \
         migration-check e2e e2e-audit lint format typecheck security eval check db-shell openapi route-permissions tf-validate \
         test-order test-clock test-edge-agent eval-live-preflight synthetic-check
 
@@ -74,7 +74,7 @@ dev-host: .env ## Backing services in Docker; api, worker, beat and web on this 
 	$(UV) run python scripts/dev.py $(ARGS)
 
 dev-stop: ## Stop the dev-host backing containers (data volumes are kept)
-	$(COMPOSE) --profile dev stop db valkey s3 oidc
+	$(COMPOSE) stop db valkey s3
 
 down: ## Stop the local stack
 	$(COMPOSE) down
@@ -101,9 +101,6 @@ seed-demo: .env ## Demo school for sales demos, synthetic only (FA-12; DEMO_ARGS
 
 demo-reset: .env ## Delete the demo school (offboarding purge) and seed the next generation (local/ci only)
 	$(UV) run python scripts/dev.py --demo-only -- --reset $(DEMO_ARGS)
-
-dev-restamp-issuer: .env ## After the sign-in port moved: synthetic and demo staff follow SOS_OIDC_ISSUER (local/ci; ARGS=--dry-run)
-	$(UV) run python scripts/dev.py --restamp-only -- $(ARGS)
 
 restore-drill: ## Local backup/restore drill on synthetic data in throwaway containers (SEC-024; DRILL_ARGS)
 	SOS_ENV=$${SOS_ENV:-local} SOS_LOG_LEVEL=$${SOS_LOG_LEVEL:-WARNING} $(UV) run python -m app.devtools.restore_drill $(DRILL_ARGS)

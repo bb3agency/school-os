@@ -15,6 +15,7 @@ export function EmptyState({
   action,
   icon = "inbox",
   illustration,
+  plain = false,
   className,
 }: {
   title: ReactNode;
@@ -24,12 +25,15 @@ export function EmptyState({
   icon?: IconName;
   /** Decorative illustration shown instead of the icon (hidden in forced-colours mode). */
   illustration?: IllustrationName;
+  /** No frame of its own: inside a card or a panel that already has one. */
+  plain?: boolean;
   className?: string;
 }) {
   return (
     <div
       className={cn(
-        "flex flex-col items-center gap-2 rounded-xl border border-border bg-surface px-6 py-10 text-center",
+        "flex flex-col items-center gap-2 px-6 text-center",
+        plain ? "py-6" : "rounded-xl border border-border bg-surface py-10",
         className,
       )}
     >

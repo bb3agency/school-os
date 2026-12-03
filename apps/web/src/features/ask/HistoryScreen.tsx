@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -9,6 +9,7 @@ import { cardClasses } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
 import { SearchInput } from "@/components/ui/Input";
+import { LoadMore } from "@/components/ui/LoadMore";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { Menu } from "@/components/ui/Menu";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -81,8 +82,7 @@ function Row({
 
 /**
  * All chats (FR-KB-012): every conversation of the signed-in member, pinned first then the
- * newest, loaded page by page (cursor; the next page loads as the end comes into view, and
- * with the button). Find filters the loaded titles as you type (no request). Pin, rename and
+ * newest, loaded page by page with "Show more". Find filters the loaded titles as you type (no request). Pin, rename and
  * delete apply at once and are undone if the API refuses.
  */
 export function HistoryScreen() {
@@ -97,7 +97,6 @@ export function HistoryScreen() {
   const list = useConversationList(allowed);
   const actions = useConversationActions();
   const [filter, setFilter] = useState("");
-  const sentinel = useRef<HTMLDivElement>(null);
   const pinnedId = useId();
   const othersId = useId();
 
@@ -110,18 +109,6 @@ export function HistoryScreen() {
   );
   const pinned = matching.filter((item) => item.pinned);
   const others = matching.filter((item) => !item.pinned);
-
-  // The next page loads when the end of the list comes into view (the button stays too).
-  const { hasMore, loadMore } = list;
-  useEffect(() => {
-    const node = sentinel.current;
-    if (!node || !hasMore || typeof IntersectionObserver === "undefined") return;
-    const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) loadMore();
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [hasMore, loadMore]);
 
   if (me.isPending) return <LoadingState label={tc("loading")} />;
 
@@ -224,6 +211,8 @@ export function HistoryScreen() {
               placeholder={t("filterPlaceholder")}
               value={filter}
               onChange={(event) => setFilter(event.currentTarget.value)}
+              onClear={() => setFilter("")}
+              clearLabel={t("filterClear")}
               autoComplete="off"
             />
             {filter.trim() ? (
@@ -249,14 +238,14 @@ export function HistoryScreen() {
               {section(othersId, t("others"), others)}
             </div>
           )}
-          {list.hasMore ? (
-            <div ref={sentinel} className="flex flex-col items-center gap-2">
-              {list.nextPageFailed ? <ApiErrorAlert error={list.error} namespace="ask" /> : null}
-              <Button variant="secondary" onClick={list.loadMore} disabled={list.loadingMore}>
-                {list.loadingMore ? t("loadingMore") : t("loadMore")}
-              </Button>
-            </div>
-          ) : null}
+          <LoadMore
+            shown={list.items.length}
+            hasMore={list.hasMore}
+            loading={list.loadingMore}
+            error={list.nextPageFailed ? list.error : null}
+            errorNamespace="ask"
+            onMore={list.loadMore}
+          />
         </>
       )}
     </div>

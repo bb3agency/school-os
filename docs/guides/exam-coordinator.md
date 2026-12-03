@@ -33,7 +33,7 @@ You cannot accept (waive) a problem as it is: ask the principal or office admin.
 **Enter marks for one subject**
 
 1. Choose the **Section** and the **Exam**.
-2. In **Enter marks for one subject**, choose the **Subject** and type the **Maximum marks**.
+2. In **Enter marks for one subject**, choose the **Subject** and type the **Maximum**.
 3. Type each student's marks. Type **AB** for absent. Leave a box empty to skip a student. Press
    **Enter** or the down arrow to go to the next student.
 4. Select **Save marks**.
@@ -183,8 +183,7 @@ records you can access" means there is no matching record you may see; SchoolOS 
 - "No students in this section": students are not placed in the section yet; ask the office.
 - "Format not yet confirmed" on readiness: the board's format has not been confirmed by a school yet.
   Compare the pre-check with the portal before you rely on it.
-- The export asks you to confirm it's you and the window closes: allow pop-ups, or choose
-  **Continue in this tab**.
+- The export asks you to confirm it's you: type your password (and your code) and select **Confirm**.
 - A correction is stuck: open **Correction requests** to see whether it was approved, rejected (with
   the reason) or has expired.
 
@@ -202,7 +201,7 @@ records you can access" means there is no matching record you may see; SchoolOS 
 | Fix a name or date of birth | the problem | **Request a correction** → evidence → **Send for approval** |
 | Mark a problem fixed | the problem | **Resolve** → **What was done** |
 | See who is ready | **Board readiness** | **Start the check**, **Print slips for this section** |
-| Make the portal sheet | **Exports** | **New pre-check** → **Format** → **Make the pre-check** → **Sign in again** → **Download** |
+| Make the portal sheet | **Exports** | **New pre-check** → **Format** → **Make the pre-check** → your password → **Confirm** → **Download** |
 | Choose a class's scheme | **Report cards** | **Assessment schemes** → **Choose a scheme** → **Save scheme for** |
 | Generate report cards | **Report cards** → section → **Report cards** tab | lock each exam → **Generate report cards** |
 | Ask a question | **Ask the school** | **Ask**, check **Sources** |

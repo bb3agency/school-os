@@ -3,10 +3,10 @@
 import type { Invoice, Plan, Subscription } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Button, buttonClasses } from "@/components/ui/Button";
-import { TextField } from "@/components/ui/Input";
 import { Link } from "@/i18n/navigation";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatDate, formatInr } from "@/lib/format";
@@ -174,13 +174,12 @@ export function CreateDraftInvoice({
       {(errors) => (
         <>
           <input type="hidden" name="version" defaultValue={subscription.version} />
-          <TextField
+          <DateField
             name="period_start"
-            type="date"
             label={t("start")}
             hint={t("startHint")}
             value={start}
-            onChange={(event) => setStart(event.target.value)}
+            onValueChange={setStart}
             error={errors.period_start}
           />
           {period ? (

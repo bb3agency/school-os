@@ -51,6 +51,122 @@ templates:
 
         SchoolOS
 
+  # --- I1 accounts (ADR-0080; FR-ACC-018) ------------------------------------------------------
+  # Sent by app/notifications/account_emails.py from the link's row, not through a school's outbox.
+  # No name and no school: the address may be a shared or a mistyped one. The link's token is in its
+  # fragment, which browsers do not send to any server.
+  account.setup_link:
+    params: [link, valid_for]
+    en:
+      subject: "Set up your SchoolOS account"
+      body: |
+        Hello,
+
+        A SchoolOS account was made for you. To choose your password, open this link:
+
+        {link}
+
+        It works once, for {valid_for}. After that, ask the person who invited you for a new one.
+
+        If you did not expect this e-mail, you can ignore it.
+
+        SchoolOS
+    te:
+      subject: "మీ SchoolOS ఖాతాను సెటప్ చేయండి"
+      body: |
+        నమస్కారం,
+
+        మీ కోసం SchoolOS ఖాతా తయారు చేయబడింది. మీ పాస్‌వర్డ్ ఎంచుకోవడానికి ఈ లింక్ తెరవండి:
+
+        {link}
+
+        ఇది ఒకసారి మాత్రమే, {valid_for} పాటు పని చేస్తుంది.
+
+        SchoolOS
+  account.reset_link:
+    params: [link, valid_for]
+    en:
+      subject: "Choose a new SchoolOS password"
+      body: |
+        Hello,
+
+        Someone asked for a new password for your SchoolOS account. To choose one, open this link:
+
+        {link}
+
+        It works once, for {valid_for}. Choosing a new password signs you out everywhere else.
+
+        If this was not you, ignore this e-mail: your password stays as it is.
+
+        SchoolOS
+    te:
+      subject: "కొత్త SchoolOS పాస్‌వర్డ్ ఎంచుకోండి"
+      body: |
+        నమస్కారం,
+
+        మీ SchoolOS ఖాతాకు కొత్త పాస్‌వర్డ్ కావాలని ఎవరో అడిగారు. ఎంచుకోవడానికి ఈ లింక్ తెరవండి:
+
+        {link}
+
+        ఇది ఒకసారి మాత్రమే, {valid_for} పాటు పని చేస్తుంది. ఇది మీరు కాకపోతే పట్టించుకోకండి.
+
+        SchoolOS
+  account.confirm_email:
+    params: [link, valid_for]
+    en:
+      subject: "Confirm your e-mail address for SchoolOS"
+      body: |
+        Hello,
+
+        To use this address for signing in to SchoolOS and for a new password, open this link:
+
+        {link}
+
+        It works once, for {valid_for}.
+
+        If you did not ask for this, ignore this e-mail: nothing changes.
+
+        SchoolOS
+    te:
+      subject: "SchoolOS కోసం మీ ఈమెయిల్ చిరునామాను నిర్ధారించండి"
+      body: |
+        నమస్కారం,
+
+        SchoolOSలో సైన్ ఇన్ చేయడానికి ఈ చిరునామాను వాడాలంటే ఈ లింక్ తెరవండి:
+
+        {link}
+
+        ఇది ఒకసారి మాత్రమే, {valid_for} పాటు పని చేస్తుంది.
+
+        SchoolOS
+
+  # To the OLD address after a change (ADR-0030 D7.9): no link that could be phished, no new address.
+  account.email_changed:
+    params: [sign_in_url]
+    en:
+      subject: "Your SchoolOS account no longer uses this e-mail address"
+      body: |
+        Hello,
+
+        Your SchoolOS account stopped using this address, because it was changed or because you were
+        given a new password. It no longer signs you in and no longer gets links for a new password.
+        If it is still yours, confirm it again under Your account.
+
+        If you did not ask for this, tell your school office, or sign in at {sign_in_url} with your
+        sign-in name and look under Your account.
+
+        SchoolOS
+    te:
+      subject: "మీ SchoolOS ఖాతా ఇకపై ఈ ఈమెయిల్ చిరునామాను వాడదు"
+      body: |
+        నమస్కారం,
+
+        మీ SchoolOS ఖాతా ఈమెయిల్ చిరునామా మార్చబడింది. ఈ చిరునామాతో ఇకపై సైన్ ఇన్ చేయలేరు.
+
+        మీరు దీన్ని అడగకపోతే, మీ పాఠశాల కార్యాలయానికి చెప్పండి లేదా {sign_in_url} లో మీ సైన్-ఇన్ పేరుతో సైన్ ఇన్ చేసి మీ ఖాతాను చూడండి.
+
+        SchoolOS
+
   # --- 100 % alerts (docs/16 §5.10, §19 Q16; FR-PLT-020, FR-PLT-021; D70) -------------------
   # Queued by app.notifications.quota_sync with the in-app notice of the same alert, for the
   # owner and the principal, once per kind, billing period and recipient. The worker fills the

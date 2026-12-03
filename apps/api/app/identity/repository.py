@@ -67,7 +67,7 @@ def _issuer(issuer: str) -> str:
     # Never call the definer functions without an issuer: NULL means "older API image" there
     # (subject-only matching, ADR-0023 expand phase).
     if not isinstance(issuer, str) or not issuer.strip():
-        raise ValueError("an OIDC issuer is required")
+        raise ValueError("an issuer is required")
     return issuer
 
 
@@ -223,6 +223,83 @@ def user_membership_count(session: Session, user_id: uuid.UUID) -> int | None:
     return int(str(value)) if value is not None else None
 
 
+def open_membership_count(session: Session, user_id: uuid.UUID) -> int | None:
+    """Schools ``user_id`` is a member of, having accepted (active or suspended), this one included
+    (ADR-0080 decision 8). An unanswered invitation elsewhere does not count.
+
+    ``None`` when the person is not a member of the current school. Needs a ``tenant_session``.
+    """
+    value: object = session.execute(
+        text("SELECT core.user_open_membership_count(:u)"), {"u": user_id}
+    ).scalar_one()
+    return int(str(value)) if value is not None else None
+
+
+def withdraw_other_invitations(
+    session: Session, user_id: uuid.UUID
+) -> list[tuple[uuid.UUID, uuid.UUID]]:
+    """End the person's unanswered invitations to other schools
+    (``core.withdraw_other_invitations``; FR-ACC-074): ``(tenant_id, membership_id)`` of each. Locks
+    every membership of theirs until this transaction ends. Nothing unless they are an active or
+    suspended member here. Audit: ``membership.invitation_withdrawn`` in those schools."""
+    rows = session.execute(
+        text("SELECT tenant_id, membership_id FROM core.withdraw_other_invitations(:u)"),
+        {"u": user_id},
+    ).all()
+    return [(uuid.UUID(str(r.tenant_id)), uuid.UUID(str(r.membership_id))) for r in rows]
+
+
+def lock_person(session: Session, user_id: uuid.UUID) -> bool:
+    """Lock a person until this transaction ends: no school can add a membership for them meanwhile
+    (its foreign key needs the row), so :func:`open_membership_count` read after this stays true.
+    ``False`` when this school may not change the person (RLS ``users_in_tenant_update``)."""
+    row = session.execute(select(User.id).where(User.id == user_id).with_for_update())
+    return row.scalar_one_or_none() is not None
+
+
+def lock_membership(session: Session, membership_id: uuid.UUID) -> Membership | None:
+    """The membership, locked: its roles and status change only after this transaction."""
+    return session.scalars(
+        select(Membership).where(Membership.id == membership_id).with_for_update(),
+        execution_options={"populate_existing": True},
+    ).one_or_none()
+
+
+def subjects_of(
+    session: Session, user_ids: list[uuid.UUID], *, issuer: str
+) -> dict[uuid.UUID, str]:
+    """User id -> account id of this school's people who sign in at ``issuer``."""
+    if not user_ids:
+        return {}
+    stmt = select(User.id, User.idp_subject).where(User.id.in_(user_ids), User.idp_issuer == issuer)
+    return {row.id: row.idp_subject for row in session.execute(stmt)}
+
+
+def anybody_signed_in(session: Session) -> bool:
+    """Whether a person of this school has ever signed in (removed ones count)."""
+    stmt = (
+        select(User.id)
+        .join(Membership, Membership.user_id == User.id)
+        .where(User.last_login_at.is_not(None))
+        .limit(1)
+    )
+    return session.scalars(stmt).first() is not None
+
+
+def name_in_use(session: Session, display_name: str) -> bool:
+    """Whether somebody with access to this school already has this name."""
+    stmt = (
+        select(Membership.id)
+        .join(User, User.id == Membership.user_id)
+        .where(
+            Membership.status != "removed",
+            func.lower(_school_visible_name()) == _nfc(display_name).lower(),
+        )
+        .limit(1)
+    )
+    return session.scalars(stmt).first() is not None
+
+
 # --- users ---------------------------------------------------------------------------------
 
 
@@ -368,6 +445,43 @@ def set_membership_status(
             raise NotFound("Membership not found")
         raise PreconditionFailed()
     return membership
+
+
+def withdraw_invitation(session: Session, membership_id: uuid.UUID) -> None:
+    """End one invitation of the current school (FR-ACC-075).
+    Audit: ``membership.invitation_withdrawn``."""
+    session.execute(
+        update(Membership)
+        .where(Membership.id == membership_id)
+        .values(
+            status="removed", invitation_withdrawn_at=func.now(), version=Membership.version + 1
+        )
+    )
+
+
+def reopen_invitation(
+    session: Session,
+    membership_id: uuid.UUID,
+    *,
+    created_by: uuid.UUID | None = None,
+    invited_display_name: str | None = None,
+    expires_at: dt.datetime | None = None,
+    mfa_required: bool | None = None,
+) -> Membership | None:
+    """Open a withdrawn invitation again (``core.reopen_invitation``), counted from now; ``None``
+    when it is not withdrawn. Waits while another school changes how the person signs in.
+    Audit: ``membership.status_changed``."""
+    done: object = session.execute(
+        text("SELECT core.reopen_invitation(:m, :b, :n, :e, :f)"),
+        {
+            "m": membership_id,
+            "b": created_by,
+            "n": invited_display_name,
+            "e": expires_at,
+            "f": mfa_required,
+        },
+    ).scalar_one()
+    return lock_membership(session, membership_id) if done else None
 
 
 def set_membership_window(
@@ -752,3 +866,16 @@ def clear_sole_profiles(session: Session, *, placeholder: str) -> int:
     ``users_in_tenant_update``; column grants of ``sos_app``). Returns rows changed."""
     result = session.execute(_CLEAR_SOLE_PROFILES, {"placeholder": placeholder})
     return int(getattr(result, "rowcount", 0) or 0)
+
+
+def sole_member_subjects(session: Session, *, issuer: str) -> list[str]:
+    """Subjects of the staff accounts whose only membership is the current school."""
+    rows = session.execute(
+        text(
+            "SELECT u.idp_subject FROM core.users AS u JOIN core.memberships AS m "
+            "ON m.user_id = u.id WHERE m.tenant_id = core.current_tenant() "
+            "AND u.idp_issuer = :issuer AND core.user_membership_count(u.id) = 1"
+        ),
+        {"issuer": issuer},
+    )
+    return [str(row[0]) for row in rows]

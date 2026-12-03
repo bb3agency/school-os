@@ -122,6 +122,11 @@
 	# Everything else goes to the web/BFF; the rest of the API stays on the internal network.
 	@staff_site not host {$SOS_PARENT_HOST:parent-host.invalid}
 	handle @staff_site {
+		# Sign-in (ADR-0080, FR-ACC-054): passwords, codes and links are posts under /bff/auth/. The
+		# stock Caddy image has no rate limiter, so here the BFF's per-address limit and the api's limits
+		# per person, per address and overall (ADR-0075) are the cap; the shared tier has a WAF rule in
+		# front of them as well.
+
 		# Never exposed on a school host: control-plane fleet API and metrics.
 		@internal path /api/v1/fleet /api/v1/fleet/* /metrics /metrics/*
 		respond @internal "Not found" 404
@@ -146,7 +151,9 @@
 		format filter {
 			wrap json
 			fields {
-				# OIDC callback parameters are credentials; never log them.
+				# Set-up and reset links carry their token in the URL fragment, which browsers never
+				# send (ADR-0080). code, state, token and ticket stay here in case a client puts one in a
+				# query string: they are credentials.
 				# Personal data must never be sent in a query string (docs/09 §1, docs/13): searches
 				# use POST .../search with a JSON body. Defense in depth for clients still using the
 				# deprecated GET /api/v1/students?query=&admission_no= and for common PII names
@@ -158,6 +165,8 @@
 					query {
 						replace code REDACTED
 						replace state REDACTED
+						replace token REDACTED
+						replace ticket REDACTED
 						replace query REDACTED
 						replace q REDACTED
 						replace admission_no REDACTED
@@ -170,6 +179,7 @@
 				}
 				request>headers>Authorization delete
 				request>headers>Cookie delete
+				request>headers>X-Csrf-Token delete
 				resp_headers>Set-Cookie delete
 			}
 		}

@@ -4,6 +4,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Pill } from "@/components/ui/Badge";
+import { BarList } from "@/components/charts/BarList";
+import { JobProgress } from "@/components/ui/JobProgress";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
@@ -28,7 +31,7 @@ import {
   type SendRun,
   BROADCASTS_PAGE_SIZE,
 } from "./data";
-import { DeliveryProgress } from "./SendNoticePanel";
+import { DeliveryProgress } from "./DeliveryProgress";
 import { BroadcastFollowUpCard } from "./ReachScreens";
 import { MessagingGate } from "./WhatsAppSettingsScreen";
 
@@ -213,6 +216,48 @@ export function AutomaticCard() {
   );
 }
 
+/** How far the sending is, then what became of every message, as numbers to compare. */
+function DeliveryFigures({ broadcast }: { broadcast: Broadcast }) {
+  const t = useTranslations("messaging.broadcasts");
+  const ts = useTranslations("messaging.log.statuses");
+  const tc = useTranslations("common");
+  const count = useCount();
+  const counts = broadcast.counts;
+  const handled = Object.entries(counts).reduce((n, [s, c]) => (s === "queued" ? n : n + c), 0);
+  return (
+    <>
+      {broadcast.status === "done" ? null : (
+        <JobProgress state="running" title={t("sending")} done={handled} total={broadcast.queued}>
+          {t("sendingLeave")}
+        </JobProgress>
+      )}
+      <MetricRow
+        label={t("figures")}
+        unavailableLabel={tc("notAvailable")}
+        items={[
+          {
+            id: "delivered",
+            label: ts("delivered"),
+            value: count((counts.delivered ?? 0) + (counts.read ?? 0)),
+            hint: t("ofMessages", { total: count(broadcast.queued) }),
+          },
+          { id: "read", label: ts("read"), value: count(counts.read) },
+          {
+            id: "waiting",
+            label: t("onTheWay"),
+            value: count((counts.queued ?? 0) + (counts.sent ?? 0)),
+          },
+          {
+            id: "failed",
+            label: t("notDelivered"),
+            value: count((counts.failed ?? 0) + (counts.skipped ?? 0)),
+          },
+        ]}
+      />
+    </>
+  );
+}
+
 /**
  * One broadcast's delivery report (FR-MSG-017, US-2204 AC2): live counts by status, by class
  * and section, and failure and skip reasons in words. Counts only; asked again every few
@@ -268,6 +313,11 @@ export function BroadcastReportScreen({ broadcastId }: { broadcastId: string }) 
     <div className="space-y-5">
       <PageHeader
         title={title}
+        badge={
+          report.status === "ready" && report.data.broadcast.status === "done" ? (
+            <Pill variant="done">{t("finished")}</Pill>
+          ) : undefined
+        }
         description={t("reportDescription")}
         breadcrumb={[
           { label: tn("home"), href: "/" },
@@ -283,9 +333,9 @@ export function BroadcastReportScreen({ broadcastId }: { broadcastId: string }) 
         <MessagingGate data={report}>
           {(data) => (
             <>
-              <Card>
+              <div>
                 <div className="space-y-3">
-                  <DeliveryProgress broadcast={data.broadcast} />
+                  <DeliveryFigures broadcast={data.broadcast} />
                   <p className="text-sm text-ink-muted">
                     {t("reportMeta", {
                       when:
@@ -301,7 +351,7 @@ export function BroadcastReportScreen({ broadcastId }: { broadcastId: string }) 
                     {t("openNotice")}
                   </Link>
                 </div>
-              </Card>
+              </div>
               <DataTableV2
                 id="broadcast-sections"
                 caption={t("bySection")}
@@ -317,16 +367,19 @@ export function BroadcastReportScreen({ broadcastId }: { broadcastId: string }) 
               <BroadcastFollowUpCard broadcastId={broadcastId} />
               {Object.keys(data.failure_reasons).length > 0 ? (
                 <Card title={t("reasonsTitle")}>
-                  <ul className="space-y-1 text-sm text-ink">
-                    {Object.entries(data.failure_reasons).map(([code, n]) => (
-                      <li key={code} className="flex justify-between gap-4">
-                        <span>
-                          {tr.has(code as "no_optin") ? tr(code as "no_optin") : tr("other")}
-                        </span>
-                        <span className="num">{count(n)}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <BarList
+                    caption={t("reasonsTitle")}
+                    nameHeader={t("reason")}
+                    valueHeader={t("columns.recipients")}
+                    rows={Object.entries(data.failure_reasons)
+                      .sort(([, a], [, b]) => b - a)
+                      .map(([code, n]) => ({
+                        id: code,
+                        name: tr.has(code as "no_optin") ? tr(code as "no_optin") : tr("other"),
+                        value: n,
+                        text: count(n),
+                      }))}
+                  />
                 </Card>
               ) : null}
             </>

@@ -10,13 +10,13 @@ import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Badge, Pill, type BadgeTone } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { Icon } from "@/components/ui/Icon";
 import { Input } from "@/components/ui/Input";
 import { Label } from "@/components/ui/Label";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Select } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Steps as StepList } from "@/components/ui/Steps";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Value } from "@/components/ui/Value";
@@ -832,16 +832,15 @@ function PreviewCard({
             {t("stale")}
           </Alert>
         ) : null}
-        <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {(["promoted", "held_back", "graduated", "skipped"] as const).map((key) => (
-            <StatCard
-              key={key}
-              label={t(`outcome.${key}`)}
-              value={String(counts[key])}
-              unavailableLabel={tc("notAvailable")}
-            />
-          ))}
-        </dl>
+        <MetricRow
+          label={tc("keyNumbers")}
+          unavailableLabel={tc("notAvailable")}
+          items={(["promoted", "held_back", "graduated", "skipped"] as const).map((key) => ({
+            id: key,
+            label: t(`outcome.${key}`),
+            value: String(counts[key]),
+          }))}
+        />
         {preview.problems.length > 0 ? (
           <Alert tone="warning" title={t("problemsTitle", { count: problemCount })}>
             <ul className="list-disc pl-5">

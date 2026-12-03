@@ -62,7 +62,6 @@ function clampIdleMs(ms: unknown): number | null {
 export interface TokenSet {
   accessToken: string;
   refreshToken: string | null;
-  idToken: string | null;
 }
 
 export interface Session {
@@ -71,14 +70,18 @@ export interface Session {
   kind: SessionKind;
   subject: string;
   issuer: string;
+  /** "Chrome on Windows" as the browser said at sign-in, for "where you are signed in". */
+  device: string | null;
   /** Public id shown in "your sessions" lists (not usable as a cookie). */
   handle: string;
   familyId: string;
   activeTenantId: string | null;
+  /** Support sessions: the control-plane request of the grant (for the next hand-over). */
+  supportRequestId: string | null;
   displayName: string | null;
   createdAt: number;
   lastSeenAt: number;
-  /** Seconds since epoch, from the IdP (step-up freshness). */
+  /** Seconds since epoch: when the password was last checked (step-up freshness). */
   authTime: number | null;
   mfa: boolean;
   csrfToken: string;
@@ -105,6 +108,10 @@ interface StoredMeta {
   authTime: number | null;
   mfa: boolean;
   csrf: string;
+  /** Browser and system, see Session.device. */
+  device?: string;
+  /** See Session.supportRequestId. */
+  grant?: string;
   /** Login event pending (set at sign-in when several schools are offered). */
   lp?: boolean;
   /** Idle timeout in ms from the active school's settings (staff only; absent: default). */
@@ -126,11 +133,15 @@ export interface NewSession {
   tokens: TokenSet;
   accessExpiresAt: number;
   activeTenantId?: string | null;
+  supportRequestId?: string;
   /** Keep the refresh-token family (step-up re-authentication of the same session). */
   familyId?: string;
+  /** When this sign-in began, so that a step-up never extends the absolute lifetime. */
+  createdAt?: number;
   handle?: string;
   csrfToken?: string;
   loginEventPending?: boolean;
+  device?: string | null;
   /** Keep the school's idle timeout (step-up of the same session); clamped to 5–30 min. */
   idleTimeoutMs?: number;
 }
@@ -195,10 +206,12 @@ export class SessionStore {
       id,
       kind: meta.kind,
       subject: meta.sub,
+      device: meta.device ?? null,
       issuer: meta.iss,
       handle: meta.handle,
       familyId: meta.family,
       activeTenantId: meta.tenant,
+      supportRequestId: meta.grant ?? null,
       displayName: meta.name,
       createdAt: meta.created,
       lastSeenAt: seen,
@@ -234,10 +247,12 @@ export class SessionStore {
       family: input.familyId ?? randomToken(16),
       tenant: input.activeTenantId ?? null,
       name: input.displayName,
-      created: now,
+      created: Math.min(input.createdAt ?? now, now),
       authTime: input.authTime,
       mfa: input.mfa,
       csrf: input.csrfToken ?? randomToken(32),
+      ...(input.device ? { device: input.device } : {}),
+      ...(input.supportRequestId ? { grant: input.supportRequestId } : {}),
       ...(input.loginEventPending ? { lp: true } : {}),
       ...(carriedIdle !== null ? { idle: carriedIdle } : {}),
     };
@@ -306,13 +321,23 @@ export class SessionStore {
     return { tokens, accessExpiresAt: stored.accessExp };
   }
 
-  /** Replace tokens after a refresh (caller holds the refresh lock). */
-  async saveTokens(session: Session, tokens: TokenSet, accessExpiresAt: number): Promise<void> {
+  /** Replace tokens after a refresh (caller holds the refresh lock). `mfa`: what they count as. */
+  async saveTokens(
+    session: Session,
+    tokens: TokenSet,
+    accessExpiresAt: number,
+    mfa: boolean = session.mfa,
+  ): Promise<void> {
     // Read the stored settings: the school's idle timeout may have changed since `session`.
     const raw = await this.kv.get(key.meta(session.id));
+    const meta = raw ? (JSON.parse(raw) as StoredMeta) : null;
     const now = this.now();
-    const pxMs = raw
-      ? this.ttl(JSON.parse(raw) as StoredMeta, now)
+    if (meta && meta.mfa !== mfa) {
+      meta.mfa = mfa;
+      await this.kv.set(key.meta(session.id), JSON.stringify(meta), { pxMs: this.ttl(meta, now) });
+    }
+    const pxMs = meta
+      ? this.ttl(meta, now)
       : Math.max(1, Math.min(session.idleTimeoutMs, session.absoluteExpiresAt - now));
     const stored: StoredTokens = {
       sealed: this.sealTokens(session.id, tokens),
@@ -334,6 +359,9 @@ export class SessionStore {
     const raw = await this.kv.get(key.meta(session.id));
     if (!raw) return;
     const meta = JSON.parse(raw) as StoredMeta;
+    // A tab still showing the other school must not write into this one: its token stops working
+    // (FR-ACC-048).
+    if (meta.tenant !== null && meta.tenant !== tenantId) meta.csrf = randomToken(32);
     meta.tenant = tenantId;
     if (options.loginEventPending === true) meta.lp = true;
     if (options.loginEventPending === false) delete meta.lp;
@@ -426,13 +454,6 @@ export class SessionStore {
     const sessions = await this.listFor(owner);
     for (const session of sessions) await this.revoke(session.id);
     return sessions;
-  }
-
-  async revokeByHandle(owner: Session, handle: string): Promise<Session | null> {
-    const target = (await this.listFor(owner)).find((session) => session.handle === handle);
-    if (!target) return null;
-    await this.revoke(target.id);
-    return target;
   }
 
   /**

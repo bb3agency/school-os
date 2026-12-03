@@ -1,9 +1,9 @@
 import { useTranslations } from "next-intl";
 import type messages from "../../../messages/en.json";
-import { Icon, type IconName } from "@/components/ui/Icon";
-import { Faq } from "./HomeView";
+import { Icon } from "@/components/ui/Icon";
 import { MarketingShell } from "./MarketingShell";
 import { PlanCards } from "./PlanCards";
+import { QuoteCalculator } from "./QuoteCalculator";
 import { Reveal } from "./Reveal";
 import {
   AI_BUNDLE_PRICES,
@@ -14,7 +14,7 @@ import {
   rupees,
 } from "./catalogue";
 import type { MarketingSettings } from "./settings";
-import { CheckList, Container, CtaGroup, PageHero, Section, SectionIntro } from "./ui";
+import { CheckList, Container, CtaGroup, Faq, PageHero, Section, SectionIntro } from "./ui";
 
 type Pricing = (typeof messages)["marketing"]["pricing"];
 type CompareKey = keyof Pricing["compare"];
@@ -27,15 +27,11 @@ const ROWS: { key: CompareKey; shared: Cell; dedicated: Cell }[] = [
   { key: "key", shared: "keyShared", dedicated: "keyDedicated" },
   { key: "domain", shared: "domainShared", dedicated: "domainDedicated" },
 ];
-const BASIS: {
-  key: Exclude<keyof Pricing["basis"], "eyebrow" | "title" | "intro">;
-  icon: IconName;
-}[] = [
-  { key: "tier", icon: "layers" },
-  { key: "oneTime", icon: "checkCircle" },
-  { key: "ai", icon: "sparkles" },
-  { key: "gst", icon: "info" },
-];
+const PRICE_ROWS = [
+  { key: "monthly", price: "monthlyInr" },
+  { key: "once", price: "oneTimeFeeInr" },
+] as const;
+const BASIS = ["tier", "oneTime", "ai", "gst"] as const;
 const EVERYONE = ["features", "security", "india", "managed", "export", "support"] as const;
 const IMPLEMENTATION = [
   "audit",
@@ -52,7 +48,7 @@ const NEXT = ["reply", "demo", "quote", "start"] as const;
 const FAQ = ["price", "features", "ai", "switch", "data"] as const;
 
 /**
- * /pricing (docs/17 §5.6, docs/18 R4): the published starting prices of ADR-0038, before GST,
+ * /pricing (docs/17 §5.6, docs/18 R4; FR-UI-062): the published starting prices of ADR-0038, before GST,
  * and what they cover: the two plans with their monthly price and one-time implementation and
  * data verification fee, what a school pays for, what every school gets, the AI answer bundles
  * with their quota and the price of an extra answer (never "unlimited" or tokens), billing and
@@ -83,68 +79,82 @@ export function PricingView({ settings }: { settings: MarketingSettings }) {
       <span className="text-ink">{t(`pricing.compare.${value}`)}</span>
     );
 
+  const bundleLine = (bundle: (typeof BUNDLES)[number]) =>
+    t("pricing.quote.bundle", { bundle: t(`pricing.ai.${bundle}.name`) });
+
   return (
     <MarketingShell current="pricing" settings={settings}>
       <PageHero
         id="pricing-title"
-        eyebrow={t("pricing.eyebrow")}
         title={t("pricing.headline")}
         intro={t("pricing.intro")}
         illustration="fee-counter"
       />
 
-      <section aria-label={t("pricing.plansLabel")} className="-mt-6 pb-20 md:-mt-10 md:pb-28">
-        <Container>
-          <Reveal stagger className="grid gap-4 md:grid-cols-2 md:gap-5">
-            <PlanCards
-              contactEmail={settings.contactEmail}
-              whatsappNumber={settings.whatsappNumber}
-            />
-          </Reveal>
+      <section aria-label={t("pricing.plansLabel")} className="pb-20 md:pb-28">
+        <Container className="grid gap-4 md:grid-cols-2 md:gap-5">
+          <PlanCards
+            contactEmail={settings.contactEmail}
+            whatsappNumber={settings.whatsappNumber}
+          />
         </Container>
       </section>
 
-      {/* What the fee is based on */}
+      {/* What the fee is made of, added up for the school's own choice */}
       <Section id="fee-basis" labelledBy="basis-title" tone="white">
-        <Container>
-          <SectionIntro
-            id="basis-title"
-            eyebrow={t("pricing.basis.eyebrow")}
-            title={t("pricing.basis.title")}
-            intro={t("pricing.basis.intro")}
+        <Container className="grid items-start gap-x-16 gap-y-10 lg:grid-cols-[1fr_1.15fr]">
+          <div>
+            <SectionIntro
+              id="basis-title"
+              title={t("pricing.basis.title")}
+              intro={t("pricing.basis.intro")}
+              below="tight"
+            />
+            <ul className="border-t border-border">
+              {BASIS.map((key) => (
+                <li key={key} className="border-b border-border py-5">
+                  <h3 className="text-lg font-semibold text-ink">
+                    {t(`pricing.basis.${key}.title`)}
+                  </h3>
+                  <p className="mt-1 text-ink-muted">
+                    {t(`pricing.basis.${key}.body`, basisValues[key])}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <QuoteCalculator
+            labels={{
+              plan: t("pricing.quote.planLabel"),
+              bundle: t("pricing.quote.bundleLabel"),
+              title: t("pricing.quote.title"),
+              oneTime: t("pricing.quote.oneTime"),
+              gst: t("pricing.quote.gst", { rate: gst }),
+              first: t("pricing.quote.first"),
+              later: t("pricing.quote.later"),
+              note: t("pricing.quote.note"),
+              plans: {
+                shared: {
+                  name: t("pricing.shared.name"),
+                  line: t("pricing.quote.subscription", { plan: t("pricing.shared.name") }),
+                },
+                dedicated: {
+                  name: t("pricing.dedicated.name"),
+                  line: t("pricing.quote.subscription", { plan: t("pricing.dedicated.name") }),
+                },
+              },
+              bundles: {
+                none: { name: t("pricing.quote.none"), line: "" },
+                lite: { name: t("pricing.ai.lite.name"), line: bundleLine("lite") },
+                standard: { name: t("pricing.ai.standard.name"), line: bundleLine("standard") },
+                high: { name: t("pricing.ai.high.name"), line: bundleLine("high") },
+              },
+            }}
           />
-          <Reveal as="ul" stagger className="grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
-            {BASIS.map(({ key, icon }) => (
-              <li key={key} className="rounded-2xl border border-border bg-surface p-6">
-                <span
-                  aria-hidden="true"
-                  className="flex size-10 items-center justify-center rounded-xl bg-primary-soft text-primary"
-                >
-                  <Icon name={icon} className="size-5" />
-                </span>
-                <h3 className="mt-4 font-semibold text-ink">{t(`pricing.basis.${key}.title`)}</h3>
-                <p className="mt-1.5 text-ink-muted">
-                  {t(`pricing.basis.${key}.body`, basisValues[key])}
-                </p>
-              </li>
-            ))}
-          </Reveal>
         </Container>
       </Section>
 
-      {/* What every school gets */}
-      <Section id="everyone" labelledBy="everyone-title">
-        <Container className="grid gap-10 lg:grid-cols-2 lg:gap-20">
-          <SectionIntro
-            id="everyone-title"
-            title={t("pricing.everyone.title")}
-            intro={t("pricing.everyone.intro")}
-          />
-          <CheckList items={EVERYONE.map((item) => t(`pricing.everyone.items.${item}`))} />
-        </Container>
-      </Section>
-
-      <Section id="compare" labelledBy="compare-title" tone="white">
+      <Section id="compare" labelledBy="compare-title">
         <Container>
           <SectionIntro id="compare-title" title={t("pricing.compare.title")} />
           <div
@@ -179,6 +189,21 @@ export function PricingView({ settings }: { settings: MarketingSettings }) {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
+                {PRICE_ROWS.map((row) => (
+                  <tr key={row.key}>
+                    <th scope="row" className="px-3 py-4 sm:px-5 text-start font-semibold text-ink">
+                      {t(`pricing.compare.${row.key}`)}
+                    </th>
+                    {(["shared", "dedicated"] as const).map((plan) => (
+                      <td
+                        key={plan}
+                        className="num px-3 py-4 sm:px-5 text-lg font-semibold text-ink"
+                      >
+                        {rupees(PLAN_PRICES[plan][row.price])}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
                 {ROWS.map((row) => (
                   <tr key={row.key}>
                     <th scope="row" className="px-3 py-4 sm:px-5 text-start font-semibold text-ink">
@@ -194,12 +219,23 @@ export function PricingView({ settings }: { settings: MarketingSettings }) {
         </Container>
       </Section>
 
+      {/* What every school gets */}
+      <Section id="everyone" labelledBy="everyone-title" tone="white">
+        <Container className="grid gap-10 lg:grid-cols-2 lg:gap-20">
+          <SectionIntro
+            id="everyone-title"
+            title={t("pricing.everyone.title")}
+            intro={t("pricing.everyone.intro")}
+          />
+          <CheckList items={EVERYONE.map((item) => t(`pricing.everyone.items.${item}`))} />
+        </Container>
+      </Section>
+
       {/* One-time implementation and data verification */}
       <Section id="implementation" labelledBy="implementation-title">
         <Container className="grid items-start gap-10 lg:grid-cols-2 lg:gap-20">
           <SectionIntro
             id="implementation-title"
-            eyebrow={t("pricing.implementation.eyebrow")}
             title={t("pricing.implementation.title")}
             intro={t("pricing.implementation.intro", {
               shared: rupees(PLAN_PRICES.shared.oneTimeFeeInr),
@@ -207,7 +243,7 @@ export function PricingView({ settings }: { settings: MarketingSettings }) {
             })}
           />
           <div className="rounded-2xl border border-border bg-surface p-6 shadow-card md:p-8">
-            <p id="implementation-covers" className="eyebrow text-ink-subtle">
+            <p id="implementation-covers" className="font-semibold text-ink">
               {t("pricing.implementation.coversLabel")}
             </p>
             <ul aria-labelledby="implementation-covers" className="mt-4 space-y-3">
@@ -225,12 +261,7 @@ export function PricingView({ settings }: { settings: MarketingSettings }) {
       {/* AI as monthly question bundles */}
       <Section id="ai-bundles" labelledBy="ai-title" tone="white">
         <Container>
-          <SectionIntro
-            id="ai-title"
-            eyebrow={t("pricing.ai.eyebrow")}
-            title={t("pricing.ai.title")}
-            intro={t("pricing.ai.intro")}
-          />
+          <SectionIntro id="ai-title" title={t("pricing.ai.title")} intro={t("pricing.ai.intro")} />
           <Reveal as="ul" stagger className="grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
             {BUNDLES.map((bundle) => {
               const price = AI_BUNDLE_PRICES[bundle];
@@ -279,22 +310,16 @@ export function PricingView({ settings }: { settings: MarketingSettings }) {
       <Section id="next-steps" labelledBy="next-title" tone="white">
         <Container>
           <SectionIntro id="next-title" title={t("pricing.next.title")} />
-          <Reveal as="ol" stagger className="grid gap-4 sm:grid-cols-2 md:gap-5 lg:grid-cols-4">
-            {NEXT.map((step, index) => (
-              <li key={step} className="rounded-2xl border border-border bg-surface p-6">
-                <span
-                  aria-hidden="true"
-                  className="flex size-8 items-center justify-center rounded-full bg-action font-mono text-sm text-on-action"
-                >
-                  {index + 1}
-                </span>
-                <h3 className="mt-4 font-semibold text-ink">
+          <ol className="grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-4">
+            {NEXT.map((step) => (
+              <li key={step} className="border-t-2 border-primary pt-5">
+                <h3 className="mk-title text-2xl text-ink">
                   {t(`pricing.next.steps.${step}.title`)}
                 </h3>
-                <p className="mt-1.5 text-ink-muted">{t(`pricing.next.steps.${step}.body`)}</p>
+                <p className="mt-2 text-ink-muted">{t(`pricing.next.steps.${step}.body`)}</p>
               </li>
             ))}
-          </Reveal>
+          </ol>
           <CtaGroup
             className="mt-10"
             contactEmail={settings.contactEmail}

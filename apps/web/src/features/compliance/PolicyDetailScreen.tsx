@@ -212,8 +212,8 @@ export function PolicyDetailScreen({ policyId }: { policyId: string }) {
           />
         </div>
       ) : null}
-      <h2 className="text-lg font-semibold text-ink">{td("membersTitle")}</h2>
       <DataTableV2
+        toolbar={<h2 className="text-lg font-semibold text-ink">{td("membersTitle")}</h2>}
         id="compliance-policy-members"
         stacked
         caption={td("membersTitle")}

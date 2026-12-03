@@ -743,21 +743,21 @@ templates:
       title: మీ వారపు పాఠశాల సారాంశం సిద్ధంగా ఉంది
       body: "గత వారపు సారాంశం సిద్ధంగా ఉంది. సంసిద్ధత, పోర్టల్ గడువులు, సర్టిఫికెట్లు, ఫీజుల కోసం దాన్ని తెరవండి."
 
-  # F12 sign-in lockout notices (ADR-0077; FR-IAM-026..028; lead decision D95, PO to confirm).
+  # F12 sign-in lockout notices (FR-IAM-026..028; lead decision D95, PO to confirm).
   # In the same transaction as auth.login.locked: one notice to the person and one to the
   # school's user admins (active user.manage holders, never break-glass members), once per person
-  # per lockout window (app/identity/auth_events.yaml). In-app only, no e-mail. Param: where the
-  # lockout came from (schoolos: SchoolOS refused repeated sign-ins, ADR-0075; cognito: the
-  # sign-in page locked the password after repeated wrong tries). The admins' notice names the
+  # per lockout window (app/identity/auth.yaml). In-app only, no e-mail. Param: where the
+  # lockout came from (schoolos: SchoolOS refused repeated sign-ins, ADR-0075; password:
+  # repeated wrong passwords or codes on the sign-in page, ADR-0080). The admins' notice names the
   # member at read time (member_name: never stored; the fallback when the member is gone).
   auth.sign_in_locked:
     params: [source]
     en:
       title: Your sign-in was paused
-      body: "{source, select, cognito {Your password was typed wrongly too many times, so sign-in was paused for a while.} other {Sign-in to SchoolOS was refused several times, so it was paused for a while.}} If this was you, wait a few minutes and try again. If it was not you, change your password and tell your office admin."
+      body: "{source, select, password {Your password was typed wrongly too many times, so sign-in was paused for a while.} other {Sign-in to SchoolOS was refused several times, so it was paused for a while.}} If this was you, wait a few minutes and try again. If it was not you, change your password and tell your office admin."
     te:
       title: మీ సైన్-ఇన్ కొంతసేపు ఆపబడింది
-      body: "{source, select, cognito {మీ పాస్‌వర్డ్ చాలాసార్లు తప్పుగా టైప్ చేయబడింది, అందుకే సైన్-ఇన్ కొంతసేపు ఆపబడింది.} other {SchoolOS సైన్-ఇన్ చాలాసార్లు తిరస్కరించబడింది, అందుకే అది కొంతసేపు ఆపబడింది.}} ఇది మీరే అయితే, కొన్ని నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి. మీరు కాకపోతే, మీ పాస్‌వర్డ్ మార్చి మీ ఆఫీస్ అడ్మిన్‌కు చెప్పండి."
+      body: "{source, select, password {మీ పాస్‌వర్డ్ చాలాసార్లు తప్పుగా టైప్ చేయబడింది, అందుకే సైన్-ఇన్ కొంతసేపు ఆపబడింది.} other {SchoolOS సైన్-ఇన్ చాలాసార్లు తిరస్కరించబడింది, అందుకే అది కొంతసేపు ఆపబడింది.}} ఇది మీరే అయితే, కొన్ని నిమిషాలు ఆగి మళ్లీ ప్రయత్నించండి. మీరు కాకపోతే, మీ పాస్‌వర్డ్ మార్చి మీ ఆఫీస్ అడ్మిన్‌కు చెప్పండి."
 
   auth.member_sign_in_locked:
     params: [source]
@@ -767,10 +767,45 @@ templates:
       te: ఒక సిబ్బంది సభ్యుడు
     en:
       title: "Sign-in paused for {member_name}"
-      body: "{source, select, cognito {The password of {member_name} was typed wrongly too many times, so their sign-in was paused for a while. It ends on its own after a short wait.} other {Sign-in to SchoolOS for {member_name} was refused several times, so it was paused for a while. If they ask for help, open their account to unlock sign-in.}} If they did not try to sign in, ask them to change their password."
+      body: "{source, select, password {The password of {member_name} was typed wrongly too many times, so their sign-in was paused for a while. It ends on its own after a short wait.} other {Sign-in to SchoolOS for {member_name} was refused several times, so it was paused for a while. If they ask for help, open their account to unlock sign-in.}} If they did not try to sign in, ask them to change their password."
     te:
       title: "{member_name}: సైన్-ఇన్ కొంతసేపు ఆపబడింది"
-      body: "{source, select, cognito {{member_name} పాస్‌వర్డ్ చాలాసార్లు తప్పుగా టైప్ చేయబడింది, అందుకే వారి సైన్-ఇన్ కొంతసేపు ఆపబడింది. కొద్దిసేపటి తర్వాత అది దానంతట అదే ముగుస్తుంది.} other {{member_name} SchoolOS సైన్-ఇన్ చాలాసార్లు తిరస్కరించబడింది, అందుకే అది కొంతసేపు ఆపబడింది. వారు సహాయం అడిగితే, సైన్-ఇన్ అన్‌లాక్ చేయడానికి వారి ఖాతా తెరవండి.}} వారు సైన్ ఇన్ చేయడానికి ప్రయత్నించకపోతే, పాస్‌వర్డ్ మార్చమని చెప్పండి."
+      body: "{source, select, password {{member_name} పాస్‌వర్డ్ చాలాసార్లు తప్పుగా టైప్ చేయబడింది, అందుకే వారి సైన్-ఇన్ కొంతసేపు ఆపబడింది. కొద్దిసేపటి తర్వాత అది దానంతట అదే ముగుస్తుంది.} other {{member_name} SchoolOS సైన్-ఇన్ చాలాసార్లు తిరస్కరించబడింది, అందుకే అది కొంతసేపు ఆపబడింది. వారు సహాయం అడిగితే, సైన్-ఇన్ అన్‌లాక్ చేయడానికి వారి ఖాతా తెరవండి.}} వారు సైన్ ఇన్ చేయడానికి ప్రయత్నించకపోతే, పాస్‌వర్డ్ మార్చమని చెప్పండి."
+
+  # I1 changes to how someone signs in (ADR-0080; FR-ACC-019): to the person, and to the owners when
+  # an admin gave a new password or switched off an authenticator. Param: what changed, a code.
+  auth.account_changed:
+    params: [change]
+    en:
+      title: "{change, select, password {Your password was changed} admin_password {You were given a new password} two_step_on {Two-step sign-in is on} two_step_off {Two-step sign-in was switched off} admin_two_step {Your authenticator was removed} recovery_code {A recovery code was used} email {An e-mail address was confirmed for your account} other {You were signed out to be safe}}"
+      body: "{change, select, password {Your SchoolOS password was changed.} admin_password {Your office admin gave you a new password that works once.} two_step_on {Signing in now needs a code from your authenticator app.} two_step_off {Signing in no longer needs a code.} admin_two_step {Your office admin removed your authenticator app. You can set up a new one under Your account.} recovery_code {Someone signed in with one of your recovery codes instead of your authenticator app.} email {An e-mail address now signs you in and gets links for a new password. If it is not yours, change your password and your address under Your account now.} other {An old copy of one of your sessions was used, so that session was ended.}} If this was not you, change your password and tell your office admin."
+    te:
+      title: "{change, select, password {మీ పాస్‌వర్డ్ మార్చబడింది} admin_password {మీకు కొత్త పాస్‌వర్డ్ ఇవ్వబడింది} two_step_on {రెండు దశల సైన్-ఇన్ ఆన్‌లో ఉంది} two_step_off {రెండు దశల సైన్-ఇన్ ఆపివేయబడింది} admin_two_step {మీ ఆథెంటికేటర్ తొలగించబడింది} recovery_code {రికవరీ కోడ్ వాడబడింది} email {మీ ఖాతాకు ఇమెయిల్ చిరునామా నిర్ధారించబడింది} other {భద్రత కోసం మీరు సైన్ అవుట్ చేయబడ్డారు}}"
+      body: "{change, select, password {మీ SchoolOS పాస్‌వర్డ్ మార్చబడింది.} admin_password {మీ ఆఫీస్ అడ్మిన్ ఒకసారి మాత్రమే పనిచేసే కొత్త పాస్‌వర్డ్ ఇచ్చారు.} two_step_on {ఇకపై సైన్ ఇన్ చేయడానికి ఆథెంటికేటర్ యాప్ కోడ్ అవసరం.} two_step_off {ఇకపై సైన్ ఇన్ చేయడానికి కోడ్ అవసరం లేదు.} admin_two_step {మీ ఆఫీస్ అడ్మిన్ మీ ఆథెంటికేటర్ యాప్‌ను తొలగించారు. మీ ఖాతాలో కొత్తది సెటప్ చేయవచ్చు.} recovery_code {ఆథెంటికేటర్ యాప్‌కు బదులుగా మీ రికవరీ కోడ్‌తో ఎవరో సైన్ ఇన్ చేశారు.} email {ఇకపై ఒక ఇమెయిల్ చిరునామాతో సైన్ ఇన్ చేయవచ్చు, కొత్త పాస్‌వర్డ్ లింక్‌లు దానికి వస్తాయి. అది మీది కాకపోతే వెంటనే మీ పాస్‌వర్డ్ మార్చండి.} other {మీ సెషన్ పాత కాపీ వాడబడింది, అందుకే ఆ సెషన్ ముగించబడింది.}} ఇది మీరు కాకపోతే, మీ పాస్‌వర్డ్ మార్చి మీ ఆఫీస్ అడ్మిన్‌కు చెప్పండి."
+
+  auth.member_account_reset:
+    params: [change]
+    resource_type: staff_account
+    member_name:
+      en: a staff member
+      te: ఒక సిబ్బంది సభ్యుడు
+    en:
+      title: "{change, select, admin_password {New password given to {member_name}} other {Authenticator of {member_name} removed}}"
+      body: "{change, select, admin_password {An office admin gave {member_name} a new password.} other {An office admin removed the authenticator app of {member_name}.}} If nobody asked for this, talk to your office admin."
+    te:
+      title: "{change, select, admin_password {{member_name}కు కొత్త పాస్‌వర్డ్ ఇవ్వబడింది} other {{member_name} ఆథెంటికేటర్ తొలగించబడింది}}"
+      body: "{change, select, admin_password {ఆఫీస్ అడ్మిన్ {member_name}కు కొత్త పాస్‌వర్డ్ ఇచ్చారు.} other {ఆఫీస్ అడ్మిన్ {member_name} ఆథెంటికేటర్ యాప్‌ను తొలగించారు.}} దీన్ని ఎవరూ అడగకపోతే, మీ ఆఫీస్ అడ్మిన్‌తో మాట్లాడండి."
+
+  # I1-5 SchoolOS helps an owner who is locked out (FR-ACC-093; ADR-0080 decision 8): to everybody who
+  # decides about support access, when a first operator asked and when a second one did it.
+  auth.owner_recovery:
+    params: [stage, what]
+    en:
+      title: "{stage, select, requested {SchoolOS was asked to help an owner sign in} other {SchoolOS helped an owner sign in}}"
+      body: "{stage, select, requested {{what, select, two_step {SchoolOS support was asked to remove the authenticator app of an owner who lost it.} other {SchoolOS support was asked to give an owner who is locked out a new password.}} A second person at SchoolOS must agree first.} other {{what, select, two_step {Two people at SchoolOS checked who called and removed the authenticator app of an owner.} other {Two people at SchoolOS checked who called and gave an owner a new password that works once.}}}} If nobody in your school asked for this, call SchoolOS support now."
+    te:
+      title: "{stage, select, requested {ఒక యజమాని సైన్ ఇన్ చేయడానికి SchoolOS సహాయం కోరబడింది} other {ఒక యజమాని సైన్ ఇన్ చేయడానికి SchoolOS సహాయం చేసింది}}"
+      body: "{stage, select, requested {{what, select, two_step {ఆథెంటికేటర్ యాప్‌ను పోగొట్టుకున్న యజమానికి దాన్ని తొలగించమని SchoolOS సపోర్ట్‌ను కోరారు.} other {సైన్ ఇన్ చేయలేకపోతున్న యజమానికి కొత్త పాస్‌వర్డ్ ఇవ్వమని SchoolOS సపోర్ట్‌ను కోరారు.}} ముందుగా SchoolOS లో రెండో వ్యక్తి అంగీకరించాలి.} other {{what, select, two_step {SchoolOS లో ఇద్దరు వ్యక్తులు కాల్ చేసినవారిని సరిచూసి, యజమాని ఆథెంటికేటర్ యాప్‌ను తొలగించారు.} other {SchoolOS లో ఇద్దరు వ్యక్తులు కాల్ చేసినవారిని సరిచూసి, యజమానికి ఒకసారి మాత్రమే పనిచేసే కొత్త పాస్‌వర్డ్ ఇచ్చారు.}}}} మీ పాఠశాలలో ఎవరూ దీన్ని అడగకపోతే, వెంటనే SchoolOS సపోర్ట్‌కు కాల్ చేయండి."
 
   # F13 invitation accepted (FR-IAM-031; lead decision D99, PO to confirm). In the same
   # transaction as membership.invitation_accepted (sign-in acceptance or the person's explicit

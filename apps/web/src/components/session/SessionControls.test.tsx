@@ -14,6 +14,8 @@ let requests: Request[];
 /** The server's view (BFF session store): set on the first read, slid by activity. */
 let server: { idleAt: number; absoluteAt: number; ended: boolean } | null;
 /** How /bff/auth/session answers: normally, not at all (offline), 503 or 401. */
+/** Who the cookie names now. */
+let person: string;
 let network: "ok" | "offline" | "5xx" | "401";
 
 function serverState() {
@@ -44,6 +46,7 @@ function info() {
   return Response.json({
     authenticated: true,
     kind: "staff",
+    person,
     display_name: "Office Clerk",
     active_tenant_id: null,
     mfa: false,
@@ -60,6 +63,7 @@ beforeEach(() => {
   requests = [];
   server = null;
   network = "ok";
+  person = "p1";
   expiresInMs = 15 * MINUTE;
   idleTimeoutMs = 15 * MINUTE;
   absoluteInMs = 12 * 60 * MINUTE;
@@ -101,27 +105,42 @@ async function flush() {
 }
 
 describe("SessionControls (docs/07 §5.2 shared-PC mode)", () => {
-  it("signs out everywhere: ends every session of the person, with CSRF (audit 2026-10-05)", async () => {
-    const navigate = vi.fn();
-    logoutRedirect = "https://idp.example/staff/endsession?client_id=staff-client";
+  it.each([
+    ["staff", "/account"],
+    ["operator", "/platform/account"],
+  ] as const)(
+    "FR-ACC-039: %s reach 'Your account' from their name in the sidebar",
+    (kind, href) => {
+      renderWithIntl(<SessionControls kind={kind} displayName="Office Clerk" variant="sidebar" />);
+      const link = screen.getByRole("link", { name: /Office Clerk.*Your account/ });
+      expect(link).toHaveAttribute("href", href);
+    },
+  );
+
+  it("a SchoolOS support session has no account here", () => {
+    renderWithIntl(<SessionControls kind="support" displayName="Operator" variant="sidebar" />);
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("FR-UI-087: the sidebar's account area is one row: the person's link and the lock, both by keyboard", () => {
     renderWithIntl(
       <SessionControls
+        {...{ role: "Office staff" }}
         kind="staff"
-        displayName="Office Clerk"
-        navigate={navigate}
+        displayName="Venkata Naga Sai Lakshmi Prasanna Kumari"
         variant="sidebar"
       />,
-      "en",
     );
-    const everywhere = screen.getByRole("button", { name: messages.en.auth.signOutEverywhere });
-    await act(async () => {
-      fireEvent.click(everywhere);
+    const link = screen.getByRole("link", {
+      name: /Signed in as Venkata Naga Sai Lakshmi Prasanna Kumari.*Office staff.*Your account/,
     });
-    await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith(logoutRedirect));
-    const call = requests.find((r) => r.url.includes("/bff/auth/sessions"));
-    expect(call?.method).toBe("DELETE");
-    expect(new URL(call!.url).search).toBe("?kind=staff&all=1");
-    expect(call?.headers.get("x-csrf-token")).toBe(CSRF);
+    const lock = screen.getByRole("button", { name: messages.en.auth.lockNow });
+    // Named "Lock now", seen as "Lock": the visible word is part of the name (WCAG 2.5.3).
+    expect(lock).toHaveTextContent(messages.en.auth.lock);
+    expect(messages.en.auth.lockNow).toContain(messages.en.auth.lock);
+    expect(lock).toHaveAccessibleDescription(messages.en.auth.lockNowHint);
+    expect(link.parentElement).toBe(lock.parentElement);
+    expect([link, lock].every((control) => control.tabIndex === 0)).toBe(true);
   });
 
   it("shows who is signed in and a visible Lock now button that signs out at once", async () => {
@@ -148,7 +167,7 @@ describe("SessionControls (docs/07 §5.2 shared-PC mode)", () => {
     expect(screen.getByRole("button", { name: messages.en.auth.signOut })).toBeInTheDocument();
   });
 
-  it("warns 1 minute before the idle timeout and signs out when nobody answers", async () => {
+  it("warns 2 minutes before the idle timeout and signs out when nobody answers", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     expiresInMs = 5 * MINUTE;
     const navigate = vi.fn();
@@ -305,6 +324,56 @@ describe("SessionControls (docs/07 §5.2 shared-PC mode)", () => {
     });
     expect(navigate).not.toHaveBeenCalled();
     expect(requests.some((r) => r.url.includes("/bff/auth/logout"))).toBe(false);
+  });
+
+  describe("FR-ACC-048: the tabs that stayed open", () => {
+    async function open() {
+      vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+      const navigate = vi.fn();
+      renderWithIntl(<SessionControls kind="staff" navigate={navigate} />);
+      await flush();
+      return navigate;
+    }
+    const doubts = {
+      "this tab is shown again": () => document.dispatchEvent(new Event("visibilitychange")),
+      "the browser brings the page back as it was": () =>
+        window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true })),
+    };
+    for (const [what, doubt] of Object.entries(doubts)) {
+      it(`${what}: locked elsewhere leaves at once, somebody else goes to their home`, async () => {
+        const navigate = await open();
+        doubt();
+        await flush();
+        expect(navigate).not.toHaveBeenCalled();
+
+        person = "p2";
+        doubt();
+        await flush();
+        expect(navigate).toHaveBeenLastCalledWith("/");
+
+        serverState().ended = true;
+        doubt();
+        await flush();
+        expect(navigate).toHaveBeenLastCalledWith("/signed-out");
+      });
+    }
+
+    it("another tab says the session changed", async () => {
+      const navigate = await open();
+      serverState().ended = true;
+      const otherTab = new BroadcastChannel("sos-session");
+      otherTab.postMessage("changed");
+      await vi.waitFor(() => expect(navigate).toHaveBeenCalledWith("/signed-out"));
+      otherTab.close();
+    });
+
+    it("offline proves nothing: the page stays", async () => {
+      const navigate = await open();
+      network = "offline";
+      document.dispatchEvent(new Event("visibilitychange"));
+      await flush();
+      expect(navigate).not.toHaveBeenCalled();
+    });
   });
 
   it("FR-IAM-003 WS-02: the session ended in another tab: this tab leaves the page", async () => {

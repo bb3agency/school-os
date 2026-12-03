@@ -10,12 +10,13 @@ import {
 } from "./support/phone-api";
 import { measure, problems, settle, smallTouchTargets } from "./support/responsive";
 import { API_PORT } from "./support/stand-in";
+import { fillSignIn } from "./support/sign-in";
 
 /**
  * Wave Y1-3 (lead decision D111, docs/03 §3.112): a class teacher's school days and the
  * principal's decisions on an Android phone (360×800, touch) over a connection that drops.
  * Requests are cut off before they leave, or after the school has answered (the save was stored
- * but the phone never heard), with Playwright's own network control against the stand-in IdP and
+ * but the phone never heard), with Playwright's own network control against the stand-in and
  * the canned API of e2e/support/phone-api.ts, which checks versions and Idempotency-Keys like the
  * API. Synthetic data only. Needs E2E_STAND_IN=1.
  */
@@ -72,7 +73,7 @@ async function openMarks(page: Page) {
   await page.getByLabel("Subject", { exact: true }).selectOption("Mathematics");
 }
 
-test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in IdP)", () => {
+test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in API)", () => {
   test.skip(!STAND_IN, "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
 
   test("attendance: three taps from home, a double tap and a lost answer save once (FR-PHN-004)", async ({
@@ -82,7 +83,7 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in IdP)
     // The only section and today open by themselves.
     await page.getByRole("link", { name: /Take attendance/ }).tap();
     const second = page.getByRole("group", { name: `Attendance of ${childName(2)}`, exact: true });
-    const absent = second.getByText("Absent", { exact: true });
+    const absent = second.getByRole("radio", { name: "Absent" });
     await absent.tap();
     await expect(page.getByText("49 present, 1 absent")).toBeVisible();
     await expectPhoneLayout(page, "attendance");
@@ -107,7 +108,7 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in IdP)
     await start(page, PHONE_TEACHER, "/attendance");
     await page
       .getByRole("group", { name: `Attendance of ${childName(4)}`, exact: true })
-      .getByText("Absent", { exact: true })
+      .getByRole("radio", { name: "Absent" })
       .tap();
     await context.setOffline(true);
     await page.getByRole("button", { name: "Save attendance" }).tap();
@@ -136,6 +137,7 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in IdP)
     expect(subject?.y ?? 0).toBeLessThan(table?.y ?? 0);
 
     const box = (roll: number) => page.getByLabel(`Marks of ${childName(roll)}`, { exact: true });
+    await expect(page.getByText("0 of 50 typed")).toBeVisible();
     await expect(box(1)).toHaveAttribute("inputmode", "decimal");
     await box(1).tap();
     await page.keyboard.type("42");
@@ -153,6 +155,7 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in IdP)
     await expectNoAxeViolations(page, "marks on a phone");
 
     await loseAnswer(page, /\/exams\/[^/]+\/marks$/, "POST");
+    await expect(page.getByText("3 of 50 typed")).toBeVisible();
     await page.getByRole("button", { name: "Save marks" }).dblclick();
     const failed = page.getByRole("alert").filter({ hasText: "Not saved" });
     await failed.getByRole("button", { name: "Retry" }).tap();
@@ -174,8 +177,7 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in IdP)
     await context.clearCookies();
     await page.getByRole("button", { name: "Save marks" }).tap();
     await page.waitForURL((url) => url.pathname !== "/marks");
-    await page.getByLabel("Subject").fill(PHONE_TEACHER);
-    await page.getByRole("button", { name: "Sign in" }).click();
+    await fillSignIn(page, PHONE_TEACHER);
     await expect(page).toHaveURL((url) => url.pathname === "/marks");
 
     const waiting = page.getByText("Marks not saved yet");
@@ -285,6 +287,19 @@ test.describe("wave Y1-3: the teacher's phone on a bad connection (stand-in IdP)
     await start(page, PHONE_TEACHER, "/messages");
     await expect(page.getByRole("link", { name: "Who WhatsApp reaches" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Urgent closure message" })).toHaveCount(0);
+  });
+
+  test("principal: the Messages page on a phone, with what may be missing from a message", async ({
+    page,
+  }) => {
+    await start(page, PHONE_PRINCIPAL, "/messages");
+    await expect(page.getByRole("heading", { level: 1, name: "Messages" })).toBeVisible();
+    await expect(page.getByText("20 of 50 delivered")).toBeVisible();
+    await expect(
+      page.getByText("The guardian has not agreed to these messages").first(),
+    ).toBeVisible();
+    await expectPhoneLayout(page, "messages");
+    await expectNoAxeViolations(page, "messages on a phone");
   });
 
   test("principal: an approval whose answer was lost shows as approved (FR-PHN-004)", async ({

@@ -8,6 +8,7 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 import { OPS_IDS } from "./ops-api";
 import { R3_IDS } from "./r3-api";
+import { signIn } from "./sign-in";
 
 /**
  * The viewports every screen must pass: the office PC, a phone, the smallest common Android
@@ -41,7 +42,7 @@ const ASK_CHAT = "0192f3a4-0000-7000-8000-00000000e9a1";
 const TICKET = "0192f3a4-0000-7000-8000-00000000cc01";
 
 export interface ScreenGroup {
-  /** Stand-in IdP subject to sign in as (null: public pages). */
+  /** Stand-in sign-in name to sign in as (null: public pages). */
   subject: string | null;
   /** Page that starts the sign-in. */
   signInPath: string;
@@ -66,6 +67,11 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
       "/about",
       "/signed-out",
       "/signed-out?error=signin_failed",
+      "/sign-in",
+      "/sign-in?error=too_many_attempts&retry=9",
+      "/platform/sign-in",
+      "/forgot-password",
+      "/set-password",
     ],
   },
   multi: { subject: "multi", signInPath: "/support", pages: ["/choose-school"] },
@@ -74,6 +80,7 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
     signInPath: "/support",
     pages: [
       "",
+      "/account",
       "/students",
       `/students/${STUDENT}`,
       "/students/new",
@@ -120,6 +127,7 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
       `/settings/structure/years/${YEAR}/promotions`,
       "/settings/users",
       "/settings/users/new",
+      "/settings/users/list",
       `/settings/users/${USER}`,
       "/settings/billing",
       "/settings/retention",
@@ -151,9 +159,16 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
     pages: [
       "/platform",
       "/platform/schools",
-      ...["overview", "subscription", "invoices", "usage", "deployment", "flags", "tickets"].map(
-        (tab) => `/platform/schools/${T1}?tab=${tab}`,
-      ),
+      ...[
+        "overview",
+        "subscription",
+        "invoices",
+        "usage",
+        "deployment",
+        "flags",
+        "tickets",
+        "owners",
+      ].map((tab) => `/platform/schools/${T1}?tab=${tab}`),
       `/platform/schools/${T3}`,
       "/platform/provision",
       "/platform/plans",
@@ -169,23 +184,23 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
       `/platform/support/${TICKET}`,
       "/platform/audit",
       "/platform/break-glass",
+      "/platform/break-glass/open",
       // T1 (D100): the stand-in owner reads drills and incidents (ops-api.ts).
       "/platform/drills",
       `/platform/drills/restore/${OPS_IDS.restoreDrill}`,
       "/platform/incidents",
+      "/platform/account",
       `/platform/incidents/${R3_IDS.incident}`,
     ],
   },
 };
 
 /**
- * Sign in through the stand-in IdP. A user of several schools ("multi") lands on the school
+ * Sign in through the sign-in page. A user of several schools ("multi") lands on the school
  * picker, which is the screen checked for them.
  */
 export async function signInAs(page: Page, path: string, subject: string): Promise<void> {
-  await page.goto(path);
-  await page.getByLabel("Subject").fill(subject, { timeout: 15_000 });
-  await page.getByRole("button", { name: "Sign in" }).click();
+  await signIn(page, path, subject);
   await page.waitForLoadState("networkidle");
 }
 
@@ -243,6 +258,9 @@ export function detectLayout({ vw }: { vw: number }): LayoutReport {
     const r = el.getBoundingClientRect();
     if (r.width <= 1 && r.height <= 1) return false;
     if (s.position === "absolute" && s.clip.startsWith("rect(0")) return false;
+    // What a closed <details> holds has a box (at the place it would open) but is not on screen.
+    const closed = el.closest("details:not([open])");
+    if (closed && closed !== el && !el.closest("summary")) return false;
     return !el.closest("[hidden], dialog:not([open]), .sr-only");
   };
   // The nearest ancestor (below `stop`) that clips or scrolls sideways; SVG boxes clip by
@@ -330,8 +348,20 @@ export function detectLayout({ vw }: { vw: number }): LayoutReport {
             Array.from(el.children).every(
               (child) => child.getAttribute("aria-hidden") === "true",
             )));
+      // Third exception (docs/17 §4.4, CodeInput): the transparent input is wider than the six
+      // boxes behind it, so that the last digit never scrolls; only empty space is cut off.
+      const codeInput = el.classList.contains("code-input");
+      // Fourth exception (docs/17 §4.7, ExpandableText): long words cut to a few lines on
+      // purpose, with the button beside them that shows all of them.
+      const expandable =
+        el.id !== "" &&
+        document.querySelector(
+          `button[aria-expanded="false"][aria-controls="${CSS.escape(el.id)}"]`,
+        ) !== null;
       if (
         !decorative &&
+        !codeInput &&
+        !expandable &&
         /(hidden|clip)/.test(s.overflowX) &&
         el.scrollWidth > el.clientWidth + 1 &&
         !fullTextKept
@@ -339,7 +369,12 @@ export function detectLayout({ vw }: { vw: number }): LayoutReport {
         out.clipped.push(
           `${s.textOverflow === "ellipsis" ? "ellipsis " : ""}x ${el.scrollWidth}>${el.clientWidth} ${desc(el)}`,
         );
-      if (!decorative && /(hidden|clip)/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1)
+      if (
+        !decorative &&
+        !expandable &&
+        /(hidden|clip)/.test(s.overflowY) &&
+        el.scrollHeight > el.clientHeight + 1
+      )
         out.clipped.push(`y ${el.scrollHeight}>${el.clientHeight} ${desc(el)}`);
     }
     if (el.matches(TARGETS)) {

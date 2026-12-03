@@ -201,7 +201,9 @@ describe("status polling (FR-EXP-002)", () => {
       return Response.json(exportRow(status === "ready" ? { status } : { status, files: [] }));
     };
     renderWithIntl(<ExportDetailScreen exportId={EXPORT_ID} />);
-    expect(await screen.findByText("Waiting to start", { selector: "p" })).toBeInTheDocument();
+    expect(
+      await screen.findByRole("progressbar", { name: "Waiting to start" }),
+    ).toBeInTheDocument();
     expect(
       await screen.findByRole("button", { name: /Download Excel \(XLSX\)/ }, { timeout: 3000 }),
     ).toBeInTheDocument();
@@ -529,7 +531,7 @@ describe("export detail and download (FR-EXP-003..004, SEC-005, ADR-0021)", () =
     });
     renderWithIntl(<ExportDetailScreen exportId={EXPORT_ID} />);
     expect(await screen.findByRole("button", { name: /Download PDF/ })).toBeInTheDocument();
-    expect(screen.getByText(/you may be asked to sign in again/)).toBeInTheDocument();
+    expect(screen.getByText(/you may be asked for your password/)).toBeInTheDocument();
   });
 
   it("explains 403 not_own_export and 409 export_expired from the download link", async () => {

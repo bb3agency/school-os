@@ -23,7 +23,7 @@ const ENTRIES = {
   root: () => [
     srcPath(L, "layout.tsx"),
     srcPath(L, "not-found.tsx"),
-    ...["[...rest]", "choose-school", "no-access", "signed-out", "step-up-complete"].flatMap((p) =>
+    ...["[...rest]", "choose-school", "no-access", "signed-out"].flatMap((p) =>
       filesUnder(`${L}/${p}`),
     ),
   ],
@@ -31,6 +31,7 @@ const ENTRIES = {
   schoolBase: () => [srcPath(SCHOOL, "layout.tsx")],
   platform: () => filesUnder(`${L}/platform`),
   marketing: () => MARKETING.flatMap((p) => filesUnder(`${L}/${p}`)),
+  marketingHeader: () => [srcPath("features/marketing/SiteHeader.tsx")],
   dev: () => filesUnder(`${L}/dev`),
   ...Object.fromEntries(
     AREAS.map((area) => [
@@ -52,7 +53,8 @@ const share = (scope: ClientScope) => size(pickMessages(en, CLIENT_NAMESPACES[sc
  */
 const AREA_BUDGET: Record<SchoolArea, number> = {
   home: 0.16, // 0.129
-  admissions: 0.11, // 0.080 (ADR-0061, 2026-11-15)
+  account: 0.1, // 0.076 (FR-ACC-039, 2026-12-03)
+  admissions: 0.115, // 0.080 (ADR-0061, 2026-11-15); form kit texts 2026-12-03
   apaar: 0.16, // 0.128
   ask: 0.19, // 0.158
   attendance: 0.15, // 0.116
@@ -72,7 +74,7 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   fees: 0.32, // 0.288
   findings: 0.16, // 0.127
   flags: 0.12, // 0.083
-  "follow-up-counts": 0.06, // 0.021
+  "follow-up-counts": 0.07, // U2-3: the outcomes as bars (ui.chart, ui.table) // 0.021
   "go-live": 0.05, // FA-11 (2026-11-16)
   imports: 0.18, // 0.141
   marks: 0.12, // 0.088
@@ -96,10 +98,10 @@ const AREA_BUDGET: Record<SchoolArea, number> = {
   "settings/ai-data": 0.08, // D89
   "settings/retention": 0.11, // 0.077
   "settings/school": 0.1, // 0.067
-  "settings/structure": 0.12, // 0.090
+  "settings/structure": 0.14, // I1-4 (sign-in help) and U2-3 (dates, numbers and choosers of the kit)
   "settings/tally": 0.2, // 0.169
-  "settings/upi": 0.17, // 0.136
-  "settings/users": 0.11, // 0.078
+  "settings/upi": 0.18, // 0.171 (wave U2-1: the fee counter and dues texts, sent with "fees")
+  "settings/users": 0.14, // I1-4: adding people, lists, signing in (FR-ACC-060..071)
   "settings/whatsapp": 0.14, // 0.108
   students: 0.31, // 0.270
   support: 0.1, // 0.062
@@ -180,6 +182,15 @@ describe("client message namespaces per area (WP-04)", () => {
     }
     // "ui": the pricing comparison table names its scroll region (WA-03).
     expect(CLIENT_NAMESPACES.marketing).toEqual(["common", "marketing", "ui"]);
+    // FR-UI-063: the pages are server-rendered, so only the header's texts reach the browser.
+    for (const page of MARKETING) {
+      const text = fs.readFileSync(srcPath(L, page, "page.tsx"), "utf8");
+      expect(text, page).not.toContain("ClientMessages");
+    }
+    const shell = fs.readFileSync(srcPath("features/marketing/MarketingShell.tsx"), "utf8");
+    expect(shell.match(/<ClientMessages scope="[a-zA-Z]+">/g)).toEqual([
+      '<ClientMessages scope="marketingHeader">',
+    ]);
     expect(CLIENT_NAMESPACES.platform).not.toContain("fees");
     // The shell needs the menu labels of the areas, never their screens' texts.
     for (const big of ["fees", "messaging", "ask", "privacy", "school", "students", "errors"]) {

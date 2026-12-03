@@ -119,9 +119,13 @@ export function useStickToBottom(
       userIntent.current = performance.now();
     };
     const onKey = (event: KeyboardEvent) => {
-      if (["PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End", " "].includes(event.key)) {
-        mark();
-      }
+      // Typing a question is not scrolling: its spaces and arrows move in the box.
+      const typing =
+        event.target instanceof HTMLElement && event.target.matches("textarea, input, select");
+      const keys = typing
+        ? ["PageUp", "PageDown"]
+        : ["PageUp", "PageDown", "ArrowUp", "ArrowDown", "Home", "End", " "];
+      if (keys.includes(event.key)) mark();
     };
     const onScroll = () => {
       const now = performance.now();

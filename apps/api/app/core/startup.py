@@ -13,6 +13,7 @@ from __future__ import annotations
 import base64
 import re
 import uuid
+from collections.abc import Callable
 
 from pydantic import SecretStr
 
@@ -76,28 +77,25 @@ def _aws_problems(s: Settings) -> list[str]:
 
 
 def _sign_in_problems(s: Settings) -> list[str]:
-    """The sign-in pools: never the local stub. Operator sign-in exists on the shared tier only."""
-    pools = [("SOS_OIDC", s.oidc_issuer, s.oidc_jwks_uri, s.oidc_audience, "oidc_audience")]
-    if s.deployment_mode is DeploymentMode.SHARED:
-        pools.append(
-            (
-                "SOS_PLATFORM_OIDC",
-                s.platform_oidc_issuer,
-                s.platform_oidc_jwks_uri,
-                s.platform_oidc_audience,
-                "platform_oidc_audience",
-            )
-        )
+    """What signing people in needs (ADR-0080). Only the API signs people in; the worker refuses
+    where it uses the secret or the ``sos_auth`` connection."""
     problems: list[str] = []
-    for prefix, issuer, jwks, audience, field in pools:
+    checks: tuple[tuple[str, Callable[[], object]], ...] = (
+        ("SOS_AUTH_DATABASE_URL", s.checked_auth_database_url),
+        ("SOS_AUTH_SECRET", s.checked_auth_secret),
+        ("SOS_AUTH_SIGNING_KEYS", s.checked_auth_signing_keys),
+    )
+    for name, check in checks:
+        try:
+            check()
+        except ValueError:
+            problems.append(f"{name} must be set to the environment's own value")
+    for name, issuer in (
+        ("SOS_AUTH_STAFF_ISSUER", s.staff_issuer),
+        ("SOS_AUTH_OPERATOR_ISSUER", s.operator_issuer),
+    ):
         if not _is_public_https(issuer):
-            problems.append(f"{prefix}_ISSUER must be the public https address of the user pool")
-        if jwks and not _is_public_https(jwks):
-            problems.append(f"{prefix}_JWKS_URI must be a public https address (or unset)")
-        if not audience.strip() or audience == _default(field):
-            problems.append(f"{prefix}_AUDIENCE must be the app client id of the user pool")
-    if len(pools) == 2 and s.oidc_audience == s.platform_oidc_audience:
-        problems.append("SOS_PLATFORM_OIDC_AUDIENCE must not be the staff app client")
+            problems.append(f"{name} must be a public https address of this deployment")
     return problems
 
 
@@ -129,11 +127,11 @@ def _host_problems(s: Settings) -> list[str]:
     return [message for message, ok in checks.items() if not ok]
 
 
-def start_up_problems(s: Settings) -> list[str]:
+def start_up_problems(s: Settings, *, sign_in: bool = True) -> list[str]:
     """What is missing or wrong, one sentence each; empty outside staging/production."""
     if not s.is_production_like:
         return []
-    problems = [*_aws_problems(s), *_sign_in_problems(s)]
+    problems = [*_aws_problems(s), *(_sign_in_problems(s) if sign_in else [])]
     if len(s.service_token_key.get_secret_value().encode()) < MIN_SERVICE_TOKEN_KEY_BYTES:
         problems.append("SOS_SERVICE_TOKEN_KEY must be at least 32 characters")
     if s.version == _default("version"):
@@ -148,9 +146,10 @@ def start_up_problems(s: Settings) -> list[str]:
     return problems
 
 
-def check_start_up(s: Settings) -> None:
-    """Refuse to start a staging/production process that could not do its work."""
-    problems = start_up_problems(s)
+def check_start_up(s: Settings, *, sign_in: bool = True) -> None:
+    """Refuse to start a staging/production process that could not do its work. ``sign_in``: this
+    process signs people in (the API)."""
+    problems = start_up_problems(s, sign_in=sign_in)
     if problems:
         raise StartUpRefused(
             f"SchoolOS cannot start in {s.env}: " + "; ".join(problems) + " (docs/10 §11)"

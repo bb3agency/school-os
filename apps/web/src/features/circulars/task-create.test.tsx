@@ -79,6 +79,11 @@ afterEach(() => {
   expect(intlErrors).toEqual([]);
 });
 
+/** The form is behind "Add a task"; the list is what people come for. */
+async function openForm() {
+  await userEvent.click(await screen.findByRole("button", { name: en.tasks.addTask }));
+}
+
 async function fill(due: string) {
   const user = userEvent.setup();
   await user.type(await screen.findByLabelText(n.taskTitle), "Send the fee report");
@@ -93,6 +98,7 @@ describe("add a task (US-1603, FR-TASK-001)", () => {
   it("takes the due date in the school's format and sends the API's ISO date", async () => {
     signedIn();
     renderWithIntl(<TasksScreen />);
+    await openForm();
     await waitFor(() =>
       expect(screen.getByLabelText(n.dueOn)).toHaveAttribute("placeholder", "DD/MM/YYYY"),
     );
@@ -116,6 +122,7 @@ describe("add a task (US-1603, FR-TASK-001)", () => {
   it("follows the school's own format (DD-MM-YYYY)", async () => {
     signedIn("DD-MM-YYYY");
     renderWithIntl(<TasksScreen />);
+    await openForm();
     await waitFor(() =>
       expect(screen.getByLabelText(n.dueOn)).toHaveAttribute("placeholder", "DD-MM-YYYY"),
     );
@@ -127,6 +134,7 @@ describe("add a task (US-1603, FR-TASK-001)", () => {
   it("refuses a date that is not real with the plain message, before sending", async () => {
     signedIn();
     renderWithIntl(<TasksScreen />);
+    await openForm();
     await waitFor(() =>
       expect(screen.getByLabelText(n.dueOn)).toHaveAttribute("placeholder", "DD/MM/YYYY"),
     );
@@ -144,6 +152,7 @@ describe("add a task (US-1603, FR-TASK-001)", () => {
   it("refuses an empty due date with the same plain message", async () => {
     signedIn();
     renderWithIntl(<TasksScreen />);
+    await openForm();
     await waitFor(() =>
       expect(screen.getByLabelText(n.dueOn)).toHaveAttribute("placeholder", "DD/MM/YYYY"),
     );

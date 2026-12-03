@@ -7,7 +7,8 @@ What it creates per school (see :mod:`app.devtools.plan` for the exact dataset):
 (shared tier) through ``tenancy.register_tenant`` + ``tenancy.initialise_tenant`` (keys, system
 roles via the identity hook) + ``tenancy.activate_tenant``; academic years 2026-27 (current) and
 2025-26; classes Nursery-XII (``ensure_default_classes``); sections; staff for every system role
-through ``identity.invite_user`` + ``set_membership_status``; class teachers scoped to, and
+with their own sign-in accounts (:mod:`app.devtools.sign_ins`) through
+``identity.invite_user`` + ``set_membership_status``; class teachers scoped to, and
 assigned as class teacher of, one current-year section each; subject teachers scoped to two
 classes. Every write goes through the owning module's service in a ``tenant_session``, so RLS,
 validation and audit events apply exactly as in production. With :class:`StudentOptions`
@@ -34,7 +35,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Final
 
@@ -49,12 +50,13 @@ from app.core.db import context_free_session, platform_session, tenant_session
 from app.core.errors import Conflict
 from app.core.ids import new_id
 from app.core.logging import get_logger
-from app.devtools import finance_seeder, student_seeder
+from app.devtools import finance_seeder, sign_ins, student_seeder
 from app.devtools.plan import DatasetPlan, StaffSpec, TenantPlan
 from app.devtools.register_pages import RegisterPage
 from app.devtools.students import SchoolStudents
 from app.identity import service as identity
 from app.identity.schemas import InviteIn, ScopeIn, UserOut
+from app.identity.synthetic import SyntheticAccountError
 from app.platform import service as platform_service
 from app.tenancy import service as tenancy
 from app.tenancy.schemas import (
@@ -72,9 +74,9 @@ STUDENT_SEEDER_ROLE: Final = "office_admin"  # student.create, document.upload
 
 log = get_logger(__name__)
 
-OwnerBootstrap = Callable[[uuid.UUID, StaffSpec], None]
-"""``bootstrap(tenant_id, owner_spec)`` creates the school's first, ACTIVE owner membership
-(user by IdP subject, membership, ``school`` scope, ``owner`` role). Must be idempotent."""
+OwnerBootstrap = Callable[[uuid.UUID, StaffSpec, str], None]
+"""``bootstrap(tenant_id, owner_spec, subject)`` creates the school's first, ACTIVE owner membership
+(user by account, membership, ``school`` scope, ``owner`` role). Must be idempotent."""
 
 
 class SeedError(RuntimeError):
@@ -109,12 +111,12 @@ class PlatformOwnerBootstrap:
        audited in the school's chain. Idempotent: re-runs find the active owner and skip.
     """
 
-    def __call__(self, tenant_id: uuid.UUID, spec: StaffSpec) -> None:
+    def __call__(self, tenant_id: uuid.UUID, spec: StaffSpec, subject: str) -> None:
         with platform_session() as pdb:
             _user_id, membership_id, _assigned = platform_service.invite_school_owner(
                 pdb,
                 tenant_id=tenant_id,
-                subject=spec.subject,
+                subject=subject,
                 display_name=spec.display_name,
                 email=spec.email,
                 language=spec.preferred_language,
@@ -131,9 +133,7 @@ class PlatformOwnerBootstrap:
             )
         with platform_session() as pdb:
             tenancy.activate_tenant(pdb, tenant_id)
-        identity.accept_invitations(
-            spec.subject, issuer=identity.staff_issuer(), request_id=REQUEST_ID
-        )
+        identity.accept_invitations(subject, issuer=identity.staff_issuer(), request_id=REQUEST_ID)
 
 
 class AdminOwnerBootstrap:
@@ -148,7 +148,7 @@ class AdminOwnerBootstrap:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 
-    def __call__(self, tenant_id: uuid.UUID, spec: StaffSpec) -> None:
+    def __call__(self, tenant_id: uuid.UUID, spec: StaffSpec, subject: str) -> None:
         with self._engine.begin() as conn:
             conn.execute(
                 text(
@@ -160,14 +160,14 @@ class AdminOwnerBootstrap:
                 {
                     "u": new_id(),
                     "i": identity.staff_issuer(),  # never the 0027 column default (FR-DEMO-036)
-                    "s": spec.subject,
+                    "s": subject,
                     "n": spec.display_name,
                     "e": spec.email,
                     "l": spec.preferred_language,
                 },
             )
             user_id: uuid.UUID = conn.execute(
-                text("SELECT id FROM core.users WHERE idp_subject = :s"), {"s": spec.subject}
+                text("SELECT id FROM core.users WHERE idp_subject = :s"), {"s": subject}
             ).scalar_one()
             existing = conn.execute(
                 text("SELECT id FROM core.memberships WHERE tenant_id = :t AND user_id = :u"),
@@ -321,26 +321,25 @@ def _member_context(tenant_id: uuid.UUID, member: UserOut) -> UserContext:
     )
 
 
-def _finish_owner_invite(plan: TenantPlan) -> None:
+def _finish_owner_invite(plan: TenantPlan, subject: str) -> None:
     """Steps 2 and 3 of :class:`PlatformOwnerBootstrap` for an owner already invited (FR-DEMO-040):
-    activate the school if it is still provisioning, then accept as on first sign-in. Nothing is
-    accepted when the invite names another sign-in address (the dev OIDC stub moved port after
-    the invite): the caller then fails with the command that fixes it."""
+    activate the school if it is still provisioning, then accept as on first sign-in."""
     if _tenant_status(plan) == "provisioning":
         with platform_session() as pdb:
             tenancy.activate_tenant(pdb, plan.tenant_id)
     accepted = identity.accept_invitations(
-        plan.owner.subject, issuer=identity.staff_issuer(), request_id=REQUEST_ID
+        subject, issuer=identity.staff_issuer(), request_id=REQUEST_ID
     )
     if plan.tenant_id not in accepted:
-        raise SeedError(
-            f"tenant {plan.tenant_id}: the synthetic owner's invite was not accepted. If the "
-            "sign-in port changed, run make dev-restamp-issuer, then run the same command again"
-        )
+        raise SeedError(f"tenant {plan.tenant_id}: the synthetic owner's invite was not accepted")
 
 
 def _ensure_tenant(
-    plan: TenantPlan, summary: TenantSummary, wrapper: KeyWrapper, bootstrap: OwnerBootstrap
+    plan: TenantPlan,
+    summary: TenantSummary,
+    wrapper: KeyWrapper,
+    bootstrap: OwnerBootstrap,
+    subject: str,
 ) -> UserOut:
     """Create/resume the school and its first owner; return the owner (active)."""
     status = _tenant_status(plan)
@@ -370,14 +369,14 @@ def _ensure_tenant(
     with tenant_session(plan.tenant_id) as session:
         owner = _members_by_email(session).get(plan.owner.email)
     if owner is None:
-        bootstrap(plan.tenant_id, plan.owner)
+        bootstrap(plan.tenant_id, plan.owner, subject)
         summary.created["members"] += 1
         with tenant_session(plan.tenant_id) as session:
             owner = _members_by_email(session).get(plan.owner.email)
     elif owner.status == "invited":
         # A run that stopped between the owner invite and its acceptance (FR-DEMO-040): finish
         # the platform bootstrap's last two steps instead of failing on every re-run.
-        _finish_owner_invite(plan)
+        _finish_owner_invite(plan, subject)
         with tenant_session(plan.tenant_id) as session:
             owner = _members_by_email(session).get(plan.owner.email)
     if owner is None or owner.status != "active" or "owner" not in owner.roles:
@@ -453,6 +452,7 @@ def _ensure_staff(
     summary: TenantSummary,
     classes: dict[str, uuid.UUID],
     sections: dict[tuple[str, str], SectionOut],
+    subjects: Mapping[str, str],
 ) -> None:
     members = _members_by_email(session)
     for spec in plan.staff:
@@ -462,7 +462,7 @@ def _ensure_staff(
                 session,
                 ctx,
                 InviteIn(
-                    idp_subject=spec.subject,
+                    idp_subject=subjects[spec.email],
                     display_name=spec.display_name,
                     email=spec.email,
                     preferred_language=spec.preferred_language,
@@ -577,11 +577,24 @@ def seed_tenant(
     students: StudentOptions | None = None,
 ) -> TenantSummary:
     summary = TenantSummary(tenant_id=plan.tenant_id, code=plan.code)
-    owner = _ensure_tenant(plan, summary, wrapper, owner_bootstrap)
+    try:
+        # Before the people: an account lives in another schema, under another role (ADR-0080).
+        subjects = sign_ins.prepare_school(plan.tenant_id, plan.staff)
+    except SyntheticAccountError as exc:
+        raise SeedError(str(exc)) from exc
+    owner = _ensure_tenant(plan, summary, wrapper, owner_bootstrap, subjects[plan.owner.email])
     ctx = _member_context(plan.tenant_id, owner)
     with tenant_session(plan.tenant_id, owner.id) as session:
         classes, sections = _ensure_structure(session, plan, summary)
-        _ensure_staff(session, ctx, plan=plan, summary=summary, classes=classes, sections=sections)
+        _ensure_staff(
+            session,
+            ctx,
+            plan=plan,
+            summary=summary,
+            classes=classes,
+            sections=sections,
+            subjects=subjects,
+        )
     with tenant_session(plan.tenant_id, owner.id) as session:
         _count(session, summary)
     if students is not None:

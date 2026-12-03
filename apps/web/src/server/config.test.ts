@@ -17,10 +17,6 @@ describe("loadAuthConfig (SEC-004, SEC-006)", () => {
   it("accepts a complete https configuration with secure cookies", () => {
     const config = loadAuthConfig(testEnv());
     expect(config.secureCookies).toBe(true);
-    expect(config.staff.redirectUri).toBe("https://office.school.example/bff/auth/callback");
-    expect(config.operator.redirectUri).toBe(
-      "https://office.school.example/bff/auth/platform/callback",
-    );
     expect(config.platformEnabled).toBe(true);
   });
 
@@ -64,101 +60,32 @@ describe("loadAuthConfig (SEC-004, SEC-006)", () => {
   });
 
   it("allows plain http only for loopback hosts, and then turns off Secure cookies", () => {
-    const local = loadAuthConfig(
-      testEnv({
-        APP_BASE_URL: "http://localhost:3000",
-        OIDC_ISSUER: "http://localhost:8080/schoolos",
-        PLATFORM_OIDC_ISSUER: "http://localhost:8080/platform",
-      }),
-    );
+    const local = loadAuthConfig(testEnv({ APP_BASE_URL: "http://localhost:3000" }));
     expect(local.secureCookies).toBe(false);
-    expect(local.staff.allowInsecureIssuer).toBe(true);
 
     expect(problemsOf(testEnv({ APP_BASE_URL: "http://office.school.example" }))).toContain(
       "APP_BASE_URL must use https (plain http is allowed only for localhost)",
     );
   });
 
-  it("accepts the compose dev issuer on *.localhost (browser and containers resolve it), only locally", () => {
-    const local = loadAuthConfig(
-      testEnv({
-        APP_BASE_URL: "http://localhost:3000",
-        OIDC_ISSUER: "http://oidc.localhost:8080/schoolos",
-        PLATFORM_OIDC_ISSUER: "http://oidc.localhost:8080/platform",
-      }),
-    );
-    expect(local.staff.issuer.href).toBe("http://oidc.localhost:8080/schoolos");
-    expect(local.operator.allowInsecureIssuer).toBe(true);
-    expect(problemsOf(testEnv({ OIDC_ISSUER: "http://oidc.localhost:8080/schoolos" }))).toContain(
-      "OIDC_ISSUER must use https",
-    );
+  it("FR-ACC-086: the operator console is this host, or the control plane of a school's own server", () => {
+    expect(loadAuthConfig(testEnv()).consoleUrl?.origin).toBe("https://office.school.example");
+    const dedicated = { SOS_DEPLOYMENT_MODE: "dedicated" };
+    expect(loadAuthConfig(testEnv(dedicated)).consoleUrl).toBeNull();
+    const url = "https://app.schoolos.example";
     expect(
-      problemsOf(
-        testEnv({
-          APP_BASE_URL: "http://localhost:3000",
-          OIDC_ISSUER: "http://oidc.localhost.evil.example/schoolos",
-        }),
-      ),
-    ).toContain("OIDC_ISSUER must use https");
-    expect(problemsOf(testEnv({ APP_BASE_URL: "http://app.localhost:3000" }))).toContain(
-      "APP_BASE_URL must use https (plain http is allowed only for localhost)",
-    );
-  });
-
-  it("refuses an http issuer when the app itself is served over https", () => {
-    expect(problemsOf(testEnv({ OIDC_ISSUER: "http://localhost:8080/schoolos" }))).toContain(
-      "OIDC_ISSUER must use https",
-    );
+      loadAuthConfig(testEnv({ ...dedicated, SOS_CONTROL_PLANE_URL: url })).consoleUrl?.origin,
+    ).toBe(url);
+    for (const wrong of ["http://app.schoolos.example", "nonsense"]) {
+      expect(problemsOf(testEnv({ ...dedicated, SOS_CONTROL_PLANE_URL: wrong }))).toContain(
+        "SOS_CONTROL_PLANE_URL must be an https address",
+      );
+    }
   });
 
   it("switches the control plane off on dedicated hosts", () => {
     expect(loadAuthConfig(testEnv({ SOS_DEPLOYMENT_MODE: "dedicated" })).platformEnabled).toBe(
       false,
-    );
-  });
-
-  it("starts a dedicated host without the operator client (the control plane is off there)", () => {
-    const env = testEnv({
-      SOS_DEPLOYMENT_MODE: "dedicated",
-      PLATFORM_OIDC_ISSUER: undefined,
-      PLATFORM_OIDC_CLIENT_ID: undefined,
-      PLATFORM_OIDC_CLIENT_SECRET: undefined,
-      SUPPORT_OIDC_CLIENT_ID: undefined,
-      SUPPORT_OIDC_CLIENT_SECRET: undefined,
-    });
-    const config = loadAuthConfig(env);
-    expect(config.platformEnabled).toBe(false);
-    expect(config.operator.clientId).toBe("");
-    expect(config.supportEnabled).toBe(false);
-  });
-
-  it("still requires the operator client on the shared tier", () => {
-    expect(problemsOf(testEnv({ PLATFORM_OIDC_CLIENT_ID: undefined }))).toContain(
-      "PLATFORM_OIDC_CLIENT_ID is required",
-    );
-  });
-
-  it("needs an explicit support issuer for break-glass on a dedicated host (ADR-0023)", () => {
-    const dedicated = {
-      SOS_DEPLOYMENT_MODE: "dedicated",
-      PLATFORM_OIDC_ISSUER: undefined,
-      PLATFORM_OIDC_CLIENT_ID: undefined,
-      PLATFORM_OIDC_CLIENT_SECRET: undefined,
-      SUPPORT_OIDC_CLIENT_ID: "support-client",
-      SUPPORT_OIDC_CLIENT_SECRET: "support-secret",
-    };
-    expect(problemsOf(testEnv({ ...dedicated, SUPPORT_OIDC_ISSUER: undefined }))).toContain(
-      "SUPPORT_OIDC_ISSUER must be an absolute URL",
-    );
-    const config = loadAuthConfig(
-      testEnv({
-        ...dedicated,
-        SUPPORT_OIDC_ISSUER: "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_Operators",
-      }),
-    );
-    expect(config.supportEnabled).toBe(true);
-    expect(config.support.redirectUri).toBe(
-      "https://office.school.example/bff/auth/support/callback",
     );
   });
 });

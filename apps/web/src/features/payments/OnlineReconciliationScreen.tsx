@@ -11,9 +11,9 @@ import { Button } from "@/components/ui/Button";
 import type { FilterChip } from "@/components/ui/FilterChips";
 import { TextAreaField } from "@/components/ui/Input";
 import { Menu } from "@/components/ui/Menu";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { unwrap, useBffClient } from "@/lib/bff/query";
@@ -97,29 +97,25 @@ function Summary() {
           {t("notConnectedBody")}
         </Alert>
       ) : null}
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          label={t("open")}
-          value={formatCount(s.open_count, locale)}
-          unavailableLabel={tc("notAvailable")}
-        />
-        <StatCard
-          label={t("waiting")}
-          value={formatCount(s.pending_events, locale)}
-          unavailableLabel={tc("notAvailable")}
-        />
-        <StatCard
-          label={t("failedEvents")}
-          value={formatCount(s.failed_events, locale)}
-          unavailableLabel={tc("notAvailable")}
-        />
-        <StatCard
-          label={t("lastRun")}
-          value={last ? (formatDate(last.run_date) ?? null) : t("noRun")}
-          unavailableLabel={tc("notAvailable")}
-          hint={last ? t(`runStatuses.${last.status}`) : undefined}
-        />
-      </dl>
+      <MetricRow
+        label={tc("keyNumbers")}
+        unavailableLabel={tc("notAvailable")}
+        items={[
+          { id: "open", label: t("open"), value: formatCount(s.open_count, locale) },
+          { id: "waiting", label: t("waiting"), value: formatCount(s.pending_events, locale) },
+          {
+            id: "failedEvents",
+            label: t("failedEvents"),
+            value: formatCount(s.failed_events, locale),
+          },
+          {
+            id: "lastRun",
+            label: t("lastRun"),
+            value: last ? (formatDate(last.run_date) ?? null) : t("noRun"),
+            hint: last ? t(`runStatuses.${last.status}`) : undefined,
+          },
+        ]}
+      />
     </section>
   );
 }

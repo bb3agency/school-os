@@ -686,6 +686,9 @@ describe("US-401 AC1..AC3: one import", () => {
     expect(
       within(screen.getAllByRole("status")[0] as HTMLElement).getByText(im.detail.busy.validating),
     ).toBeInTheDocument();
+    // FR-UI-030: the API gives no row count while it works, so the bar has no percentage.
+    const bar = screen.getByRole("progressbar", { name: im.detail.busy.validating });
+    expect(bar).not.toHaveAttribute("aria-valuenow");
     expect(IMPORT_BUSY.has("validating")).toBe(true);
     expect(IMPORT_BUSY.has("validated")).toBe(false);
   });

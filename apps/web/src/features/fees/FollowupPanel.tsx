@@ -3,12 +3,17 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
+import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
-import { TextAreaField, TextField } from "@/components/ui/Input";
+import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { TextAreaField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { useSchoolDays } from "@/features/school-calendar/days";
 import type { Locale } from "@/i18n/routing";
 import { useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
@@ -65,6 +70,9 @@ const schema = z
     }
   });
 
+/** What parents say most: "in three days", "next week", "in two weeks". */
+const PROMISE_DAYS = [3, 7, 14] as const;
+
 /** The limits written into the screen (FR-FEE-264; D16, RTE Act section 17). */
 export function FollowupLimits() {
   const t = useTranslations("fees.followups");
@@ -84,6 +92,9 @@ function EntryFields({
 }) {
   const t = useTranslations("fees.followups");
   const [outcome, setOutcome] = useState<string>(correcting?.outcome ?? "");
+  const [promisedBy, setPromisedBy] = useState(correcting?.promised_by ?? "");
+  // A promise for a holiday is a promise nobody can keep at the counter.
+  const schoolDays = useSchoolDays();
   return (
     <>
       {correcting ? (
@@ -103,16 +114,6 @@ function EntryFields({
         defaultValue={correcting ? "record_only" : "call_made"}
         options={ACTIONS.map((a) => ({ value: a, label: t(`actions.${a}`) }))}
       />
-      <TextField
-        name="entry_on"
-        type="date"
-        label={t("entryOn")}
-        hint={t("entryOnHint", { days: MAX_BACKDATE_DAYS })}
-        defaultValue={istDay()}
-        min={istDay(-MAX_BACKDATE_DAYS)}
-        max={istDay()}
-        error={errors.entry_on}
-      />
       <SelectField
         name="outcome"
         label={t("outcome")}
@@ -128,19 +129,32 @@ function EntryFields({
       {outcome === "promised_to_pay" ? (
         <fieldset className="space-y-3">
           <legend className="font-semibold">{t("promise")}</legend>
-          <TextField
+          <DateField
             name="promised_by"
-            type="date"
             label={t("promisedBy")}
             hint={t("promisedByHint", { days: MAX_PROMISE_DAYS })}
             min={istDay()}
             max={istDay(MAX_PROMISE_DAYS)}
-            defaultValue={correcting?.promised_by ?? ""}
+            value={promisedBy}
+            onValueChange={setPromisedBy}
             error={errors.promised_by}
+            {...schoolDays}
           />
-          <TextField
+          <div role="group" aria-label={t("promiseQuick")} className="flex flex-wrap gap-2">
+            {PROMISE_DAYS.map((days) => (
+              <Button
+                key={days}
+                variant="secondary"
+                size="sm"
+                aria-pressed={promisedBy === istDay(days)}
+                onClick={() => setPromisedBy(istDay(days))}
+              >
+                {t("inDays", { days })}
+              </Button>
+            ))}
+          </div>
+          <MoneyField
             name="promised_amount"
-            inputMode="decimal"
             label={t("promisedAmount")}
             hint={t("promisedAmountHint")}
             defaultValue={correcting?.promised_amount ?? ""}
@@ -153,26 +167,6 @@ function EntryFields({
           <input type="hidden" name="promised_amount" value="" />
         </>
       )}
-      <fieldset className="space-y-3">
-        <legend className="font-semibold">{t("pause")}</legend>
-        <p className="text-sm text-ink-muted">{t("pauseHint")}</p>
-        <TextField
-          name="pause_until"
-          type="date"
-          label={t("pauseUntil")}
-          hint={t("pauseUntilHint", { days: MAX_PAUSE_DAYS })}
-          min={istDay()}
-          max={istDay(MAX_PAUSE_DAYS)}
-          error={errors.pause_until}
-        />
-        <SelectField
-          name="pause_reason"
-          label={t("pauseReason")}
-          placeholder={t("choosePauseReason")}
-          error={errors.pause_reason}
-          options={PAUSE_REASONS.map((r) => ({ value: r, label: t(`pauseReasons.${r}`) }))}
-        />
-      </fieldset>
       <TextAreaField
         name="note"
         label={t("note")}
@@ -181,6 +175,46 @@ function EntryFields({
         rows={2}
         error={errors.note}
       />
+      {/* Rare: another day than today, or a pause. Open when one of them needs a look. */}
+      <details
+        className="group rounded-lg"
+        open={Boolean(errors.entry_on || errors.pause_until || errors.pause_reason) || undefined}
+      >
+        <summary className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md text-sm font-semibold text-accent pointer-coarse:min-h-11">
+          <Icon name="chevronRight" className="size-4 group-open:rotate-90" />
+          {t("moreFields")}
+        </summary>
+        <div className="mt-3 space-y-4">
+          <DateField
+            name="entry_on"
+            label={t("entryOn")}
+            hint={t("entryOnHint", { days: MAX_BACKDATE_DAYS })}
+            defaultValue={istDay()}
+            min={istDay(-MAX_BACKDATE_DAYS)}
+            max={istDay()}
+            error={errors.entry_on}
+          />
+          <fieldset className="space-y-3">
+            <legend className="font-semibold">{t("pause")}</legend>
+            <p className="text-sm text-ink-muted">{t("pauseHint")}</p>
+            <DateField
+              name="pause_until"
+              label={t("pauseUntil")}
+              hint={t("pauseUntilHint", { days: MAX_PAUSE_DAYS })}
+              min={istDay()}
+              max={istDay(MAX_PAUSE_DAYS)}
+              error={errors.pause_until}
+            />
+            <SelectField
+              name="pause_reason"
+              label={t("pauseReason")}
+              placeholder={t("choosePauseReason")}
+              error={errors.pause_reason}
+              options={PAUSE_REASONS.map((r) => ({ value: r, label: t(`pauseReasons.${r}`) }))}
+            />
+          </fieldset>
+        </div>
+      </details>
     </>
   );
 }

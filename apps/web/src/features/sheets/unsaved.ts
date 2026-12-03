@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { SESSION_OVER_EVENT } from "@/lib/bff/session-client";
 
 /**
  * Warn before unsaved sheet changes are lost (US-701 AC5; docs/17 §4.1 sheet grid).
@@ -12,6 +13,9 @@ import { useEffect } from "react";
  *   the capture phase, before the router sees the click, and a "Cancel" stops it there;
  * - the browser's Back (and Forward) button inside SchoolOS asks `message` too, through a
  *   history guard entry (below).
+ *
+ * Nothing is asked when the session is over (Lock now, the idle timeout, somebody else signed in):
+ * the changes can't be saved any more, and the page must not stay on a shared screen.
  *
  * Links that open elsewhere (`target`, modifier keys), downloads and links to this same page
  * pass through.
@@ -40,11 +44,16 @@ export function useUnsavedChangesWarning(active: boolean, message: string): void
         event.stopPropagation();
       }
     };
+    const over = () => {
+      leaving = true;
+    };
     const release = holdHistory(message);
+    window.addEventListener(SESSION_OVER_EVENT, over);
     window.addEventListener("beforeunload", beforeUnload);
     document.addEventListener("click", onClick, true);
     return () => {
       release();
+      window.removeEventListener(SESSION_OVER_EVENT, over);
       window.removeEventListener("beforeunload", beforeUnload);
       document.removeEventListener("click", onClick, true);
     };

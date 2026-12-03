@@ -16,6 +16,8 @@ export const SIGN_IN_ERRORS = [
   "step_up_failed",
   "support_not_allowed",
   "support_ended",
+  "support_handover_invalid",
+  "support_off",
   "too_many_attempts",
 ] as const;
 export type SignInError = (typeof SIGN_IN_ERRORS)[number];
@@ -27,7 +29,6 @@ export function SignedOutView({
   idle,
   error,
   retryMinutes,
-  devSignIn = false,
 }: {
   operator: boolean;
   /** A SchoolOS support session (break-glass, ADR-0023) ended: back to the admin panel. */
@@ -36,12 +37,9 @@ export function SignedOutView({
   error: SignInError | undefined;
   /** "Try again in N minutes" after too many attempts (FR-IAM-015); whole minutes. */
   retryMinutes?: number | undefined;
-  /** Local development only (`isDevSignInEnabled()`): link to the dev sign-in helper. */
-  devSignIn?: boolean;
 }) {
   const t = useTranslations("auth");
-  const td = useTranslations("devSignIn");
-  const signIn = operator ? "/bff/auth/platform/login" : "/bff/auth/login";
+  const signIn = operator ? "/platform/sign-in" : "/sign-in";
   return (
     <MinimalShell
       headerActions={
@@ -72,22 +70,16 @@ export function SignedOutView({
           {support ? t("signedOut.supportBody") : t("signedOut.body")}
         </p>
         {support ? (
-          <Link href="/platform/break-glass" className={buttonClasses("primary")}>
+          // The console may be another host than this school's: the BFF knows where it is.
+          // eslint-disable-next-line @next/next/no-html-link-for-pages -- a route handler, not a page
+          <a href="/bff/auth/support/start" className={buttonClasses("primary")}>
             {t("signedOut.supportBack")}
-          </Link>
-        ) : (
-          /* Plain link: the BFF route starts the OIDC redirect (not a client navigation). */
-          <a href={signIn} className={buttonClasses("primary")}>
-            {operator ? t("signedOut.platformSignIn") : t("signedOut.signIn")}
           </a>
+        ) : (
+          <Link href={signIn} className={buttonClasses("primary")}>
+            {operator ? t("signedOut.platformSignIn") : t("signedOut.signIn")}
+          </Link>
         )}
-        {devSignIn && !support ? (
-          <p className="text-sm">
-            <Link href="/dev/sign-in" className="text-primary underline">
-              {td("link")}
-            </Link>
-          </p>
-        ) : null}
       </div>
     </MinimalShell>
   );

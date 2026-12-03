@@ -4,10 +4,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
-import { Card } from "@/components/ui/Card";
+import { BarList } from "@/components/charts/BarList";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { KpiCard } from "@/components/ui/StatCard";
 import { COMPLETENESS_KEYS, COUNTS_READ, fetchFollowUpCounts } from "@/features/completeness/data";
 import type { Locale } from "@/i18n/routing";
 import { useBffClient } from "@/lib/bff/query";
@@ -73,45 +73,38 @@ export function FollowUpCountsScreen() {
         )
       ) : (
         <>
+          <MetricRow
+            label={t("label")}
+            unavailableLabel={tc("notAvailable")}
+            items={[
+              { id: "overdue", label: t("overdue"), value: show(data.overdue) },
+              { id: "review", label: t("reviewDue"), value: show(data.review_due) },
+              { id: "open", label: t("open"), value: show(data.open) },
+              {
+                id: "raised",
+                label: t("raised"),
+                value: show(data.raised),
+                hint: t("onTime", { count: data.actioned_on_time }),
+              },
+            ]}
+          />
           <p className="text-sm text-ink-muted">
             {t("since", { date: formatDate(data.since) ?? data.since })}
           </p>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <KpiCard
-              label={t("raised")}
-              value={show(data.raised)}
-              unavailableLabel={tc("notAvailable")}
-              comparison={t("onTime", { count: data.actioned_on_time })}
-            />
-            <KpiCard
-              label={t("overdue")}
-              value={show(data.overdue)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <KpiCard
-              label={t("reviewDue")}
-              value={show(data.review_due)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <KpiCard
-              label={t("open")}
-              value={show(data.open)}
-              unavailableLabel={tc("notAvailable")}
-            />
-          </div>
-          <Card className="space-y-3">
-            <h2 className="text-lg font-semibold text-ink">
-              {t("outcomes", { count: data.closed })}
-            </h2>
-            <dl className="divide-y divide-border">
-              {CLOSE_REASONS.map((reason) => (
-                <div key={reason} className="flex items-baseline justify-between gap-4 py-2">
-                  <dt className="text-sm text-ink">{tr(reason)}</dt>
-                  <dd className="num text-ink">{show(data.outcomes[reason] ?? 0)}</dd>
-                </div>
-              ))}
-            </dl>
-          </Card>
+          <h2 className="text-lg font-semibold text-ink">
+            {t("outcomes", { count: data.closed })}
+          </h2>
+          <BarList
+            caption={t("outcomes", { count: data.closed })}
+            nameHeader={t("outcome")}
+            valueHeader={t("flags")}
+            rows={CLOSE_REASONS.map((reason) => ({
+              id: reason,
+              name: tr(reason),
+              value: data.outcomes[reason] ?? 0,
+              text: show(data.outcomes[reason] ?? 0),
+            }))}
+          />
           <p className="text-xs text-ink-subtle">{t("footnote")}</p>
         </>
       )}

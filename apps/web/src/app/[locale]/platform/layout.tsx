@@ -20,8 +20,8 @@ export async function generateMetadata({
 }
 
 /**
- * Control-plane panel (C14): needs an operator session from the separate platform OIDC
- * client (MFA always; ADR-0018). Switched off on dedicated hosts. The menu shows what the
+ * Control-plane panel (C14): needs an operator session from the operators' own
+ * sign-in page (two-step always; ADR-0080). Switched off on dedicated hosts. The menu shows what the
  * operator's roles allow (GET /platform/me); the API checks every call regardless.
  */
 export default async function PlatformLayout({ children }: { children: ReactNode }) {

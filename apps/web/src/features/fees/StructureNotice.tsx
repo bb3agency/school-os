@@ -94,7 +94,7 @@ export function StructureNoticeCard({
             hint={t("thresholdHint")}
             error={warnOk ? undefined : t("thresholdError")}
             inputMode="decimal"
-            className="w-56 [&_input]:num"
+            className="max-w-2xl [&_input]:num [&_input]:max-w-40"
             value={warn}
             onChange={(event) => setWarn(event.target.value)}
           />

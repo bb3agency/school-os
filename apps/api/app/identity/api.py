@@ -38,23 +38,34 @@ from app.authz.http import (
 from app.authz.resolver import AuthzResolver
 from app.core import ratelimit
 from app.core.errors import DomainError, Forbidden, ValidationFailed
+from app.identity import people, throttle
 from app.identity import service as identity
 from app.identity.principal import Principal, get_principal
 from app.identity.schemas import (
     AcceptedInvitationsOut,
     ActiveTenantIn,
+    CredentialOut,
     InvitationAnswerOut,
     InvitationsOut,
-    InviteIn,
     LoginEventOut,
     MeOut,
+    PasswordResetIn,
+    PeopleBatchIn,
+    PeopleBatchOut,
     PermissionOut,
+    PersonIn,
+    PersonOut,
     RoleOut,
     RolesIn,
     SchoolChoicesOut,
     ScopesIn,
+    SignedOutOut,
+    SignInNameIn,
+    SignInNameOut,
+    SignInStatusOut,
     SignInUnlockOut,
     StaffMemberOut,
+    TwoStepResetOut,
     UserOut,
     UserUpdateIn,
 )
@@ -97,7 +108,7 @@ def accept_my_invitations(
 ) -> AcceptedInvitationsOut:
     """Sign-in acceptance (ADR-0019): accepts a **brand-new account's only invitation**; an
     invitation to a person who already has a SchoolOS account waits for their explicit answer
-    on ``/me/invitations`` (audit DL-09). The BFF calls this after the OIDC callback, before
+    on ``/me/invitations`` (audit DL-09). The BFF calls this after sign-in, before
     ``/me/login-event``. Works without ``X-Active-Tenant``; a privileged active membership
     without MFA gets 403 ``mfa_required`` (FR-IAM-002). SchoolOS support sign-ins never accept
     invitations (403 ``breakglass_only``, ADR-0023)."""
@@ -246,13 +257,14 @@ def list_users(
                 [{"field": "cursor", "code": "invalid", "message_key": "errors.invalid_cursor"}]
             ) from exc
     users, last = identity.list_users(db, limit=limit, after=after_id)
+    users = people.with_sign_in_names(db, users)
     return Page[UserOut](data=users, next_cursor=encode_cursor({"m": str(last)}) if last else None)
 
 
 @router.get("/users/{user_id}", response_model=UserOut)
 def get_user(ctx: UserManager, db: TenantDB, user_id: uuid.UUID, response: Response) -> UserOut:
     """One staff account (permission ``user.manage``). Returns an ``ETag``."""
-    user = identity.get_user(db, user_id)
+    (user,) = people.with_sign_in_names(db, [identity.get_user(db, user_id)])
     response.headers["ETag"] = etag(user.version)
     return user
 
@@ -263,28 +275,93 @@ def unlock_sign_in(
 ) -> SignInUnlockOut:
     """Clear a staff member's SchoolOS sign-in lockout (FR-IAM-017; permission ``user.manage``,
     step-up). Clears their count from any address and from this office's address; audits
-    ``auth.login.unlocked``. Cognito's own password lockout expires on its own (ADR-0075).
-    Another school's member: 404. As for suspending them, a member with more access than you:
-    403 ``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409
-    ``invalid_state`` (FR-IAM-032)."""
+    ``auth.login.unlocked``. Also ends the wait after wrong passwords (ADR-0080). Another school's
+    member: 404. As for suspending them, a member with more access than you: 403
+    ``role_not_grantable``; yourself: 409 ``own_account``; a removed member: 409 ``invalid_state``
+    (FR-IAM-032). At most 5 times a day for one person, whoever asks: 429
+    ``sign_in_unlock_limit`` (FR-ACC-077)."""
     return identity.unlock_sign_in(
         db,
         ctx,
         user_id,
+        spend=throttle.spend_unlock,
         clear=lambda key: ratelimit.clear_sign_in_lock(request, principal=key),
+        clear_password=lambda keys: throttle.clear_password_waits(request, keys),
     )
 
 
-@router.post("/users", response_model=UserOut, status_code=201)
-def invite_user(
-    ctx: UserManagerStepUp, db: TenantDB, body: InviteIn, idem: IdempotencyDep
-) -> Response:
-    """Invite a staff member with roles and scopes (permission ``user.manage``, step-up).
+@router.get("/users/{user_id}/sign-in", response_model=SignInStatusOut)
+def get_sign_in_status(ctx: UserManager, db: TenantDB, user_id: uuid.UUID) -> SignInStatusOut:
+    """How a person of this school signs in, and whether you may change it or why not (permission
+    ``user.manage``; FR-ACC-066). Another school's member: 404."""
+    return people.sign_in_status(db, ctx, user_id)
 
-    Roles carrying permissions the inviter lacks are refused (403 ``role_not_grantable``).
-    Accepts ``Idempotency-Key``.
+
+@router.post("/users/sign-in-name-suggestion", response_model=SignInNameOut)
+def suggest_sign_in_name(ctx: UserManager, db: TenantDB, body: SignInNameIn) -> SignInNameOut:
+    """A free sign-in name for a new person, and whether the school already has someone with that
+    name (permission ``user.manage``; FR-ACC-060). A POST: names never travel in an address."""
+    del ctx
+    return people.suggest_sign_in_name(db, body.display_name)
+
+
+@router.post("/users", response_model=PersonOut, status_code=201)
+def add_person(
+    ctx: UserManagerStepUp, db: TenantDB, body: PersonIn, idem: IdempotencyDep
+) -> Response:
+    """Add a person with roles and scopes (permission ``user.manage``, step-up; FR-ACC-060..062).
+
+    A new sign-in is made with a one-time password (``credential``, answered **once**) or a link
+    by e-mail; ``existing_sign_in_name`` adds someone who has one: they accept it themselves.
+    Roles carrying permissions you lack: 403 ``role_not_grantable``. Others: 404
+    ``sign_in_not_found``; 409 ``sign_in_name_taken``, ``duplicate``, ``was_removed``,
+    ``sign_in_not_set_up``, ``email_disabled``, ``login_already_linked``; 422
+    ``sign_in_name_suffix``, ``sign_in_name_invalid``, ``email_missing``. Accepts
+    ``Idempotency-Key``; a repeated request answers without the password.
     """
-    return idem.run(db, body, lambda: identity.invite_user(db, ctx, body), headers=_user_headers)
+    return idem.run(
+        db,
+        body,
+        lambda: people.create_person(db, ctx, body),
+        headers=_user_headers,
+        keep=lambda person: person.model_copy(update={"credential": None}),
+    )
+
+
+@router.post("/users/batch", response_model=PeopleBatchOut)
+def add_people(ctx: UserManagerStepUp, body: PeopleBatchIn) -> PeopleBatchOut:
+    """Add up to 10 new people, each with a one-time password (permission ``user.manage``, step-up;
+    FR-ACC-064). One person's refusal does not stop the others: ``code`` says why. A name the school
+    already has is refused (``name_in_use``), so a list can be sent again after a lost answer."""
+    return people.create_people(ctx, body.people)
+
+
+@router.post("/users/{user_id}/password-reset", response_model=CredentialOut)
+def reset_password(
+    ctx: UserManagerStepUp, db: TenantDB, user_id: uuid.UUID, body: PasswordResetIn
+) -> CredentialOut:
+    """Give a person a new one-time password (answered **once**; the old password and every session
+    end) or send a link to their e-mail (permission ``user.manage``, step-up; FR-ACC-067). Only for
+    a person you may suspend and whose sign-in opens this school alone: 409 ``works_elsewhere``,
+    ``own_account``, ``invitation_needs_consent``, ``invalid_state``, ``breakglass_membership``,
+    ``no_sign_in``, ``account_disabled``; 403 ``role_not_grantable``. Audited; the person and the
+    owners get a notice."""
+    return people.reset_password(db, ctx, user_id, body.delivery)
+
+
+@router.post("/users/{user_id}/mfa-reset", response_model=TwoStepResetOut)
+def reset_two_step(ctx: UserManagerStepUp, db: TenantDB, user_id: uuid.UUID) -> TwoStepResetOut:
+    """Remove a lost phone from a person's two-step sign-in, after checking in person who they are
+    (permission ``user.manage``, step-up; FR-ACC-068). Every session ends. Same refusals, audit and
+    notices as a new password."""
+    return people.reset_two_step(db, ctx, user_id)
+
+
+@router.post("/users/{user_id}/sign-out", response_model=SignedOutOut)
+def sign_out_everywhere(ctx: UserManagerStepUp, db: TenantDB, user_id: uuid.UUID) -> SignedOutOut:
+    """Sign a person out on every computer and phone (permission ``user.manage``, step-up;
+    FR-ACC-069). Same refusals as a new password."""
+    return people.sign_out(db, ctx, user_id)
 
 
 @router.patch("/users/{user_id}", response_model=UserOut)

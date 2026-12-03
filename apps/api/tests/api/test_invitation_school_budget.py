@@ -53,6 +53,9 @@ class DownStore:
     def fail(self, count_key: str, block_key: str, backoff: rl.Backoff) -> tuple[int, int]:
         raise rl.StoreUnavailable("down")
 
+    def count(self, count_key: str) -> int:
+        raise rl.StoreUnavailable("down")
+
     def clear(self, *keys: str) -> None:
         raise rl.StoreUnavailable("down")
 
@@ -83,7 +86,6 @@ def _school(admin: Engine, *roles: str) -> dict[str, Any]:
 
 def _body() -> dict[str, Any]:
     return {
-        "idp_subject": f"sub-{uuid.uuid4().hex}",
         "display_name": "Synthetic Invitee",
         "email": f"invitee.{uuid.uuid4().hex[:10]}@example.test",
         "roles": ["teacher"],

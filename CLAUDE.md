@@ -39,7 +39,7 @@ Reference requirement IDs (e.g. `FR-STU-004`, `SEC-012`) in commit messages, PR 
 - **PDF:** HTML/CSS templates rendered by headless Chromium (Playwright) in workers; Noto Sans Telugu stays bundled but is not loaded while `SOS_TELUGU_ENABLED` is off
 - **LLM:** Google Gemini on Vertex AI (regional endpoint `asia-south1`, service identity, Zero Data Retention set-up), only through `app/knowledge/gateway/` (ADR-0005, ADR-0033); provider and model per role in `app/knowledge/config/models.yaml`; Anthropic Claude kept as a config-selectable fallback
 - **Embeddings:** provider interface in `app/knowledge/embeddings/`; model chosen by evaluation (ADR-0006)
-- **Identity:** OIDC provider behind `app/identity/` (reference: Amazon Cognito, ADR-0012; MFA and step-up per ADR-0018); operators use a separate OIDC client
+- **Identity:** SchoolOS's own accounts and sign-in in `app/identity/` (ADR-0080): Argon2id passwords, authenticator app and recovery codes, our own ES256 tokens kept by the BFF; staff and operator realms are separate. No outside sign-in service
 - **Infra:** Terraform, AWS ap-south-1 (Mumbai), backups copied to ap-south-2 (Hyderabad); GitHub Actions; dedicated-tier hosts run `deploy/dedicated/compose.yaml` (ADR-0015)
 
 ## 4. Repository layout
@@ -47,7 +47,8 @@ Reference requirement IDs (e.g. `FR-STU-004`, `SEC-012`) in commit messages, PR 
 ```
 apps/api/app/
   core/          config, db session, tenant context, logging, errors, redaction
-  identity/      OIDC integration, users, sessions
+  identity/      accounts, passwords, two-step sign-in, sessions, people management (ADR-0080; credentials live in schema
+                 auth, reached only by role sos_auth through core.db.auth_session(); accounts.py is what other code calls)
   tenancy/       tenants, academic structure (years, classes, sections)
   authz/         roles, permissions, scopes, require() dependency, policy tests
   audit/         hash-chained audit events, verification job
@@ -115,7 +116,7 @@ apps/api/app/
   release.py     python -m app.release check|apply: the idempotent steps after a release's migrations (docs/10 §8.2)
   devtools/      synthetic data generator (make seed-synthetic), demo school (make seed-demo), restore drill
                  (make restore-drill); local/ci only
-apps/api/migrations/  Alembic revisions 0001_baseline … 0145_b1_jobs (linear chain; `alembic heads` shows the current head)
+apps/api/migrations/  Alembic revisions 0001_baseline … 0150_i1_send_queue (linear chain; `alembic heads` shows the current head)
 apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/, tests/perf/)
 apps/api/openapi.json  committed OpenAPI document (make openapi; freshness test)
 apps/worker/     Celery entrypoint (sos_worker.celery_app; imports app.* tasks and beat schedules)
@@ -124,7 +125,7 @@ apps/web/        Next.js app (app router, BFF route handlers, i18n; operator UI 
 packages/api-client/  TypeScript client generated from apps/api/openapi.json
 infra/terraform/ bootstrap/ + modules/ (incl. shared_platform, dedicated_host) + envs/{staging,prod,dedicated-template (one tfvars per school)}
 infra/db/        bootstrap.sql: database roles, schemas, extensions (run as DB admin)
-infra/docker/    local-only helpers (db init, dev OIDC stub config, SeaweedFS config)
+infra/docker/    local-only helpers (db init, SeaweedFS config)
 deploy/dedicated/ compose.yaml + Caddyfile + scripts for dedicated-tier hosts
 docs/            this documentation
 evals/           RAG evaluation harness (package sos_evals: synthetic datasets, metrics, hard/soft gates in gates.toml; make eval)
@@ -140,6 +141,7 @@ Modules call other modules **only via their `service.py` public functions**. Nev
 make install          # uv sync --locked --all-packages + npm ci
 make dev              # local stack (db, valkey, s3, migrate, api, worker, beat, web); creates .env from .env.example
 make dev-host         # backing services in Docker; api, worker, beat, web on the host with reload (scripts/dev.py)
+                      #   ARGS="--keep-containers --no-seed" uses the containers that run already; prints who signs in
 make migrate          # alembic upgrade head + audit partitions, as sos_migrator (also runs inside make dev)
 make seed-synthetic   # synthetic schools, structure and staff; NEVER real data (refuses outside SOS_ENV=local|ci)
 make openapi          # regenerate apps/api/openapi.json, the TS client and the nav route-permission map (tests fail when stale)
@@ -158,12 +160,12 @@ make eval             # RAG evaluation harness, hard gates (EVAL_ADAPTER=stub-pe
 make check            # lint typecheck test test-perf test-fuzz security (what CI runs; CI adds migrations, authz-suite, web-budgets, terraform, images)
 ```
 
-Also: `make down`, `make logs`, `make db-shell`, `make format`. The dev OIDC stub is in compose profile `dev` (`docker compose --profile dev up -d oidc`). The API image takes build arg `INSTALL_PSQL` (compose passes `SOS_INSTALL_PSQL`, default `false`). Every `SOS_*` setting, its default and the staging/prod start-up guards (no `local-dev` key wrapper, no `dev-only` secrets, no placeholder invoice supplier) are listed in `docs/10-infrastructure-and-devops.md` §11.
+Also: `make down`, `make logs`, `make db-shell`, `make format`. The API image takes build arg `INSTALL_PSQL` (compose passes `SOS_INSTALL_PSQL`, default `false`). Every `SOS_*` setting, its default and the staging/prod start-up guards (no `local-dev` key wrapper, no `dev-only` secrets, no placeholder invoice supplier) are listed in `docs/10-infrastructure-and-devops.md` §11.
 
 ## 6. Non-negotiable invariants (tests enforce these; never weaken them)
 
-1. **Tenant isolation.** Every tenant-owned table has `tenant_id uuid NOT NULL`, RLS `ENABLE` + `FORCE`, and the standard policy; references between tenant tables are composite `(tenant_id, x_id)` foreign keys. No database role has `BYPASSRLS`. Every request and job sets the transaction-local tenant context inside its transaction via `core.db.tenant_session()` (`set_config('app.tenant_id', :t, true)`, the same as `SET LOCAL`, with bound parameters). Cross-tenant access exists only through the pinned allowlist of `SECURITY DEFINER` functions owned by `sos_definer` (NOBYPASSRLS), which reach only tables carrying the `definer_access` policy (ADR-0013). The **only** schema without RLS is `platform` (control plane, no student data): it is written only by `sos_platform`, `sos_app` may only read `platform.feature_flags`, and `sos_platform` has **no** privileges on any tenant table. Never disable RLS to make a test pass.
-2. **Authorization on every route.** Each route declares `Depends(require("<permission>", scope=...))` (or, for a read that any one of several permissions may use, `Depends(require_any("<permission>", "<alternative>", ...))`, whose service still checks scope per object); control-plane routes declare `Depends(require_platform("platform.<...>"))` and the fleet heartbeat declares `Depends(require_fleet_signature())`. Routes without a signed-in user (parent links, certificate verification, provider webhooks; ADR-0046/0047) declare `require_public_handle(...)`, `require_webhook_signature(provider)` or `require_meta_verify_token()` and must be listed in `app/public/public_routes.yaml`. A test enumerates all routes and fails if any lacks one of these (public health checks are the only allowlisted exceptions).
+1. **Tenant isolation.** Every tenant-owned table has `tenant_id uuid NOT NULL`, RLS `ENABLE` + `FORCE`, and the standard policy; references between tenant tables are composite `(tenant_id, x_id)` foreign keys. No database role has `BYPASSRLS`. Every request and job sets the transaction-local tenant context inside its transaction via `core.db.tenant_session()` (`set_config('app.tenant_id', :t, true)`, the same as `SET LOCAL`, with bound parameters). Cross-tenant access exists only through the pinned allowlist of `SECURITY DEFINER` functions owned by `sos_definer` (NOBYPASSRLS), which reach only tables carrying the `definer_access` policy (ADR-0013). Schema `auth` (passwords, two-step secrets, sessions; ADR-0080) has forced RLS with one policy for role `sos_auth`; no other role has any privilege on it and `sos_auth` has none elsewhere. The **only** schema without RLS is `platform` (control plane, no student data): it is written only by `sos_platform`, `sos_app` may only read `platform.feature_flags`, and `sos_platform` has **no** privileges on any tenant table. Never disable RLS to make a test pass.
+2. **Authorization on every route.** Each route declares `Depends(require("<permission>", scope=...))` (or, for a read that any one of several permissions may use, `Depends(require_any("<permission>", "<alternative>", ...))`, whose service still checks scope per object); control-plane routes declare `Depends(require_platform("platform.<...>"))` and the fleet heartbeat declares `Depends(require_fleet_signature())`. Routes without a signed-in user (parent links, certificate verification, provider webhooks; ADR-0046/0047) declare `require_public_handle(...)`, `require_webhook_signature(provider)` or `require_meta_verify_token()` and must be listed in `app/public/public_routes.yaml`; the sign-in routes called by the BFF declare `require_sign_in_surface()` (listed there too), and a person's own account routes declare `require_own_account()`. A test enumerates all routes and fails if any lacks one of these (public health checks are the only allowlisted exceptions).
 3. **Object-level access through scoped repositories.** Never fetch a student/document by ID without the caller's scope (e.g., a class teacher only sees their sections). BOLA tests exist per resource.
 4. **No Aadhaar numbers, ever.** Store only `aadhaar_last4` and the as-printed demographic fields. `core.redaction` MUST mask any 12-digit sequence that passes the Verhoeff check in OCR output, extracted text, logs, prompts and exports.
 5. **No PII in logs, traces, metrics, error reports or analytics.** Use structured logging with `redact()`. IDs yes, names/DOB/phones no.

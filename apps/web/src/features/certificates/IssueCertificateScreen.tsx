@@ -5,6 +5,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import * as z from "@/lib/zod";
 import { Alert } from "@/components/ui/Alert";
+import { DateField } from "@/components/form/DateField";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -314,9 +315,7 @@ function InputField({ input, error }: { input: CertificateInput; error: string |
     );
   }
   if (input.kind === "date") {
-    return (
-      <TextField id={id} name={input.key} type="date" label={label} hint={hint} error={error} />
-    );
+    return <DateField id={id} name={input.key} label={label} hint={hint} error={error} />;
   }
   if (input.kind === "number") {
     return (

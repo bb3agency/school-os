@@ -11,11 +11,12 @@ import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card, cardClasses } from "@/components/ui/Card";
 import { ErrorSummary, type SummaryError } from "@/components/ui/ErrorSummary";
 import { Eyebrow } from "@/components/ui/Eyebrow";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { Icon } from "@/components/ui/Icon";
+import { JobProgress } from "@/components/ui/JobProgress";
 import { Menu, type MenuEntry } from "@/components/ui/Menu";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField, type SelectOption } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Value } from "@/components/ui/Value";
 import { containsFullAadhaar } from "@/features/students/aadhaar";
 import { GuardedTextField } from "@/features/students/fields";
@@ -828,13 +829,16 @@ function StatusPanel({ batch, canCommit }: { batch: ImportBatch; canCommit: bool
   const busy = IMPORT_BUSY.has(batch.status);
   return (
     <div className="space-y-3">
-      <div role="status" aria-live="polite">
-        {busy ? (
-          <Alert tone="info" title={t(`busy.${batch.status as "uploaded"}`)}>
-            {t("busyBody")}
-          </Alert>
-        ) : null}
-      </div>
+      {busy ? (
+        // The API says which step it is at, not how many rows it has done: the bar only moves.
+        <JobProgress
+          state={batch.status === "uploaded" ? "waiting" : "running"}
+          title={t(`busy.${batch.status as "uploaded"}`)}
+        >
+          {batch.row_count > 0 ? <p>{t("busyRows", { count: batch.row_count })}</p> : null}
+          <p>{t("busyBody")}</p>
+        </JobProgress>
+      ) : null}
       {/* FR-IMP-055: an undo that lost its worker can be asked for again. */}
       {batch.status === "reverting" && batch.can_revert && canCommit ? (
         <Alert tone="warning" title={t("undoStuckTitle")}>
@@ -876,16 +880,15 @@ function Stats({ batch }: { batch: ImportBatch }) {
   if (shown.length === 0) return null;
   return (
     <Card title={t("title")} description={t("description")}>
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {shown.map((key) => (
-          <StatCard
-            key={key}
-            label={t(key)}
-            value={formatCount(batch.stats[key], locale) ?? null}
-            unavailableLabel={tc("notAvailable")}
-          />
-        ))}
-      </dl>
+      <MetricRow
+        label={tc("keyNumbers")}
+        unavailableLabel={tc("notAvailable")}
+        items={shown.map((key) => ({
+          id: key,
+          label: t(key),
+          value: formatCount(batch.stats[key], locale) ?? null,
+        }))}
+      />
     </Card>
   );
 }

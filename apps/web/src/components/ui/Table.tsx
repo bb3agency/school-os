@@ -7,6 +7,8 @@ import { EmptyState } from "./EmptyState";
 import { LoadFade } from "./LoadFade";
 import { LoadingState } from "./LoadingState";
 import { NarrowSwitch } from "./NarrowSwitch";
+// A client component: rows that arrive settle in (docs/17 §5.5).
+import { LiveList, TBody } from "./TBody";
 // A client component (WA-03: its name depends on the section around it).
 import { TableScroll } from "./TableScroll";
 
@@ -35,6 +37,8 @@ export interface TableProps extends ComponentProps<"table"> {
 const reflowRows =
   "max-sm:block max-sm:[&_tbody]:block max-sm:[&_tr]:block max-sm:[&_tr]:py-2 " +
   "max-sm:[&_td]:block max-sm:[&_td]:py-1 max-sm:[&_tbody_th]:block max-sm:[&_tbody_th]:py-1 " +
+  // A long value wraps inside its line instead of widening the block past the phone.
+  "max-sm:[&_td]:break-anywhere max-sm:[&_td_*]:min-w-0 max-sm:[&_td_*]:max-w-full " +
   "max-sm:[&_thead]:sr-only max-sm:[&_tr>:first-child]:static max-sm:[&_tr>:first-child]:shadow-none";
 
 /** Sticky first column below md: header cell on the header tint, body cells on white. */
@@ -82,17 +86,7 @@ export function THead({ className, ...props }: ComponentProps<"thead">) {
   );
 }
 
-export function TBody({ className, ...props }: ComponentProps<"tbody">) {
-  return (
-    <tbody
-      className={cn(
-        "divide-y divide-border [&>tr]:transition-colors [&>tr:hover]:bg-surface-hover",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+export { TBody };
 
 export function Tr(props: ComponentProps<"tr">) {
   return <tr {...props} />;
@@ -153,10 +147,11 @@ export interface Column<T> {
    * (header and value as a label/value pair; the default for the others), `actions` (buttons
    * and links in a row at the end of the card; also any column with an empty header), `wide`
    * (a label/value pair whose value needs the card's full width, such as a long reason: the
-   * label on its own line, the value under it) or `hidden` (repeats what the card already
-   * shows).
+   * label on its own line, the value under it), `aside` (the one figure or status people look
+   * for, at the end of the card's first line: an amount beside the student) or `hidden` (repeats
+   * what the card already shows).
    */
-  stack?: "title" | "field" | "wide" | "actions" | "hidden";
+  stack?: "title" | "aside" | "field" | "wide" | "actions" | "hidden";
 }
 
 type StackPlace = NonNullable<Column<unknown>["stack"]>;
@@ -197,6 +192,7 @@ export function StackedRows<T>({
 }: StackedRowsProps<T>) {
   const places = columns.map((column, index) => stackPlace(column, index));
   const titles = columns.filter((_, i) => places[i] === "title");
+  const asides = columns.filter((_, i) => places[i] === "aside");
   const fields = columns.filter((_, i) => places[i] === "field" || places[i] === "wide");
   const actions = columns.filter((_, i) => places[i] === "actions");
   return (
@@ -210,20 +206,40 @@ export function StackedRows<T>({
       {captionHidden ? null : (
         <p className="border-b border-border px-4 py-3 font-semibold text-ink">{caption}</p>
       )}
-      <ul aria-label={caption} className="divide-y divide-border">
+      <LiveList aria-label={caption} className="divide-y divide-border">
         {rows.map((row) => (
           <li
             key={rowKey(row)}
             className="relative min-w-0 space-y-2 px-4 py-3.5 break-anywhere [&_*]:min-w-0 [&_*]:whitespace-normal"
           >
-            {titles.map((column) => (
-              <div
-                key={column.key}
-                className="min-w-0 text-ink [&_a]:inline-block [&_a]:min-h-6 pointer-coarse:[&_a]:py-3 pointer-coarse:[&_a]:-my-3"
-              >
-                {column.cell(row)}
-              </div>
-            ))}
+            {titles.map((column, index) => {
+              const title = (
+                <div
+                  key={column.key}
+                  className="min-w-0 text-ink [&_a]:inline-block [&_a]:min-h-6 pointer-coarse:[&_a]:py-3 pointer-coarse:[&_a]:-my-3"
+                >
+                  {column.cell(row)}
+                </div>
+              );
+              if (index > 0 || asides.length === 0) return title;
+              return (
+                <div key={column.key} className="flex items-start justify-between gap-3">
+                  {title}
+                  {asides.map((aside) => (
+                    <div
+                      key={aside.key}
+                      className={cn(
+                        "shrink-0 text-end font-semibold text-ink",
+                        aside.numeric && "tabular-nums",
+                      )}
+                    >
+                      <span className="sr-only">{aside.header}: </span>
+                      {aside.cell(row)}
+                    </div>
+                  ))}
+                </div>
+              );
+            })}
             {fields.length > 0 ? (
               <dl className="grid grid-cols-label-value gap-x-4 gap-y-1.5 text-sm [&_a]:relative [&_a]:z-[1] [&_button]:relative [&_button]:z-[1]">
                 {fields.map((column) => (
@@ -255,7 +271,7 @@ export function StackedRows<T>({
             ) : null}
           </li>
         ))}
-      </ul>
+      </LiveList>
     </div>
   );
 }
@@ -303,7 +319,7 @@ export function DataTable<T>({
 
   let body: ReactNode;
   if (state.status === "loading") {
-    body = <LoadingState label={t("loading")} />;
+    body = <LoadingState label={t("loading")} variant="table" rows={5} />;
   } else if (state.status === "error") {
     body = (
       <Alert tone="danger" title={t("loadErrorTitle")}>

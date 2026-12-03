@@ -2,8 +2,8 @@
 
     make dev-host            (or: .venv/Scripts/python scripts/dev.py   on Windows)
     make dev-host ARGS=--raw   every log line exactly as the service printed it
+    make dev-host ARGS=--keep-containers   use the containers that already run; download nothing
     make dev-stop              stop the backing containers (data volumes are kept)
-    make dev-restamp-issuer    after the sign-in port moved: synthetic and demo staff follow it
 
 When the host worker cannot print PDFs (Playwright's Chromium build for the project Python is
 missing), the start-up prints the install command (``uv run python -m playwright install
@@ -12,20 +12,18 @@ chromium``) and carries on; it never downloads anything itself (FR-DEMO-042).
 WHY THIS EXISTS NEXT TO ``make dev``. ``make dev`` builds images and runs everything in
 containers, which is what CI and the dedicated hosts do and stays the reference. For day-to-day
 work a rebuild per change is slow, so this runs only the backing services in Docker (Postgres,
-Valkey, SeaweedFS, the dev OIDC stub) and the four app processes on the host with reload:
+Valkey, SeaweedFS) and the four app processes on the host with reload:
 
     api     uvicorn app.main:app --reload          http://localhost:8000   (SOS_API_PORT)
     worker  celery worker (all queues)             (solo pool on Windows: no prefork there)
     beat    celery beat
     web     next dev                               http://localhost:3000   (SOS_WEB_PORT)
 
-PORTS. The api, web and OIDC stub ports come from ``SOS_API_PORT`` / ``SOS_WEB_PORT`` /
-``SOS_OIDC_PORT`` in ``.env`` (defaults 8000 / 3000 / 8080, as before), like ``SOS_DB_PORT`` and
-``SOS_VALKEY_PORT`` for the stores. Every URL that names one of them is derived here: the issuers
-and JWKS URLs, ``API_INTERNAL_URL``, ``APP_BASE_URL`` and any other loopback origin of the web app
-or the stub found in ``.env``, the sign-in cheat sheet. An unset or busy port is replaced by the
-next free one above the default and saved in ``.env`` (``choose_ports``; the sign-in port only
-with a warning to run make dev-restamp-issuer or make demo-reset, never silently);
+PORTS. The api and web ports come from ``SOS_API_PORT`` / ``SOS_WEB_PORT`` in ``.env`` (defaults
+8000 / 3000, as before), like ``SOS_DB_PORT`` and ``SOS_VALKEY_PORT`` for the stores. Every URL that
+names one of them is derived here: ``API_INTERNAL_URL``, ``APP_BASE_URL`` and any other loopback
+origin of the web app found in ``.env``, the sign-in addresses printed at the end. An unset or busy
+port is replaced by the next free one above the default and saved in ``.env`` (``choose_ports``);
 ``SOS_AUTO_PORTS=0`` stops with the variable to set instead.
 
 WHAT IT DOES FIRST, all idempotent and additive (it never drops, resets or deletes anything):
@@ -33,8 +31,7 @@ WHAT IT DOES FIRST, all idempotent and additive (it never drops, resets or delet
 0. ``make dev-host`` first runs ``uv sync --locked --all-packages`` (a pull may add a dependency);
    run directly, this script checks the api and worker import and stops with that hint if not.
 1. ``.env`` from ``.env.example`` if missing (the same as ``make dev``).
-2. ``docker compose --profile dev up -d --wait db valkey s3 oidc`` and the buckets (s3-init's
-   logic, from the host).
+2. ``docker compose up -d --wait db valkey s3`` and the buckets (s3-init's logic, from the host).
 3. ``infra/db/bootstrap.sql`` again (idempotent, additive: roles such as ``sos_purger`` that were
    added after the Postgres volume was first created; ``make db-bootstrap``), then ``alembic
    upgrade head`` + audit partitions as ``sos_migrator`` (the compose ``migrate`` job).
@@ -52,23 +49,39 @@ the seeders run with ``SOS_KB_ENABLED=true``: the local provider mode is the off
 needs no network and calls no real model. One line says so; ``SOS_KB_ENABLED=false`` in ``.env``
 turns it off (``local_kb_default``; FR-DEMO-045).
 
-Then it prints a "Sign in as" cheat sheet (synthetic staff and operator subjects from
-``app.devtools.plan``, no database) and the dev sign-in page,
-http://localhost:3000/dev/sign-in (on SOS_WEB_PORT). The local OIDC stub marks every staff
-and operator sign-in as MFA, so typing a subject is enough; the app's MFA and step-up checks
-are unchanged (apps/web/README.md, "Manual verification with the dev OIDC stub").
+5. ``python -m app.devtools.sign_ins``, also with ``--no-seed``: everybody in the synthetic schools
+   and the demo school has a sign-in account with the documented password, people seeded by an older
+   version included (FR-DEMO-048).
 
-HOST NAMES. docker-compose.yml gives the app containers in-network URLs (db, valkey, s3, oidc).
-Here every process is on the host, so the same settings point at localhost. The OIDC issuer is
-``http://localhost:<SOS_OIDC_PORT>/...`` for the API, the BFF and the browser alike:
-``oidc.localhost`` (used by the containers) resolves in browsers but not for Python or Node on
-Windows, and the issuer in tokens must equal the one the BFF discovers. Secrets are read from
-``.env`` into the children's environment only; nothing here prints them.
+KEEPING THE CONTAINERS. ``docker compose up`` (step 1) downloads an image and makes a container
+again when docker-compose.yml names a newer one. ``--keep-containers``
+(or ``SOS_DEV_KEEP_CONTAINERS=1`` in ``.env``, which ``make seed-synthetic``, ``seed-demo`` and
+``demo-reset`` follow too) never calls it: the containers that listen on the configured ports are
+used as they are, and ``infra/db/bootstrap.sql`` is sent to the one that holds the database port, so
+a database from before a role was added gets it (FR-DEMO-050).
+
+SIGNING IN. The app signs people in itself (ADR-0080): the same pages and accounts as in
+production, with the accounts the seeders make. Locally a right password counts as two-step
+sign-in, so nobody needs a phone (``SOS_AUTH_LOCAL_MFA=assumed``, filled in here when ``.env`` does
+not say; refused outside local and ci). The addresses, the sign-in names and the password of the
+made-up people (``SOS_DEMO_PASSWORD``) are printed once everything runs.
+
+E-MAILS. Nothing is sent. With ``SOS_ENV=local`` and no provider in ``.env`` every e-mail of the app
+becomes a text file in ``.data/e-mails`` (``local_email_default``; FR-DEMO-049): "forgot password"
+and set-up links are read there.
+
+The issuers in ``.env`` are names, not addresses: every person belongs to one, so they stay the same
+when a port moves (``local_issuers``).
+
+HOST NAMES. docker-compose.yml gives the app containers in-network URLs (db, valkey, s3). Here every
+process is on the host, so the same settings point at localhost. Secrets are read from ``.env`` into
+the children's environment only; nothing here prints them.
 """
 
 from __future__ import annotations
 
 import contextlib
+import http.client
 import io
 import json
 import os
@@ -81,6 +94,7 @@ import sys
 import tempfile
 import threading
 import time
+import urllib.request
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
@@ -91,26 +105,28 @@ API_DIR = ROOT / "apps" / "api"
 PY = sys.executable
 WINDOWS = os.name == "nt"
 
-BACKING = ["db", "valkey", "s3", "oidc"]
-COMPOSE = ["docker", "compose", "--profile", "dev"]
+BACKING = ["db", "valkey", "s3"]
+COMPOSE = ["docker", "compose"]
 # The db container's init script re-applies infra/db/bootstrap.sql (roles, schemas, extensions;
 # idempotent). Docker runs init scripts only when the volume is first created, so a role added
 # later (sos_purger, ADR-0029) would otherwise be missing from an existing volume.
 BOOTSTRAP = [*COMPOSE, "exec", "-T", "db", "bash", "/docker-entrypoint-initdb.d/10-bootstrap.sh"]
 QUEUES = "ingest,embed,ocr,dq,exports,pdf,maintenance"  # docker-compose.yml worker command
-# Host ports of the app processes and the OIDC stub: (setting in .env, default). The defaults are
-# the ports every earlier version used, so an .env without these names behaves as before.
+# Host ports of the app processes: (setting in .env, default). The defaults are the ports every
+# earlier version used, so an .env without these names behaves as before.
 PORT_VARS = {
     "api": ("SOS_API_PORT", 8000),
     "web": ("SOS_WEB_PORT", 3000),
-    "oidc": ("SOS_OIDC_PORT", 8080),
 }
-# Which .env setting moves each backing-service port (shown when one is busy).
+# Which .env setting moves each backing-service port (shown when one is busy), and the compose
+# service behind it.
 STORE_VARS = {
     "Postgres": "SOS_DB_PORT",
     "Valkey": "SOS_VALKEY_PORT",
-    "OIDC stub": "SOS_OIDC_PORT",
+    "SeaweedFS S3": "SOS_S3_PORT",
 }
+STORE_SERVICES = {"Postgres": "db", "Valkey": "valkey", "SeaweedFS S3": "s3"}
+S3_PORT = 8333
 WAIT_S = 120
 
 
@@ -153,6 +169,9 @@ STEP_HINTS = {
         + "; if it fails again, send the lines above to the developer."
     ),
     "audit partitions": "The database could not be prepared: " + AGAIN + ".",
+    "sign-in accounts of the made-up people": (
+        "The made-up people cannot sign in yet: do what the line above says, " + AGAIN + "."
+    ),
     "synthetic schools": (
         "The synthetic schools were not finished: run make seed-synthetic, it carries on where "
         "it stopped."
@@ -160,11 +179,6 @@ STEP_HINTS = {
     "demo school": (
         "The demo school was not finished: run make demo-reset to start again from a clean demo "
         "school."
-    ),
-    "sign-in addresses": (
-        "The sign-in addresses were not updated: check that Docker Desktop is running, "
-        + AGAIN
-        + "."
     ),
 }
 
@@ -179,7 +193,15 @@ def step(
     """Run a setup step; print its output only if it failed, then what to do next."""
     print(f"  {label}...", end="", flush=True)
     done = subprocess.run(
-        command, cwd=cwd, env=env, capture_output=True, text=True, check=False, input=stdin
+        command,
+        cwd=cwd,
+        env=env,
+        capture_output=True,
+        input=stdin,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        check=False,
     )
     if done.returncode == 0:
         print(paint(" ok", "32"))
@@ -222,29 +244,25 @@ def _port(env: dict[str, str], name: str, default: int) -> int:
 
 
 def app_ports(env: dict[str, str]) -> dict[str, int]:
-    """Host ports of the api, the web app and the OIDC stub (SOS_API_PORT, SOS_WEB_PORT,
-    SOS_OIDC_PORT; defaults 8000, 3000, 8080). Raises PortError for an unusable value."""
+    """Host ports of the api and the web app (SOS_API_PORT, SOS_WEB_PORT; defaults 8000, 3000).
+    Raises PortError for an unusable value."""
     ports = {key: _port(env, name, default) for key, (name, default) in PORT_VARS.items()}
     if len(set(ports.values())) != len(ports):
-        raise PortError(
-            "SOS_API_PORT, SOS_WEB_PORT and SOS_OIDC_PORT must be three different ports"
-        )
+        raise PortError("SOS_API_PORT and SOS_WEB_PORT must be two different ports")
     return ports
 
 
 def store_ports(env: dict[str, str]) -> dict[str, int]:
-    """Host ports of the backing services (SOS_DB_PORT / SOS_VALKEY_PORT / SOS_OIDC_PORT, as in
-    compose)."""
+    """Host ports of the backing services (the settings docker-compose.yml reads too)."""
     return {
         "Postgres": _port(env, "SOS_DB_PORT", 5432),
         "Valkey": _port(env, "SOS_VALKEY_PORT", 6379),
-        "SeaweedFS S3": 8333,
-        "OIDC stub": app_ports(env)["oidc"],
+        "SeaweedFS S3": _port(env, "SOS_S3_PORT", S3_PORT),
     }
 
 
 _LOOPBACK = ("localhost", "127.0.0.1")
-# Loopback URLs in .env that name the web app, the API or the stub and so follow their port.
+# Loopback URLs in .env that name the web app or the API and so follow their port.
 FOLLOW_WEB = (
     "APP_BASE_URL",
     "PUBLIC_BASE_URL",
@@ -254,7 +272,26 @@ FOLLOW_WEB = (
     "SOS_EMAIL_APP_URL",
 )
 FOLLOW_API = ("SOS_CONTROL_PLANE_URL",)
-FOLLOW_OIDC = ("SOS_SUPPORT_OIDC_ISSUER", "SOS_SUPPORT_OIDC_JWKS_URI", "SUPPORT_OIDC_ISSUER")
+
+# The names people's accounts belong to (core.users.idp_issuer), not addresses anybody opens. Fixed,
+# whatever the ports are: a school's people must still be themselves after a port moved.
+LOCAL_ISSUERS = {
+    "SOS_AUTH_STAFF_ISSUER": "http://localhost:3000/auth/staff",
+    "SOS_AUTH_OPERATOR_ISSUER": "http://localhost:3000/auth/operator",
+}
+
+
+def local_issuers(env: Mapping[str, str]) -> dict[str, str]:
+    """The two issuers, unless ``.env`` or the shell names others."""
+    return {name: env.get(name) or default for name, default in LOCAL_ISSUERS.items()}
+
+
+def local_mfa_default(env: dict[str, str]) -> None:
+    """``SOS_AUTH_LOCAL_MFA=assumed`` for the local processes when nothing says otherwise: a right
+    password then counts as two-step sign-in. Only with ``SOS_ENV=local``; the API itself refuses
+    the value outside local and ci."""
+    if env.get("SOS_ENV") == "local" and not (env.get("SOS_AUTH_LOCAL_MFA") or "").strip():
+        env["SOS_AUTH_LOCAL_MFA"] = "assumed"
 
 
 def with_port(url: str, port: int) -> str:
@@ -266,18 +303,10 @@ def with_port(url: str, port: int) -> str:
 
 
 def local_urls(ports: dict[str, int]) -> dict[str, str]:
-    """Every URL make dev-host builds from the three ports (the pure part of host_env)."""
-    api, web, oidc = ports["api"], ports["web"], ports["oidc"]
+    """Every URL make dev-host builds from the two ports (the pure part of host_env)."""
     return {
-        "SOS_OIDC_ISSUER": f"http://localhost:{oidc}/schoolos",
-        "SOS_OIDC_JWKS_URI": f"http://127.0.0.1:{oidc}/schoolos/jwks",
-        "SOS_PLATFORM_OIDC_ISSUER": f"http://localhost:{oidc}/platform",
-        "SOS_PLATFORM_OIDC_JWKS_URI": f"http://127.0.0.1:{oidc}/platform/jwks",
-        # Web (BFF) side.
-        "API_INTERNAL_URL": f"http://127.0.0.1:{api}",
-        "OIDC_ISSUER": f"http://localhost:{oidc}/schoolos",
-        "PLATFORM_OIDC_ISSUER": f"http://localhost:{oidc}/platform",
-        "APP_BASE_URL": f"http://localhost:{web}",
+        "API_INTERNAL_URL": f"http://127.0.0.1:{ports['api']}",
+        "APP_BASE_URL": f"http://localhost:{ports['web']}",
     }
 
 
@@ -287,11 +316,11 @@ def host_env(dotenv: dict[str, str]) -> dict[str, str]:
     Server-to-server URLs use ``127.0.0.1``: the containers publish on IPv4 loopback only, and on
     Windows a Python/libpq connection to ``localhost`` tries ``::1`` first and waits about two
     seconds for the refusal, which pushed BFF-to-API calls past their 5-second timeout. URLs a
-    browser sees or a token names (issuers, presigned file URLs, FILES_ORIGIN) keep ``localhost``.
+    browser sees (presigned file URLs, FILES_ORIGIN) keep ``localhost``.
     """
     env = {**os.environ, **dotenv}
     ports = store_ports(env)
-    pg, valkey = ports["Postgres"], ports["Valkey"]
+    pg, valkey, s3 = ports["Postgres"], ports["Valkey"], ports["SeaweedFS S3"]
     app = app_ports(env)
     urls = local_urls(app)
     # A non-loopback APP_BASE_URL set on purpose is kept; a loopback one follows SOS_WEB_PORT.
@@ -299,28 +328,30 @@ def host_env(dotenv: dict[str, str]) -> dict[str, str]:
     for names, port in (
         (FOLLOW_WEB, app["web"]),
         (FOLLOW_API, app["api"]),
-        (FOLLOW_OIDC, app["oidc"]),
     ):
         for name in names:
             if env.get(name):
                 env[name] = with_port(env[name], port)
 
-    def db(role: str, password_key: str) -> str:
-        return f"postgresql+psycopg://{role}:{dotenv[password_key]}@127.0.0.1:{pg}/schoolos"
+    def db(role: str, password_key: str, default: str | None = None) -> str:
+        password = dotenv.get(password_key) or default or dotenv[password_key]
+        return f"postgresql+psycopg://{role}:{password}@127.0.0.1:{pg}/schoolos"
 
     env.update(
         {
             "SOS_DATABASE_URL": db("sos_app", "SOS_DB_APP_PASSWORD"),
             "SOS_PLATFORM_DATABASE_URL": db("sos_platform", "SOS_DB_PLATFORM_PASSWORD"),
             "SOS_MIGRATOR_DATABASE_URL": db("sos_migrator", "SOS_DB_MIGRATOR_PASSWORD"),
+            "SOS_AUTH_DATABASE_URL": db("sos_auth", "SOS_DB_AUTH_PASSWORD", AUTH_DB_DEFAULT),
             "SOS_REDIS_URL": f"redis://127.0.0.1:{valkey}/0",
-            "SOS_S3_ENDPOINT_URL": "http://127.0.0.1:8333",
-            "SOS_S3_PRESIGN_ENDPOINT_URL": "http://localhost:8333",
+            "SOS_S3_ENDPOINT_URL": f"http://127.0.0.1:{s3}",
+            "SOS_S3_PRESIGN_ENDPOINT_URL": f"http://localhost:{s3}",
             **urls,
+            **local_issuers(env),
             "REDIS_URL": f"redis://127.0.0.1:{valkey}/1",
             # Browser uploads go straight to presigned SeaweedFS URLs; next dev accepts this
             # plain-http loopback origin in img-src/connect-src (production is https-only).
-            "FILES_ORIGIN": "http://localhost:8333",
+            "FILES_ORIGIN": f"http://localhost:{s3}",
             "PYTHONUNBUFFERED": "1",
             # The pumps read the children's pipes as UTF-8. Without this, Python on Windows
             # writes a pipe in the ANSI code page (cp1252), and a log line with a character it
@@ -330,6 +361,33 @@ def host_env(dotenv: dict[str, str]) -> dict[str, str]:
         }
     )
     return env
+
+
+# An .env written before ADR-0080 has no SOS_DB_AUTH_PASSWORD; infra/docker/db-init.sh and
+# docker-compose.yml fall back to the same dev-only value.
+AUTH_DB_DEFAULT = "dev-only-auth"
+
+# The password of every made-up person; app/identity/synthetic.py has the same default.
+DEMO_PASSWORD = "green-mango-tree"  # noqa: S105 - made-up people on this machine only
+OUTBOX = Path(".data") / "e-mails"
+
+
+def local_email_default(env: dict[str, str]) -> Path | None:
+    """The app processes write their e-mails to files when nothing says otherwise (FR-DEMO-049).
+
+    Only with ``SOS_ENV=local`` and no provider (or the local ``fake`` one) in ``.env``: an explicit
+    ``off`` or ``ses`` wins. Returns the folder. The seeders run without it, so a seeded school does
+    not write an invitation per person."""
+    if env.get("SOS_ENV") != "local":
+        return None
+    if (env.get("SOS_EMAIL_PROVIDER") or "").strip().lower() not in ("", "fake"):
+        return None
+    folder = Path(env.get("SOS_EMAIL_OUTBOX_DIR") or ROOT / OUTBOX)
+    env["SOS_EMAIL_PROVIDER"] = "fake"
+    env["SOS_EMAIL_OUTBOX_DIR"] = str(folder)
+    env["SOS_EMAIL_FROM"] = env.get("SOS_EMAIL_FROM") or "SchoolOS (local) <no-reply@localhost>"
+    env["SOS_EMAIL_APP_URL"] = env.get("SOS_EMAIL_APP_URL") or env["APP_BASE_URL"]
+    return folder
 
 
 KB_VAR = "SOS_KB_ENABLED"
@@ -401,13 +459,108 @@ def docker_running(env: Mapping[str, str]) -> bool:
     return done.returncode == 0 and bool(done.stdout.strip())
 
 
+KEEP_VAR = "SOS_DEV_KEEP_CONTAINERS"
+KEEP_FLAG = "--keep-containers"
+KEEP_TRIES = 10
+
+
+def keeps_containers(env: Mapping[str, str]) -> bool:
+    return (env.get(KEEP_VAR) or "").strip().lower() in ("1", "true", "yes")
+
+
+def running_backing(env: dict[str, str]) -> bool:
+    """``--keep-containers``: every store answers on its port, whoever started it. Nothing is
+    started, made again or downloaded; a stopped one is named with the command that starts it."""
+    ports = store_ports(env)
+    for attempt in range(KEEP_TRIES):  # a busy computer answers late
+        missing = [name for name, port in ports.items() if not listening(port)]
+        if not missing:
+            return True
+        if attempt + 1 < KEEP_TRIES:
+            time.sleep(1)
+    where = ", ".join(f"{name} :{ports[name]}" for name in missing)
+    print(paint(f"  not running: {where}", "1;31"))
+    stopped = [name for store in missing if (name := container_of(STORE_SERVICES[store], env))]
+    if stopped:
+        print(paint(f"  Run `docker start {' '.join(stopped)}`, " + AGAIN + ".", "1;31"))
+    else:
+        print(
+            paint(
+                "  There is no stopped container to start. If Docker has just started, wait a "
+                f"minute, {AGAIN}. Otherwise run make dev-host once without {KEEP_FLAG} and "
+                f"without {KEEP_VAR} (it downloads what is missing).",
+                "1;31",
+            )
+        )
+    return False
+
+
+STOPPED = ("--filter", "status=exited", "--filter", "status=created")
+
+
+def _docker_names(filters: list[str], env: Mapping[str, str]) -> list[str]:
+    command = ["docker", "ps", *filters, "--format", "{{.Names}}"]
+    done = subprocess.run(command, env=dict(env), capture_output=True, text=True, check=False)
+    return done.stdout.split()
+
+
+def container_of(service: str, env: Mapping[str, str]) -> str | None:
+    """This project's stopped container of a compose service."""
+    labels = ("project=schoolos", f"service={service}")
+    found = _docker_names(
+        [
+            "-a",
+            *STOPPED,
+            *(x for label in labels for x in ("--filter", f"label=com.docker.compose.{label}")),
+        ],
+        env,
+    )
+    return found[0] if found else None
+
+
+def bootstrap_kept(env: dict[str, str]) -> tuple[list[str], str] | None:
+    """How to run bootstrap.sql in the database container that is already there: the command and
+    what goes into its stdin. The files come from this checkout, not from the container, whose
+    mounts may be of an older version. Passwords travel by name (``docker exec -e NAME``), never in
+    the command."""
+    found = _docker_names(["--filter", f"publish={store_ports(env)['Postgres']}"], env)
+    if not found:
+        return None
+    script = (ROOT / "infra" / "docker" / "db-init.sh").read_text(encoding="utf-8")
+    names = [f"SOS_DB_{role}_PASSWORD" for role in ("APP", "MIGRATOR", "PLATFORM", "READONLY")]
+    if env.get("SOS_DB_AUTH_PASSWORD"):
+        names.append("SOS_DB_AUTH_PASSWORD")
+    passed = [x for name in names for x in ("-e", name)]
+    command = ["docker", "exec", "-i", *passed, "-e", "SOS_BOOTSTRAP_SQL=-", found[0]]
+    sql = (ROOT / "infra" / "db" / "bootstrap.sql").read_text(encoding="utf-8")
+    return [*command, "bash", "-c", script], sql
+
+
+def roles_step(env: dict[str, str]) -> bool:
+    label = "database roles (bootstrap.sql)"
+    if not keeps_containers(env):
+        return step(label, BOOTSTRAP, env)
+    kept = bootstrap_kept(env)
+    if kept is None:
+        port = store_ports(env)["Postgres"]
+        print(paint(f"  no running container publishes the database port {port}", "1;31"))
+        return False
+    return step(label, kept[0], env, stdin=kept[1])
+
+
 def start_backing(env: dict[str, str]) -> bool:
+    """The stores answer on their ports: the containers that run (``--keep-containers``), or
+    ``docker compose up``."""
     if shutil.which("docker") is None:
         print(paint(DOCKER_MISSING, "1;31"))
         return False
     if not docker_running(env):
         print(paint(DOCKER_STOPPED, "1;31"))
         return False
+    return running_backing(env) if keeps_containers(env) else compose_up(env)
+
+
+def compose_up(env: dict[str, str]) -> bool:
     compose = COMPOSE
     ours = container_ports(compose, env)
     taken = [
@@ -421,7 +574,7 @@ def start_backing(env: dict[str, str]) -> bool:
             print(hint)
         return False
     if not step(
-        "backing services (db, valkey, s3, oidc)",
+        "backing services (db, valkey, s3)",
         [*compose, "up", "-d", "--wait", "--wait-timeout", str(WAIT_S), *BACKING],
         env,
     ):
@@ -434,23 +587,20 @@ def start_backing(env: dict[str, str]) -> bool:
     return True
 
 
-STORE_EXAMPLES = {"SOS_DB_PORT": 5434, "SOS_VALKEY_PORT": 6381, "SOS_OIDC_PORT": 8180}
+STORE_EXAMPLES = {"SOS_DB_PORT": 5434, "SOS_VALKEY_PORT": 6381, "SOS_S3_PORT": 8334}
 
 
 def store_hints(env: dict[str, str], ours: set[int]) -> list[str]:
     """One "set X in .env" line per busy backing-service port that a setting can move."""
     lines = []
     for name, port in store_ports(env).items():
-        var = STORE_VARS.get(name)
+        var = STORE_VARS[name]
         if port in ours or not listening(port):
             continue
-        if var is None:
-            lines.append(f"  {name} needs port {port}: stop what holds it.")
-        else:
-            lines.append(
-                f"  {name} :{port} is taken: set {var} in .env to a free port, "
-                f"for example {var}={STORE_EXAMPLES[var]}."
-            )
+        lines.append(
+            f"  {name} :{port} is taken: set {var} in .env to a free port, "
+            f"for example {var}={STORE_EXAMPLES[var]}."
+        )
     return lines
 
 
@@ -471,13 +621,13 @@ IMPORTS = "import app.main, sos_worker.celery_app"
 SYNC_HINT = "  Python packages are out of date: run `uv sync --locked --all-packages`, then retry."
 
 
-def prepare(env: dict[str, str], *, seed: bool) -> bool:
+def prepare(env: dict[str, str], *, seed: bool, people: bool = False) -> bool:
     if not step("python packages", [PY, "-c", IMPORTS], env):
         print(paint(SYNC_HINT, "1;31"))
         return False
     ok = (
         step("buckets", [PY, "-c", BUCKETS], env)
-        and step("database roles (bootstrap.sql)", BOOTSTRAP, env)
+        and roles_step(env)
         and step(
             "alembic upgrade head",
             [PY, "-m", "alembic", "-c", str(API_DIR / "alembic.ini"), "upgrade", "head"],
@@ -493,82 +643,41 @@ def prepare(env: dict[str, str], *, seed: bool) -> bool:
     )
     if ok and seed:
         ok = step("synthetic schools", [PY, "-m", "app.devtools.seed_synthetic"], env, API_DIR)
+    if ok and people:
+        command = [PY, "-m", "app.devtools.sign_ins"]
+        ok = step("sign-in accounts of the made-up people", command, env, API_DIR)
     return ok
 
 
-# --- sign-in cheat sheet -----------------------------------------------------------------
-
-# First person of each role in the first synthetic school, from the pure seed plan (no
-# database, no secrets). Run with the project Python like the other steps so this file stays
-# stdlib-only.
-SIGN_IN_PLAN = """
-import json
-from app.devtools.plan import build_plan, operator_plan
-school = build_plan().tenants[0]
-print(json.dumps({"code": school.code,
-                  "staff": [[s.role, s.subject] for s in school.staff if s.ordinal == 1],
-                  "operators": [[o.role, o.subject] for o in operator_plan()]}))
-"""
-CHEAT_SHEET_ROLES = (
-    "owner",
-    "principal",
-    "office_admin",
-    "office_staff",
-    "class_teacher",
-    "teacher",
-)
+# --- signing in --------------------------------------------------------------------------
 
 
-def dev_sign_in_url(web_port: int = 3000) -> str:
-    return f"http://localhost:{web_port}/dev/sign-in"
+def sign_in_url(web_port: int = 3000) -> str:
+    return f"http://localhost:{web_port}/sign-in"
 
 
 def operator_sign_in_url(web_port: int = 3000) -> str:
-    return f"http://localhost:{web_port}/platform"
+    return f"http://localhost:{web_port}/platform/sign-in"
 
 
-DEV_SIGN_IN_URL = dev_sign_in_url()
-OPERATOR_SIGN_IN_URL = operator_sign_in_url()
-
-
-def sign_in_lines(plan_json: str, web_port: int = 3000) -> list[str]:
-    """The "Sign in as" cheat sheet from SIGN_IN_PLAN's output (empty if it is unusable)."""
-    try:
-        plan = json.loads(plan_json)
-        code = str(plan["code"])
-        subjects = {str(role): str(subject) for role, subject in plan["staff"]}
-    except (ValueError, KeyError, TypeError):
-        return []
-    lines = [f"  Sign in as ({code}; type the subject at the local sign-in page, no claims):"]
-    lines += [
-        f"    {role.ljust(14)} {subjects[role]}" for role in CHEAT_SHEET_ROLES if role in subjects
-    ]
-    lines.append(f"  All roles and schools: {dev_sign_in_url(web_port)}")
-    try:
-        operators = [(str(role), str(subject)) for role, subject in plan.get("operators", [])]
-    except (ValueError, TypeError):
-        operators = []
-    if operators:
-        lines.append(
-            f"  Operators ({operator_sign_in_url(web_port)}; type the subject, no claims):"
-        )
-        lines += [f"    {role.ljust(17)} {subject}" for role, subject in operators]
-    return lines
+PEOPLE = (
+    ("Demo school", "owner.demo, principal.demo, office.demo, accounts.demo, exams.demo"),
+    ("", "teacher6a.demo (class teacher of VI-A), subject1.demo"),
+    ("Synthetic schools", "the same names with synth-a, synth-b or synth-c: owner.synth-a"),
+)
+OPERATORS = "operator.owner@example.invalid (also .support, .billing, .engineer, .viewer)"
 
 
 def print_sign_in(env: dict[str, str]) -> None:
-    done = subprocess.run(
-        [PY, "-c", SIGN_IN_PLAN],
-        cwd=API_DIR,
-        env=env,
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    """Where to sign in, as whom and with which password (made-up people only; FR-DEMO-046)."""
     web = app_ports(env)["web"]
-    lines = sign_in_lines(done.stdout, web) if done.returncode == 0 else []
-    for line in lines or [f"  Dev sign-in: {dev_sign_in_url(web)}"]:
-        print(paint(line, "2") if line.startswith("    ") else line)
+    print(f"  Sign in: {sign_in_url(web)}")
+    for who, names in PEOPLE:
+        print(f"    {who:<18} {names}")
+    print(f"  Operators: {operator_sign_in_url(web)}")
+    print(f"    {'':<18} {OPERATORS}")
+    given = env.get("SOS_DEMO_PASSWORD")
+    print(f"  Password of all of them: {given or DEMO_PASSWORD}")
 
 
 # --- services ----------------------------------------------------------------------------
@@ -615,13 +724,19 @@ def services(beat_schedule: Path, ports: dict[str, int] | None = None) -> list[S
         ),
         Service(
             "web",
-            [node, next_bin, "dev", "--port", str(web)],
+            [node, *WEB_HERE_ONLY, next_bin, "dev", "--hostname", "localhost", "--port", str(web)],
             ROOT / "apps" / "web",
             f"http://localhost:{web}",
             "32",
         ),
     ]
 
+
+# Without a host name `next dev` listens on every network this computer is in (a school's wifi),
+# where anybody could sign in with the password printed below (FR-ACC-058). The host must be
+# "localhost": with an address Next.js takes its own rewrites for another site. The flag makes that
+# name 127.0.0.1, which listening() and the containers use, also where Windows would say ::1.
+WEB_HERE_ONLY = ("--dns-result-order=ipv4first",)
 
 _QUIET_KEYS = {"ts", "timestamp", "service", "version", "env", "logger", "level", "event"}
 
@@ -658,7 +773,6 @@ def pump(service: Service, stream: IO[str], raw: bool, tail: list[str]) -> None:
 
 # --- automatic ports (FR-DEMO-038) ---------------------------------------------------------
 
-S3_PORT = 8333
 SCAN = 200  # how far above the default a free port is looked for
 
 
@@ -669,7 +783,6 @@ class PortPlan:
     ports: dict[str, int]
     save: dict[str, str]
     notes: list[str]
-    warnings: list[str]
     error: str | None = None
 
 
@@ -678,54 +791,30 @@ def auto_ports_on(env: Mapping[str, str]) -> bool:
     return (env.get("SOS_AUTO_PORTS") or "1").strip() != "0"
 
 
-def choose_ports(
-    env: Mapping[str, str],
-    *,
-    app_busy: Callable[[int], bool],
-    stub_busy: Callable[[int], bool],
-    pick_app: bool = True,
-) -> PortPlan:
-    """Pick the api, web and OIDC stub ports (pure: the busy checks are passed in).
+def choose_ports(env: Mapping[str, str], *, busy: Callable[[int], bool]) -> PortPlan:
+    """Pick the api and web ports (pure: the busy check is passed in).
 
-    A saved (or exported) port that is free is used as is, so ports stay stable. An unset port
-    whose default is busy gets the next free port above the default, saved to .env. A saved api
-    or web port that is busy now is picked again the same way. The OIDC port is never changed
-    silently, because every person is tied to the issuer URL (ADR-0023): an unset one that has to
-    move is saved with a warning to run make dev-restamp-issuer (FR-DEMO-041) or make
-    demo-reset, and a saved one that is busy stops with a hint. ``pick_app=False`` (the seed
-    commands, which may run beside make dev-host) leaves the api and web ports as they are.
-    Never one of the other app ports, Postgres, Valkey or S3. Raises PortError for a value that
-    is not a port.
+    A saved (or exported) port that is free is used as is, so ports stay stable. An unset port whose
+    default is busy, and a saved port that is busy now, get the next free port above the default,
+    saved to .env. Never the other app port, Postgres, Valkey or S3. Raises PortError for a value
+    that is not a port.
     """
     explicit = {
         key: _port(dict(env), var, default)
         for key, (var, default) in PORT_VARS.items()
         if (env.get(var) or "").strip()
     }
-    stores = {_port(dict(env), "SOS_DB_PORT", 5432), _port(dict(env), "SOS_VALKEY_PORT", 6379)}
-    stores.add(S3_PORT)
-    plan = PortPlan(ports={}, save={}, notes=[], warnings=[])
+    stores = set(store_ports(dict(env)).values())
+    plan = PortPlan(ports={}, save={}, notes=[])
     for key, (var, default) in PORT_VARS.items():
-        busy = stub_busy if key == "oidc" else app_busy
         others = {p for k, p in explicit.items() if k != key} | set(plan.ports.values())
         reserved = stores | others
         saved = explicit.get(key)
-        if key != "oidc" and not pick_app:
-            plan.ports[key] = saved if saved is not None else default
-            continue
         current = saved if saved is not None else default
         if current not in reserved and not busy(current):
             plan.ports[key] = current
             continue
         why = "is one of the other ports" if current in reserved else "in use by another program"
-        if key == "oidc" and saved is not None:
-            plan.error = (
-                f"the sign-in port :{saved} (SOS_OIDC_PORT in .env) is taken ({why}). It is not "
-                "changed automatically because people sign in through it: free it, or set "
-                "SOS_OIDC_PORT to a free port and run make dev-restamp-issuer (or make demo-reset)."
-            )
-            plan.ports[key] = saved
-            continue
         new = next(
             (
                 p
@@ -740,18 +829,10 @@ def choose_ports(
             continue
         plan.ports[key] = new
         plan.save[var] = str(new)
-        label = "sign-in (OIDC stub)" if key == "oidc" else key
         where = f" (saved {var})" if saved is not None else ""
         plan.notes.append(
-            f"{label} :{current}{where} is taken ({why}); using {new} and saving {var}={new} "
-            "in .env"
+            f"{key} :{current}{where} is taken ({why}); using {new} and saving {var}={new} in .env"
         )
-        if key == "oidc":
-            plan.warnings.append(
-                f"the sign-in port changed from {current} to {new}: run make dev-restamp-issuer "
-                "before signing in (it keeps every school as it is), or make demo-reset for a "
-                "fresh demo school"
-            )
     return plan
 
 
@@ -778,38 +859,25 @@ def save_env_lines(path: Path, updates: Mapping[str, str]) -> None:
     path.write_bytes("".join(lines).encode("utf-8"))
 
 
-def own_ports() -> set[int]:
-    """Host ports published by this project's own containers (the OIDC stub on a later run)."""
-    if shutil.which("docker") is None:
-        return set()
-    try:
-        return container_ports(COMPOSE, dict(os.environ))
-    except (OSError, ValueError):
-        return set()
-
-
-def apply_auto_ports(dotenv: dict[str, str], *, pick_app: bool) -> bool:
+def apply_auto_ports(dotenv: dict[str, str]) -> bool:
     """Choose ports for this run, save the automatic ones in .env and say so. False = stop."""
     merged = {**os.environ, **dotenv}
     if not auto_ports_on(merged):
         return True
-    ours = own_ports()
-    plan = choose_ports(
-        merged,
-        app_busy=listening,
-        stub_busy=lambda port: port not in ours and listening(port),
-        pick_app=pick_app,
-    )
+    plan = choose_ports(merged, busy=listening)
     for note in plan.notes:
         print(paint(f"  {note}", "33"))
-    for warning in plan.warnings:
-        print(paint(f"  WARNING: {warning}", "1;33"))
     if plan.error:
         print(paint(f"  {plan.error}", "1;31"))
         return False
     save_env_lines(ROOT / ".env", plan.save)
     dotenv.update(plan.save)
     return True
+
+
+def options(argv: list[str]) -> list[str]:
+    """This script's own flags: what stands before ``--`` (the rest is the seeder's)."""
+    return argv[: argv.index("--")] if "--" in argv else argv
 
 
 def preflight(*, check_ports: bool = True) -> dict[str, str] | None:
@@ -820,7 +888,8 @@ def preflight(*, check_ports: bool = True) -> dict[str, str] | None:
         print("  created .env from .env.example")
     try:
         dotenv = read_env_file(ROOT / ".env")
-        if not apply_auto_ports(dotenv, pick_app=check_ports):
+        # The seed commands run beside make dev-host, which holds the app ports: leave them.
+        if check_ports and not apply_auto_ports(dotenv):
             return None
         env = host_env(dotenv)
     except PortError as problem:
@@ -829,6 +898,9 @@ def preflight(*, check_ports: bool = True) -> dict[str, str] | None:
     if env.get("SOS_ENV") not in ("local", "ci"):
         print(paint("  SOS_ENV in .env must be local (or ci): refusing to start.", "1;31"))
         return None
+    if KEEP_FLAG in options(sys.argv):
+        env[KEEP_VAR] = "1"
+    local_mfa_default(env)
     if local_kb_default(env):
         print(f"  {KB_NOTE}")
     ports = app_ports(env)
@@ -841,7 +913,7 @@ def preflight(*, check_ports: bool = True) -> dict[str, str] | None:
     return env
 
 
-PORT_EXAMPLES = {"api": 8100, "web": 3100, "oidc": 8180}
+PORT_EXAMPLES = {"api": 8100, "web": 3100}
 
 
 def busy_hints(busy: list[str], ports: dict[str, int]) -> list[str]:
@@ -949,9 +1021,7 @@ def seed_only(argv: list[str]) -> int:
 
 def demo_only(argv: list[str]) -> int:
     """``make seed-demo`` / ``make demo-reset``: the demo school (FA-12, FR-DEMO-013) with the
-    same environment as ``make seed-synthetic``. The demo seeder refuses outside local/ci itself.
-    Its subjects depend on the generation (``synthetic|demo-g<n>-a|<role>|1``): see the summary
-    line and the dev sign-in page."""
+    same environment as ``make seed-synthetic``. The demo seeder refuses outside local/ci itself."""
     env = preflight(check_ports=False)
     if env is None:
         return 2
@@ -961,34 +1031,7 @@ def demo_only(argv: list[str]) -> int:
     command = [PY, "-m", "app.devtools.seed_demo", *seed_args(argv)]
     if not step("demo school", command, env, API_DIR):
         return 1
-    url = dev_sign_in_url(app_ports(env)["web"])
-    print(f"  Demo school ready. Sign in at {url} (docs/guides/demo-school.md)")
-    return 0
-
-
-def admin_database_url(env: Mapping[str, str]) -> str:
-    """The database admin connection of the local Postgres container (compose: user postgres,
-    SOS_DB_ADMIN_PASSWORD). Handed to a child on stdin only, never on its command line."""
-    pg = store_ports(dict(env))["Postgres"]
-    password = env.get("SOS_DB_ADMIN_PASSWORD", "")
-    return f"postgresql+psycopg://postgres:{password}@127.0.0.1:{pg}/schoolos"
-
-
-def restamp_only(argv: list[str]) -> int:
-    """``make dev-restamp-issuer`` (FR-DEMO-041): tie the synthetic and demo staff to the current
-    sign-in address after the sign-in port moved, keeping every school as it is. The tool itself
-    refuses outside local/ci and touches only synthetic schools."""
-    env = preflight(check_ports=False)
-    if env is None:
-        return 2
-    if not start_backing(env) or not prepare(env, seed=False):
-        print(paint(SETUP_STOPPED, "1;31"))
-        return 2
-    command = [PY, "-m", "app.devtools.restamp_issuer", "--admin-database-url", "-"]
-    command += seed_args(argv)
-    if not step("sign-in addresses", command, env, API_DIR, stdin=admin_database_url(env) + "\n"):
-        return 1
-    print(f"  Sign-in addresses now follow {env.get('SOS_OIDC_ISSUER', '')}.")
+    print("  Demo school ready (docs/guides/demo-school.md).")
     print_sign_in(env)
     return 0
 
@@ -1033,13 +1076,36 @@ def check_pdf_browser(env: dict[str, str]) -> bool:
     return False
 
 
+def api_answers(port: int) -> bool:
+    """The API itself answers: with ``--reload`` its port is open long before."""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/healthz", timeout=2) as answer:
+            return bool(answer.status == 200)
+    except (OSError, http.client.HTTPException):
+        return False
+
+
+def announce(env: dict[str, str], outbox: Path | None) -> None:
+    """Once the API and the web app answer: the addresses, the names and the password. Earlier, the
+    first sign-in would only meet "not available right now"."""
+    ports = app_ports(env)
+    while not (api_answers(ports["api"]) and listening(ports["web"])):
+        time.sleep(0.5)
+    with _lock:
+        print(paint("  " + "-" * 70, "2"))
+        print_sign_in(env)
+        print("  The demo school is there after make demo-reset (docs/guides/demo-school.md).")
+        if outbox is not None:
+            print(f"  E-mails are not sent: each one is a text file in {outbox}")
+        print(paint("  Ctrl-C stops everything; `make dev-stop` stops the containers.", "2"))
+        print(paint("  " + "-" * 70, "2"), flush=True)
+
+
 def main() -> int:
     if "--seed-only" in sys.argv:
         return seed_only(sys.argv)
     if "--demo-only" in sys.argv:
         return demo_only(sys.argv)
-    if "--restamp-only" in sys.argv:
-        return restamp_only(sys.argv)
     raw = "--raw" in sys.argv
     seed = "--no-seed" not in sys.argv
     if isinstance(sys.stdout, io.TextIOWrapper):
@@ -1050,17 +1116,17 @@ def main() -> int:
     if env is None:
         return 2
     print(paint("SchoolOS dev (host processes)", "1"))
-    if not start_backing(env) or not prepare(env, seed=seed):
+    if not start_backing(env) or not prepare(env, seed=seed, people=True):
         print(paint(SETUP_STOPPED, "1;31"))
         return 2
     check_pdf_browser(env)
+    outbox = local_email_default(env)
     schedule_dir = Path(tempfile.mkdtemp(prefix="schoolos-beat-"))
     procs: Running = []
     try:
         procs = launch(env, schedule_dir / "celerybeat-schedule", raw=raw)
-        print_sign_in(env)
-        print(paint("  Ctrl-C stops everything; `make dev-stop` stops the containers.", "2"))
-        print(paint("  " + "-" * 70, "2"))
+        print(paint("  Starting. Who signs in, and where, is printed when it is ready.", "2"))
+        threading.Thread(target=announce, args=(env, outbox), daemon=True).start()
         supervise(procs)
     finally:
         stop(procs)

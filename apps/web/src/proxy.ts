@@ -196,6 +196,25 @@ function wrongHost(publicHost: boolean): NextResponse {
 }
 
 /**
+ * One address for the staff and operator pages (FR-ACC-045). A credential or CSRF post is taken
+ * only from `APP_BASE_URL` itself (ADR-0080, FR-ACC-031), so a page opened under another name of
+ * the same server (the operators' `admin.<domain>`, a school's custom domain) could sign nobody
+ * in. Such a visit goes to the one address instead; the browser keeps the fragment, so a link from
+ * an e-mail still works. The target is our own setting, never the Host header.
+ */
+function toOneAddress(request: NextRequest, host: string): NextResponse | null {
+  if (request.method !== "GET" && request.method !== "HEAD") return null;
+  const app = URL.parse(process.env.APP_BASE_URL?.trim() ?? "");
+  // A plain-http address is this machine only (server/config.ts); nothing to bring together.
+  if (app?.protocol !== "https:" || app.host === host.toLowerCase()) return null;
+  const target = new URL(app.origin);
+  // Assigned, not parsed: "//evil.example" stays a path of our own site.
+  target.pathname = request.nextUrl.pathname;
+  target.search = request.nextUrl.search;
+  return NextResponse.redirect(target, 307);
+}
+
+/**
  * Next.js 16 proxy (formerly middleware): per-request CSP nonce + security headers
  * (SEC-010) and locale negotiation without URL prefixes (NFR-I18N-001); the parent pages on
  * their own origin (ADR-0046).
@@ -232,7 +251,7 @@ export function proxy(request: NextRequest): NextResponse {
 
   const response = isNonLocalised(request.nextUrl.pathname)
     ? NextResponse.next({ request: { headers: request.headers } })
-    : localise(request);
+    : (toOneAddress(request, host) ?? localise(request));
 
   applySecurityHeaders(response.headers, { csp, hsts: https, allowPopups: embeddedSignup });
   if (OWN_CSP_PATHS.some((pattern) => pattern.test(request.nextUrl.pathname))) {
@@ -243,9 +262,8 @@ export function proxy(request: NextRequest): NextResponse {
 
 export const config = {
   matcher: [
-    // Everything except Next.js internals and files with an extension (static assets).
-    "/((?!_next/static|_next/image|_vercel|.*\\..*).*)",
-    // BFF paths may contain dots (e.g. file names) and still need headers.
-    "/bff/:path*",
+    // Everything but Next.js's own files and our static ones, each named. Never "anything with a
+    // dot": `/en/students/x.y` is a page too, and would come without its policy (FR-ACC-046).
+    "/((?!_next/static|_next/image|_vercel|illustrations/[^/]+\.svg$|(?:p/)?fonts/telugu/[^/]+\.woff2$).*)",
   ],
 };

@@ -444,6 +444,8 @@ describe("tasks (US-1603, US-1604)", () => {
         stub.callsTo("GET /bff/api/v1/tasks").some((c) => c.url.searchParams.get("view") === "all"),
       ).toBe(true),
     );
+    await userEvent.click(screen.getByRole("button", { name: en.tasks.addTask }));
+    expect(await screen.findByLabelText(en.tasks.new.taskTitle)).toHaveFocus();
     await userEvent.type(screen.getByLabelText(en.tasks.new.taskTitle), "Send the fee report");
     await userEvent.selectOptions(await screen.findByLabelText(en.tasks.new.owner), OWNER);
     await userEvent.type(screen.getByLabelText(en.tasks.new.dueOn), "2026-12-01");
@@ -463,6 +465,7 @@ describe("tasks (US-1603, US-1604)", () => {
     stub.routes["POST /bff/api/v1/tasks"] = () =>
       (answers += 1) === 1 ? problem(502, "bad_gateway") : Response.json(task(), { status: 201 });
     renderWithIntl(<TasksScreen />);
+    await userEvent.click(await screen.findByRole("button", { name: en.tasks.addTask }));
     await userEvent.type(await screen.findByLabelText(en.tasks.new.taskTitle), "Send the report");
     await userEvent.selectOptions(await screen.findByLabelText(en.tasks.new.owner), OWNER);
     await userEvent.type(screen.getByLabelText(en.tasks.new.dueOn), "2026-12-01");

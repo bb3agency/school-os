@@ -212,6 +212,25 @@ describe("year-end screen (FR-YRE-019)", () => {
     ]);
   });
 
+  it("FR-UI-093: shows only the results to look at, with what would be confirmed beside the button", async () => {
+    school(["year_result.read", "year_result.confirm"]);
+    const user = userEvent.setup();
+    renderWithIntl(<YearEndScreen />);
+    const picker = await screen.findByRole("combobox", { name: "Section" });
+    await waitFor(() => expect(picker).not.toBeDisabled());
+    await user.selectOptions(picker, SECTION.id);
+    expect(await screen.findByText("1 Passed, 1 Detained")).toBeVisible();
+    await user.click(screen.getByRole("radio", { name: "To look at (1)" }));
+    expect(screen.queryByText("Asha Synthetic")).toBeNull();
+    // Decided otherwise: the row stays until the choice of rows is made again.
+    await user.selectOptions(
+      screen.getByRole("combobox", { name: "Result for Bala Synthetic" }),
+      "promoted",
+    );
+    expect(screen.getByText("Bala Synthetic")).toBeVisible();
+    expect(screen.getByText("1 Passed, 1 Promoted")).toBeVisible();
+  });
+
   it("a reader without confirm sees the results read-only", async () => {
     school(["year_result.read"]);
     const user = userEvent.setup();

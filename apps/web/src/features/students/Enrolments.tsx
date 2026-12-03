@@ -4,6 +4,7 @@ import type { components } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
 import { Alert } from "@/components/ui/Alert";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -269,14 +270,11 @@ function EndEnrolmentDialog({
               <p className="text-sm font-semibold text-danger">{errors.status}</p>
             ) : null}
           </fieldset>
-          <GuardedTextField
+          <DateField
             name="ended_on"
             label={t("endedOn")}
             hint={t("endedOnHint", dates.hint("2012-03-14"))}
             error={errors.ended_on ? ts("dateInvalid", dates.hint("2012-03-14")) : undefined}
-            inputMode="numeric"
-            placeholder={dates.placeholder}
-            autoComplete="off"
           />
           <p className="text-sm text-ink-muted">{t("endNote")}</p>
         </>

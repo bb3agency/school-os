@@ -13,7 +13,7 @@ import { CHECKER, IDS, MAKER, STORAGE_PATH } from "./support/journey-api";
 import { API_PORT } from "./support/stand-in";
 
 /**
- * Signed-in M1 journeys through the stand-in IdP and canned API (E2E_STAND_IN=1; synthetic
+ * Signed-in M1 journeys through the stand-in API (E2E_STAND_IN=1; synthetic
  * data only): spreadsheet import (US-401, FR-IMP-001..005) → data-quality findings (US-501,
  * US-502, FR-DQ-006, FR-DQ-020) → change request by a maker, approved by a checker (US-601,
  * FR-CR-001..004) → board pre-check export and download (US-501 AC4, FR-EXP-001..004).
@@ -107,6 +107,12 @@ test.describe
       mimeType: "text/csv",
       buffer: Buffer.from(CSV, "utf8"),
     });
+    // The chosen file can be taken out again: that button comes first, then the next field.
+    await page.keyboard.press("Tab");
+    await expectFocusRing(
+      page.getByRole("button", { name: "Remove class-6-admissions.csv" }),
+      "take the file out",
+    );
     await page.keyboard.press("Tab");
     await expectFocusRing(page.getByLabel("Where does this list come from?"), "source select");
     await expect(page.getByLabel("Where does this list come from?")).toHaveValue(
@@ -203,7 +209,7 @@ test.describe
     // Open the parent-name finding by keyboard, then resolve it with a note.
     await page.goto("/findings");
     await pressOn(
-      page.getByRole("link", { name: /^Open\s?: DQ-004 Synthetica Ravi Kumar$/ }),
+      page.getByRole("link", { name: /^Synthetica Ravi Kumar\s?: DQ-004$/ }),
       "Enter",
       "open finding link",
     );
@@ -345,7 +351,7 @@ test.describe
 
     await page.goto("/change-requests");
     await pressOn(
-      page.getByRole("link", { name: /^Open\s?: Date of birth/ }),
+      page.getByRole("link", { name: /^Date of birth\s?,/ }),
       "Enter",
       "open request link",
     );

@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import datetime as dt
 import sys
-import uuid
 from typing import Any
 
 import pytest
@@ -62,7 +61,6 @@ def test_SEC_003_an_earlier_expiry_is_kept_and_other_roles_change_nothing(
         "POST",
         USERS,
         json={
-            "idp_subject": f"sub-{uuid.uuid4().hex}",
             "display_name": "Synthetic Auditor",
             "email": "auditor.synthetic@example.test",
             "preferred_language": "en",

@@ -89,7 +89,7 @@ export function KpiCard({
       className={cn(cardClasses({ padding: "md" }), "flex flex-col gap-3", className)}
     >
       <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2">
-        <p id={labelId} className="min-w-0 text-sm text-ink-muted">
+        <p id={labelId} className="min-w-0 flex-1 text-sm text-ink-muted">
           {href ? (
             <Link href={href} className="underline-offset-4 hover:text-ink hover:underline">
               {label}

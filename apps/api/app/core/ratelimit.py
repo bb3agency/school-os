@@ -100,7 +100,17 @@ _UNAVAILABLE_LOG_EVERY_S: Final = 10.0
 
 Per = Literal["ip", "user", "school", "operator", "handle"]
 FailMode = Literal["open", "closed"]
-FailureScope = Literal["ip", "subject_ip", "subject"]
+FailureScope = Literal[
+    "ip",
+    "subject_ip",
+    "subject",
+    # SchoolOS's own sign-in pages (ADR-0080; app/identity/throttle.py)
+    "password_address",
+    "password",
+    "sign_in_address",
+    "code",
+    "sign_in_overall",
+]
 
 
 # --- configuration --------------------------------------------------------------------------
@@ -142,6 +152,13 @@ class AuthFailures(BaseModel):
     # FR-IAM-015 (ADR-0075): one account across every address. Counted only on refusals after
     # the IdP accepted the credentials, so an outsider cannot lock someone else out.
     subject: Backoff
+    # FR-ACC-009 (ADR-0080): wrong passwords and codes on our own pages, counted before the person
+    # is known to be who they say (see rate_limits.yaml).
+    password_address: Backoff
+    password: Backoff
+    sign_in_address: Backoff
+    code: Backoff
+    sign_in_overall: Backoff
 
 
 class RateLimitConfig(BaseModel):
@@ -250,6 +267,10 @@ class RateLimitStore(Protocol):
         """Count one failure; returns ``(failures, delay_ms)`` (0 = no delay yet)."""
         ...
 
+    def count(self, count_key: str) -> int:
+        """Failures counted under ``count_key`` (0: none, or long ago). Changes nothing."""
+        ...
+
     def clear(self, *keys: str) -> None: ...
 
 
@@ -338,6 +359,10 @@ class InMemoryRateLimitStore:
             delay = _delay_ms(count, backoff)
             self._put(block_key, now + delay, now + delay, now)
             return count, delay
+
+    def count(self, count_key: str) -> int:
+        with self._lock:
+            return int(self._get(count_key, self.clock()) or 0)
 
     def clear(self, *keys: str) -> None:
         with self._lock:
@@ -490,6 +515,12 @@ class ValkeyRateLimitStore:
             raise StoreUnavailable("valkey failure count failed") from exc
         return int(count), int(delay)
 
+    def count(self, count_key: str) -> int:
+        try:
+            return int(self._client.get(count_key) or 0)
+        except redis.RedisError as exc:
+            raise StoreUnavailable("valkey failure read failed") from exc
+
     def clear(self, *keys: str) -> None:
         if not keys:
             return
@@ -586,8 +617,10 @@ class RateLimiter:
 
     def ip_hash(self, ip: str) -> str:
         """Keyed hash of an address, 16 letters: it goes into audit summaries and logs, which
-        refuse or mask values that read as a number."""
-        digest = hmac.new(self._hash_key, f"sos-ip-hash-v1|{ip}".encode(), hashlib.sha256)
+        refuse or mask values that read as a number. An IPv6 address counts as its /64 network: one
+        connection has all 2^64 of them (FR-ACC-027)."""
+        named = _one_network(ip)
+        digest = hmac.new(self._hash_key, f"sos-ip-hash-v1|{named}".encode(), hashlib.sha256)
         return hex_as_letters(digest.hexdigest()[:16])
 
     def _spec(self, bucket: Bucket) -> BucketSpec:
@@ -692,6 +725,15 @@ class RateLimiter:
             count, delay = self.fallback.fail(count_key, block_key, backoff)
         return count, _ceil_s(delay)
 
+    def failures(self, scope: FailureScope, partition: str) -> int:
+        """Failed authentications counted now (until ``reset_after_s`` after the last one)."""
+        count_key = self._failure_keys(scope, partition)[0]
+        try:
+            return self.store.count(count_key)
+        except StoreUnavailable:
+            _note_unavailable()
+            return self.fallback.count(count_key)
+
     def blocked_for(self, scope: FailureScope, partition: str) -> int:
         """Seconds this backoff still refuses (0 = not blocked). Charges nothing."""
         if not self.enabled:
@@ -769,6 +811,14 @@ def _parse_ip(value: str) -> ipaddress.IPv4Address | ipaddress.IPv6Address | Non
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         return ip.ipv4_mapped
     return ip
+
+
+def _one_network(ip: str) -> str:
+    """The address as limits count it: IPv4 as it is, IPv6 without its last 64 bits."""
+    parsed = _parse_ip(ip)
+    if isinstance(parsed, ipaddress.IPv6Address):
+        return f"{ipaddress.IPv6Address(int(parsed) >> 64 << 64)}/64"
+    return ip if parsed is None else str(parsed)
 
 
 def _trusted(value: str, networks: Iterable[Network]) -> bool:

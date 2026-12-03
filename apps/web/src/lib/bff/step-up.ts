@@ -1,23 +1,16 @@
 import type { SessionKind } from "./session-client";
 
 /**
- * Step-up MFA without losing the page (ADR-0018: "the BFF re-authenticates with prompt=login
- * and retries"; docs/07 §5.2).
+ * "Confirm it's you" without losing the page (SEC-005, docs/07 §5.2, FR-ACC-036).
  *
  * When the API answers 428 step_up_required, the BFF client asks the registered handler
- * (StepUpHost, mounted by the school and platform layouts) to confirm the user's identity. The host opens
- * the BFF step-up route in a small window whose return address is `/step-up-complete`;
- * that page announces completion on a BroadcastChannel (same origin only). The client then
- * retries the original request once, with a fresh CSRF token. Nothing is written to browser
- * storage: the pending request lives only in memory in this tab. Without a handler (or when the
- * window cannot be opened) the whole page goes to the step-up route instead, as before.
+ * (StepUpHost, mounted by the school and platform layouts) to confirm the person's identity: a
+ * dialog on the page they are on asks for the password (and the code). The client then sends the
+ * original request once more, with a fresh CSRF token. Nothing is written to browser storage:
+ * the pending request lives only in memory in this tab. Without a handler the whole page goes to
+ * the step-up route instead: that is also what a SchoolOS support session does, which is confirmed in
+ * the operator console (FR-ACC-091).
  */
-
-/** BroadcastChannel name shared by the step-up window and the page that opened it. */
-export const STEP_UP_CHANNEL = "sos-step-up";
-
-/** Message the step-up window posts when sign-in is complete. Carries no data. */
-export const STEP_UP_COMPLETE = "step-up-complete";
 
 /**
  * Resolves true when the user confirmed their identity (retry the request), false when they
@@ -47,20 +40,13 @@ export class StepUpCancelledError extends Error {
   }
 }
 
-/**
- * Step-up route that returns to the completion page (opened in its own window): the staff
- * route, the operator route of the platform admin panel, or the support route for a SchoolOS
- * support session (ADR-0023), which must re-authenticate the operator, never start a staff
- * sign-in.
- */
 const STEP_UP_ROUTES: Record<SessionKind, string> = {
   staff: "/bff/auth/step-up",
   operator: "/bff/auth/platform/step-up",
   support: "/bff/auth/support/step-up",
 };
 
-export function stepUpWindowUrl(kind: SessionKind = "staff"): string {
-  // No locale in any URL (ADR-0036 note): the window's language comes from the cookie.
-  const route = STEP_UP_ROUTES[kind];
-  return `${route}?next=${encodeURIComponent("/step-up-complete")}`;
+/** The BFF's step-up route of a session: POST confirms (staff, operators), GET is the page. */
+export function stepUpUrl(kind: SessionKind): string {
+  return STEP_UP_ROUTES[kind];
 }

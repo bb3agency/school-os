@@ -3,6 +3,8 @@
 import type { components } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
+import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { TextAreaField, TextField } from "@/components/ui/Input";
@@ -140,22 +142,15 @@ function RequestDialog({ account, sponsors }: { account: Account; sponsors: read
             />
             <TextField name="value" label={t("value")} inputMode="decimal" error={errors.value} />
           </div>
-          <TextField
-            name="cap"
-            label={t("cap")}
-            hint={t("capHint")}
-            inputMode="decimal"
-            error={errors.cap}
-          />
+          <MoneyField name="cap" label={t("cap")} hint={t("capHint")} error={errors.cap} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <TextField
+            <DateField
               name="starts_on"
-              type="date"
               label={t("startsOn")}
               hint={t("windowHint")}
               error={errors.starts_on}
             />
-            <TextField name="ends_on" type="date" label={t("endsOn")} error={errors.ends_on} />
+            <DateField name="ends_on" label={t("endsOn")} error={errors.ends_on} />
           </div>
           <TextAreaField
             name="reason"

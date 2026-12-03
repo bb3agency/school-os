@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import * as z from "@/lib/zod";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { Combobox } from "@/components/form/Combobox";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
@@ -11,7 +12,6 @@ import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
 import { known, subscriptionTone } from "@/features/status";
 import { Link, useRouter } from "@/i18n/navigation";
@@ -167,7 +167,6 @@ function SubscriptionBadge({ status }: { status: string | null | undefined }) {
 
 function SchoolsCard({ group }: { group: SchoolGroupDetail }) {
   const t = useTranslations("platform.groups");
-  const tc = useTranslations("common");
   const api = useBffClient("operator");
   const can = useCan();
   const manage = can(GROUPS_MANAGE);
@@ -276,13 +275,11 @@ function SchoolsCard({ group }: { group: SchoolGroupDetail }) {
             }
           >
             {(errors) => (
-              <SelectField
+              <Combobox
                 name="tenant_id"
                 label={t("school")}
                 hint={t("schoolHint")}
                 error={errors.tenant_id}
-                defaultValue=""
-                placeholder={tc("chooseOne")}
                 options={options}
               />
             )}

@@ -1,5 +1,6 @@
 "use client";
 
+import { checkEvidence } from "@/features/change-requests/upload";
 import type { components } from "@schoolos/api-client";
 import * as z from "@/lib/zod";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
@@ -264,15 +265,35 @@ export function formatDayList(days: readonly string[]): string {
   return days.map((iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}`).join(", ");
 }
 
+/** System roles whose grants reach their sections only (authz/roles.yaml). */
+const SECTION_ROLES: ReadonlySet<string> = new Set(["class_teacher", "teacher"]);
+
+/** Whether someone has nothing but those roles. */
+export function reachesSectionsOnly(roles: readonly string[]): boolean {
+  return roles.length > 0 && roles.every((role) => SECTION_ROLES.has(role));
+}
+
 export const optinSchema = z
   .object({
     category: z.enum(CATEGORIES),
     choice: z.enum(["signed_form", "in_person", "staff_recorded_stop"]),
     decided_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "invalidDate" }),
-    evidence_document_id: z.string().trim(),
+    /** The signed form, added in the dialog and uploaded as evidence before the decision. */
+    evidence: z
+      .custom<File>((value) => value instanceof File)
+      .superRefine((file, ctx) => {
+        const problem = checkEvidence(file);
+        if (problem) {
+          ctx.addIssue({
+            code: "custom",
+            message: problem === "fileType" ? "scanType" : problem,
+          });
+        }
+      })
+      .optional(),
   })
-  .refine((v) => v.choice !== "signed_form" || /^[0-9a-f-]{36}$/i.test(v.evidence_document_id), {
-    path: ["evidence_document_id"],
+  .refine((v) => v.choice !== "signed_form" || v.evidence !== undefined, {
+    path: ["evidence"],
     error: "required",
   });
 

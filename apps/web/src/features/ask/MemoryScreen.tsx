@@ -290,26 +290,17 @@ export function MemoryScreen() {
             </Button>
           ) : null
         }
-        padding="none"
       >
         {items.isPending ? (
-          <div className="p-4">
-            <LoadingState label={tc("loading")} rows={3} />
-          </div>
+          <LoadingState label={tc("loading")} rows={3} />
         ) : items.isError ? (
-          <div className="p-4">
-            <ApiErrorAlert error={items.error} namespace="ask" />
-          </div>
+          <ApiErrorAlert error={items.error} namespace="ask" />
         ) : list.length === 0 ? (
-          <div className="p-4">
-            <EmptyState icon="memory" title={t("emptyTitle")} body={t("emptyBody")} />
-          </div>
+          <EmptyState plain icon="memory" title={t("emptyTitle")} body={t("emptyBody")} />
         ) : (
           <>
-            <p className="num px-4 pt-1 text-sm text-ink-muted">
-              {t("count", { count: list.length })}
-            </p>
-            <ul className="divide-y divide-border">
+            <p className="num -mt-3 text-sm text-ink-muted">{t("count", { count: list.length })}</p>
+            <ul className="-mx-4 mt-2 divide-y divide-border border-t border-border sm:-mx-5 lg:-mx-6">
               {list.map((item) => (
                 <MemoryRow key={item.id} item={item} off={off} />
               ))}
@@ -319,7 +310,7 @@ export function MemoryScreen() {
         <MemoryError error={forget.error} />
         <form
           noValidate
-          className="space-y-2 border-t border-border p-4"
+          className="-mx-4 space-y-2 border-t border-border px-4 pt-4 sm:-mx-5 sm:px-5 lg:-mx-6 lg:px-6"
           onSubmit={(event) => {
             event.preventDefault();
             const problem = localCheck(draft, tv);

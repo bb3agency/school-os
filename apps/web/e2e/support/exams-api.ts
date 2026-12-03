@@ -7,7 +7,7 @@
  * would), the parent link switch that stays off (owner decision pending), and a subject
  * teacher's invigilation duty on "My duties".
  *
- * Answered only for the two stand-in IdP subjects below; any other path goes on to the Q3
+ * Answered only for the two stand-in sign-in names below; any other path goes on to the Q3
  * academics answers (as its principal) and then to the shared stand-in. `resetExams()`
  * (POST /__e2e/reset) starts again. Synthetic data only; never used outside tests.
  */

@@ -87,7 +87,13 @@ summary: ``membership_id``, ``owner_role_assigned``). Its hook queues the invita
 OWNER_INVITE_RESENT: Final = "tenant.owner_invite_resent"
 """School-chain event for an operator's ``owner-invite:resend`` (resource: the school; no
 summary). Its hook emails the school's invited owner again (staff invitation cool-down)."""
-HOOKED_ACTIONS: Final = frozenset({OWNER_INVITED, OWNER_INVITE_RESENT})
+OWNER_RECOVERY_REQUESTED: Final = "tenant.owner_recovery_requested"
+OWNER_RECOVERY_DONE: Final = "tenant.owner_recovery_done"
+"""School-chain events when SchoolOS helps a locked-out owner (``recovery.py``; resource: the
+owner's membership; summary: ``recovery_id``, ``what``). Their hook tells the school."""
+HOOKED_ACTIONS: Final = frozenset(
+    {OWNER_INVITED, OWNER_INVITE_RESENT, OWNER_RECOVERY_REQUESTED, OWNER_RECOVERY_DONE}
+)
 """Actions that must not be delivered by a process without their tenant-side hook."""
 
 
@@ -145,16 +151,21 @@ def enqueue_owner_invited(
     user_id: uuid.UUID,
     membership_id: uuid.UUID,
     owner_role_assigned: bool,
+    setup_link: bool = False,
 ) -> uuid.UUID:
     """Queue :data:`OWNER_INVITED` in the platform transaction that created the owner's invite
-    (shared and dedicated provisioning). IDs and a flag only: the address is read tenant-side
-    when the email is sent."""
+    (shared and dedicated provisioning). IDs and flags only: the address is read tenant-side
+    when the email is sent. ``setup_link``: the owner got a link by e-mail, so no other one."""
     return enqueue(
         session,
         tenant_id,
         actor,
         OWNER_INVITED,
-        {"membership_id": str(membership_id), "owner_role_assigned": owner_role_assigned},
+        {
+            "membership_id": str(membership_id),
+            "owner_role_assigned": owner_role_assigned,
+            "setup_link": setup_link,
+        },
         resource_type="user",
         resource_id=user_id,
     )

@@ -8,10 +8,10 @@ import { chromiumLaunchOptions } from "../support/browser";
  * a JSON report. Not part of `make e2e` (e2e/responsive.spec.ts gates the two required
  * viewports there); the nightly workflow runs it with `make e2e-audit`.
  *
- * Without E2E_BASE_URL it starts `next start` (after `next build`) with the stand-in IdP and API
+ * Without E2E_BASE_URL it starts `next start` (after `next build`) with the stand-in API
  * settings of playwright.config.ts, exactly like `make e2e`; set E2E_STAND_IN=1 and Valkey at
  * REDIS_URL. With E2E_BASE_URL it audits an app you started yourself with those settings
- * (E2E_IDP_PORT, E2E_API_PORT):
+ * (E2E_API_PORT):
  *
  *   E2E_BASE_URL=http://localhost:3407 npx playwright test -c e2e/audit/audit.config.ts
  *

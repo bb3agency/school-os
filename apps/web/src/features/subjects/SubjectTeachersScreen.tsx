@@ -2,15 +2,17 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { PickField } from "@/components/form/PickField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { Select, SelectField } from "@/components/ui/Select";
-import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { SaveBar } from "@/components/ui/SaveBar";
+import { SelectField } from "@/components/ui/Select";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { useStructureLists, useYearSections } from "@/features/academic-structure/data";
 import { LoadGate } from "./LoadGate";
 import { useBffClient } from "@/lib/bff/query";
@@ -30,7 +32,16 @@ import {
  * One section's subjects with one teacher each (FR-MRK-030, FR-MRK-031). The screen assigns one
  * teacher per subject; other teachers already stored for a subject (shared teaching) are kept.
  */
-function AllocationForm({ value, teachers }: { value: SectionAllocations; teachers: Teachers }) {
+function AllocationForm({
+  value,
+  teachers,
+  onUnsaved,
+}: {
+  value: SectionAllocations;
+  teachers: Teachers;
+  /** Whether choices are not saved yet (false once saved or unmounted). */
+  onUnsaved: (unsaved: boolean) => void;
+}) {
   const t = useTranslations("subjects.teachers");
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
@@ -46,6 +57,12 @@ function AllocationForm({ value, teachers }: { value: SectionAllocations; teache
   const active = value.subjects.filter((s) => !s.retired);
   const selected = (subjectId: string) => choice[subjectId] ?? stored.get(subjectId)?.[0] ?? "";
   const dirty = active.some((s) => selected(s.id) !== (stored.get(s.id)?.[0] ?? ""));
+  const tr = useTranslations("entryRecovery");
+  useEffect(() => {
+    onUnsaved(dirty);
+  }, [onUnsaved, dirty]);
+  useEffect(() => () => onUnsaved(false), [onUnsaved]);
+  useUnsavedChangesWarning(dirty, tr("leaveWarning"));
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,51 +109,35 @@ function AllocationForm({ value, teachers }: { value: SectionAllocations; teache
       />
     );
   }
-  const options = [
-    { value: "", label: t("nobody") },
-    ...teachers.teachers.map((m) => ({ value: m.membership_id, label: m.display_name })),
-  ];
+  const staff = teachers.teachers.map((m) => ({ value: m.membership_id, label: m.display_name }));
+  const without = active.filter((s) => !selected(s.id)).length;
   return (
     <form onSubmit={(event) => void save(event)} className="space-y-4" noValidate>
-      <TableScroll label={t("tableLabel", { section: value.section.label })}>
-        <Table density="compact">
-          <THead>
-            <Tr>
-              <Th>{t("subject")}</Th>
-              <Th>{t("teacher")}</Th>
-            </Tr>
-          </THead>
-          <TBody>
-            {active.map((subject) => {
-              const others = (stored.get(subject.id) ?? []).slice(1);
-              return (
-                <Tr key={subject.id}>
-                  <Td>
-                    <span className="font-mono">{subject.code}</span> {subject.name}
-                  </Td>
-                  <Td>
-                    <Select
-                      aria-label={t("teacherFor", { subject: subject.name })}
-                      value={selected(subject.id)}
-                      onChange={(event) =>
-                        setChoice({ ...choice, [subject.id]: event.target.value })
-                      }
-                      options={options}
-                    />
-                    {others.length > 0 ? (
-                      <p className="mt-1 text-xs text-ink-muted">
-                        {t("alsoTaughtBy", {
-                          names: others.map((m) => names.get(m) ?? t("formerMember")).join(", "),
-                        })}
-                      </p>
-                    ) : null}
-                  </Td>
-                </Tr>
-              );
-            })}
-          </TBody>
-        </Table>
-      </TableScroll>
+      <ul
+        aria-label={t("tableLabel", { section: value.section.label })}
+        className="grid gap-4 md:grid-cols-2"
+      >
+        {active.map((subject) => {
+          const others = (stored.get(subject.id) ?? []).slice(1);
+          const field = {
+            label: t("teacherFor", { subject: subject.name }),
+            value: selected(subject.id),
+            hint:
+              others.length > 0
+                ? t("alsoTaughtBy", {
+                    names: others.map((m) => names.get(m) ?? t("formerMember")).join(", "),
+                  })
+                : undefined,
+          };
+          const choose = (teacher: string) => setChoice({ ...choice, [subject.id]: teacher });
+          return (
+            <li key={subject.id} className="min-w-0">
+              {/* A school has 40 teachers: typed, not scrolled through, for each subject. */}
+              <PickField {...field} options={staff} empty={t("nobody")} onValueChange={choose} />
+            </li>
+          );
+        })}
+      </ul>
       {teachers.teachers.length === 0 ? <Alert tone="info">{t("noTeachers")}</Alert> : null}
       {saved ? (
         <Alert tone="success" live>
@@ -144,7 +145,26 @@ function AllocationForm({ value, teachers }: { value: SectionAllocations; teache
         </Alert>
       ) : null}
       <ApiErrorAlert error={error} namespace="subjects" />
-      <div className="flex flex-wrap gap-2">
+      <SaveBar
+        dirty={dirty}
+        summary={
+          <span className="num text-ink">
+            {without > 0 ? t("without", { count: without }) : t("allGiven")}
+          </span>
+        }
+      >
+        {dirty ? (
+          <Button
+            variant="secondary"
+            disabled={pending}
+            onClick={() => {
+              setChoice({});
+              setSaved(false);
+            }}
+          >
+            {t("discard")}
+          </Button>
+        ) : null}
         <Button
           type="submit"
           disabled={pending || !dirty}
@@ -152,17 +172,7 @@ function AllocationForm({ value, teachers }: { value: SectionAllocations; teache
         >
           {t("save")}
         </Button>
-        <Button
-          variant="secondary"
-          disabled={pending || !dirty}
-          onClick={() => {
-            setChoice({});
-            setSaved(false);
-          }}
-        >
-          {t("discard")}
-        </Button>
-      </div>
+      </SaveBar>
     </form>
   );
 }
@@ -183,6 +193,11 @@ export function SubjectTeachersScreen() {
   const yearId = yearChoice ?? yearList.find((y) => y.is_current)?.id ?? yearList[0]?.id ?? null;
   const sections = useYearSections(yearId);
   const [section, setSection] = useState("");
+  const tr = useTranslations("entryRecovery");
+  const [unsaved, setUnsaved] = useState(false);
+  const leave = (change: () => void) => {
+    if (!unsaved || window.confirm(tr("switchWarning"))) change();
+  };
   const classList = classes.status === "ready" ? classes.data : [];
   const sectionOptions =
     sections.status === "ready"
@@ -191,6 +206,8 @@ export function SubjectTeachersScreen() {
           return { value: s.id, label: `${klass?.display_en ?? ""} ${s.name}`.trim() };
         })
       : [];
+  const at = sectionOptions.findIndex((s) => s.value === section);
+  const following = at >= 0 ? sectionOptions[at + 1] : undefined;
   const teachers = useTeachers(allowed);
   const allocations = useSectionAllocations(allowed ? section : "");
 
@@ -222,8 +239,11 @@ export function SubjectTeachersScreen() {
               label={t("year")}
               value={yearId ?? ""}
               onChange={(event) => {
-                setYearChoice(event.target.value);
-                setSection("");
+                const next = event.target.value;
+                leave(() => {
+                  setYearChoice(next);
+                  setSection("");
+                });
               }}
               options={yearList.map((y) => ({ value: y.id, label: y.label }))}
             />
@@ -232,9 +252,18 @@ export function SubjectTeachersScreen() {
               label={t("section")}
               value={section}
               placeholder={t("chooseSection")}
-              onChange={(event) => setSection(event.target.value)}
+              onChange={(event) => {
+                const next = event.target.value;
+                leave(() => setSection(next));
+              }}
               options={sectionOptions}
             />
+            {/* Twenty-four sections, one after the other, at the start of the year. */}
+            {following ? (
+              <Button variant="secondary" onClick={() => leave(() => setSection(following.value))}>
+                {t("nextSection", { section: following.label })}
+              </Button>
+            ) : null}
           </div>
           {!section ? (
             <EmptyState icon="users" title={t("pickTitle")} body={t("pickBody")} />
@@ -244,7 +273,12 @@ export function SubjectTeachersScreen() {
                 {(teacherList) => (
                   <LoadGate data={allocations}>
                     {(value) => (
-                      <AllocationForm key={value.section.id} value={value} teachers={teacherList} />
+                      <AllocationForm
+                        key={value.section.id}
+                        value={value}
+                        teachers={teacherList}
+                        onUnsaved={setUnsaved}
+                      />
                     )}
                   </LoadGate>
                 )}

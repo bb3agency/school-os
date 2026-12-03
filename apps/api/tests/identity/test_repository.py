@@ -17,7 +17,7 @@ from app.core.errors import Forbidden, PreconditionFailed
 from app.identity import repository as repo
 
 pytestmark = pytest.mark.db
-STAFF = get_settings().oidc_issuer
+STAFF = get_settings().staff_issuer
 
 
 @pytest.fixture

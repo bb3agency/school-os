@@ -51,7 +51,7 @@ export async function openPublicPage(page: Page, target: PublicPage): Promise<vo
 
 /**
  * Follows the redirects of `path` without a browser, up to the BFF (whose login route would go
- * on to the IdP), and returns the path and query of every Location seen (at most 5 hops).
+ * on to the sign-in page), and returns the path and query of every Location seen (at most 5 hops).
  */
 export async function redirectChain(request: APIRequestContext, path: string): Promise<string[]> {
   const seen: string[] = [];
@@ -89,12 +89,18 @@ export async function settleAnimations(page: Page): Promise<void> {
   );
 }
 
-/** Elements of scroll reveals that are not fully visible (opacity below 1). */
+/** Elements of scroll reveals and product stories that are not fully visible (opacity below 1). */
 export async function hiddenRevealContent(page: Page): Promise<string[]> {
   return page.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>("[data-reveal], [data-reveal] > *")]
+    [...document.querySelectorAll("[data-reveal], [data-reveal] > *, [data-play] .mk-step")]
+      // A part left out at this width (display: none) is not held back by the motion.
+      .filter((element) => element.getClientRects().length > 0)
       .filter((element) => Number(getComputedStyle(element).opacity) < 1)
-      .map((element) => `${element.tagName.toLowerCase()}: ${element.innerText.slice(0, 40)}`),
+      // The story steps include SVG icons, which have no innerText.
+      .map(
+        (element) =>
+          `${element.tagName.toLowerCase()}: ${(element.textContent || element.getAttribute("class") || "").slice(0, 40)}`,
+      ),
   );
 }
 

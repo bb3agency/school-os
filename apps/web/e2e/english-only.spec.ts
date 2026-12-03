@@ -107,7 +107,7 @@ test.describe("English only while Telugu is switched off (ADR-0036)", () => {
   });
 });
 
-test.describe("English only, signed in (stand-in IdP, ADR-0036)", () => {
+test.describe("English only, signed in (stand-in API, ADR-0036)", () => {
   test.skip(process.env.E2E_STAND_IN !== "1", "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
   test.beforeEach(({}, testInfo) => {
     test.skip(teluguOn(testInfo), "checks the Telugu-off default");
@@ -123,7 +123,7 @@ test.describe("English only, signed in (stand-in IdP, ADR-0036)", () => {
       ["/settings/structure", "Class 6"],
       ["/settings/school", "sshs"],
       ["/settings/users", "Synthetic Teacher"],
-      ["/settings/users/new", "Invite"],
+      ["/settings/users/new", "Add a person"],
       ["/documents", "Dasara holidays circular 2026"],
       ["/documents/new", "Upload"],
       ["/ask", "Your question"],

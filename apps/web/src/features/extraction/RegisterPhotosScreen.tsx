@@ -3,16 +3,16 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
+import { progressClasses } from "@/components/ui/progress-classes";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { FileField } from "@/components/form/FileField";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorSummary } from "@/components/ui/ErrorSummary";
 import { Icon } from "@/components/ui/Icon";
-import { Field } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { FileDropZone, fileInputClasses } from "@/features/imports/parts";
 import {
   extensionOf,
   uploadDocument,
@@ -162,12 +162,9 @@ export function UploadPhotos({ onStarted }: { onStarted: (batch: ExtractionBatch
     return t("photoOf", { current: value.current, total: value.total, stage });
   };
 
-  const problemText =
-    problem === "photosTooMany"
-      ? t("photosTooMany", { max: MAX_PHOTOS })
-      : problem
-        ? t(problem)
-        : undefined;
+  const textOf = (value: PhotoProblem) =>
+    value === "photosTooMany" ? t("photosTooMany", { max: MAX_PHOTOS }) : t(value);
+  const problemText = problem ? textOf(problem) : undefined;
 
   return (
     <form noValidate onSubmit={onSubmit} className="space-y-4">
@@ -175,33 +172,27 @@ export function UploadPhotos({ onStarted }: { onStarted: (batch: ExtractionBatch
         errors={problemText ? [{ fieldId: photosId, message: problemText }] : []}
         attempt={attempt}
       />
-      <Field
+      <FileField
+        inputRef={fileRef}
         id={photosId}
+        name="photos"
         label={t("photos")}
         hint={t("photosHint", {
           max: MAX_PHOTOS,
           size: formatBytes(MAX_PHOTO_BYTES, locale) ?? "25 MB",
         })}
         error={problemText}
-      >
-        {({ id, describedBy, invalid }) => (
-          <FileDropZone title={t("dropTitle")} icon="camera" disabled={busy}>
-            <input
-              ref={fileRef}
-              id={id}
-              name="photos"
-              type="file"
-              multiple
-              accept={ACCEPT}
-              aria-describedby={describedBy}
-              aria-invalid={invalid || undefined}
-              disabled={busy}
-              onChange={() => setProblem(null)}
-              className={fileInputClasses}
-            />
-          </FileDropZone>
-        )}
-      </Field>
+        title={t("dropTitle")}
+        icon="camera"
+        accept={ACCEPT}
+        multiple
+        disabled={busy}
+        check={(files) => {
+          const found = checkPhotos(files);
+          return found ? textOf(found) : null;
+        }}
+        onFiles={() => setProblem(null)}
+      />
       <Alert tone="warning" title={ts("aadhaarWarningTitle")}>
         {t("aadhaarNote")}
       </Alert>
@@ -213,7 +204,7 @@ export function UploadPhotos({ onStarted }: { onStarted: (batch: ExtractionBatch
               max={progress.total}
               value={progress.starting ? progress.total : progress.current - 1}
               aria-label={t("progressLabel")}
-              className="h-2 w-full accent-primary"
+              className={progressClasses}
             />
           </>
         ) : null}
@@ -335,10 +326,12 @@ export function RegisterPhotosView({
         </div>
       ) : null}
       <section aria-labelledby={historyId} className="space-y-3">
-        <h2 id={historyId} className="text-lg font-semibold text-ink">
-          {t("historyTitle")}
-        </h2>
         <DataTableV2
+          toolbar={
+            <h2 id={historyId} className="text-lg font-semibold text-ink">
+              {t("historyTitle")}
+            </h2>
+          }
           id="register-photo-batches"
           stacked
           caption={t("historyTitle")}

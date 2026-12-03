@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { settleAnimations, WCAG } from "./support/a11y-helpers";
-import AxeBuilder from "@axe-core/playwright";
+import { axeViolations, settleAnimations } from "./support/a11y-helpers";
 import {
   appRoutes,
   KNOWN_STAND_IN_GAPS,
@@ -33,7 +32,7 @@ import { API_PORT } from "./support/stand-in";
  * School pages at 1366×768, each signed in as the main role whose canned data covers it; the
  * operator console as the platform owner; marketing, account and public pages at 1366×768 and
  * at a 375×812 phone; the parent and verification pages on the public origin (tagged @parent,
- * project chromium-parent). Needs E2E_STAND_IN=1 (scripted IdP + canned API, Valkey).
+ * project chromium-parent). Needs E2E_STAND_IN=1 (canned API, Valkey).
  */
 
 const standIn = process.env.E2E_STAND_IN === "1";
@@ -71,8 +70,7 @@ async function checkPage(page: Page, url: string, label = url): Promise<string[]
     }
   }
 
-  const results = await new AxeBuilder({ page }).withTags(WCAG).analyze();
-  for (const violation of results.violations) {
+  for (const violation of await axeViolations(page)) {
     const targets = violation.nodes
       .slice(0, 3)
       .map((node) => node.target.join(" "))
@@ -179,7 +177,7 @@ test.describe("accessibility sweep: the route list", () => {
   });
 });
 
-test.describe("accessibility sweep: signed in (stand-in IdP)", () => {
+test.describe("accessibility sweep: signed in (stand-in API)", () => {
   test.skip(!standIn, "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
 
   test.beforeAll(async ({ request }) => {
@@ -243,7 +241,7 @@ test.describe("accessibility sweep: signed in (stand-in IdP)", () => {
 });
 
 test.describe("accessibility sweep: marketing and account pages, signed out", () => {
-  const urls = [...urlsOf("marketing"), ...MARKETING_EXTRA, "/no-access", "/step-up-complete"];
+  const urls = [...urlsOf("marketing"), ...MARKETING_EXTRA, "/no-access"];
 
   test("at 1366×768 (NFR-A11Y-002..006)", async ({ page }) => {
     test.setTimeout(urls.length * 20_000 + 30_000);

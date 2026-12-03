@@ -6,7 +6,7 @@ import { API_PORT } from "./support/stand-in";
 
 /**
  * Journey Q4-3, people and compliance (wave Q4, lead decisions D103), driven from the shell
- * navigation the way the principal and the owner drive it (stand-in IdP and canned API,
+ * navigation the way the principal and the owner drive it (stand-in API,
  * E2E_STAND_IN=1; synthetic data only):
  *
  * 1. The staff register is off: its menu entry is hidden, and the switch has its own entry,
@@ -77,7 +77,7 @@ test.describe.serial("journey Q4-3: people and compliance (D103)", () => {
     await openFromNav(page, "Staff register", /\/staff-register$/);
     await expect(page.getByRole("link", { name: PEOPLE_TEXT.driver })).toBeVisible();
     await expect(page.getByRole("link", { name: PEOPLE_TEXT.teacher })).toBeVisible();
-    await expect(page.getByText("No login")).toBeVisible();
+    await expect(page.getByText("No sign-in")).toBeVisible();
 
     const tabs = page.getByRole("navigation", { name: "Staff register sections" });
     await tabs.getByRole("link", { name: "Trainings" }).click();

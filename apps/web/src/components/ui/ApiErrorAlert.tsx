@@ -49,6 +49,9 @@ export type ErrorNamespace =
   | "holds"
   | "platform.incidents"
   | "platform.drills"
+  | "platform.breakGlass"
+  | "platform.operators"
+  | "platform.recoveries"
   | "portalCalendar"
   | "privacy"
   | "disclosure"
@@ -69,7 +72,8 @@ export type ErrorNamespace =
   | "wellbeingReferrals"
   | "reportCards.share"
   | "ptm"
-  | "staffRegister";
+  | "staffRegister"
+  | "account";
 
 type LooseTranslator = ((key: string, values?: Record<string, string | number>) => string) & {
   has: (key: string) => boolean;

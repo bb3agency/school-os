@@ -4,6 +4,8 @@ import type { TenantProfile } from "@schoolos/api-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
+import { MoneyField } from "@/components/form/MoneyField";
+import { SettingsLayout } from "@/components/form/SettingRow";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Badge } from "@/components/ui/Badge";
@@ -54,6 +56,9 @@ export function SchoolSettingsScreen() {
   const tc = useTranslations("common");
   const te = useTranslations("errors");
   const tn = useTranslations("school.nav");
+  const tl = useTranslations("certificates.letterhead");
+  const tf = useTranslations("certificates.format");
+  const tr = useTranslations("reportCards.draftSetting");
   const api = useBffClient("staff");
   const can = useStaffCan();
   const meLoaded = useStaffMe() !== undefined;
@@ -81,40 +86,83 @@ export function SchoolSettingsScreen() {
     );
   } else {
     body = (
-      <>
-        <ProfileCard tenant={tenant.data} />
-        {manage ? (
-          <SettingsEditor tenant={tenant.data} />
-        ) : (
-          <Card title={t("settings.title")} description={t("settings.description")}>
-            {meLoaded ? (
-              <Alert tone="info" className="mb-4">
-                {t("readOnlyNote")}
-              </Alert>
-            ) : null}
-            <SettingsList settings={tenant.data.settings} />
-          </Card>
-        )}
-        {/* US-203, US-204 (FR-TEN-020..022): boards, class boards and the operating mode. */}
-        <BoardsCard
-          key={boardsKey(tenant.data)}
-          tenant={tenant.data}
-          manage={manage}
-          tenantKey={TENANT_KEY}
-          saved={boardsSaved === tenant.data.version}
-          onSaved={setBoardsSaved}
-        />
-        {/* FR-FEE-001: the school's own switch for fees and receipts. */}
-        <FeesSwitchCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
-        {/* US-2301, FR-LANG-001 (ADR-0044): the language parents receive. */}
-        <ParentLanguageCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
-        {/* US-1108, FR-CERT-013: what certificates print at the top and at the signature. */}
-        <LetterheadCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
-        {/* US-2001, FR-CERT-015, FR-CERT-018 (ADR-0045): the TC format, religion and caste. */}
-        <CertificateFormatCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
-        {/* ADR-0065, FR-RC-031: Draft remarks on report cards (off by default). */}
-        <RemarkDraftsCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
-      </>
+      <SettingsLayout
+        label={t("contents")}
+        sections={[
+          {
+            id: "school",
+            label: t("profile.title"),
+            content: <ProfileCard tenant={tenant.data} />,
+          },
+          {
+            id: "general",
+            label: t("settings.title"),
+            content: manage ? (
+              <SettingsEditor tenant={tenant.data} />
+            ) : (
+              <Card title={t("settings.title")} description={t("settings.description")}>
+                {meLoaded ? (
+                  <Alert tone="info" className="mb-4">
+                    {t("readOnlyNote")}
+                  </Alert>
+                ) : null}
+                <SettingsList settings={tenant.data.settings} />
+              </Card>
+            ),
+          },
+          // US-203, US-204 (FR-TEN-020..022): boards, class boards and the operating mode.
+          {
+            id: "boards",
+            label: t("boards.title"),
+            content: (
+              <BoardsCard
+                key={boardsKey(tenant.data)}
+                tenant={tenant.data}
+                manage={manage}
+                tenantKey={TENANT_KEY}
+                saved={boardsSaved === tenant.data.version}
+                onSaved={setBoardsSaved}
+              />
+            ),
+          },
+          // FR-FEE-001: the school's own switch for fees and receipts.
+          {
+            id: "fees",
+            label: t("feesSwitch.title"),
+            content: <FeesSwitchCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />,
+          },
+          // US-2301, FR-LANG-001 (ADR-0044): the language parents receive.
+          {
+            id: "parent-language",
+            label: t("parentLanguage.title"),
+            content: (
+              <ParentLanguageCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
+            ),
+          },
+          // US-1108, FR-CERT-013: what certificates print at the top and at the signature.
+          {
+            id: "letterhead",
+            label: tl("title"),
+            content: <LetterheadCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />,
+          },
+          // US-2001, FR-CERT-015, FR-CERT-018 (ADR-0045): the TC format, religion and caste.
+          {
+            id: "certificates",
+            label: tf("title"),
+            content: (
+              <CertificateFormatCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
+            ),
+          },
+          // ADR-0065, FR-RC-031: Draft remarks on report cards (off by default).
+          {
+            id: "remark-drafts",
+            label: tr("title"),
+            content: (
+              <RemarkDraftsCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
+            ),
+          },
+        ]}
+      />
     );
   }
 
@@ -139,16 +187,6 @@ function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
   );
 }
 
-/** One fact of the school profile: small muted label over the value. */
-function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
-  return (
-    <div className="min-w-0 space-y-1 rounded-lg border border-border bg-surface-muted px-4 py-3">
-      <dt className="text-sm text-ink-muted">{label}</dt>
-      <dd className="font-semibold break-words text-ink">{children}</dd>
-    </div>
-  );
-}
-
 function ProfileCard({ tenant }: { tenant: TenantProfile }) {
   const t = useTranslations("schoolSettings.profile");
   const tstatus = useTranslations("status.school");
@@ -156,16 +194,17 @@ function ProfileCard({ tenant }: { tenant: TenantProfile }) {
   const status = known(schoolTone, tenant.status);
   return (
     <Card title={t("title")} description={t("description")}>
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        <Fact label={t("name")}>{tenant.name}</Fact>
-        <Fact label={t("code")}>
+      {/* Read-only facts: a plain list. A grey box looks like a field that will not open. */}
+      <dl className="divide-y divide-border">
+        <Row label={t("name")}>{tenant.name}</Row>
+        <Row label={t("code")}>
           <span className="font-mono text-sm">{tenant.code}</span>
-        </Fact>
-        <Fact label={t("stateCode")}>{tenant.state_code}</Fact>
-        <Fact label={t("status")}>
+        </Row>
+        <Row label={t("stateCode")}>{tenant.state_code}</Row>
+        <Row label={t("status")}>
           {status ? <Badge tone={schoolTone[status]}>{tstatus(status)}</Badge> : tenant.status}
-        </Fact>
-        <Fact label={t("tier")}>{tmode(tenant.plan_tier)}</Fact>
+        </Row>
+        <Row label={t("tier")}>{tmode(tenant.plan_tier)}</Row>
       </dl>
     </Card>
   );
@@ -466,8 +505,8 @@ function SettingsForm({
       </Card>
 
       <Card title={t("groups.ai.title")} description={t("groups.ai.description")}>
-        <div className="space-y-6">
-          <div className="max-w-xl rounded-lg border border-border bg-surface-muted p-4">
+        <div className="max-w-2xl divide-y divide-border *:py-4 *:first:pt-0 *:last:pb-0">
+          <div>
             {/* Submitted with the form ("on"/"off"); it applies when the settings are saved. */}
             <Toggle
               name="ai_features_enabled"
@@ -478,7 +517,7 @@ function SettingsForm({
               labelFirst
             />
           </div>
-          <div className="max-w-xl rounded-lg border border-border bg-surface-muted p-4">
+          <div>
             {/* Ask memory for everyone (ADR-0034); each person can also turn their own off. */}
             <Toggle
               name="ai_memory_enabled"
@@ -489,16 +528,15 @@ function SettingsForm({
               labelFirst
             />
           </div>
-          <TextField
+          <MoneyField
             id={budgetId}
             name="ai_monthly_budget_inr"
             label={t("form.budgetField")}
             hint={t("form.budgetHint")}
             error={errors.ai_monthly_budget_inr}
             defaultValue={String(settings.ai_monthly_budget_inr ?? 5000)}
-            inputMode="numeric"
-            maxLength={8}
-            className="max-w-sm"
+            wholeRupees
+            className="[&_input]:max-w-48"
             required
           />
         </div>

@@ -4,15 +4,19 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
+import { Combobox } from "@/components/form/Combobox";
+import { FilterToolbar } from "@/components/form/FilterToolbar";
+import { DateField } from "@/components/form/DateField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorSummary } from "@/components/ui/ErrorSummary";
 import { TextAreaField, TextField } from "@/components/ui/Input";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Toggle } from "@/components/ui/Toggle";
+import { useSchoolDays } from "@/features/school-calendar/days";
 import { Link } from "@/i18n/navigation";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
 import { useStaffMe } from "@/lib/bff/staff-me";
@@ -69,6 +73,7 @@ function QuickEntry({ overview }: { overview: Overview }) {
   const ts = useTranslations("admissions.source");
   const api = useBffClient("staff");
   const first = useRef<HTMLInputElement>(null);
+  const schoolDays = useSchoolDays();
   const [attempt, setAttempt] = useState(0);
   const [saved, setSaved] = useState<EnquiryDetail | null>(null);
   const [savedCount, setSavedCount] = useState(0);
@@ -104,12 +109,11 @@ function QuickEntry({ overview }: { overview: Overview }) {
       <p className="mt-1 text-sm text-ink-muted">{t("description")}</p>
       <form noValidate onSubmit={form.onSubmit} className="mt-4 space-y-4" aria-label={t("title")}>
         <ErrorSummary errors={summary} attempt={attempt} />
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <TextField
             ref={first}
             id={fieldId("child_first_name")}
             label={t("childFirstName")}
-            hint={t("childFirstNameHint")}
             name="child_first_name"
             maxLength={60}
             autoComplete="off"
@@ -163,14 +167,14 @@ function QuickEntry({ overview }: { overview: Overview }) {
             required
             error={form.errors.academic_year_id}
           />
-          <TextField
+          <DateField
             id={fieldId("next_follow_up_on")}
             label={t("followUp")}
             name="next_follow_up_on"
-            type="date"
             error={form.errors.next_follow_up_on}
+            {...schoolDays}
           />
-          <SelectField
+          <Combobox
             id={fieldId("assigned_membership_id")}
             label={t("assigned")}
             name="assigned_membership_id"
@@ -182,21 +186,23 @@ function QuickEntry({ overview }: { overview: Overview }) {
             error={form.errors.assigned_membership_id}
           />
         </div>
-        <TextAreaField
-          id={fieldId("notes")}
-          label={t("notes")}
-          hint={t("notesHint")}
-          name="notes"
-          rows={2}
-          maxLength={500}
-          error={form.errors.notes}
-        />
-        <Toggle
-          key={savedCount}
-          name="whatsapp_agreed"
-          label={t("whatsapp")}
-          description={t("whatsappHint")}
-        />
+        <div className="grid gap-4 lg:grid-cols-2">
+          <TextAreaField
+            id={fieldId("notes")}
+            label={t("notes")}
+            hint={t("notesHint")}
+            name="notes"
+            rows={2}
+            maxLength={500}
+            error={form.errors.notes}
+          />
+          <Toggle
+            key={savedCount}
+            name="whatsapp_agreed"
+            label={t("whatsapp")}
+            description={t("whatsappHint")}
+          />
+        </div>
         <ApiErrorAlert error={form.error} namespace="admissions" />
         <div className="flex flex-wrap items-center gap-3">
           <Button type="submit" variant="primary" disabled={form.pending}>
@@ -267,93 +273,137 @@ function Filters({
   onChange: (next: SearchFilters) => void;
   today: boolean;
 }) {
+  const [formKey, setFormKey] = useState(0);
   const t = useTranslations("admissions.filters");
   const tst = useTranslations("admissions.stage");
   const ts = useTranslations("admissions.source");
+  const url = viewOf(filters);
   return (
-    <form
-      role="search"
-      aria-label={t("label")}
-      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6"
+    <FilterToolbar
+      label={t("label")}
+      formKey={formKey}
+      // Every choice applies at once; Enter in the search box has nothing left to do.
       onSubmit={(event) => event.preventDefault()}
-    >
-      <TextField
-        label={t("search")}
-        hint={t("searchHint")}
-        name="q"
-        type="search"
-        maxLength={60}
-        defaultValue={filters.query}
-        autoComplete="off"
-        onChange={(event) => onChange({ ...filters, query: event.target.value })}
-        className="lg:col-span-2"
-      />
-      <SelectField
-        label={t("class")}
-        name="class"
-        value={filters.class_id ?? ""}
-        placeholder={t("all")}
-        options={overview.classes.map((c) => ({ value: c.class_id, label: c.class_label }))}
-        onChange={(event) => onChange({ ...filters, class_id: event.target.value || null })}
-      />
-      <SelectField
-        label={t("stage")}
-        name="stage"
-        value={filters.stage ?? ""}
-        placeholder={t("all")}
-        options={STAGES.map((s) => ({ value: s, label: tst(s) }))}
-        onChange={(event) =>
-          onChange({ ...filters, stage: (event.target.value || null) as SearchFilters["stage"] })
-        }
-      />
-      <SelectField
-        label={t("source")}
-        name="source"
-        value={filters.source ?? ""}
-        placeholder={t("all")}
-        options={SOURCES.map((s) => ({ value: s, label: ts(s) }))}
-        onChange={(event) =>
-          onChange({ ...filters, source: (event.target.value || null) as SearchFilters["source"] })
-        }
-      />
-      {today ? (
-        <SelectField
-          label={t("due")}
-          name="due"
-          value={filters.due ?? "due"}
-          options={[
-            { value: "due", label: t("dueAll") },
-            { value: "today", label: t("dueToday") },
-            { value: "overdue", label: t("dueOverdue") },
-          ]}
-          onChange={(event) =>
-            onChange({ ...filters, due: event.target.value as SearchFilters["due"] })
-          }
+      activeCount={Object.keys(url).length}
+      search={
+        <TextField
+          label={t("search")}
+          hint={t("searchHint")}
+          name="q"
+          type="search"
+          maxLength={60}
+          defaultValue={filters.query}
+          autoComplete="off"
+          onChange={(event) => onChange({ ...filters, query: event.target.value })}
         />
-      ) : (
-        <div className="flex flex-col justify-end gap-2 text-sm">
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              className="size-4"
-              checked={filters.mine}
-              onChange={(event) => onChange({ ...filters, mine: event.target.checked })}
+      }
+      filters={
+        <>
+          <SelectField
+            label={t("class")}
+            name="class"
+            value={filters.class_id ?? ""}
+            placeholder={t("all")}
+            options={overview.classes.map((c) => ({ value: c.class_id, label: c.class_label }))}
+            onChange={(event) => onChange({ ...filters, class_id: event.target.value || null })}
+          />
+          <SelectField
+            label={t("stage")}
+            name="stage"
+            value={filters.stage ?? ""}
+            placeholder={t("all")}
+            options={STAGES.map((s) => ({ value: s, label: tst(s) }))}
+            onChange={(event) => onChange({ ...filters, stage: stageOf(event.target.value) })}
+          />
+          <SelectField
+            label={t("source")}
+            name="source"
+            value={filters.source ?? ""}
+            placeholder={t("all")}
+            options={SOURCES.map((s) => ({ value: s, label: ts(s) }))}
+            onChange={(event) => onChange({ ...filters, source: sourceOf(event.target.value) })}
+          />
+          {today ? (
+            <SelectField
+              label={t("due")}
+              name="due"
+              value={filters.due ?? "due"}
+              options={[
+                { value: "due", label: t("dueAll") },
+                { value: "today", label: t("dueToday") },
+                { value: "overdue", label: t("dueOverdue") },
+              ]}
+              onChange={(event) =>
+                onChange({ ...filters, due: event.target.value as SearchFilters["due"] })
+              }
             />
-            {t("mine")}
-          </label>
-          <label className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              className="size-4"
-              checked={!filters.open_only}
-              onChange={(event) => onChange({ ...filters, open_only: !event.target.checked })}
-            />
-            {t("includeClosed")}
-          </label>
-        </div>
-      )}
-    </form>
+          ) : null}
+        </>
+      }
+      actions={
+        today ? null : (
+          <span className="flex flex-col gap-1 text-sm">
+            <label className="flex min-h-6 items-center gap-2 pointer-coarse:min-h-11">
+              <input
+                type="checkbox"
+                className="size-4"
+                checked={filters.mine}
+                onChange={(event) => onChange({ ...filters, mine: event.target.checked })}
+              />
+              {t("mine")}
+            </label>
+            <label className="flex min-h-6 items-center gap-2 pointer-coarse:min-h-11">
+              <input
+                type="checkbox"
+                className="size-4"
+                checked={!filters.open_only}
+                onChange={(event) => onChange({ ...filters, open_only: !event.target.checked })}
+              />
+              {t("includeClosed")}
+            </label>
+          </span>
+        )
+      }
+      {...(today
+        ? {}
+        : {
+            views: {
+              listId: "admissions",
+              values: url,
+              onApply: (values) => {
+                // A view replaces the filters, never the name or number being looked for.
+                onChange({
+                  ...EMPTY_FILTERS,
+                  academic_year_id: filters.academic_year_id,
+                  query: filters.query,
+                  class_id: values.class_id ?? null,
+                  stage: stageOf(values.stage),
+                  source: sourceOf(values.source),
+                  mine: values.mine === "1",
+                  open_only: values.closed !== "1",
+                });
+                setFormKey((n) => n + 1);
+              },
+            },
+          })}
+    />
   );
+}
+
+const stageOf = (value: string | undefined): SearchFilters["stage"] =>
+  STAGES.find((item) => item === value) ?? null;
+const sourceOf = (value: string | undefined): SearchFilters["source"] =>
+  SOURCES.find((item) => item === value) ?? null;
+
+/** What a saved view keeps: classes and fixed words, never a name or a phone number (SEC-008). */
+function viewOf(filters: SearchFilters): Record<string, string> {
+  return {
+    ...(filters.class_id ? { class_id: filters.class_id } : {}),
+    ...(filters.stage ? { stage: filters.stage } : {}),
+    ...(filters.source ? { source: filters.source } : {}),
+    ...(filters.mine ? { mine: "1" } : {}),
+    ...(filters.open_only ? {} : { closed: "1" }),
+  };
 }
 
 /**
@@ -362,6 +412,7 @@ function Filters({
  * whose follow-up date is today or earlier, earliest first (the reminder notice opens it).
  */
 export function RegisterScreen({ view = "register" }: { view?: "register" | "today" }) {
+  const tc = useTranslations("common");
   const t = useTranslations("admissions");
   const tl = useTranslations("admissions.list");
   const api = useBffClient("staff");
@@ -438,7 +489,7 @@ export function RegisterScreen({ view = "register" }: { view?: "register" | "tod
         <span className="flex flex-col gap-0.5">
           <Link
             href={`/admissions/enquiries/${e.id}`}
-            className="font-semibold break-words text-primary underline-offset-4 hover:underline"
+            className="inline-block min-h-6 font-semibold break-words text-primary underline-offset-4 after:absolute after:inset-0 hover:underline"
           >
             {e.child_first_name}
           </Link>
@@ -501,16 +552,30 @@ export function RegisterScreen({ view = "register" }: { view?: "register" | "tod
     <div className="space-y-5">
       {header}
       <AdmissionsTabs active={today ? "today" : "register"} />
-      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <StatCard label={t("counts.dueToday")} value={String(data.due_today)} unavailableLabel="" />
-        <StatCard label={t("counts.overdue")} value={String(data.overdue)} unavailableLabel="" />
-        <StatCard label={t("counts.open")} value={String(open)} unavailableLabel="" />
-        <StatCard
-          label={t("counts.admitted")}
-          value={String(data.stage_counts["admitted"] ?? 0)}
-          unavailableLabel=""
-        />
-      </dl>
+      <MetricRow
+        label={tc("keyNumbers")}
+        unavailableLabel={tc("notAvailable")}
+        items={[
+          {
+            id: "dueToday",
+            label: t("counts.dueToday"),
+            value: String(data.due_today),
+            ...(today ? {} : { href: "/admissions/today" }),
+          },
+          {
+            id: "overdue",
+            label: t("counts.overdue"),
+            value: String(data.overdue),
+            ...(today ? {} : { href: "/admissions/today" }),
+          },
+          { id: "open", label: t("counts.open"), value: String(open) },
+          {
+            id: "admitted",
+            label: t("counts.admitted"),
+            value: String(data.stage_counts["admitted"] ?? 0),
+          },
+        ]}
+      />
       {seats.length ? (
         <p className="text-sm text-ink-muted">
           {t("seatsLine", {
@@ -521,13 +586,13 @@ export function RegisterScreen({ view = "register" }: { view?: "register" | "tod
         </p>
       ) : null}
       {access.manage && !today ? <QuickEntry overview={data} /> : null}
-      <Filters overview={data} filters={filters} onChange={change} today={today} />
       <DataTableV2
         id={today ? "admissions-today" : "admissions-register"}
         stacked
         caption={today ? t("todayTitle") : t("title")}
         captionHidden
         columns={columns}
+        toolbar={<Filters overview={data} filters={filters} onChange={change} today={today} />}
         state={toLoadable({ ...list, data: list.data?.data })}
         rowKey={(e) => e.id}
         emptyTitle={today ? tl("emptyTodayTitle") : tl("emptyTitle")}

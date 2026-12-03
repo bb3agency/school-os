@@ -9,6 +9,7 @@ import { Button, ButtonLink, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
+import { JobProgress } from "@/components/ui/JobProgress";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
@@ -81,9 +82,6 @@ export function HpcScreen() {
         </Alert>
       ) : (
         <>
-          <Alert tone="info" title={t("unverifiedTitle")}>
-            {t("unverifiedBody")}
-          </Alert>
           <LoadGate data={formats}>
             {(catalog) => {
               const format =
@@ -92,7 +90,7 @@ export function HpcScreen() {
                   : undefined;
               return (
                 <div className="space-y-6">
-                  <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
+                  <div className="grid max-w-2xl grid-cols-2 items-end gap-3 sm:gap-4">
                     <YearPicker
                       value={year}
                       wholeSchool={can(HPC_PERM.setup)}
@@ -167,6 +165,10 @@ export function HpcScreen() {
               );
             }}
           </LoadGate>
+          <p className="text-sm text-ink-muted">
+            <strong className="font-semibold text-ink">{t("unverifiedTitle")}</strong>.
+            {t("unverifiedBody")}
+          </p>
         </>
       )}
     </div>
@@ -335,6 +337,13 @@ function BatchCard({ batch }: { batch: Batch }) {
           <Alert tone="info" title={t("draftTitle")}>
             {t("draftBody")}
           </Alert>
+        ) : batch.pdfs_ready < batch.cards ? (
+          <JobProgress
+            state={batch.items.some((card) => card.pdf_status === "queued") ? "running" : "stopped"}
+            title={t("pdfsMaking")}
+            done={batch.pdfs_ready}
+            total={batch.cards}
+          />
         ) : (
           <p className="text-sm text-ink-muted">
             {t("pdfs", { ready: batch.pdfs_ready, cards: batch.cards })}

@@ -2,16 +2,19 @@
 
 import { useTranslations } from "next-intl";
 import { useRef, useState } from "react";
+import { progressClasses } from "@/components/ui/progress-classes";
+import { ChoiceCards } from "@/components/form/ChoiceCards";
+import { DateField } from "@/components/form/DateField";
+import { FileField } from "@/components/form/FileField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorSummary } from "@/components/ui/ErrorSummary";
-import { Field, TextField } from "@/components/ui/Input";
+import { TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { FileDropZone, fileInputClasses } from "@/features/imports/parts";
 import { useTeluguEnabled } from "@/i18n/LanguagesProvider";
 import { Link, useRouter } from "@/i18n/navigation";
 import { newIdempotencyKey, useBffClient } from "@/lib/bff/query";
@@ -140,21 +143,15 @@ export function NewDocumentScreen() {
       <form noValidate onSubmit={form.onSubmit} className="space-y-5">
         <ErrorSummary errors={summaryErrors(errors, FIELD_IDS)} attempt={attempt} />
         <Card title={t("fileTitle")}>
-          <Field id={FIELD_IDS.file} label={t("file")} hint={t("fileHint")} error={errors.file}>
-            {({ id, describedBy, invalid }) => (
-              <FileDropZone title={t("dropTitle")}>
-                <input
-                  id={id}
-                  name="file"
-                  type="file"
-                  accept={acceptFor("other")}
-                  aria-describedby={describedBy}
-                  aria-invalid={invalid || undefined}
-                  className={fileInputClasses}
-                />
-              </FileDropZone>
-            )}
-          </Field>
+          <FileField
+            id={FIELD_IDS.file}
+            name="file"
+            label={t("file")}
+            hint={t("fileHint")}
+            error={errors.file}
+            title={t("dropTitle")}
+            accept={acceptFor("other")}
+          />
         </Card>
         <Card title={t("detailsTitle")}>
           <div className="grid gap-4 md:grid-cols-2">
@@ -198,42 +195,28 @@ export function NewDocumentScreen() {
               autoComplete="off"
               error={errors.issuer}
             />
-            <TextField
+            <DateField
               id={FIELD_IDS.issued_on}
               name="issued_on"
-              type="date"
               label={t("issuedOn")}
               hint={t("issuedOnHint")}
               error={errors.issued_on}
             />
           </div>
-          <fieldset className="mt-6 space-y-2">
-            <legend className="text-sm font-semibold text-ink">{t("sensitivity")}</legend>
-            <p className="text-sm text-ink-muted">{t("sensitivityHint")}</p>
-            {SENSITIVITIES.map((value) => (
-              <label
-                key={value}
-                className="flex cursor-pointer items-start gap-3 rounded-lg border border-border-soft p-3 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary-soft"
-              >
-                <input
-                  id={value === "C1" ? FIELD_IDS.sensitivity : undefined}
-                  type="radio"
-                  name="sensitivity"
-                  value={value}
-                  defaultChecked={value === "C1"}
-                  className="mt-0.5 size-4"
-                />
-                <span>
-                  <span className="font-semibold text-ink">{tsens(`${value}.short`)}</span>
-                  {" · "}
-                  {tsens(`${value}.hint`)}
-                </span>
-              </label>
-            ))}
-            {errors.sensitivity ? (
-              <p className="text-sm font-semibold text-danger">{errors.sensitivity}</p>
-            ) : null}
-          </fieldset>
+          <ChoiceCards
+            id={FIELD_IDS.sensitivity}
+            name="sensitivity"
+            legend={t("sensitivity")}
+            hint={t("sensitivityHint")}
+            error={errors.sensitivity}
+            defaultValue="C1"
+            options={SENSITIVITIES.map((value) => ({
+              value,
+              label: tsens(`${value}.short`),
+              description: tsens(`${value}.hint`),
+            }))}
+            className="mt-6"
+          />
         </Card>
         <Card title={t("aclTitle")}>
           <AclFields errors={errors} firstId={FIELD_IDS.visibility} />
@@ -254,7 +237,7 @@ export function NewDocumentScreen() {
                 max={1}
                 value={progress}
                 aria-label={t("uploading")}
-                className="h-2 w-full accent-primary"
+                className={progressClasses}
               />
             </>
           ) : null}

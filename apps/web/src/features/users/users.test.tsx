@@ -10,7 +10,10 @@ import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@
 import { fakeAadhaar } from "@/test/records-fixtures";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me, SECTION, structureRoutes } from "@/test/school-fixtures";
-import { inviteSchema, InviteUserScreen } from "./InviteUserScreen";
+import { AddPeopleScreen } from "./AddPeopleScreen";
+import { AddPersonScreen, personSchema } from "./AddPersonScreen";
+import { batchesOf, classKey, problemOf, roleFor, rowsFromText } from "./people-list";
+import { staffIdFrom } from "./staff-param";
 import { scopesBody } from "./parts";
 import { profileBody, profileSchema } from "./UserDetailScreen";
 import { UserDetailScreen } from "./UserDetailScreen";
@@ -18,6 +21,10 @@ import { UsersScreen } from "./UsersScreen";
 
 type Schemas = components["schemas"];
 const detailCopy = messages.en.school.users.detail;
+const addCopy = messages.en.school.users.add;
+const listCopy = messages.en.school.users.list;
+const signInCopy = messages.en.school.users.signIn;
+const slipCopy = messages.en.signInSlip;
 
 const push = vi.hoisted(() => vi.fn());
 
@@ -101,6 +108,53 @@ function user(overrides: Partial<Schemas["UserOut"]> = {}): Schemas["UserOut"] {
     version: 3,
     profile_shared: false,
     contact_hidden: false,
+    invitation_withdrawn: false,
+    ...overrides,
+  };
+}
+
+const ADD = "POST /bff/api/v1/users";
+const BATCH = "POST /bff/api/v1/users/batch";
+const SUGGEST = "POST /bff/api/v1/users/sign-in-name-suggestion";
+const STAFF = "0192f3a4-0000-7000-8000-00000000f101";
+const PASSWORD = "k7mq-x2wd-9hrt-pb4c";
+
+function credential(overrides: Partial<Schemas["CredentialOut"]> = {}): Schemas["CredentialOut"] {
+  return {
+    sign_in_name: "lakshmi.sample",
+    one_time_password: PASSWORD,
+    expires_at: "2026-10-05T04:30:00Z",
+    sign_in_url: "https://app.school.example/sign-in",
+    ...overrides,
+  };
+}
+
+function signInStatus(
+  overrides: Partial<Schemas["SignInStatusOut"]> = {},
+): Schemas["SignInStatusOut"] {
+  return {
+    password: "own",
+    one_time_until: null,
+    two_step: false,
+    can_change: true,
+    reason: null,
+    email_link: false,
+    ...overrides,
+  };
+}
+
+function refused(reason: string): Schemas["SignInStatusOut"] {
+  return signInStatus({ password: null, two_step: null, can_change: false, reason });
+}
+
+function staffRow(overrides: Record<string, unknown> = {}) {
+  return {
+    id: STAFF,
+    full_name: "Kavitha Sample",
+    designation: "TGT",
+    category: "teaching",
+    working: true,
+    login: null,
     ...overrides,
   };
 }
@@ -132,6 +186,22 @@ beforeEach(() => {
   stub = installBffStub("staff");
   Object.assign(stub.routes, structureRoutes());
   stub.routes["GET /bff/api/v1/roles"] = () => page(ROLES);
+  stub.routes["GET /bff/api/v1/me/schools"] = () =>
+    Response.json({
+      data: [
+        {
+          tenant_id: me([]).tenant_id,
+          code: "sample",
+          name: "Sample Model School",
+          status: "active",
+        },
+      ],
+    });
+  for (const id of [USER, ME_USER]) {
+    stub.routes[`GET /bff/api/v1/users/${id}/sign-in`] = () => Response.json(signInStatus());
+  }
+  stub.routes[SUGGEST] = () =>
+    Response.json({ sign_in_name: "lakshmi.sample", suffix: ".sample", same_name: false });
 });
 
 afterEach(() => {
@@ -142,7 +212,7 @@ afterEach(() => {
 });
 
 describe("users list (US-102, FR-IAM-010..014)", () => {
-  it("lists staff with role names from /roles, links by ID only, and offers the invite to user.manage", async () => {
+  it("lists staff with role names from /roles, links by ID only, and offers 'Add a person' to user.manage", async () => {
     setMe([MANAGE, READ_BASIC]);
     stub.routes["GET /bff/api/v1/users"] = () =>
       page([
@@ -172,7 +242,7 @@ describe("users list (US-102, FR-IAM-010..014)", () => {
     // FR-LIVE-005: office staff reach the whole school without any class chosen.
     expect(ravi && within(ravi).getByText("Whole school")).toBeInTheDocument();
     expect(ravi && within(ravi).getByText("Invited")).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Invite user" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Add a person" })).toHaveAttribute(
       "href",
       "/settings/users/new",
     );
@@ -242,7 +312,7 @@ describe("users list (US-102, FR-IAM-010..014)", () => {
     stub.routes["GET /bff/api/v1/users"] = () => page([user()]);
     renderWithIntl(<UsersScreen />, "te");
     expect(await screen.findAllByText("తరగతి ఉపాధ్యాయులు")).toHaveLength(2);
-    expect(screen.getByRole("link", { name: "వినియోగదారుని ఆహ్వానించండి" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: messages.te.school.users.invite })).toBeInTheDocument();
   });
 
   it("the Users and roles menu entry needs user.manage (FR-IAM-011, UX only)", () => {
@@ -265,79 +335,221 @@ describe("users list (US-102, FR-IAM-010..014)", () => {
   });
 });
 
-describe("invite user (US-102 AC1, FR-IAM-010..012)", () => {
-  it("checks the form before sending anything", async () => {
-    setMe([MANAGE, READ_BASIC]);
-    renderWithIntl(<InviteUserScreen />);
-    await userEvent.click(await screen.findByRole("button", { name: "Send invitation" }));
-    // Each problem shows under its field and again in the error summary at the top.
-    const summary = await screen.findByRole("alert", { name: "There is a problem" });
-    expect(within(summary).getAllByText("Fill in this field.")).toHaveLength(2);
-    expect(within(summary).getByText("Choose at least one role.")).toBeInTheDocument();
-    expect(screen.getAllByText("Fill in this field.")).toHaveLength(4);
-    expect(screen.getAllByText("Choose at least one role.")).toHaveLength(2);
-    await userEvent.type(screen.getByLabelText("Sign-in ID"), "has space");
-    await userEvent.click(screen.getByRole("button", { name: "Send invitation" }));
-    expect(await screen.findAllByText("Remove the spaces.")).toHaveLength(2);
-    expect(stub.callsTo("POST /bff/api/v1/users")).toHaveLength(0);
-  });
+describe("add a person (US-102, FR-ACC-060..063)", () => {
+  async function open(staffId: string | null = null) {
+    const view = renderWithIntl(<AddPersonScreen staffId={staffId} />);
+    await screen.findByRole("button", { name: addCopy.submit });
+    return view;
+  }
+  const press = () => userEvent.click(screen.getByRole("button", { name: addCopy.submit }));
 
-  it("invites a class teacher for one section with an Idempotency-Key and opens their page", async () => {
+  it("a name and a role are enough: the slip has the sign-in name and the one-time password once", async () => {
     setMe([MANAGE, READ_BASIC]);
-    stub.routes["POST /bff/api/v1/users"] = () =>
-      Response.json(user({ id: CREATED, status: "invited" }), { status: 201 });
-    renderWithIntl(<InviteUserScreen />);
-    await userEvent.type(await screen.findByLabelText("Name"), "Lakshmi Sample");
-    await userEvent.type(screen.getByLabelText("Sign-in ID"), "synthetic|synth-a|teacher|9");
-    await userEvent.click(screen.getByLabelText("Class teacher"));
-    await userEvent.click(screen.getByLabelText("Only some classes or sections"));
-    await userEvent.click(await screen.findByLabelText("Class 9 · A"));
-    await userEvent.click(screen.getByRole("button", { name: "Send invitation" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith(`/settings/users/${CREATED}`));
-    const call = stub.callsTo("POST /bff/api/v1/users")[0];
+    const print = vi.spyOn(window, "print").mockImplementation(() => undefined);
+    stub.routes[ADD] = () =>
+      Response.json(
+        {
+          ...user({ id: CREATED, status: "invited", roles: ["office_staff"], email: null }),
+          credential: credential(),
+        },
+        { status: 201 },
+      );
+    await open();
+    await userEvent.type(screen.getByLabelText(addCopy.name), "Lakshmi Sample");
+    expect(await screen.findByText("lakshmi.sample")).toBeInTheDocument();
+    // No classes for a role that works across the school, no choice of delivery without an email.
+    expect(screen.queryByText(messages.en.school.users.scopeForm.hint)).toBeNull();
+    expect(screen.queryByText(addCopy.delivery)).toBeNull();
+    await userEvent.click(screen.getByLabelText("Office staff"));
+    await press();
+    expect(await screen.findByText("Lakshmi Sample has been added")).toBeInTheDocument();
+    const slip = screen.getByRole("article", { name: "Slip for Lakshmi Sample" });
+    expect(await within(slip).findByText("Sample Model School")).toBeInTheDocument();
+    expect(within(slip).getByText("lakshmi.sample")).toBeInTheDocument();
+    expect(within(slip).getByText(PASSWORD)).toBeInTheDocument();
+    expect(within(slip).getByText("app.school.example/sign-in")).toBeInTheDocument();
+    expect(within(slip).getByText(slipCopy.neverAsk)).toBeInTheDocument();
+    expect(within(slip).queryByText(slipCopy.stepPhone)).toBeNull();
+    const call = stub.callsTo(ADD)[0];
     expect(call?.headers.get("idempotency-key")).toMatch(/^[0-9a-f-]{36}$/);
-    expect(body("POST /bff/api/v1/users")).toEqual({
+    // SchoolOS chooses the name: what was shown is not sent back.
+    expect(body(ADD)).toEqual({
       display_name: "Lakshmi Sample",
       email: null,
-      idp_subject: "synthetic|synth-a|teacher|9",
+      delivery: "one_time_password",
       preferred_language: "en",
-      roles: ["class_teacher"],
+      roles: ["office_staff"],
+      scopes: [],
+    });
+    await userEvent.click(screen.getByRole("button", { name: "Print the slip" }));
+    expect(print).toHaveBeenCalledTimes(1);
+    // Names never travel in an address.
+    for (const made of stub.calls) expect(made.url.href).not.toMatch(/Lakshmi/);
+    await userEvent.click(screen.getByRole("button", { name: addCopy.another }));
+    expect(await screen.findByLabelText(addCopy.name)).toHaveValue("");
+    expect(screen.queryByText(PASSWORD)).toBeNull();
+    print.mockRestore();
+  });
+
+  it("checks the form before sending anything", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    await open();
+    await press();
+    const summary = await screen.findByRole("alert", { name: "There is a problem" });
+    expect(within(summary).getByText("Fill in this field.")).toBeInTheDocument();
+    expect(within(summary).getByText("Choose at least one role.")).toBeInTheDocument();
+    expect(stub.callsTo(ADD)).toHaveLength(0);
+  });
+
+  it("asks a class teacher's classes, and sends another sign-in name only when it was changed", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    let attempts = 0;
+    stub.routes[ADD] = () => {
+      attempts += 1;
+      return attempts === 1
+        ? problem(409, "sign_in_name_taken")
+        : Response.json(
+            { ...user({ id: CREATED, status: "invited" }), credential: credential() },
+            { status: 201 },
+          );
+    };
+    await open();
+    await userEvent.type(screen.getByLabelText(addCopy.name), "Lakshmi Sample");
+    await userEvent.click(await screen.findByRole("button", { name: addCopy.changeName }));
+    const own = screen.getByLabelText(addCopy.ownName);
+    expect(own).toHaveFocus();
+    expect(own).toHaveValue("lakshmi");
+    await userEvent.clear(own);
+    await userEvent.type(own, "lakshmi k");
+    await userEvent.click(screen.getByLabelText("Class teacher"));
+    await press();
+    expect((await screen.findAllByText(messages.en.validation.invalidSignInName)).length).toBe(2);
+    expect(
+      screen.getAllByText("Choose at least one class or section, or choose another option.").length,
+    ).toBe(2);
+    await userEvent.clear(own);
+    await userEvent.type(own, "Lakshmi.K");
+    await userEvent.click(screen.getByLabelText("Class 9 · A"));
+    await press();
+    expect(
+      await screen.findByText(messages.en.school.users.errors.sign_in_name_taken.title),
+    ).toBeInTheDocument();
+    await press();
+    await screen.findByText("Lakshmi Sample has been added");
+    expect(body(ADD, 1)).toMatchObject({
+      sign_in_name: "lakshmi.k.sample",
       scopes: [{ type: "section", ref: SECTION }],
     });
   });
 
-  it("with Telugu switched off, the invitation asks for no language and sends English (ADR-0036)", async () => {
+  it("with an email the office may send a link instead of a slip", async () => {
     setMe([MANAGE, READ_BASIC]);
-    stub.routes["POST /bff/api/v1/users"] = () =>
-      Response.json(user({ id: CREATED, status: "invited" }), { status: 201 });
-    const { container } = renderWithIntl(<InviteUserScreen />);
-    await userEvent.type(await screen.findByLabelText("Name"), "Lakshmi Sample");
-    expect(screen.queryByRole("radio", { name: "English" })).toBeNull();
+    stub.routes[ADD] = () =>
+      Response.json(
+        {
+          ...user({ id: CREATED, status: "invited" }),
+          credential: credential({ one_time_password: null }),
+        },
+        { status: 201 },
+      );
+    await open();
+    await userEvent.type(screen.getByLabelText(addCopy.name), "Lakshmi Sample");
+    await userEvent.type(screen.getByLabelText(addCopy.email), "lakshmi@school.example");
+    await userEvent.click(screen.getByLabelText(addCopy.deliveryOption.email_link));
+    await userEvent.click(screen.getByLabelText("Office staff"));
+    await press();
+    expect(
+      await screen.findByText(/We are sending a link to lakshmi@school\.example/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Print the slip" })).toBeNull();
+    expect(body(ADD)).toMatchObject({ delivery: "email_link", email: "lakshmi@school.example" });
+  });
+
+  it("somebody who works at another school keeps their sign-in and is only named", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    let attempts = 0;
+    stub.routes[ADD] = () => {
+      attempts += 1;
+      return attempts === 1
+        ? problem(404, "sign_in_not_found")
+        : Response.json(
+            { ...user({ id: CREATED, status: "invited", email: null }), credential: null },
+            { status: 201 },
+          );
+    };
+    await open();
+    await userEvent.type(screen.getByLabelText(addCopy.name), "Lakshmi Sample");
+    await userEvent.click(screen.getByRole("button", { name: addCopy.isExisting }));
+    expect(screen.queryByLabelText(addCopy.email)).toBeNull();
+    await userEvent.click(screen.getByLabelText("Office staff"));
+    await press();
+    expect((await screen.findAllByText("Fill in this field.")).length).toBe(2);
+    await userEvent.type(screen.getByLabelText(addCopy.existing), "Lakshmi.Sunrise");
+    await press();
+    expect(
+      await screen.findByText(messages.en.school.users.errors.sign_in_not_found.title),
+    ).toBeInTheDocument();
+    await press();
+    expect(await screen.findByText(addCopy.doneExisting)).toBeInTheDocument();
+    expect(body(ADD, 1)).toEqual({
+      display_name: "Lakshmi Sample",
+      delivery: "one_time_password",
+      existing_sign_in_name: "lakshmi.sunrise",
+      preferred_language: "en",
+      roles: ["office_staff"],
+      scopes: [],
+    });
+  });
+
+  it("warns when the school already has someone with this name, and still lets them go on", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    stub.routes[SUGGEST] = () =>
+      Response.json({ sign_in_name: "lakshmi2.sample", suffix: ".sample", same_name: true });
+    await open();
+    await userEvent.type(screen.getByLabelText(addCopy.name), "Lakshmi Sample");
+    expect(await screen.findByText(addCopy.sameNameTitle)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: addCopy.submit })).toBeEnabled();
+  });
+
+  it("from the staff register the name is there and the two are linked (FR-ACC-065)", async () => {
+    setMe([MANAGE, "staff.read", "staff.manage"]);
+    stub.routes["GET /bff/api/v1/staff-register"] = () => Response.json({ items: [staffRow()] });
+    stub.routes[ADD] = () =>
+      Response.json(
+        { ...user({ id: CREATED, display_name: "Kavitha Sample" }), credential: credential() },
+        { status: 201 },
+      );
+    await open(STAFF);
+    expect(screen.getByLabelText(addCopy.name)).toHaveValue("Kavitha Sample");
+    expect(await screen.findByText("lakshmi.sample")).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText("Office staff"));
+    await press();
+    await screen.findByText("Kavitha Sample has been added");
+    expect(body(ADD)).toMatchObject({ display_name: "Kavitha Sample", staff_id: STAFF });
+    expect(staffIdFrom(STAFF)).toBe(STAFF);
+    expect(staffIdFrom("Kavitha")).toBeNull();
+    expect(staffIdFrom([STAFF])).toBeNull();
+  });
+
+  it("with Telugu switched off, no language is asked for and English is sent (ADR-0036)", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    const { container } = await open();
+    expect(screen.queryByLabelText(addCopy.language)).toBeNull();
     expect(container.textContent ?? "").not.toMatch(/Telugu|[\u0C00-\u0C7F]/);
-    await userEvent.type(screen.getByLabelText("Sign-in ID"), "synthetic|synth-a|teacher|9");
-    await userEvent.click(screen.getByLabelText("Class teacher"));
-    await userEvent.click(screen.getByLabelText("Only some classes or sections"));
-    await userEvent.click(await screen.findByLabelText("Class 9 · A"));
-    await userEvent.click(screen.getByRole("button", { name: "Send invitation" }));
-    await waitFor(() => expect(stub.callsTo("POST /bff/api/v1/users")).toHaveLength(1));
-    expect(body("POST /bff/api/v1/users")).toMatchObject({ preferred_language: "en" });
   });
 
   it("greys out the roles the API marks not grantable, and explains 403 role_not_grantable", async () => {
     setMe([MANAGE, READ_BASIC], ["office_staff"]);
     serveRoles(["owner", "office_admin", "librarian"]);
-    stub.routes["POST /bff/api/v1/users"] = () => problem(403, "role_not_grantable");
-    renderWithIntl(<InviteUserScreen />);
-    expect(await screen.findByLabelText("Office admin")).toBeDisabled();
+    stub.routes[ADD] = () => problem(403, "role_not_grantable");
+    await open();
+    expect(screen.getByLabelText("Office admin")).toBeDisabled();
     expect(screen.getByLabelText("Owner")).toBeDisabled();
     expect(screen.getByLabelText("Librarian")).toBeDisabled();
-    expect(screen.getByLabelText("Office staff")).toBeEnabled();
-    await userEvent.type(screen.getByLabelText("Name"), "Ravi Sample");
-    await userEvent.type(screen.getByLabelText("Sign-in ID"), "synth-ravi");
+    await userEvent.type(screen.getByLabelText(addCopy.name), "Ravi Sample");
     await userEvent.click(screen.getByLabelText("Office staff"));
-    await userEvent.click(screen.getByRole("button", { name: "Send invitation" }));
+    await press();
     expect(await screen.findByText("You can't give or take away this role")).toBeInTheDocument();
-    expect(push).not.toHaveBeenCalled();
   });
 
   it("428: the global step-up prompt confirms and the same request is sent again", async () => {
@@ -345,36 +557,237 @@ describe("invite user (US-102 AC1, FR-IAM-010..012)", () => {
     const prompt = vi.fn(async () => true);
     unregisterStepUp = registerStepUpHandler("staff", prompt);
     let attempts = 0;
-    stub.routes["POST /bff/api/v1/users"] = () => {
+    stub.routes[ADD] = () => {
       attempts += 1;
       return attempts === 1
         ? problem(428, "step_up_required", { step_up_url: "/bff/auth/step-up?next=%2F" })
-        : Response.json(user({ id: CREATED, status: "invited" }), { status: 201 });
+        : Response.json(
+            { ...user({ id: CREATED, status: "invited" }), credential: credential() },
+            { status: 201 },
+          );
     };
-    renderWithIntl(<InviteUserScreen />);
-    await userEvent.type(await screen.findByLabelText("Name"), "Ravi Sample");
-    await userEvent.type(screen.getByLabelText("Sign-in ID"), "synth-ravi");
+    await open();
+    await userEvent.type(screen.getByLabelText(addCopy.name), "Ravi Sample");
     await userEvent.click(screen.getByLabelText("Office staff"));
-    await userEvent.click(screen.getByLabelText("Whole school"));
-    await userEvent.click(screen.getByRole("button", { name: "Send invitation" }));
-    await waitFor(() => expect(push).toHaveBeenCalledWith(`/settings/users/${CREATED}`));
+    await press();
+    expect(await screen.findByText(PASSWORD)).toBeInTheDocument();
     expect(prompt).toHaveBeenCalledTimes(1);
-    const calls = stub.callsTo("POST /bff/api/v1/users");
+    const calls = stub.callsTo(ADD);
     expect(calls).toHaveLength(2);
     expect(calls[1]?.headers.get("idempotency-key")).toBe(calls[0]?.headers.get("idempotency-key"));
-    expect(body("POST /bff/api/v1/users", 1).scopes).toEqual([{ type: "school", ref: null }]);
+  });
+});
+
+describe("add a list of people (FR-ACC-064, FR-ACC-065)", () => {
+  const SECTIONS = [
+    { id: SECTION, classId: CLASS_9, label: "Class 9 · A", classLabel: "Class 9", classOrder: 9 },
+    { id: OLD_SECTION, classId: CLASS_9, label: "Class IX · B", classLabel: "IX", classOrder: 9 },
+  ];
+
+  function result(name: string, overrides: Partial<Schemas["BatchRowOut"]> = {}) {
+    const slug = name.split(" ")[0]?.toLowerCase() ?? "x";
+    return {
+      display_name: name,
+      user: user({
+        id: `0192f3a4-0000-7000-8000-${slug.padEnd(12, "0").slice(0, 12)}`,
+        display_name: name,
+      }),
+      credential: credential({ sign_in_name: `${slug}.sample`, one_time_password: `${slug}-pass` }),
+      code: null,
+      ...overrides,
+    };
+  }
+
+  it("reads a pasted sheet: tabs or commas, headings, classes written the school's way", () => {
+    for (const same of ["9A", "IX-A", "9 a", "Class 9 · A", "Grade IX Section A", "ixa"]) {
+      expect(classKey(same), same).toBe("9a");
+    }
+    expect(classKey("X A")).toBe("10a");
+    expect(classKey("LKG A")).toBe("lkga");
+    expect(classKey("Nursery")).toBe("nursery");
+    const rows = rowsFromText(
+      "Name\tRole\tClass\nLakshmi  K\tClass Teacher\t9A\n\nRamesh B\tTeacher of art\t9A / IX B; 12 Z\n",
+      ROLES,
+      SECTIONS,
+    );
+    expect(rows.map((row) => ({ ...row, key: "" }))).toEqual([
+      {
+        key: "",
+        name: "Lakshmi K",
+        role: "class_teacher",
+        sections: [SECTION],
+        staffId: null,
+        unknownClass: "",
+        refused: null,
+      },
+      {
+        key: "",
+        name: "Ramesh B",
+        role: "",
+        sections: [SECTION, OLD_SECTION],
+        staffId: null,
+        unknownClass: "12 Z",
+        refused: null,
+      },
+    ]);
+    expect(rowsFromText("Uma, clerk", ROLES, SECTIONS)[0]).toMatchObject({ role: "office_staff" });
+    expect(
+      roleFor(
+        "Owner",
+        ROLES.map((r) => ({ ...r, grantable: false })),
+      ),
+    ).toBe("");
+    expect(batchesOf([1, 2, 3], 2)).toEqual([[1, 2], [3]]);
+    const [a, b] = rowsFromText("Uma, clerk\numa , clerk", ROLES, SECTIONS);
+    expect(a && b && problemOf(a, [a, b])).toBe("nameTwice");
   });
 
-  it("shows a 409 duplicate in plain words", async () => {
+  it("adds ten at a time, prints one page of slips and keeps who was refused with the reason", async () => {
     setMe([MANAGE, READ_BASIC]);
-    stub.routes["POST /bff/api/v1/users"] = () => problem(409, "duplicate");
-    renderWithIntl(<InviteUserScreen />, "te");
-    await userEvent.type(await screen.findByLabelText("పేరు"), "Ravi Sample");
-    await userEvent.type(screen.getByLabelText("సైన్-ఇన్ ID"), "synth-ravi");
-    await userEvent.click(screen.getByLabelText("ఆఫీసు సిబ్బంది"));
-    await userEvent.click(screen.getByRole("button", { name: "ఆహ్వానం పంపండి" }));
-    expect(await screen.findByText("ఈ వ్యక్తికి ఇప్పటికే యాక్సెస్ ఉంది")).toBeInTheDocument();
+    stub.routes[BATCH] = () => {
+      const { people } = body(BATCH, stub.callsTo(BATCH).length - 1) as {
+        people: { display_name: string }[];
+      };
+      return Response.json({
+        results: people.map(({ display_name: name }) =>
+          name === "Person 12"
+            ? result(name, { user: null, credential: null, code: "name_in_use" })
+            : result(name),
+        ),
+      });
+    };
+    renderWithIntl(<AddPeopleScreen />);
+    const box = await screen.findByLabelText(listCopy.paste);
+    await userEvent.click(box);
+    await userEvent.paste(
+      Array.from({ length: 12 }, (_, n) => `Person ${n + 1}, Office staff`).join("\n"),
+    );
+    await userEvent.click(screen.getByRole("button", { name: listCopy.pasteButton }));
+    await userEvent.click(screen.getByRole("button", { name: "Add 12 people" }));
+    expect(await screen.findByText("11 people have been added")).toBeInTheDocument();
+    expect(stub.callsTo(BATCH)).toHaveLength(2);
+    expect(screen.getAllByRole("article")).toHaveLength(11);
+    expect(screen.getByRole("button", { name: "Print all 11 slips" })).toBeInTheDocument();
+    expect(screen.getByDisplayValue("Person 12")).toBeInTheDocument();
+    expect(screen.getByText(listCopy.refused.name_in_use)).toBeInTheDocument();
   });
+
+  it("nothing is sent while a line is unfinished", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    renderWithIntl(<AddPeopleScreen />);
+    await userEvent.click(await screen.findByRole("button", { name: listCopy.oneMore }));
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 person" }));
+    expect(await screen.findByText("1 person needs attention")).toBeInTheDocument();
+    expect(screen.getByText(listCopy.problem.nameMissing)).toBeInTheDocument();
+    expect(stub.callsTo(BATCH)).toHaveLength(0);
+  });
+
+  it("takes the staff register, and after a lost answer keeps the slips and the rest of the list", async () => {
+    setMe([MANAGE, "staff.read", "staff.manage"]);
+    const people = Array.from({ length: 11 }, (_, n) =>
+      staffRow({ id: STAFF.replace(/101$/, `1${n + 10}`), full_name: `Staff ${n + 1}` }),
+    );
+    stub.routes["GET /bff/api/v1/staff-register"] = () =>
+      Response.json({
+        items: [...people, staffRow({ full_name: "Has one", login: { active: true } })],
+      });
+    let calls = 0;
+    stub.routes[BATCH] = () => {
+      calls += 1;
+      const sent = body(BATCH, calls - 1) as { people: { display_name: string }[] };
+      return calls === 2
+        ? problem(503, "busy")
+        : Response.json({ results: sent.people.map((p) => result(p.display_name)) });
+    };
+    renderWithIntl(<AddPeopleScreen fromRegister />);
+    expect(await screen.findByDisplayValue("Staff 11")).toBeInTheDocument();
+    expect(screen.queryByDisplayValue("Has one")).toBeNull();
+    for (const select of screen.getAllByLabelText(listCopy.role)) {
+      await userEvent.selectOptions(select, "office_staff");
+    }
+    await userEvent.click(screen.getByRole("button", { name: "Add 11 people" }));
+    expect(await screen.findByText(listCopy.lostTitle)).toBeInTheDocument();
+    expect(screen.getAllByRole("article")).toHaveLength(10);
+    expect(screen.getByDisplayValue("Staff 11")).toBeInTheDocument();
+    expect((body(BATCH).people as { staff_id: string }[])[0]?.staff_id).toBe(people[0]?.id);
+    await userEvent.click(screen.getByRole("button", { name: "Add 1 person" }));
+    expect(await screen.findByText("11 people have been added")).toBeInTheDocument();
+  }, 20_000);
+});
+
+describe("how somebody signs in (FR-ACC-066..070)", () => {
+  const RESET = `POST /bff/api/v1/users/${USER}/password-reset`;
+
+  async function act(button: string) {
+    await userEvent.click(await screen.findByRole("button", { name: button }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: button }));
+    return dialog;
+  }
+
+  it("gives a new one-time password and shows the slip on the page, not in the dialog", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    serveUser(user({ sign_in_name: "lakshmi.sample" }));
+    stub.routes[RESET] = () => Response.json(credential());
+    renderWithIntl(<UserDetailScreen userId={USER} />);
+    expect(await screen.findByText(signInCopy.state.own)).toBeInTheDocument();
+    expect(screen.getByText("lakshmi.sample")).toBeInTheDocument();
+    await act(signInCopy.password.button);
+    const slip = await screen.findByRole("article", { name: "Slip for Lakshmi Sample" });
+    expect(within(slip).getByText(PASSWORD)).toBeInTheDocument();
+    expect(slip.closest("dialog")).toBeNull();
+    expect(body(RESET)).toEqual({ delivery: "one_time_password" });
+  });
+
+  it("offers a link by email when there is an address", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    serveUser(user());
+    stub.routes[`GET /bff/api/v1/users/${USER}/sign-in`] = () =>
+      Response.json(signInStatus({ email_link: true, password: "none" }));
+    stub.routes[RESET] = () => Response.json(credential({ one_time_password: null }));
+    renderWithIntl(<UserDetailScreen userId={USER} />);
+    await userEvent.click(await screen.findByRole("button", { name: signInCopy.password.button }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByLabelText(signInCopy.password.option.email_link));
+    await userEvent.click(within(dialog).getByRole("button", { name: signInCopy.password.button }));
+    expect(await screen.findByText(signInCopy.password.sentTitle)).toBeInTheDocument();
+    expect(body(RESET)).toEqual({ delivery: "email_link" });
+    expect(screen.queryByRole("article")).toBeNull();
+  });
+
+  it("takes a lost phone off only where there is one, and signs out everywhere", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    serveUser(user());
+    stub.routes[`GET /bff/api/v1/users/${USER}/sign-in`] = () =>
+      Response.json(signInStatus({ two_step: true }));
+    stub.routes[`POST /bff/api/v1/users/${USER}/mfa-reset`] = () => Response.json({ was_on: true });
+    stub.routes[`POST /bff/api/v1/users/${USER}/sign-out`] = () =>
+      Response.json({ sessions_ended: 2 });
+    const { unmount } = renderWithIntl(<UserDetailScreen userId={USER} />);
+    await act(signInCopy.phone.button);
+    expect(await screen.findByText(/old phone no longer works/)).toBeInTheDocument();
+    await act(signInCopy.signOut.button);
+    expect(await screen.findByText(/signed out in 2 places/)).toBeInTheDocument();
+    unmount();
+    stub.routes[`GET /bff/api/v1/users/${USER}/sign-in`] = () => Response.json(signInStatus());
+    renderWithIntl(<UserDetailScreen userId={USER} />);
+    expect(await screen.findByText(signInCopy.state.twoStepOff)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: signInCopy.phone.button })).toBeNull();
+  });
+
+  it.each(Object.keys(signInCopy.cannot) as (keyof typeof signInCopy.cannot)[])(
+    "says why nothing can be changed and who can help: %s",
+    async (reason) => {
+      setMe([MANAGE, READ_BASIC]);
+      serveUser(user());
+      stub.routes[`GET /bff/api/v1/users/${USER}/sign-in`] = () => Response.json(refused(reason));
+      renderWithIntl(<UserDetailScreen userId={USER} />);
+      expect(await screen.findByText(signInCopy.cannot[reason])).toBeInTheDocument();
+      for (const button of [signInCopy.password.button, signInCopy.signOut.button]) {
+        expect(screen.queryByRole("button", { name: button })).toBeNull();
+      }
+    },
+  );
 });
 
 describe("user detail (US-102 AC2, FR-IAM-012..014)", () => {
@@ -500,7 +913,7 @@ describe("user detail (US-102 AC2, FR-IAM-012..014)", () => {
     setMe([MANAGE, READ_BASIC]);
     serveUser(user({ status: "invited" }));
     const { unmount } = renderWithIntl(<UserDetailScreen userId={USER} />);
-    expect(await screen.findByText("Waiting for them to sign in")).toBeInTheDocument();
+    expect(await screen.findByText(detailCopy.invitedTitle)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Remove" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Give access back" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Suspend" })).not.toBeInTheDocument();
@@ -510,75 +923,6 @@ describe("user detail (US-102 AC2, FR-IAM-012..014)", () => {
     expect(await screen.findByRole("button", { name: "Give access back" })).toBeInTheDocument();
   });
 
-  it("sends the invitation email again for an invited person (POST /users/{id}/invitation-email)", async () => {
-    setMe([MANAGE, READ_BASIC]);
-    serveUser(user({ status: "invited" }));
-    const RESEND = `POST /bff/api/v1/users/${USER}/invitation-email`;
-    stub.routes[RESEND] = () =>
-      Response.json(
-        {
-          user_id: USER,
-          membership_id: "0192f3a4-0000-7000-8000-0000000000e1",
-          status: "queued",
-          expires_at: "2026-10-11T04:30:00Z",
-        },
-        { status: 202 },
-      );
-    renderWithIntl(<UserDetailScreen userId={USER} />);
-    await userEvent.click(await screen.findByRole("button", { name: detailCopy.resend.button }));
-    const dialog = screen.getByRole("dialog", { name: detailCopy.resend.title });
-    expect(
-      within(dialog).getByText("lakshmi@school.example", { exact: false }),
-    ).toBeInTheDocument();
-    await userEvent.click(within(dialog).getByRole("button", { name: detailCopy.resend.button }));
-    expect(await within(dialog).findByText(detailCopy.resend.sentTitle)).toBeInTheDocument();
-    expect(stub.callsTo(RESEND)).toHaveLength(1);
-    expect(stub.callsTo(RESEND)[0]?.body ?? "").toBe("");
-  });
-
-  it("explains why the invitation email can't be sent (409 email_disabled, 429)", async () => {
-    setMe([MANAGE, READ_BASIC]);
-    serveUser(user({ status: "invited" }));
-    const RESEND = `POST /bff/api/v1/users/${USER}/invitation-email`;
-    let attempts = 0;
-    stub.routes[RESEND] = () => {
-      attempts += 1;
-      return attempts === 1 ? problem(409, "email_disabled") : problem(429, "rate_limited");
-    };
-    renderWithIntl(<UserDetailScreen userId={USER} />);
-    await userEvent.click(await screen.findByRole("button", { name: detailCopy.resend.button }));
-    const dialog = screen.getByRole("dialog", { name: detailCopy.resend.title });
-    const send = within(dialog).getByRole("button", { name: detailCopy.resend.button });
-    await userEvent.click(send);
-    expect(
-      await within(dialog).findByText(messages.en.school.users.errors.email_disabled.title),
-    ).toBeInTheDocument();
-    await userEvent.click(send);
-    expect(
-      await within(dialog).findByText(messages.en.school.users.errors.rate_limited.title),
-    ).toBeInTheDocument();
-  });
-
-  it("offers no resend without an email address, for an active person or without user.manage", async () => {
-    setMe([MANAGE, READ_BASIC]);
-    serveUser(user({ status: "invited", email: null }));
-    const first = renderWithIntl(<UserDetailScreen userId={USER} />);
-    expect(await screen.findByText("Waiting for them to sign in")).toBeInTheDocument();
-    expect(screen.getByText(detailCopy.resend.noEmail)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: detailCopy.resend.button })).toBeNull();
-    first.unmount();
-    serveUser(user({ status: "active" }));
-    const second = renderWithIntl(<UserDetailScreen userId={USER} />);
-    expect(await screen.findByRole("button", { name: "Suspend" })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: detailCopy.resend.button })).toBeNull();
-    second.unmount();
-    setMe([READ_BASIC]);
-    serveUser(user({ status: "invited" }));
-    renderWithIntl(<UserDetailScreen userId={USER} />);
-    expect(await screen.findByText("Waiting for them to sign in")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: detailCopy.resend.button })).toBeNull();
-  });
-
   it("a removed person has no actions and no role or class controls", async () => {
     setMe([MANAGE, ASSIGN, READ_BASIC], ["owner"]);
     serveUser(user({ status: "removed" }));
@@ -586,6 +930,21 @@ describe("user detail (US-102 AC2, FR-IAM-012..014)", () => {
     expect(await screen.findByText("This person has been removed")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Remove" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Save roles" })).not.toBeInTheDocument();
+  });
+
+  it("FR-ACC-074: an invitation that ended unanswered says so, and how to invite them again", async () => {
+    setMe([MANAGE, ASSIGN, READ_BASIC], ["owner"]);
+    serveUser(
+      user({ status: "removed", invitation_withdrawn: true, contact_hidden: true, email: null }),
+    );
+    renderWithIntl(<UserDetailScreen userId={USER} />);
+    expect(await screen.findByText(detailCopy.withdrawnTitle)).toBeInTheDocument();
+    expect(screen.getByText(detailCopy.withdrawnBody)).toHaveTextContent(
+      "They already sign in to SchoolOS at another school",
+    );
+    expect(screen.getAllByText("Invitation ended")).not.toHaveLength(0);
+    expect(screen.queryByText("Removed")).not.toBeInTheDocument();
+    expect(screen.queryByText("This person has been removed")).not.toBeInTheDocument();
   });
 
   it("temporary SchoolOS support access is changed only on the Support access page", async () => {
@@ -722,21 +1081,24 @@ describe("edit a staff member's details (US-102, FR-IAM-010)", () => {
     ).toBe(false);
   });
 
-  it("XS-04 (FR-STU-012, invariant 4): the invite form refuses a full Aadhaar number too", () => {
+  it("XS-04 (FR-STU-012, invariant 4): 'Add a person' refuses a full Aadhaar number too", () => {
     const valid = {
       display_name: "Lakshmi Sample",
+      way: "new",
       email: "",
-      idp_subject: "lakshmi.k",
+      name_part: "",
+      existing_sign_in_name: "",
+      delivery: "one_time_password",
       preferred_language: "en",
       roles: ["clerk"],
       scope_mode: "school",
       class_refs: [],
       section_refs: [],
     };
-    expect(inviteSchema.safeParse(valid).success).toBe(true);
+    expect(personSchema.safeParse(valid).success).toBe(true);
     for (const field of ["display_name", "email"] as const) {
       const value = field === "email" ? `${fakeAadhaar()}@school.example` : `L ${fakeAadhaar()}`;
-      const result = inviteSchema.safeParse({ ...valid, [field]: value });
+      const result = personSchema.safeParse({ ...valid, [field]: value });
       expect(result.success).toBe(false);
       expect(result.error?.issues.map((issue) => [issue.path[0], issue.message])).toContainEqual([
         field,
@@ -849,13 +1211,13 @@ describe("helpers", () => {
     // says is grantable is offered to a clerk whose own permissions the web app never compares.
     setMe([MANAGE, ASSIGN, READ_BASIC], ["owner"]);
     serveRoles(["owner"]);
-    const { unmount } = renderWithIntl(<InviteUserScreen />);
+    const { unmount } = renderWithIntl(<AddPersonScreen />);
     expect(await screen.findByLabelText("Owner")).toBeDisabled();
     expect(screen.getByLabelText("Office admin")).toBeEnabled();
     unmount();
     setMe([MANAGE, READ_BASIC], ["office_staff"]);
     serveRoles([]);
-    renderWithIntl(<InviteUserScreen />);
+    renderWithIntl(<AddPersonScreen />);
     expect(await screen.findByLabelText("Office admin")).toBeEnabled();
     expect(screen.getByLabelText("Librarian")).toBeEnabled();
   });
@@ -863,8 +1225,8 @@ describe("helpers", () => {
 
 describe("unlock a colleague's sign-in (FR-IAM-017, ADR-0075)", () => {
   const UNLOCK = `POST /bff/api/v1/users/${USER}/sign-in-unlock`;
-  const copy = detailCopy.unlock;
-  const dialogName = copy.dialogTitle.replace("{name}", "Lakshmi Sample");
+  const copy = signInCopy.unlock;
+  const dialogName = copy.title.replace("{name}", "Lakshmi Sample");
 
   async function unlock() {
     renderWithIntl(<UserDetailScreen userId={USER} />);
@@ -874,7 +1236,18 @@ describe("unlock a colleague's sign-in (FR-IAM-017, ADR-0075)", () => {
     return dialog;
   }
 
-  it("unlocks after the global step-up and says 'Sign-in unlocked' when a lockout was active", async () => {
+  it("FR-ACC-077: says when a wait was ended too often today, and what helps instead", async () => {
+    setMe([MANAGE, READ_BASIC]);
+    serveUser(user());
+    stub.routes[UNLOCK] = () => problem(429, "sign_in_unlock_limit", { retry_after_s: 17_280 });
+    const dialog = await unlock();
+    expect(
+      await within(dialog).findByText("Their wait was ended too often today"),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByText(/give them a new one-time password/)).toBeInTheDocument();
+  });
+
+  it("unlocks after the global step-up and says the wait has ended when there was one", async () => {
     setMe([MANAGE, READ_BASIC]);
     serveUser(user());
     const prompt = vi.fn(async () => true);
@@ -893,7 +1266,7 @@ describe("unlock a colleague's sign-in (FR-IAM-017, ADR-0075)", () => {
     expect(stub.callsTo(UNLOCK)[1]?.body ?? "").toBe("");
   });
 
-  it("says 'This person was not locked out' when nothing was locked", async () => {
+  it("says there was no wait when there was none", async () => {
     setMe([MANAGE, READ_BASIC]);
     serveUser(user());
     stub.routes[UNLOCK] = () => Response.json({ user_id: USER, was_locked: false });
@@ -905,10 +1278,10 @@ describe("unlock a colleague's sign-in (FR-IAM-017, ADR-0075)", () => {
   it("FR-IAM-032: for someone with more access it says who can help instead", async () => {
     setMe([MANAGE, READ_BASIC]);
     serveUser(user({ roles: ["owner"] }));
-    stub.routes["GET /bff/api/v1/roles"] = () =>
-      page(ROLES.map((role) => ({ ...role, grantable: role.key !== "owner" })));
+    stub.routes[`GET /bff/api/v1/users/${USER}/sign-in`] = () =>
+      Response.json(refused("role_not_grantable"));
     renderWithIntl(<UserDetailScreen userId={USER} />);
-    expect(await screen.findByText(/has more access than you/)).toBeVisible();
+    expect(await screen.findByText(/have more access than you/)).toBeVisible();
     expect(screen.queryByRole("button", { name: copy.button })).toBeNull();
   });
 
@@ -921,6 +1294,8 @@ describe("unlock a colleague's sign-in (FR-IAM-017, ADR-0075)", () => {
     first.unmount();
     setMe([MANAGE, READ_BASIC]);
     serveUser(user({ id: ME_USER }));
+    stub.routes[`GET /bff/api/v1/users/${ME_USER}/sign-in`] = () =>
+      Response.json(refused("own_account"));
     const second = renderWithIntl(<UserDetailScreen userId={ME_USER} />);
     expect(await screen.findByText("This is you")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: copy.button })).toBeNull();

@@ -1,6 +1,6 @@
 /**
  * Canned API for journey Q4-3, people and compliance (e2e/journey-people.spec.ts; wave Q4, lead
- * decisions D103). Two stand-in IdP subjects of one CBSE school:
+ * decisions D103). Two stand-in sign-in names of one CBSE school:
  *
  * - the principal (staff register, compliance, committees, wellbeing, disclosure, brief, go-live);
  * - the owner (school settings, compliance and the brief, but no `staff.read`: ADR-0067

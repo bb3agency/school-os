@@ -218,7 +218,6 @@ def test_FR_IAM_033_a_scoped_permission_never_becomes_a_school_wide_one(
 
 def _invite(api: Any, who: Any, role: str, *scopes: dict[str, Any]) -> Any:
     body = {
-        "idp_subject": f"sub-{uuid.uuid4().hex}",
         "display_name": "Synthetic Invitee",
         "roles": [role],
         "scopes": list(scopes),

@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
+import { DateField } from "@/components/form/DateField";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
@@ -17,7 +18,7 @@ import { todayInIndia } from "@/features/change-requests/dates";
 import { useTeluguEnabled } from "@/i18n/LanguagesProvider";
 import { toLoadable, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
-import { typedDateToIso, useDateInput } from "@/lib/date-format";
+import { typedDateToIso } from "@/lib/date-format";
 import { formatDate, formatDateTime } from "@/lib/format";
 import * as z from "@/lib/zod";
 import { Link } from "@/i18n/navigation";
@@ -234,10 +235,12 @@ export function NoticesScreen() {
         </Alert>
       ) : null}
       <section aria-labelledby="privacy-templates" className="space-y-3">
-        <h2 id="privacy-templates" className="text-lg font-semibold text-ink">
-          {t("templatesTitle")}
-        </h2>
         <DataTableV2
+          toolbar={
+            <h2 id="privacy-templates" className="text-lg font-semibold text-ink">
+              {t("templatesTitle")}
+            </h2>
+          }
           id="privacy-templates-table"
           stacked
           caption={t("templatesTitle")}
@@ -251,10 +254,12 @@ export function NoticesScreen() {
         />
       </section>
       <section aria-labelledby="privacy-notice-history" className="space-y-3">
-        <h2 id="privacy-notice-history" className="text-lg font-semibold text-ink">
-          {t("historyTitle")}
-        </h2>
         <DataTableV2
+          toolbar={
+            <h2 id="privacy-notice-history" className="text-lg font-semibold text-ink">
+              {t("historyTitle")}
+            </h2>
+          }
           id="privacy-notice-history-table"
           stacked
           caption={t("historyTitle")}
@@ -314,7 +319,6 @@ function RecordNoticeDialog({
   const tl = useTranslations("language");
   const tc = useTranslations("common");
   const api = useBffClient("staff");
-  const dates = useDateInput();
   const telugu = useTeluguEnabled();
   const base = useId();
   const [key, setKey] = useState<TemplateKey>(templates[0]?.key ?? "notice_parents");
@@ -416,17 +420,12 @@ function RecordNoticeDialog({
               options={(["en", "te"] as const).map((value) => ({ value, label: tl(value) }))}
             />
           ) : null}
-          <TextField
+          <DateField
             id={`${base}-issued`}
             name="issued_on"
             label={t("fieldIssuedOn")}
-            hint={tc("dateHintFormat", dates.hint("2026-10-21"))}
             error={errors.issued_on}
-            defaultValue={dates.fromIso(todayInIndia())}
-            inputMode="numeric"
-            placeholder={dates.placeholder}
-            autoComplete="off"
-            className="num"
+            defaultValue={todayInIndia()}
           />
           <SelectField
             id={`${base}-channel`}

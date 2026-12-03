@@ -451,6 +451,23 @@ breakglass_requests = Table(
     Column("version", Integer),
 )
 
+account_recoveries = Table(
+    "account_recoveries",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("kind", Text, nullable=False),
+    Column("operator_id", Uuid),
+    Column("tenant_id", Uuid),
+    Column("membership_id", Uuid),
+    Column("status", Text, nullable=False),
+    Column("requested_by", Uuid, nullable=False),
+    Column("confirmed_by", Uuid),
+    Column("confirmed_at", DateTime(timezone=True)),
+    Column("created_at", DateTime(timezone=True)),
+    Column("updated_at", DateTime(timezone=True)),
+    Column("version", Integer),
+)
+
 job_runs = Table(
     "job_runs",
     metadata,
@@ -522,6 +539,8 @@ provisioning_runs = Table(
     Column("owner_display_name", Text),
     Column("owner_email", CITEXT),
     Column("owner_language", Text),
+    Column("owner_sign_in_name", Text),  # 0147: until the run completes; never a password
+    Column("owner_delivery", Text),
     Column("created_by", Uuid),
     Column("created_at", DateTime(timezone=True)),
     Column("updated_at", DateTime(timezone=True)),

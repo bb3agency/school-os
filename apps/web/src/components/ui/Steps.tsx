@@ -17,7 +17,9 @@ export interface Step {
  * Where the person is in a multi-step job (imports, provisioning, promotions, certificate
  * issue, change requests, exports; docs/17 §4.4). An ordered list: finished steps show a
  * check and "Done", the current one `aria-current="step"`, later ones are muted. It never
- * relies on colour: each state also has an icon or a number and hidden text. Wraps on phones.
+ * relies on colour: each state also has an icon or a number and hidden text. On phones one line:
+ * every marker, and only the label of the current step (the others are still read out), so the
+ * question itself is on the first screen.
  */
 export function Steps({
   steps,
@@ -34,7 +36,7 @@ export function Steps({
 }) {
   const t = useTranslations("ui.steps");
   return (
-    <ol aria-label={label} className={cn("flex flex-wrap items-center gap-x-2 gap-y-2", className)}>
+    <ol aria-label={label} className={cn("flex flex-wrap items-center gap-2", className)}>
       {steps.map((step, index) => {
         const state = step.failed
           ? "failed"
@@ -69,6 +71,7 @@ export function Steps({
             <span
               className={cn(
                 "text-sm",
+                state !== "current" && state !== "failed" && "max-sm:sr-only",
                 state === "current"
                   ? "font-semibold text-ink"
                   : state === "failed"
@@ -100,7 +103,7 @@ export function Steps({
             {state === "done" && step.href ? (
               <Link
                 href={step.href}
-                className="inline-flex min-h-8 items-center gap-2 rounded-md hover:underline pointer-coarse:min-h-11"
+                className="inline-flex min-h-8 items-center gap-2 rounded-md hover:underline pointer-coarse:min-h-11 max-sm:pointer-coarse:min-w-11 max-sm:justify-center"
               >
                 {text}
               </Link>

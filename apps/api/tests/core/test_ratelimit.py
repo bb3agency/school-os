@@ -150,7 +150,9 @@ def test_ASVS_2_2_1_failures_back_off_exponentially_and_clear(store: rl.RateLimi
     assert 3000 < blocked.block_ms <= 4000
     store.clear("sos:rl:t:f:n", "sos:rl:t:f:block")
     assert store.acquire(["sos:rl:t:f:block"], [spec("sos:rl:t:f:any", 100)]).allowed
+    assert store.count("sos:rl:t:f:n") == 0
     assert store.fail("sos:rl:t:f:n", "sos:rl:t:f:block", backoff) == (1, 0)
+    assert store.count("sos:rl:t:f:n") == 1
 
 
 def test_P2_07_in_memory_window_refills_on_the_clock() -> None:
@@ -460,6 +462,9 @@ class DownStore:
         raise rl.StoreUnavailable("down")
 
     def fail(self, count_key: str, block_key: str, backoff: rl.Backoff) -> tuple[int, int]:
+        raise rl.StoreUnavailable("down")
+
+    def count(self, count_key: str) -> int:
         raise rl.StoreUnavailable("down")
 
     def clear(self, *keys: str) -> None:

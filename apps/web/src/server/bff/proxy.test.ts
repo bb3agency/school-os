@@ -439,12 +439,11 @@ describe("BFF proxy /bff/api/v1/* (SEC-004)", () => {
       }
       return json({ data: [], next_cursor: null });
     });
-    const tokenCallsBefore = h.idp.staff.tokenRequests.length;
+    const tokenCallsBefore = h.auth.refreshes();
     const response = await call("/bff/api/v1/users");
     expect(response.status).toBe(200);
     expect(h.apiCalls).toHaveLength(2);
-    expect(h.idp.staff.tokenRequests.length - tokenCallsBefore).toBe(1);
-    expect(h.idp.staff.tokenRequests.at(-1)?.get("grant_type")).toBe("refresh_token");
+    expect(h.auth.refreshes() - tokenCallsBefore).toBe(1);
     expect(h.apiCalls[1]?.headers.get("authorization")).not.toBe(
       h.apiCalls[0]?.headers.get("authorization"),
     );

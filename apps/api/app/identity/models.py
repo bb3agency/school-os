@@ -78,6 +78,8 @@ class Membership(Base):
     # The name this school typed when it invited the person (audit A-18). Shown instead of the
     # account's own name while an invitation to an account shared with another school is open.
     invited_display_name: Mapped[str | None] = mapped_column(Text)
+    # SchoolOS ended the invitation unanswered: the school may invite them again (FR-ACC-074).
+    invitation_withdrawn_at: Mapped[dt.datetime | None]
     created_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("core.users.id", ondelete="SET NULL")
     )

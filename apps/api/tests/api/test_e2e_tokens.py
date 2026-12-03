@@ -1,85 +1,59 @@
-"""End to end through real token checks: BFF service token + OIDC access token (JWKS over
-httpx.MockTransport) -> principal -> membership resolution -> require() (SEC-003..005, FR-IAM-001,
+"""End to end through real token checks: BFF service token + access token (ES256, the process's own
+keys) -> principal -> membership resolution -> require() (SEC-003..005, FR-IAM-001,
 FR-IAM-002). Synthetic keys and identities only."""
 
 from __future__ import annotations
 
-import json
 import sys
 import time
 import uuid
 from collections.abc import Iterator
 from typing import Any
 
-import httpx
-import jwt
 import pytest
-from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
-from jwt.algorithms import RSAAlgorithm
 from sqlalchemy import Engine
 
 from app.authz.kv import InMemoryKV, set_kv_store
+from app.core.config import STAFF_AUDIENCE, get_settings
+from app.identity.auth_keys import signing_keys
 from app.identity.service_token import (
     SERVICE_TOKEN_HEADER,
     InMemoryReplayStore,
     ServiceTokenVerifier,
     get_service_token_verifier,
 )
-from app.identity.tokens import TokenVerifier, get_tenant_token_verifier
 from app.main import create_app
 
 pytestmark = pytest.mark.db
 W = sys.modules["sos_test_api_world"]
 
-ISSUER = "https://cognito-idp.ap-south-1.amazonaws.com/ap-south-1_SYNTHE2E"
-CLIENT = "synthe2eclient"
-KID = "e2e-1"
 SERVICE_KEY = "synthetic-e2e-service-token-key-0123456789"
 
 
 class Idp:
-    def __init__(self) -> None:
-        self.key = rsa.generate_private_key(public_exponent=65537, key_size=2048)
-        jwk = json.loads(RSAAlgorithm.to_jwk(self.key.public_key()))
-        jwk.update({"kid": KID, "alg": "RS256", "use": "sig"})
-        self.jwk = jwk
-
-    def handler(self, request: httpx.Request) -> httpx.Response:
-        if request.url.path.endswith("/.well-known/openid-configuration"):
-            return httpx.Response(200, json={"issuer": ISSUER, "jwks_uri": ISSUER + "/jwks"})
-        return httpx.Response(200, json={"keys": [self.jwk]})
-
     def mint(self, subject: str, *, auth_age: int = 30, mfa: bool = True) -> str:
         now = int(time.time())
         claims: dict[str, Any] = {
-            "iss": ISSUER,
+            "iss": get_settings().staff_issuer,
             "sub": subject,
-            "client_id": CLIENT,
+            "aud": STAFF_AUDIENCE,
             "token_use": "access",
             "iat": now,
             "exp": now + 600,
             "auth_time": now - auth_age,
-            "origin_jti": "synthetic-e2e-session",
+            "sid": str(uuid.uuid4()),
+            "sos:mfa": mfa,
         }
-        if mfa:
-            claims["sos:mfa"] = "true"
-        return jwt.encode(claims, self.key, algorithm="RS256", headers={"kid": KID})
+        return signing_keys().sign(claims)
 
 
 @pytest.fixture
 def e2e(app_engine: Engine, platform_engine: Engine) -> Iterator[tuple[TestClient, Idp, Any]]:
     idp = Idp()
     service = ServiceTokenVerifier(SERVICE_KEY, replay_store=InMemoryReplayStore())
-    verifier = TokenVerifier(
-        issuer=ISSUER,
-        audience=CLIENT,
-        production_like=False,
-        http_client=httpx.Client(transport=httpx.MockTransport(idp.handler)),
-    )
     set_kv_store(InMemoryKV())
     app = create_app()
-    app.dependency_overrides[get_tenant_token_verifier] = lambda: verifier
     app.dependency_overrides[get_service_token_verifier] = lambda: service
     with TestClient(app) as client:
         yield client, idp, service
@@ -101,7 +75,6 @@ def test_SEC_003_real_tokens_end_to_end(
 
     # Step-up (SEC-005): stale auth_time -> 428, fresh -> 201.
     body = {
-        "idp_subject": f"sub-{uuid.uuid4().hex}",
         "display_name": "Synthetic E2E Invitee",
         "roles": ["teacher"],
     }

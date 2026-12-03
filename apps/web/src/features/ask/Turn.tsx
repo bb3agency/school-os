@@ -240,7 +240,8 @@ function Sources({ state, prefix }: { state: AskState; prefix: string }) {
           {t("answer.sourcesCount", { count: state.citations.length })}
         </Pill>
       </div>
-      <ol className="grid gap-2 sm:grid-cols-2">
+      {searchOnly ? null : <p className="text-xs text-ink-subtle">{t("answer.sourcesHint")}</p>}
+      <ol className="divide-y divide-border rounded-lg border border-border bg-surface">
         {state.citations.map((c) => (
           <SourceCard key={c.index} citation={c} id={sourceCardId(prefix, c.index)} />
         ))}

@@ -6,19 +6,23 @@ import {
   PASSIVE_HEADER,
   TENANT_SUSPENDED_EVENT,
 } from "./fetch";
-import { ACTIVITY_EVENT, forgetSessionInfo } from "./session-client";
-import { registerStepUpHandler, StepUpCancelledError, stepUpWindowUrl } from "./step-up";
+import { ACTIVITY_EVENT, forgetSessionInfo, signOut } from "./session-client";
+import { registerStepUpHandler, StepUpCancelledError } from "./step-up";
 
 const CSRF = "c".repeat(43);
+
+/** Who the shared cookie names now: another tab can change it. */
+let signedIn = { person: "p1", active_tenant_id: "school-1", csrf_token: CSRF };
 
 function sessionResponse() {
   return Response.json({
     authenticated: true,
     kind: "staff",
+    person: signedIn.person,
     display_name: "Office Clerk",
-    active_tenant_id: null,
+    active_tenant_id: signedIn.active_tenant_id,
     mfa: false,
-    csrf_token: CSRF,
+    csrf_token: signedIn.csrf_token,
     idle_timeout_ms: 900_000,
     idle_expires_at: "2026-09-26T05:00:00.000Z",
     absolute_expires_at: "2026-09-26T16:00:00.000Z",
@@ -51,6 +55,7 @@ function setup(api: (request: Request) => Response | Promise<Response>) {
 }
 
 beforeEach(() => {
+  signedIn = { person: "p1", active_tenant_id: "school-1", csrf_token: CSRF };
   forgetSessionInfo();
   vi.unstubAllGlobals();
   window.history.replaceState(null, "", "/settings/users?page=2");
@@ -121,6 +126,48 @@ describe("browser BFF client (SEC-004)", () => {
     await expect(calls[1]?.text()).resolves.toBe('{"a":1}');
   });
 
+  describe("FR-ACC-048: a page that stayed open while the session changed in another tab", () => {
+    const write = () =>
+      new Request("http://localhost:3000/bff/api/v1/classes", { method: "POST", body: "{}" });
+    /** The BFF: only the token of the session as it is now. */
+    const bff = (request: Request) =>
+      request.headers.get("x-csrf-token") === signedIn.csrf_token
+        ? Response.json({ ok: true })
+        : Response.json({ code: "csrf_failed" }, { status: 403 });
+
+    it("never sends what one person typed in the name of the next, and goes to their home", async () => {
+      const { calls, navigate, bffFetch } = setup(bff);
+      expect((await bffFetch(write())).status).toBe(200);
+      signedIn = { person: "p2", active_tenant_id: "school-1", csrf_token: "d".repeat(43) };
+      const over = vi.fn();
+      window.addEventListener("sos:session-over", over, { once: true });
+      await expect(bffFetch(write())).rejects.toBeInstanceOf(AuthRedirectError);
+      // Sent once, with the token of the session that is gone: the BFF refused it.
+      expect(calls.map((call) => call.headers.get("x-csrf-token"))).toEqual([CSRF, CSRF]);
+      expect(navigate).toHaveBeenCalledWith("/");
+      expect(over).toHaveBeenCalled();
+    });
+
+    it("never writes into the school chosen in another tab; the page stays and says reload", async () => {
+      const { calls, navigate, bffFetch } = setup(bff);
+      await bffFetch(write());
+      signedIn = { person: "p1", active_tenant_id: "school-2", csrf_token: "e".repeat(43) };
+      const response = await bffFetch(write());
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toMatchObject({ code: "csrf_failed" });
+      expect(calls.some((call) => call.headers.get("x-csrf-token") === "e".repeat(43))).toBe(false);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+
+    it("goes on when the same person signed in again for the same school", async () => {
+      const { navigate, bffFetch } = setup(bff);
+      await bffFetch(write());
+      signedIn = { ...signedIn, csrf_token: "f".repeat(43) };
+      expect((await bffFetch(write())).status).toBe(200);
+      expect(navigate).not.toHaveBeenCalled();
+    });
+  });
+
   it("reports activity after a successful call (idle timer slides)", async () => {
     const { bffFetch } = setup(() => Response.json({}));
     const listener = vi.fn();
@@ -146,6 +193,27 @@ describe("browser BFF client (SEC-004)", () => {
 });
 
 describe("background polls and suspended schools (FR-NOT-001, BR-08)", () => {
+  it("a request still under way when the person locks does not go to sign-in (FR-ACC-049)", async () => {
+    const { navigate, bffFetch } = setup(() =>
+      Response.json({ code: "unauthenticated" }, { status: 401 }),
+    );
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL) =>
+        String(input).includes("/bff/auth/logout")
+          ? Response.json({ redirect_to: "/signed-out" })
+          : sessionResponse(),
+      ),
+    );
+    const left = vi.fn();
+    await signOut("staff", left);
+    await expect(bffFetch(new Request("http://localhost/bff/api/v1/me"))).rejects.toThrow(
+      AuthRedirectError,
+    );
+    expect(left).toHaveBeenCalledWith("/signed-out");
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
   it("a passive GET neither reports activity nor leaves the page on 401", async () => {
     const { navigate, bffFetch } = setup(() =>
       Response.json({ code: "unauthenticated" }, { status: 401 }),
@@ -256,18 +324,18 @@ describe("step-up and retry (ADR-0018, SEC-005)", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("falls back to the full-page step-up when the retry still needs it", async () => {
+  it("FR-IAM-036, FR-ACC-036: confirmed and still refused: the action needs two-step, and the page stays", async () => {
     const { calls, navigate, bffFetch } = setup(() => stepUp());
     const unregister = registerStepUpHandler("staff", async () => true);
     try {
-      await expect(
-        bffFetch(new Request("http://localhost:3000/bff/api/v1/users")),
-      ).rejects.toBeInstanceOf(AuthRedirectError);
+      const response = await bffFetch(new Request("http://localhost:3000/bff/api/v1/users"));
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toMatchObject({ code: "two_step_needed" });
     } finally {
       unregister();
     }
     expect(calls).toHaveLength(2);
-    expect(navigate).toHaveBeenCalledWith("/bff/auth/step-up?next=%2Ffindings");
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   it("a handler registered for operators is not used for staff calls", async () => {
@@ -283,11 +351,6 @@ describe("step-up and retry (ADR-0018, SEC-005)", () => {
     }
     expect(handler).not.toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledTimes(1);
-  });
-
-  it("the step-up window returns to the completion page, never elsewhere", () => {
-    expect(stepUpWindowUrl()).toBe("/bff/auth/step-up?next=%2Fstep-up-complete");
-    expect(stepUpWindowUrl("support")).toBe("/bff/auth/support/step-up?next=%2Fstep-up-complete");
   });
 
   it("a SchoolOS support session keeps the BFF's support step-up URL (ADR-0023)", async () => {

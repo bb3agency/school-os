@@ -25,9 +25,9 @@ control plane after commit (:func:`report_outcomes`, retried by the sweep), whic
 control-plane chain. Every call made with a ``platform_support`` membership is recorded by the
 authz guard as ``breakglass.access`` (``via_breakglass: true``).
 
-Signing in (ADR-0023 option C): the operator signs in to the school app with the support app
-client of the operator pool (MFA, fresh sign-in); the membership belongs to the identity
-``(operator pool issuer, operator subject)``, never to a staff account with the same subject.
+Signing in (ADR-0080 decision 11): the operator is handed over from the admin panel with a signed,
+single-use assertion (``identity.support_access``); the membership belongs to the identity
+``(operator issuer, operator account id)``, never to a staff account with the same subject.
 :func:`start_support_session` (step-up) opens the session: it checks the grant, writes
 ``breakglass.session_started`` to the school's chain and, in the same request, to the
 control-plane chain. :func:`support_grant_active` is checked on every support request.

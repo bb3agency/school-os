@@ -1,7 +1,8 @@
 // @vitest-environment node
+import { unstable_doesMiddlewareMatch as reaches } from "next/experimental/testing/server";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { proxy } from "./proxy";
+import { config, proxy } from "./proxy";
 
 function request(path: string, headers: Record<string, string> = {}) {
   return new NextRequest(new URL(path, "https://office.school.example"), { headers });
@@ -45,7 +46,7 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/ask",
       "/ask/c/0192f3a4-0000-7000-8000-00000000c001",
       "/platform/schools",
-      "/dev/sign-in",
+      "/sign-in",
       "/welcome",
       "/features",
       "/signed-out?kind=operator&error=signin_failed",
@@ -463,5 +464,71 @@ describe("proxy with Telugu switched off (ADR-0036, the default)", () => {
       expect(response.headers.get("location"), path).toBeNull();
       expect(rewrittenTo(response), path).toBe(`/en${path}`);
     }
+  });
+});
+
+describe("every page comes with its policy (FR-ACC-046, SEC-010)", () => {
+  const seen = (url: string) => reaches({ config, url });
+
+  it("also a page whose address has a dot", () => {
+    for (const path of [
+      "/",
+      "/sign-in",
+      "/en/students/x.y",
+      "/students/x.y",
+      "/settings/users/a.b",
+      "/platform/schools/x.svg",
+      "/en/illustrations/x.svg",
+      "/p/x.y",
+      "/x.y/sign-in",
+      "/bff/auth/sign-in",
+      "/bff/api/v1/documents/x.pdf",
+    ]) {
+      expect(seen(path), path).toBe(true);
+    }
+  });
+
+  it("not our own static files", () => {
+    for (const path of [
+      "/_next/static/chunks/a.js",
+      "/illustrations/office-register.svg",
+      "/fonts/telugu/noto-sans-telugu-telugu-400-normal.woff2",
+      "/p/fonts/telugu/noto-sans-telugu-telugu-400-normal.woff2",
+    ]) {
+      expect(seen(path), path).toBe(false);
+    }
+  });
+});
+
+describe("one address for the staff and operator pages (FR-ACC-045)", () => {
+  const at = (url: string, method = "GET") =>
+    proxy(new NextRequest(url, { method, headers: { host: new URL(url).host } }));
+
+  it("the operators' host and a school's own domain lead to APP_BASE_URL, where posts are taken", () => {
+    vi.stubEnv("APP_BASE_URL", "https://office.school.example");
+    for (const [from, to] of [
+      [
+        "https://admin.school.example/platform/sign-in?next=%2Fplatform%2Ffleet",
+        "/platform/sign-in?next=%2Fplatform%2Ffleet",
+      ],
+      ["https://erp.sunrise.example/set-password", "/set-password"],
+      ["https://erp.sunrise.example/", "/"],
+      ["https://erp.sunrise.example//evil.example/x", "//evil.example/x"],
+    ] as const) {
+      const response = at(from);
+      expect(response.status, from).toBe(307);
+      expect(response.headers.get("location"), from).toBe(`https://office.school.example${to}`);
+      expect(response.headers.get("strict-transport-security")).toContain("max-age");
+    }
+  });
+
+  it("leaves its own address, posts, the BFF, health checks and a local run alone", () => {
+    vi.stubEnv("APP_BASE_URL", "https://office.school.example");
+    expect(at("https://office.school.example/sign-in").status).toBe(200);
+    expect(at("https://erp.sunrise.example/sign-in", "POST").headers.get("location")).toBeNull();
+    expect(at("https://erp.sunrise.example/bff/auth/session").headers.get("location")).toBeNull();
+    expect(at("http://10.0.1.7:3000/healthz").headers.get("location")).toBeNull();
+    vi.stubEnv("APP_BASE_URL", "http://localhost:3000");
+    expect(at("http://127.0.0.1:3000/sign-in").headers.get("location")).toBeNull();
   });
 });

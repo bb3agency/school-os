@@ -18,13 +18,15 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from app.public.config import HandleKind, WebhookProvider
 
-GuardKind = Literal["public_handle", "webhook_signature", "meta_verify_token"]
+GuardKind = Literal["public_handle", "webhook_signature", "meta_verify_token", "sign_in_surface"]
 PUBLIC_PREFIX: Final = "/api/v1/public/"
 WEBHOOK_PREFIX: Final = "/api/v1/webhooks/"
+SIGN_IN_PREFIX: Final = "/api/v1/auth/"
 _PREFIX: Final[dict[GuardKind, str]] = {
     "public_handle": PUBLIC_PREFIX,
     "webhook_signature": WEBHOOK_PREFIX,
     "meta_verify_token": WEBHOOK_PREFIX,
+    "sign_in_surface": SIGN_IN_PREFIX,
 }
 
 
@@ -119,6 +121,7 @@ def problems(mounted: Iterable[MountedRoute], allowlist: PublicRoutes | None = N
 
 __all__ = [
     "PUBLIC_PREFIX",
+    "SIGN_IN_PREFIX",
     "WEBHOOK_PREFIX",
     "GuardKind",
     "MountedRoute",

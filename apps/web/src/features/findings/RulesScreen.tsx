@@ -2,6 +2,7 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { SettingRow, SettingRows } from "@/components/form/SettingRow";
 import { Alert } from "@/components/ui/Alert";
 import { Badge, Pill } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -44,37 +45,7 @@ function ListState<T>({
     );
   }
   if (query.data.length === 0) return <EmptyState title={t("empty")} />;
-  return (
-    <ul aria-label={label} className="divide-y divide-border">
-      {children(query.data)}
-    </ul>
-  );
-}
-
-/** One row: what it is on the left (label, then the details), how it applies on the right. */
-function SettingRow({
-  id,
-  title,
-  details,
-  aside,
-}: {
-  id: string;
-  title: ReactNode;
-  details: ReactNode;
-  aside: ReactNode;
-}) {
-  return (
-    <li
-      key={id}
-      className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0 sm:flex-row sm:items-start sm:justify-between sm:gap-6"
-    >
-      <div className="min-w-0 flex-1 space-y-1.5">
-        {title}
-        <div className="space-y-1 text-sm text-ink-muted">{details}</div>
-      </div>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:justify-end">{aside}</div>
-    </li>
-  );
+  return <SettingRows label={label}>{children(query.data)}</SettingRows>;
 }
 
 /**
@@ -98,13 +69,10 @@ export function RulesScreen() {
   const ruleRow = (row: DqRule) => (
     <SettingRow
       key={row.id}
-      id={row.id}
       title={
         <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-mono text-xs text-ink-muted">{row.id}</span>
-          <span className="font-semibold text-ink" lang={locale}>
-            {pick(row.explanation, locale)}
-          </span>
+          <span className="font-mono text-xs font-normal text-ink-muted">{row.id}</span>
+          <span lang={locale}>{pick(row.explanation, locale)}</span>
         </p>
       }
       details={
@@ -137,33 +105,30 @@ export function RulesScreen() {
           ) : null}
         </>
       }
-      aside={
-        <>
-          <span className="sr-only">{t("colSeverity")}: </span>
-          {row.severity.mode === "fixed" && row.severity.level ? (
-            <SeverityBadge severity={row.severity.level} />
-          ) : (
-            <Badge tone="neutral">{t("dependsOnNames")}</Badge>
-          )}
-          <span className="sr-only">{t("colProfile")}: </span>
-          <Pill variant="tag" icon={null}>
-            {row.requires_profile ? t("profileOnly") : t("always")}
-          </Pill>
-        </>
-      }
-    />
+      {...(row.requires_profile
+        ? { info: { about: t("profileOnly"), text: t("profileOnlyHelp") } }
+        : {})}
+    >
+      <span className="sr-only">{t("colSeverity")}: </span>
+      {row.severity.mode === "fixed" && row.severity.level ? (
+        <SeverityBadge severity={row.severity.level} />
+      ) : (
+        <Badge tone="neutral">{t("dependsOnNames")}</Badge>
+      )}
+      <span className="sr-only">{t("colProfile")}: </span>
+      <Pill variant="tag" icon={null}>
+        {row.requires_profile ? t("profileOnly") : t("always")}
+      </Pill>
+    </SettingRow>
   );
 
   const profileRow = (row: DqProfile) => (
     <SettingRow
       key={row.key}
-      id={row.key}
       title={
         <p className="flex flex-wrap items-baseline gap-x-2">
-          <span className="font-semibold text-ink">
-            {locale === "te" && row.label_te ? row.label_te : row.label_en}
-          </span>
-          <span className="font-mono text-xs text-ink-muted">{row.key}</span>
+          <span>{locale === "te" && row.label_te ? row.label_te : row.label_en}</span>
+          <span className="font-mono text-xs font-normal text-ink-muted">{row.key}</span>
         </p>
       }
       details={
@@ -172,12 +137,11 @@ export function RulesScreen() {
           <span>{fields(row.required_fields)}</span>
         </p>
       }
-      aside={
-        <Badge tone={row.needs_apaar ? "info" : "neutral"}>
-          {t("colApaar")}: {row.needs_apaar ? tc("yes") : tc("no")}
-        </Badge>
-      }
-    />
+    >
+      <Badge tone={row.needs_apaar ? "info" : "neutral"}>
+        {t("colApaar")}: {row.needs_apaar ? tc("yes") : tc("no")}
+      </Badge>
+    </SettingRow>
   );
 
   return (

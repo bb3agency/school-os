@@ -87,25 +87,25 @@ FR-…, NFR-…, SEC-…, PRV-…; docs sections affected.
 | [ADR-0009](ADR-0009-aws-india-hosting.md) | Host on AWS in India | Accepted (recorded retroactively 2026-09-26) · Amended by ADR-0015 |
 | [ADR-0010](ADR-0010-maker-checker.md) | Maker-checker for identity changes | Accepted (recorded retroactively 2026-09-26) |
 | [ADR-0011](ADR-0011-hash-chained-audit.md) | Hash-chained, append-only audit log | Accepted (recorded retroactively 2026-09-26) · Amended by ADR-0013 |
-| [ADR-0012](ADR-0012-managed-oidc-identity.md) | Managed OIDC identity provider | Accepted (recorded retroactively 2026-09-26) · Amended by ADR-0013, ADR-0018, ADR-0023 |
+| [ADR-0012](ADR-0012-managed-oidc-identity.md) | Managed OIDC identity provider | Accepted (recorded retroactively 2026-09-26) · Amended by ADR-0013, ADR-0018, ADR-0023 · Superseded by ADR-0080 |
 | [ADR-0013](ADR-0013-cross-tenant-access-and-platform-privilege-separation.md) | Cross-tenant access paths, platform privilege separation and platform identity | Accepted · Amended by ADR-0018, ADR-0019, ADR-0020, ADR-0023, ADR-0028, ADR-0047 · implementation amendments 2026-09-26, 2026-09-27 |
 | [ADR-0014](ADR-0014-local-ci-service-images.md) | Local and CI service images: SeaweedFS and Valkey | Accepted |
 | [ADR-0015](ADR-0015-deployment-and-commercial-model.md) | Deployment and commercial model: managed SaaS with shared and dedicated tiers | Accepted · Amended by ADR-0038 |
 | [ADR-0016](ADR-0016-payments-provider.md) | Payments provider | Accepted 2026-10-14 · amendment 2026-10-14 |
 | [ADR-0017](ADR-0017-platform-admin-panel-architecture.md) | Platform admin panel (control plane) architecture | Accepted · Amended by ADR-0020 |
-| [ADR-0018](ADR-0018-mfa-and-step-up-with-cognito.md) | MFA enforcement and step-up with Amazon Cognito | Accepted · Amended by ADR-0023 |
+| [ADR-0018](ADR-0018-mfa-and-step-up-with-cognito.md) | MFA enforcement and step-up with Amazon Cognito | Accepted · Amended by ADR-0023 · Amended by ADR-0080 |
 | [ADR-0019](ADR-0019-invitation-acceptance-on-first-sign-in.md) | Invitation acceptance on first sign-in | Accepted |
 | [ADR-0020](ADR-0020-control-plane-boundaries-and-guaranteed-audit-copies.md) | Control-plane boundaries and guaranteed audit copies | Accepted · implementation amendments 2026-09-29, 2026-10-01 (ADR-0038) |
 | [ADR-0021](ADR-0021-export-access-and-step-up.md) | Export access and step-up | Accepted |
 | [ADR-0022](ADR-0022-system-role-sync-for-existing-schools.md) | System-role sync for existing schools | Accepted · Amended by ADR-0026 |
-| [ADR-0023](ADR-0023-operator-sign-in-for-break-glass-across-user-pools.md) | Operator sign-in for break-glass across the two user pools | Accepted · implementation amendments 2026-09-27 |
+| [ADR-0023](ADR-0023-operator-sign-in-for-break-glass-across-user-pools.md) | Operator sign-in for break-glass across the two user pools | Accepted · implementation amendments 2026-09-27 · Amended by ADR-0080 |
 | [ADR-0024](ADR-0024-resumable-school-provisioning.md) | Resumable school provisioning instead of one transaction | Accepted |
 | [ADR-0025](ADR-0025-chromium-sandbox-for-pdf-rendering.md) | Chromium sandbox for PDF rendering on Fargate and dedicated hosts | Accepted |
 | [ADR-0026](ADR-0026-dedicated-upgrades-apply-system-role-sync.md) | Dedicated upgrades apply the system-role sync | Accepted |
 | [ADR-0027](ADR-0027-pdf-text-layer-extraction.md) | PDF text-layer extraction library for knowledge ingestion | Accepted |
 | [ADR-0028](ADR-0028-profiles-shared-across-schools.md) | A person's profile is shared across schools | Accepted |
 | [ADR-0029](ADR-0029-tenant-data-deletion-at-offboarding.md) | Deleting a school's data at offboarding (purge role, crypto-shredding, certificate) | Accepted |
-| [ADR-0030](ADR-0030-in-house-identity-and-sessions.md) | In-house sign-in, MFA and sessions (replacing the managed OIDC provider) | Proposed |
+| [ADR-0030](ADR-0030-in-house-identity-and-sessions.md) | In-house sign-in, MFA and sessions (replacing the managed OIDC provider) | Superseded by ADR-0080 (which accepts it) |
 | ADR-0031 | (number not used) | — |
 | [ADR-0032](ADR-0032-tally-edge-agent.md) | Tally edge agent, device credentials and the `get_fee_dues` tool | Proposed |
 | [ADR-0033](ADR-0033-gemini-on-vertex-ai-for-all-llm-roles.md) | Google Gemini on Vertex AI for every LLM role | Accepted |
@@ -154,6 +154,7 @@ FR-…, NFR-…, SEC-…, PRV-…; docs sections affected.
 | [ADR-0073](ADR-0073-fee-follow-up-log.md) | Fee follow-up log (calls, promises to pay, reminder pauses) | Accepted (lead, 2026-11-16; wave F10, D93-A, PO to confirm); privacy review is the release gate |
 | [ADR-0075](ADR-0075-login-protection.md) | Login protection (sign-in lockouts, their audit and unlock, breached-password screening) | Accepted (lead, 2026-11-16; wave F11, D94, PO to confirm) |
 | [ADR-0076](ADR-0076-usage-meters-student-document-and-storage-counts.md) | Usage meters: student, document and storage counts | Accepted (lead, 2026-11-16; wave F11, D94, PO to confirm) |
-| [ADR-0077](ADR-0077-cognito-sign-in-events-into-the-school-audit-chain.md) | Cognito sign-in events into the school audit chain, and lockout notices | Accepted (lead, 2026-11-16; wave F12, D95, PO to confirm) |
+| [ADR-0077](ADR-0077-cognito-sign-in-events-into-the-school-audit-chain.md) | Cognito sign-in events into the school audit chain, and lockout notices | Accepted (lead, 2026-11-16; wave F12, D95, PO to confirm) · Superseded by ADR-0080 |
 | [ADR-0078](ADR-0078-unsaved-entry-drafts-in-the-browser.md) | Unsaved entry drafts in the browser on shared office PCs | Accepted (lead, 2026-11-17; wave F12, D95, PO to confirm) |
 | [ADR-0079](ADR-0079-signed-update-channel-for-the-tally-edge-agent.md) | Signed update channel for the Tally edge agent (notify only by default) | Accepted (lead, 2026-11-23; wave F16, D105, PO to confirm); security review of the SYSTEM update task is the release gate |
+| [ADR-0080](ADR-0080-own-accounts-and-sign-in.md) | SchoolOS's own accounts and sign-in | Accepted (owner decision, 2026-12-03); an outside security test of the module is a gate before the first real school |

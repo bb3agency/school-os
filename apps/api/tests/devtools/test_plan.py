@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import re
 import uuid
 
 import pytest
 
 from app.authz.catalog import system_roles
 from app.devtools import plan as synth
-
-SUBJECT_RE = re.compile(r"^synthetic\|[a-z][a-z0-9-]+\|[a-z_]+\|\d+$")
+from app.identity.accounts import SIGN_IN_NAME
 
 
 def test_docs12_s3_same_seed_same_plan_different_seed_different_names() -> None:
@@ -21,8 +19,8 @@ def test_docs12_s3_same_seed_same_plan_different_seed_different_names() -> None:
     names_b = [s.display_name for t in b.tenants for s in t.staff]
     assert names_a != names_b
     # identities are keyed by code/role/ordinal, not by seed
-    assert [s.subject for t in a.tenants for s in t.staff] == [
-        s.subject for t in b.tenants for s in t.staff
+    assert [s.sign_in_name for t in a.tenants for s in t.staff] == [
+        s.sign_in_name for t in b.tenants for s in t.staff
     ]
 
 
@@ -63,11 +61,11 @@ def test_docs12_s3_staff_cover_every_system_role_with_synthetic_identities() -> 
     for t in synth.build_plan().tenants:
         roles = {s.role for s in t.staff}
         assert roles == set(system_roles())
-        assert len({s.subject for s in t.staff}) == len(t.staff)
+        assert len({s.sign_in_name for s in t.staff}) == len(t.staff)
         assert len({s.email for s in t.staff}) == len(t.staff)
         for s in t.staff:
-            assert SUBJECT_RE.match(s.subject), s.subject
-            assert s.subject == f"synthetic|{t.code}|{s.role}|{s.ordinal}"
+            assert SIGN_IN_NAME.fullmatch(s.sign_in_name), s.sign_in_name
+            assert s.sign_in_name.endswith(f".{t.code}")
             assert s.email.endswith(f"@{t.code}.example.invalid")
             assert s.preferred_language in ("en", "te")
         assert t.owner.role == "owner"

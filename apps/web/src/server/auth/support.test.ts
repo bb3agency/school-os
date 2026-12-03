@@ -1,180 +1,166 @@
 // @vitest-environment node
+import { createHash } from "node:crypto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { proxyToApi } from "@/server/bff/proxy";
-import { loadAuthConfig, ConfigError } from "@/server/config";
 import { createHarness, defaultApi, type Harness } from "@/test/bff-harness";
-import { testEnv } from "@/test/server-env";
-import {
-  handleCallback,
-  handleLogin,
-  handleLogout,
-  handleSessionInfo,
-  handleStepUp,
-  handleSupportLogin,
-} from "./handlers";
+import { handleLogin, handleLogout, handleSessionInfo } from "./handlers";
+import { handleSupportRedeem, handleSupportStart, handleSupportStepUp } from "./support";
 
 /**
- * Break-glass support sign-in (ADR-0023 option C; SEC-021, SEC-005, FR-IAM-001): the support
- * app client of the operator pool, a forced fresh MFA sign-in, a separate __Host- cookie, and
- * the API's POST /breakglass/support-session before any school page. Synthetic IDs only.
+ * Break-glass on the school's host (ADR-0080 decision 11; FR-ACC-086..091; SEC-021): the secret of
+ * this browser, the hand-over in one POST, and the API's support session before any school page.
+ * Synthetic IDs only.
  */
 
 const REQUEST = "0192f3a4-0000-7000-8000-00000000bb01";
 const TENANT = "0192f3a4-0000-7000-8000-000000000001";
-const operator = { sub: "op-sub-1", name: "Synthetic Operator", mfa: true };
+const OTHER = "0192f3a4-0000-7000-8000-00000000bb02";
+const COOKIE = "__Host-sos_support_start";
+const SESSION = "__Host-sos_support_session";
 let h: Harness;
 
 beforeEach(async () => {
   h = await createHarness();
 });
 
-function locationOf(response: Response): URL {
-  return new URL(response.headers.get("location") ?? "about:blank");
-}
-
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 /** Default API plus a scripted answer for the support-session call. */
-function apiWithSupport(status: number, code = "breakglass_only") {
-  h.setApi((request) => {
-    if (new URL(request.url).pathname === "/api/v1/breakglass/support-session") {
-      return status === 200
-        ? json({
-            grant_id: "0192f3a4-0000-7000-8000-00000000cc01",
-            platform_request_id: REQUEST,
-            tenant_id: TENANT,
-            expires_at: "2026-09-27T12:00:00Z",
-            scope: {},
-          })
-        : json({ code, title: "Refused", status }, status);
-    }
-    return defaultApi(request);
-  });
-}
-
-async function supportSignIn(
-  user: { sub: string; mfa?: boolean; authTime?: number } = operator,
-  query = `request=${REQUEST}&tenant=${TENANT}&c=1`,
-) {
-  const login = h.absorb(
-    await handleSupportLogin(h.request(`/bff/auth/support/login?${query}`), h.runtime),
+function apiWithSupport(status: number) {
+  h.setApi((request) =>
+    new URL(request.url).pathname === "/api/v1/breakglass/support-session"
+      ? json(status === 200 ? { grant_id: OTHER } : { code: "refused", status }, status)
+      : defaultApi(request),
   );
-  const back = h.idp.support.authorize(login.headers.get("location") ?? "", user);
-  return h.absorb(await handleCallback(h.request(back.href), h.runtime, "support"));
 }
 
-describe("support sign-in configuration (ADR-0023)", () => {
-  it("is off without SUPPORT_OIDC_CLIENT_ID and on in the operator pool when set", () => {
-    const off = loadAuthConfig(testEnv({ SUPPORT_OIDC_CLIENT_ID: undefined }));
-    expect(off.supportEnabled).toBe(false);
-    const on = loadAuthConfig(testEnv());
-    expect(on.supportEnabled).toBe(true);
-    expect(on.support.issuer.href).toBe(on.operator.issuer.href);
-    expect(on.support.clientId).toBe("support-client");
-    expect(on.support.redirectUri).toBe("https://office.school.example/bff/auth/support/callback");
+async function start(query = `request=${REQUEST}&tenant=${TENANT}`): Promise<URL> {
+  const response = h.absorb(
+    await handleSupportStart(h.request(`/bff/auth/support/start?${query}`), h.runtime),
+  );
+  expect(response.status).toBe(303);
+  return new URL(response.headers.get("location") ?? "about:blank");
+}
+
+async function redeem(assertion: string, headers: Record<string, string> = {}) {
+  const response = h.absorb(
+    await handleSupportRedeem(
+      h.post("/bff/auth/support/redeem", { assertion }, headers),
+      h.runtime,
+    ),
+  );
+  return { status: response.status, body: (await response.json()) as Record<string, string> };
+}
+
+/** The whole way: start, the console signs for the challenge, redeem. */
+async function open(grant: { request?: string; tenant?: string } = {}) {
+  const url = await start();
+  const assertion = h.auth.addHandover({
+    challenge: url.searchParams.get("challenge") ?? "",
+    request_id: grant.request ?? REQUEST,
+    tenant_id: grant.tenant ?? TENANT,
+  });
+  return { assertion, ...(await redeem(assertion)) };
+}
+
+const loadSession = () => h.runtime.store.load(h.jar.get(SESSION), { touch: false });
+
+describe("GET /bff/auth/support/start", () => {
+  it("keeps a secret in a sealed cookie and sends only its SHA-256 to the console", async () => {
+    const url = await start(`request=${REQUEST.toUpperCase()}&tenant=${TENANT}&next=/students`);
+    expect(url.origin + url.pathname).toBe(
+      "https://office.school.example/platform/break-glass/open",
+    );
+    expect(url.searchParams.get("request")).toBe(REQUEST);
+    const step = h.runtime.steps.openSupport(h.jar.get(COOKIE));
+    expect(step).toMatchObject({ requestId: REQUEST, tenantId: TENANT, next: "/students" });
+    expect(step?.verifier).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    expect(url.searchParams.get("challenge")).toBe(
+      createHash("sha256")
+        .update(step?.verifier ?? "")
+        .digest("base64url"),
+    );
+    expect(url.href).not.toContain(step?.verifier);
+    expect(h.jar.get(COOKIE)).not.toContain(REQUEST);
   });
 
-  it.each([
-    [{ SUPPORT_OIDC_CLIENT_ID: "operator-client" }, "SUPPORT_OIDC_CLIENT_ID"],
-    [{ SUPPORT_OIDC_CLIENT_ID: "staff-client" }, "SUPPORT_OIDC_CLIENT_ID"],
-    [{ SUPPORT_OIDC_ISSUER: "https://idp.example/staff" }, "SUPPORT_OIDC_ISSUER"],
-    [{ SUPPORT_OIDC_CLIENT_SECRET: undefined }, "SUPPORT_OIDC_CLIENT_SECRET"],
-    [{ SUPPORT_OIDC_ISSUER: "http://idp.example/operators" }, "SUPPORT_OIDC_ISSUER"],
-  ])("refuses a confusable or incomplete support client %#", (overrides, name) => {
-    expect(() => loadAuthConfig(testEnv(overrides))).toThrow(ConfigError);
-    try {
-      loadAuthConfig(testEnv(overrides));
-    } catch (error) {
-      expect((error as ConfigError).problems.join(" ")).toContain(name);
-    }
-  });
-});
-
-describe("GET /bff/auth/support/login", () => {
-  it("first moves to the school app's own address (host-only cookies), without a cookie", async () => {
-    const response = await handleSupportLogin(
-      h.request(`/bff/auth/support/login?request=${REQUEST.toUpperCase()}&tenant=${TENANT}`),
+  it("goes to the control plane from a school's own server, and is off without its address", async () => {
+    const dedicated = { SOS_DEPLOYMENT_MODE: "dedicated" };
+    h = await createHarness({
+      ...dedicated,
+      SOS_CONTROL_PLANE_URL: "https://app.schoolos.example",
+    });
+    expect((await start()).origin).toBe("https://app.schoolos.example");
+    h = await createHarness(dedicated);
+    const off = await handleSupportStart(
+      h.request(`/bff/auth/support/start?request=${REQUEST}&tenant=${TENANT}`),
       h.runtime,
     );
-    expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe(
-      `https://office.school.example/bff/auth/support/login?request=${REQUEST}&tenant=${TENANT}&c=1`,
-    );
-    expect(response.headers.getSetCookie()).toEqual([]);
+    expect(off.status).toBe(404);
+    expect((await redeem("x")).status).toBe(404);
   });
 
-  it("forces a fresh sign-in with the support client and a separate transaction cookie", async () => {
-    const response = await handleSupportLogin(
-      h.request(`/bff/auth/support/login?request=${REQUEST}&tenant=${TENANT}&c=1`),
-      h.runtime,
-    );
-    expect(response.status).toBe(303);
-    const url = locationOf(response);
-    expect(url.origin + url.pathname).toBe("https://idp.example/operators/authorize");
-    expect(url.searchParams.get("client_id")).toBe("support-client");
-    expect(url.searchParams.get("prompt")).toBe("login");
-    expect(url.searchParams.get("max_age")).toBe("0");
-    expect(url.searchParams.get("redirect_uri")).toBe(
-      "https://office.school.example/bff/auth/support/callback",
-    );
-    const [cookie] = response.headers.getSetCookie();
-    expect(cookie).toMatch(/^__Host-sos_support_auth_tx=v1\./);
-    expect(cookie).not.toContain(REQUEST);
-  });
-
-  it("answers 404 when the support client is off (fail closed)", async () => {
-    const off = await createHarness({ SUPPORT_OIDC_CLIENT_ID: undefined });
-    const response = await handleSupportLogin(
-      off.request(`/bff/auth/support/login?request=${REQUEST}&tenant=${TENANT}`),
-      off.runtime,
-    );
-    expect(response.status).toBe(404);
-  });
-
-  it.each(["request=nope&tenant=x", `request=${REQUEST}`, `tenant=${TENANT}`, ""])(
-    "refuses a link without both IDs (%s)",
+  it.each(["", "request=nope&tenant=x", `request=${REQUEST}`])(
+    "without both ids goes to the list of requests (%s)",
     async (query) => {
-      const response = await handleSupportLogin(
-        h.request(`/bff/auth/support/login?${query}`),
-        h.runtime,
-      );
-      expect(response.headers.get("location")).toBe(
-        "https://office.school.example/signed-out?kind=support&error=support_not_allowed",
-      );
+      expect((await start(query)).pathname).toBe("/platform/break-glass");
+      expect(h.jar.has(COOKIE)).toBe(false);
     },
   );
-
-  it("never starts a support session through the generic login route", async () => {
-    const response = await handleLogin(h.request("/bff/auth/login"), h.runtime, "support");
-    expect(response.status).toBe(404);
-  });
 });
 
-describe("GET /bff/auth/support/callback", () => {
-  it("starts the support session with the API, pinned to the grant's school", async () => {
+describe("POST /bff/auth/support/redeem", () => {
+  it("starts the support session, pinned to the grant's school, and spends the secret", async () => {
     apiWithSupport(200);
-    const response = await supportSignIn();
-    expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe("https://office.school.example/");
-    expect(h.jar.has("__Host-sos_support_session")).toBe(true);
-    expect(h.jar.has("__Host-sos_session")).toBe(false);
-
-    const start = h.apiCalls.find((r) => r.url.endsWith("/api/v1/breakglass/support-session"));
-    expect(start?.method).toBe("POST");
-    expect(start?.headers.get("x-active-tenant")).toBe(TENANT);
-    expect(start?.headers.get("authorization")).toMatch(/^Bearer ey/);
-    await expect(start?.json()).resolves.toEqual({ platform_request_id: REQUEST });
-    const login = h.apiCalls.find((r) => r.url.endsWith("/api/v1/me/login-event"));
-    expect(login?.headers.get("x-active-tenant")).toBe(TENANT);
-    // Staff-only sign-in steps never run for support.
-    expect(h.apiCalls.some((r) => r.url.endsWith("/api/v1/me/accept-invitations"))).toBe(false);
-
-    const session = await h.runtime.store.load(h.jar.get("__Host-sos_support_session"), {
-      touch: false,
+    const done = await open();
+    expect([done.status, done.body.next]).toEqual([200, "/"]);
+    const session = await loadSession();
+    expect(session).toMatchObject({
+      kind: "support",
+      activeTenantId: TENANT,
+      supportRequestId: REQUEST,
+      displayName: "SchoolOS support",
     });
-    expect(session?.kind).toBe("support");
-    expect(session?.activeTenantId).toBe(TENANT);
+    expect(h.jar.has(COOKIE)).toBe(false);
+    const paths = h.apiCalls.map((call) => new URL(call.url).pathname);
+    expect(paths).toEqual(["/api/v1/breakglass/support-session", "/api/v1/me/login-event"]);
+    expect(await h.apiCalls[0]?.json()).toEqual({ platform_request_id: REQUEST });
+    expect(h.apiCalls[0]?.headers.get("x-active-tenant")).toBe(TENANT);
+    expect(JSON.stringify(done.body)).not.toContain("eyJ-access");
+    // The same hand-over again, even with the cookie put back: the API spent it.
+    await start();
+    expect((await redeem(done.assertion)).body.code).toBe("support_handover_invalid");
+  });
+
+  it("refuses a hand-over copied into another browser", async () => {
+    apiWithSupport(200);
+    const url = await start();
+    const assertion = h.auth.addHandover({
+      challenge: url.searchParams.get("challenge") ?? "",
+      request_id: REQUEST,
+      tenant_id: TENANT,
+    });
+    h.jar.clear();
+    const noSecret = await redeem(assertion);
+    expect([noSecret.status, noSecret.body.code]).toEqual([403, "signin_expired"]);
+    expect(h.auth.calls).toHaveLength(0);
+    await start(); // the thief's own secret
+    const wrong = await redeem(assertion);
+    expect(wrong.body.code).toBe("support_handover_invalid");
+    expect(wrong.body.next).toBe("/signed-out?kind=support&error=support_handover_invalid");
+    expect(h.jar.has(SESSION)).toBe(false);
+  });
+
+  it("refuses another grant than the one this browser asked for", async () => {
+    apiWithSupport(200);
+    for (const grant of [{ request: OTHER }, { tenant: OTHER }]) {
+      const done = await open(grant);
+      expect([done.status, done.body.code]).toEqual([403, "support_not_allowed"]);
+      expect(h.jar.has(SESSION)).toBe(false);
+    }
+    expect(h.apiCalls).toHaveLength(0);
+    expect(h.auth.revoked).toHaveLength(2);
   });
 
   it.each([
@@ -182,104 +168,99 @@ describe("GET /bff/auth/support/callback", () => {
     [404, "support_not_allowed"],
     [409, "support_ended"],
     [428, "step_up_failed"],
-    [503, "signin_unavailable"],
-  ])("API %i: no session, error %s", async (status, error) => {
+    [500, "signin_unavailable"],
+  ])("ends the session when the API refuses the grant (%s)", async (status, code) => {
     apiWithSupport(status);
-    const response = await supportSignIn();
-    expect(response.headers.get("location")).toBe(
-      `https://office.school.example/signed-out?kind=support&error=${error}`,
-    );
-    expect(h.jar.has("__Host-sos_support_session")).toBe(false);
-    expect(h.apiCalls.some((r) => r.url.endsWith("/api/v1/me/login-event"))).toBe(false);
+    const done = await open();
+    expect(done.body.code).toBe(code);
+    expect(h.jar.has(SESSION)).toBe(false);
+    expect(h.auth.revoked).toHaveLength(1);
   });
 
-  it("refuses a sign-in without MFA", async () => {
-    apiWithSupport(200);
-    const response = await supportSignIn({ sub: "op-sub-1", mfa: false });
-    expect(response.headers.get("location")).toContain("error=mfa_required");
-    expect(h.jar.has("__Host-sos_support_session")).toBe(false);
-    expect(h.apiCalls).toHaveLength(0);
+  it("says so when the school's server has no support keys", async () => {
+    await start();
+    h.auth.script("support/redeem", () => h.auth.problem(404, "not_found"));
+    expect((await redeem("x")).body.code).toBe("support_off");
   });
 
-  it("refuses a sign-in older than 5 minutes (step-up at session start)", async () => {
-    apiWithSupport(200);
-    const response = await supportSignIn({
-      ...operator,
-      authTime: Math.floor(Date.now() / 1000) - 600,
-    });
-    expect(response.headers.get("location")).toContain("error=step_up_failed");
-    expect(h.apiCalls).toHaveLength(0);
+  it("only from our own page", async () => {
+    await start();
+    for (const headers of [
+      { origin: "https://evil.example" },
+      { "sec-fetch-site": "cross-site" },
+    ]) {
+      expect((await redeem("x", headers)).status).toBe(403);
+    }
+    expect(h.auth.calls).toHaveLength(0);
+  });
+
+  it("counts wrong hand-overs against the address", async () => {
+    let last = { status: 0, body: {} as Record<string, string> };
+    for (let i = 0; i < 12 && last.status !== 429; i += 1) {
+      await start();
+      last = await redeem("wrong");
+    }
+    expect([last.status, last.body.code]).toEqual([429, "too_many_attempts"]);
+    expect(last.body.next).toMatch(/error=too_many_attempts&retry=\d+$/);
   });
 });
 
-describe("support session in the school console", () => {
-  it("is the school session when there is no staff session; logout ends it", async () => {
+describe("a support session", () => {
+  it("confirms it's you with a new hand-over for the same grant, which replaces it", async () => {
     apiWithSupport(200);
-    await supportSignIn();
-    const info = await handleSessionInfo(h.request("/bff/auth/session?kind=staff"), h.runtime);
-    await expect(info.json()).resolves.toMatchObject({
-      authenticated: true,
-      kind: "support",
-      active_tenant_id: TENANT,
-    });
-
-    h.apiCalls.length = 0;
-    const proxied = await proxyToApi(h.request("/bff/api/v1/sections"), h.runtime);
-    expect(proxied.status).toBe(200);
-    expect(h.apiCalls[0]?.headers.get("x-active-tenant")).toBe(TENANT);
-
-    // The control plane stays closed to a support session.
-    const platform = await proxyToApi(h.request("/bff/api/v1/platform/tenants"), h.runtime);
-    expect(platform.status).toBe(403);
-    await expect(platform.json()).resolves.toMatchObject({ code: "wrong_session" });
-
-    const csrf = await h.csrf("support");
-    const out = h.absorb(
-      await handleLogout(
-        h.request("/bff/auth/logout?kind=support", {
-          method: "POST",
-          headers: { "x-csrf-token": csrf },
-        }),
-        h.runtime,
-      ),
+    await open();
+    const before = await loadSession();
+    const response = h.absorb(
+      await handleSupportStepUp(h.request("/bff/auth/support/step-up?next=/students"), h.runtime),
     );
-    expect(out.status).toBe(200);
-    expect(h.jar.has("__Host-sos_support_session")).toBe(false);
-    const after = await proxyToApi(h.request("/bff/api/v1/sections"), h.runtime);
-    expect(after.status).toBe(401);
+    const url = new URL(response.headers.get("location") ?? "about:blank");
+    expect([url.pathname, url.searchParams.get("request")]).toEqual([
+      "/platform/break-glass/open",
+      REQUEST,
+    ]);
+    const done = await redeem(
+      h.auth.addHandover({
+        challenge: url.searchParams.get("challenge") ?? "",
+        request_id: REQUEST,
+        tenant_id: TENANT,
+      }),
+    );
+    expect(done.body.next).toBe("/students");
+    const after = await loadSession();
+    expect(after?.id).not.toBe(before?.id);
+    expect(await h.runtime.store.get(before?.id ?? "")).toBeNull();
   });
 
-  it("SEC-021 WS-01: another operator signing in at the support step-up prompt gets no support session", async () => {
-    apiWithSupport(200);
-    await supportSignIn();
-    const before = await h.runtime.store.load(h.jar.get("__Host-sos_support_session"), {
-      touch: false,
-    });
-    const stepUp = h.absorb(
-      await handleStepUp(h.request("/bff/auth/support/step-up"), h.runtime, "support"),
-    );
-    const back = h.idp.support.authorize(stepUp.headers.get("location") ?? "", {
-      sub: "op-sub-2",
-      name: "Other Operator",
-      mfa: true,
-    });
-    const done = h.absorb(await handleCallback(h.request(back.href), h.runtime, "support"));
-    expect(done.headers.get("location")).toContain("error=support_not_allowed");
-    const after = await h.runtime.store.load(h.jar.get("__Host-sos_support_session"), {
-      touch: false,
-    });
-    // The first operator's grant session is untouched; nobody else got one.
-    expect(after?.id).toBe(before?.id);
-    expect(after?.subject).toBe(operator.sub);
+  it("without a session a step-up says that support access ended", async () => {
+    const response = await handleSupportStepUp(h.request("/bff/auth/support/step-up"), h.runtime);
+    expect(response.headers.get("location")).toContain("/signed-out?kind=support");
   });
 
-  it("a 428 on a support session points at the support step-up route", async () => {
+  it("a 428 points at its own step-up route, never at a password", async () => {
     apiWithSupport(200);
-    await supportSignIn();
+    await open();
     h.setApi(() => json({ code: "step_up_required" }, 428));
     const response = await proxyToApi(h.request("/bff/api/v1/me"), h.runtime);
     expect(response.status).toBe(428);
     const body = (await response.json()) as { step_up_url: string };
     expect(body.step_up_url.startsWith("/bff/auth/support/step-up?next=")).toBe(true);
+  });
+
+  it("serves the school console and signs out at the API", async () => {
+    apiWithSupport(200);
+    await open();
+    const info = await handleSessionInfo(h.request("/bff/auth/session?kind=staff"), h.runtime);
+    expect(((await info.json()) as { kind: string }).kind).toBe("support");
+    const csrf = await h.csrf("staff");
+    const out = h.absorb(
+      await handleLogout(
+        h.post("/bff/auth/logout?kind=staff", {}, { "x-csrf-token": csrf }),
+        h.runtime,
+      ),
+    );
+    expect(await out.json()).toEqual({ redirect_to: "/signed-out?kind=support" });
+    expect(h.auth.revoked).toHaveLength(1);
+    const login = await handleLogin(h.request("/bff/auth/login"), h.runtime, "support");
+    expect(login.status).toBe(404);
   });
 });

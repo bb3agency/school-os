@@ -14,6 +14,8 @@ export type SessionInfo =
   | {
       authenticated: true;
       kind: SessionKind;
+      /** Opaque, and the same for one person: who, without saying who. */
+      person: string;
       display_name: string | null;
       active_tenant_id: string | null;
       mfa: boolean;
@@ -70,6 +72,104 @@ async function sessionFetch(what: string, url: string, init: RequestInit): Promi
 
 const cache = new Map<SessionKind, Promise<SessionInfo>>();
 
+/**
+ * Whose page this is: the person and school of the first session facts this page load read. The
+ * cookie is shared by every tab, so on an office PC another person (or the same one, in another
+ * school) can be signed in by the time this page sends something (FR-ACC-048).
+ */
+const pageOf = new Map<SessionKind, { person: string; tenant: string | null }>();
+
+const personOf = (info: SessionInfo & { authenticated: true }) => `${info.kind}:${info.person}`;
+
+export type PageSession = "mine" | "other_school" | "someone_else" | "ended";
+
+export function pageSession(kind: SessionKind, info: SessionInfo): PageSession {
+  if (!info.authenticated) return "ended";
+  const page = pageOf.get(kind);
+  if (!page) return "mine";
+  if (page.person !== personOf(info)) return "someone_else";
+  return page.tenant === info.active_tenant_id ? "mine" : "other_school";
+}
+
+/** This page was made for another person or school: what is typed on it is not sent for this one. */
+export class NotThisPageError extends Error {
+  constructor(readonly now: "other_school" | "someone_else") {
+    super(`the page belongs to another session: ${now}`);
+    this.name = "NotThisPageError";
+  }
+}
+
+/** Where a page goes when it finds somebody else signed in: their own home, loaded afresh. */
+export function homeOf(kind: SessionKind): string {
+  return kind === "operator" ? "/platform" : "/";
+}
+
+/** Fired before a page goes because its session is over: nothing on it may ask to stay. */
+export const SESSION_OVER_EVENT = "sos:session-over";
+
+/**
+ * Leave a page whose session is over. "Leave site? Changes may not be saved" must not hold it back:
+ * the changes can't be saved any more, and one-time passwords or marks would stay on the screen of a
+ * shared PC behind that question (FR-ACC-049).
+ */
+export function leaveSession(url: string, navigate: Navigate = defaultNavigate): void {
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(SESSION_OVER_EVENT));
+  navigate(url);
+}
+
+/**
+ * True from "Lock now" until the page is gone. Requests that were still under way then answer 401;
+ * they must not take the page to sign-in instead of "You are signed out" (FR-ACC-049).
+ */
+let signingOut = false;
+export function isSigningOut(): boolean {
+  return signingOut;
+}
+
+async function whileSigningOut(work: () => Promise<void>): Promise<void> {
+  signingOut = true;
+  try {
+    await work();
+  } catch (error) {
+    signingOut = false;
+    throw error;
+  }
+}
+
+/** One channel per page: a page never gets its own message back. */
+let channel: BroadcastChannel | null | undefined;
+function tabs(): BroadcastChannel | null {
+  channel ??= typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel("sos-session");
+  return channel;
+}
+
+/** Tell the other tabs of this browser that the session changed. The message itself says nothing. */
+export function announceSessionChange(): void {
+  tabs()?.postMessage("changed");
+}
+
+/** `check` runs when another tab signed in or out, and when this page is shown again. */
+export function onSessionDoubt(check: () => void): () => void {
+  const visible = () => {
+    if (document.visibilityState === "visible") check();
+  };
+  // Back to a page the browser had kept as it was.
+  const shown = (event: PageTransitionEvent) => {
+    if (!event.persisted) return;
+    signingOut = false;
+    check();
+  };
+  const other = tabs();
+  other?.addEventListener("message", check);
+  document.addEventListener("visibilitychange", visible);
+  window.addEventListener("pageshow", shown);
+  return () => {
+    other?.removeEventListener("message", check);
+    document.removeEventListener("visibilitychange", visible);
+    window.removeEventListener("pageshow", shown);
+  };
+}
+
 function sessionUrl(kind: SessionKind): string {
   return `/bff/auth/session?kind=${kind}`;
 }
@@ -86,7 +186,11 @@ export function loadSessionInfo(kind: SessionKind, options: { fresh?: boolean } 
       if (!response.ok) {
         throw new SessionRequestError(`session info ${response.status}`, response.status);
       }
-      return (await response.json()) as SessionInfo;
+      const info = (await response.json()) as SessionInfo;
+      if (info.authenticated && !pageOf.has(kind)) {
+        pageOf.set(kind, { person: personOf(info), tenant: info.active_tenant_id });
+      }
+      return info;
     });
     pending.catch(() => cache.delete(kind));
     cache.set(kind, pending);
@@ -110,14 +214,35 @@ export async function refreshSessionInfo(kind: SessionKind): Promise<SessionInfo
   return info;
 }
 
+/**
+ * Read the session facts again next time. The page still belongs to whoever it was made for;
+ * without a kind (tests only) everything is as after a new page load.
+ */
 export function forgetSessionInfo(kind?: SessionKind): void {
   if (kind) cache.delete(kind);
-  else cache.clear();
+  else {
+    cache.clear();
+    pageOf.clear();
+    signingOut = false;
+  }
 }
 
+/**
+ * The CSRF token for something this page sends. Throws `NotThisPageError` when the session is not
+ * the one the page was made for: the cookie would carry it out in somebody else's name.
+ */
 export async function csrfToken(kind: SessionKind): Promise<string | null> {
   const info = await loadSessionInfo(kind);
-  return info.authenticated ? info.csrf_token : null;
+  if (!info.authenticated) return null;
+  const now = pageSession(kind, info);
+  if (now === "other_school" || now === "someone_else") throw new NotThisPageError(now);
+  return info.csrf_token;
+}
+
+/** For ending, keeping or moving the session: always about the session as it is now. */
+async function currentToken(kind: SessionKind): Promise<string | null> {
+  const info = await loadSessionInfo(kind).catch(() => null);
+  return info?.authenticated ? info.csrf_token : null;
 }
 
 /**
@@ -130,7 +255,7 @@ async function sendWithCsrf(
   kind: SessionKind,
   send: (token: string | null) => Promise<Response>,
 ): Promise<Response> {
-  const response = await send(await csrfToken(kind).catch(() => null));
+  const response = await send(await currentToken(kind));
   if (response.status !== 403) return response;
   const code = (
     (await response
@@ -140,7 +265,7 @@ async function sendWithCsrf(
   ).code;
   if (code !== "csrf_failed") return response;
   forgetSessionInfo(kind);
-  return send(await csrfToken(kind).catch(() => null));
+  return send(await currentToken(kind));
 }
 
 export function loginUrl(kind: SessionKind, next: string): string {
@@ -180,7 +305,7 @@ export async function keepAlive(kind: SessionKind): Promise<SessionInfo> {
  */
 export async function chooseSchool(tenantId: string): Promise<string | null> {
   const send = async () => {
-    const token = await csrfToken("staff").catch(() => null);
+    const token = await currentToken("staff");
     return fetch("/bff/auth/active-tenant", {
       method: "POST",
       credentials: "same-origin",
@@ -208,6 +333,8 @@ export async function chooseSchool(tenantId: string): Promise<string | null> {
   }
   if (response.ok) {
     forgetSessionInfo("staff");
+    pageOf.delete("staff");
+    announceSessionChange();
     // ADR-0078 (FR-ATT-082): another school is another session; no draft of this one stays.
     clearDeviceDrafts();
     return null;
@@ -216,44 +343,48 @@ export async function chooseSchool(tenantId: string): Promise<string | null> {
   return problem.code ?? `http_${response.status}`;
 }
 
-/**
- * Sign out on the server (revokes the session and, when the IdP supports it, ends the
- * IdP session), then leave the page. Used by "Lock now" and the idle timeout.
- */
-export async function signOut(kind: SessionKind, navigate: Navigate = defaultNavigate) {
-  const response = await sendWithCsrf(kind, (token) =>
-    fetch(`/bff/auth/logout?kind=${kind}`, {
-      method: "POST",
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
-    }),
-  );
-  if (!response.ok) throw new Error(`sign out ${response.status}`);
+async function leaveSignedOut(kind: SessionKind, response: Response, navigate: Navigate) {
   const { redirect_to: redirectTo } = (await response.json()) as { redirect_to: string };
   forgetSessionInfo(kind);
   // FT-11 (FR-ATT-032): unsent attendance kept on this device goes with the session.
   clearDeviceDrafts();
-  navigate(redirectTo);
+  announceSessionChange();
+  leaveSession(redirectTo, navigate);
+}
+
+/**
+ * Sign out on the server (the session and its tokens end), then leave the page. Used by "Lock now" and the idle timeout.
+ */
+export function signOut(kind: SessionKind, navigate: Navigate = defaultNavigate) {
+  return whileSigningOut(async () => {
+    const response = await sendWithCsrf(kind, (token) =>
+      fetch(`/bff/auth/logout?kind=${kind}`, {
+        method: "POST",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
+      }),
+    );
+    if (!response.ok) throw new Error(`sign out ${response.status}`);
+    await leaveSignedOut(kind, response, navigate);
+  });
 }
 
 /**
  * "Sign out everywhere" (audit 2026-10-05 hardening): ends every session of this person and
- * kind on the server and at the IdP, then leaves the page like Sign out.
+ * kind, then leaves the page like Sign out.
  */
-export async function signOutEverywhere(kind: SessionKind, navigate: Navigate = defaultNavigate) {
-  const response = await sendWithCsrf(kind, (token) =>
-    fetch(`/bff/auth/sessions?kind=${kind}&all=1`, {
-      method: "DELETE",
-      credentials: "same-origin",
-      cache: "no-store",
-      headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
-    }),
-  );
-  if (!response.ok) throw new Error(`sign out everywhere ${response.status}`);
-  const { redirect_to: redirectTo } = (await response.json()) as { redirect_to: string };
-  forgetSessionInfo(kind);
-  // FT-11 (FR-ATT-032): unsent attendance kept on this device goes with the session.
-  clearDeviceDrafts();
-  navigate(redirectTo);
+export function signOutEverywhere(kind: SessionKind, navigate: Navigate = defaultNavigate) {
+  return whileSigningOut(async () => {
+    const response = await sendWithCsrf(kind, (token) =>
+      fetch(`/bff/auth/sessions?kind=${kind}&all=1`, {
+        method: "DELETE",
+        credentials: "same-origin",
+        cache: "no-store",
+        headers: { accept: "application/json", ...(token ? { "x-csrf-token": token } : {}) },
+      }),
+    );
+    if (!response.ok) throw new Error(`sign out everywhere ${response.status}`);
+    await leaveSignedOut(kind, response, navigate);
+  });
 }

@@ -2,11 +2,12 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectNoAxeViolations, expectNoHorizontalOverflow, signIn } from "./support/a11y-helpers";
 import { IDS, STORAGE_PATH } from "./support/journey-api";
 import { ONB_IDS, ONB_OFFICE, ONB_OPERATOR } from "./support/onboarding-api";
+import { SLIP_PASSWORD } from "./support/people-sign-in-api";
 import { API_PORT } from "./support/stand-in";
 
 /**
  * Journey Q3-1, onboarding and go-live (wave Q3, lead decisions D98), driven as the people who
- * do it, through the shell navigation and each screen's own links (stand-in IdP and canned API,
+ * do it, through the shell navigation and each screen's own links (stand-in API,
  * E2E_STAND_IN=1; synthetic data only):
  *
  * 1. The operator provisions a school with the wizard (US-1301, FR-PLT-002), opens its page and
@@ -15,8 +16,8 @@ import { API_PORT } from "./support/stand-in";
  * 3. The checklist's structure step opens the structure screen; the admin adds the year (as the
  *    current one), a class and a section (US-202, FR-TEN-010..013). Back on the checklist (shell
  *    navigation, no reload) the step is done (FR-ONB-004; the checklist is read again on open).
- * 4. The admin invites a colleague with a role (US-102, FR-IAM-010); the checklist counts the
- *    invitation (FR-ONB-006).
+ * 4. The admin adds a colleague with a role and gets their slip (US-102, FR-ACC-060); the checklist
+ *    counts them (FR-ONB-006).
  * 5. The admin imports the class list (US-401, FR-IMP-001..005), the checklist counts the
  *    students (FR-ONB-005), the admin undoes the import within 24 hours (US-401 AC3) and the
  *    checklist goes back to "To do"; the bell has the import's notifications (FR-NOT-001).
@@ -78,7 +79,6 @@ test.describe.serial("journey Q3-1: onboarding and go-live (D98)", () => {
     await next.click();
     await field("owner.display_name").fill("Synthetica Owner");
     await field("owner.email").fill("owner@onboarding.example.test");
-    await field("owner.idp_subject").fill("onb-owner");
     await next.click();
     await field("plan_id").selectOption(ONB_IDS.plan);
     await next.click();
@@ -95,7 +95,12 @@ test.describe.serial("journey Q3-1: onboarding and go-live (D98)", () => {
     await expect(page.getByText("School provisioned")).toHaveCount(0);
     await page.getByRole("button", { name: "Provision school" }).click();
     await expect(page.getByText("School provisioned")).toBeVisible();
-    await expect(page.getByText("The owner's invitation was created.")).toBeVisible();
+    await expect(page.getByText("The owner has been added.")).toBeVisible();
+    // FR-ACC-072: nobody typed an id; the operator hands the owner this slip.
+    const ownerSlip = page.getByRole("article", { name: "Slip for Synthetica Owner" });
+    await expect(ownerSlip.getByText(SLIP_PASSWORD)).toBeVisible();
+    await screen(page, "provisioned, the owner's slip");
+    page.once("dialog", (dialog) => void dialog.accept());
 
     await page.getByRole("link", { name: "Open the school's page" }).click();
     await expect(page).toHaveURL(new RegExp(`/platform/schools/${ONB_IDS.tenant}`));
@@ -173,23 +178,26 @@ test.describe.serial("journey Q3-1: onboarding and go-live (D98)", () => {
       structure.getByText(/Current year set · 1 class · 1 section this year/),
     ).toBeVisible();
 
-    // Staff step: invite a colleague with a role.
-    const staff = step(page, "Staff invited and roles given");
-    await expect(staff.getByText(/0 invitations not accepted/)).toBeVisible();
-    await staff.getByRole("link", { name: "Invite staff" }).click();
+    // Staff step: add a colleague with a role.
+    const staff = step(page, "Staff added and roles given");
+    await expect(staff.getByText(/0 people not signed in yet/)).toBeVisible();
+    await staff.getByRole("link", { name: "Add staff" }).click();
     await expect(page).toHaveURL(/\/settings\/users$/);
-    await page.getByRole("link", { name: "Invite user" }).first().click();
+    await page.getByRole("link", { name: "Add a person" }).first().click();
     await expect(page).toHaveURL(/\/settings\/users\/new$/);
-    await screen(page, "invite user");
-    await page.getByLabel("Name", { exact: true }).fill("Synthetica Colleague");
-    await page.getByLabel("Sign-in ID").fill("onb-colleague");
+    await screen(page, "add a person");
+    await page.getByLabel("Full name").fill("Synthetica Colleague");
     await page.getByRole("checkbox", { name: /Office admin/ }).check();
-    await page.getByRole("button", { name: "Send invitation" }).click();
-    await expect(page).toHaveURL(new RegExp(`/settings/users/${ONB_IDS.invitedUser}$`));
-    await expect(page.getByText("Synthetica Colleague").first()).toBeVisible();
+    await page.getByRole("button", { name: "Add this person" }).click();
+    await expect(page.getByText("Synthetica Colleague has been added")).toBeVisible();
+    await expect(
+      page.getByRole("article", { name: "Slip for Synthetica Colleague" }).getByText(SLIP_PASSWORD),
+    ).toBeVisible();
+    await screen(page, "the new person's slip");
 
+    page.once("dialog", (dialog) => void dialog.accept());
     await nav(page, "Go-live checklist");
-    await expect(staff.getByText(/1 invitation not accepted/)).toBeVisible();
+    await expect(staff.getByText(/1 person not signed in yet/)).toBeVisible();
   });
 
   test("office admin: import, the checklist counts it, undo within 24 hours (US-401, FR-ONB-005)", async ({

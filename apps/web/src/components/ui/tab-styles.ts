@@ -6,9 +6,10 @@ export type TabsVariant = "segmented" | "underline";
 export function tabStyles(variant: TabsVariant) {
   return variant === "segmented"
     ? {
-        list: "inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-surface-sunken p-1",
-        tab: "inline-flex min-h-9 items-center rounded-md border px-4 text-sm font-semibold transition-colors pointer-coarse:min-h-11",
-        active: "border-border bg-surface text-ink shadow-raised",
+        list: "isolate inline-flex max-w-full flex-wrap gap-1 rounded-lg bg-surface-sunken p-1",
+        tab: "relative inline-flex min-h-9 items-center rounded-md border px-4 text-sm font-semibold transition-colors pointer-coarse:min-h-11",
+        // The white surface is the `SegmentThumb` inside the selected tab.
+        active: "border-transparent text-ink",
         inactive: "border-transparent text-ink-muted hover:text-ink",
       }
     : {

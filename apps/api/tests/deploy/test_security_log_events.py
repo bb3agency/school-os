@@ -76,12 +76,12 @@ def test_SEC_007_audit_chain_alarms_match_the_worker_log_lines(lines: io.StringI
         ("security.auth.locked", API / "app" / "core" / "ratelimit.py"),
         (
             "auth_account_locked",
-            ROOT / "apps" / "web" / "src" / "server" / "auth" / "handlers.ts",
+            ROOT / "apps" / "web" / "src" / "server" / "auth" / "sign-in.ts",
         ),
         ("security.rate_limit.unavailable", API / "app" / "core" / "ratelimit.py"),
-        ("signin_failed", ROOT / "apps" / "web" / "src" / "server" / "auth" / "handlers.ts"),
-        ("step_up_failed", ROOT / "apps" / "web" / "src" / "server" / "auth" / "handlers.ts"),
-        ("auth_rate_limited", ROOT / "apps" / "web" / "src" / "server" / "auth" / "handlers.ts"),
+        ("signin_failed", ROOT / "apps" / "web" / "src" / "server" / "auth" / "sign-in.ts"),
+        ("step_up_failed", ROOT / "apps" / "web" / "src" / "server" / "auth" / "sign-in.ts"),
+        ("auth_rate_limited", ROOT / "apps" / "web" / "src" / "server" / "auth" / "flow.ts"),
         # D49 part 2 (FR-DPDP-031, SEC-052): incident clock alerts from the control plane.
         (
             "platform.incident.clock_due_soon",
@@ -103,6 +103,20 @@ def test_docs07_s15_every_filtered_event_is_written_by_its_service(
     assert f'"{event}"' in source.read_text(encoding="utf-8")
 
 
+@pytest.mark.parametrize(
+    "event",
+    [
+        "security.auth.refresh_reuse",
+        "security.auth.sign_in_failures_high",
+        "security.auth.event_delivery_failed",
+    ],
+)
+def test_FR_ACC_055_the_events_of_our_own_sign_in_are_written_and_alarmed(event: str) -> None:
+    assert event in _filter_events()
+    written = [p for p in (API / "app").rglob("*.py") if f'"{event}"' in p.read_text("utf-8")]
+    assert written, f"nothing writes {event}: its alarm could never fire"
+
+
 def test_docs07_s15_every_filter_event_is_pinned_here() -> None:
     pinned = {
         "audit.chain.verified",
@@ -119,6 +133,10 @@ def test_docs07_s15_every_filter_event_is_pinned_here() -> None:
         "signin_failed",
         "step_up_failed",
         "auth_rate_limited",
+        # FR-ACC-055 (ADR-0080): our own sign-in (app/identity).
+        "security.auth.refresh_reuse",
+        "security.auth.sign_in_failures_high",
+        "security.auth.event_delivery_failed",
         # FR-IAM-016 (ADR-0075): sign-in lockouts started (API) and locked identities (BFF).
         "security.auth.locked",
         "auth_account_locked",

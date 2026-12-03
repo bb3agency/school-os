@@ -3,12 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createHarness, defaultApi, type Harness } from "@/test/bff-harness";
 import {
   handleActiveTenant,
-  handleCallback,
   handleLogin,
   handleLogout,
   handleSessionInfo,
   handleSessions,
-  handleStepUp,
+  handleStepUpPage,
 } from "./handlers";
 import { MAX_SESSIONS_PER_PERSON } from "@/server/session/store";
 
@@ -25,206 +24,59 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-function locationOf(response: Response): URL {
-  return new URL(response.headers.get("location") ?? "about:blank");
-}
+const locationOf = (response: Response) => response.headers.get("location");
 
-describe("GET /bff/auth/login (FR-IAM-001)", () => {
-  it("redirects to the IdP with PKCE S256, state and nonce, and a sealed transaction cookie", async () => {
-    const response = h.absorb(
-      await handleLogin(h.request("/bff/auth/login?next=/settings/users"), h.runtime, "staff"),
-    );
+describe("GET /bff/auth/login (FR-IAM-001, FR-ACC-032)", () => {
+  it.each([
+    ["staff", "/bff/auth/login?next=/settings/users", "/sign-in?next=%2Fsettings%2Fusers"],
+    ["staff", "/bff/auth/login", "/sign-in"],
+    [
+      "operator",
+      "/bff/auth/platform/login?next=/platform/schools",
+      "/platform/sign-in?next=%2Fplatform%2Fschools",
+    ],
+    ["operator", "/bff/auth/platform/login?next=/platform", "/platform/sign-in"],
+  ] as const)("%s: %s leads to our own sign-in page %s", async (kind, path, expected) => {
+    const response = await handleLogin(h.request(path), h.runtime, kind);
     expect(response.status).toBe(303);
-    const url = locationOf(response);
-    expect(url.origin + url.pathname).toBe("https://idp.example/staff/authorize");
-    expect(url.searchParams.get("client_id")).toBe("staff-client");
-    expect(url.searchParams.get("response_type")).toBe("code");
-    expect(url.searchParams.get("code_challenge_method")).toBe("S256");
-    expect(url.searchParams.get("code_challenge")).toMatch(/^[A-Za-z0-9_-]{43}$/);
-    expect(url.searchParams.get("state")).toBeTruthy();
-    expect(url.searchParams.get("nonce")).toBeTruthy();
-    expect(url.searchParams.get("redirect_uri")).toBe(
-      "https://office.school.example/bff/auth/callback",
-    );
-    expect(url.searchParams.has("prompt")).toBe(false);
-
-    const [cookie] = response.headers.getSetCookie();
-    expect(cookie).toMatch(/^__Host-sos_auth_tx=v1\./);
-    expect(cookie).toContain("HttpOnly");
-    expect(cookie).toContain("Secure");
-    expect(cookie).toContain("SameSite=Lax");
-    expect(cookie).toContain("Path=/");
-    expect(cookie).toContain("Max-Age=600");
-    expect(cookie).not.toContain("Domain");
-    // The verifier and nonce are sealed, not readable in the cookie.
-    expect(cookie).not.toContain(url.searchParams.get("nonce") ?? "-");
+    expect(locationOf(response)).toBe(`https://office.school.example${expected}`);
+    expect(response.headers.getSetCookie()).toEqual([]);
   });
 
-  it("uses the separate operator client for the platform login", async () => {
+  it.each([
+    "https://evil.example/phish",
+    "//evil.example",
+    "/\\evil.example",
+    "/platform",
+    "/en/platform",
+    "/sign-in?next=/students",
+    "/signed-out",
+  ])("never sends a signed-in person to %s", async (next) => {
+    await h.signIn("staff", clerk);
     const response = await handleLogin(
-      h.request("/bff/auth/platform/login?next=/platform/schools"),
+      h.request(`/bff/auth/login?next=${encodeURIComponent(next)}`),
       h.runtime,
-      "operator",
+      "staff",
     );
-    const url = locationOf(response);
-    expect(url.origin + url.pathname).toBe("https://idp.example/operators/authorize");
-    expect(url.searchParams.get("client_id")).toBe("operator-client");
-    expect(response.headers.getSetCookie()[0]).toMatch(/^__Host-sos_platform_auth_tx=/);
+    expect(locationOf(response)).toBe("https://office.school.example/");
   });
 
   it("returns 404 for the platform login on a dedicated host", async () => {
     const dedicated = await createHarness({ SOS_DEPLOYMENT_MODE: "dedicated" });
-    const response = await handleLogin(
-      dedicated.request("/bff/auth/platform/login"),
-      dedicated.runtime,
-      "operator",
-    );
-    expect(response.status).toBe(404);
+    const request = dedicated.request("/bff/auth/platform/login");
+    expect((await handleLogin(request, dedicated.runtime, "operator")).status).toBe(404);
   });
 });
 
-describe("GET /bff/auth/callback", () => {
-  it("creates a server-side session with a __Host- cookie and redirects to next", async () => {
-    const response = await h.signIn("staff", clerk, "/settings/users");
-    expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe("https://office.school.example/settings/users");
-    const cookies = response.headers.getSetCookie();
-    const session = cookies.find((c) => c.startsWith("__Host-sos_session="));
-    expect(session).toMatch(
-      /^__Host-sos_session=[A-Za-z0-9_-]{43}; Path=\/; HttpOnly; SameSite=Lax; Secure$/,
+describe("GET /bff/auth/step-up: the whole page, for a page without the dialog (FR-ACC-036)", () => {
+  it("leads to the confirm page when signed in, and to sign-in otherwise", async () => {
+    const ask = () =>
+      handleStepUpPage(h.request("/bff/auth/step-up?next=/students"), h.runtime, "staff");
+    expect(locationOf(await ask())).toBe("https://office.school.example/sign-in?next=%2Fstudents");
+    await h.signIn("staff", clerk);
+    expect(locationOf(await ask())).toBe(
+      "https://office.school.example/sign-in/confirm?next=%2Fstudents",
     );
-    expect(
-      cookies.some((c) => c.startsWith("__Host-sos_auth_tx=;") && c.includes("Max-Age=0")),
-    ).toBe(true);
-    expect(h.jar.has("__Host-sos_auth_tx")).toBe(false);
-  });
-
-  it("records the login with the API (best effort) with both tokens", async () => {
-    h.setApi(() => new Response(null, { status: 404 }));
-    const response = await h.signIn("staff", clerk);
-    expect(response.status).toBe(303);
-    const call = h.apiCalls.find((r) => r.url.endsWith("/api/v1/me/login-event"));
-    expect(call?.method).toBe("POST");
-    expect(call?.headers.get("authorization")).toMatch(/^Bearer ey/);
-    expect(call?.headers.get("x-service-token")).toMatch(/^ey/);
-  });
-
-  it("still signs in when the login-event call fails", async () => {
-    h.setApi(() => {
-      throw new TypeError("fetch failed");
-    });
-    const response = await h.signIn("staff", clerk);
-    expect(response.headers.get("location")).toBe("https://office.school.example/");
-    expect(h.jar.has("__Host-sos_session")).toBe(true);
-  });
-
-  it("rejects a state mismatch", async () => {
-    const login = h.absorb(await handleLogin(h.request("/bff/auth/login"), h.runtime, "staff"));
-    const back = h.idp.staff.authorize(login.headers.get("location") ?? "", clerk, {
-      state: "forged-state",
-    });
-    const response = h.absorb(await handleCallback(h.request(back.href), h.runtime, "staff"));
-    expect(response.status).toBe(303);
-    expect(response.headers.get("location")).toBe(
-      "https://office.school.example/signed-out?error=signin_failed",
-    );
-    expect(h.jar.has("__Host-sos_session")).toBe(false);
-  });
-
-  it("rejects a nonce mismatch in the ID token", async () => {
-    const login = h.absorb(await handleLogin(h.request("/bff/auth/login"), h.runtime, "staff"));
-    const back = h.idp.staff.authorize(login.headers.get("location") ?? "", clerk, {
-      nonce: "replayed-nonce",
-    });
-    const response = h.absorb(await handleCallback(h.request(back.href), h.runtime, "staff"));
-    expect(response.headers.get("location")).toContain("error=signin_failed");
-    expect(h.jar.has("__Host-sos_session")).toBe(false);
-  });
-
-  it("rejects a PKCE verifier mismatch (code injected from another sign-in)", async () => {
-    // Attacker starts their own sign-in and injects the resulting code into the victim's callback.
-    const attacker = await createHarness();
-    const attackerLogin = await handleLogin(
-      attacker.request("/bff/auth/login"),
-      attacker.runtime,
-      "staff",
-    );
-    const victimLogin = h.absorb(
-      await handleLogin(h.request("/bff/auth/login"), h.runtime, "staff"),
-    );
-    const victimState = locationOf(victimLogin).searchParams.get("state") ?? "";
-    // Same IdP: register the attacker's code at the victim harness's IdP.
-    const attackerAuthorize = new URL(attackerLogin.headers.get("location") ?? "");
-    attackerAuthorize.searchParams.set(
-      "nonce",
-      locationOf(victimLogin).searchParams.get("nonce") ?? "",
-    );
-    const back = h.idp.staff.authorize(attackerAuthorize, clerk, { state: victimState });
-    const response = h.absorb(await handleCallback(h.request(back.href), h.runtime, "staff"));
-    expect(response.headers.get("location")).toContain("error=signin_failed");
-    expect(h.jar.has("__Host-sos_session")).toBe(false);
-  });
-
-  it("rejects a missing or tampered transaction cookie", async () => {
-    const login = h.absorb(await handleLogin(h.request("/bff/auth/login"), h.runtime, "staff"));
-    const back = h.idp.staff.authorize(login.headers.get("location") ?? "", clerk);
-    const tx = h.jar.get("__Host-sos_auth_tx") ?? "";
-    h.jar.set("__Host-sos_auth_tx", `${tx.slice(0, -4)}AAAA`);
-    const tampered = await handleCallback(h.request(back.href), h.runtime, "staff");
-    expect(tampered.headers.get("location")).toContain("error=signin_expired");
-
-    h.jar.clear();
-    const missing = await handleCallback(h.request(back.href), h.runtime, "staff");
-    expect(missing.headers.get("location")).toContain("error=signin_expired");
-  });
-
-  it("refuses an operator sign-in without MFA", async () => {
-    const response = await h.signIn("operator", { sub: "op-1", mfa: false });
-    expect(response.headers.get("location")).toContain("error=mfa_required");
-    expect(h.jar.has("__Host-sos_platform_session")).toBe(false);
-  });
-
-  it("signs an operator in with a separate cookie", async () => {
-    const response = await h.signIn("operator", { sub: "op-1", mfa: true }, "/platform/schools");
-    expect(response.headers.get("location")).toBe("https://office.school.example/platform/schools");
-    expect(h.jar.has("__Host-sos_platform_session")).toBe(true);
-    expect(h.jar.has("__Host-sos_session")).toBe(false);
-  });
-
-  it("drops an old locale prefix from the return address: no URL carries a locale (ADR-0036 note)", async () => {
-    const operator = await h.signIn("operator", { sub: "op-1", mfa: true }, "/te/platform/schools");
-    expect(operator.headers.get("location")).toBe("https://office.school.example/platform/schools");
-    const staff = await h.signIn("staff", clerk, "/en/settings/users?page=2");
-    expect(staff.headers.get("location")).toBe(
-      "https://office.school.example/settings/users?page=2",
-    );
-  });
-
-  it.each([
-    ["https://evil.example/phish", "https://office.school.example/"],
-    ["//evil.example", "https://office.school.example/"],
-    ["/\\evil.example", "https://office.school.example/"],
-    ["/platform", "https://office.school.example/"],
-    ["/en/platform", "https://office.school.example/"],
-    ["/en//evil.example", "https://office.school.example/evil.example"],
-  ])("never redirects to %s after sign-in", async (next, expected) => {
-    const response = await h.signIn("staff", clerk, next);
-    expect(response.headers.get("location")).toBe(expected);
-  });
-});
-
-describe("local http mode (loopback only)", () => {
-  it("drops Secure and the __Host- prefix only for http://localhost", async () => {
-    const local = await createHarness({
-      APP_BASE_URL: "http://localhost:3000",
-      OIDC_ISSUER: "http://localhost:8080/schoolos",
-      PLATFORM_OIDC_ISSUER: "http://localhost:8080/platform",
-    });
-    const response = await local.signIn("staff", clerk);
-    const session = response.headers.getSetCookie().find((c) => c.startsWith("sos_session="));
-    expect(session).toBeDefined();
-    expect(session).not.toContain("Secure");
-    expect(session).toContain("HttpOnly");
   });
 });
 
@@ -244,8 +96,8 @@ describe("GET /bff/auth/session", () => {
     });
     expect(body.csrf_token).toMatch(/^[A-Za-z0-9_-]{43}$/);
     // No JWTs, no refresh tokens, no session id.
-    expect(text).not.toMatch(/eyJ[A-Za-z0-9_-]+\./);
-    expect(text).not.toMatch(/rt-[0-9a-f]{32}/);
+    expect(text).not.toMatch(/eyJ-access-/);
+    expect(text).not.toMatch(/rt-[0-9a-f]+/);
     expect(text).not.toContain(h.jar.get("__Host-sos_session") ?? "-");
     expect(Object.keys(body).sort()).toEqual(
       [
@@ -259,8 +111,25 @@ describe("GET /bff/auth/session", () => {
         "idle_timeout_ms",
         "kind",
         "mfa",
+        "person",
       ].sort(),
     );
+  });
+
+  it("FR-ACC-048: says which person it is by a key that names nobody", async () => {
+    const personNow = async () => {
+      const response = await handleSessionInfo(h.request("/bff/auth/session"), h.runtime);
+      return ((await response.json()) as { person: string }).person;
+    };
+    await h.signIn("staff", clerk);
+    const first = await personNow();
+    expect(first).toMatch(/^[0-9a-f]{32}$/);
+    expect(first).not.toContain(clerk.sub);
+    await h.signIn("staff", clerk);
+    expect(await personNow()).toBe(first);
+    // The same name on the screen, another person.
+    await h.signIn("staff", { ...clerk, sub: `${clerk.sub}-2` });
+    expect(await personNow()).not.toBe(first);
   });
 
   it("says signed out without a session", async () => {
@@ -287,7 +156,7 @@ describe("GET /bff/auth/session", () => {
 });
 
 describe("POST /bff/auth/logout", () => {
-  it("requires CSRF, revokes server-side and ends the IdP session without an ID token", async () => {
+  it("NFR-PRD-007: requires CSRF, ends the session here and its tokens at the API", async () => {
     await h.signIn("staff", clerk);
     const csrf = await h.csrf();
     const forged = await handleLogout(h.request("/bff/auth/logout", { method: "POST" }), h.runtime);
@@ -309,15 +178,37 @@ describe("POST /bff/auth/logout", () => {
     );
     expect(response.status).toBe(200);
     const body = (await response.json()) as { redirect_to: string };
-    const endSession = new URL(body.redirect_to);
-    expect(endSession.origin + endSession.pathname).toBe("https://idp.example/staff/endsession");
-    expect(endSession.searchParams.get("client_id")).toBe("staff-client");
-    expect(endSession.searchParams.get("post_logout_redirect_uri")).toBe(
-      "https://office.school.example/signed-out",
-    );
-    expect(endSession.searchParams.has("id_token_hint")).toBe(false);
+    expect(body.redirect_to).toBe("/signed-out");
+    expect(h.auth.revoked).toHaveLength(1);
     expect(h.jar.has("__Host-sos_session")).toBe(false);
     expect(await h.runtime.store.load(cookieValue, { touch: false })).toBeNull();
+  });
+
+  it("FR-ACC-047: another site's form can't sign anybody out: its post has no cookie, and clears none", async () => {
+    await h.signIn("staff", clerk);
+    for (const headers of [
+      { origin: "https://evil.example", "sec-fetch-site": "cross-site" },
+      { origin: "null" },
+      { origin: h.base, "sec-fetch-site": "same-site" },
+      {},
+    ]) {
+      const response = h.absorb(
+        await handleLogout(
+          h.request("/bff/auth/logout?kind=staff", { method: "POST", headers, cookies: false }),
+          h.runtime,
+        ),
+      );
+      expect(response.status).toBe(403);
+      expect(response.headers.getSetCookie()).toEqual([]);
+    }
+    expect(h.jar.has("__Host-sos_session")).toBe(true);
+    // Our own page, whose session has ended meanwhile, still leaves tidily.
+    const own = h.request("/bff/auth/logout?kind=staff", {
+      method: "POST",
+      headers: { origin: h.base, "sec-fetch-site": "same-origin" },
+      cookies: false,
+    });
+    expect((await handleLogout(own, h.runtime)).status).toBe(200);
   });
 
   it("rejects a cross-origin logout even with the token", async () => {
@@ -330,90 +221,6 @@ describe("POST /bff/auth/logout", () => {
       h.runtime,
     );
     expect(response.status).toBe(403);
-  });
-});
-
-describe("GET /bff/auth/step-up (SEC-005)", () => {
-  it("re-authenticates with prompt=login and max_age=0 and keeps the session family", async () => {
-    await h.signIn("staff", clerk);
-    const before = await h.runtime.store.load(h.jar.get("__Host-sos_session"), { touch: false });
-    const response = h.absorb(
-      await handleStepUp(h.request("/bff/auth/step-up?next=/settings/users"), h.runtime, "staff"),
-    );
-    const url = locationOf(response);
-    expect(url.searchParams.get("prompt")).toBe("login");
-    expect(url.searchParams.get("max_age")).toBe("0");
-
-    const back = h.idp.staff.authorize(url, clerk);
-    const done = h.absorb(await handleCallback(h.request(back.href), h.runtime, "staff"));
-    expect(done.headers.get("location")).toBe("https://office.school.example/settings/users");
-    const after = await h.runtime.store.load(h.jar.get("__Host-sos_session"), { touch: false });
-    expect(after?.id).not.toBe(before?.id);
-    expect(after?.familyId).toBe(before?.familyId);
-    expect(after?.csrfToken).toBe(before?.csrfToken);
-    expect(await h.runtime.store.get(before?.id ?? "")).toBeNull();
-  });
-
-  it("keeps the school's idle timeout across step-up (FR-IAM-003)", async () => {
-    await h.signIn("staff", clerk);
-    const before = await h.runtime.store.load(h.jar.get("__Host-sos_session"), { touch: false });
-    await h.runtime.store.applySchoolIdleTimeout({ id: before?.id ?? "" }, TENANT, 30);
-    const response = h.absorb(
-      await handleStepUp(h.request("/bff/auth/step-up"), h.runtime, "staff"),
-    );
-    const back = h.idp.staff.authorize(locationOf(response), clerk);
-    h.absorb(await handleCallback(h.request(back.href), h.runtime, "staff"));
-    const after = await h.runtime.store.load(h.jar.get("__Host-sos_session"), { touch: false });
-    expect(after?.id).not.toBe(before?.id);
-    expect(after?.idleTimeoutMs).toBe(30 * 60_000);
-  });
-
-  it("refuses a stale auth_time on step-up", async () => {
-    await h.signIn("staff", clerk);
-    const response = h.absorb(
-      await handleStepUp(h.request("/bff/auth/step-up"), h.runtime, "staff"),
-    );
-    const back = h.idp.staff.authorize(locationOf(response), {
-      ...clerk,
-      authTime: Math.floor(Date.now() / 1000) - 3600,
-    });
-    const done = await handleCallback(h.request(back.href), h.runtime, "staff");
-    expect(done.headers.get("location")).toContain("error=step_up_failed");
-  });
-
-  // FR-IAM-036: the API judges the access token, and refuses these again (428) however often the
-  // user confirms, so the callback says so instead of sending them round the loop.
-  it.each([
-    ["no auth_time at all", { authTime: null }],
-    ["auth_time only in the ID token", { noAccessAuthTime: true }],
-    ["an auth_time in the future", { authTime: Math.floor(Date.now() / 1000) + 3600 }],
-  ])("FR-IAM-036: a step-up with %s is not fresh", async (_case, claims) => {
-    for (const kind of ["staff", "operator"] as const) {
-      const person = clerk;
-      await h.signIn(kind, person);
-      const path = kind === "staff" ? "/bff/auth/step-up" : "/bff/auth/platform/step-up";
-      const stepUp = h.absorb(await handleStepUp(h.request(path), h.runtime, kind));
-      const back = h.idp[kind].authorize(locationOf(stepUp), {
-        ...person,
-        ...claims,
-      });
-      const done = await handleCallback(h.request(back.href), h.runtime, kind);
-      expect(done.headers.get("location")).toContain("error=step_up_failed");
-      expect(done.headers.getSetCookie().some((c) => c.includes("_session="))).toBe(false);
-    }
-  });
-
-  it("FR-IAM-036: a step-up without two-step verification says to set it up", async () => {
-    await h.signIn("staff", clerk);
-    const stepUp = h.absorb(await handleStepUp(h.request("/bff/auth/step-up"), h.runtime, "staff"));
-    const back = h.idp.staff.authorize(locationOf(stepUp), { ...clerk, mfa: false });
-    const done = await handleCallback(h.request(back.href), h.runtime, "staff");
-    expect(done.headers.get("location")).toContain("error=mfa_required");
-  });
-
-  it("FR-IAM-036: an ordinary sign-in without auth_time still works", async () => {
-    const response = await h.signIn("staff", { ...clerk, authTime: null });
-    expect(response.headers.get("location")).toBe("https://office.school.example/");
   });
 });
 
@@ -456,7 +263,7 @@ describe("/bff/auth/sessions", () => {
     expect(missing.status).toBe(404);
   });
 
-  it("signs out everywhere: every session of the person, at the IdP too, CSRF required (audit 2026-10-05)", async () => {
+  it("signs out everywhere: every session of the person, at the API too, CSRF required (audit 2026-10-05)", async () => {
     await h.signIn("staff", clerk);
     const firstCookie = h.jar.get("__Host-sos_session") ?? "";
     h.jar.clear();
@@ -466,7 +273,6 @@ describe("/bff/auth/sessions", () => {
     await h.signIn("staff", clerk);
     const current = h.jar.get("__Host-sos_session") ?? "";
     const csrf = await h.csrf();
-    const revoke = vi.spyOn(h.runtime.oidc.staff, "revoke");
 
     const forged = await handleSessions(
       h.request("/bff/auth/sessions?all=1", { method: "DELETE" }),
@@ -487,14 +293,33 @@ describe("/bff/auth/sessions", () => {
     expect(response.status).toBe(200);
     const body = (await response.json()) as { redirect_to: string; revoked: number };
     expect(body.revoked).toBe(2);
-    // Like "Sign out": the IdP session in this browser ends too.
-    expect(new URL(body.redirect_to).pathname).toBe("/staff/endsession");
-    expect(revoke).toHaveBeenCalledTimes(2);
+    expect(body.redirect_to).toBe("/signed-out");
+    // One call ends them all at the API, also those this web server does not know.
+    const call = h.apiCalls.find((r) => r.url.endsWith("/api/v1/me/sign-out-everywhere"));
+    expect(call?.headers.get("authorization")).toMatch(/^Bearer ey/);
+    expect(h.auth.revoked).toEqual([]);
     expect(await h.runtime.store.load(firstCookie, { touch: false })).toBeNull();
     expect(await h.runtime.store.load(current, { touch: false })).toBeNull();
     expect(h.jar.has("__Host-sos_session")).toBe(false);
     // Another person's session is untouched.
     expect(await h.runtime.store.load(otherPerson, { touch: false })).not.toBeNull();
+  });
+
+  it("still ends each known session when the API cannot end them all (FR-ACC-042)", async () => {
+    await h.signIn("staff", clerk);
+    h.jar.clear();
+    await h.signIn("staff", clerk);
+    const csrf = await h.csrf();
+    h.setApi(() => new Response(null, { status: 503 }));
+    const response = await handleSessions(
+      h.request("/bff/auth/sessions?all=1", {
+        method: "DELETE",
+        headers: { "x-csrf-token": csrf },
+      }),
+      h.runtime,
+    );
+    await expect(response.json()).resolves.toMatchObject({ revoked: 2 });
+    expect(h.auth.revoked).toHaveLength(2);
   });
 
   it("keeps at most MAX_SESSIONS_PER_PERSON sessions: a new sign-in ends the least recently used", async () => {
@@ -574,6 +399,17 @@ describe("POST /bff/auth/active-tenant", () => {
     });
   }
 
+  it("FR-ACC-048: a tab still showing the other school can't write into this one", async () => {
+    await h.signIn("staff", clerk);
+    const before = await h.csrf();
+    const same = await switchTo(TENANT, () => meIn(TENANT, 15));
+    expect(same.status).toBe(200);
+    expect(await h.csrf()).toBe(before);
+    const other = "0192f3a4-0000-7000-8000-0000000000aa";
+    expect((await switchTo(other, () => meIn(other, 15))).status).toBe(200);
+    expect(await h.csrf()).not.toBe(before);
+  });
+
   it("applies the new school's idle timeout from the API's answer (FR-IAM-003, FR-TEN-012)", async () => {
     await h.signIn("staff", clerk);
     const response = await switchTo(OTHER_TENANT, () => meIn(OTHER_TENANT, 30));
@@ -617,7 +453,7 @@ describe("POST /bff/auth/active-tenant", () => {
   it("XB-05 (FR-IAM-004): token_expired is refreshed and retried once, then the school is set", async () => {
     await h.signIn("staff", clerk);
     let first = true;
-    const tokenCallsBefore = h.idp.staff.tokenRequests.length;
+    const tokenCallsBefore = h.auth.refreshes();
     const response = await switchTo(OTHER_TENANT, () => {
       if (first) {
         first = false;
@@ -627,7 +463,7 @@ describe("POST /bff/auth/active-tenant", () => {
     });
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({ active_tenant_id: OTHER_TENANT });
-    expect(h.idp.staff.tokenRequests.length - tokenCallsBefore).toBe(1);
+    expect(h.auth.refreshes() - tokenCallsBefore).toBe(1);
   });
 
   it("refuses a school the API says the user cannot open", async () => {
@@ -720,7 +556,7 @@ describe("staff sign-in: invitations and school choice (ADR-0019, FR-IAM-013)", 
     );
     const response = await h.signIn("staff", clerk);
     expect(response.headers.get("location")).toBe(
-      "https://office.school.example/signed-out?error=mfa_required",
+      "https://office.school.example/sign-in?error=mfa_required",
     );
     expect(h.jar.has("__Host-sos_session")).toBe(false);
     expect(paths()).not.toContain("/api/v1/me/login-event");
@@ -793,54 +629,5 @@ describe("staff sign-in: invitations and school choice (ADR-0019, FR-IAM-013)", 
     const login = h.apiCalls.find((r) => r.url.endsWith("/api/v1/me/login-event"));
     expect(login?.headers.get("x-active-tenant")).toBe(TENANT);
     expect(await activeTenant()).toBeNull();
-  });
-
-  it("FR-IAM-001 WS-01: someone else signing in at the step-up prompt is a new sign-in (invitations, school, login audited)", async () => {
-    await h.signIn("staff", clerk);
-    const before = h.apiCalls.length;
-    const stepUp = h.absorb(
-      await handleStepUp(h.request("/bff/auth/step-up?next=/settings/users"), h.runtime, "staff"),
-    );
-    const other = { sub: "staff-sub-2", name: "Another Clerk" };
-    const back = h.idp.staff.authorize(stepUp.headers.get("location") ?? "", other);
-    const done = h.absorb(await handleCallback(h.request(back.href), h.runtime, "staff"));
-    // Not the first person's return address.
-    expect(done.headers.get("location")).toBe("https://office.school.example/");
-    const after = h.apiCalls.slice(before).map((request) => new URL(request.url).pathname);
-    expect(after).toEqual([
-      "/api/v1/me/accept-invitations",
-      "/api/v1/me/schools",
-      "/api/v1/me/login-event",
-    ]);
-    const session = await h.runtime.store.load(h.jar.get("__Host-sos_session"), { touch: false });
-    expect(session?.subject).toBe(other.sub);
-    expect(session?.activeTenantId).toBe(TENANT);
-  });
-
-  it("FR-IAM-002 WS-01: someone else without MFA at the step-up prompt gets no session", async () => {
-    await h.signIn("staff", clerk);
-    h.setApi((request) =>
-      request.url.endsWith("/api/v1/me/accept-invitations")
-        ? json({ code: "mfa_required", status: 403 }, 403)
-        : defaultApi(request),
-    );
-    const stepUp = h.absorb(await handleStepUp(h.request("/bff/auth/step-up"), h.runtime, "staff"));
-    const other = { sub: "staff-sub-2", name: "Another Clerk" };
-    const back = h.idp.staff.authorize(stepUp.headers.get("location") ?? "", other);
-    const done = h.absorb(await handleCallback(h.request(back.href), h.runtime, "staff"));
-    expect(done.headers.get("location")).toContain("error=mfa_required");
-    const session = await h.runtime.store.load(h.jar.get("__Host-sos_session"), { touch: false });
-    expect(session).toBeNull();
-  });
-
-  it("step-up does not repeat invitations or the login event", async () => {
-    await h.signIn("staff", clerk);
-    const before = h.apiCalls.length;
-    const stepUp = h.absorb(
-      await handleStepUp(h.request("/bff/auth/step-up?next=/settings/users"), h.runtime, "staff"),
-    );
-    const back = h.idp.staff.authorize(stepUp.headers.get("location") ?? "", clerk);
-    await handleCallback(h.request(back.href), h.runtime, "staff");
-    expect(h.apiCalls.length).toBe(before);
   });
 });

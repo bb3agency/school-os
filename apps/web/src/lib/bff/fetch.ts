@@ -9,7 +9,11 @@ import {
   currentPath,
   defaultNavigate,
   forgetSessionInfo,
+  homeOf,
+  isSigningOut,
+  leaveSession,
   loginUrl,
+  NotThisPageError,
   reportActivity,
   type Navigate,
   type SessionKind,
@@ -21,10 +25,14 @@ import { StepUpCancelledError, stepUpHandler } from "./step-up";
  *
  * - Adds X-CSRF-Token on state-changing requests (token from /bff/auth/session, memory only).
  * - Sends the UI language as Accept-Language.
+ * - Another person is signed in by now (another tab, the same browser): nothing is sent, and the
+ *   page goes to their home. The same person in another school: the BFF's own refusal stands,
+ *   "reload the page" (FR-ACC-048).
  * - 401: the session has ended → go to sign-in and come back here afterwards.
  * - 428 step_up_required → the page's step-up handler (StepUpHost) confirms the user in a
- *   separate window and the request is sent once more (ADR-0018); without a handler, or if the
- *   API still answers 428, go to the problem's `step_up_url` (full-page re-authentication).
+ *   dialog on the page and the request is sent once more (FR-ACC-036). If the API still asks, the
+ *   action needs two-step sign-in, which this account does not have: the screen says so
+ *   (`two_step_needed`). Without a handler, go to the problem's `step_up_url` (the whole page).
  * - 403 tenant_suspended → tell the page (TENANT_SUSPENDED_EVENT) so the suspended-school
  *   banner can explain it, whatever screen made the call (BR-08).
  * - Passive calls (PASSIVE_HEADER, e.g. the notification bell's polling) do not count as
@@ -84,6 +92,14 @@ function safeStepUpUrl(value: unknown): string | null {
     : null;
 }
 
+/** Asking the same person for the same password again would never end (FR-IAM-036). */
+function twoStepNeeded(): Response {
+  return Response.json(
+    { status: 403, code: "two_step_needed", title: "Two-step sign-in is needed" },
+    { status: 403, headers: { "content-type": "application/problem+json" } },
+  );
+}
+
 /** Where the BFF sends a SchoolOS support session that has ended (ADR-0023). */
 const SUPPORT_SIGNED_OUT = "/signed-out?kind=support";
 
@@ -96,8 +112,19 @@ export function createBffFetch(options: BffFetchOptions): FetchLike {
     headers.set("accept-language", options.locale);
     const unsafe = UNSAFE.has(input.method.toUpperCase());
     const passive = !unsafe && headers.get(PASSIVE_HEADER) === "1";
+    /** The token of this page's own session; null when it can't be read or is another school's. */
+    const ownToken = async (): Promise<string | null> => {
+      try {
+        return await csrfToken(options.kind);
+      } catch (error) {
+        if (!(error instanceof NotThisPageError) || error.now !== "someone_else") return null;
+        const target = homeOf(options.kind);
+        leaveSession(target, navigate);
+        throw new AuthRedirectError(target);
+      }
+    };
     if (unsafe) {
-      const token = await csrfToken(options.kind).catch(() => null);
+      const token = await ownToken();
       if (token) headers.set("x-csrf-token", token);
     }
     // Keep a copy of the body for the retries below (constructing a Request consumes it).
@@ -105,8 +132,9 @@ export function createBffFetch(options: BffFetchOptions): FetchLike {
     const again = async (): Promise<Response> => {
       const retry = new Request(spare.clone(), { headers, credentials: "same-origin" });
       if (unsafe) {
-        const token = await csrfToken(options.kind).catch(() => null);
+        const token = await ownToken();
         if (token) retry.headers.set("x-csrf-token", token);
+        else retry.headers.delete("x-csrf-token");
       }
       return send(retry);
     };
@@ -125,13 +153,13 @@ export function createBffFetch(options: BffFetchOptions): FetchLike {
         `${options.kind === "operator" ? "/bff/auth/platform/step-up" : "/bff/auth/step-up"}?next=${encodeURIComponent(currentPath())}`;
       const handler = stepUpHandler(options.kind);
       if (handler) {
-        // Confirm it's you in a separate window, then send the same request once more. The
-        // form on this page (and whatever was typed) stays as it is (ADR-0018).
+        // Confirm it's you, then send the same request once more. The form on this page (and
+        // whatever was typed) stays as it is.
         if (!(await handler(target))) throw new StepUpCancelledError();
         forgetSessionInfo(options.kind);
         response = await again();
-      }
-      if (response.status === 428) {
+        if (response.status === 428) return twoStepNeeded();
+      } else {
         navigate(target);
         throw new AuthRedirectError(target);
       }
@@ -148,7 +176,8 @@ export function createBffFetch(options: BffFetchOptions): FetchLike {
       // starts again only from the admin panel, so it never goes to the staff sign-in.
       const support = (await readProblem(response)).login_url === SUPPORT_SIGNED_OUT;
       const target = support ? SUPPORT_SIGNED_OUT : loginUrl(options.kind, currentPath());
-      navigate(target);
+      // "Lock now" ended it and is already taking the page away.
+      if (!isSigningOut()) navigate(target);
       throw new AuthRedirectError(target);
     }
     if (response.ok && !passive) reportActivity(options.kind);

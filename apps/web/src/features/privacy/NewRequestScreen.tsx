@@ -3,6 +3,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
+import { ChoiceCards } from "@/components/form/ChoiceCards";
+import { DateField } from "@/components/form/DateField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button, ButtonLink } from "@/components/ui/Button";
@@ -325,51 +327,34 @@ function RequestForm({ onCreated }: { onCreated: (request: PrivacyRequest) => vo
 
   // Radio "cards": the native input stays (keyboard, form value); the label gets an outline,
   // and a blue fill when checked (`:has()`, Baseline).
-  const card =
-    "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border border-border-soft bg-surface p-3 has-checked:border-primary has-checked:bg-primary-soft";
 
   return (
     <form noValidate onSubmit={(event) => void onSubmit(event)} className="space-y-6">
       <ErrorSummary
         attempt={attempt}
         errors={Object.entries(errors).map(([field, message]) => ({
-          fieldId: field === "kind" ? `${id("kind")}-${REQUEST_KINDS[0]}` : id(field),
+          fieldId: id(field),
           message,
         }))}
       />
 
-      <fieldset
-        className="space-y-2"
-        aria-describedby={errors.kind ? `${id("kind")}-error` : undefined}
-      >
-        <legend className="text-sm font-semibold text-ink">{t("kind")}</legend>
-        <div className="grid gap-2 md:grid-cols-2">
-          {REQUEST_KINDS.map((value) => (
-            <label key={value} className={card}>
-              <input
-                id={`${id("kind")}-${value}`}
-                type="radio"
-                name="kind"
-                value={value}
-                checked={kind === value}
-                onChange={() => setKind(value)}
-                className="mt-1 size-4 shrink-0 accent-primary"
-              />
-              <span className="min-w-0 font-semibold text-ink">
-                {kindLabel(value)}
-                <span className="block text-sm font-normal text-ink-muted">
-                  {tk(`${value}.hint`)}
-                </span>
-              </span>
-            </label>
-          ))}
-        </div>
-        {errors.kind ? (
-          <p id={`${id("kind")}-error`} className="text-sm font-semibold text-danger">
-            {errors.kind}
-          </p>
-        ) : null}
-      </fieldset>
+      <ChoiceCards
+        id={id("kind")}
+        name="kind"
+        legend={t("kind")}
+        columns={2}
+        value={kind}
+        onValueChange={(value) => {
+          const next = REQUEST_KINDS.find((item) => item === value);
+          if (next) setKind(next);
+        }}
+        error={errors.kind}
+        options={REQUEST_KINDS.map((value) => ({
+          value,
+          label: kindLabel(value),
+          description: tk(`${value}.hint`),
+        }))}
+      />
 
       <SubjectPicker
         kind={subjectKind}
@@ -397,17 +382,12 @@ function RequestForm({ onCreated }: { onCreated: (request: PrivacyRequest) => vo
           maxLength={NAME_MAX}
           autoComplete="off"
         />
-        <TextField
+        <DateField
           id={id("received_on")}
           name="received_on"
           label={t("receivedOn")}
-          hint={tc("dateHintFormat", dates.hint("2026-10-21"))}
           error={errors.received_on}
-          defaultValue={dates.fromIso(todayInIndia())}
-          inputMode="numeric"
-          placeholder={dates.placeholder}
-          autoComplete="off"
-          className="num"
+          defaultValue={todayInIndia()}
         />
       </div>
 
@@ -450,41 +430,19 @@ function RequestForm({ onCreated }: { onCreated: (request: PrivacyRequest) => vo
         </div>
       ) : null}
 
-      <fieldset
-        className="space-y-2"
-        aria-describedby={
-          errors.verification_method ? `${id("verification_method")}-error` : undefined
-        }
-      >
-        <legend className="text-sm font-semibold text-ink">{t("verification")}</legend>
-        <p className="text-sm text-ink-muted">{t("verificationHint")}</p>
-        <div className="grid gap-2 md:grid-cols-2">
-          {[
-            { value: NOT_CHECKED, label: tm("notChecked") },
-            ...VERIFICATION_METHODS.map((value) => ({ value, label: tm(value) })),
-          ].map((option, index) => (
-            <label key={option.value} className={card}>
-              <input
-                {...(index === 0 ? { id: id("verification_method") } : {})}
-                type="radio"
-                name="verification_method"
-                value={option.value}
-                defaultChecked={option.value === NOT_CHECKED}
-                className="mt-1 size-4 shrink-0 accent-primary"
-              />
-              <span className="font-semibold text-ink">{option.label}</span>
-            </label>
-          ))}
-        </div>
-        {errors.verification_method ? (
-          <p
-            id={`${id("verification_method")}-error`}
-            className="text-sm font-semibold text-danger"
-          >
-            {errors.verification_method}
-          </p>
-        ) : null}
-      </fieldset>
+      <ChoiceCards
+        id={id("verification_method")}
+        name="verification_method"
+        legend={t("verification")}
+        hint={t("verificationHint")}
+        columns={2}
+        defaultValue={NOT_CHECKED}
+        error={errors.verification_method}
+        options={[
+          { value: NOT_CHECKED, label: tm("notChecked") },
+          ...VERIFICATION_METHODS.map((value) => ({ value, label: tm(value) })),
+        ]}
+      />
 
       <ApiErrorAlert error={error} namespace="privacy" />
       <div className="flex justify-end">

@@ -721,6 +721,11 @@ permissions:
     sensitivity: critical
     step_up: true
     is_platform: true
+  platform.identity.recover:
+    description: "Help a school's owner who is locked out: new password or authenticator removed (two-person)"
+    sensitivity: critical
+    step_up: true
+    is_platform: true
   platform.audit.read:
     description: See and verify the platform audit log
     sensitivity: sensitive

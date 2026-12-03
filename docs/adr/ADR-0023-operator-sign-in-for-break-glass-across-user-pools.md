@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted · Amended by [ADR-0080](ADR-0080-own-accounts-and-sign-in.md) (how the operator signs in) |
 | Date | 2026-09-27 |
 | Deciders | Product owner (accepted 2026-09-27) |
 | Amends / supersedes | Would amend [ADR-0012](ADR-0012-managed-oidc-identity.md), [ADR-0013](ADR-0013-cross-tenant-access-and-platform-privilege-separation.md) (definer allowlist: `core.resolve_login`, `core.find_user_id_by_subject`, `core.create_user_for_invite` gain an issuer) and [ADR-0018](ADR-0018-mfa-and-step-up-with-cognito.md) (a third app client) once accepted |
@@ -290,3 +290,12 @@ invitation was pending and have them attached at their next sign-in. Migration
 - `platform.service.invite_school_owner` and provisioning pass `SOS_OIDC_ISSUER`. The
   five-argument function and the column default stay for older images; the contract migration
   drops both with the rest of this ADR's contract step.
+
+## Amendment 2026-12-03: the support client is gone (ADR-0080 decision 11, wave I1-5)
+
+How an operator signs in to a school is no longer the second app client of option C but the signed
+hand-over of ADR-0080 (option D of this ADR, whose reason against it, becoming a token issuer, no
+longer holds). `SOS_SUPPORT_OIDC_*` is removed. What this ADR decided about identity, reach and audit
+stays: `(operator issuer, operator account id)`, `p_support_only` resolution, the active-grant check on
+every request, read-only, `POST /breakglass/support-session` and its audit in both chains. Support
+tokens carry the audience `schoolos-support` and name the one school of their grant.
