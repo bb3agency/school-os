@@ -6,41 +6,30 @@ import { useRef, type ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Button, ButtonLink } from "@/components/ui/Button";
-import { Pill } from "@/components/ui/Badge";
 import type { FilterChip } from "@/components/ui/FilterChips";
 import { Icon } from "@/components/ui/Icon";
 import { SearchInput, TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
 import { Link } from "@/i18n/navigation";
 import { formatDateTime } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 import { auditFilterProblems, type AuditFilters } from "./audit-filters";
 import { AuditExportButton } from "./AuditExportButton";
+import {
+  COMMON_ACTIONS,
+  actionKey,
+  formatSummary,
+  isCommonAction,
+  plainAction,
+  plainRecord,
+  recordHref,
+} from "./audit-words";
 
 const KNOWN_ACTORS = ["user", "system", "operator"] as const;
-const MAX_SUMMARY = 240;
 const FILTER_KEYS = ["action", "actor", "from", "to"] as const;
 type FilterKey = (typeof FILTER_KEYS)[number];
-
-/**
- * Audit summaries hold IDs, field names, counts and codes only (the API rejects personal
- * data). Show them as "key: value" pairs, as text (never HTML).
- */
-export function formatSummary(summary: Readonly<Record<string, unknown>>): string {
-  const text = Object.entries(summary)
-    .map(([key, value]) => {
-      const shown =
-        value === null || ["string", "number", "boolean"].includes(typeof value)
-          ? String(value)
-          : Array.isArray(value) && value.every((item) => typeof item !== "object")
-            ? value.join(", ")
-            : JSON.stringify(value);
-      return `${key}: ${shown}`;
-    })
-    .join("; ");
-  return text.length > MAX_SUMMARY ? `${text.slice(0, MAX_SUMMARY - 1)}…` : text;
-}
 
 /**
  * The filters live in the URL (GET form), so removing a chip empties that field and submits
@@ -50,9 +39,29 @@ function submitWithout(form: HTMLFormElement | null, keys: readonly FilterKey[])
   if (!form) return;
   for (const key of keys) {
     const field = form.elements.namedItem(key);
-    if (field instanceof HTMLInputElement) field.value = "";
+    if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.value = "";
   }
   form.requestSubmit();
+}
+
+/** What the event is about: a link where the record has a screen, else its short id. */
+function RecordCell({ type, id }: { type: string; id: string | null | undefined }) {
+  const href = recordHref(type, id);
+  const name = plainRecord(type);
+  return (
+    <span className="text-sm" title={id ?? undefined}>
+      {href ? (
+        <Link href={href} className="underline underline-offset-2 hover:text-primary">
+          {name}
+        </Link>
+      ) : (
+        name
+      )}
+      {id ? (
+        <span className="block font-mono text-xs text-ink-subtle">{id.slice(0, 8)}</span>
+      ) : null}
+    </span>
+  );
 }
 
 /**
@@ -73,6 +82,11 @@ export function AuditView({
   const t = useTranslations("school.audit");
   const tc = useTranslations("common");
   const formRef = useRef<HTMLFormElement>(null);
+  // The keys come from a list (COMMON_ACTIONS); messages.test checks that each has its text.
+  const loose = t as unknown as (key: string) => string;
+
+  const actionName = (action: string) =>
+    isCommonAction(action) ? loose(`actions.${actionKey(action)}`) : plainAction(action);
 
   const actor = (row: AuditEvent) => {
     const known = KNOWN_ACTORS.find((type) => type === row.actor_type);
@@ -111,21 +125,16 @@ export function AuditView({
     {
       key: "action",
       header: t("colAction"),
-      cell: (row) => <Pill variant="command">{row.action}</Pill>,
+      cell: (row) => (
+        <span className="text-sm font-semibold text-ink" title={row.action}>
+          {actionName(row.action)}
+        </span>
+      ),
     },
     {
       key: "record",
       header: t("colRecord"),
-      cell: (row) => (
-        <span className="text-sm">
-          {row.resource_type}
-          {row.resource_id ? (
-            <span className="block font-mono text-xs break-all text-ink-subtle">
-              {row.resource_id}
-            </span>
-          ) : null}
-        </span>
-      ),
+      cell: (row) => <RecordCell type={row.resource_type} id={row.resource_id} />,
     },
     {
       key: "summary",
@@ -133,7 +142,7 @@ export function AuditView({
       stack: "wide",
       cell: (row) => (
         <span className="text-sm break-words text-ink-muted">
-          <Value>{formatSummary(row.summary)}</Value>
+          <Value>{formatSummary(row.summary, { yes: t("yes"), no: t("no") })}</Value>
         </span>
       ),
     },
@@ -147,9 +156,17 @@ export function AuditView({
   };
   const chips: FilterChip[] = FILTER_KEYS.flatMap((key) => {
     const value = filters[key]?.trim();
-    return value ? [{ id: key, label: labels[key], value }] : [];
+    return value
+      ? [{ id: key, label: labels[key], value: key === "action" ? actionName(value) : value }]
+      : [];
   });
   const active = chips.length > 0;
+  // A link or bookmark may filter by an action that is not in the everyday list: it stays chosen.
+  const chosen = filters.action?.trim();
+  const actionOptions = [
+    ...(chosen && !isCommonAction(chosen) ? [{ value: chosen, label: plainAction(chosen) }] : []),
+    ...COMMON_ACTIONS.map((action) => ({ value: action, label: actionName(action) })),
+  ];
   const problems = auditFilterProblems(filters);
 
   return (
@@ -196,13 +213,12 @@ export function AuditView({
               aria-label={t("filtersTitle")}
               className="grid items-end gap-3 md:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_9rem_9rem_auto]"
             >
-              <SearchInput
+              <SelectField
                 name="action"
                 label={t("filterAction")}
-                labelVisible
-                placeholder={t("filterActionPlaceholder")}
+                placeholder={t("filterActionAny")}
                 defaultValue={filters.action ?? ""}
-                autoComplete="off"
+                options={actionOptions}
               />
               <SearchInput
                 name="actor"

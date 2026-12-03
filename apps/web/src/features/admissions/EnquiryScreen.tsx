@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { DateField } from "@/components/form/DateField";
+import { setInputValue } from "@/components/form/form-value";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -19,6 +20,7 @@ import { useSchoolDays } from "@/features/school-calendar/days";
 import type { Locale } from "@/i18n/routing";
 import { ApiError, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
+import { todayInIndia } from "@/lib/days";
 import { formatDate, formatDateTime, formatInr } from "@/lib/format";
 import * as z from "@/lib/zod";
 import {
@@ -376,6 +378,25 @@ function CallDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: () 
   );
 }
 
+/**
+ * FR-FIT-016: the person who enquired is nearly always the father or the mother, so choosing who
+ * writes their name in the register's box too, for the office to check against the register. A
+ * name typed there is never replaced; one put there by mistake goes when the choice changes.
+ */
+function nameTheParent(
+  form: HTMLFormElement | null,
+  who: string,
+  preview: { guardian_name?: string | null; sibling?: { guardian_name: string | null } | null },
+) {
+  const name = preview.sibling?.guardian_name ?? preview.guardian_name ?? "";
+  for (const parent of ["father", "mother"]) {
+    const box = form?.elements.namedItem(`${parent}_name`);
+    if (!(box instanceof HTMLInputElement) || !name) continue;
+    if (parent === who && box.value.trim() === "") setInputValue(box, name);
+    else if (parent !== who && box.value === name) setInputValue(box, "");
+  }
+}
+
 function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: () => void }) {
   const t = useTranslations("admissions.admit");
   const tr = useTranslations("admissions.relationship");
@@ -385,6 +406,7 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
   const locale = useLocale() as Locale;
   const [takeFee, setTakeFee] = useState(false);
   const [mode, setMode] = useState<string>("cash");
+  const [today] = useState(todayInIndia);
   const tc = useTranslations("fees.counter");
   const tf = useTranslations("errors.field");
   const [result, setResult] = useState<AdmitResult | null>(null);
@@ -482,6 +504,7 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
               <DateField
                 label={t("admissionDate")}
                 name="admission_date"
+                defaultValue={today}
                 required
                 error={errors.admission_date}
               />
@@ -504,9 +527,12 @@ function AdmitDialog({ enquiry, onClose }: { enquiry: EnquiryDetail; onClose: ()
               <SelectField
                 label={t("relationship")}
                 name="relationship"
-                defaultValue="guardian"
+                placeholder={t("chooseRelationship")}
                 options={RELATIONSHIPS.map((r) => ({ value: r, label: tr(r) }))}
                 required
+                onChange={(event) =>
+                  nameTheParent(event.currentTarget.form, event.currentTarget.value, p)
+                }
                 error={errors.relationship}
               />
             </div>

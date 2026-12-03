@@ -97,6 +97,7 @@ from app.public.config import rules as public_rules
 from app.staff.api import router as staff_router
 from app.students.api import router as students_router
 from app.students.board_candidate_api import router as board_candidate_router
+from app.students.entry_api import router as student_entry_router
 from app.students.second_exam_api import router as second_exam_router
 from app.students.senior_api import router as senior_router
 from app.tally.api import agent_router as tally_agent_router
@@ -148,6 +149,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:  # noqa: PLR0915 - 
     # I1 (ADR-0080): SchoolOS's own sign-in and "Your account".
     app.include_router(sign_in_router)
     app.include_router(tenancy_router)
+    app.include_router(student_entry_router)  # before /students/{student_id} (FR-FIT-005)
     app.include_router(students_router)
     app.include_router(board_candidate_router)  # FO-10 board candidate choices
     app.include_router(senior_router)  # ADR-0071 CBSE Classes XI and XII

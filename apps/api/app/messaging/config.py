@@ -158,7 +158,7 @@ class ContactChangeConfig(_Model):
     max_list_rows: int = Field(ge=10, le=5000)
 
 
-ClosureReason = Literal["weather", "government_order", "local_situation", "other"]
+ClosureReason = Literal["weather", "heat", "bandh", "government_order", "local_situation", "other"]
 CLOSURE_REASONS: Final[tuple[ClosureReason, ...]] = get_args(ClosureReason)
 
 

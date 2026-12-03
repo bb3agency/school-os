@@ -34,6 +34,7 @@ from app.core import pdf
 from app.core import ratelimit as rl
 from app.core.db import tenant_session
 from app.fees import online
+from app.messaging import service as messaging
 from app.public import service, tokens
 from app.public.config import PARENT_TARGET_TYPES, ParentKind
 
@@ -171,7 +172,7 @@ def _audit(admin: Engine, tenant_id: uuid.UUID, action: str, resource_id: Any) -
 
 
 def test_US_2401_notice_page_shows_the_approved_notice_only(
-    world: Any, admin_engine: Engine, public_client: TestClient
+    world: Any, admin_engine: Engine, public_client: TestClient, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     _, guardian = P.student_with_guardian(world.a)
     owner = world.a.people["owner"]
@@ -183,6 +184,10 @@ def test_US_2401_notice_page_shows_the_approved_notice_only(
     assert res.status_code == 200, res.text
     body = res.json()
     _minimal(body)
+    # FR-FIT-090: the school office's own phone on every parent page, null when it gave none.
+    assert body["office_phone"] is None
+    monkeypatch.setattr(messaging, "office_phone", lambda session: "0866 2000000")
+    assert P.current(public_client, key).json()["office_phone"] == "0866 2000000"
     assert body["notice"]["title"] == "Sports day"
     assert body["notice"]["has_pdf"] is True
     assert body["notice"]["date"] is not None

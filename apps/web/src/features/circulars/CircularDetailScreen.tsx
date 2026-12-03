@@ -41,6 +41,7 @@ import {
   type Suggestion,
   changedMeanwhile,
 } from "./data";
+import { GiveCard } from "./GiveCard";
 import { AiNote, LoadGate, ReadingPill } from "./parts";
 
 function Fact({ label, children }: { label: ReactNode; children: ReactNode }) {
@@ -298,7 +299,14 @@ function ReadingCard({ circular, reading }: { circular: CircularDetail; reading:
  * A person confirms each one into a task (with an owner) or dismisses it; then marks the circular
  * reviewed. From a C1 circular a parent notice can be drafted.
  */
-export function CircularDetailScreen({ documentId }: { documentId: string }) {
+export function CircularDetailScreen({
+  documentId,
+  taskFailed = false,
+}: {
+  documentId: string;
+  /** Just added with a person chosen, but their task could not be made (FR-FIT-128). */
+  taskFailed?: boolean;
+}) {
   const t = useTranslations("circulars");
   const tn = useTranslations("school.nav");
   const tr = useTranslations("circulars.reason");
@@ -345,7 +353,7 @@ export function CircularDetailScreen({ documentId }: { documentId: string }) {
       ),
     );
   // Marking reviewed confirms through a dialog (docs/17 §4: consequence line); same call.
-  const review = (reading: Reading) =>
+  const review = (reading: Pick<Reading, "version">) =>
     unwrap(
       api.POST("/api/v1/circulars/{document_id}/review", {
         params: { path: { document_id: documentId } },
@@ -406,6 +414,7 @@ export function CircularDetailScreen({ documentId }: { documentId: string }) {
                     {canReview &&
                     (circular.reading_status === "not_read" || reading?.can_retry === true) ? (
                       <Button
+                        variant="secondary"
                         onClick={() => void read()}
                         disabled={pending}
                         aria-disabled={pending || undefined}
@@ -433,6 +442,9 @@ export function CircularDetailScreen({ documentId }: { documentId: string }) {
                   <p className="mt-1">{t("needsReviewBody")}</p>
                 </Alert>
               ) : null}
+              {reading === null || reading.status !== "ready" ? (
+                <GiveCard circular={circular} taskFailed={taskFailed} />
+              ) : null}
               {reading?.status === "ready" ? (
                 <ReadingCard circular={circular} reading={reading} />
               ) : null}
@@ -455,6 +467,24 @@ export function CircularDetailScreen({ documentId }: { documentId: string }) {
                     </ul>
                   )}
                 </Card>
+              ) : null}
+              {reading?.status === "ready" ? (
+                <GiveCard circular={circular} taskFailed={taskFailed} />
+              ) : null}
+              {circular.reading_status === "not_read" && canReview && circular.tasks === 0 ? (
+                // A photo or a scan for information only: a person read it, nothing to do.
+                <ActionDialog
+                  triggerLabel={t("readByHand")}
+                  triggerVariant="secondary"
+                  title={t("readByHandTitle")}
+                  description={t("readByHandBody")}
+                  confirmLabel={t("markReviewed")}
+                  consequence={t("markReviewedConsequence")}
+                  schema={z.object({})}
+                  invalidate={[KEYS.circulars, KEYS.tasks]}
+                  errorNamespace="circulars"
+                  submit={() => review({ version: 0 })}
+                />
               ) : null}
               {reading && (reading.status === "ready" || reading.status === "needs_review") ? (
                 <Card title={t("reviewTitle")}>

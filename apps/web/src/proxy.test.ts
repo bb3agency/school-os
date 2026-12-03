@@ -105,6 +105,8 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       expect(response.headers.get("location"), path).toBe(`https://office.school.example${target}`);
       expect(response.headers.get("content-security-policy"), path).toContain("default-src 'self'");
       expect(response.headers.get("x-content-type-options"), path).toBe("nosniff");
+      // FR-FIT-054: the page that opened it can ask for the print dialog.
+      expect(response.headers.get("cross-origin-opener-policy"), path).toBe("same-origin");
       expect(response.headers.get("strict-transport-security"), path).toContain("max-age=");
       expect(localeCookieSet(response), path).toBeNull();
     }
@@ -265,6 +267,10 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/fees/reports/daily/print",
       // FM-07 hand-over slip and FM-10 fee structure notice (FR-FEE-110).
       "/bff/api/v1/fees/family-payments/slip",
+      // FR-FIT-050, FR-FIT-051, FR-FIT-057: due slips, a fee statement, a family's receipts.
+      "/bff/api/v1/fees/family-payments/receipts",
+      "/bff/api/v1/fees/dues/slips/print",
+      `/bff/api/v1/fees/accounts/${id}/statement/print`,
       "/bff/api/v1/fees/structure-notice/print",
       "/bff/api/v1/fees/cheques/deposit-slip/print",
       "/bff/api/v1/fees/before-exams/print",
@@ -279,6 +285,8 @@ describe("proxy (SEC-010, NFR-I18N-001)", () => {
       "/bff/api/v1/reports/enrolment-statistics/print",
       "/bff/api/v1/scheme-packs/attendance/print",
       `/bff/api/v1/compliance/inspection-packs/${id}/index`,
+      "/bff/api/v1/compliance/dates/print",
+      "/bff/api/v1/compliance/checks/print",
       // FR-APC-015: the APAAR on board forms list.
       "/bff/api/v1/dq/apaar-board/print",
       // FT-04 (FR-RC-014): report-card print views.

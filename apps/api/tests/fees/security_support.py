@@ -643,6 +643,12 @@ def matrix_specs() -> dict[tuple[str, str], Builder]:
         ("GET", "/api/v1/fees/reports/daily.csv"): g(lambda w, a: "/api/v1/fees/reports/daily.csv"),
         ("POST", "/api/v1/fees/day-closes"): _day_close,
         ("GET", "/api/v1/fees/dues"): g(lambda w, a: "/api/v1/fees/dues"),
+        ("GET", "/api/v1/fees/dues/slips/print"): g(
+            lambda w, a: f"/api/v1/fees/dues/slips/print?account_id={acc(w)}"
+        ),
+        ("GET", "/api/v1/fees/accounts/{account_id}/statement/print"): g(
+            lambda w, a: f"/api/v1/fees/accounts/{acc(w)}/statement/print"
+        ),
         ("GET", "/api/v1/fees/dues.csv"): g(lambda w, a: "/api/v1/fees/dues.csv"),
         # FM-01 earlier-year dues (FR-FEE-036, FR-FEE-038)
         ("GET", "/api/v1/fees/students/{student_id}/years"): g(

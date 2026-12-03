@@ -45,6 +45,7 @@ from app.fees.family_schemas import (
     FamilyPaymentCreate,
     FamilyPaymentOut,
 )
+from app.fees.models import Receipt
 from app.fees.money import ZERO, group_indian, in_words, total
 from app.fees.schemas import ReceiptCreate
 from app.identity import service as identity
@@ -66,8 +67,8 @@ class FamilyConfig(BaseModel):
 @lru_cache(maxsize=1)
 def load_config() -> FamilyConfig:
     cfg = FamilyConfig.model_validate(yaml.safe_load(CONFIG_PATH.read_text(encoding="utf-8")))
-    if "upi_qr" in cfg.modes or set(cfg.modes) - {"cash", "cheque", "bank_transfer"}:
-        raise ValueError("family payments take cash, cheque or bank transfer only")
+    if "upi_qr" in cfg.modes or set(cfg.modes) - {"cash", "cheque", "bank_transfer", "card"}:
+        raise ValueError("family payments take cash, cheque, bank transfer or card only")
     return cfg
 
 
@@ -75,8 +76,8 @@ class UpiOneReceiptPerUtr(ValidationFailed):
     def __init__(self) -> None:
         super().__init__(
             [c.error("mode", "upi_one_receipt_per_utr")],
-            detail="A UPI reference (UTR) belongs to one receipt. Take each child's UPI payment "
-            "with its own receipt.",
+            detail="A UPI reference (UTR) belongs to one receipt. When one UPI payment covers "
+            "several children, choose bank transfer and type the UPI reference there.",
         )
 
 
@@ -194,13 +195,15 @@ def issue_family_payment(
     c.require_school_wide(ctx, c.COLLECT)
     _check_parts(data)
     first = data.parts[0]
+    today = c.today(session)
     details = receipts._mode_details(
         ReceiptCreate(
             account_id=first.account_id,
             amount=first.amount,
             mode=data.mode,
             mode_details=data.mode_details,
-        )
+        ),
+        today,
     )
     # Lock in id order (two clerks taking overlapping families never deadlock).
     locked = {
@@ -223,7 +226,6 @@ def issue_family_payment(
                 detail="Every account must belong to the same family (children who share a "
                 "guardian on their student records).",
             )
-    today = c.today(session)
     c.ensure_day_open(session, today)
     planned = []
     for part, account in zip(data.parts, accounts, strict=True):
@@ -277,18 +279,22 @@ def issue_family_payment(
 # --- hand-over slip (FR-FEE-107) -----------------------------------------------------------------
 
 
+def _receipts_of(session: Session, receipt_ids: Sequence[uuid.UUID]) -> list[Receipt]:
+    ids = list(dict.fromkeys(receipt_ids))
+    if not ids:
+        raise ValidationFailed([c.error("receipt_ids", "missing")])
+    if len(ids) > load_config().max_accounts:
+        raise ValidationFailed([c.error("receipt_ids", "too_many")])
+    return [receipts.load_receipt(session, rid) for rid in ids]
+
+
 def slip_page(session: Session, ctx: UserContext, receipt_ids: Sequence[uuid.UUID]) -> str:
     """One A4 page listing the given receipts (``fee.collect`` or ``finance.read``), read from
     their frozen content; cancelled receipts are marked. 422 ``receipt_ids`` (``missing``,
     ``too_many``), 404 for an unknown receipt. Audit ``fee.family_payment.slip_viewed``."""
     c.require_on(session, ctx)
     c.require_school_wide(ctx, c.COLLECT, c.READ)
-    ids = list(dict.fromkeys(receipt_ids))
-    if not ids:
-        raise ValidationFailed([c.error("receipt_ids", "missing")])
-    if len(ids) > load_config().max_accounts:
-        raise ValidationFailed([c.error("receipt_ids", "too_many")])
-    rows = [receipts.load_receipt(session, rid) for rid in ids]
+    rows = _receipts_of(session, receipt_ids)
     school = rows[0].content.get("school") or {}
     lines: list[tuple[str, str, str, str, str, bool]] = []
     amount = ZERO
@@ -324,6 +330,27 @@ def slip_page(session: Session, ctx: UserContext, receipt_ids: Sequence[uuid.UUI
         summary={"receipts": len(rows), "receipt_numbers": [r.receipt_number for r in rows]},
     )
     return page
+
+
+def receipts_page(session: Session, ctx: UserContext, receipt_ids: Sequence[uuid.UUID]) -> str:
+    """The receipts of one family payment in one print (``fee.collect`` or ``finance.read``;
+    FR-FIT-057): three children are three receipts and one press of Print. Errors as
+    :func:`slip_page`, and 422 ``receipt_ids`` ``printed_one_by_one`` for receipts issued before
+    template v2. Audit ``fee.receipt.print_viewed`` per receipt."""
+    c.require_on(session, ctx)
+    c.require_school_wide(ctx, c.COLLECT, c.READ)
+    rows = _receipts_of(session, receipt_ids)
+    if any(str(r.content.get("template_version", "v1")) == "v1" for r in rows):
+        raise ValidationFailed([c.error("receipt_ids", "printed_one_by_one")])
+    for row in rows:
+        c.record(
+            session,
+            action="fee.receipt.print_viewed",
+            resource_type="fee_receipt",
+            resource_id=row.id,
+            summary={"receipt_number": row.receipt_number, "status": row.status},
+        )
+    return templates.render_receipts([(r.content, receipts.cancelled_on(session, r)) for r in rows])
 
 
 def templates_slip(
@@ -375,5 +402,6 @@ __all__ = [
     "family_counter",
     "issue_family_payment",
     "load_config",
+    "receipts_page",
     "slip_page",
 ]

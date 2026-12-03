@@ -672,7 +672,7 @@ def step_8_ptm(s: Any, api: Any, admin: Engine) -> None:
         sends.send_due(s.tenant_id, now=now.replace(hour=12, minute=0))
     out = [m for m in STATE.sent if m["to"] == "91" + str(s.ids["mobile_a1"])]
     assert len(out) == 1, STATE.sent
-    assert out[0]["name"].startswith("sos_ptm_invitation_v1_")
+    assert out[0]["name"].startswith("sos_ptm_invitation_v2_")
     log = ok(api.call(principal, "GET", f"{base}/invitations"))
     assert log["total"] == 1
 

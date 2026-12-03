@@ -35,8 +35,9 @@ from __future__ import annotations
 
 import datetime as dt
 import math
+import re
 import uuid
-from collections.abc import Iterable, Mapping, MutableMapping
+from collections.abc import Collection, Iterable, Mapping, MutableMapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final, Literal
 from zoneinfo import ZoneInfo
@@ -57,6 +58,7 @@ from app.circulars.schemas import (
     AssigneeOut,
     CircularDetail,
     CircularOut,
+    CircularTaskOut,
     CitationOut,
     DueWindow,
     MemberOut,
@@ -144,6 +146,10 @@ ops.register_outbox_route(DRAFT_EVENT, DRAFT_TASK)
 
 
 # --- helpers --------------------------------------------------------------------------------------
+
+
+READ_BY_HAND: Final = "read_by_hand"
+"""``error_code`` of a circular a person read because the AI could not (FR-FIT-129)."""
 
 
 def today_ist(now: dt.datetime | None = None) -> dt.date:
@@ -583,11 +589,40 @@ def _current(
     return row
 
 
+def _given_to(
+    session: Session, ctx: UserContext, document_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, CircularTaskOut]:
+    """Who has the circular now: its open task that is due first, among the tasks the caller may
+    see (``task.read``: their own; ``task.read_all``: every one; FR-FIT-128)."""
+    if not ctx.has(TASK_READ) or not document_ids:
+        return {}
+    rows = repo.first_open_tasks(
+        session,
+        document_ids,
+        owner=None if _school_grant(ctx, TASK_ALL) else ctx.membership_id,
+        statuses=ACTIVE,
+    )
+    names = identity.member_display_names(session, {t.owner_membership_id for t in rows.values()})
+    today = today_ist()
+    return {
+        document_id: CircularTaskOut(
+            owner=MemberOut(
+                membership_id=t.owner_membership_id,
+                display_name=names.get(t.owner_membership_id),
+            ),
+            due_on=t.due_on,
+            overdue=t.due_on < today,
+        )
+        for document_id, t in rows.items()
+    }
+
+
 def _circular_out(
     doc: DocumentOut,
     row: CircularReading | None,
     open_counts: Mapping[uuid.UUID, int],
     task_counts: Mapping[uuid.UUID, int],
+    given: Mapping[uuid.UUID, CircularTaskOut],
 ) -> dict[str, Any]:
     return {
         "document_id": doc.id,
@@ -600,6 +635,7 @@ def _circular_out(
         "reviewed": bool(row and row.reviewed_at),
         "open_suggestions": open_counts.get(row.id, 0) if row else 0,
         "tasks": task_counts.get(doc.id, 0),
+        "given_to": given.get(doc.id),
         "created_at": doc.created_at,
     }
 
@@ -626,7 +662,8 @@ def list_circulars(
         session, [r.id for r in current.values() if r is not None]
     )
     tasks = repo.task_counts(session, ids)
-    data = [CircularOut(**_circular_out(d, current[d.id], open_counts, tasks)) for d in docs]
+    given = _given_to(session, ctx, ids)
+    data = [CircularOut(**_circular_out(d, current[d.id], open_counts, tasks, given)) for d in docs]
     return Page[CircularOut](
         data=data, next_cursor=encode_cursor({"b": str(next_before)}) if next_before else None
     )
@@ -640,8 +677,9 @@ def get_circular(session: Session, ctx: UserContext, document_id: uuid.UUID) -> 
     open_counts = repo.open_suggestion_counts(session, [row.id] if row else [])
     tasks = repo.task_counts(session, [doc.id])
     return CircularDetail(
-        **_circular_out(doc, row, open_counts, tasks),
+        **_circular_out(doc, row, open_counts, tasks, _given_to(session, ctx, [doc.id])),
         sensitivity=doc.sensitivity,
+        whole_school=not doc.acl and doc.sensitivity == "C1",
         reading=_reading_out(session, row) if row else None,
     )
 
@@ -706,15 +744,49 @@ def request_reading(
     return get_circular(session, ctx, document_id)
 
 
+def _read_by_hand(session: Session, ctx: UserContext, doc: DocumentDetail) -> CircularDetail:
+    """Record that a person read a circular the AI did not (FR-FIT-129)."""
+    current = doc.current_version
+    if current is None or current.status != "ready":
+        raise Conflict(
+            "The file is still being checked. Try again shortly.", code="document_not_ready"
+        )
+    now = _now()
+    reading_id = repo.insert_reading(
+        session,
+        {
+            "id": new_id(),
+            "document_id": doc.id,
+            "version_id": current.id,
+            "version_no": current.version_no,
+            "status": "needs_review",
+            "error_code": READ_BY_HAND,
+            "completed_at": now,
+            "reviewed_at": now,
+            "reviewed_by": ctx.user_id,
+        },
+    )
+    if reading_id is None:
+        _check_version(1, 0)  # the AI began to read it meanwhile
+    _audit(session, "circular.reviewed", "document", doc.id, {"reading_id": reading_id})
+    return get_circular(session, ctx, doc.id)
+
+
 def mark_reviewed(
     session: Session, ctx: UserContext, document_id: uuid.UUID, version: int
 ) -> CircularDetail:
     """Mark the current reading reviewed (``circular.review``; ``If-Match`` = reading version).
-    409 ``reading_not_done`` or ``suggestions_open`` (decide every suggestion first)."""
+    409 ``reading_not_done`` or ``suggestions_open`` (decide every suggestion first).
+
+    A circular the AI never read (a photo or a scan has no text to read) can be marked too, with
+    ``If-Match: W/"0"``: a person read it (FR-FIT-129). 409 ``document_not_ready`` while its file
+    is being checked."""
     if not ctx.has(REVIEW):
         raise Forbidden()
     doc = _circular(session, ctx, document_id)
     current = _current(doc, repo.latest_readings(session, [doc.id]))
+    if current is None and version == 0:
+        return _read_by_hand(session, ctx, doc)
     if current is None or current.status not in ("ready", "needs_review"):
         raise Conflict("This circular has not been read yet.", code="reading_not_done")
     row = repo.lock_reading(session, current.id)
@@ -980,6 +1052,50 @@ def _school_grant(ctx: UserContext, permission: str) -> bool:
     school-wide: tasks belong to no class or section, so a scoped (custom role) grant fails
     closed (app-logic hardening, SEC-015)."""
     return ctx.has(permission) and ctx.scope_for(permission).school_wide
+
+
+def _task_titles(
+    session: Session, ctx: UserContext, task_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """Titles of the tasks the reader of a notice may see (FR-FIT-131)."""
+    everyone = _school_grant(ctx, TASK_ALL) or _school_grant(ctx, TASK_MANAGE)
+    return {
+        t.id: t.title
+        for t in repo.tasks_by_ids(session, task_ids)
+        if everyone or t.owner_membership_id == ctx.membership_id
+    }
+
+
+def _circular_titles(
+    session: Session, ctx: UserContext, document_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """Titles of the circulars the reader of a notice may see (FR-FIT-131)."""
+    return documents.visible_titles(session, ctx, document_ids) if ctx.has(READ) else {}
+
+
+@dataclass(frozen=True, slots=True)
+class TasksToday:
+    """How many open tasks are late and how many are due today."""
+
+    overdue: int
+    due_today: int
+    whole_school: bool
+
+
+def tasks_today(session: Session, ctx: UserContext) -> TasksToday | None:
+    """Open and in-progress tasks that are overdue or due today, as counts for the Today card
+    (FR-FIT-126): the whole school's for ``task.read_all``, else the caller's own; ``None``
+    without ``task.read``."""
+    if not ctx.has(TASK_READ):
+        return None
+    everyone = _school_grant(ctx, TASK_ALL)
+    late, now = repo.count_open_tasks(
+        session,
+        owner=None if everyone else ctx.membership_id,
+        statuses=ACTIVE,
+        today=today_ist(),
+    )
+    return TasksToday(overdue=late, due_today=now, whole_school=everyone)
 
 
 def _visible_task(
@@ -1995,14 +2111,17 @@ def _queue_render(session: Session, notice_id: uuid.UUID) -> None:
     ops.enqueue_event(session, RENDER_EVENT, {"notice_id": notice_id})
 
 
+_BLANK: Final = re.compile(r"\[[^\[\]\n]{1,60}\]")
+
+
 def approve_notice(
     session: Session, ctx: UserContext, notice_id: uuid.UUID, version: int
 ) -> NoticeOut:
     """Approve a draft (``notice.approve``; ``If-Match``; FR-NOTICE-004/005): every title and
     body filled (422 ``notice_incomplete``; the Telugu ones only while Telugu is shown,
-    ADR-0036), no phone numbers, emails or Aadhaar-like numbers
-    (422 ``notice_personal_data``). The PDF and image are rendered next (queue ``pdf``). The
-    drafter may approve their own notice; ``notice.approved`` then carries
+    ADR-0036), no blank in square brackets left (422 ``notice_has_blanks``), no phone numbers,
+    emails or Aadhaar-like numbers (422 ``notice_personal_data``). The PDF and image are rendered
+    next (queue ``pdf``). The drafter may approve their own notice; ``notice.approved`` then carries
     ``self_approved: true``."""
     if not ctx.has(NOTICE_APPROVE):
         raise Forbidden()
@@ -2023,6 +2142,9 @@ def approve_notice(
     empty = sorted(k for k, v in needed.items() if not v.strip())
     if empty:
         raise ValidationFailed([_error(f, "notice_incomplete") for f in empty])
+    blanks = sorted(k for k, v in needed.items() if _BLANK.search(v))
+    if blanks:  # FR-FIT-088: "[date]" of a ready text or an AI draft, still to be filled in
+        raise ValidationFailed([_error(f, "notice_has_blanks") for f in blanks])
     # Only the texts that reach parents: while Telugu is hidden the Telugu columns are replaced
     # with the English text below, and the approver can neither see nor fix them.
     _refuse_personal(needed)
@@ -2348,6 +2470,8 @@ def abandon_render(tenant_id: uuid.UUID, notice_id: uuid.UUID, code: str) -> Non
 
 # --- registration ---------------------------------------------------------------------------------
 
+notifications.register_subject_names("task", _task_titles)
+notifications.register_subject_names("circular", _circular_titles)
 if on_version_indexed not in knowledge.INDEXED_HOOKS:
     knowledge.INDEXED_HOOKS.append(on_version_indexed)
 

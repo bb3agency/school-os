@@ -22,7 +22,13 @@ mapping:
   suggest_threshold: 86
   # Targets suggested only for a heading that equals a synonym: the column decides whose record a
   # row is, and "Old admission no" is close to "Our admission no" (FR-IMP-041).
-  exact_headers: [own_admission_no]
+  exact_headers: [own_admission_no, surname]
+  # FR-FIT-011: headings written over several columns ("Parents" over "Father" and "Mother") that
+  # say nothing themselves; the heading below them is the column's. Any other heading over several
+  # columns is put before the one below it ("Father" over "Name" and "Mobile": "Father Name").
+  group_headings: [parents, parent, parents details, parent details, parents name, parents names,
+                   details, student details, details of the student, particulars,
+                   particulars of the student, name of the]
 
 revert_window_hours: 24             # FR-IMP-005
 # FR-IMP-055: an undo of at most this many rows is done in the request, a larger one in a worker.
@@ -76,6 +82,7 @@ text_max_length:
   mother_address: 500
   guardian_address: 500
   primary_contact: 40
+  surname: 60
 
 # Parents in the file (FR-IMP-043..FR-IMP-054, app/imports/parents.py; lead decision D109).
 # Headings are read word by word and every word must be in this list: "Father's Mobile No." is
@@ -112,8 +119,12 @@ parents:
 # class, section, class_section ("9-A", "IX A"), roll_no.
 synonyms:
   full_name: [name, student name, name of the student, name of student, students name,
-              pupil name, candidate name, full name, student full name, విద్యార్థి పేరు,
+              pupil name, name of the pupil, pupils name, candidate name, full name, student full name, విద్యార్థి పేరు,
               విద్యార్థి పూర్తి పేరు, పేరు]
+  # A surname, house name or initial in a column of its own is written before the name, as in the
+  # register (FR-FIT-012). Exact headings only.
+  surname: [surname, sur name, student surname, surname of the student, family name, house name,
+            initial, initials, ఇంటి పేరు]
   father_name: [father name, fathers name, name of the father, father, father s name,
                 తండ్రి పేరు, తండ్రి]
   mother_name: [mother name, mothers name, name of the mother, mother, తల్లి పేరు, తల్లి]
@@ -128,8 +139,31 @@ synonyms:
                      admission number in this school, this school admission no,
                      this school admission number, this schools admission number,
                      new admission no, new admission number]
-  admission_date: [date of admission, admission date, doa, date of joining, joining date,
+  admission_date: [date of admission, admission date, doa, d o a, doj, d o j, date of joining, joining date,
                    ప్రవేశ తేదీ]
+  # The class the child joined in, years ago: never today's class (FR-FIT-010).
+  admission_class: [class admitted, class in which admitted, class to which admitted,
+                    class at admission, class at the time of admission, class of admission,
+                    admission class, admitted class, admitted in class, class joined, joined class,
+                    joining class, class on joining, ప్రవేశం పొందిన తరగతి]
+  identification_mark_1: [identification mark 1, identification marks 1, identification mark,
+                          identification marks, marks of identification,
+                          personal marks of identification, personal identification marks,
+                          mole 1, moles 1, mole, moles, birth marks]
+  identification_mark_2: [identification mark 2, identification marks 2, mole 2, moles 2]
+  previous_school: [previous school, previous school name, name of the previous school,
+                    last school, last school attended, school last attended, last school studied,
+                    school last studied, school from which, from which school]
+  previous_class: [previous class, last class, last class studied, class last studied,
+                   class studied in previous school]
+  previous_tc_no: [tc no, tc number, t c no, t c number, previous tc no, previous school tc no, tc no of previous school,
+                   transfer certificate no, transfer certificate number, record sheet no]
+  previous_tc_date: [tc date, date of tc, t c date, date of t c, previous tc date, transfer certificate date]
+  village: [village, village name, village town, village or town, town, native place, native village,
+            residence village, గ్రామం]
+  exam_medium: [medium, medium of instruction, instruction medium, medium of study, మాధ్యమం]
+  community: [community, bc group, community group, oc bc sc st]
+  blood_group: [blood group, blood grp, bloodgroup, రక్త వర్గం]
   mother_tongue: [mother tongue, mothertongue, మాతృభాష]
   nationality: [nationality, జాతీయత]
   religion: [religion, మతం]
@@ -150,7 +184,8 @@ synonyms:
               permanent education number, పెన్, పెన్ నంబర్]
   apaar_id: [apaar, apaar id, apaar no, apaar number, apaar id no,
  apaar ఐడి, అపార్ ఐడి]
-  class: [class, std, standard, grade, class name, తరగతి]
+  class: [class, std, standard, grade, class name, present class, current class, studying class,
+          class studying, class now, తరగతి]
   section: [section, sec, div, division, సెక్షన్, విభాగం]
   class_section: [class section, class and section, class sec, class div, తరగతి సెక్షన్,
                   తరగతి విభాగం]
@@ -169,6 +204,30 @@ enum_synonyms:
     obc: [obc, bc, bc a, bc b, bc c, bc d, bc e, bc-a, bc-b, bc-c, bc-d, bc-e]
     sc: [sc]
     st: [st]
+  # Read from a "Category" column too, which often holds "BC-B" (FR-FIT-002).
+  community:
+    oc: [oc, o c, open category]
+    bc_a: [bc a, bc-a, bca, bc(a), bc - a, b c a, bc.a, a bc]
+    bc_b: [bc b, bc-b, bcb, bc(b), bc - b, b c b, bc.b]
+    bc_c: [bc c, bc-c, bcc, bc(c), bc - c, b c c, bc.c]
+    bc_d: [bc d, bc-d, bcd, bc(d), bc - d, b c d, bc.d]
+    bc_e: [bc e, bc-e, bce, bc(e), bc - e, b c e, bc.e]
+    sc: [sc, s c]
+    st: [st, s t]
+  blood_group:
+    a_pos: [a+, a +, a+ve, a +ve, a positive, a pos]
+    a_neg: [a-, a -, a-ve, a -ve, a negative, a neg]
+    b_pos: [b+, b +, b+ve, b +ve, b positive, b pos]
+    b_neg: [b-, b -, b-ve, b -ve, b negative, b neg]
+    ab_pos: [ab+, ab +, ab+ve, ab +ve, ab positive, ab pos]
+    ab_neg: [ab-, ab -, ab-ve, ab -ve, ab negative, ab neg]
+    o_pos: [o+, o +, o+ve, o +ve, o positive, o pos]
+    o_neg: [o-, o -, o-ve, o -ve, o negative, o neg]
+  exam_medium:
+    english: [em, e m, eng, english medium]
+    telugu: [tm, t m, tel, telugu medium]
+    urdu: [um, u m, urdu medium]
+    hindi: [hm, hindi medium]
 
 # Class tokens: Roman numerals, words and Telugu forms that name the same class code.
 class_aliases:
@@ -185,7 +244,8 @@ class_aliases:
   XI: ['11', 'xi', 'eleven', 'eleventh', '11th', '11వ']
   XII: ['12', 'xii', 'twelve', 'twelfth', '12th', '12వ']
   NUR: [nursery, pre kg, prekg, nur]
-  LKG: [lkg, l kg, lower kg]
-  UKG: [ukg, u kg, upper kg]
+  # PP1 and PP2: the two pre-primary classes before Class I, as Andhra Pradesh lists call them.
+  LKG: [lkg, l kg, l k g, lower kg, pp1, pp 1, pp i, pre primary 1, pre primary i]
+  UKG: [ukg, u kg, u k g, upper kg, pp2, pp 2, pp ii, pre primary 2, pre primary ii]
 # Words dropped from class cells before matching ("Class 9", "9th std", "9వ తరగతి").
 class_noise_words: [class, std, standard, grade, తరగతి, cls]

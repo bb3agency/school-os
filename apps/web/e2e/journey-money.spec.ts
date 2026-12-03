@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expectNoAxeViolations } from "./support/a11y-helpers";
 import { MONEY_ACCOUNTANT, MONEY_TEXT } from "./support/money-api";
 import { R2_RECEIPT_NUMBER, R2_STUDENT } from "./support/r2-api";
 import { API_PORT } from "./support/stand-in";
@@ -118,13 +119,22 @@ test.describe.serial("journey: money and parent communication (Q3-4, D98)", () =
     await expect(page.getByText(MONEY_TEXT.concessionReason)).toHaveCount(0);
   });
 
-  test("the daily collection closes the day (US-2110)", async ({ page }) => {
+  test("the daily collection closes the day with the cash counted (US-2110, FR-FIT-046, FR-FIT-047)", async ({
+    page,
+  }) => {
     await signIn(page, "/fees/setup");
     await openFromMenu(page, "Daily collection", "Daily collection", "/fees/daily");
     await page.getByRole("button", { name: "Close day" }).click();
     const dialog = page.getByRole("dialog");
+    await dialog.getByLabel("Number of ₹500 notes").fill("15");
+    await expect(dialog.getByRole("status").filter({ hasText: "₹100.00 short" })).toBeVisible();
+    await dialog.getByLabel("Number of ₹100 notes").fill("1");
+    await expect(dialog.getByText("agrees with the receipts")).toBeVisible();
+    await dialog.getByLabel("Where the cash goes").selectOption("bank");
+    await expectNoAxeViolations(page, "/fees/daily closing");
     await dialog.getByRole("button", { name: "Close day" }).click();
     await expect(page.getByText("This day is closed")).toBeVisible();
+    await expect(page.getByText("Paid in at the bank")).toBeVisible();
   });
 
   test("the dues list opens the account; a reminder pause is logged and lifted (FR-FEE-250, FR-FEE-251)", async ({

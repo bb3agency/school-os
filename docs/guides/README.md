@@ -44,7 +44,8 @@ Some of these are switched off until the school turns them on (progress cards, t
 register, the wellbeing referral register, the admissions desk). A switched-off feature has no
 menu item; the how-to says who turns it on.
 
-Presenting SchoolOS to a school (not a staff guide)? See the [demo school and demo script](demo-school.md).
+Presenting SchoolOS to a school (not a staff guide)? See the [demo school and demo script](demo-school.md)
+and [what to say and what they will ask](presenting-schoolos.md).
 
 ## Things every staff member should know
 

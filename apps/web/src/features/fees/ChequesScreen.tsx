@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as z from "@/lib/zod";
 import { DateField } from "@/components/form/DateField";
+import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
@@ -30,7 +31,7 @@ import {
   type ChequeStatus,
   type DepositOut,
 } from "./cheques";
-import { fromPaise, REASON_MAX, toPaise } from "./data";
+import { exactAmount, fromPaise, MANAGE, REASON_MAX, toPaise } from "./data";
 import { FeesGate, NoAccess, PrintLink } from "./parts";
 
 const STATUS_PILL: Record<ChequeStatus, PillVariant> = {
@@ -49,10 +50,11 @@ function DepositDialog({
 }: {
   chosen: readonly Cheque[];
   today: string;
-  onDone: (text: string) => void;
+  onDone: (text: string, day: string) => void;
 }) {
   const t = useTranslations("fees.cheques");
   const api = useBffClient("staff");
+  const day = useRef(today);
   return (
     <ActionDialog
       triggerLabel={t("markDeposited", { count: chosen.length })}
@@ -66,15 +68,16 @@ function DepositDialog({
       invalidate={[["staff", "fees"]]}
       errorNamespace="fees"
       onSuccess={(out: DepositOut) =>
-        onDone(t("depositDone", { count: out.deposited, skipped: out.skipped.length }))
+        onDone(t("depositDone", { count: out.deposited, skipped: out.skipped.length }), day.current)
       }
-      submit={(input) =>
-        markDeposited(
+      submit={(input) => {
+        day.current = input.deposited_on;
+        return markDeposited(
           api,
           chosen.map((c) => c.receipt_id),
           input.deposited_on,
-        )
-      }
+        );
+      }}
     >
       {(errors) => (
         <DateField
@@ -92,6 +95,7 @@ function DepositDialog({
 function ReturnDialog({ cheque, today }: { cheque: Cheque; today: string }) {
   const t = useTranslations("fees.cheques");
   const api = useBffClient("staff");
+  const can = useStaffCan();
   return (
     <ActionDialog
       triggerLabel={t("markReturned")}
@@ -109,10 +113,20 @@ function ReturnDialog({ cheque, today }: { cheque: Cheque; today: string }) {
           .trim()
           .min(1, { error: "required" })
           .max(REASON_MAX, { error: "tooLong" }),
+        charge: z
+          .string()
+          .trim()
+          .default("")
+          .refine((v) => v === "" || (toPaise(v) ?? 0) > 0, { error: "invalidAmount" }),
       })}
       invalidate={[["staff", "fees"]]}
       errorNamespace="fees"
-      submit={(input) => markReturned(api, cheque.receipt_id, input)}
+      submit={({ charge, ...input }) =>
+        markReturned(api, cheque.receipt_id, {
+          ...input,
+          ...(charge ? { charge: exactAmount(charge) } : {}),
+        })
+      }
     >
       {(errors) => (
         <>
@@ -132,6 +146,16 @@ function ReturnDialog({ cheque, today }: { cheque: Cheque; today: string }) {
             maxLength={REASON_MAX}
             rows={3}
           />
+          {/* FR-FIT-045: what the bank took from the school, approved like any adjustment. */}
+          {can(MANAGE) ? (
+            <MoneyField
+              name="charge"
+              label={t("charge")}
+              hint={t("chargeHint")}
+              error={errors.charge}
+              className="max-w-60"
+            />
+          ) : null}
         </>
       )}
     </ActionDialog>
@@ -195,7 +219,7 @@ function ChequesTable({
         </THead>
         <TBody>
           {items.map((c) => {
-            const canDeposit = c.cheque_status === "received" && c.receipt_status === "issued";
+            const canDeposit = depositable([c]).length > 0;
             return (
               <Tr key={c.receipt_id}>
                 <Td>
@@ -209,7 +233,12 @@ function ChequesTable({
                     />
                   ) : null}
                 </Td>
-                <Td className="num">{c.cheque_number}</Td>
+                <Td className="num">
+                  {c.cheque_number}
+                  <span className="block text-sm whitespace-nowrap text-ink-muted">
+                    {t("dated", { date: formatDate(c.cheque_date) ?? "—" })}
+                  </span>
+                </Td>
                 <Td numeric>{formatInr(c.amount, locale)}</Td>
                 <Td>{c.bank_name}</Td>
                 <Td>
@@ -231,9 +260,11 @@ function ChequesTable({
                         ? t("clearedOnText", { date: formatDate(c.cleared_on) ?? "" })
                         : c.cheque_status === "returned" && c.returned_on
                           ? t("returnedOnText", { date: formatDate(c.returned_on) ?? "" })
-                          : c.deposit_overdue
-                            ? t("overdue")
-                            : null}
+                          : c.post_dated
+                            ? t("postDated", { date: formatDate(c.cheque_date) ?? "" })
+                            : c.deposit_overdue
+                              ? t("overdueUntil", { date: formatDate(c.good_until) ?? "" })
+                              : null}
                   </span>
                   {c.receipt_status === "cancelled" ? (
                     <span className="block text-sm text-ink-muted">{t("receiptCancelled")}</span>
@@ -270,6 +301,8 @@ export function ChequesScreen() {
   const [status, setStatus] = useState<ChequeStatus | "">("");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
+  /** The deposit list printed next is the one just made, also when it was yesterday's. */
+  const [slipDay, setSlipDay] = useState<string | null>(null);
   const cheques = useCheques(status, me !== undefined && allowed);
   const header = (
     <PageHeader
@@ -320,13 +353,17 @@ export function ChequesScreen() {
                   <DepositDialog
                     chosen={chosen}
                     today={list.as_of}
-                    onDone={(text) => {
+                    onDone={(text, day) => {
                       setNotice(text);
+                      setSlipDay(day);
                       setSelected(new Set());
                     }}
                   />
                 ) : null}
-                <PrintLink path={`${DEPOSIT_SLIP_PATH}?day=${today}`} label={t("printSlip")} />
+                <PrintLink
+                  path={`${DEPOSIT_SLIP_PATH}?day=${slipDay ?? today}`}
+                  label={t("printSlip")}
+                />
               </div>
             }
           >

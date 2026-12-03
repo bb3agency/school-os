@@ -327,6 +327,8 @@ def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
         ("GET", "/api/v1/certificates"): CERT_READERS,
         ("GET", "/api/v1/certificates/{certificate_id}"): CERT_READERS,
         ("GET", "/api/v1/certificates/{certificate_id}/print"): CERT_READERS,
+        ("GET", "/api/v1/certificates/print"): CERT_READERS,
+        ("GET", "/api/v1/certificates/serial-numbers"): CERT_READERS,
         # R2-1A (ADR-0045): TC formats and a certificate's verification code.
         ("GET", "/api/v1/certificates/formats"): CERT_READERS,
         ("GET", "/api/v1/certificates/{certificate_id}/verification"): CERT_READERS,
@@ -430,6 +432,7 @@ def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
         # FM-07 family counter and hand-over slip; FM-10 fee structure notice (D86)
         ("GET", "/api/v1/fees/students/{student_id}/family"): FEE_VIEWERS,
         ("GET", "/api/v1/fees/family-payments/slip"): FEE_VIEWERS,
+        ("GET", "/api/v1/fees/family-payments/receipts"): FEE_VIEWERS,
         ("GET", "/api/v1/fees/structure-notice"): FEE_SETUP_READERS,
         ("GET", "/api/v1/fees/structure-notice/print"): FEE_SETUP_READERS,
         ("GET", "/api/v1/fees/structure-changes"): FEE_SETUP_READERS,
@@ -453,6 +456,7 @@ def test_SEC_003_tenant_any_of_guards_all_use_the_shared_require_any() -> None:
         ("POST", "/api/v1/fees/accounts/search"): FEE_VIEWERS,
         ("GET", "/api/v1/fees/accounts/{account_id}"): FEE_VIEWERS,
         ("GET", "/api/v1/fees/accounts/{account_id}/statement"): FEE_VIEWERS,
+        ("GET", "/api/v1/fees/accounts/{account_id}/statement/print"): FEE_VIEWERS,
         ("GET", "/api/v1/students/{student_id}/fee-accounts"): FEE_VIEWERS,
         ("GET", "/api/v1/fees/receipts"): FEE_VIEWERS,
         ("GET", "/api/v1/fees/receipts/{receipt_id}"): FEE_VIEWERS,

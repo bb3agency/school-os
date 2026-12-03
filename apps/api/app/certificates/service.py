@@ -36,7 +36,7 @@ import re
 import uuid
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from typing import Any, Final
 from zoneinfo import ZoneInfo
 
@@ -48,7 +48,7 @@ from app.apaar import service as apaar
 from app.audit import service as audit
 from app.authz.context import UserContext
 from app.authz.http import Page, decode_cursor, encode_cursor
-from app.certificates import codes, qr, tc_request_hooks, templates
+from app.certificates import codes, paper, qr, study, tc_request_hooks, templates
 from app.certificates import formats as tc_formats
 from app.certificates import repository as repo
 from app.certificates.config import (
@@ -75,11 +75,15 @@ from app.certificates.schemas import (
     FormatLineOut,
     FormatSourceOut,
     InputOut,
+    OfficeNoteOut,
     PreviewWarning,
     PrintedField,
     PublicCertificateOut,
     PublicDuplicate,
     ReasonIn,
+    SerialNumberOut,
+    SerialStartIn,
+    StudyYearOut,
     TcFeeNote,
     TcInputSuggestion,
     VerificationOut,
@@ -148,6 +152,14 @@ REGISTER_KEYS: Final = (
     "admission_date",
 )
 ADMISSION_DATE_KEY: Final = "admission_date"
+ADMISSION_CLASS: Final = "admission_class"
+# Community codes as the offices write them.
+COMMUNITY_LABELS: Final = {
+    "oc": "OC",
+    "sc": "SC",
+    "st": "ST",
+    **{f"bc_{group}": f"BC-{group.upper()}" for group in "abcde"},
+}
 DATE_KEYS: Final = frozenset({"dob", ADMISSION_DATE_KEY})
 GENDER_LABELS: Final = {
     "male": "Male / పురుషుడు",
@@ -262,6 +274,26 @@ class VerificationNotActive(Conflict):
 
     def __init__(self) -> None:
         super().__init__("This certificate has no verification code to withdraw. Reload it.")
+
+
+class SerialStartTaken(Conflict):
+    code = "serial_start_taken"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Certificates of this type were already given numbers this academic year, so the "
+            "first number can no longer be changed."
+        )
+
+
+class OldLayout(Conflict):
+    code = "certificate_old_layout"
+
+    def __init__(self) -> None:
+        super().__init__(
+            "Some of these certificates were issued in an earlier layout. Open each of those and "
+            "print it by itself."
+        )
 
 
 class NoCurrentYear(Conflict):
@@ -550,6 +582,10 @@ class _Record:
     admitted_on: dt.date | None = None
     # The day the last class is about: today, or the leaving date of a TC (FR-YEAR-007).
     as_of: dt.date = dt.date.max
+    # Study certificates: every academic year in this school (FR-FIT-022).
+    study_years: list[StudyYearOut] = field(default_factory=list)
+    # The class of admission written in the student's record (FR-FIT-022), where the school has it.
+    register_class: str | None = None
 
     @property
     def current_enrolment(self) -> EnrollmentOut | None:
@@ -615,7 +651,11 @@ def _restricted(
     values = students.canonical_values(
         session, [student_id], layout.fmt.restricted, include_sensitive=True
     ).get(student_id, {})
-    return True, {k: (v.value if (v := values.get(k)) else None) for k in layout.fmt.restricted}
+    found = {k: (v.value if (v := values.get(k)) else None) for k in layout.fmt.restricted}
+    community = found.get("community")
+    if community is not None:
+        found["community"] = COMMUNITY_LABELS.get(community, community)
+    return True, found
 
 
 def _record(
@@ -635,27 +675,34 @@ def _record(
     # FR-CERT-009: never a restricted (C3) attribute, whatever the configuration says.
     keys = [k for k in layout.printed if k in catalog and catalog[k].classification != "C3"]
     canonical = students.canonical_values(
-        session, [student_id], list({*keys, ADMISSION_DATE_KEY})
+        session, [student_id], list({*keys, ADMISSION_DATE_KEY, ADMISSION_CLASS})
     ).get(student_id, {})
     joined = canonical.get(ADMISSION_DATE_KEY)
     fields: list[PrintedField] = []
     raw: dict[str, str | None] = {}
     blockers: list[Blocker] = []
     warnings: list[PreviewWarning] = []
+    # A child with one recorded parent: the mother's name stands where the father's is asked for
+    # (FR-FIT-023); the father's line then prints "—", never an empty one to fill in.
+    mother = canonical.get("mother_name")
+    mother_only = mother is not None and bool(mother.value)
     for key in keys:
         value = canonical.get(key)
         raw[key] = value.value if value is not None else None
+        stands_in = key == "father_name" and raw[key] is None and mother_only
         fields.append(
             PrintedField(
                 key=key,
                 label_en=catalog[key].label_en,
                 label_te=telugu_text(catalog[key].label_te) or "",  # ADR-0036
-                value=_format_value(key, raw[key]),
+                value=NOT_PRINTED if stands_in else _format_value(key, raw[key]),
                 source=value.source if value is not None else None,
                 verified=bool(value and value.verified),
                 provisional=bool(value and value.provisional),
             )
         )
+        if stands_in:
+            continue
         if raw[key] is None and key in layout.required:
             blockers.append(Blocker(code="missing_value", attribute_key=key))
         elif value is not None and value.provisional:
@@ -697,6 +744,11 @@ def _record(
         admitted_on=_iso_date(joined.value if joined is not None else None),
         as_of=_today(session),
     )
+    written = canonical.get(ADMISSION_CLASS)
+    if written is not None and written.value:
+        record = replace(record, register_class=_class_name(structure, written.value))
+    if certificate_type == "study":
+        record = replace(record, study_years=_study_years(record))
     if structure.current is None:
         blockers.append(Blocker(code="no_current_year"))
     if spec.needs_enrolment:
@@ -707,6 +759,29 @@ def _record(
     elif certificate_type in ("study", "conduct") and not enrolments:
         blockers.append(Blocker(code="no_enrolment"))
     return record
+
+
+def _class_name(structure: _Structure, value: str) -> str:
+    """A class written in the record as the school names it (``VI`` -> ``Class VI``)."""
+    wanted = value.strip().casefold()
+    named = next(
+        (c.display_en for c in structure.classes.values() if c.code.casefold() == wanted), None
+    )
+    # A class the school no longer runs is still a class.
+    return named or (f"Class {value.strip()}" if study.class_in_words(value) else value)
+
+
+def _study_years(record: _Record) -> list[StudyYearOut]:
+    structure = record.structure
+    return study.study_years(
+        students.attended_enrolments(record.enrolments, record.as_of),
+        years=structure.years,
+        labels={sid: structure.class_labels(sid)[0] for sid in structure.sections},
+        class_ids={sid: s.class_id for sid, s in structure.sections.items()},
+        classes=list(structure.classes.values()),
+        admitted=record.admitted_on,
+        admission_class=record.register_class,
+    )
 
 
 def _refuse_blocked(record: _Record) -> None:
@@ -792,7 +867,29 @@ def _preview_out(record: _Record, *, sensitive: bool) -> CertificatePreview:
         can_issue=not record.blockers,
         format_key=layout.format_key,
         format_version=layout.format_version,
+        study_years=record.study_years,
+        ask_admission_class=_asks_admission_class(record),
     )
+
+
+def _asks_admission_class(record: _Record) -> bool:
+    return (
+        record.certificate_type == "transfer"
+        and record.register_class is None
+        and _admitted_before_records(record)
+    )
+
+
+def _office_note(choice: str) -> OfficeNoteOut | None:
+    note = settings().office_notes.get(choice)
+    return OfficeNoteOut(text=note.text, verified=note.verified) if note is not None else None
+
+
+def _note_input(layout: _Layout, choice: str) -> str | None:
+    """The text input that must be filled with ``choice`` ("other": the words that are printed),
+    when the layout has it (FR-FIT-023)."""
+    key = settings().note_required.get(choice)
+    return key if key is not None and key in layout.inputs else None
 
 
 def _choice_label(layout: _Layout, value: str) -> tuple[str, str]:
@@ -829,6 +926,8 @@ def _inputs_out(layout: _Layout) -> list[InputOut]:
                         value=c,
                         label_en=_choice_label(layout, c)[0],
                         label_te=telugu_text(_choice_label(layout, c)[1]) or "",
+                        office_note=_office_note(c),
+                        note_required=_note_input(layout, c) is not None,
                     )
                     for c in inp.choices
                 ],
@@ -983,12 +1082,87 @@ def _input_suggestions(
         for f in academics.tc_suggestions(session, student_id, today=leaving or today)
     ]
     found_all.extend(asked)
+    found_all.extend(_class_suggestions(session, record, found_all, today))
     out: list[TcInputSuggestion] = []
     for key, value, source in found_all:
         spec = inputs.get(key)
         if spec is None or (spec.kind == "choice" and value not in spec.choices):
             continue
         out.append(TcInputSuggestion.model_validate({"key": key, "value": value, "source": source}))
+    return out
+
+
+# What a whole class has in common on its transfer certificates (FR-FIT-027). Never conduct, marks
+# of identification or attendance: those are about one child.
+_CLASS_INPUTS: Final = ("languages_studied", "medium", "subjects_studied")
+# Record attribute -> TC input; an attribute the school's records do not have is simply absent.
+_OWN_INPUTS: Final = {
+    "identification_mark_1": "identification_mark_1",
+    "identification_mark_2": "identification_mark_2",
+    "exam_medium": "medium",
+}
+_CLASS_LOOK_BACK: Final = dt.timedelta(days=120)
+_CLASS_ROWS: Final = 30
+
+
+def _class_suggestions(
+    session: Session, record: _Record, found: Sequence[tuple[str, str, str]], today: dt.date
+) -> list[tuple[str, str, str]]:
+    """The rest a clerk would type again and again in May (FR-FIT-027): the class's languages,
+    medium and subjects from the last TC prepared for that class; the next class after a
+    confirmed promotion; today as the day of application when no request was logged. The leaving
+    date and reason are the class's own only when the class finished the course together."""
+    have = {key for key, _, _ in found}
+    out: list[tuple[str, str, str]] = []
+    # What the child's own record already says, where the school keeps it.
+    own = students.canonical_values(session, [record.student_id], _OWN_INPUTS).get(
+        record.student_id, {}
+    )
+    for key, target in _OWN_INPUTS.items():
+        value = own.get(key)
+        if value is not None and value.value and target not in have:
+            text = f"medium_{value.value}" if target == "medium" else value.value
+            out.append((target, text, "record"))
+            have.add(target)
+    last = record.last_enrolment
+    section = record.structure.sections.get(last.section_id) if last is not None else None
+    if last is not None and section is not None:
+        rows = [
+            r
+            for r in repo.recent_transfers(
+                session,
+                record.layout.format_key or tc_formats.GENERIC_KEY,
+                since=_now(session) - _CLASS_LOOK_BACK,
+                limit=_CLASS_ROWS,
+            )
+            if r.student_id != record.student_id
+        ]
+        histories = students.enrolment_histories(session, {r.student_id for r in rows})
+        for row in rows:
+            theirs = histories.get(row.student_id, [])
+            sections = [
+                record.structure.sections.get(e.section_id)
+                for e in theirs
+                if e.academic_year_id == last.academic_year_id
+            ]
+            if not any(s is not None and s.class_id == section.class_id for s in sections):
+                continue
+            typed = {str(k): str(v) for k, v in (row.inputs or {}).items()}
+            keys: tuple[str, ...] = _CLASS_INPUTS
+            if typed.get("leaving_reason") == "course_completed":
+                keys = (*keys, "leaving_date", "leaving_reason", "last_exam_result")
+            out.extend((k, typed[k], "same_class") for k in keys if typed.get(k) and k not in have)
+            break
+        if ("promotion", "promoted", "year_result") in found:
+            order = sorted(
+                (c for c in record.structure.classes.values() if c.archived_at is None),
+                key=lambda c: c.sort_order,
+            )
+            at = next((n for n, c in enumerate(order) if c.id == section.class_id), None)
+            if at is not None and at + 1 < len(order):
+                out.append(("promoted_to_class", order[at + 1].display_en, "year_result"))
+    if "application_date" not in have:
+        out.append(("application_date", today.isoformat(), "today"))
     return out
 
 
@@ -1058,6 +1232,9 @@ def _clean_inputs(
 ) -> dict[str, str]:
     """The type's (or the TC format's) inputs, checked against their spec (field-level 422
     codes; FR-CERT-016: lengths, dates, choices, Aadhaar refusal)."""
+    inputs = {**inputs, **study.earlier_inputs(record.study_years)}  # FR-FIT-022
+    if _asks_admission_class(record):
+        inputs[ADMISSION_CLASS] = study.EARLIER_INPUT
     errors = [_error(f"inputs.{key}", "unknown_input") for key in raw if key not in inputs]
     clean: dict[str, str] = {}
     today = _today(session)
@@ -1073,6 +1250,9 @@ def _clean_inputs(
             errors.append(_error(f"inputs.{key}", code, key_msg))
         elif good is not None:
             clean[key] = good
+            note = _note_input(record.layout, good) if inp.kind == "choice" else None
+            if note is not None and not (raw.get(note) or "").strip():
+                errors.append(_error(f"inputs.{note}", "missing"))
     leaving = clean.get("leaving_date")
     if leaving is not None:
         day = dt.date.fromisoformat(leaving)
@@ -1103,6 +1283,7 @@ def _letterhead(session: Session) -> dict[str, str]:
         "school_address_te": head.address_te,
         "school_affiliation": head.affiliation,
         "school_place": head.place,
+        "school_contact": head.contact,
     }
 
 
@@ -1164,7 +1345,12 @@ def _details(
     last_en, last_te = _class_and_year(record, last)
     if record.certificate_type == "transfer":
         known = first is not None and not _admitted_before_records(record)
-        add("admission_class", _both(first_en, first_te) if known else None)
+        add(
+            ADMISSION_CLASS,
+            _both(first_en, first_te)
+            if known
+            else record.register_class or inputs.get(ADMISSION_CLASS) or None,
+        )
         add("class_at_leaving", _both(last_en, last_te) if last else None)
         dob = record.raw.get("dob")
         add("dob_in_words", templates.date_in_words(dt.date.fromisoformat(dob)) if dob else None)
@@ -1190,9 +1376,18 @@ def _details(
             value=f"{last_te}, ప్రస్తుతం చదువుతున్నారు" if studying else last_te,
         )
     )
+    # v3 (FR-FIT-020): what the sentence says beside the printed fields.
+    relation = {"male": "son", "female": "daughter"}.get(record.raw.get("gender") or "")
+    if relation is not None:
+        lines.append(ContentLine(key="relation", label_en="", label_te="", value=relation))
+    born = _iso_date(record.raw.get("dob"))
+    if born is not None:
+        add("dob_in_words", templates.date_in_words(born))
     if record.certificate_type == "bonafide":
         purpose = cfg.choice_labels[inputs["purpose"]]
         note = inputs.get("purpose_note")
+        if note and _note_input(record.layout, inputs["purpose"]) is not None:
+            purpose, note = purpose.model_copy(update={"en": note, "te": note}), None
         add("purpose", f"{purpose.en} ({note})" if note else purpose.en)
         lines.append(
             ContentLine(
@@ -1202,11 +1397,12 @@ def _details(
                 value=f"{purpose.te} ({note})" if note else purpose.te,
             )
         )
-    elif record.certificate_type == "conduct":
+        return lines
+    if inputs.get("conduct"):  # a conduct certificate, or a study and conduct certificate
         conduct = cfg.choice_labels[inputs["conduct"]]
         add("conduct", conduct.en.lower())
         lines.append(ContentLine(key="conduct_te", label_en="", label_te="", value=conduct.te))
-    elif inputs.get("purpose_note"):
+    if inputs.get("purpose_note"):
         add("purpose_note", inputs["purpose_note"])
     return lines
 
@@ -1218,7 +1414,7 @@ def _derived(record: _Record, name: str) -> str | None:
         dob = record.raw.get("dob")
         return templates.date_in_words(dt.date.fromisoformat(dob)) if dob else None
     if name == "admission_class" and _admitted_before_records(record):
-        return None
+        return record.register_class
     enrolment = (
         (record.enrolments[0] if record.enrolments else None)
         if name == "admission_class"
@@ -1226,6 +1422,10 @@ def _derived(record: _Record, name: str) -> str | None:
     )
     if enrolment is None:
         return None
+    if name == "class_at_leaving_words":
+        section = record.structure.sections.get(enrolment.section_id)
+        klass = record.structure.classes.get(section.class_id) if section is not None else None
+        return (study.class_in_words(klass.code) or klass.display_en) if klass else None
     en, te = _class_and_year(record, enrolment)
     return _both(en, te)
 
@@ -1269,6 +1469,8 @@ def _format_lines(
             value = _input_text(record.layout, line.input, inputs.get(line.input))
         elif line.fill == "derived" and line.derived is not None:
             value = _derived(record, line.derived)
+            if value is None and line.derived == ADMISSION_CLASS:
+                value = inputs.get(ADMISSION_CLASS) or None
         elif line.fill == "identifier" and line.identifier is not None:
             ident = record.identifiers.get(line.identifier)
             value = ident.value if ident is not None and ident.value else NOT_PRINTED
@@ -1280,6 +1482,13 @@ def _format_lines(
             ContentLine(key=line.key, label_en=line.label_en, label_te=line.label_te, value=value)
         )
     return out
+
+
+def _known_blank(session: Session, key: str) -> str | None:
+    """A line of the official form the school can write once in its letterhead (FR-FIT-022)."""
+    if key != "place_of_study_district_mandal":
+        return None
+    return tenancy.get_tenant(session).settings.certificate_letterhead.mandal_district or None
 
 
 def _build_content(
@@ -1320,11 +1529,14 @@ def _build_content(
                 key=key,
                 label_en=cfg.blank_labels[key].en,
                 label_te=cfg.blank_labels[key].te,
-                value=None,
+                value=_known_blank(session, key),
             )
             for key in spec.official_format_todo
         ]
         title_en, title_te = spec.label_en, spec.label_te
+        for key, title in spec.title_with.items():
+            if inputs.get(key):
+                title_en, title_te = title.en, title.te
     content = CertificateContent(
         certificate_type=record.certificate_type,
         title_en=title_en,
@@ -1339,6 +1551,8 @@ def _build_content(
         fields=fields,
         details=details,
         blanks=blanks,
+        study_years=study.printed_years(record.study_years, inputs),
+        logo_document_id=academics.letterhead_logo_id(session),
         **_letterhead(session),
     )
     # English first (ADR-0036): a certificate issued while Telugu is hidden is English only,
@@ -1381,15 +1595,47 @@ def _draft_digest(
     return _content_json(content)[1].hex()
 
 
-def _draft_sha256(session: Session, ctx: UserContext, row: Certificate) -> str | None:
-    """The draft fingerprint of a pending request, for ``GET /certificates/{id}``."""
-    if row.status != "pending":
+def _draft_content(
+    session: Session, ctx: UserContext, row: Certificate, record: _Record
+) -> CertificateContent | None:
+    """What a pending request would print now, for a person to read. SEC-015 (D56): a draft shows
+    the restricted values the school prints only where the reader's ``read_sensitive`` reaches
+    this student, as the preview does."""
+    if record.structure.current is None:
         return None
+    sensitive = record.print_restricted and _in_reach(
+        _reach(session, ctx, [STUDENT_SENSITIVE]), row.student_id
+    )
+    return _build_content(
+        session,
+        record,
+        {str(k): str(v) for k, v in (row.inputs or {}).items()},
+        serial=DRAFT_SERIAL,
+        year=record.structure.current,
+        issued_on=_today(session),
+        mask_restricted=not sensitive,
+    )
+
+
+def _draft(
+    session: Session, ctx: UserContext, row: Certificate
+) -> tuple[str | None, CertificateContent | None]:
+    """The draft fingerprint of a pending request and what it would print, for ``GET
+    /certificates/{id}`` (A-11, FR-FIT-026)."""
+    if row.status != "pending":
+        return None, None
     if row.original_certificate_id is not None:
         original = repo.get_certificate(session, row.original_certificate_id)
-        return _draft_digest(session, row, record=None, original=original)
+        content = _content_of(original) if original is not None else None
+        return (
+            _draft_digest(session, row, record=None, original=original),
+            templates.shown(content) if content is not None else None,
+        )
     record = _record(session, ctx, row.student_id, row.certificate_type, _row_layout(row))
-    return _draft_digest(session, row, record=record, original=None)
+    return (
+        _draft_digest(session, row, record=record, original=None),
+        _draft_content(session, ctx, row, record),
+    )
 
 
 # --- outputs -------------------------------------------------------------------------------------
@@ -1417,6 +1663,7 @@ def _out(
     names: Mapping[uuid.UUID, tuple[str | None, str | None]],
     *,
     draft_sha256: str | None = None,
+    draft: CertificateContent | None = None,
 ) -> CertificateOut:
     spec = settings().spec(row.certificate_type)
     content = _content_of(row)
@@ -1464,6 +1711,8 @@ def _out(
         pdf_status=row.pdf_status,
         version=row.version,
         draft_sha256=draft_sha256,
+        draft=draft,
+        paper_choice=row.template_version not in paper.OLD_VERSIONS,
         can_approve=pending and spec.requires_approval and ctx.has(APPROVE) and not mine,
         can_withdraw=pending and mine and ctx.has(ISSUE),
         can_cancel=row.status == "issued" and ctx.has(APPROVE),
@@ -1730,7 +1979,7 @@ def verify_publicly(
                 else None
             ),
             cancelled_on=cancelled_at.astimezone(IST).date() if cancelled_at else None,
-            content=None if void else shown,
+            content=None if void else shown.model_copy(update={"logo_document_id": None}),
         )
         repo.count_check(session, verification.id)
         _audit(
@@ -1791,6 +2040,8 @@ def _issue(
         values.update(
             content=original.content,
             content_sha256=original.content_sha256,
+            # The copy looks like the paper that was lost (FR-FIT-020).
+            template_version=original.template_version or cfg.template_version,
             duplicate_no=repo.next_duplicate_no(session, original.id),
         )
         serial = str(original.content.get("serial", ""))
@@ -2165,10 +2416,12 @@ def list_certificates(
     certificate_type: str | None = None,
     status: str | None = None,
     academic_year_id: uuid.UUID | None = None,
+    serial_no: str | None = None,
     limit: int = 50,
     cursor: str | None = None,
 ) -> Page[CertificateOut]:
-    """Certificates of students the caller reaches, newest first (read, issue or approve)."""
+    """Certificates of students the caller reaches, newest first (read, issue or approve).
+    ``serial_no``: the serial as printed, or only its number (FR-FIT-121)."""
     reach = _reach(session, ctx, _READERS)
     rows = repo.list_certificates(
         session,
@@ -2177,6 +2430,7 @@ def list_certificates(
         certificate_type=certificate_type,
         status=status,
         academic_year_id=academic_year_id,
+        serial_no=serial_no,
         after=_after(cursor),
         limit=limit + 1,
     )
@@ -2196,7 +2450,8 @@ def get_certificate(
     """One certificate (read, issue or approve permission; 404 outside scope or school). A
     pending request carries ``draft_sha256``, which its approval sends back (A-11)."""
     row = _load(session, ctx, certificate_id, permissions=_READERS)
-    return _out(ctx, row, _names(session, [row]), draft_sha256=_draft_sha256(session, ctx, row))
+    digest, draft = _draft(session, ctx, row)
+    return _out(ctx, row, _names(session, [row]), draft_sha256=digest, draft=draft)
 
 
 def _reference(row: Certificate) -> str:
@@ -2224,10 +2479,60 @@ def _void(session: Session, row: Certificate) -> bool:
     return original is not None and original.status == "cancelled"
 
 
-def _page(session: Session, ctx: UserContext, row: Certificate, *, for_pdf: bool) -> str:
-    """The certificate page: frozen content once issued; a DRAFT built from the record now
+PRINT_OFF: Final = frozenset({"rejected", "withdrawn"})
+
+
+def paper_options(
+    session: Session,
+    *,
+    size: paper.Paper | None = None,
+    letterhead: paper.Letterhead | None = None,
+    office_copy: bool = False,
+    photo: bool = False,
+    countersign: bool = False,
+) -> paper.PaperOptions:
+    """The school's own paper (FR-FIT-021), with what was chosen for this one print."""
+    mine = tenancy.get_tenant(session).settings.certificate_paper
+    return paper.PaperOptions(
+        paper=size or mine.small_paper,
+        letterhead=letterhead or mine.letterhead,
+        top_mm=mine.top_mm,
+        bottom_mm=mine.bottom_mm,
+        office_copy=office_copy,
+        photo=photo,
+        countersign=countersign,
+    )
+
+
+def _item(
+    session: Session,
+    row: Certificate,
+    content: CertificateContent,
+    mark: templates.Mark,
+    logos: dict[uuid.UUID, str | None] | None = None,
+) -> paper.Item:
+    """One certificate as it goes on the paper. ``logos``: the images already read for this page
+    (a class of certificates shares one)."""
+    seen = logos if logos is not None else {}
+    logo_id = content.logo_document_id
+    if logo_id is not None and logo_id not in seen:
+        seen[logo_id] = academics.letterhead_logo(session, logo_id)
+    return paper.Item(
+        content=content,
+        reference=_reference(row),
+        mark=mark,
+        duplicate=_duplicate_mark(row),
+        verification=_verification_mark(session, row),
+        logo=seen.get(logo_id) if logo_id is not None else None,
+    )
+
+
+def _printed(
+    session: Session, ctx: UserContext, row: Certificate
+) -> tuple[CertificateContent, templates.Mark]:
+    """What a certificate prints: frozen content once issued; a DRAFT built from the record now
     while the request waits for approval."""
-    if row.status in ("rejected", "withdrawn"):
+    if row.status in PRINT_OFF:
         raise Conflict("This request was closed and has nothing to print.", code="not_printable")
     mark: templates.Mark = None
     if _void(session, row):
@@ -2240,45 +2545,96 @@ def _page(session: Session, ctx: UserContext, row: Certificate, *, for_pdf: bool
         content = _content_of(original) if original is not None else None
     if content is None:
         record = _record(session, ctx, row.student_id, row.certificate_type, _row_layout(row))
-        year = record.structure.current
-        if year is None:
+        content = _draft_content(session, ctx, row, record)
+        if content is None:
             raise NoCurrentYear()
-        # SEC-015 (D56): a draft shows the restricted values the school prints only where the
-        # reader's read_sensitive reaches this student, as the preview does. Issued (frozen)
-        # content is unchanged.
-        sensitive = record.print_restricted and _in_reach(
-            _reach(session, ctx, [STUDENT_SENSITIVE]), row.student_id
-        )
-        content = _build_content(
-            session,
-            record,
-            {str(k): str(v) for k, v in (row.inputs or {}).items()},
-            serial="—",
-            year=year,
-            issued_on=_today(session),
-            mask_restricted=not sensitive,
-        )
-    return templates.render_certificate(
-        content,
-        reference=_reference(row),
-        mark=mark,
-        duplicate=_duplicate_mark(row),
-        verification=_verification_mark(session, row),
-        for_pdf=for_pdf,
-    )
+    return content, mark
 
 
-def print_page(session: Session, ctx: UserContext, certificate_id: uuid.UUID) -> str:
-    """The print view (HTML) of a certificate (FR-CERT-011; read, issue or approve permission).
-    Audit ``certificate.print_viewed``."""
-    row = _load(session, ctx, certificate_id, permissions=_READERS)
-    page = _page(session, ctx, row, for_pdf=False)
+def _render(
+    session: Session,
+    row: Certificate,
+    content: CertificateContent,
+    mark: templates.Mark,
+    options: paper.PaperOptions,
+    *,
+    for_pdf: bool,
+) -> str:
+    """The page in the layout the certificate was issued in: a reprint of an old one looks like
+    the paper already handed out (FR-FIT-020)."""
+    if row.template_version in paper.OLD_VERSIONS:
+        return templates.render_certificate(
+            content,
+            reference=_reference(row),
+            mark=mark,
+            duplicate=_duplicate_mark(row),
+            verification=_verification_mark(session, row),
+            for_pdf=for_pdf,
+        )
+    return paper.render([_item(session, row, content, mark)], options, for_pdf=for_pdf)
+
+
+def _audit_print(session: Session, row: Certificate, options: paper.PaperOptions) -> None:
     _audit(
         session,
         action="certificate.print_viewed",
         resource_id=row.id,
-        summary={"student_id": row.student_id, "status": row.status},
+        summary={
+            "student_id": row.student_id,
+            "status": row.status,
+            "office_copy": options.office_copy,
+        },
     )
+
+
+def print_page(
+    session: Session,
+    ctx: UserContext,
+    certificate_id: uuid.UUID,
+    options: paper.PaperOptions | None = None,
+) -> str:
+    """The print view (HTML) of a certificate (FR-CERT-011, FR-FIT-021; read, issue or approve
+    permission) on the chosen paper (default: the school's). Audit ``certificate.print_viewed``."""
+    row = _load(session, ctx, certificate_id, permissions=_READERS)
+    options = options or paper_options(session)
+    content, mark = _printed(session, ctx, row)
+    page = _render(session, row, content, mark, options, for_pdf=False)
+    _audit_print(session, row, options)
+    return page
+
+
+def print_pages(
+    session: Session,
+    ctx: UserContext,
+    certificate_ids: Sequence[uuid.UUID],
+    options: paper.PaperOptions,
+) -> str:
+    """Several certificates on one print page, in the order given (FR-FIT-029: a class at a time;
+    read, issue or approve permission). One outside the caller's reach answers 404 for all; 422
+    ``too_many_rows`` above ``print_max``; 409 ``certificate_old_layout`` when one was issued in an
+    earlier layout (it is printed by itself, as it was issued). Audit ``certificate.print_viewed``
+    for each certificate."""
+    ids = list(dict.fromkeys(certificate_ids))
+    if len(ids) > settings().print_max:
+        raise ValidationFailed(
+            [_error("id", "too_many_rows")],
+            detail=f"Print at most {settings().print_max} certificates at a time.",
+        )
+    found = repo.get_many(session, ids)
+    reach = _reach(session, ctx, _READERS)
+    rows = [found[i] for i in ids if i in found and _in_reach(reach, found[i].student_id)]
+    if len(rows) != len(ids):
+        raise NotFound("Certificate not found")
+    if any(row.template_version in paper.OLD_VERSIONS for row in rows):
+        raise OldLayout()
+    logos: dict[uuid.UUID, str | None] = {}
+    items = []
+    for row in rows:
+        content, mark = _printed(session, ctx, row)
+        items.append(_item(session, row, content, mark, logos))
+    page = paper.render(items, options)
+    for row in rows:
+        _audit_print(session, row, options)
     return page
 
 
@@ -2358,12 +2714,13 @@ def render_pdf(
         content = _content_of(row)
         if content is None:  # pragma: no cover - checked above
             return row.pdf_status
-        page = templates.render_certificate(
+        # The stored file always carries the school's name, on a whole sheet.
+        page = _render(
+            session,
+            row,
             content,
-            reference=_reference(row),
-            mark="cancelled" if _void(session, row) else None,
-            duplicate=_duplicate_mark(row),
-            verification=_verification_mark(session, row),
+            "cancelled" if _void(session, row) else None,
+            paper.PaperOptions(),
             for_pdf=True,
         )
         title = f"{content.title_en} {content.serial}"
@@ -2423,6 +2780,60 @@ def mark_pdf_failed(tenant_id: uuid.UUID, certificate_id: uuid.UUID, code: str) 
             summary={"error_code": code},
             system=True,
         )
+
+
+# --- serial numbers (FR-FIT-028) -----------------------------------------------------------------
+
+
+def serial_numbers(session: Session) -> list[SerialNumberOut]:
+    """The next number of each certificate type in the current academic year (read, issue or
+    approve permission). 409 ``no_current_academic_year``."""
+    year = tenancy.get_current_academic_year(session)
+    if year is None:
+        raise NoCurrentYear()
+    cfg = settings()
+    last = repo.serial_counters(session, year.id)
+    used = repo.types_issued_in(session, year.id)
+    return [
+        SerialNumberOut(
+            certificate_type=key,
+            next_number=last.get(key, 0) + 1,
+            next_serial=format_serial(cfg.serial, spec.prefix, year.label, last.get(key, 0) + 1),
+            can_set_start=key not in used,
+        )
+        for key, spec in cfg.types.items()
+    ]
+
+
+def set_serial_start(session: Session, data: SerialStartIn) -> list[SerialNumberOut]:
+    """Carry on from the school's certificate book: the first number SchoolOS gives this academic
+    year (``tenant.settings.manage``, step-up). Only before the first certificate of that type is
+    issued in the year, and never lower than a start already set (the number may have been written
+    on paper since): 409 ``serial_start_taken``; 422 ``too_small``. Audit
+    ``certificate.serial_start_set``."""
+    year = tenancy.get_current_academic_year(session)
+    if year is None:
+        raise NoCurrentYear()
+    certificate_type = data.certificate_type
+    # The counter row is locked first, so a certificate issued meanwhile is seen below.
+    before = repo.set_serial_start(session, certificate_type, year.id, 0)
+    if certificate_type in repo.types_issued_in(session, year.id):
+        raise SerialStartTaken()
+    if data.next_number <= before:
+        raise ValidationFailed([_error("next_number", "too_small")])
+    repo.set_serial_start(session, certificate_type, year.id, data.next_number - 1)
+    _audit(
+        session,
+        action="certificate.serial_start_set",
+        resource_id=year.id,
+        resource_type="academic_year",
+        summary={
+            "certificate_type": certificate_type,
+            "academic_year_id": year.id,
+            "next_number": data.next_number,
+        },
+    )
+    return serial_numbers(session)
 
 
 # --- registers (FR-REG-001..004) -----------------------------------------------------------------
@@ -2504,6 +2915,7 @@ def register_page(
     kind: str,
     academic_year_id: uuid.UUID | None,
     certificate_type: str | None = None,
+    size: templates.RegisterPaper = "a4",
 ) -> str:
     """The TC register (``kind=transfer``, FR-REG-001) or the certificate issue register
     (``kind=certificates``, FR-REG-002) of an academic year (default: the current one), as an A4
@@ -2613,6 +3025,7 @@ def register_page(
         cancelled=cancelled,
         empty_en="No certificates were issued in this academic year.",
         empty_te="ఈ విద్యా సంవత్సరంలో ధృవీకరణ పత్రాలు జారీ కాలేదు.",
+        paper=size,
     )
     _audit(
         session,
@@ -2658,7 +3071,11 @@ def _admission_students(
 
 
 def admission_register_page(
-    session: Session, ctx: UserContext, *, academic_year_id: uuid.UUID | None
+    session: Session,
+    ctx: UserContext,
+    *,
+    academic_year_id: uuid.UUID | None,
+    size: templates.RegisterPaper = "a4",
 ) -> str:
     """The admission and withdrawal register (FR-REG-003) for the students with an enrolment in
     an academic year (default: the current one), in admission-number order (``register.read``,
@@ -2752,6 +3169,7 @@ def admission_register_page(
         cancelled=[False] * len(lines),
         empty_en="No students were enrolled in this academic year.",
         empty_te="ఈ విద్యా సంవత్సరంలో విద్యార్థులు నమోదు కాలేదు.",
+        paper=size,
     )
     _audit(
         session,
@@ -2844,6 +3262,13 @@ def issued_count(session: Session, start: dt.datetime, end: dt.datetime) -> int:
     return repo.count_issued_between(session, start, end)
 
 
+def waiting_for(session: Session, ctx: UserContext) -> int:
+    """How many certificate requests of the school wait for ``ctx``'s decision (pending, asked
+    for by someone else): a count only, for the Today card (FR-FIT-125). The caller
+    (``app.brief``) checks the school-wide ``certificate.approve``."""
+    return repo.count_pending_for(session, ctx.membership_id)
+
+
 __all__ = [
     "APPROVE",
     "ISSUE",
@@ -2876,8 +3301,10 @@ __all__ = [
     "issued_transfer_certificates",
     "list_certificates",
     "mark_pdf_failed",
+    "paper_options",
     "preview",
     "print_page",
+    "print_pages",
     "purge_tenant_data",
     "register_page",
     "reject",
@@ -2885,6 +3312,8 @@ __all__ = [
     "request_certificate",
     "request_duplicate",
     "retry_render",
+    "serial_numbers",
+    "set_serial_start",
     "settings",
     "subject_report",
     "tenant_data_counts",

@@ -16,9 +16,11 @@ import { TextAreaField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
+import { addEntry, CALENDAR_MANAGE, SCHOOL_CALENDAR_KEYS } from "@/features/school-calendar/data";
+import { useCurrentCalendar } from "@/features/school-calendar/days";
 import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
 import type { Locale } from "@/i18n/routing";
-import { newIdempotencyKey, useBffClient } from "@/lib/bff/query";
+import { ApiError, newIdempotencyKey, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
@@ -74,6 +76,24 @@ function addDays(day: string, days: number): string {
   return date.toISOString().slice(0, 10);
 }
 
+/**
+ * A closure called before noon is about today (a bandh or a rain holiday declared at 7 in the
+ * morning), a later one about tomorrow (FR-FIT-086).
+ */
+export function firstClosedDay(now: Date = new Date()): string {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: "Asia/Kolkata",
+      hour: "2-digit",
+      hour12: false,
+    }).format(now),
+  );
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
+  return hour < 12 ? today : addDays(today, 1);
+}
+
+type InCalendar = { kind: "added"; marks: number } | { kind: "already" } | { kind: "failed" };
+
 function ClosureForm() {
   const t = useTranslations("messaging.closures");
   const tr = useTranslations("messaging.log.reasons");
@@ -85,10 +105,15 @@ function ClosureForm() {
   const [today] = useState(istToday);
   const [wholeSchool, setWholeSchool] = useState(true);
   const [chosen, setChosen] = useState<Set<string>>(() => new Set());
-  const [from, setFrom] = useState(() => addDays(today, 1));
+  const [from, setFrom] = useState(() => firstClosedDay());
   const [to, setTo] = useState("");
   const [reason, setReason] = useState<ClosureReason>("weather");
   const [noticeText, setNoticeText] = useState("");
+  // FR-FIT-085: the same days as a holiday in the school calendar. Without it the day stays a
+  // working day: registers count it as "not marked" and percentages fall.
+  const calendar = useCurrentCalendar(useStaffCan()(CALENDAR_MANAGE));
+  const [addHoliday, setAddHoliday] = useState(true);
+  const [inCalendar, setInCalendar] = useState<InCalendar | null>(null);
   const [preview, setPreview] = useState<{ input: ClosureInput; out: ClosurePreview } | null>(null);
   const [sent, setSent] = useState<Closure | null>(null);
   const [pending, setPending] = useState(false);
@@ -99,6 +124,7 @@ function ClosureForm() {
   function changed() {
     setPreview(null);
     setSent(null);
+    setInCalendar(null);
   }
 
   const input: ClosureInput = {
@@ -117,6 +143,37 @@ function ClosureForm() {
   const between = (min: string, max: string) =>
     t("dateBetween", { min: formatDate(min) ?? min, max: formatDate(max) ?? max });
   const ready = from !== "" && !fromWrong && !toWrong && (wholeSchool || chosen.size > 0);
+
+  const canAddHoliday =
+    calendar !== null &&
+    calendar.set_up &&
+    wholeSchool &&
+    from !== "" &&
+    calendar.starts_on <= from &&
+    (to || from) <= calendar.ends_on;
+
+  /** The closure is sent: put its days in the calendar too (an overlap: they are there already). */
+  async function addToCalendar(closure: Closure) {
+    if (!calendar) return;
+    try {
+      const added = await addEntry(
+        api,
+        calendar.academic_year_id,
+        {
+          kind: "holiday",
+          name: t("calendarName", { reason: t(`reasons.${closure.reason as ClosureReason}`) }),
+          starts_on: closure.closed_from,
+          ends_on: closure.closed_to,
+        },
+        newIdempotencyKey(),
+      );
+      setInCalendar({ kind: "added", marks: added.attendance_marks });
+      await queryClient.invalidateQueries({ queryKey: SCHOOL_CALENDAR_KEYS.all });
+    } catch (failure) {
+      const there = failure instanceof ApiError && failure.code === "calendar_overlap";
+      setInCalendar({ kind: there ? "already" : "failed" });
+    }
+  }
 
   async function check() {
     setPending(true);
@@ -142,6 +199,7 @@ function ClosureForm() {
       );
       setSent(out);
       setPreview(null);
+      if (canAddHoliday && addHoliday) await addToCalendar(out);
       await queryClient.invalidateQueries({ queryKey: REACH_KEYS.closures });
     } catch (failure) {
       setError(failure);
@@ -234,6 +292,21 @@ function ClosureForm() {
             changed();
           }}
         />
+        {canAddHoliday ? (
+          <label className="flex min-h-11 items-start gap-2 py-1.5 text-sm">
+            <input
+              type="checkbox"
+              className="mt-0.5 size-4 shrink-0 accent-primary"
+              checked={addHoliday}
+              disabled={pending}
+              onChange={(event) => setAddHoliday(event.target.checked)}
+            />
+            <span>
+              {t("addHoliday")}
+              <span className="block text-ink-muted">{t("addHolidayHint")}</span>
+            </span>
+          </label>
+        ) : null}
         <Button
           variant="secondary"
           disabled={!ready || pending}
@@ -297,7 +370,14 @@ function ClosureForm() {
         ) : null}
         {sent ? (
           <Alert tone="success" live>
-            {t("queued", { count: sent.queued })}
+            {t("queued", { count: sent.queued })}{" "}
+            {inCalendar?.kind === "added" ? t("calendarAdded", { marks: inCalendar.marks }) : null}
+            {inCalendar?.kind === "already" ? t("calendarAlready") : null}
+          </Alert>
+        ) : null}
+        {inCalendar?.kind === "failed" ? (
+          <Alert tone="warning" live>
+            {t("calendarFailed")}
           </Alert>
         ) : null}
       </div>

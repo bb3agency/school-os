@@ -48,6 +48,7 @@ from app.fees import (
     followups,
     ledger,
     online,
+    papers,
     parent_pages,
     period_reports,
     receipts,
@@ -131,6 +132,8 @@ issue_receipt = receipts.issue_receipt
 get_receipt = receipts.get_receipt
 list_receipts = receipts.list_receipts
 print_page = receipts.print_page
+due_slips_page = papers.slips_page
+fee_statement_page = papers.statement_page
 download_url = receipts.download_url
 retry_render = receipts.retry_render
 render_pdf = receipts.render_pdf
@@ -197,6 +200,7 @@ post_late_fees = late.post_for_school
 family_counter = family.family_counter
 issue_family_payment = family.issue_family_payment
 family_slip = family.slip_page
+family_receipts = family.receipts_page
 fee_structure_notice = structure_notice.structure_notice
 fee_structure_notice_print = structure_notice.notice_print
 fee_structure_changes = structure_notice.structure_changes

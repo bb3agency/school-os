@@ -7,7 +7,8 @@
     "rupees": "₹{amount}",
     "pdfPreparing": "The PDF is being prepared. Try again in a minute.",
     "tryAgain": "Try again",
-    "pdfPreparingMinutes": "The PDF is being prepared. Try again in {minutes} minutes."
+    "pdfPreparingMinutes": "The PDF is being prepared. Try again in {minutes} minutes.",
+    "callOffice": "Questions? Call the school office:"
   },
   "notice": {
     "dated": "Dated {date}"
@@ -31,6 +32,7 @@
       "cheque": "Cheque",
       "bank_transfer": "Bank transfer",
       "upi_qr": "UPI",
+      "card": "Card machine",
       "razorpay": "Online payment",
       "other": "Other",
       "upi_autopay": "UPI Autopay",
@@ -60,7 +62,6 @@
     "upiPayee": "Payee: {payee}",
     "upiId": "UPI ID: {id}",
     "paidAlready": "Paid already? The school will send your receipt.",
-    "office": "School office: {phone}",
     "noCard": "This page never asks for card or bank details.",
     "errors": {
       "choose": "Tick at least one fee to pay.",

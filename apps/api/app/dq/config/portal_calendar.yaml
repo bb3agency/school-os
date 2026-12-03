@@ -43,16 +43,16 @@ portals:
 years:
   # Academic year 2026-27 (the school's academic year starting in 2026).
   "2026-27":
-    - key: udise_plus_2026_freeze
+    - key: udise_plus_2026_freeze  # letter D.O. 23-6/2026-Stats of 14 Jul 2026, as reported
       portal: udise_plus
       label_en: UDISE+ 2026-27 student data closes (freeze)
       label_te: UDISE+ 2026-27 విద్యార్థి వివరాల గడువు (ఫ్రీజ్)
       profile_keys: [udise-plus, apaar]
       boards: []
       classes: []
-      opens_on: 2026-09-01
+      opens_on: 2026-07-15
       opens_approximate: true
-      closes_on: 2026-11-30
+      closes_on: 2026-09-30
       closes_approximate: true
       source:
         - https://educationforallinindia.com/udise-2026-27-answers-to-the-questions-parents-teachers-and-school-heads-are-actually-asking/
@@ -93,32 +93,34 @@ years:
 
     - key: cbse_loc_2027
       portal: cbse
-      label_en: CBSE list of candidates (LOC), Class X and XII, 2027 exams
+      label_en: CBSE list of candidates (LOC), Class X and XII, 2027 exams (late fee to 30 October, corrections 2 to 4 November)
       label_te: CBSE అభ్యర్థుల జాబితా (LOC), X మరియు XII తరగతులు, 2027 పరీక్షలు
       profile_keys: [cbse-loc-2027]
       boards: [CBSE]
       classes: [X, XII]
-      opens_on: 2026-09-01
+      opens_on: 2026-09-24
       opens_approximate: true
-      closes_on: 2026-10-31
+      closes_on: 2026-10-21
       closes_approximate: true
       source:
+        - https://news.careers360.com/cbse-board-exams-2027-loc-submission-for-classes-10-12-begins-tomorrow-check-dates-and-fees
         - https://www.cbse.gov.in/cbsenew/cbse.html
         - https://www.freepressjournal.in/education/cbse-board-exams-2026-last-chance-to-submit-data-of-class-9-11-students-today-details-here
       verified: false
 
     - key: cisce_registration_2027
       portal: cisce
-      label_en: CISCE ICSE and ISC candidate registration 2026-27
+      label_en: CISCE ICSE and ISC 2028 registration (2027 entries are confirmed by 15 September)
       label_te: CISCE ICSE మరియు ISC అభ్యర్థుల నమోదు 2026-27
       profile_keys: [cisce-registration-2027]
       boards: [CISCE]
       classes: [IX, X, XI, XII]
-      opens_on: 2026-10-01
+      opens_on: 2026-08-05
       opens_approximate: true
-      closes_on: 2026-11-30
+      closes_on: 2026-10-31
       closes_approximate: true
       source:
+        - https://www.pw.live/news/cisce-registration-2027-2028-icse-isc-exam-dates-schools-confirm-entries
         - https://www.freepressjournal.in/education/cisce-icse-isc-exams-2027-28-registration-begins-on-careers-portal-check-details-here
         - https://www.careerindia.com/news/cisce-icse-isc-2027-2028-registration-begins-check-dates-063637.html
       verified: false
@@ -144,9 +146,10 @@ years:
     # --- FO-05 refresh (2026-11-09; FR-RDY-012..019). Every entry below is an expectation from
     # earlier years' secondary sources; the 2027 notices were not found on 2026-11-09.
 
-    # BSEAP SSC exam fee, paid through the school login on bse.ap.gov.in. The March 2026 cycle
-    # took fees without late fee from 13 to 25 Nov 2025 ("due dates will not be extended"), then
-    # with late fees of Rs 50, Rs 100 and Rs 200. UDISE+ data must be verified before paying, so
+    # BSEAP SSC exam fee, paid through the school login on bse.ap.gov.in. The notice for March 2027
+    # (as reported, FR-FIT-070): 11 to 25 Nov 2026 without late fee, Rs 50 to 2 Dec, Rs 200 to 9 Dec,
+    # Rs 500 to 15 Dec; "due dates will not be extended"; regular candidates Rs 125, up to three
+    # subjects Rs 110, vocational Rs 60 more, age condonation Rs 300. UDISE+ data must be verified before paying, so
     # the event links the bseap-ssc-2027 readiness profile: the reminder carries its counts and
     # the label tells the school to check readiness first (FR-RDY-013).
     - key: bseap_ssc_2027_exam_fee
@@ -156,19 +159,20 @@ years:
       profile_keys: [bseap-ssc-2027]
       boards: [BSEAP]
       classes: [X]
-      opens_on: 2026-11-13
+      opens_on: 2026-11-11
       opens_approximate: true
       closes_on: 2026-11-25
       closes_approximate: true
       lead_days: [14, 7, 3, 1]
       source:
+        - https://news.careers360.com/bseap-releases-ap-ssc-2027-fee-schedule-late-fee-up-rs-500-board-exams
         - https://www.collegedekho.com/news/ap-class-10-exams-2026-fee-payment-dates-released-check-schedule-fee-details-73878
         - https://teachernews.in/submission-nominal-rolls-for-ssc-public/
       verified: false
 
     - key: bseap_ssc_2027_exam_fee_late
       portal: bseap
-      label_en: AP SSC March 2027 exam fee with late fee (Rs 50, Rs 100, Rs 200 stages)
+      label_en: AP SSC March 2027 exam fee with late fee (Rs 50 to 2 December, Rs 200 to 9 December, Rs 500 to 15 December)
       label_te: AP SSC మార్చి 2027 పరీక్ష ఫీజు ఆలస్య రుసుముతో (రూ.50, రూ.100, రూ.200 దశలు)
       profile_keys: [bseap-ssc-2027]
       boards: [BSEAP]
@@ -179,6 +183,7 @@ years:
       closes_approximate: true
       lead_days: [7, 1]
       source:
+        - https://news.careers360.com/bseap-releases-ap-ssc-2027-fee-schedule-late-fee-up-rs-500-board-exams
         - https://www.collegedekho.com/news/ap-class-10-exams-2026-fee-payment-dates-released-check-schedule-fee-details-73878
       verified: false
 
@@ -214,10 +219,11 @@ years:
       classes: [X, XII]
       opens_on: 2027-01-01
       opens_approximate: true
-      closes_on: 2027-02-14
+      closes_on: 2027-02-13
       closes_approximate: true
       lead_days: [30, 14, 7, 3, 1]
       source:
+        - https://news.careers360.com/cbse-class-10-12-practical-exam-dates-2027-out-assessment-schedule-subject-wise-theory-marks-board-circular
         - https://www.cbse.gov.in/cbsenew/cbse.html
       verified: false
 
@@ -388,11 +394,12 @@ years:
       profile_keys: [udise-plus]
       boards: []
       classes: []
-      opens_on: 2026-09-01
+      opens_on: 2026-07-15
       opens_approximate: true
-      closes_on: 2026-11-30
+      closes_on: 2026-09-30
       closes_approximate: true
       source:
+        - https://educationforallinindia.com/udise-2026-27-answers-to-the-questions-parents-teachers-and-school-heads-are-actually-asking/
         - https://educationforallinindia.com/?p=25804
         - https://schoolites.com/udise/student-transfer
       verified: false

@@ -127,6 +127,9 @@ class _FakePage:
     def set_content(self, html: str, wait_until: str) -> None:
         self.seen["html"] = html
 
+    def content(self) -> str:
+        return str(self.seen["html"])
+
     def emulate_media(self, media: str) -> None: ...
 
     def pdf(self, **_kw: object) -> bytes:

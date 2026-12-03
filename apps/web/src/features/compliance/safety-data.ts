@@ -252,3 +252,13 @@ export async function acknowledgePolicy(
     }),
   );
 }
+
+/** `01-31` (a return due on one date every year; FR-FIT-104) → "31 January". */
+export function dayMonth(value: string): string {
+  const [month = 1, day = 1] = value.split("-").map(Number);
+  return new Intl.DateTimeFormat("en-IN", {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(2001, month - 1, day)));
+}

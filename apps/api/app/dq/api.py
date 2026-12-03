@@ -25,17 +25,23 @@ from app.dq import calendar_service as calendar
 from app.dq import portal_tasks
 from app.dq import readiness_service as readiness
 from app.dq import service as dq
+from app.dq.class_list_page import STYLE_CSP as LIST_CSP
 from app.dq.schemas import (
     EVENT_KEY_PATTERN,
     PROFILE_PATTERN,
+    BulkFindingsOut,
+    BulkResolveIn,
+    BulkWaiveIn,
     CalendarAssigneeOut,
     CalendarConfirmIn,
     CalendarEventIn,
     CalendarEventOut,
     CalendarOut,
     FindingFilters,
+    FindingOrder,
     FindingOut,
     FindingStatus,
+    MatchClassName,
     PortalTaskLinkIn,
     ProfileOut,
     ReadinessOverviewOut,
@@ -111,6 +117,17 @@ def list_findings(
     student_id: uuid.UUID | None = None,
     profile_key: Annotated[str | None, Query(pattern=PROFILE_PATTERN)] = None,
     attribute_key: Annotated[str | None, Query(pattern=r"^[a-z][a-z0-9_]{0,63}$")] = None,
+    match_class: Annotated[
+        list[MatchClassName] | None,
+        Query(
+            max_length=10,
+            description="Only these kinds of name difference, e.g. PARTIAL (no surname)",
+        ),
+    ] = None,
+    order: Annotated[
+        FindingOrder,
+        Query(description="student: the findings of one student together, most serious first"),
+    ] = "severity",
     limit: Limit = 50,
     cursor: Cursor = None,
 ) -> Page[FindingOut]:
@@ -125,6 +142,8 @@ def list_findings(
         student_id=student_id,
         profile_key=profile_key,
         attribute_key=attribute_key,
+        match_class=match_class,
+        order=order,
     )
     return dq.list_findings(db, ctx, filters, limit=limit, cursor=cursor)
 
@@ -171,6 +190,24 @@ def waive_finding(
     out = dq.waive_finding(db, ctx, finding_id, body, expected_version=version)
     response.headers["ETag"] = etag(out.version)
     return out
+
+
+@router.post("/findings/waive", response_model=BulkFindingsOut)
+def waive_findings(ctx: Waiver, db: TenantDB, body: BulkWaiveIn) -> BulkFindingsOut:
+    """Accept up to 200 findings with one reason (permission ``dq.findings.waive`` with a fresh
+    MFA sign-in, else 428 ``step_up_required``), for example every child whose Aadhaar leaves out
+    the surname. A blocker in the list: 422, nothing is changed (open each one). One finding
+    outside your scope: 404, nothing is changed. Findings someone changed since ``version``, or
+    already closed, are skipped and counted."""
+    return dq.waive_findings(db, ctx, body)
+
+
+@router.post("/findings/resolve", response_model=BulkFindingsOut)
+def resolve_findings(ctx: Resolver, db: TenantDB, body: BulkResolveIn) -> BulkFindingsOut:
+    """Resolve up to 200 findings with one note (permission ``dq.findings.resolve``). Blockers,
+    findings outside your scope and changed findings as in ``POST /dq/findings/waive``. A problem
+    that is still there comes back at the next check."""
+    return dq.resolve_findings(db, ctx, body)
 
 
 @router.get("/rules", response_model=list[RuleOut])
@@ -228,6 +265,8 @@ _SLIP_HEADERS = {
     "X-Content-Type-Options": "nosniff",
 }
 
+
+_LIST_HEADERS = {**_SLIP_HEADERS, "Content-Security-Policy": LIST_CSP}
 
 ProfileKeyValue = Annotated[str, StringConstraints(pattern=PROFILE_PATTERN, max_length=64)]
 
@@ -366,6 +405,25 @@ def readiness_slips(
     name = f"verification-slips-{profile_key}.html"
     return HTMLResponse(
         page, headers={**_SLIP_HEADERS, "Content-Disposition": f'inline; filename="{name}"'}
+    )
+
+
+@router.get(
+    "/readiness/{profile_key}/class-list",
+    response_class=HTMLResponse,
+    responses={200: {"content": {"text/html": {}}, "description": "Print-ready A4 list"}},
+)
+def readiness_class_list(
+    ctx: ReadinessReader, db: TenantDB, profile_key: ProfileKey, section_id: uuid.UUID
+) -> HTMLResponse:
+    """One section's list for the class teacher (FR-FIT-068): in roll number order, each student
+    whose parent has something to do, what the child should bring, and a box to tick. No value
+    of any record, only what to ask for (permission ``dq.readiness.read``; a section outside your
+    scope: 404). Printing is audited."""
+    page = readiness.class_list(db, ctx, profile_key, section_id)
+    name = f"class-list-{profile_key}.html"
+    return HTMLResponse(
+        page, headers={**_LIST_HEADERS, "Content-Disposition": f'inline; filename="{name}"'}
     )
 
 

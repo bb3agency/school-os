@@ -136,7 +136,7 @@ def test_FR_COMP_026_readiness_states_per_source(
     # no copy + expiring + the wellbeing checklist (FR-WEL-023) + committees (FC-05)
     assert counts["attention"] == 4
     assert deo["student_wellbeing"]["state"] == "incomplete"
-    assert counts["not_tracked"] == 1
+    assert counts["not_tracked"] == 6  # papers kept in the school's own files
 
 
 def test_FR_COMP_025_cbse_school_gets_the_cbse_pack(
@@ -147,7 +147,7 @@ def test_FR_COMP_025_cbse_school_gets_the_cbse_pack(
     cbse = _items(_pack(out, "cbse_inspection"))
     assert cbse["disclosure"]["state"] == "missing"  # nothing published yet
     assert cbse["cbse_affiliation"]["state"] == "missing"
-    assert cbse["safety_drills"]["state"] == "not_tracked"
+    assert cbse["safety_drills"]["state"] == "missing"  # nothing logged yet (FR-FIT-107)
     assert "state_recognition" not in _items(_pack(out, "deo_inspection"))
 
 
@@ -276,7 +276,7 @@ def test_FR_COMP_038_index_prints_with_its_own_csp(api: Any, school: Any) -> Non
     body = res.text
     assert "Inspection pack: Fire department inspection" in body
     assert "Synthetic Model School" in body
-    assert "Not tracked in SchoolOS" in body
+    assert "Own files" in body
     assert "<script" not in body.lower()
     res = api.call(school.people["teacher"], "GET", f"{BASE}/inspection-packs/{made['id']}/index")
     assert res.status_code == 403
@@ -336,12 +336,14 @@ def test_FR_COMP_071_072_pack_as_one_pdf_with_its_registers(
     renderer = PagesRenderer()
     assert exports.run_export(school.tenant_id, export_id, renderer=renderer) == "ready"
     # The index first, then the two registers chosen, each printed on its own, then the student
-    # wellbeing guidelines checklist (FR-WEL-023; school-level, no student data).
-    assert len(renderer.pages) == 4
+    # wellbeing guidelines checklist (FR-WEL-023; school-level, no student data), then the
+    # drills and checks register (FR-FIT-107).
+    assert len(renderer.pages) == 5
     assert "Inspection pack:" in renderer.pages[0]
     assert "register" in renderer.pages[1].lower()
     assert "register" in renderer.pages[2].lower()
     assert "Student wellbeing guidelines" in renderer.pages[3]
+    assert "Register of safety drills and checks" in renderer.pages[4]
     viewed = W.audit_events(admin_engine, school.tenant_id, "register.viewed")
     assert len(viewed) == 2  # audited like the separate print views
     state = api.call(office, "GET", f"{BASE}/inspection-pack-files/{export_id}")
@@ -363,7 +365,7 @@ def test_FR_COMP_071_072_pack_as_one_pdf_with_its_registers(
         if f"/exports/{export_id}/" in k and k.endswith(".pdf")
     ]
     assert len(stored) == 1
-    assert len(pdfium.PdfDocument(stored[0])) == 4  # index, two registers, the wellbeing checklist
+    assert len(pdfium.PdfDocument(stored[0])) == 5  # index, two registers, the wellbeing checklist
     with admin_engine.connect() as c:
         actions: list[str] = list(
             c.execute(

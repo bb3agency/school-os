@@ -86,6 +86,33 @@ stop you; it ends when you give them a new password or take the phone off, and t
 
 **Nobody from SchoolOS or the school ever asks for a password.** Don't send one-time passwords on WhatsApp groups.
 
+## Find a child, admit a child
+
+**Find.** Open **Students** and type: the cursor is already in the box. Any of these works, also a little
+wrong: `sai 9b`, `lakshmi tenali` (child and village), `sai venkateswarlu` (child and father), the admission
+number or only its last part (`457` for 2019/0457). Each row shows the father, the village and the roll number,
+so you know which Lakshmi it is.
+
+**Admit.** Write the child in the paper register first. Then **Students** > **Add a student**, top to bottom as on
+the form:
+
+1. The next admission number and today's date are filled in. Check the number against the register.
+2. Choose the class and section, type the name as in the register and the date of birth. The date appears in
+   words: read it back to the parent.
+3. Type both parents' names and mobile numbers. Is a brother or sister here? When the number is on record, SchoolOS
+   names the child: select **Brother or sister: use the same parents**. A number changed later changes for all of them.
+4. Somebody else looks after the child? Select **Someone else looks after the child** and say who (Grandmother, Uncle).
+5. **From another school**: the PEN, the school, the class and the number and date of its TC.
+6. The other columns (identification marks, mother tongue, community, blood group) are optional and can wait.
+7. **Add student**, or **Add and type the next child** when more families are waiting: the class and the date stay.
+
+**"Is this child already here?"** means a record with a like name and the same birthday or father, also of a child who
+left. Open it and compare before you add a second one. For a child who came back: **Change status** to Studying on the old
+record, then **Put in a section**.
+
+**Empty fields of an older record.** On the student's page select **Fill in empty fields**, choose the paper you copy
+from, type what it says and **Save** once. A name or date already in the register still needs a correction request.
+
 ## 1. Onboarding: import the admission register
 
 Use this at the start, and whenever you get a fresh list from your old software.
@@ -106,6 +133,11 @@ number for the family, use a column headed **Contact No**. The blank template ha
 
 - The father's and mother's names fill the admission register value and also add them as the
   student's parents. Certificates use the register value.
+- **Class admitted** and **Present class** are two columns. The first is the class the child joined in; only the
+  second puts the child into a class today. A class with one section needs no section column.
+- Headings over two rows, a heading on every printed page, `14.03.12`, `14th March 2012`, `K. Ravi S/o K. Rao` and a
+  surname in a column of its own are read. Where SchoolOS had to read between the lines, the row says so: check it.
+- **BC-B** in the category column is kept as the community (BC-B) and as OBC for UDISE+.
 - Format the number columns as **Text** in Excel before you type. If Excel shows `9.87E+09`, the last
   digits are lost: type the number again.
 - The same name with the same number on several rows is one parent with several children. A shared
@@ -165,7 +197,17 @@ sources (admission register, Aadhaar as printed, UDISE+, board registration).
      Resolving a blocker asks you to confirm it's you.
    - The values are right as they are (for example a known spelling difference): office admin
      selects **Accept as it is** and writes why. This asks you to confirm it's you.
-5. Use **Print** on the list to take a paper copy to the class teacher.
+   After **Resolve** or **Accept as it is** the next problem of your list opens by itself. **N** and
+   **P** on the keyboard open the next and the previous one.
+5. Many children with the same harmless difference (Aadhaar without the surname, Laxmi and
+   Lakshmi): choose it under **Name difference** and **Apply**, tick the children (or the box at
+   the top), select **Accept as they are** and one of the **Usual reasons**. Only warnings can be
+   decided together; each blocker needs its own look.
+6. To finish one child at a time instead, choose **One student at a time** above the filters.
+
+A name with a part left out is a warning, not a blocker: the child is most likely the same. But
+UDISE+, APAAR and the AP SSC roll compare with Aadhaar letter for letter, so **Board readiness**
+still shows the child as not ready. Accept it there only if the school has decided so.
 
 Nothing on the student's record changes when you resolve or accept. The next check looks again;
 if the same problem is found, it comes back.
@@ -173,6 +215,8 @@ if the same problem is found, it comes back.
 **Board readiness** shows, for each board or portal, how many students are ready. Select
 **Start the check** to refresh it. Open a section to see each student; **Print parent slip** or
 **Print slips for this section** gives slips for parents to correct their details.
+**Print list for the class teacher** is one list by roll number of what each child must bring
+(an Aadhaar copy, or the corrected one), with a box to tick. It shows nothing from Aadhaar.
 
 **Portal calendar** lists portal windows (UDISE+, board registration, the AP SSC exam fee and
 similar) and the school's own deadlines (**School administration**: recognition renewal on PSIS,
@@ -203,7 +247,8 @@ changes:
 1. **Letters to parents (Aadhaar update)**: one letter per student whose Aadhaar card does not
    match the school's record. It names the detail, the value in the school's record and what
    differs, and asks the parent to update Aadhaar at an Aadhaar centre and bring a copy back by a
-   date. It never shows the Aadhaar number or the Aadhaar details. Select **Print letters for this
+   date. **What to take** names the papers for each detail (for a date of birth only the birth
+   certificate). It never shows the Aadhaar number or the Aadhaar details. Select **Print letters for this
    section** or **Print letter** for one student, then, after handing them out, **Record letters
    given**: the follow-up list then shows the parent as contacted by letter.
 2. **Letter to the board office**: the board registration corrections in one table. The principal
@@ -259,13 +304,40 @@ Identity fields (name, date of birth, parent names and similar) are never change
 ## 4. Certificates
 
 1. Open the student and select **Issue a certificate**.
+   From **Certificates** you can also type the child's name under **Find the student**: you see what
+   was already given, and **Issue a certificate**.
 2. Under **Which certificate?**, choose transfer certificate (TC), bonafide, study or conduct.
 3. Fill in **Details for this certificate**. Check **What it will print**.
+   - **Bonafide:** choose the purpose. If that office wants something besides (an Aadhaar centre
+     wants UIDAI's own form), SchoolOS says so. For **Other**, type the purpose: only your words are
+     printed.
+   - **Study:** every year is printed with its class. For years before your records in SchoolOS, type
+     the class from the admission register, or select **Fill … years, counting back one class a
+     year** and check each one. Choose **Conduct and character** too if a "study and conduct
+     certificate" is wanted.
+   - **TC:** select **Fill in all … values from SchoolOS**, check them, then type the rest. After the
+     first TC of a class, its subjects, languages and medium are offered for the next child.
 4. If **Fix these first** appears, the certificate cannot be issued until those problems are fixed
    (usually open blockers on **Check before submitting**).
 5. For a TC, select **Send for approval**: the principal approves and issues it. For other
    certificates, select **Issue certificate**.
-6. Open the certificate and use **Open print view** to print it.
+6. Open the certificate and use **Open print view** to print it on your usual paper. For another way
+   once, use the **Print** card: half a sheet, your printed letterhead, a copy for the office file
+   (the person who collects the certificate signs on it), a box for a photograph, or a space for the
+   MEO or DEO when a school in another state asks for a counter-signature.
+
+**A whole class.** On **Certificates**, tick the ones you want and select **Print … certificates
+together** (at most 60). After issuing for a government scheme there is **Print all**.
+
+**Your paper, logo and numbers** (office admin or principal, **School settings**). **Certificate
+letterhead** has the address, recognition, phone and the mandal and district; the logo is the one of
+the report cards. Under **Transfer certificate format**: choose the Andhra Pradesh or the CBSE
+layout; **Paper for certificates** says plain paper or your printed letterhead (measure the top with
+a ruler); **Certificate numbers** carries on from your book if you already used numbers this year.
+Set it before the first certificate is issued: it cannot be changed afterwards.
+
+**Registers for binding.** On **Registers** choose A4, legal or A3. The pages are numbered and the
+last one has a line for the principal to sign.
 
 A TC takes the student off the rolls ("The student leaves the rolls"). For a lost certificate,
 use **Issue a duplicate**; a certificate issued by mistake can be cancelled. Both are recorded in
@@ -278,10 +350,12 @@ Only if your school uses SchoolOS for fees.
 1. Open **Collect fees**. Press **/** or **F2** to jump to the search box.
 2. Type at least two letters of the name or the admission number (for example SYN-0042). Use the
    arrow keys and **Enter**.
-3. Check **What is due**. The amount is filled with **Total due now**; type less for a part payment.
-4. Choose **Paid by**: **C** cash, **Q** cheque, **B** bank transfer, **U** UPI. For UPI, type the
+3. Check **What is due**. The amount starts with what is overdue, or the next instalment; choose
+   **Everything** or type what the parent pays.
+4. Choose **Paid by**: **C** cash, **Q** cheque, **B** bank transfer, **U** UPI, **D** card machine. For UPI, type the
    12-digit **UPI reference (UTR)** from the parent's phone.
-5. Select **Save and print**. Hand over the receipt, then **Next student**.
+5. Select **Save and print**, then **P** to print. Hand over the receipt, then **N** for the next
+   student.
 
 A wrong receipt is never edited. Open it on **Receipts** and select **Request cancellation**; the
 principal or accountant approves. If "Today's collection is closed" appears, the accountant has
@@ -289,10 +363,10 @@ closed the day; receipts start again tomorrow.
 
 **Brothers and sisters paying together.** If the student shares a parent or guardian with other
 children on their student records, a **Family** box lists them with what each owes now. Type the
-amount paid for each child (or **Fill in everything due**), choose cash, cheque or bank transfer
-and select **Save receipts**: one receipt is saved for each child, all together. Then print each
-receipt or the **hand-over slip** that lists them all. UPI is not offered there: take each child's
-UPI payment on its own receipt with its own UTR. A child who is missing from the box is not linked
+amount paid for each child (or **Fill in everything due**), choose cash, cheque, bank transfer or
+card machine and select **Save receipts**: one receipt is saved for each child, all together. Then
+**Print all receipts** prints them in one go, and the **hand-over slip** lists them all. One UPI
+payment for all the children: choose bank transfer and type its 12-digit UPI reference. A child who is missing from the box is not linked
 to the same guardian; add the guardian on that child's record.
 
 Office admins can also **Request concession** on a student's fee account; a second person approves.
@@ -312,6 +386,11 @@ approves in their UPI app. They can stop Autopay at any time.
 
 1. Open **Parent notices** and select **Start a notice**. Describe what the notice is about. Do not
    include personal details.
+   For the notices every school sends, select **Start empty** and choose one under **Start from a
+   usual notice**: holiday, school closes early, half-day school, parent-teacher meeting, exam,
+   results, fee last date, late bus, health check or vaccination, function. Fill in every blank such
+   as `[date]`; a notice with a blank left in it cannot be approved. Put the day in the title: it is
+   what parents see in WhatsApp before they open the notice.
 2. AI drafts the notice. Edit the text, then **Save draft**.
    On a notice you are writing, **Draft with AI** writes a first draft from a circular or from a
    few lines you type, and shows which part of the source each sentence came from (select the
@@ -337,19 +416,42 @@ This cannot be undone.
 
 ## 7. Circulars and tasks
 
-1. Open **Circulars** and select **Upload a circular** (a PDF or photo from the department).
-2. SchoolOS reads it and shows **What the circular says** and **Suggested deadlines**.
-3. For each suggestion: **Confirm as task** or **Dismiss**.
-4. When every suggestion is decided, select **Mark reviewed**.
-5. Your work is on **Tasks**. **Add a task** adds one by hand.
+1. Open **Circulars** and select **Add a circular**. A PDF is fine, and so is a photo from WhatsApp.
+2. Choose the file and write what it is about ("SSC nominal rolls: DEO circular"). Names like
+   "scan0012" help nobody later.
+3. Under **Who will act on it** choose the person and the **Last day**, then **Add the circular**. They
+   are told in SchoolOS the same day and reminded before the last day. You can also do this later on the
+   circular's page with **Give it to someone**.
+4. If the file has typed text, SchoolOS reads it and shows **What the circular says** and **Suggested
+   deadlines**: for each one **Confirm as task** or **Dismiss**, then **Mark as dealt with**.
+5. Photos and scans are not read by AI. Read them yourself; for one that needs nothing, select **I have
+   read it, nothing more to do**.
 
-If the circular shows "Read this circular yourself", the AI could not read it: add its deadlines on
-**Tasks** yourself.
+The list starts with the circulars **Not dealt with**; **All** also shows who has each one and until when.
+Your own work is on **Home** and on **Tasks**.
+
+### Find anything while the phone rings
+
+Press **Ctrl K** (or select **Search or jump to** at the top) and type what you have:
+
+- part of the child's name, the father's name or the admission number;
+- the caller's whole mobile number (only for staff who may see parents' numbers);
+- "receipt 412", "TC 38" or the whole number printed on the paper;
+- words of a circular's title or the office that sent it;
+- what you call the page: "day book", "defaulters", "bonafide", "holidays".
+
+**Enter** opens the first line.
 
 ## 8. Attendance (office admin)
 
 See the [class teacher guide](class-teacher.md#1-attendance): office admins can mark and print
-attendance for every section.
+attendance for every section. When a class teacher is away, whoever takes the class sends you the
+absent roll numbers on a slip: open the section, type them (`3 7 22`), **Mark absent**, save.
+
+**Every morning: the whole school on one page.** Under **Show** choose **All classes**. You see how
+many children came, which classes are not marked yet, the children to ask after with how many days
+in a row they are absent, and the strength of each class. **Print the day's list** gives the A4 copy
+for the principal or the board. Select a child's name for the record with the parents.
 
 ## 9. Ask the school
 
@@ -395,11 +497,12 @@ without it. A refusal needs no check.
 | See portal readiness | **Board readiness** | **Start the check**, **Print parent slip** |
 | Set portal dates | **Portal calendar** | **Confirm the dates** → **Who owns the work** |
 | Issue a certificate | student page | **Issue a certificate** → **Send for approval** (TC) / **Issue certificate** |
-| Take a fee | **Collect fees** | **/** search → **C/Q/B/U** → **Save and print** |
+| Take a fee | **Collect fees** | **/** search → **C/Q/B/U/D** → **Save and print** |
 | Fix a wrong receipt | **Receipts** | **Request cancellation** |
 | Notice to parents | **Parent notices** | **Start a notice** → **Save draft** → (approved) **Send on WhatsApp** |
 | Record a parent's WhatsApp yes/no | student page | **Record a decision** |
-| Read a circular | **Circulars** | **Upload a circular** → **Confirm as task** → **Mark reviewed** |
+| Add a circular | **Circulars** | **Add a circular** → person and last day → **Add the circular** |
+| Find a child, receipt or paper | anywhere | **Ctrl K**, type it, **Enter** |
 | Ask a question | **Ask the school** | **Ask**, check **Sources** |
 | Log a privacy request | **Requests and complaints** | **Log a request** → **Print acknowledgement** |
 

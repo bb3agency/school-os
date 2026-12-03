@@ -316,6 +316,11 @@ describe("board readiness screen (US-504, US-506)", () => {
       "href",
       slipHref(SSC, { sectionId: SECTION }),
     );
+    // FR-FIT-068: the list the class teacher takes to class.
+    expect(screen.getByRole("link", { name: "Print list for the class teacher" })).toHaveAttribute(
+      "href",
+      `/bff/api/v1/dq/readiness/${SSC}/class-list?section_id=${SECTION}`,
+    );
   });
 });
 

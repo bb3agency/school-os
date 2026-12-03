@@ -18,5 +18,12 @@ classes:
   - {code: X,    display_en: Class X,    display_te: "10వ తరగతి",     sort_order: 130}
   - {code: XI,   display_en: Class XI,   display_te: "11వ తరగతి",     sort_order: 140}
   - {code: XII,  display_en: Class XII,  display_te: "12వ తరగతి",     sort_order: 150}
+# Other ways schools write the same classes (FR-FIT-110); the codes never change.
+names:
+  number: {I: Class 1, II: Class 2, III: Class 3, IV: Class 4, V: Class 5, VI: Class 6,
+           VII: Class 7, VIII: Class 8, IX: Class 9, X: Class 10, XI: Class 11, XII: Class 12}
+  ordinal: {I: 1st Class, II: 2nd Class, III: 3rd Class, IV: 4th Class, V: 5th Class,
+            VI: 6th Class, VII: 7th Class, VIII: 8th Class, IX: 9th Class, X: 10th Class,
+            XI: 11th Class, XII: 12th Class}
 # Suggested section names for the setup wizard.
 section_names: [A, B, C, D]

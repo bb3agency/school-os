@@ -669,6 +669,14 @@ sweeps ten viewports with screenshots (`make e2e-audit`, nightly).
 
 ### 5.2 Shell: the one sidebar
 
+**A long menu starts with the day (FR-FIT-132).** With more than 20 entries the sidebar shows a first
+group "Every day" (`components/shell/daily-menu.ts`: the role's most used pages, each moved there, never
+shown twice); the other groups fold (`SidebarNav` `foldable`, state in `components/ui/menu-folds.ts`), the
+one with the current page is open, and "Show the whole menu" is a preference of the computer (`sos.menu`).
+Other words for a page ("day book", "logo") live in `nav-words.ts`, matched by the palette and by Ask's
+"where to look", never shown. A record search of the palette (`record-search.ts`) may have several groups
+(`PaletteSearch.groups`).
+
 There is exactly **one** navigation column. The icon rail and the separate list panel of 0.2
 are gone (product owner, 2026-09-29). `components/shell/Sidebar.tsx` is rendered by `AppShell`
 from the same props in two places: beside the page (`data-sidebar-mode="inline"`, lg and up) and

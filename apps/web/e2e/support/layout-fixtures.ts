@@ -1774,6 +1774,16 @@ const PURPOSE_INPUTS = (required: boolean): Schemas["InputOut"][] => [
     choices: [
       choice("bus_pass", "Bus pass", "బస్ పాస్"),
       choice("scholarship", "Scholarship application", "ఉపకార వేతన దరఖాస్తు"),
+      {
+        ...choice("aadhaar_update", "Aadhaar update", "ఆధార్ నవీకరణ"),
+        office_note: {
+          text:
+            "Aadhaar centres take a school's certificate only on UIDAI's own form, with the " +
+            "child's photograph. Fill that form too: this certificate alone can be sent back.",
+          verified: true,
+        },
+      },
+      { ...choice("other", "Other", "ఇతర"), note_required: true },
     ],
   },
   { key: "purpose_note", kind: "text", required: false, max_length: 120, choices: [] },
@@ -1887,6 +1897,25 @@ function certificatePreview(type: string, studentName: string): Schemas["Certifi
       : [],
     warnings: [{ code: "provisional_value", attribute_key: "full_name" }],
     can_issue: !transfer,
+    // Study certificates: the earlier years are typed from the admission register (FR-FIT-022).
+    study_years:
+      type === "study"
+        ? [
+            {
+              academic_year_label: "2024-25",
+              class_label: null,
+              input_name: "class_in_2024",
+              suggested: "Class 8",
+            },
+            {
+              academic_year_label: "2025-26",
+              class_label: null,
+              input_name: "class_in_2025",
+              suggested: "Class 9",
+            },
+            { academic_year_label: "2026-27", class_label: "Class 10 · B (Telugu medium)" },
+          ]
+        : [],
   };
 }
 
@@ -2101,6 +2130,17 @@ const ROUTES: Array<[RegExp, Handler]> = [
   [re("/certificates/types"), () => CERTIFICATE_TYPE_INFO],
   // TC formats (school settings, CertificateFormatCard): a list; none beyond the built-in.
   [re("/certificates/formats"), () => []],
+  // Certificate numbers (school settings, FR-FIT-028).
+  [
+    re("/certificates/serial-numbers"),
+    (): Schemas["SerialNumberOut"][] =>
+      CERT_TYPES.map((type, i) => ({
+        certificate_type: type,
+        next_number: i === 0 ? 1 : 42 + i,
+        next_serial: `${CERT_PREFIX[type]}/2026-27/${String(i === 0 ? 1 : 42 + i).padStart(4, "0")}`,
+        can_set_start: i === 0,
+      })),
+  ],
   [
     re("/certificates"),
     (_, q) => {

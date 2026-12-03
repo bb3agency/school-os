@@ -2,7 +2,7 @@
 
 import type { AcademicYear, SchoolClass, Section } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import * as z from "@/lib/zod";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { FilterToolbar } from "@/components/form/FilterToolbar";
@@ -368,6 +368,14 @@ export function StudentListView({
               >
                 {row.display_name ?? t("unnamed")}
               </Link>
+              {/* FR-FIT-004: which Lakshmi? The father and the village say it. */}
+              {row.father_name || row.village ? (
+                <p className="text-sm break-anywhere text-ink-muted">
+                  {[row.father_name ? t("childOf", { father: row.father_name }) : null, row.village]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              ) : null}
               {found ? (
                 <p className="text-xs text-ink-muted" data-print="hide">
                   {t("matchedOn", { field: found })}
@@ -393,7 +401,18 @@ export function StudentListView({
       stack: "field",
       header: t("colClassSection"),
       cell: (row) =>
-        row.class_section ? <Pill variant="tag">{row.class_section}</Pill> : <Value>{null}</Value>,
+        row.class_section ? (
+          <span className="flex flex-wrap items-center gap-2">
+            <Pill variant="tag">{row.class_section}</Pill>
+            {row.roll_no ? (
+              <span className="num text-sm text-ink-muted">
+                {t("rollNo", { number: row.roll_no })}
+              </span>
+            ) : null}
+          </span>
+        ) : (
+          <Value>{null}</Value>
+        ),
     },
     {
       key: "status",
@@ -670,6 +689,14 @@ function StudentsList({
     { enabled: !blocked },
   );
   const next = results.status === "ready" ? results.data.next_cursor : null;
+  // A parent at the counter: open Students and type. Not after Back from a student, whose filters
+  // are still in the address, and not on a phone, where the keyboard would cover the list.
+  const [openedPlain] = useState(() => Object.keys(urlFilters).length === 0);
+  useEffect(() => {
+    if (openedPlain && window.matchMedia?.("(pointer: fine)").matches) {
+      document.getElementById(SEARCH_FIELD_ID)?.focus({ preventScroll: true });
+    }
+  }, [openedPlain]);
   const search = (value: StudentFilters) => {
     pages.reset();
     setTyped({ q: value.q, apaar: value.apaar, pen: value.pen });

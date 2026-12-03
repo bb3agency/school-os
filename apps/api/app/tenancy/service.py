@@ -56,8 +56,11 @@ from app.tenancy.schemas import (
     ClassCreate,
     ClassOut,
     ClassUpdate,
+    DefaultClassesIn,
     SectionCreate,
     SectionOut,
+    SectionsCreate,
+    SectionsCreated,
     SectionUpdate,
     TenantDataCounts,
     TenantKeysDestroyed,
@@ -685,15 +688,50 @@ def create_class(session: Session, data: ClassCreate) -> ClassOut:
     return ClassOut.model_validate(klass)
 
 
-def ensure_default_classes(session: Session) -> list[ClassOut]:
-    """Add any missing default classes (Nursery-XII); existing classes are left untouched.
+@lru_cache(maxsize=1)
+def _class_name_styles() -> dict[str, dict[str, str]]:
+    raw: dict[str, Any] = yaml.safe_load(
+        resources.files("app.tenancy").joinpath("academic_defaults.yaml").read_text("utf-8")
+    )
+    return {style: dict(names) for style, names in raw["names"].items()}
+
+
+def _default_range(choice: DefaultClassesIn) -> Sequence[ClassCreate]:
+    items = default_class_catalog()
+    codes = [c.code for c in items]
+    errors = [
+        {"field": field, "code": "unknown_class", "message_key": "errors.unknown_class"}
+        for field, code in (("first", choice.first), ("last", choice.last))
+        if code is not None and code not in codes
+    ]
+    start = codes.index(choice.first) if not errors and choice.first else 0
+    end = codes.index(choice.last) if not errors and choice.last else len(codes) - 1
+    if not errors and end < start:
+        errors = [{"field": "last", "code": "invalid", "message_key": "errors.invalid"}]
+    if errors:
+        raise ValidationFailed(errors)
+    return items[start : end + 1]
+
+
+def ensure_default_classes(
+    session: Session, choice: DefaultClassesIn | None = None
+) -> list[ClassOut]:
+    """Add any missing default classes (Nursery-XII, or the range and the way of writing them in
+    ``choice``; FR-FIT-110); existing classes are left untouched.
 
     Audit: ``class.defaults_added`` with the count added (skip when 0).
     """
+    choice = choice or DefaultClassesIn()
     tenant_id = repo.current_tenant_id(session)
+    names = _class_name_styles().get(choice.names, {})
     rows = [
-        {"id": new_id(), "tenant_id": tenant_id, **item.model_dump()}
-        for item in default_class_catalog()
+        {
+            "id": new_id(),
+            "tenant_id": tenant_id,
+            **item.model_dump(),
+            "display_en": names.get(item.code, item.display_en),
+        }
+        for item in _default_range(choice)
     ]
     added = repo.insert_classes_if_missing(session, rows)
     if added:
@@ -816,6 +854,42 @@ def create_section(session: Session, data: SectionCreate) -> SectionOut:
             summary={"membership_id": section.class_teacher_membership_id},
         )
     return SectionOut.model_validate(section)
+
+
+def create_sections(session: Session, data: SectionsCreate) -> SectionsCreated:
+    """Add the same sections to many classes, or those another year has (FR-FIT-109). A class
+    that has the name already (in capitals or not, archived or not) is left as it is, so sending
+    it again adds nothing. Class teachers are not copied: they change every year and need their
+    own access. Audited per section as :func:`create_section`."""
+    repo.lock_academic_structure(session)
+    if data.copy_from_year_id is not None:
+        if repo.get_academic_year(session, data.copy_from_year_id) is None:
+            raise NotFound("Academic year not found")
+        live = {c.id for c in list_classes(session, include_archived=False)}
+        wanted = [
+            (s.class_id, s.name)
+            for s in list_sections(
+                session, academic_year_id=data.copy_from_year_id, include_archived=False
+            )
+            if s.class_id in live
+        ]
+    else:
+        wanted = [(class_id, name) for class_id in data.class_ids for name in data.names]
+    if repo.get_academic_year(session, data.academic_year_id) is None:
+        raise NotFound("Academic year not found")
+    have = {
+        (s.class_id, s.name.casefold())
+        for s in list_sections(session, academic_year_id=data.academic_year_id)
+    }
+    created = [
+        create_section(
+            session,
+            SectionCreate(academic_year_id=data.academic_year_id, class_id=class_id, name=name),
+        )
+        for class_id, name in wanted
+        if (class_id, name.casefold()) not in have
+    ]
+    return SectionsCreated(created=created, existing=len(wanted) - len(created))
 
 
 def update_section(

@@ -359,6 +359,15 @@ def get_fee_statement(ctx: Viewer, db: TenantDB, account_id: uuid.UUID) -> State
     return service.statement(db, ctx, account_id)
 
 
+@router.get(
+    "/fees/accounts/{account_id}/statement/print", response_class=HTMLResponse, responses=_PAGE
+)
+def print_fee_statement(ctx: Viewer, db: TenantDB, account_id: uuid.UUID) -> HTMLResponse:
+    """The account's fee statement on A4: charged, conceded, paid and left per instalment and fee
+    head, then the receipts (``fee.collect`` or ``finance.read``; FR-FIT-051). Audited."""
+    return _html(service.fee_statement_page(db, ctx, account_id), "fee-statement.html")
+
+
 @router.get("/students/{student_id}/fee-accounts", response_model=list[AccountSummary])
 def student_fee_accounts(ctx: Viewer, db: TenantDB, student_id: uuid.UUID) -> list[AccountSummary]:
     """The student's fee accounts, newest year first."""
@@ -403,6 +412,17 @@ def list_fee_receipts(
             "FR-FEE-128).",
         ),
     ] = None,
+    number: Annotated[
+        str | None,
+        Query(
+            min_length=1,
+            max_length=40,
+            pattern=r"^(?:[0-9]{1,9}|[A-Za-z][A-Za-z0-9/-]*)$",
+            description="A receipt number as printed (RCT/2026-27/000123), or only its last part "
+            "(123): the receipt of that number in every year, newest first (FR-FIT-049, "
+            "FR-FIT-121).",
+        ),
+    ] = None,
     limit: Limit = 50,
     cursor: Cursor = None,
 ) -> Page[ReceiptListItem]:
@@ -416,6 +436,7 @@ def list_fee_receipts(
         status=status,
         account_id=account_id,
         amount=amount,
+        number=number,
         limit=limit,
         cursor=cursor,
     )
@@ -431,9 +452,13 @@ def get_fee_receipt(
 
 
 @router.get("/fees/receipts/{receipt_id}/print", response_class=HTMLResponse, responses=_PAGE)
-def print_fee_receipt(ctx: Viewer, db: TenantDB, receipt_id: uuid.UUID) -> HTMLResponse:
-    """The receipt as a print-ready A5 (or A4) page; cancelled receipts are marked. Audited."""
-    return _html(service.print_page(db, ctx, receipt_id), f"receipt-{str(receipt_id)[:8]}.html")
+def print_fee_receipt(
+    ctx: Viewer, db: TenantDB, receipt_id: uuid.UUID, duplicate: bool = False
+) -> HTMLResponse:
+    """The receipt as a print-ready page on the school's paper; cancelled receipts are marked.
+    ``duplicate``: one copy marked DUPLICATE, for a parent who lost theirs. Audited."""
+    page = service.print_page(db, ctx, receipt_id, duplicate=duplicate)
+    return _html(page, f"receipt-{str(receipt_id)[:8]}.html")
 
 
 @router.get("/fees/receipts/{receipt_id}/download-url", response_model=ReceiptDownloadOut)
@@ -693,7 +718,7 @@ def fee_day_book_csv(ctx: Reporter, db: TenantDB, date: dt.date | None = None) -
 def close_fee_day(ctx: Manager, db: TenantDB, body: DayCloseIn) -> DailyReportOut:
     """Close a day (``fee.manage``): nothing more can be dated that day; today or up to a year
     back. 409 ``day_closed`` when it is closed already."""
-    return service.close_day(db, ctx, body.date)
+    return service.close_day(db, ctx, body.date, body)
 
 
 @router.get("/fees/dues", response_model=DuesOut)
@@ -710,6 +735,26 @@ def fee_dues(
     return service.dues_list(
         db, ctx, section_id=section_id, class_id=class_id, arrears_only=arrears_only
     )
+
+
+@router.get("/fees/dues/slips/print", response_class=HTMLResponse, responses=_PAGE)
+def print_fee_due_slips(
+    *,
+    ctx: FinanceReader,
+    db: TenantDB,
+    class_id: uuid.UUID | None = None,
+    section_id: uuid.UUID | None = None,
+    account_id: uuid.UUID | None = None,
+    due_by: dt.date | None = None,
+) -> HTMLResponse:
+    """Fee due slips to send home, six to an A4 sheet, for one of a class, a section or a
+    student's fee account, else the whole school (``finance.read``; FR-FIT-050): what is due by
+    ``due_by`` (default today). Families whose reminders are paused are left out of a class or
+    section. Audited."""
+    page = service.due_slips_page(
+        db, ctx, class_id=class_id, section_id=section_id, account_id=account_id, due_by=due_by
+    )
+    return _html(page, "fee-due-slips.html")
 
 
 @router.get("/fees/dues.csv", response_class=Response, responses=_CSV)

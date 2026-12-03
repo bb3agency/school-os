@@ -131,6 +131,17 @@ LATER_KEYS = (
     "photo_signature_ready",
     "second_exam_opt_in",
     "second_exam_subjects",
+    # 0151_n1_records (FR-FIT-001): the other columns of the admission register
+    "admission_class",
+    "identification_mark_1",
+    "identification_mark_2",
+    "previous_school",
+    "previous_class",
+    "previous_tc_no",
+    "previous_tc_date",
+    "village",
+    "community",
+    "blood_group",
 )
 
 

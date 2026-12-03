@@ -335,6 +335,122 @@ function attendanceDay(date: string): Schemas["AttendanceDayOut"] {
   };
 }
 
+/** FR-FIT-083: a month as a real register looks: a few away each day, some for half of it. */
+const MONTH_CODES: Record<number, NonNullable<Status>> = {
+  0: "absent",
+  1: "late",
+  2: "half_day",
+  3: "leave",
+};
+function attendanceMonth(month: string): Schemas["AttendanceMonthOut"] {
+  const [year = 2026, number = 11] = month.split("-").map(Number);
+  const last = new Date(Date.UTC(year, number, 0)).getUTCDate();
+  const days = Array.from(
+    { length: last },
+    (_, i) => `${month}-${String(i + 1).padStart(2, "0")}`,
+  ).filter((day) => new Date(`${day}T00:00:00Z`).getUTCDay() !== 0);
+  return {
+    section: SECTION_OUT,
+    school_name: "Synthetica Model High School, Kakinada",
+    month,
+    school_days: days,
+    working_days: days,
+    calendar_set: true,
+    students: ROSTER.map((student, i) => {
+      const marks = Object.fromEntries(
+        days.map((day, d) => [day, MONTH_CODES[(i * 7 + d * 11) % 41] ?? "present"] as const),
+      );
+      const count = (status: string) => Object.values(marks).filter((m) => m === status).length;
+      const counts = {
+        present: count("present"),
+        absent: count("absent"),
+        late: count("late"),
+        half_day: count("half_day"),
+        leave: count("leave"),
+        not_marked: 0,
+      };
+      return {
+        student,
+        days: marks,
+        counts,
+        left_on: null,
+        to_date: {
+          working_days: 100 + days.length,
+          days_present: 90 + (i % 10) + counts.present + counts.late + counts.half_day / 2,
+        },
+      };
+    }),
+  };
+}
+
+/** FR-FIT-084: the day across classes, from what was saved on the phone and two more classes. */
+function dayAcross(date: string): Schemas["DayAttendanceOut"] {
+  const mine = ROSTER.map((student) => ({
+    student,
+    status: state.attendance.get(`${student.student_id}:${date}`)?.status ?? null,
+  }));
+  const count = (status: Status) => mine.filter((row) => row.status === status).length;
+  const other = (n: number, label: string, marked: boolean) => ({
+    section_id: id(0x900 + n),
+    label,
+    students: 42,
+    present: marked ? 39 : 0,
+    late: 0,
+    half_day: 0,
+    absent: marked ? 3 : 0,
+    leave: 0,
+    not_marked: marked ? 0 : 42,
+    working: true,
+  });
+  return {
+    on_date: date,
+    school_name: "Synthetica Model High School, Kakinada",
+    sections: [
+      {
+        section_id: PHONE_IDS.section9A,
+        label: "9-A",
+        students: CLASS_SIZE,
+        present: count("present"),
+        late: count("late"),
+        half_day: count("half_day"),
+        absent: count("absent"),
+        leave: count("leave"),
+        not_marked: count(null),
+        working: true,
+      },
+      other(1, "9-B", true),
+      other(2, "10-A", false),
+    ],
+    away: [
+      ...mine.flatMap(({ student, status }) =>
+        status && status !== "present"
+          ? [
+              {
+                student,
+                section_id: PHONE_IDS.section9A,
+                section_label: "9-A",
+                status,
+                days_in_a_row: status === "absent" ? 1 : 0,
+              },
+            ]
+          : [],
+      ),
+      ...["Anitha", "Venkata Satya Naga Durga Prasad", "Lakshmi"].map((name, i) => ({
+        student: {
+          student_id: id(0x910 + i),
+          full_name: `Synthetica ${name}`,
+          admission_no: `SYN-${5001 + i}`,
+          roll_no: String(4 + i * 9),
+        },
+        section_id: id(0x901),
+        section_label: "9-B",
+        status: "absent" as const,
+        days_in_a_row: i === 1 ? 4 : 1,
+      })),
+    ],
+  };
+}
+
 function saveAttendance(body: Body): Answer {
   const entries = rows(body);
   const keyOf = (entry: Body) => `${text(entry.student_id)}:${text(entry.on_date)}`;
@@ -584,6 +700,9 @@ export function phoneAnswer(
       "/api/v1/sections": () => page(SECTIONS),
       "/api/v1/exams": () => [EXAM, EXAM2],
       [`${section}/attendance`]: () => attendanceDay(date),
+      [`${section}/attendance/month`]: () =>
+        attendanceMonth(url.searchParams.get("month") ?? today().slice(0, 7)),
+      "/api/v1/attendance/day": () => dayAcross(date),
       [marks]: grid,
       [`${marks}/history`]: () => ({ section: SECTION_OUT, exam: EXAM, changes: [] }),
       [`${section}/results`]: results,

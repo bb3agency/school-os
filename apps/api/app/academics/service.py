@@ -95,11 +95,13 @@ from app.academics.calendar_service import (
 from app.academics.completeness import (
     COMPLETENESS_READ,
     COMPLETENESS_REMIND,
+    SchoolDay,
     attendance_completeness,
     marks_completeness,
+    school_day,
     send_completeness_reminder,
 )
-from app.academics.config import load_config
+from app.academics.config import HALF_DAY, load_config, whole_days
 from app.academics.models import Exam, ExamMark, ExamMarkHistory
 from app.academics.report_card_schemas import ExamAssessmentIn, SectionResultsOut
 from app.academics.schemas import (
@@ -109,6 +111,7 @@ from app.academics.schemas import (
     AttendanceMonthOut,
     AttendanceMonthStudent,
     AttendanceSheetOut,
+    AttendanceToDateOut,
     AttendanceWrite,
     ExamCreate,
     ExamOut,
@@ -435,7 +438,7 @@ def _check_dates(
 
 def _counts(statuses: Iterable[str]) -> dict[str, int]:
     found = Counter(statuses)
-    return {s: found.get(s, 0) for s in ("present", "absent", "late", "leave")}
+    return {s: found.get(s, 0) for s in ("present", "absent", "late", HALF_DAY, "leave")}
 
 
 def attendance_day(
@@ -563,8 +566,24 @@ def attendance_month(
             )
         return out
 
+    shown = [*roster, *(student for student, _, _ in past.values())]
+    year_so_far = attendance_summary(
+        session, [s.student_id for s in shown], sec.year.id, until=last, known=(sec.year, cal)
+    )
+
+    def to_date(student_id: uuid.UUID) -> AttendanceToDateOut | None:
+        """FR-FIT-083: the "up to this month" columns of the paper register."""
+        found = year_so_far.get(student_id)
+        if found is None:
+            return None
+        return AttendanceToDateOut(
+            working_days=found.working_days,
+            days_present=found.present + found.late + found.half_day / 2,
+        )
+
     return AttendanceMonthOut(
         section=sec.out,
+        school_name=tenancy.school_display_name(session),
         month=month,
         school_days=sorted(marked | set(open_days)),
         calendar_set=cal is not None,
@@ -575,9 +594,10 @@ def attendance_month(
                 days=by_student.get(s.student_id, {}),
                 counts=counts(s.student_id),
                 left_on=past[s.student_id][1] if s.student_id in past else None,
+                to_date=to_date(s.student_id),
             )
             for s in sorted(
-                [*roster, *(student for student, _, _ in past.values())],
+                shown,
                 key=lambda s: (_roll_key(s.roll_no), (s.full_name or "").casefold()),
             )
         ],
@@ -593,6 +613,7 @@ class PeriodAttendance:
     late: int
     absent: int
     leave: int
+    half_day: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -641,6 +662,7 @@ def attendance_period(
                 late=c.get("late", 0),
                 absent=c.get("absent", 0),
                 leave=c.get("leave", 0),
+                half_day=c.get(HALF_DAY, 0),
             )
         )
     return SectionPeriodAttendance(
@@ -1828,17 +1850,23 @@ class SectionAttendance:
     late: int
     absent: int
     leave: int
+    half_day: int = 0
 
     @property
     def marks(self) -> int:
-        return self.present + self.late + self.absent + self.leave
+        return self.present + self.late + self.absent + self.leave + self.half_day
+
+    @property
+    def attended(self) -> float:
+        """Present and late marks, and each half day as a half."""
+        return self.present + self.late + self.half_day / 2
 
     @property
     def rate(self) -> float | None:
-        """Present or late marks / all marks, in percent; ``None`` when nothing is marked."""
+        """Attended marks / all marks, in percent; ``None`` when nothing is marked."""
         if not self.marks:
             return None
-        return 100.0 * (self.present + self.late) / self.marks
+        return 100.0 * self.attended / self.marks
 
 
 @dataclass(frozen=True, slots=True)
@@ -1899,6 +1927,7 @@ def attendance_rates_for_ask(
                 late=counts["late"],
                 absent=counts["absent"],
                 leave=counts["leave"],
+                half_day=counts[HALF_DAY],
             )
         )
     log.info("academics.attendance.ask_summary", count=len(out))
@@ -2054,6 +2083,17 @@ def hall_tickets_document(
     return exam_schedule.hall_tickets_document(session, ctx, exam_id, section_id)
 
 
+def letterhead_logo_id(session: Session) -> uuid.UUID | None:
+    """The document of the school's logo, for other papers of the school (certificates freeze it;
+    FR-FIT-020). No permission check: it is printed on every paper the school hands out."""
+    return report_cards.logo_document_id(session)
+
+
+def letterhead_logo(session: Session, document_id: uuid.UUID) -> str | None:
+    """A school logo as a ``data:`` URI from the checked file, or ``None`` when it is gone."""
+    return report_cards.logo_image(session, document_id)
+
+
 __all__ = [
     "ATTENDANCE_LETTERS_READ",
     "ATTENDANCE_READ",
@@ -2090,6 +2130,7 @@ __all__ = [
     "RemarkDraftInput",
     "ReportCardShareAudience",
     "ReportCardShareBlocked",
+    "SchoolDay",
     "SectionAttendance",
     "SectionPeriodAttendance",
     "absent_students",
@@ -2117,6 +2158,8 @@ __all__ = [
     "hall_tickets_document",
     "held_back",
     "late_students",
+    "letterhead_logo",
+    "letterhead_logo_id",
     "list_exams",
     "lock_exam",
     "mark_sections",
@@ -2139,6 +2182,7 @@ __all__ = [
     "report_card_share_audience",
     "report_card_shareable",
     "results_of_section",
+    "school_day",
     "section_marks",
     "send_completeness_reminder",
     "set_exam_assessment",
@@ -2149,5 +2193,6 @@ __all__ = [
     "tenant_data_counts",
     "today_ist",
     "unlock_exam",
+    "whole_days",
     "year_results",
 ]

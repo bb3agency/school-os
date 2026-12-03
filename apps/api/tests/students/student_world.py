@@ -131,7 +131,10 @@ def add_guardian(school: Any, student_id: uuid.UUID, **fields: Any) -> uuid.UUID
     configure_keyring()
     with tenant_session(school.tenant_id, school.people["owner"].user_id) as db:
         out = students.add_guardian(
-            db, admin_ctx(school), student_id, GuardianCreate(relationship="father", **fields)
+            db,
+            admin_ctx(school),
+            student_id,
+            GuardianCreate(**{"relationship": "father", **fields}),
         )
     return out.id
 

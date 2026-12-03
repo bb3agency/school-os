@@ -36,6 +36,7 @@ from app.audit import service as audit
 from app.authz.context import UserContext
 from app.compliance import repository as cert_repo
 from app.compliance import safety_config as cfg
+from app.compliance import safety_page
 from app.compliance import safety_repository as repo
 from app.compliance.config import due_reminder
 from app.compliance.safety_models import ComplianceCheck as Row
@@ -164,7 +165,7 @@ def _outs(session: Session, ctx: UserContext, rows: Iterable[Row]) -> list[Compl
 _ORDER: Final = {"overdue": 0, "never": 1, "due_soon": 2, "ok": 3, "logged": 4}
 
 
-def _statuses(session: Session, day: dt.date) -> list[CheckStatusOut]:
+def statuses(session: Session, day: dt.date) -> list[CheckStatusOut]:
     cat = cfg.checks()
     boards, _ = tenancy.school_boards(session)
     latest = repo.latest_by_kind(session)
@@ -172,12 +173,13 @@ def _statuses(session: Session, day: dt.date) -> list[CheckStatusOut]:
     for key, kind in cat.kinds_for(boards).items():
         last = latest.get(key)
         done = last.done_on if last else None
-        due = cfg.next_due(kind, done)
+        due = cfg.next_due(kind, done) if done else cfg.yearly_date(kind, day)
         out.append(
             CheckStatusOut(
                 kind=key,
                 kind_label=kind.label,
                 every_months=kind.every_months,
+                yearly_on=kind.yearly_on,
                 drill=kind.drill,
                 state=cfg.check_state(kind, done, day, due_soon_days=cat.due_soon_days),
                 last_done_on=done,
@@ -197,12 +199,12 @@ def overview(session: Session, ctx: UserContext) -> ChecksOverviewOut:
     cat = cfg.checks()
     day = today(session)
     boards, _ = tenancy.school_boards(session)
-    statuses = _statuses(session, day)
+    found = statuses(session, day)
     counts = CheckCountsOut(
-        overdue=sum(1 for s in statuses if s.state == "overdue"),
-        due_soon=sum(1 for s in statuses if s.state == "due_soon"),
-        never=sum(1 for s in statuses if s.state == "never"),
-        ok=sum(1 for s in statuses if s.state == "ok"),
+        overdue=sum(1 for s in found if s.state == "overdue"),
+        due_soon=sum(1 for s in found if s.state == "due_soon"),
+        never=sum(1 for s in found if s.state == "never"),
+        ok=sum(1 for s in found if s.state == "ok"),
     )
     leaders = []
     if ctx.has(MANAGE):
@@ -216,7 +218,7 @@ def overview(session: Session, ctx: UserContext) -> ChecksOverviewOut:
             key=lambda o: (o.display_name or "").casefold(),
         )
     return ChecksOverviewOut(
-        statuses=statuses,
+        statuses=found,
         counts=counts,
         recent=_outs(session, ctx, repo.log(session, limit=RECENT)),
         kinds=[
@@ -224,6 +226,7 @@ def overview(session: Session, ctx: UserContext) -> ChecksOverviewOut:
                 kind=key,
                 label=k.label,
                 every_months=k.every_months,
+                yearly_on=k.yearly_on,
                 drill=k.drill,
                 note=k.note,
                 applies=key != cfg.OTHER and k.applies_to(boards),
@@ -240,6 +243,30 @@ def overview(session: Session, ctx: UserContext) -> ChecksOverviewOut:
 def entries(session: Session, ctx: UserContext, *, kind: str | None = None) -> ChecksLogOut:
     """The log, newest first, optionally of one kind (``compliance.read``; FR-COMP-049)."""
     return ChecksLogOut(items=_outs(session, ctx, repo.log(session, kind=kind)))
+
+
+def register_page(
+    session: Session, ctx: UserContext, *, since: dt.date | None, until: dt.date | None
+) -> str:
+    """The drills and checks register as an A4 print page (``compliance.read``; FR-FIT-106): what
+    an inspector asks for. Counts and short notes only, as they were logged; oldest first."""
+    tenant = tenancy.get_tenant(session)
+    rows = [
+        r
+        for r in repo.log(session, limit=safety_page.ROW_LIMIT)
+        if (since is None or r.done_on >= since) and (until is None or r.done_on <= until)
+    ]
+    entries_out = _outs(session, ctx, rows)
+    return safety_page.render_register(
+        safety_page.RegisterData(
+            school_name=tenant.name,
+            school_address=tenant.settings.certificate_letterhead.address_en,
+            since=since,
+            until=until,
+            entries=sorted(entries_out, key=lambda e: (e.done_on, e.created_at)),
+            printed_at=dt.datetime.now(dt.UTC),
+        )
+    )
 
 
 def record(session: Session, ctx: UserContext, data: CheckCreate) -> ComplianceCheckOut:
@@ -381,7 +408,9 @@ __all__ = [
     "entries",
     "overview",
     "record",
+    "register_page",
     "remove",
     "send_reminders",
+    "statuses",
     "today",
 ]

@@ -68,6 +68,7 @@ from app.core.errors import (
 from app.core.ids import new_id
 from app.core.languages import Language, telugu_text
 from app.core.logging import get_context, get_logger
+from app.core.phones import mobile_digits
 from app.core.records import RecordTable
 from app.core.telugu_guard import ensure_telugu_reviewed
 from app.core.textnorm import comparison_key
@@ -126,7 +127,13 @@ from app.students.import_parents import (
 from app.students.import_parents import (
     ParentsRevertPlan as ParentsRevertPlan,  # noqa: PLC0414
 )
-from app.students.models import AttributeDefinition, AttributeValue, Guardian, Student
+from app.students.models import (
+    AttributeDefinition,
+    AttributeValue,
+    Guardian,
+    Student,
+    StudentGuardian,
+)
 from app.students.schemas import (
     AttributeOut,
     CanonicalOut,
@@ -135,6 +142,7 @@ from app.students.schemas import (
     EnrollmentIn,
     EnrollmentOut,
     EnrollmentPatch,
+    GuardianChild,
     GuardianCreate,
     GuardianOut,
     GuardianPatch,
@@ -198,7 +206,7 @@ GUARDIAN_FIELDS: Final[dict[str, str]] = {
     "guardian_address": "address_ciphertext",
 }
 PHONE_INDEX_PURPOSE: Final = "guardian_phone"
-PROFILE_KEYS: Final = ("full_name", "dob", "gender", "father_name", "mother_name")
+PROFILE_KEYS: Final = ("full_name", "dob", "gender", "father_name", "mother_name", "village")
 IST: Final = ZoneInfo("Asia/Kolkata")
 
 Verification = Literal["unverified", "verified", "rejected"]
@@ -586,6 +594,7 @@ def _refresh_projection(
     admission_no = text_of("admission_no")
     full_norm = norm_of("full_name")
     father, mother = norm_of("father_name"), norm_of("mother_name")
+    village = text_of("village")
     doc = " ".join(p for p in (full_norm, father, mother, admission_no) if p)
     repo.upsert_profile(
         session,
@@ -599,6 +608,7 @@ def _refresh_projection(
         gender=text_of("gender"),
         father_name_norm=father,
         mother_name_norm=mother,
+        village_norm=comparison_key(village) if village else None,
         current_section_id=repo.latest_active_section(session, student.id),
         status=student.status,
     )
@@ -946,6 +956,24 @@ def _enrolment_target(session: Session, section_id: uuid.UUID) -> Any:
         raise ValidationFailed([error("section_id", "not_found")]) from None
 
 
+def _add_guardians_of_new(
+    session: Session, ctx: UserContext, student: Student, guardians: Sequence[GuardianCreate]
+) -> Student:
+    """FR-FIT-005: the parents typed with a new child, through :func:`add_guardian` in the same
+    transaction: one refused parent (422 ``guardians.<n>.<field>``) and nothing is saved."""
+    if not guardians:
+        return student
+    if not ctx.has(UPDATE):
+        raise Forbidden("Adding parents needs permission to edit students.")
+    for i, guardian in enumerate(guardians):
+        try:
+            add_guardian(session, ctx, student.id, guardian)
+        except ValidationFailed as exc:
+            errors = [{**e, "field": f"guardians.{i}.{e.get('field', '')}"} for e in exc.errors]
+            raise ValidationFailed(errors, str(exc)) from None
+    return repo.ensure_found(repo.get_student(session, student.id), "Student")
+
+
 def create_student(
     session: Session,
     ctx: UserContext,
@@ -965,7 +993,9 @@ def create_student(
     the values with their batch; the batch's own ``import.committed`` event then covers them
     instead of ``student.values.changed``. Identity values are recorded unverified, so the canonical
     identity values stay provisional until verified through a change request. Optional
-    ``section_id`` enrols the student. Audit: ``student.created`` (+ ``enrollment.created``).
+    ``section_id`` enrols the student. ``guardians`` (FR-FIT-005) are added by
+    :func:`add_guardian` in the same transaction, under its own permission. Audit:
+    ``student.created`` (+ ``enrollment.created``, ``guardian.created``, ``guardian.linked``).
     """
     defs = _definitions(session)
     cleaned: list[tuple[AttributeDef, str, CleanValue, uuid.UUID | None]] = []
@@ -1053,6 +1083,7 @@ def create_student(
         },
     )
     log.info("student.created", resource_type="student", resource_id=student.id)
+    student = _add_guardians_of_new(session, ctx, student, data.guardians)
     return _student_out(session, ctx, student, _structure(session), defs)
 
 
@@ -1902,6 +1933,26 @@ def _intersect(
     return other if current is None else current & other
 
 
+@dataclass(frozen=True, slots=True)
+class _PhoneMatch:
+    """The guardians a phone search found and the sections it may show (``None``: not a phone
+    search; every section)."""
+
+    guardian_ids: tuple[uuid.UUID, ...] | None
+    sections: frozenset[uuid.UUID] | None
+
+
+def _guardians_of_phone(
+    session: Session, ctx: UserContext, phone: str, current: _Structure, shown: _Structure
+) -> _PhoneMatch:
+    """Guardians with exactly this number, for callers who may see guardians' numbers
+    (``student.read_sensitive``, FR-FIT-120); nobody for anyone else."""
+    sections = _allowed_sections(ctx, SENSITIVE, current)
+    if sections is not None and (not sections or current.year_id != shown.year_id):
+        return _PhoneMatch((), None)
+    return _PhoneMatch(tuple(guardian_ids_by_phone(session, phone)), sections)
+
+
 def search(
     session: Session,
     ctx: UserContext,
@@ -1910,8 +1961,10 @@ def search(
     limit: int = 50,
     cursor: str | None = None,
 ) -> Page[StudentSummary]:
-    """Scoped, ranked search by partial name (EN/TE), admission number, class/section tokens
-    (``9b``, ``IX-B``) and parent names (FR-STU-010, US-302). Scope: current-year enrolments in
+    """Scoped, ranked search by partial name (EN/TE), admission number or its last part,
+    class/section tokens (``9b``, ``IX-B``), parent names and village (FR-STU-010, US-302,
+    FR-FIT-003, FR-FIT-004). Each row carries the father's name, the village and the roll number,
+    so that two children with one name can be told apart. Scope: current-year enrolments in
     the caller's sections for scoped holders (US-302 AC2). ``filters.academic_year_id`` picks
     another year: its enrolments give the class and section shown and filtered on, but a scoped
     holder still reaches only the students of their CURRENT-year sections (owner decision
@@ -1919,9 +1972,15 @@ def search(
 
     ``filters.apaar_id`` (FR-STU-016, ADR-0037): exact match on the typed ``apaar_id``
     attribute only, current values that are verified or recorded (not rejected); same scope.
-    The value is never logged or audited (PRV-020)."""
+    The value is never logged or audited (PRV-020).
+
+    A query that is a whole mobile number (``98480 12345``, ``+91 ...``) finds the children of the
+    guardians with that number (FR-FIT-120): exact, by blind index, and only for children whose
+    guardians' numbers the caller may see (``student.read_sensitive`` and its sections). Nobody
+    else learns from it whose number it is: they get no rows."""
     if filters.query and is_full_aadhaar(filters.query):
         raise ValidationFailed([aadhaar_error("query")], detail=AADHAAR_DETAIL)
+    phone = mobile_digits(filters.query) if filters.query else None
     exact: list[tuple[str, str]] = []
     if filters.apaar_id is not None:
         apaar = digits12_value(filters.apaar_id)
@@ -1944,11 +2003,15 @@ def search(
         # the shown enrolment). No current year means a scoped holder reaches nobody.
         reach_sections = allowed if current.year_id is not None else frozenset()
         allowed = None
-    parsed = parse_query(filters.query or "")
+    family = _PhoneMatch(None, None)
+    if phone is not None:
+        family = _guardians_of_phone(session, ctx, phone, current, structure)
+    parsed = parse_query("" if phone is not None else filters.query or "")
     sections: frozenset[uuid.UUID] | None = None
+    typed: frozenset[uuid.UUID] | None = None
     if parsed.has_structure:
         codes = {c.id: c.code.upper() for c in structure.classes.values()}
-        sections = frozenset(
+        typed = frozenset(
             s.id
             for s in structure.sections.values()
             if codes.get(s.class_id) in parsed.class_codes
@@ -1966,6 +2029,8 @@ def search(
         (allowed is not None and not allowed)
         or (reach_sections is not None and not reach_sections)
         or (sections is not None and not sections)
+        or (typed is not None and not typed and parsed.lone_number is None)
+        or (family.guardian_ids is not None and not family.guardian_ids)
     ):
         return empty
     rows = repo.search(
@@ -1987,10 +2052,23 @@ def search(
             offset=offset,
             limit=limit,
             exact_values=tuple(exact),
+            typed_sections=typed,
+            lone_number=parsed.lone_number,
+            name_parts=parsed.name_parts,
+            part_threshold=cfg.part_threshold,
+            part_weight=cfg.part_weight,
+            guardian_ids=family.guardian_ids,
+            guardian_sections=family.sections,
         ),
     )
-    ranked = bool(parsed.name_key or parsed.admission_terms)
-    unranked_field = exact[0][0] if exact else None
+    ranked = bool(parsed.name_key or parsed.admission_terms or parsed.lone_number)
+    unranked_field = exact[0][0] if exact else "guardian_phone" if phone is not None else None
+    shown = canonical_values(session, [r.id for r in rows[:limit]], ("father_name", "village"))
+
+    def told_apart(student_id: uuid.UUID, key: str) -> str | None:
+        found = shown.get(student_id, {}).get(key)
+        return found.value if found is not None else None
+
     items = [
         StudentSummary(
             id=r.id,
@@ -1999,9 +2077,12 @@ def search(
             status=r.status,
             class_section=structure.label(r.section_id),
             section_id=r.section_id,
+            roll_no=r.roll_no,
+            father_name=told_apart(r.id, "father_name"),
+            village=told_apart(r.id, "village"),
             match=StudentMatch(
                 field=r.match_field if ranked else unranked_field,
-                score=round(float(r.score), 3) if ranked else None,
+                score=round(float(r.score), 3) if ranked and r.match_field else None,
             ),
         )
         for r in rows[:limit]
@@ -2342,6 +2423,23 @@ def _sensitive_reach(
 
 
 documents.set_student_reach(_sensitive_reach)
+
+
+def class_labels(
+    session: Session, student_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, tuple[str, str | None]]:
+    """Student -> (class and section "IX-A", roll number) in the current academic year, for lists
+    whose students the caller already authorised (findings, the class teacher's list; FR-FIT-064).
+    Students without a current class are absent."""
+    structure = _structure(session)
+    if structure.year_id is None or not student_ids:
+        return {}
+    out: dict[uuid.UUID, tuple[str, str | None]] = {}
+    for row in repo.active_enrollments_of(session, list(student_ids)):
+        label = structure.label(row.section_id)
+        if row.academic_year_id == structure.year_id and label is not None:
+            out[row.student_id] = (label, row.roll_no)
+    return out
 
 
 def current_placements(
@@ -2779,23 +2877,59 @@ def _reveal_guardian(session: Session, student_id: uuid.UUID, data: RevealIn) ->
 
 
 def _guardian_out(
-    guardian: Guardian, relationship: str, is_primary: bool, *, reveal: bool
+    guardian: Guardian,
+    link: StudentGuardian,
+    *,
+    reveal: bool,
+    other_children: Sequence[GuardianChild] = (),
 ) -> GuardianOut:
     has_phone = guardian.phone_ciphertext is not None
     has_address = guardian.address_ciphertext is not None
     return GuardianOut(
         id=guardian.id,
         full_name=guardian.full_name,
-        relationship=relationship,
-        is_primary=is_primary,
+        relationship=link.relationship,
+        relation_detail=link.relation_detail,
+        is_primary=link.is_primary,
         has_phone=has_phone if reveal else False,
         has_address=has_address if reveal else False,
         phone=MASK if (reveal and has_phone) else None,
         address=MASK if (reveal and has_address) else None,
         masked=reveal and (has_phone or has_address),
         preferred_language=_language(guardian.preferred_language),
+        other_children=list(other_children),
         version=guardian.version,
     )
+
+
+def _relation_detail(relationship: str, detail: str | None) -> str | None:
+    """FR-FIT-009: only a guardian needs saying who they are; the father is the father."""
+    if detail is not None and relationship != "guardian":
+        raise ValidationFailed([error("relation_detail", "only_for_guardian")])
+    return detail
+
+
+def _other_children(
+    session: Session, ctx: UserContext, student_id: uuid.UUID, guardian_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, list[GuardianChild]]:
+    """The brothers and sisters on record: the guardians' other children the caller may read."""
+    links = [g for g in repo.guardian_links(session, guardian_ids) if g.student_id != student_id]
+    rows = summaries(session, ctx, {link.student_id for link in links})
+    out: dict[uuid.UUID, list[GuardianChild]] = {}
+    for link in links:
+        row = rows.get(link.student_id)
+        if row is not None:
+            out.setdefault(link.guardian_id, []).append(
+                GuardianChild(
+                    student_id=row.id,
+                    display_name=row.display_name,
+                    class_section=row.class_section,
+                    status=row.status,
+                )
+            )
+    for children in out.values():
+        children.sort(key=lambda c: (c.display_name or "", str(c.student_id)))
+    return out
 
 
 def _language(value: str | None) -> Language | None:
@@ -2816,14 +2950,16 @@ def guardian_language(session: Session, guardian_id: uuid.UUID) -> Language | No
 
 
 def list_guardians(session: Session, ctx: UserContext, student_id: uuid.UUID) -> list[GuardianOut]:
-    """Guardians of a student (``student.read_basic``); phone/address masked and shown only to
-    callers who may reveal them."""
+    """Guardians of a student (``student.read_basic``) with their other children here; phone and
+    address masked and shown only to callers who may reveal them."""
     structure = _structure(session)
     _visible_student(session, ctx, student_id, structure=structure)
     reveal = _can_reveal(session, ctx, student_id, structure)
+    found = repo.guardians_of(session, student_id)
+    siblings = _other_children(session, ctx, student_id, [g.id for g, _ in found])
     return [
-        _guardian_out(g, link.relationship, link.is_primary, reveal=reveal)
-        for g, link in repo.guardians_of(session, student_id)
+        _guardian_out(g, link, reveal=reveal, other_children=siblings.get(g.id, ()))
+        for g, link in found
     ]
 
 
@@ -2889,7 +3025,15 @@ def add_guardian(
     Phone and address are C3: encrypted, phone with a blind index for lookups. Permission
     ``student.update_nonidentity``. Audit: ``guardian.created`` and ``guardian.linked``.
     """
-    reject_full_aadhaar({"full_name": data.full_name, "phone": data.phone, "address": data.address})
+    reject_full_aadhaar(
+        {
+            "full_name": data.full_name,
+            "phone": data.phone,
+            "address": data.address,
+            "relation_detail": data.relation_detail,
+        }
+    )
+    detail = _relation_detail(data.relationship, data.relation_detail)
     structure = _structure(session)
     student = _visible_student(
         session, ctx, student_id, permission=UPDATE, structure=structure, lock=True
@@ -2941,8 +3085,10 @@ def add_guardian(
             student_id=student_id,
             guardian_id=guardian.id,
             relationship=data.relationship,
+            relation_detail=detail,
             is_primary=data.is_primary,
         )
+    link = repo.ensure_found(repo.get_link(session, student_id, guardian.id), "Guardian")
     if created:
         _audit(
             session,
@@ -2975,7 +3121,7 @@ def add_guardian(
     )
     _touch(session, student, _definitions(session))
     reveal = _can_reveal(session, ctx, student_id, structure)
-    return _guardian_out(guardian, data.relationship, data.is_primary, reveal=reveal)
+    return _guardian_out(guardian, link, reveal=reveal)
 
 
 def _guard_guardian_language(
@@ -2985,6 +3131,21 @@ def _guard_guardian_language(
     Telugu texts are reviewed (while Telugu is switched on)."""
     if language == "te" and guardian_language(session, guardian_id) != "te":
         ensure_telugu_reviewed("this guardian's language")
+
+
+def _link_changes(link: StudentGuardian, data: GuardianPatch) -> dict[str, Any]:
+    """What a guardian edit changes for this child only: the relationship and the main contact."""
+    values: dict[str, Any] = {}
+    if data.relationship is not None:
+        values["relationship"] = data.relationship
+    related = data.relationship or link.relationship
+    if "relation_detail" in data.model_fields_set:
+        values["relation_detail"] = _relation_detail(related, data.relation_detail)
+    elif related != "guardian" and link.relation_detail is not None:
+        values["relation_detail"] = None
+    if data.is_primary is not None:
+        values["is_primary"] = data.is_primary
+    return values
 
 
 def update_guardian(
@@ -3002,7 +3163,11 @@ def update_guardian(
     parent links (FR-PUB-007)."""
     fields = data.model_fields_set
     reject_full_aadhaar(
-        {k: getattr(data, k) for k in fields if k in ("full_name", "phone", "address")}
+        {
+            k: getattr(data, k)
+            for k in fields
+            if k in ("full_name", "phone", "address", "relation_detail")
+        }
     )
     structure = _structure(session)
     student = _visible_student(
@@ -3048,11 +3213,7 @@ def update_guardian(
         )
     if guardian is None:
         raise PreconditionFailed("The guardian was changed by someone else. Reload and try again.")
-    link_values: dict[str, Any] = {}
-    if data.relationship is not None:
-        link_values["relationship"] = data.relationship
-    if data.is_primary is not None:
-        link_values["is_primary"] = data.is_primary
+    link_values = _link_changes(link, data)
     with _db_errors():
         if data.is_primary:
             repo.clear_primary(session, student_id)
@@ -3074,7 +3235,7 @@ def update_guardian(
         public.revoke_for_guardian(session, guardian_id, reason="phone_changed")
     _touch(session, student, _definitions(session))
     reveal = _can_reveal(session, ctx, student_id, structure)
-    return _guardian_out(guardian, link.relationship, link.is_primary, reveal=reveal)
+    return _guardian_out(guardian, link, reveal=reveal)
 
 
 def change_guardian_phone(

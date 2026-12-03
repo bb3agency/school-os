@@ -77,6 +77,9 @@ class CheckKindOut(BaseModel):
     kind: str
     label: str
     every_months: int | None
+    yearly_on: str | None = Field(
+        default=None, description="MM-DD: due on this date every year (a return)."
+    )
     drill: bool
     note: str
     applies: bool = Field(description="It applies to this school's boards.")
@@ -106,10 +109,15 @@ class CheckStatusOut(BaseModel):
     kind: str
     kind_label: str
     every_months: int | None
+    yearly_on: str | None = Field(
+        default=None, description="MM-DD: due on this date every year (a return)."
+    )
     drill: bool
     state: CheckStateOut
     last_done_on: dt.date | None
-    next_due: dt.date | None
+    next_due: dt.date | None = Field(
+        description="For a return never logged: its next fixed date. null: nothing logged yet."
+    )
     days_left: int | None = Field(description="Days until it is due (negative once overdue).")
     last_entry_id: uuid.UUID | None
 

@@ -19,6 +19,7 @@
  * Synthetic data only ("Synthetica …" names, SYN-… admission numbers).
  */
 import type { components } from "@schoolos/api-client";
+import { complyAnswer, resetComply } from "./comply-api";
 import { R2_IDS, R2_STUDENT } from "./r2-api";
 
 type Schemas = components["schemas"];
@@ -99,6 +100,8 @@ const PERMISSIONS = [
   "message.closure.send",
   // FA-11 (FR-ONB-018): the office admin sets the school up and reads the go-live checklist.
   "tenant.structure.manage",
+  // FR-FIT-112: the audit log in words (comply-api.ts).
+  "audit.read",
 ];
 
 const page = <T>(data: T[]) => ({ data, next_cursor: null });
@@ -321,6 +324,24 @@ const PACK_ITEMS: Schemas["InspectionPackItemOut"][] = [
     fix_by: "Renew it with the fire department before it expires.",
     valid_until: daysAhead(20),
     has_copy: true,
+    papers: [
+      {
+        certificate_id: id(0x7f1),
+        covers: "Main block",
+        reference_no: "SYN-FIRE-001",
+        valid_until: daysAhead(20),
+        has_copy: true,
+        state: "expiring",
+      },
+      {
+        certificate_id: id(0x7f2),
+        covers: "New block",
+        reference_no: "SYN-FIRE-002",
+        valid_until: daysAhead(900),
+        has_copy: false,
+        state: "no_copy",
+      },
+    ],
   },
   {
     key: "admission_register",
@@ -339,11 +360,21 @@ const PACK_ITEMS: Schemas["InspectionPackItemOut"][] = [
     fix_by: "Record the certificate on the school certificates page.",
   },
   {
-    key: "staff_police_verification",
-    label: "Staff police verification",
+    key: "safety_drills",
+    label: "Fire and evacuation drills",
+    source: "check",
+    state: "incomplete",
+    fix_by: "Office admin",
+    done: 1,
+    applicable: 2,
+    last_done_on: daysAgo(40),
+  },
+  {
+    key: "audited_accounts",
+    label: "Audited accounts of this school",
     source: "not_tracked",
     state: "not_tracked",
-    fix_by: "Keep the paper file ready; SchoolOS does not track this.",
+    fix_by: "Correspondent",
   },
 ];
 
@@ -715,6 +746,18 @@ function checksOverview(state: F3State): Schemas["ChecksOverviewOut"] {
         days_left: null,
         state: "never",
       },
+      {
+        kind: "posh_annual_report",
+        kind_label: "Yearly report of the Internal Committee (POSH Act) to the District Officer",
+        drill: false,
+        every_months: null,
+        yearly_on: "01-31",
+        last_done_on: null,
+        last_entry_id: null,
+        next_due: daysAhead(59),
+        days_left: 59,
+        state: "never",
+      },
     ],
     recent: [...state.checks, checkEntry()],
   };
@@ -1054,6 +1097,8 @@ function cheque(n: number, status: Schemas["ChequeOut"]["cheque_status"]): Schem
     cheque_date: daysAgo(n + 1),
     cheque_status: status,
     deposited_on: status === "received" ? null : daysAgo(n),
+    post_dated: false,
+    good_until: null,
     deposit_overdue: n === 2,
     cleared_on: status === "cleared" ? daysAgo(0) : null,
     cleared_from_statement: status === "cleared",
@@ -1310,6 +1355,7 @@ let state: F3State = fresh();
 
 export function resetF3(): void {
   state = fresh();
+  resetComply();
 }
 
 export function isF3Subject(subject: string): boolean {
@@ -1335,6 +1381,9 @@ export function f3Html(method: string, url: URL, subject: string): string | unde
     return printPage("Scheme attendance list (synthetic)");
   if (path === `/api/v1/compliance/inspection-packs/${F3_IDS.pack}/index`)
     return printPage("Inspection pack index (synthetic)");
+  if (path === "/api/v1/compliance/dates/print") return printPage("Dates to keep (synthetic)");
+  if (path === "/api/v1/compliance/checks/print")
+    return printPage("Register of safety drills and checks (synthetic)");
   if (path === "/api/v1/fees/cheques/deposit-slip/print")
     return printPage("Cheque deposit list (synthetic)");
   if (path === "/api/v1/fees/structure-notice/print")
@@ -1362,6 +1411,10 @@ export function f3Answer(
   const post = method === "POST";
 
   if (path === "/api/v1/me" && get) return [200, me()];
+
+  // FR-FIT-100..105: the certificate register and all dates (comply-api.ts).
+  const comply = complyAnswer(method, url, body);
+  if (comply) return comply;
 
   // FO-09: TC requests.
   if (path === "/api/v1/tc-requests" && get) {

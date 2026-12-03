@@ -14,8 +14,19 @@ fee messages, attendance or marks.
 
 ## Your day at a glance
 
-**Home** shows the work waiting for you: **Blocking problems**, **Changes waiting for approval**,
-**Fee requests for you**, **Portal readiness** and **Today's day book**. Start every day there.
+**Home** starts with **The school today**, one line for each question you ask every day:
+
+- **Children today**: how many came, out of how many marked, and which classes have not marked yet.
+- **Fees collected today**: the total, the number of receipts, how much in cash and by UPI.
+- **Fees overdue**: the amount past its date and how many students still owe.
+- **Waiting for your decision**: corrections, certificates and fee requests, never your own.
+- **Late or due**: late tasks of the school and the portal window that closes next.
+- **Day book**: shown only when an earlier day was not closed.
+
+Select a line to open its screen. On a phone it all fits above the other cards, so the owner can read
+it in the evening without opening anything. The owner sees the number of children for the whole school
+only. The menu starts with **Every day**, the pages you use most; the other groups open with one press,
+and **Show the whole menu** keeps them all open on that computer.
 
 ## 1. Approve correction requests
 
@@ -31,7 +42,7 @@ approve a request you made yourself ("Someone else must decide this").
 ## 2. Approve certificates
 
 1. Open **Certificates**. Requests waiting for you show **Waiting for your decision**.
-2. Open one and read **What the certificate prints**.
+2. Open one and read **What it will print**: every line, also on your phone.
 3. Select **Approve and issue** (it gets the next serial number and goes into the register) or
    **Reject** with a reason.
 4. Print with **Open print view**.
@@ -83,6 +94,11 @@ Details of each step are in the [office guide, section 2](office.md#2-checks-rea
 4. If a notice was wrong, select **Withdraw notice**: parent links stop working and messages not yet
    sent are cancelled.
 
+**School closed today (rain, heat, a bandh, an order).** Open **Messages**, **Urgent closure
+message**. Before noon it starts with today, later with tomorrow. Choose the reason, **Check the
+message**, then send. Leave **Also make these days a holiday in the school calendar** ticked, so the
+registers and percentages do not count the day. Messages go out from 06:00.
+
 **WhatsApp** (in **School admin**) holds the school's WhatsApp connection, quiet hours and automatic
 messages. Changing it asks you to confirm it's you.
 
@@ -105,14 +121,15 @@ from accounts not billed in rupees.
 
 ## 6. Circulars and tasks
 
-Open **Circulars**, review the **Suggested deadlines** of each uploaded circular (**Confirm as task**
-or **Dismiss**), then **Mark reviewed**. **Tasks** shows every open task in the school; you can add,
+Open **Circulars**: the list says who acts on each one and until when. Review the **Suggested
+deadlines** of each circular (**Confirm as task** or **Dismiss**), then **Mark as dealt with**. **Tasks** shows every open task in the school; you can add,
 edit and reassign them. Details: [office guide, section 7](office.md#7-circulars-and-tasks).
 
 ## 7. Attendance, marks and students to follow up
 
 - **Attendance** and **Marks** work as in the [class teacher guide](class-teacher.md), for every
-  section.
+  section. **Attendance** > **All classes** shows the whole school's day on one page: the strength of
+  each class, who is absent and for how many days in a row, and the classes not marked yet.
 - **School structure** > **Subjects**: each class's subjects for the year. **Start from the
   board's subjects** adds the board's usual list (not checked against this year's notices: check
   each class); you can add, edit and retire subjects. **Subject teachers**: choose who enters the

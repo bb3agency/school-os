@@ -135,6 +135,7 @@ function circular(): Schemas["CircularOut"] {
     reviewed: false,
     open_suggestions: state.confirmed ? 0 : 1,
     tasks: state.confirmed ? 1 : 0,
+    given_to: null,
     created_at: iso(-1),
   };
 }
@@ -142,6 +143,7 @@ function circular(): Schemas["CircularOut"] {
 function circularDetail(): Schemas["CircularDetail"] {
   return {
     ...circular(),
+    whole_school: true,
     sensitivity: "C1",
     reading: {
       id: Q4_IDS.reading,

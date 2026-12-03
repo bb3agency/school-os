@@ -15,7 +15,14 @@ import type { Category } from "./data";
 
 /** `message.closure.send`: the principal only, step-up MFA (FR-MSG-052). */
 export const CLOSURE_SEND = "message.closure.send";
-export const CLOSURE_REASONS = ["weather", "government_order", "local_situation", "other"] as const;
+export const CLOSURE_REASONS = [
+  "weather",
+  "heat",
+  "bandh",
+  "government_order",
+  "local_situation",
+  "other",
+] as const;
 export type ClosureReason = (typeof CLOSURE_REASONS)[number];
 
 type S = components["schemas"];

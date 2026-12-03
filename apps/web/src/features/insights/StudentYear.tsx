@@ -15,7 +15,13 @@ import type { Timeline } from "./data";
  * are no such entries and no drawing (AA-17). Facts only, never a score (docs/02 M5).
  */
 
-const LOOKS = { present: "quiet", late: "half", absent: "strong", leave: "ring" } as const;
+const LOOKS = {
+  present: "quiet",
+  late: "half",
+  half_day: "corner",
+  absent: "strong",
+  leave: "ring",
+} as const;
 type Status = keyof typeof LOOKS;
 const STATUSES = Object.keys(LOOKS) as Status[];
 
@@ -54,9 +60,9 @@ function AttendanceYear({ data }: { data: Timeline }) {
     }
   }
   if (Object.keys(days).length === 0) return null;
-  const total = (key: "days" | "present" | "late" | "absent" | "leave") =>
+  const total = (key: "days" | "present" | "late" | "half_day" | "absent" | "leave") =>
     formatCount(
-      months.reduce((sum, month) => sum + month[key], 0),
+      months.reduce((sum, month) => sum + (month[key] ?? 0), 0),
       locale,
     ) ?? "0";
   const keys: DayKey[] = STATUSES.map((status) => ({
@@ -76,6 +82,7 @@ function AttendanceYear({ data }: { data: Timeline }) {
           late: total("late"),
           absent: total("absent"),
           leave: total("leave"),
+          halfDays: months.reduce((sum, month) => sum + (month.half_day ?? 0), 0),
         })}
         months={monthsBetween(months.map((month) => month.month))}
         keys={keys}

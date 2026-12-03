@@ -18,6 +18,7 @@ import { typedDateToIso } from "@/lib/date-format";
 import type { Loadable } from "@/lib/loadable";
 import { AADHAAR_GROUP_SEPARATOR } from "@/lib/aadhaar";
 import { checkedFileUrl } from "@/lib/open-file-url";
+import { TASKS_KEY, type Task } from "./due";
 
 /** Any 12 digits, ungrouped or 4-4-4 with the separators `lib/aadhaar` accepts (D52). */
 const TWELVE_DIGITS = new RegExp(
@@ -47,7 +48,8 @@ export type Reading = S["ReadingOut"];
 export type Suggestion = S["SuggestionOut"];
 export type Citation = S["CitationOut"];
 export type ReadingStatus = Circular["reading_status"];
-export type Task = S["TaskOut"];
+export type { DueState, Task } from "./due";
+export { dueState, todayIst } from "./due";
 export type TaskStatus = Task["status"];
 export type Assignee = S["AssigneeOut"];
 export type Notice = S["NoticeOut"];
@@ -62,7 +64,7 @@ export const KEYS = {
   circulars: ["staff", "circulars"] as const,
   circularList: ["staff", "circulars", "list"] as const,
   circular: (id: string) => ["staff", "circulars", "detail", id] as const,
-  tasks: ["staff", "tasks"] as const,
+  tasks: TASKS_KEY,
   taskList: (filters: TaskFilters) => ["staff", "tasks", "list", filters] as const,
   assignees: ["staff", "task-assignees"] as const,
   notices: ["staff", "notices"] as const,
@@ -270,26 +272,6 @@ export function useNotice(id: string, enabled: boolean): Loadable<Notice> {
     refetchIntervalInBackground: false,
   });
   return toLoadable(query);
-}
-
-/** Today in India (IST), as `YYYY-MM-DD`, for due and overdue labels. */
-export function todayIst(now: Date = new Date()): string {
-  const ist = new Date(now.getTime() + 330 * 60_000);
-  return ist.toISOString().slice(0, 10);
-}
-
-export type DueState = "overdue" | "today" | "soon" | "later" | "closed";
-
-/** How urgent a task is: overdue, due today, due within 2 days, later (closed = done/cancelled). */
-export function dueState(
-  task: Pick<Task, "due_on" | "status">,
-  today: string = todayIst(),
-): DueState {
-  if (task.status === "done" || task.status === "cancelled") return "closed";
-  if (task.due_on < today) return "overdue";
-  if (task.due_on === today) return "today";
-  const days = (Date.parse(task.due_on) - Date.parse(today)) / 86_400_000;
-  return days <= 2 ? "soon" : "later";
 }
 
 /**

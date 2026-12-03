@@ -16,6 +16,7 @@ describe("compliance certificate form (FC-01, FR-COMP-004, FR-COMP-008)", () => 
     });
     expect(certificateBody(input)).toEqual({
       label: null,
+      covers: null,
       reference_no: "FS/77",
       issued_by: null,
       valid_from: null,

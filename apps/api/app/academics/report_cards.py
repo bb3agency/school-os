@@ -336,14 +336,22 @@ def set_settings(
     )
 
 
-def _logo(session: Session) -> str | None:
-    """The letterhead logo as a data: URI, or None (missing, archived or not checked)."""
+def logo_document_id(session: Session) -> uuid.UUID | None:
+    """The school's letterhead logo (one for every paper: report cards and certificates)."""
     row = rrepo.settings(session)
-    if row is None or row.logo_document_id is None:
-        return None
+    return row.logo_document_id if row is not None else None
+
+
+def _logo(session: Session) -> str | None:
+    document_id = logo_document_id(session)
+    return logo_image(session, document_id) if document_id is not None else None
+
+
+def logo_image(session: Session, document_id: uuid.UUID) -> str | None:
+    """The letterhead logo as a data: URI, or None (missing, archived or not checked)."""
     rules = load_config().report_cards
     try:
-        obj = documents.document_object(session, row.logo_document_id)
+        obj = documents.document_object(session, document_id)
         if obj.mime_type not in rules.logo_mime_types or obj.size_bytes > rules.logo_max_bytes:
             return None
         data = documents.read_document_object(session, obj)
@@ -661,20 +669,10 @@ def _build(
         attendance = None
         # FR-LIVE-013: no line when nobody marked this child's attendance in the period. A school
         # that starts mid-year printed "0 days present" on every card of the first term.
-        if summary is not None and (
-            summary.present + summary.late + summary.leave + summary.absent > 0
-        ):
-            present = sum(
-                n
-                for status, n in (
-                    ("present", summary.present),
-                    ("late", summary.late),
-                    ("leave", summary.leave),
-                    ("absent", summary.absent),
-                )
-                if status in statuses
+        if summary is not None and summary.marked > 0:
+            attendance = CardAttendance(
+                present=summary.days_present(statuses), working_days=summary.working_days
             )
-            attendance = CardAttendance(present=present, working_days=summary.working_days)
         pct, grade = overall[s.student_id]
         out[s.student_id] = ReportCardContent(
             template=scheme.report_format,

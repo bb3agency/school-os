@@ -9,7 +9,8 @@ import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
-import { Button } from "@/components/ui/Button";
+import { Button, buttonClasses } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
 import { TextAreaField, TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { MetricRow } from "@/components/ui/MetricRow";
@@ -21,11 +22,13 @@ import { toLoadable, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import * as z from "@/lib/zod";
+import { CHECKS_PRINT } from "./data";
 import {
   COMPLIANCE_MANAGE,
   COMPLIANCE_READ,
   SAFETY_KEYS,
   checkFormSchema,
+  dayMonth,
   fetchChecks,
   recordCheck,
   removeCheck,
@@ -240,10 +243,25 @@ export function ChecksScreen() {
         { label: t("title") },
       ]}
       actions={
-        manage && data ? (
-          <Button variant="primary" onClick={() => setLogging("")}>
-            {t("logButton")}
-          </Button>
+        allowed ? (
+          <span className="flex flex-wrap gap-2">
+            {/* FR-FIT-106: the register of drills an inspector asks for. */}
+            <a
+              href={CHECKS_PRINT}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={buttonClasses("secondary", "md")}
+            >
+              <Icon name="file" className="size-4" />
+              {t("printRegister")}
+              <span className="sr-only"> ({t("newTab")})</span>
+            </a>
+            {manage && data ? (
+              <Button variant="primary" onClick={() => setLogging("")}>
+                {t("logButton")}
+              </Button>
+            ) : null}
+          </span>
         ) : undefined
       }
     />
@@ -276,7 +294,11 @@ export function ChecksScreen() {
         <span className="flex flex-col gap-0.5">
           <span className="font-semibold break-words text-ink">{row.kind_label}</span>
           <span className="text-xs text-ink-muted">
-            {row.every_months ? t("every", { months: row.every_months }) : t("noFrequency")}
+            {row.yearly_on
+              ? t("yearlyOn", { date: dayMonth(row.yearly_on) })
+              : row.every_months
+                ? t("every", { months: row.every_months })
+                : t("noFrequency")}
           </span>
         </span>
       ),

@@ -6,7 +6,7 @@ import datetime as dt
 import re
 import unicodedata
 import uuid
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Final, Literal
 
 from pydantic import (
     BaseModel,
@@ -14,11 +14,17 @@ from pydantic import (
     ConfigDict,
     Field,
     StringConstraints,
+    field_validator,
     model_validator,
 )
 
 # needs_confirmation (A-01): a blocker a write without evidence removed; unresolved until a
 # dq.findings.waive holder confirms it (POST /dq/findings/{id}/resolve, step-up).
+# Kinds of name difference a list can be narrowed to (FR-FIT-064; EXACT and MISSING never have a
+# finding of their own).
+MatchClassName = Literal["ORDER", "SPACING", "INITIALS", "VARIANT", "PARTIAL", "TYPO", "DIFFERENT"]
+# "student": the problems of one child together, the child with the most serious one first.
+FindingOrder = Literal["severity", "student"]
 FindingStatus = Literal["open", "resolved", "waived", "reopened", "needs_confirmation"]
 SeverityName = Literal["blocker", "high", "medium", "low", "info"]
 PROFILE_PATTERN = r"^[a-z0-9][a-z0-9-]{0,63}$"
@@ -112,6 +118,9 @@ class StudentRef(_Out):
     id: uuid.UUID
     display_name: str | None
     admission_no: str | None
+    class_section: str | None = Field(
+        default=None, description='Current class and section, e.g. "IX-A" (findings list).'
+    )
 
 
 class FindingOut(_Out):
@@ -165,6 +174,44 @@ class WaiveIn(_In):
     reason: Text = Field(min_length=3, max_length=1000)
 
 
+MAX_BULK_FINDINGS: Final = 200
+
+
+class FindingItemIn(_In):
+    id: uuid.UUID
+    version: int = Field(ge=1, description="The version you saw; a newer one is skipped.")
+
+
+class _BulkIn(_In):
+    items: list[FindingItemIn] = Field(min_length=1, max_length=MAX_BULK_FINDINGS)
+
+    @field_validator("items")
+    @classmethod
+    def _once(cls, value: list[FindingItemIn]) -> list[FindingItemIn]:
+        if len({item.id for item in value}) != len(value):
+            raise ValueError("each finding once")
+        return value
+
+
+class BulkWaiveIn(_BulkIn):
+    """Accept several findings with one reason (FR-FIT-065). Never blockers."""
+
+    reason: Text = Field(min_length=3, max_length=1000)
+
+
+class BulkResolveIn(_BulkIn):
+    """Resolve several findings with one note (FR-FIT-065). Never blockers."""
+
+    note: Text = Field(min_length=1, max_length=1000)
+
+
+class BulkFindingsOut(_Out):
+    done: int
+    skipped: int = Field(
+        description="Findings someone else changed or closed meanwhile; they are as they were."
+    )
+
+
 class FindingFilters(_In):
     severity: list[SeverityName] | None = None
     rule_id: list[RuleId] | None = None
@@ -173,6 +220,8 @@ class FindingFilters(_In):
     student_id: uuid.UUID | None = None
     profile_key: str | None = Field(default=None, pattern=PROFILE_PATTERN)
     attribute_key: str | None = Field(default=None, pattern=r"^[a-z][a-z0-9_]*$")
+    match_class: list[MatchClassName] | None = None
+    order: FindingOrder = "severity"
 
 
 # --- catalog and summary --------------------------------------------------------------------------

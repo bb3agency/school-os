@@ -33,6 +33,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.academics import repository as repo
+from app.academics.config import HALF_DAY, whole_days
 from app.academics.models import CalendarEntry, SchoolCalendar
 from app.academics.schemas import (
     CalendarDayOut,
@@ -425,6 +426,22 @@ class AttendanceSummary:
     absent: int
     not_marked: int | None
     marks_on_days_off: int
+    half_day: int = 0
+
+    @property
+    def marked(self) -> int:
+        """Working days with any mark."""
+        return self.present + self.late + self.half_day + self.leave + self.absent
+
+    def days_present(self, statuses: Collection[str]) -> int:
+        """Whole days attended: every day of ``statuses`` and the half days (``whole_days``)."""
+        by = {
+            "present": self.present,
+            "late": self.late,
+            "leave": self.leave,
+            "absent": self.absent,
+        }
+        return whole_days(sum(n for s, n in by.items() if s in statuses), self.half_day)
 
 
 @dataclass(frozen=True, slots=True)
@@ -478,17 +495,21 @@ def attendance_summary(
     *,
     until: dt.date | None = None,
     today: dt.date | None = None,
+    known: tuple[AcademicYearOut, Calendar | None] | None = None,
 ) -> dict[uuid.UUID, AttendanceSummary]:
     """Working days, days per status and unmarked working days per student in a year, from the
     year start (or the student's explicit enrolment start in that year) to the earliest of
     ``until``, today (IST) and the year end; only the days the student was enrolled, in whatever
     section (:func:`stays_in_year`). The class of a day is the one of that enrolment (the
     whole-school calendar for a student with none). System read: ``student_ids`` MUST be students
-    the caller already reached (same contract as ``attendance_history``)."""
-    year = tenancy.get_academic_year(session, academic_year_id)
+    the caller already reached (same contract as ``attendance_history``). ``known``: the year and
+    its calendar when the caller has read them already, so they are not read again."""
+    if known is None:
+        found = tenancy.get_academic_year(session, academic_year_id)
+        known = found, year_calendar(session, found)
+    year, cal = known
     now = today or dt.datetime.now(dt.UTC).astimezone(IST).date()
     last = min(year.ends_on, until or year.ends_on, now)
-    cal = year_calendar(session, year)
     sections = {s.id: s.class_id for s in tenancy.list_sections(session, academic_year_id=year.id)}
     enrolled = stays_in_year(session, student_ids, year)
     marks: dict[uuid.UUID, dict[dt.date, str]] = {sid: {} for sid in student_ids}
@@ -532,6 +553,7 @@ def attendance_summary(
             absent=values.count("absent"),
             not_marked=not_marked,
             marks_on_days_off=off,
+            half_day=values.count(HALF_DAY),
         )
     return out
 

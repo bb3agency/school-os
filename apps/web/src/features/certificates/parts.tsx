@@ -11,9 +11,11 @@ import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import {
   CERT_KEYS,
   certificatePill,
+  printHref,
   type Certificate,
   type CertificateStatus,
   type CertificateTypeInfo,
+  type PrintChoice,
 } from "./types";
 import { openFileUrl } from "@/lib/open-file-url";
 
@@ -96,21 +98,27 @@ export function useCertificateTitle() {
 export function PrintViewLink({
   certificateId,
   variant = "secondary",
+  choice,
+  label,
 }: {
   certificateId: string;
   /** `primary` where printing is the page's main action (an issued certificate). */
   variant?: "primary" | "secondary";
+  /** Paper for this one print; left out, the school's own setting. */
+  choice?: PrintChoice;
+  /** Where the page already has the main print button. */
+  label?: string;
 }) {
   const t = useTranslations("certificates.detail");
   return (
     <a
-      href={`/bff/api/v1/certificates/${certificateId}/print`}
+      href={printHref([certificateId], choice)}
       target="_blank"
       rel="noopener noreferrer"
       className={buttonClasses(variant, "md")}
     >
       <Icon name="file" className="size-4" />
-      {t("openPrint")}
+      {label ?? t("openPrint")}
       <span className="sr-only"> ({t("newTab")})</span>
     </a>
   );

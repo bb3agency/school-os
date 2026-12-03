@@ -111,7 +111,8 @@ const INLINE_SIDEBAR = "[data-sidebar-mode='inline']";
 
 test.describe("app shell on a phone: the one sidebar as a keyboard-only drawer (NFR-A11Y-001)", () => {
   test.skip(!standIn, "set E2E_STAND_IN=1 (needs Valkey at REDIS_URL)");
-  test.use({ viewport: { width: 375, height: 812 } });
+  // A phone, not a narrow window: there the student list does not put the cursor in its search box.
+  test.use({ viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true });
 
   for (const locale of LOCALES) {
     test(`school console [${locale}]: open with Enter, focus trapped, Escape closes and returns focus${tag(locale)}`, async ({

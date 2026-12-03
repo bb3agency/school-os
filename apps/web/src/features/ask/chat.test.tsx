@@ -102,7 +102,7 @@ describe("Ask chat: a new conversation (FR-KB-008, FR-KB-012)", () => {
     expect(within(examples).getAllByRole("button")).toHaveLength(4);
     await userEvent.setup().click(within(examples).getAllByRole("button")[0] as HTMLElement);
     expect(screen.getByLabelText(/^Your question/)).toHaveValue(
-      "When do the half-yearly exams begin?",
+      "How many students are in Class 6?",
     );
     expect(stub.callsTo(ASK_ROUTE)).toHaveLength(0);
   });

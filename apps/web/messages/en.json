@@ -138,12 +138,27 @@
       "provisionSchool": "Set up a new school",
       "groupRecent": "Recent",
       "groupStudents": "Students",
-      "placeholderStudents": "Type a page, an action or a student's name…",
-      "studentsLoading": "Searching students…",
-      "studentsEmpty": "No students match. Try part of the name or the admission number.",
-      "studentsError": "Could not search students. Try again in a moment.",
-      "studentsOffline": "You are offline. Student search needs a connection; pages still open.",
-      "studentNoName": "Name not recorded"
+      "placeholderStudents": "A name, a number or a page…",
+      "studentsLoading": "Searching the records…",
+      "studentsEmpty": "No record matches. Try part of the name, the father’s name, the admission number or the whole mobile number.",
+      "studentsError": "Could not search the records. Try again in a moment.",
+      "studentsOffline": "You are offline. Finding records needs a connection; pages still open.",
+      "studentNoName": "Name not recorded",
+      "groupReceipts": "Receipts",
+      "groupCertificates": "Certificates",
+      "groupDocuments": "Documents",
+      "receiptRow": "{number} · {name}",
+      "addCircular": "Add a circular",
+      "pages": {
+        "holidays": "Holidays and working days",
+        "tcRequests": "TC requests",
+        "dcb": "DCB report (demand, collection, balance)",
+        "ageing": "How old the dues are",
+        "feeRegisters": "Fee registers",
+        "staffList": "Add a list of staff",
+        "searchInside": "Search inside documents",
+        "myAccount": "Your account and password"
+      }
     },
     "shell": {
       "breadcrumb": "Where you are",
@@ -237,6 +252,10 @@
       "waiting": "Waiting to start",
       "done": "Finished",
       "working": "Working"
+    },
+    "menu": {
+      "whole": "Show the whole menu",
+      "fold": "Show less"
     }
   },
   "formKit": {
@@ -434,6 +453,7 @@
       "support": "Support",
       "promotions": "Promotions",
       "sections": {
+        "daily": "Every day",
         "overview": "Overview",
         "records": "Records",
         "checks": "Checks and submissions",
@@ -485,9 +505,9 @@
         "feeApprovalsNote": "Concessions, cancellations and refunds you can decide",
         "readiness": "Portal readiness",
         "readinessNote": "{profile}: {ready} of {students} students ready",
-        "dpdp": "DPDP readiness",
+        "dpdp": "Data privacy (DPDP)",
         "dpdpValue": "{done} of {applicable}",
-        "dpdpNote": "Recorded in SchoolOS. Not legal advice."
+        "dpdpNote": "Steps of the data protection law recorded. Not legal advice."
       },
       "work": {
         "title": "Work waiting",
@@ -518,7 +538,11 @@
         "complianceAction": "Open certificates",
         "complianceNone": "Every certificate the school needs is recorded and valid.",
         "complianceBody": "{expired, plural, one {1 certificate has expired} other {# certificates have expired}}, {expiring} expire soon and {missing} are not recorded yet.",
-        "wellbeingOpen": "{count, plural, one {1 student wellbeing duty needs attention} other {# student wellbeing duties need attention}}."
+        "wellbeingOpen": "{count, plural, one {1 student wellbeing duty needs attention} other {# student wellbeing duties need attention}}.",
+        "tasksTitle": "Your tasks",
+        "tasksAction": "Open tasks",
+        "taskDue": "by {date}",
+        "taskLate": "late, was due {date}"
       },
       "steps": {
         "label": "Steps to get started",
@@ -548,6 +572,38 @@
         "collectFees": "Collect fees",
         "reviewApprovals": "Review approvals",
         "addStudent": "Add a student"
+      },
+      "today": {
+        "title": "The school today",
+        "loadError": "Today could not be loaded. Reload the page to try again.",
+        "came": "Children today",
+        "cameValue": "{present} of {marked}",
+        "cameNone": "Not marked yet",
+        "cameFew": "Fewer than {min}",
+        "noSchool": "No school today",
+        "allMarked": "{count, plural, one {The class has marked attendance} other {All # classes have marked attendance}}",
+        "notMarked": "{count, plural, one {# class not marked} other {# classes not marked}}: {named}",
+        "notMarkedMore": "{count} classes not marked: {named} and {more} more",
+        "cameIn": "Fees collected today",
+        "noReceipts": "No receipt yet",
+        "receipts": "{count, plural, one {# receipt} other {# receipts}}",
+        "receiptsModes": "{count, plural, one {# receipt} other {# receipts}}: {modes}",
+        "mode": "{mode} {total}",
+        "overdue": "Fees overdue",
+        "owing": "{count, plural, =0 {No student owes this year’s fees} one {# student still owes this year} other {# students still owe this year}}",
+        "waiting": "Waiting for your decision",
+        "nothing": "Nothing",
+        "corrections": "{count, plural, one {# correction} other {# corrections}}",
+        "certificates": "{count, plural, one {# certificate} other {# certificates}}",
+        "feeRequests": "{count, plural, one {# fee request} other {# fee requests}}",
+        "late": "Late or due",
+        "lateValue": "{count, plural, one {# task late} other {# tasks late}}",
+        "dueToday": "{count, plural, one {# due today} other {# due today}}",
+        "deadline": "{label} closes on {date}",
+        "dayBook": "Day book",
+        "openDays": "{count, plural, one {# day not closed} other {# days not closed}}",
+        "openDaysNote": "Cash not counted and closed",
+        "upi": "UPI"
       }
     },
     "structure": {
@@ -1032,6 +1088,17 @@
         },
         "ownAccountLink": "Go to Your account",
         "leaveWarning": "{name}'s one-time password is shown only here. Leave without printing or copying it?"
+      },
+      "roleJobs": {
+        "owner": "Correspondent or management: staff and settings, approvals, reports, the school's papers. Does not do daily office work.",
+        "principal": "Runs the school: everything the office and teachers do, plus approvals.",
+        "office_admin": "Head of the office: records, certificates, imports, staff, portals and the school's papers.",
+        "office_staff": "Clerk at the counter: admissions, student records, certificates and taking fees.",
+        "accountant": "Fees: set-up, receipts, concessions, refunds, reports and Tally.",
+        "exam_coordinator": "Exams, marks, report cards and board registration files.",
+        "class_teacher": "Attendance, marks and report cards of their own section.",
+        "teacher": "Marks of the subjects they teach.",
+        "auditor_readonly": "For an inspector or auditor: can look, cannot change. Ends after 14 days."
       }
     },
     "billing": {
@@ -1108,7 +1175,7 @@
       "title": "Audit log",
       "description": "See who changed or viewed important records, and when.",
       "filtersTitle": "Filters",
-      "filterUser": "User",
+      "filterUser": "Person",
       "filterAction": "Action",
       "filterFrom": "From date",
       "filterTo": "To date",
@@ -1166,8 +1233,7 @@
         "badgeBroken": "Broken"
       },
       "home": "Home",
-      "filterActionPlaceholder": "Such as student.update",
-      "filterUserPlaceholder": "The person's user ID",
+      "filterUserPlaceholder": "Pick in the list",
       "filterByUser": "Show only events by {who}",
       "clearFilters": "Clear filters",
       "exporting": "Preparing the file…",
@@ -1182,8 +1248,51 @@
       "pagesLabel": "Pages of the audit log",
       "filterProblemTitle": "These filters are not complete",
       "filterProblem": {
-        "action": "Type the whole action as the list shows it, for example auth.login.",
-        "actor": "Select a person in the list to see only their events, or paste the whole user ID."
+        "action": "Choose the action from the list.",
+        "actor": "Select a person's name in the list to see only what they did."
+      },
+      "filterActionAny": "Any action",
+      "yes": "yes",
+      "no": "no",
+      "actions": {
+        "auth_login_succeeded": "Signed in",
+        "auth_login_locked": "Sign-in locked after wrong passwords",
+        "student_created": "Student added",
+        "student_removed": "Student removed",
+        "student_withdrawn": "Student left the school",
+        "student_sensitive_revealed": "Hidden student details shown",
+        "change_request_submitted": "Correction asked for",
+        "change_request_approved": "Correction approved",
+        "change_request_rejected": "Correction refused",
+        "enrollment_transferred": "Student moved to another section",
+        "import_committed": "Spreadsheet imported",
+        "import_reverted": "Import undone",
+        "certificate_issued": "Certificate issued (TC, bonafide, study, conduct)",
+        "certificate_cancelled": "Certificate cancelled",
+        "register_viewed": "Register opened or printed",
+        "export_requested": "File made from school records",
+        "export_downloaded": "File downloaded",
+        "fee_receipt_issued": "Fee receipt issued",
+        "fee_receipt_cancelled": "Fee receipt cancelled",
+        "fee_concession_approved": "Fee concession approved",
+        "fee_refund_approved": "Refund approved",
+        "marks_recorded": "Marks entered",
+        "attendance_recorded": "Attendance marked",
+        "report_card_approved": "Report cards approved",
+        "document_deleted": "Document deleted",
+        "document_download_url_issued": "Document downloaded",
+        "compliance_certificate_recorded": "School certificate recorded or renewed",
+        "compliance_certificate_removed": "School certificate removed",
+        "compliance_inspection_pack_generated": "Inspection pack made",
+        "user_invited": "Staff sign-in created",
+        "membership_role_granted": "Role given to a person",
+        "membership_role_revoked": "Role taken from a person",
+        "membership_status_changed": "Person suspended, removed or given access back",
+        "tenant_settings_updated": "School settings changed",
+        "kb_query_asked": "Question asked in Ask",
+        "messaging_broadcast_sent": "WhatsApp message sent to many parents",
+        "breakglass_approved": "Support access approved",
+        "audit_exported": "Audit log downloaded"
       }
     },
     "switchSchool": "Switch school",
@@ -3249,6 +3358,7 @@
       },
       "dq": {
         "unknown_profile": "This format no longer exists. Reload the page and choose again.",
+        "bulk_blocker": "A blocker needs its own look: open it and decide there. Take it out of your selection and try again.",
         "no_profile_classes": "Your school has none of the classes this check is for, so there is nothing to check."
       },
       "upload_failed": "The file could not be uploaded. Check your internet connection and upload it again.",
@@ -3364,7 +3474,7 @@
       "label_required": "Type the name of the certificate.",
       "label_not_allowed": "Only an 'other' certificate takes a name.",
       "unknown_kind": "Choose a certificate from the list.",
-      "renews_not_allowed": "Only an 'other' certificate names the one it renews.",
+      "renews_not_allowed": "Choose one: renew the old paper, or add another beside it.",
       "renews_not_found": "The certificate it renews was changed. Reload the page.",
       "certificate_expired": "This certificate has expired. Record the renewed one before publishing.",
       "done_in_future": "The date can't be in the future.",
@@ -3386,7 +3496,7 @@
       "unknown_subject": "Choose a subject from this class's subject list.",
       "subject_not_allocated": "You don't teach this subject in this section.",
       "not_a_subject_teacher": "This person can't be given a subject. Give them the Teacher role first on Users and roles.",
-      "unknown_class": "Choose a class of this school.",
+      "unknown_class": "Choose a class from the list.",
       "parent_check_required": "Say how you checked the parent before you record a consent.",
       "guardian_required": "Choose the parent or guardian on the student's record.",
       "policy_not_found": "Choose an active policy from the policy library.",
@@ -3540,7 +3650,17 @@
       "password_same_as_before": "This is the password you have now. Choose a different one.",
       "sign_in_name_invalid": "Use small letters, digits, dots and dashes, starting and ending with a letter or digit.",
       "sign_in_name_suffix": "Keep your school's ending.",
-      "email_missing": "Add an email address, or choose a slip."
+      "email_missing": "Add an email address, or choose a slip.",
+      "renews_required": "The school holds several of this kind. Select Renew on the row of the one it replaces.",
+      "covers_required": "Say what it covers: the school has another one of this kind.",
+      "covers_taken": "Another current certificate of this kind covers the same. Renew that one, or say what is different.",
+      "only_for_guardian": "Leave this empty for a father or mother. It says who another guardian is.",
+      "cheque_too_old": "The bank does not take a cheque older than three months. Ask for a new one.",
+      "choose_one": "Choose one class, one section or one student.",
+      "difference_needs_note": "The counted cash differs from the receipts. Say why, or count again.",
+      "invalid_approval_code": "Enter the approval code from the card machine's slip: 4 to 12 letters or digits. Never the card number.",
+      "unknown_denomination": "Count notes of 500, 200, 100, 50, 20 and 10 rupees. Add other money to the coins.",
+      "notice_has_blanks": "Fill in or remove the blanks in square brackets, such as [date]."
     },
     "api": {
       "year_result_changed": {
@@ -4080,6 +4200,14 @@
       "not_available": {
         "title": "This does not work for this account",
         "body": "It is set up another way. Ask the person who manages accounts for you."
+      },
+      "serial_start_taken": {
+        "title": "Numbers are already in use",
+        "body": "A certificate of this type was already issued this academic year, so the first number cannot change."
+      },
+      "tasks_not_all": {
+        "title": "Only your tasks",
+        "body": "You can see only the tasks given to you."
       }
     },
     "stepUp": {
@@ -4233,7 +4361,11 @@
     "passwordsDiffer": "The two passwords are different. Type the same one in both boxes.",
     "sixDigits": "Type all six digits.",
     "tickToGoOn": "Tick this only when it is done.",
-    "invalidSignInName": "Use small letters, digits, dots and dashes, starting with a letter or digit."
+    "invalidSignInName": "Use small letters, digits, dots and dashes, starting with a letter or digit.",
+    "nameForPhone": "Write whose number this is, or remove the number.",
+    "fillOne": "Fill in at least one of the fields below.",
+    "lastDay": "Enter the last day, for example 15/12/2026.",
+    "choosePerson": "Choose who will act on it, or empty the last day."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -4341,7 +4473,28 @@
       "ews": "EWS",
       "obc": "OBC / BC",
       "sc": "SC",
-      "st": "ST"
+      "st": "ST",
+      "oc": "OC",
+      "bc_a": "BC-A",
+      "bc_b": "BC-B",
+      "bc_c": "BC-C",
+      "bc_d": "BC-D",
+      "bc_e": "BC-E",
+      "a_pos": "A+",
+      "a_neg": "A-",
+      "b_pos": "B+",
+      "b_neg": "B-",
+      "ab_pos": "AB+",
+      "ab_neg": "AB-",
+      "o_pos": "O+",
+      "o_neg": "O-",
+      "english": "English",
+      "telugu": "Telugu",
+      "urdu": "Urdu",
+      "hindi": "Hindi",
+      "tamil": "Tamil",
+      "kannada": "Kannada",
+      "odia": "Odia"
     },
     "sensitive": {
       "show": "Show",
@@ -4352,13 +4505,13 @@
     },
     "list": {
       "title": "Students",
-      "description": "Find a student by name in English or Telugu, admission number, class and section, or a parent's name.",
+      "description": "Find a student by name, admission number, class, village, or the father's or mother's name.",
       "add": "Add a student",
       "import": "Import from a spreadsheet",
       "print": "Print this list",
       "searchTitle": "Find students",
-      "searchLabel": "Name, admission number or class",
-      "searchHint": "For example venkat sai 9b, 2019/0457",
+      "searchLabel": "Name, number, class or village",
+      "searchHint": "For example sai 9b, lakshmi tenali, 457",
       "filterClass": "Class",
       "filterSection": "Section",
       "filterStatus": "Status",
@@ -4388,20 +4541,22 @@
       "chipSectionChosen": "Chosen section",
       "moreFilters": "More filters: status, APAAR ID, PEN",
       "blockedTitle": "Nothing was searched",
-      "blockedBody": "Correct the search above, then select Search again."
+      "blockedBody": "Correct the search above, then select Search again.",
+      "childOf": "Father: {father}",
+      "rollNo": "Roll {number}"
     },
     "create": {
       "title": "Add a student",
-      "description": "Enter the details as written on the source you have in hand. Each value remembers where it came from.",
+      "description": "Copy the admission form, top to bottom. Fill in what you have; the rest can be added later.",
       "noPermissionTitle": "You can't add students",
       "noPermissionBody": "Ask your school's office admin if you need to add students.",
       "source": "Where are these details from?",
       "sourceHint": "Usually the admission register. It is the legal record of the school.",
-      "detailsLegend": "Student details",
+      "detailsLegend": "Admission register",
       "admissionNo": "Admission number",
       "admissionNoHint": "Letters, digits and / . _ - only, for example 2019/0457.",
       "fullName": "Full name",
-      "fullNameHint": "Exactly as written on the source, including initials.",
+      "fullNameHint": "As in the register, surname first if it is written so.",
       "dob": "Date of birth",
       "gender": "Gender",
       "fatherName": "Father's name",
@@ -4426,7 +4581,29 @@
       "penSource": "Where the PEN comes from",
       "clashTitle": "This number is already on a record",
       "clashBody": "Open the existing record instead of creating a second one.",
-      "openExisting": "Open the existing record"
+      "openExisting": "Open the existing record",
+      "admissionNoNext": "Next in SchoolOS. Check the register.",
+      "admissionDate": "Date of admission",
+      "admissionClass": "Class in which admitted",
+      "admissionClassHint": "For an older record, not today's class.",
+      "recordLegend": "About this record",
+      "parentsLegend": "Parents and address",
+      "parentsDescription": "Mobile numbers are restricted: only staff allowed to see them can show them later.",
+      "fatherPhone": "Father's mobile number",
+      "motherPhone": "Mother's mobile number",
+      "guardianName": "Guardian's name",
+      "guardianPhone": "Guardian's mobile number",
+      "addGuardian": "Someone else looks after the child",
+      "mainContact": "Call first",
+      "villageHint": "The village, town or colony only. You can search by it.",
+      "columnsLegend": "Other columns of the register",
+      "columnsDescription": "All optional. Community, caste, religion and blood group are restricted.",
+      "submitNext": "Add and type the next child",
+      "savedTitle": "{name} is added. Admission number: {number}",
+      "openSaved": "Open this student",
+      "sameParentsTitle": "The same parents will be used",
+      "sameParentsBody": "{parents}. Also parents of {children}. Nothing is written twice; a new number is changed once for all the children.",
+      "sameParentsUndo": "They are other people"
     },
     "detail": {
       "loadingTitle": "Student",
@@ -4540,7 +4717,10 @@
       "removeTitle": "Remove {name} from this student?",
       "removeBody": "They will no longer be listed as this student's parent or guardian. If no other student is linked to them, their details, phone number and address are deleted for good.",
       "removeNote": "Brothers and sisters linked to the same parent or guardian keep them. The change is recorded in the audit log.",
-      "removeSubmit": "Remove"
+      "removeSubmit": "Remove",
+      "relationDetail": "Who is the guardian?",
+      "relationDetailHint": "For example Grandmother, Uncle, Hostel warden.",
+      "alsoParentOf": "Brothers and sisters here:"
     },
     "errors": {
       "identity_change_required": {
@@ -4699,6 +4879,37 @@
           "title": "No PEN given",
           "body": "Search UDISE+ by name and date of birth before creating a new UDISE+ record."
         }
+      }
+    },
+    "birthDate": {
+      "age": "{years, plural, =0 {} one {# year } other {# years }}{months, plural, one {# month} other {# months}}"
+    },
+    "entry": {
+      "sameChildTitle": "Is this child already here?",
+      "sameChildBody": "Open the record and compare before you add a second one. A child who left and came back keeps the old record.",
+      "sameChildReason": {
+        "birth_date": "Same date of birth",
+        "father": "Same father's name"
+      },
+      "familyByPhone": "This number is on record with {children}",
+      "familyByNames": "The same parents' names are on record with {children}",
+      "familyParents": "Parents on record: {parents}.",
+      "useFamily": "Brother or sister: use the same parents",
+      "moreChildren": "{count, plural, one {# more} other {# more}}"
+    },
+    "fill": {
+      "open": "Fill in empty fields",
+      "title": "Fill in the empty fields",
+      "description": "Copy from the paper you have in hand. Fields you leave empty stay empty.",
+      "source": "Which paper are you copying from?",
+      "submit": "Save",
+      "hiddenHint": "Restricted: you can't see whether it is already filled in. Leave it empty to keep what is there.",
+      "groups": {
+        "identity": "Admission register",
+        "register": "Other columns of the register",
+        "place": "Address",
+        "community": "Religion and community",
+        "previous": "Previous school"
       }
     }
   },
@@ -4879,7 +5090,8 @@
       "primary_contact": "Main contact (father, mother or guardian)",
       "father_address": "Father's address",
       "mother_address": "Mother's address",
-      "guardian_address": "Guardian's address"
+      "guardian_address": "Guardian's address",
+      "surname": "Surname or initial (written before the name)"
     },
     "issues": {
       "generic": "check this value in the file.",
@@ -4937,7 +5149,9 @@
       "primary_contact_kept": "this student already has another main contact. It was not changed. Change it on the student's page.",
       "primary_contact_missing": "the row does not name this person. Add their name, or leave the main contact empty.",
       "not_a_parent": "write Father, Mother or Guardian.",
-      "parents_not_permitted": "you can't add parents or their numbers for this student. Ask your office admin."
+      "parents_not_permitted": "you can't add parents or their numbers for this student. Ask your office admin.",
+      "short_year": "the year has 2 digits. It was read as 20..: check it.",
+      "father_in_name": "the cell also named the father (S/o, D/o). The child's name was kept without it: check it."
     },
     "mapping": {
       "transferTitle": "The number on a transfer certificate is the previous school's",
@@ -5588,7 +5802,13 @@
       "blockerNeedsWaive": "This problem stops certificates and submissions. It closes when the correction request that fixes the record is approved, or the office admin or principal can resolve or accept it.",
       "needsConfirmationTitle": "Check this correction before it counts",
       "needsConfirmationBody": "The values now agree, but they were changed without evidence. Certificates and submissions stay blocked until the office admin or principal checks the paper record and confirms the correction with Resolve. If the values disagree again, the problem comes back.",
-      "openStudent": "Open the student's record"
+      "openStudent": "Open the student's record",
+      "navLabel": "Problems of this list",
+      "previousProblem": "Previous problem",
+      "nextProblem": "Next problem",
+      "position": "{position} of {total}",
+      "keysHint": "Press P for the previous problem and N for the next. After Resolve or Accept the next one opens.",
+      "closedNext": "Closed. This is the next problem of your list."
     },
     "rules": {
       "title": "What SchoolOS checks",
@@ -5660,7 +5880,45 @@
     "chipSection": "Chosen section",
     "chipOneStudent": "One student",
     "moreFilters": "More filters: status",
-    "unnamedStudent": "Name not recorded"
+    "unnamedStudent": "Name not recorded",
+    "classSection": "Class {section}",
+    "filterNameKind": "Name difference",
+    "nameKind": {
+      "any": "Any",
+      "ORDER": "Words in another order",
+      "SPACING": "Spaces only",
+      "INITIALS": "Initial instead of the full word",
+      "VARIANT": "Another spelling (Lakshmi, Laxmi)",
+      "PARTIAL": "Surname or another part left out",
+      "TYPO": "Likely typing mistake",
+      "DIFFERENT": "Different names"
+    },
+    "order": {
+      "legend": "Order",
+      "severity": "Most serious first",
+      "student": "One student at a time"
+    },
+    "byStudentTitle": "{count, plural, one {# problem} other {# problems}}, student by student",
+    "together": {
+      "select": "Select {student}, {rule}",
+      "accept": "Accept as they are",
+      "acceptTitle": "{count, plural, one {Accept # problem as it is} other {Accept # problems as they are}}",
+      "acceptBody": "One reason for all of them. Use this only when the values are right as they are. You will be asked to confirm it's you.",
+      "usual": "Usual reasons",
+      "usualHint": "Choosing one fills in the box below; you can change it.",
+      "usualNone": "Write my own",
+      "reasons": {
+        "surname": "Same child: Aadhaar leaves out the surname. Checked with the admission register.",
+        "spelling": "Same child: the parents keep both spellings. Checked with the admission register.",
+        "initials": "Same child: one record has the initial only. Checked with the admission register.",
+        "age": "Checked: the child is repeating the class or joined late. The date of birth is right."
+      },
+      "resolve": "Resolve",
+      "resolveTitle": "{count, plural, one {Resolve # problem} other {Resolve # problems}}",
+      "resolveBody": "One note for all of them. A problem that is still there at the next check opens again.",
+      "done": "{count, plural, one {# problem closed.} other {# problems closed.}}",
+      "skipped": "{count, plural, one {# was left as it is, because someone else changed it meanwhile.} other {# were left as they are, because someone else changed them meanwhile.}}"
+    }
   },
   "fixLetters": {
     "nav": "Letters to fix owners",
@@ -5815,7 +6073,8 @@
     "openSensitiveSlips": "Open slips with Aadhaar details",
     "sensitiveSlipsNote": "These slips show the names and dates as printed on Aadhaar. Opening them is recorded in the audit log. Keep the printouts safe.",
     "newTab": "opens in a new tab",
-    "shareLabel": "Students ready for {profile}"
+    "shareLabel": "Students ready for {profile}",
+    "printClassList": "Print list for the class teacher"
   },
   "changeRequests": {
     "nav": "Correction requests",
@@ -6082,7 +6341,7 @@
   },
   "notifications": {
     "title": "Notifications",
-    "description": "Messages about requests, checks and support access, newest first.",
+    "description": "What happened and what is asked of you, newest first.",
     "bellLabel": "Notifications",
     "bellLabelCount": "{count, plural, =0 {Notifications, none unread} one {Notifications, # unread} other {Notifications, # unread}}",
     "unreadCount": "{count, plural, one {# unread notification} other {# unread notifications}}",
@@ -6124,7 +6383,10 @@
       "support": "SchoolOS support",
       "other": "General"
     },
-    "yesterday": "Yesterday · {date}"
+    "yesterday": "Yesterday · {date}",
+    "sameKind": "{title}: {count}",
+    "sameKindUnread": "{count, plural, one {# unread} other {# unread}}",
+    "sameKindRead": "Mark these {count} as read"
   },
   "breakGlass": {
     "nav": "Support access",
@@ -6510,7 +6772,7 @@
     "save": "Save changes",
     "years": {
       "add": "Add academic year",
-      "addDescription": "Add one academic year at a time. Academic years cannot share any days.",
+      "addDescription": "Add one academic year at a time. Type the days your own school opens and closes: many AP State Board schools run from June to April, CBSE schools from April to March. Academic years cannot share any days.",
       "addConfirm": "Add year",
       "labelField": "Year",
       "labelHint": "The year it starts, a hyphen, then the last two digits of the next year. For example 2026-27.",
@@ -6543,9 +6805,17 @@
       "editDescribe": "Change class {name}",
       "codeFixed": "Class code {code}. The code cannot be changed.",
       "defaults": "Add standard classes",
-      "defaultsTitle": "Add standard classes?",
-      "defaultsBody": "This adds any missing classes from Nursery to Class XII, with English and Telugu names. Classes you already have stay as they are.",
-      "defaultsConfirm": "Add missing classes"
+      "defaultsTitle": "Add standard classes",
+      "defaultsBody": "Choose the lowest and the highest class your school runs. Classes you already have stay as they are.",
+      "defaultsConfirm": "Add missing classes",
+      "nursery": "Nursery",
+      "firstField": "Lowest class",
+      "lastField": "Highest class",
+      "namesField": "How you write them",
+      "namesHint": "This is what certificates and lists show. You can change a name later.",
+      "namesRoman": "Class I to Class X",
+      "namesNumber": "Class 1 to Class 10",
+      "namesOrdinal": "1st Class to 10th Class"
     },
     "sections": {
       "description": "Sections belong to one class in one academic year.",
@@ -6572,7 +6842,19 @@
       "teacherAssigned": "Assigned",
       "archivedYearOption": "{label} (archived)",
       "archivedYearNote": "This academic year is archived. Unarchive it to add sections to it.",
-      "teacherInvited": "{name} (invited, has not signed in yet)"
+      "teacherInvited": "{name} (invited, has not signed in yet)",
+      "addMany": "Sections for many classes",
+      "addManyTitle": "Add sections to {year}",
+      "addManyDescription": "The same sections in every class you tick. What is there already stays as it is.",
+      "addManyConfirm": "Add sections",
+      "namesField": "Sections",
+      "namesHint": "Put a comma between them: A, B, C or Rose, Lily, Lotus. Up to 16 characters each.",
+      "inClasses": "In these classes",
+      "inClassesHint": "Untick the classes that have other sections and add those afterwards.",
+      "copy": "Copy sections of {from}",
+      "copyTitle": "Copy the sections of {from} to {year}?",
+      "copyBody": "Every class gets the sections it has in the earlier year. Class teachers are not copied: choose them for the new year. Sections that are there already stay as they are.",
+      "copyConfirm": "Copy sections"
     },
     "errors": {
       "academic_year_overlap": {
@@ -7043,7 +7325,14 @@
       "libraryTitle": "Library",
       "colFile": "File",
       "otherKind": "Other",
-      "versionShort": "v{version}"
+      "versionShort": "v{version}",
+      "search": "Find a document",
+      "searchHint": "Title, who sent it, or type",
+      "searchClear": "Show all documents",
+      "searchEmptyTitle": "No document has these words",
+      "searchEmptyBody": "Try fewer words, or the office that sent it. To look inside the files, use Search documents under Ask the school.",
+      "ownPapers": "The school’s papers",
+      "everyFile": "Every file"
     },
     "detail": {
       "title": "Document",
@@ -7249,6 +7538,23 @@
       "unTitle": "Unarchive this document?",
       "unDescription": "It is listed with the documents in use again, and its details can be changed.",
       "unConfirm": "Unarchive"
+    },
+    "give": {
+      "title": "Add a circular",
+      "description": "A PDF or a photo from WhatsApp is fine. Say who will act on it and by when, and both will see it in Tasks.",
+      "titleHint": "What it is about, for example “SSC nominal rolls: DEO circular”. No student’s personal details.",
+      "machineName": "This is the name the scanner or phone gave. Write what the paper is about, so that others can find it.",
+      "giveTitle": "Who will act on it",
+      "giveBody": "They are told in SchoolOS today and reminded before the last day. You can also do this later.",
+      "owner": "Give it to",
+      "nobody": "Nobody yet",
+      "due": "Last day",
+      "dueHint": "Use {format}, for example {example}.",
+      "foldBody": "Who sent it, its date. The whole school’s staff can see it unless you change that.",
+      "submit": "Add the circular",
+      "list": "Circulars",
+      "foldTitle": "More about the paper, and who can see it",
+      "aboutTitle": "What it is about"
     }
   },
   "touch": {
@@ -7537,7 +7843,8 @@
     },
     "notFound": {
       "title": "Not found in the school records you can access",
-      "body": "Nothing you can see answers this question. If the document exists, upload it, or ask the office to check who can see it."
+      "body": "Ask reads your school’s documents, students, fee totals, attendance totals, tasks and certificates, as far as you may see them. It does not guess. If the paper exists, add it under Documents.",
+      "look": "Where the school keeps this:"
     },
     "searchOnly": {
       "title": "AI answers are not available right now",
@@ -7774,7 +8081,11 @@
       "exams": "When do the half-yearly exams begin?",
       "circular": "What does the latest holidays circular say?",
       "classCount": "How many students are in Class 6?",
-      "certificate": "What is needed for a transfer certificate?"
+      "certificate": "What is needed for a transfer certificate?",
+      "overdueFees": "How much fees is overdue, class by class?",
+      "dueThisWeek": "What is due this week?",
+      "lowAttendance": "Which sections had attendance below 75% this week?",
+      "fireNoc": "When does our fire NOC expire?"
     },
     "chat": {
       "newChat": "New chat",
@@ -9081,7 +9392,7 @@
     "issueForStudent": "Issue a certificate",
     "emptyTitle": "No certificates",
     "emptyBody": "Nothing matches these filters.",
-    "emptyBodyIssuer": "Nothing matches these filters. To issue one, open a student and choose “Issue a certificate”.",
+    "emptyBodyIssuer": "Nothing matches these filters. To issue one, find the student above.",
     "inputs": {
       "leaving_date": "Date of leaving",
       "leaving_reason": "Reason for leaving",
@@ -9096,7 +9407,15 @@
       "medium": "Medium of instruction",
       "working_days": "Working days up to the date of leaving",
       "days_attended": "Working days the pupil attended",
-      "application_date": "Date of application for the certificate"
+      "application_date": "Date of application for the certificate",
+      "admission_class": "Class to which admitted (from the admission register)",
+      "board_registration_no": "Board registration number",
+      "last_exam_result": "Annual examination last taken, with result",
+      "failed_before": "Whether failed in the same class",
+      "subjects_studied": "Subjects studied",
+      "promoted_to_class": "Promoted to which class",
+      "ncc_scout_guide": "NCC cadet, Scout or Guide",
+      "games_activities": "Games and activities"
     },
     "errors": {
       "certificate_blocked": {
@@ -9198,6 +9517,10 @@
       "tc_request_certificate_not_issued": {
         "title": "The TC for this request is no longer issued",
         "body": "Open the certificate to see why, then prepare the TC again."
+      },
+      "certificate_old_layout": {
+        "title": "Print these one by one",
+        "body": "Some of them were issued in an earlier layout and are printed as they were issued. Open each of those and print it."
       }
     },
     "detail": {
@@ -9210,7 +9533,7 @@
       "approvedIssued": "Approved and issued",
       "issued": "Issued",
       "waitingForYouTitle": "Waiting for your decision",
-      "waitingForYouBody": "Open the print view to check the draft against the paper register, then approve or reject it. Approving a TC takes the student off the rolls.",
+      "waitingForYouBody": "Check every line below against the paper register, then approve or reject it. Approving a TC takes the student off the rolls.",
       "ownRequestTitle": "You prepared this",
       "ownRequestBody": "Someone else with approval rights must approve it. You can withdraw it while it waits.",
       "duplicateOfTitle": "Duplicate, copy {copy}",
@@ -9265,13 +9588,14 @@
       "approveConsequence": "The certificate is issued with the next serial number and entered in the register.",
       "approveConsequenceTc": "The certificate is issued with the next serial number, and the student is taken off the rolls from the date of leaving.",
       "rejectConsequence": "Nothing is issued and the student record does not change. The person who prepared it sees your reason.",
-      "withdrawConsequence": "Nothing is issued and the student record does not change."
+      "withdrawConsequence": "Nothing is issued and the student record does not change.",
+      "draftTitle": "What it will print",
+      "issueAnother": "Issue another certificate"
     },
     "issue": {
       "title": "Issue a certificate",
       "typeTitle": "Which certificate?",
       "typeBody": "Bonafide, study and conduct certificates are issued at once. A transfer certificate goes to the principal for approval.",
-      "typeLegend": "Certificate",
       "previewTitle": "What it will print",
       "previewBody": "From the student record, as it is now. Check it against the admission register.",
       "recheck": "Check again",
@@ -9336,12 +9660,25 @@
         "bodyOverdue": "{balance} is outstanding on this student's fee account; {overdue} of it is overdue since {since}.",
         "notPrinted": "This is never printed on the TC and does not stop it being issued or approved. You may remind the parent.",
         "open": "Open the fee account"
+      },
+      "noteNeeded": "Needed: only these words are printed",
+      "useAll": "Fill in all {count} values from SchoolOS",
+      "useAllHint": "Check them before you send it. You can change each one.",
+      "officeNoteTitle": "What that office asks for",
+      "officeNoteUnverified": "Reported by others, not read in the office's own paper. Ask them if you are not sure.",
+      "study": {
+        "title": "Class by class",
+        "known": "Printed year by year. Colleges use it to decide local candidate status.",
+        "askEarlier": "Printed year by year. SchoolOS has no class for the earlier years: type them from the admission register. A year left empty is a blank to fill by hand.",
+        "countBack": "{years, plural, one {Fill # year, counting back one class a year} other {Fill # years, counting back one class a year}}",
+        "classIn": "Class in {year}",
+        "placeholder": "For example Class VI A"
       }
     },
     "registers": {
       "nav": "Registers",
       "title": "Registers",
-      "description": "Print the registers in their familiar A4 format, in English and Telugu, to keep the paper registers complete.",
+      "description": "Print the registers for binding, with page numbers and a place for the principal's signature at the end.",
       "noPermission": "You can see certificates but not print the registers. Ask the principal if you need them.",
       "stepUpTitle": "You may be asked to confirm it's you",
       "stepUpBody": "Registers list many students' details, so SchoolOS asks for a fresh sign-in with your second step every few minutes.",
@@ -9352,7 +9689,7 @@
       "prepare": "Prepare print view",
       "open": "Open print view",
       "newTab": "opens in a new tab",
-      "readyNote": "Ready. Print it from the new tab (landscape, A4).",
+      "readyNote": "Ready. Print it from the new tab. In the print window choose the same paper size, landscape.",
       "transfer": {
         "title": "TC register (counterfoil)",
         "body": "Every transfer certificate of the year by serial number, with cancelled ones and duplicates."
@@ -9366,7 +9703,14 @@
         "body": "Students enrolled in the year, in admission-number order, with their leaving details and TC number."
       },
       "pickerLegend": "Which register?",
-      "a4": "A4 landscape"
+      "landscape": "Landscape",
+      "paper": "Paper",
+      "paperHint": "The size your register is bound in.",
+      "papers": {
+        "a4": "A4",
+        "legal": "Legal (foolscap)",
+        "a3": "A3"
+      }
     },
     "letterhead": {
       "title": "Certificate letterhead",
@@ -9377,16 +9721,20 @@
         "address_en": "Address in English",
         "address_te": "Address in Telugu",
         "affiliation": "Recognition or affiliation",
-        "place": "Place"
+        "place": "Place",
+        "contact": "Phone and email",
+        "mandal_district": "Mandal and district"
       },
       "hints": {
         "school_name_te": "As it should appear on certificates.",
         "address_en": "One line, for example the street, town and PIN code.",
         "address_te": "One line, in Telugu.",
-        "affiliation": "For example the recognition order number or the UDISE code.",
-        "place": "Printed next to the date, for example the town."
+        "affiliation": "For example the recognition order and UDISE code, or the CBSE affiliation number and school code.",
+        "place": "Printed next to the date, for example the town.",
+        "contact": "Printed under the address. Schools and offices call it to check a certificate.",
+        "mandal_district": "Printed on study certificates, for example Tadepalli mandal, Guntur district."
       },
-      "logoNote": "A school logo cannot be added yet.",
+      "logoNote": "The logo chosen for report cards (Report cards, Print settings) is printed on certificates too.",
       "save": "Save letterhead",
       "saved": "Letterhead saved. New certificates use it."
     },
@@ -9423,15 +9771,16 @@
       "current": "Current format:",
       "names": {
         "generic-v1": "SchoolOS standard",
-        "ap-tc-2027": "Andhra Pradesh TC"
+        "ap-tc-2027": "Andhra Pradesh TC",
+        "cbse-tc-2027": "CBSE TC"
       },
       "unverified": "Built from public sources and not yet confirmed with a school. Compare it with your TC book first.",
       "switchTo": "Use {format}",
-      "restrictedTitle": "Religion and caste on the TC",
+      "restrictedTitle": "Religion, caste and community on the TC",
       "restrictedOff": "Left blank on the certificate, to fill by hand. This is the default.",
       "restrictedOn": "Printed from the student record.",
       "restrictedHint": "Printing them is an exception to the rule that restricted details are never printed. The change is recorded with the field names and needs a recent second-step sign-in.",
-      "printThem": "Print religion and caste",
+      "printThem": "Print religion, caste and community",
       "leaveBlank": "Leave them blank",
       "saved": "Saved."
     },
@@ -9514,30 +9863,91 @@
       "emptyBody": "Requests logged by the office appear here.",
       "emptyBodyIssuer": "Log a request when a parent asks for a transfer certificate.",
       "showMore": "Show more"
-    }
+    },
+    "selectRow": "Select {certificate} of {student}",
+    "printSelected": "{count, plural, one {Print # certificate} other {Print # certificates together}}",
+    "printNone": "Nothing to print: these requests were closed.",
+    "printMax": "Choose at most {max} to print together.",
+    "print": {
+      "letterhead": "Top of the page",
+      "paper": "Paper",
+      "usual": "As usual",
+      "plain": "Print the school's name",
+      "preprinted": "Our printed letterhead",
+      "papers": {
+        "a4": "Whole A4 sheet",
+        "half": "Half a sheet",
+        "a5": "A5 sheet"
+      },
+      "officeCopy": "Copy for the office file",
+      "officeCopyHint": "With a line for the person who collects the certificate to sign.",
+      "photo": "Box for a photograph",
+      "countersign": "Space for the education officer (MEO / DEO)",
+      "countersignHint": "When the new school, often in another state or of another board, asks for a counter-signature.",
+      "oldLayout": "Issued in an earlier layout. It is printed as it was issued.",
+      "open": "Print it this way"
+    },
+    "paper": {
+      "title": "Paper for certificates",
+      "description": "What the print view opens with. You can choose another paper for one print.",
+      "letterhead": "Top of the page",
+      "plain": "Plain paper",
+      "preprinted": "Our printed letterhead",
+      "plainHint": "SchoolOS prints the school's name, address and recognition at the top.",
+      "preprintedHint": "The top is left empty. Print one on plain paper first and hold it against your letterhead.",
+      "readPlain": "Plain paper: the school's name is printed.",
+      "readPreprinted": "Printed letterhead: {top} mm is left empty at the top.",
+      "top": "Empty space at the top",
+      "topHint": "Measure from the top edge to just below the printed heading.",
+      "bottom": "Empty space at the bottom",
+      "smallLabel": "Bonafide, study and conduct",
+      "smallHint": "A transfer certificate is always a whole A4 sheet. Half sheets and A5 always print the school's name.",
+      "small": {
+        "a4": "Whole A4 sheet",
+        "half": "Half a sheet (two on one A4)",
+        "a5": "A5 sheet"
+      },
+      "save": "Save paper",
+      "saved": "Saved. The print view opens with it."
+    },
+    "serials": {
+      "title": "Certificate numbers",
+      "description": "Each type has its own numbers, starting again every academic year. If you already issued some on paper this year, carry on from your book before the first one is issued here.",
+      "nextIs": "Next number",
+      "change": "Carry on from our book",
+      "started": "Already in use this year",
+      "changeTitle": "Carry on the {type} numbers",
+      "changeBody": "Look up the last number used in your certificate book this academic year.",
+      "next": "First number to use here",
+      "nextHint": "The last number in your book plus one, for example 413.",
+      "confirm": "Set this number",
+      "consequence": "The next certificate of this type gets this number. It cannot be set lower afterwards.",
+      "noYear": "Numbers start once an academic year is marked as current."
+    },
+    "printOldLayout": "Some of these were issued in an earlier layout. Open each of those and print it by itself."
   },
   "circulars": {
     "nav": "Circulars",
     "title": "Circulars",
     "detailTitle": "Circular",
-    "description": "Circulars you can see, read with AI into a short summary and suggested deadlines. Nothing becomes a task until you confirm it.",
-    "upload": "Upload a circular",
+    "description": "Letters and orders from the department, the board and others: what they say, who acts on them and by when.",
+    "upload": "Add a circular",
     "noAccessTitle": "You can't see documents",
     "noAccessBody": "Ask your school's office admin if you need to see circulars.",
     "inboxTitle": "Circulars inbox",
     "showLabel": "Show",
-    "showOpen": "To review",
+    "showOpen": "Not dealt with",
     "showAll": "All",
     "emptyTitle": "No circulars yet",
-    "emptyOpenTitle": "Nothing to review",
-    "emptyBody": "Upload a circular as a document of type Circular; it is read with AI and appears here.",
-    "reviewed": "Reviewed",
+    "emptyOpenTitle": "Every circular is dealt with",
+    "emptyBody": "Add the first one: a PDF or a photo of the paper.",
+    "reviewed": "Dealt with",
     "columns": {
       "circular": "Circular",
       "issuedOn": "Date",
-      "reading": "Reading",
+      "reading": "Read",
       "toDecide": "To decide",
-      "tasks": "Tasks"
+      "givenTo": "Who acts on it"
     },
     "status": {
       "not_read": "Not read",
@@ -9556,17 +9966,18 @@
       "no_text": "The file has no readable text (for example a photo or scan).",
       "document_gone": "The file was removed.",
       "worker_error": "Reading stopped because of an error.",
-      "other": "The circular could not be read."
+      "other": "The circular could not be read.",
+      "read_by_hand": "A person read this circular; AI did not."
     },
     "aiBadge": "AI suggestion",
     "aiNote": "Read by AI from this circular only. Check it against the circular before you act.",
     "openDocument": "Open the circular",
     "notReadTitle": "Not read yet",
-    "notReadBody": "This circular has not been read with AI yet. It is read when its file has been checked and indexed.",
+    "notReadBody": "AI has not read this circular. It reads files with typed text once they are checked; photos and scans it cannot read. Open the circular, read it yourself, and give it to someone below.",
     "busyTitle": "Reading the circular",
     "busyBody": "This takes a few seconds. The page updates by itself.",
     "needsReviewTitle": "Read this circular yourself",
-    "needsReviewBody": "Add its deadlines on the Tasks page, or try again later.",
+    "needsReviewBody": "Open the circular, read it yourself, and give it to someone below.",
     "readNow": "Read with AI",
     "tryAgain": "Try again",
     "readingTitle": "What the circular says",
@@ -9603,15 +10014,15 @@
         "dismissed": "Dismissed"
       }
     },
-    "reviewTitle": "Review",
+    "reviewTitle": "Done with this circular",
     "reviewPending": "{count, plural, one {Decide # more suggestion first.} other {Decide # more suggestions first.}}",
-    "reviewReady": "Every suggestion is decided. Mark the circular reviewed.",
-    "markReviewed": "Mark reviewed",
-    "markReviewedTitle": "Mark this circular reviewed?",
+    "reviewReady": "Every suggestion is decided. Mark the circular as dealt with.",
+    "markReviewed": "Mark as dealt with",
+    "markReviewedTitle": "Mark this circular as dealt with?",
     "markReviewedBody": "Do this when every suggested deadline is confirmed or dismissed.",
-    "markReviewedConsequence": "The circular leaves the To review list. Tasks already confirmed stay as they are.",
-    "reviewedBy": "Reviewed by {name} on {when}.",
-    "notReviewed": "Not reviewed yet.",
+    "markReviewedConsequence": "The circular leaves the Not dealt with list. Tasks already given stay as they are.",
+    "reviewedBy": "Dealt with by {name} on {when}.",
+    "notReviewed": "Not dealt with yet.",
     "formerStaff": "a former staff member",
     "noticeTitle": "Notice for parents",
     "noticeDescription": "Draft a short notice in English and Telugu from this circular. Only the circular's text is used, never student records.",
@@ -9650,7 +10061,19 @@
         "title": "Not read yet",
         "body": "This circular has not been read yet. Wait until reading finishes, then try again."
       }
-    }
+    },
+    "givenBy": "by {date}",
+    "givenLate": "late, was due {date}",
+    "givenNobody": "Nobody yet",
+    "giveTitle": "Who acts on it",
+    "giveBody": "Give it to someone with the last day. They are told in SchoolOS and reminded before it.",
+    "giveAdd": "Give it to someone",
+    "giveFailed": "The circular was added, but nobody was told: the task could not be made. Give it to someone again below.",
+    "giveSaved": "Given. They see it in Tasks and in the bell.",
+    "readByHand": "I have read it, nothing more to do",
+    "readByHandTitle": "Is there nothing to do for this circular?",
+    "readByHandBody": "Do this for a circular that is only for information.",
+    "givePerson": "Give it to"
   },
   "tasks": {
     "nav": "Tasks",
@@ -9768,10 +10191,6 @@
         "title": "Not your task",
         "body": "Only the task's owner can change its status."
       },
-      "tasks_not_all": {
-        "title": "Only your tasks",
-        "body": "You can see only the tasks given to you."
-      },
       "version_mismatch": {
         "title": "Changed meanwhile",
         "body": "Someone else changed this task. The page shows the latest; try again."
@@ -9819,7 +10238,7 @@
     "formerStaff": "a former staff member",
     "new": {
       "title": "Start a notice",
-      "description": "Write what parents need to know; AI drafts it in English and Telugu. Or start empty.",
+      "description": "Write what parents need to know and let AI draft it. Or start empty: there are ready texts for a holiday, a meeting, exams, results, a late bus and more.",
       "privacyTitle": "No personal details",
       "privacyBody": "Never write student names, phone numbers, Aadhaar numbers or email addresses in a parent notice.",
       "textLabel": "What should parents know?",
@@ -9839,12 +10258,31 @@
       "save": "Save draft",
       "approve": "Approve notice",
       "approverNeeded": "The principal or owner approves notices.",
-      "incomplete": "Fill in both titles and both notices before approving.",
+      "incomplete": "Fill in the title and the notice before approving.",
       "unsaved": "Changes not saved",
       "lastSaved": "Last saved {when}",
       "approveTitle": "Approve this notice?",
       "approveBody": "Check every date and word first. Changes not saved yet are saved before approving.",
-      "approveConsequence": "An approved notice can't be changed. Staff can then copy, print or download it for the parents' groups."
+      "approveConsequence": "An approved notice can't be changed. Staff can then copy, print or download it for the parents' groups.",
+      "incompleteBoth": "Fill in both titles and both notices before approving.",
+      "blanks": "{count, plural, one {Fill in or remove this blank before approving: {blanks}} other {Fill in or remove these blanks before approving: {blanks}}}",
+      "usual": {
+        "label": "Start from a usual notice",
+        "hint": "Puts in a ready text to fill in and change.",
+        "placeholder": "Choose one, or write below",
+        "items": {
+          "holiday": "Holiday",
+          "early_close": "School closes early",
+          "half_day_school": "Half-day school (summer)",
+          "meeting": "Parent-teacher meeting",
+          "exam": "Exam starts",
+          "results": "Results and progress reports",
+          "fee_due": "Fee last date",
+          "bus_late": "Bus is late",
+          "health": "Health check or vaccination",
+          "function": "Annual day or sports day"
+        }
+      }
     },
     "approved": {
       "preview": "Notice for parents",
@@ -10016,7 +10454,7 @@
   "attendance": {
     "nav": "Attendance",
     "title": "Attendance",
-    "description": "Mark who is absent, late or on leave, then save.",
+    "description": "Mark who is absent, late, here for half a day or on leave, then save.",
     "print": "Print the register",
     "noAccessTitle": "You can't see attendance",
     "noAccessBody": "Ask your school's office admin if you need to mark or see attendance.",
@@ -10024,6 +10462,7 @@
     "viewLabel": "Show",
     "view": {
       "day": "One day",
+      "across": "All classes",
       "month": "Month register"
     },
     "date": "Date",
@@ -10040,7 +10479,10 @@
       "roll": "Roll no.",
       "student": "Student",
       "status": "Attendance",
-      "absent": "Absent"
+      "present": "Present",
+      "absent": "Absent",
+      "toDate": "This year so far",
+      "percent": "%"
     },
     "unnamed": "Name not recorded",
     "statusFor": "Attendance of {name}",
@@ -10048,6 +10490,7 @@
       "present": "Present",
       "absent": "Absent",
       "late": "Late",
+      "half_day": "Half day",
       "leave": "Leave"
     },
     "save": "Save attendance",
@@ -10055,7 +10498,7 @@
     "saved": "{count, plural, =0 {Nothing changed.} one {Saved # entry.} other {Saved # entries.}}",
     "schoolDays": "{count, plural, =0 {No school days marked this month.} one {# school day marked.} other {# school days marked.}}",
     "monthTable": "Register of {section} for {month}",
-    "legend": "P present · A absent · L late · LV leave. Days with no mark are left empty.",
+    "legend": "P present · A absent · L late · HD half day (½) · LV leave. Late counts as present, leave as absent in the totals. Days with no mark are left empty.",
     "import": {
       "title": "Add a month from the register sheet",
       "description": "Upload the sheet (XLSX or CSV). We show what we read and any problems; nothing is saved until you confirm.",
@@ -10069,6 +10512,7 @@
       "present": "{count, number} present",
       "absent": "{count, number} absent",
       "late": "{count, number} late",
+      "half_day": "{count, number} half day",
       "leave": "{count, number} on leave"
     },
     "undo": "Undo changes",
@@ -10108,6 +10552,43 @@
       "empty": "Type the roll numbers, with a space between them.",
       "unknown": "{count, plural, one {Nobody here has roll number {rolls}.} other {Nobody here has roll numbers {rolls}.}}",
       "shared": "{count, plural, one {Two students have roll number {rolls}. Mark them in the list.} other {Several students share roll numbers {rolls}. Mark them in the list.}}"
+    },
+    "ofDays": "{present} of {days}",
+    "footer": {
+      "came": "Children present",
+      "away": "Children absent"
+    },
+    "signTeacher": "Class teacher",
+    "signHead": "Headmaster / Principal",
+    "across": {
+      "print": "Print the day's list",
+      "title": "All classes on {date}",
+      "came": "{came, number} of {roll, number} children came.",
+      "missing": "{count, plural, one {Not marked yet: {classes}. Its children are not counted above.} other {Not marked yet: {classes}. Their children are not counted above.}}",
+      "allOff": "No class has school on this day in the school calendar.",
+      "show": "Show",
+      "shows": {
+        "absent": "Absent ({count, number})",
+        "other": "Late, half day ({count, number})",
+        "all": "All ({count, number})"
+      },
+      "awayTitle": "Children to ask after",
+      "nobody": "Nobody.",
+      "classRoll": "{section} · {roll}",
+      "inARow": "{count, number} days in a row",
+      "strengthTitle": "Strength of each class",
+      "class": "Class",
+      "counts": {
+        "students": "On the roll",
+        "present": "Present",
+        "late": "Late",
+        "half_day": "Half day",
+        "absent": "Absent",
+        "leave": "Leave"
+      },
+      "total": "Total",
+      "notTaken": "Not marked yet",
+      "dayOff": "No school"
     }
   },
   "marks": {
@@ -10473,7 +10954,7 @@
       "noSection": "a section",
       "ended": "Until {date}",
       "attendanceMonth": "Attendance in {month}",
-      "attendanceBody": "{days} days marked: {present} present, {late} late, {absent} absent, {leave} on leave.",
+      "attendanceBody": "{days} days marked: {present} present, {late} late, {absent} absent, {leave} on leave{halfDays, plural, =0 {} one {, # half day} other {, # half days}}.",
       "examNoMarks": "No marks recorded.",
       "examBody": "Overall {percent}% in {papers, plural, one {# paper} other {# papers}} ({absent} absent).",
       "note": "Behaviour note",
@@ -10613,10 +11094,11 @@
     },
     "yearView": {
       "attendanceTitle": "Attendance day by day",
-      "attendanceSummary": "{days} days marked: {present} present, {late} late, {absent} absent, {leave} on leave.",
+      "attendanceSummary": "{days} days marked: {present} present, {late} late, {absent} absent, {leave} on leave{halfDays, plural, =0 {} one {, # half day} other {, # half days}}.",
       "status": {
         "present": "Present",
         "late": "Late",
+        "half_day": "Half day",
         "absent": "Absent",
         "leave": "Leave"
       },
@@ -10874,6 +11356,7 @@
         "cheque": "Cheque",
         "bank_transfer": "Bank transfer",
         "upi_qr": "UPI (school QR)",
+        "card": "Card machine",
         "razorpay": "Online payment",
         "financing": "Financing partner (settlement)",
         "financing_cost": "Fee financing cost"
@@ -11168,7 +11651,7 @@
     },
     "expired": {
       "title": "This link has expired or is not valid",
-      "body": "Ask the school office, or reply to the school's WhatsApp message, for a new one."
+      "body": "Ask the school office for a new one."
     },
     "busy": {
       "title": "Please try again in a few minutes",
@@ -11201,7 +11684,8 @@
       "anyoneWithCode": "Anyone with this code can see what the certificate shows.",
       "footer": "Certificate check by SchoolOS for the school that issued it.",
       "masthead": "SchoolOS",
-      "kicker": "Certificate check for receiving schools, offices and employers"
+      "kicker": "Certificate check for receiving schools, offices and employers",
+      "classIn": "Class in {year}"
     },
     "disclosure": {
       "meta": "Mandatory public disclosure",
@@ -11979,6 +12463,8 @@
       "reason": "Reason",
       "reasons": {
         "weather": "Heavy rain or a storm warning",
+        "heat": "Very hot weather",
+        "bandh": "A bandh",
         "government_order": "An order from the government",
         "local_situation": "The local situation",
         "other": "Unavoidable reasons"
@@ -12025,7 +12511,13 @@
       },
       "dateBetween": "Choose a date from {min} to {max}.",
       "sections": "Sections",
-      "noSections": "No section chosen yet"
+      "noSections": "No section chosen yet",
+      "addHoliday": "Also make these days a holiday in the school calendar",
+      "addHolidayHint": "Then the registers and attendance percentages do not count them as working days.",
+      "calendarName": "School closed: {reason}",
+      "calendarAdded": "{marks, plural, =0 {These days are a holiday in the school calendar now.} one {These days are a holiday in the school calendar now; # attendance mark on them no longer counts.} other {These days are a holiday in the school calendar now; # attendance marks on them no longer count.}}",
+      "calendarAlready": "The school calendar already has an entry on these days.",
+      "calendarFailed": "The message is on its way, but the days could not be put in the school calendar. Add them in Settings, School calendar."
     },
     "contacts": {
       "open": "Number changes",
@@ -12244,6 +12736,7 @@
       "cheque": "Cheque",
       "bank_transfer": "Bank transfer",
       "upi_qr": "UPI (school QR)",
+      "card": "Card machine",
       "razorpay": "Online (Razorpay)",
       "original_method": "Back to the payer (Razorpay)",
       "financing": "Financing partner"
@@ -12253,6 +12746,8 @@
       "bank_name": "Bank",
       "cheque_date": "Cheque date",
       "reference": "Bank reference",
+      "paid_in_on": "Paid in at the bank on",
+      "approval_code": "Approval code",
       "payment_id": "Payment id"
     },
     "receiptStatus": {
@@ -12271,6 +12766,7 @@
     "cancelReasons": {
       "wrong_student": "Wrong student",
       "wrong_amount": "Wrong amount",
+      "wrong_mode": "Wrong way of paying (cash, UPI, cheque…)",
       "cheque_dishonoured": "Cheque bounced",
       "duplicate_entry": "Entered twice",
       "other": "Other reason",
@@ -12291,6 +12787,7 @@
       "correction": "Correction",
       "write_off": "Written off by management",
       "addon_removal": "Add-on fee taken off",
+      "cheque_return_charge": "Bank charge for a returned cheque",
       "other": "Other reason"
     },
     "approvalKinds": {
@@ -12322,9 +12819,10 @@
       "description": "Find the student, check what is due, take the payment and print the receipt.",
       "findTitle": "Find the student",
       "searchLabel": "Student name or admission number",
-      "searchHint": "Type at least 2 letters, then use the arrow keys and Enter.",
+      "searchHint": "Type a name, the parent's name or an admission number, with the class if you like (ravi 5a). Then Enter.",
       "searching": "Searching…",
       "noMatches": "No student with a fee account matches. Check the spelling or the admission number.",
+      "parentOf": "Parent: {name}",
       "matchesLabel": "Matching students",
       "noName": "Name not recorded",
       "balance": "Balance",
@@ -12350,15 +12848,35 @@
       "paymentTitle": "Take the payment",
       "shortcutsLabel": "Keyboard shortcuts",
       "openAccount": "Open the fee account",
+      "addFee": {
+        "open": "Add a fee",
+        "title": "Add a fee for {name}",
+        "body": "Charge one of the school's add-on fees (bus, books, ID card) to this student now. It is then due like any other fee.",
+        "fee": "Fee",
+        "from": "From instalment",
+        "fromHint": "This instalment and the later ones are charged.",
+        "instalment": "Instalment {no}",
+        "confirm": "Add the fee"
+      },
       "amount": "Amount (₹)",
       "amountHint": "Type less for a part payment.",
       "mode": "Paid by",
-      "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI, here or while typing the amount.",
+      "modeHint": "Press C for cash, Q for cheque, B for bank transfer, U for UPI, D for card, here or while typing the amount.",
       "chequeNumber": "Cheque number",
       "bankName": "Bank name",
       "chequeDate": "Cheque date",
       "reference": "Bank reference",
       "referenceHint": "12 to 22 letters or digits from the bank's message.",
+      "paidIn": "The parent paid cash in at the bank",
+      "slipNumber": "Number on the pay-in slip",
+      "slipHint": "From the counterfoil the bank stamped.",
+      "paidInOn": "Date on the slip",
+      "approvalCode": "Approval code",
+      "approvalCodeHint": "From the card machine's slip (APPR CODE or RRN). Never the card number.",
+      "moreFields": "Someone else brought the money, or a note",
+      "moreFieldsHint": "Both are printed on the receipt. Do not type Aadhaar numbers.",
+      "paidByName": "Money given by",
+      "note": "Note for the receipt",
       "utr": "UPI reference (UTR)",
       "utrHint": "The 12-digit number shown on the parent's phone after paying.",
       "allocationTitle": "Where the money goes",
@@ -12383,7 +12901,9 @@
         "allocation": "Enter each amount in rupees, or leave it empty.",
         "allocationSum": "The amounts must add up to the receipt amount.",
         "utrInUse": "This UTR is already on another receipt. Open that receipt.",
-        "allocationAboveDue": "A line takes no more than what is due on it. Lower that amount."
+        "allocationAboveDue": "A line takes no more than what is due on it. Lower that amount.",
+        "slip": "Enter the number on the bank's pay-in slip: 3 to 22 letters or digits.",
+        "approvalCode": "Enter the approval code from the card machine's slip: 4 to 12 letters or digits. Never the card number."
       },
       "upi": {
         "showQr": "Show the school's UPI QR",
@@ -12441,12 +12961,13 @@
         "fillAll": "Fill in everything due",
         "total": "Total:",
         "mode": "Paid by",
-        "noUpi": "UPI is not offered here: each UPI payment has its own UTR, so take each child's UPI payment with its own receipt.",
+        "noUpi": "One UPI payment for several children: choose Bank transfer and type the 12-digit UPI reference.",
         "save": "{count, plural, =0 {Save receipts} one {Save # receipt} other {Save # receipts}}",
         "refusedTitle": "The receipts were not saved",
         "savedTitle": "Family payment saved",
         "savedLead": "{count, plural, one {# receipt saved} other {# receipts saved}}",
-        "savedBody": "{amount} received. Print each child's receipt, or the hand-over slip that lists them all.",
+        "savedBody": "{amount} received. Print the receipts together, or the hand-over slip that lists them all.",
+        "printAll": "{count, plural, one {Print the receipt} other {Print all # receipts}}",
         "printReceipt": "Print receipt {number}",
         "printSlip": "Print hand-over slip",
         "another": "Take another family payment",
@@ -12458,9 +12979,11 @@
           "missing": "Fill in this field.",
           "invalid_cheque_number": "Enter the 6-digit cheque number.",
           "invalid_reference": "Enter the bank reference: 12 to 22 letters or digits.",
-          "upi_one_receipt_per_utr": "UPI cannot be used for a family payment. Take each child's UPI payment with its own receipt.",
+          "upi_one_receipt_per_utr": "Choose Bank transfer and type the 12-digit UPI reference: one UPI payment then covers all the children.",
           "not_in_family": "One of the accounts is not of this family any more. Reload the counter and try again.",
-          "duplicate": "The same account is listed twice. Reload the counter and try again."
+          "duplicate": "The same account is listed twice. Reload the counter and try again.",
+          "invalid_approval_code": "Enter the approval code from the card machine's slip: 4 to 12 letters or digits.",
+          "cheque_too_old": "The bank does not take a cheque older than three months. Ask for a new one."
         },
         "open": "One payment for the family",
         "close": "Close",
@@ -12479,7 +13002,8 @@
       },
       "modeShort": {
         "bank_transfer": "Bank",
-        "upi_qr": "UPI"
+        "upi_qr": "UPI",
+        "card": "Card"
       },
       "cash": {
         "given": "Cash given (optional)",
@@ -12492,6 +13016,8 @@
     "receipts": {
       "title": "Receipts",
       "description": "Every receipt issued, newest first. Cancelled receipts keep their number.",
+      "filterNumber": "Receipt number",
+      "numberExample": "1234 or the whole number",
       "filterDate": "Receipt date",
       "filterMode": "Paid by",
       "filterStatus": "Status",
@@ -12521,12 +13047,17 @@
       "pdfPreparing": "The PDF is being made. It is ready in a few seconds.",
       "cancelledTitle": "Cancelled on {date}",
       "cancelledBody": "This receipt was cancelled with a second person's approval. It keeps its number and prints marked CANCELLED.",
+      "writeAgain": "Write the right receipt at the counter",
       "detailsTitle": "Receipt details",
       "student": "Student",
       "date": "Date",
       "mode": "Paid by",
       "utr": "UTR {utr}",
       "collectedBy": "Collected by",
+      "parent": "Parent",
+      "paidByName": "Money given by",
+      "note": "Note",
+      "balanceAfter": "Left to pay after this receipt",
       "linesTitle": "Fee lines",
       "instalment": "Instalment",
       "head": "Fee head",
@@ -12534,7 +13065,8 @@
       "total": "Total",
       "hash": "Content fingerprint (SHA-256): {hash}",
       "actionsTitle": "Print and requests",
-      "print": "Open print view",
+      "print": "Print",
+      "printDuplicate": "Print a duplicate copy",
       "requestCancel": "Request cancellation",
       "cancelTitle": "Request cancellation",
       "cancelBody": "A wrong receipt is never edited. A second person (principal or accountant) approves the cancellation.",
@@ -12587,7 +13119,7 @@
       "lateFee": "late fee",
       "requestConcession": "Request concession",
       "concessionTitle": "Request a concession",
-      "concessionBody": "A percentage of the charge, or an amount, on one fee line. A second person approves it.",
+      "concessionBody": "A percentage of the charge, or an amount, on one fee line or on every instalment. A second person approves it.",
       "needsApproval": "Dues change only after a second person approves.",
       "concessionType": "Type",
       "basis": "Given as",
@@ -12595,6 +13127,13 @@
       "basisPercent": "A percentage of the charge",
       "value": "Amount or percentage",
       "line": "Fee line",
+      "everyLine": "All fees still to pay",
+      "everyInstalment": "{head}: every instalment still to pay",
+      "chooseLine": "Choose what it is for",
+      "concessionLineHint": "A percentage is taken off each line. An amount is taken off the earliest line first.",
+      "concessionReasonHint": "Say who agreed to it and when, for example \"Agreed by the correspondent by phone on 10 June\". Do not type Aadhaar numbers.",
+      "printStatement": "Print fee statement",
+      "printDueSlip": "Print fee due slip",
       "reason": "Reason",
       "reasonHint": "10 to 1000 characters. Do not type Aadhaar numbers.",
       "requestAdjustment": "Request adjustment",
@@ -12649,7 +13188,7 @@
     },
     "daily": {
       "title": "Daily collection",
-      "description": "Receipts of a day by mode and collector, cancellations and refunds, and the cash and cheques to hand over.",
+      "description": "Receipts of a day by how they were paid, by fee head and by collector, cancellations and refunds, and the cash and cheques to hand over.",
       "date": "Date",
       "closedTitle": "This day is closed",
       "closedBody": "Closed by {name} with {count, plural, one {# receipt} other {# receipts}}. Nothing more can be dated this day.",
@@ -12664,14 +13203,16 @@
       "csv": "Download day book (CSV)",
       "close": "Close day",
       "closeTitle": "Close {date}?",
-      "closeBody": "Count the cash and cheques against these totals first.",
+      "closeBody": "Count the cash and the cheques first.",
       "closeConsequence": "{count, plural, one {# receipt} other {# receipts}}, net {net}. After closing, no receipt, cancellation or refund can be dated this day.",
       "byMode": "By mode",
+      "byHead": "By fee head",
       "byCollector": "By collector",
       "none": "No receipts.",
       "count": "{count, plural, one {# receipt} other {# receipts}}",
       "online": "Online",
       "receiptsTitle": "Receipts of the day",
+      "numbers": "Receipts {first} to {last}",
       "emptyTitle": "No receipts",
       "emptyBody": "No receipt was issued on this day.",
       "columns": {
@@ -12683,7 +13224,8 @@
         "amountInr": "Amount (₹)",
         "count": "Receipts",
         "collector": "Collected by",
-        "reversal": "Cancellation or refund"
+        "reversal": "Cancellation or refund",
+        "head": "Fee head"
       },
       "filterLabel": "Choose the day",
       "totalsLabel": "Totals of the day",
@@ -12692,7 +13234,26 @@
       "refunded": "Voucher {voucher} for receipt {number}",
       "dayBefore": "Day before",
       "dayAfter": "Next day",
-      "today": "Today"
+      "today": "Today",
+      "drawer": {
+        "title": "Count the cash (optional)",
+        "hint": "How many of each note, without the change you keep for tomorrow.",
+        "notes": "Number of ₹{value} notes",
+        "coins": "Coins (₹)",
+        "counted": "Cash counted:",
+        "agrees": "agrees with the receipts",
+        "short": "{amount} short",
+        "over": "{amount} too much",
+        "handedTo": "Where the cash goes",
+        "notSaid": "Not recorded",
+        "to": {
+          "bank": "Paid in at the bank",
+          "management": "Given to the management",
+          "safe": "Kept in the school's safe"
+        },
+        "note": "Note",
+        "noteNeeded": "The count differs: say why, or count again."
+      }
     },
     "dues": {
       "title": "Fee dues",
@@ -12700,6 +13261,13 @@
       "class": "Class",
       "allClasses": "All classes",
       "csv": "Download dues (CSV)",
+      "printSlip": "Print due slip",
+      "printSlips": "Print due slips to send home…",
+      "slipsTitle": "Fee due slips",
+      "slipsBody": "One small slip for each child who owes fees, six to an A4 sheet, a new sheet for each section. Families whose reminders are paused are left out.",
+      "slipsConfirm": "Print the slips",
+      "slipsDueBy": "Fees due by",
+      "slipsDueByHint": "Today for what is overdue, or the next due date to ask ahead.",
       "total": "Total overdue",
       "listTitle": "Overdue fees",
       "emptyTitle": "No overdue fees",
@@ -13181,12 +13749,28 @@
         "body": "Another financed payment has the same partner reference. Check the number in the partner's message."
       },
       "addon_head_taken": {
-        "title": "Already on another add-on of this fee",
-        "body": "A student can have one add-on per fee. Change the band of the one they have instead."
+        "title": "Already has a fee of this kind",
+        "body": "The student already has another fee under this head. Change it in Add-on fees."
       },
       "not_collectable": {
         "title": "This fee needs a tax invoice",
         "body": "A taxable fee can't be paid with a SchoolOS receipt. Invoice it in Tally instead."
+      },
+      "addon_no_fee_account": {
+        "title": "No fee account",
+        "body": "This student has no fee account this year. Apply a fee plan in Fee setup first."
+      },
+      "addon_account_closed": {
+        "title": "Account closed",
+        "body": "This fee account is closed, so nothing is added to it."
+      },
+      "addon_already_assigned": {
+        "title": "Already added",
+        "body": "The student already has this fee. Look for it in what is due."
+      },
+      "addon_no_instalments_left": {
+        "title": "No instalment left",
+        "body": "The student's plan has no such instalment. Choose another one."
       }
     },
     "upi": {
@@ -13332,8 +13916,12 @@
       "description": "The receipt paper, the line printed on every receipt, and when WhatsApp fee reminders go.",
       "receiptsTitle": "Receipts",
       "paperSize": "Receipt paper size",
-      "paperA5": "A5 (half an A4 page)",
-      "paperA4": "A4",
+      "paperA5": "A5, one copy",
+      "paperA4": "A4, one copy",
+      "paperA5x2": "A5, two sheets: parent's copy and school's copy",
+      "paperA4x2": "A4 cut in two: parent's copy and school's copy",
+      "paperRoll80": "Receipt roll, 80 mm",
+      "paperHint": "For receipts from now on. A receipt already written prints as it was.",
       "gstNote": "Line printed on every receipt",
       "gstNoteHint": "For example, that school fees are exempt from GST. At most 200 characters.",
       "remindersTitle": "Fee reminders on WhatsApp",
@@ -13725,10 +14313,11 @@
       "status": "Status",
       "actions": "Actions",
       "chequeLabel": "Cheque {number}",
+      "dated": "Dated {date}",
+      "postDated": "Take it to the bank from {date}",
       "depositedOnText": "Deposited on {date}",
       "clearedOnText": "Seen in the bank on {date}",
       "returnedOnText": "Returned on {date}",
-      "overdue": "Not deposited yet",
       "receiptCancelled": "Receipt cancelled",
       "markDeposited": "{count, plural, =0 {Mark deposited} one {Mark # cheque deposited} other {Mark # cheques deposited}}",
       "depositTitle": "{count, plural, one {Mark # cheque deposited} other {Mark # cheques deposited}}",
@@ -13746,11 +14335,14 @@
       "returnReason": "Reason",
       "returnReasonHint": "What the bank said, for example \"funds insufficient\". Do not write account numbers.",
       "returnReasonDefault": "Cheque returned by the bank",
+      "charge": "Bank charge to ask from the family (₹)",
+      "chargeHint": "Optional. Added to what the family owes once another person approves it.",
       "truncated": "Only the first 500 cheques are shown. Choose a shorter period.",
       "empty": "No cheque receipts in this period.",
       "selectAll": "Choose all {count} cheques at school",
       "statusCount": "{status} ({count})",
-      "chosenTotal": "{count, plural, one {# cheque chosen} other {# cheques chosen}}, {amount}"
+      "chosenTotal": "{count, plural, one {# cheque chosen} other {# cheques chosen}}, {amount}",
+      "overdueUntil": "Not deposited yet. The bank takes it until {date}"
     },
     "beforeExams": {
       "title": "Fees before exams",
@@ -16418,7 +17010,7 @@
     },
     "readiness": {
       "title": "DPDP readiness",
-      "description": "What the school has recorded in SchoolOS for its data protection duties.",
+      "description": "DPDP is the Digital Personal Data Protection Act, 2023: India's law on how the personal data of students, parents and staff is kept and used. Its main duties for schools are reported to start in May 2027. This list shows what your school has recorded in SchoolOS so far.",
       "noPermissionTitle": "You cannot see the DPDP checklist",
       "noPermissionBody": "Ask the principal or the school owner if you need it.",
       "notLegalAdviceTitle": "Not legal advice",
@@ -16448,13 +17040,13 @@
           "link": "Open the notices"
         },
         "dpa_signed": {
-          "title": "Data processing agreement signed",
+          "title": "Agreement with SchoolOS signed (data processing agreement)",
           "help": "The school signed the agreement that says SchoolOS processes data only on its instructions.",
           "link": "Record the date"
         },
         "dpia_done": {
-          "title": "Data protection impact assessment done",
-          "help": "The school went through the impact assessment template and kept its answers.",
+          "title": "Risks to personal data written down (impact assessment)",
+          "help": "The school went through the template: what data it keeps, what could go wrong, and what it does about it. Keep the filled paper in the office.",
           "link": "Record the date"
         },
         "test_request": {
@@ -16463,12 +17055,12 @@
           "link": "Open requests"
         },
         "breach_contact": {
-          "title": "Breach contact and phone tree recorded",
-          "help": "Who to call first if data is lost or leaked, and who calls whom.",
+          "title": "Who to call if data is lost or leaked",
+          "help": "A breach is a lost phone, a stolen register or a list sent to the wrong group. Write down who is told first, and who calls whom.",
           "link": "Record the date"
         },
         "retention_reviewed": {
-          "title": "Retention settings reviewed this year",
+          "title": "How long records are kept, checked this year",
           "help": "Check how long each kind of record is kept, once every academic year.",
           "link": "Record the date"
         },
@@ -16670,7 +17262,10 @@
         "year_result": "the confirmed annual result",
         "attendance_register": "the attendance register up to today",
         "tc_request": "the TC request log",
-        "conduct_certificate": "the last conduct certificate"
+        "conduct_certificate": "the last conduct certificate",
+        "same_class": "the last TC of this class",
+        "today": "today's date",
+        "record": "the student's record"
       }
     },
     "promotion": {
@@ -16701,7 +17296,7 @@
       "apaar": "APAAR ID"
     },
     "unverifiedTitle": "Format not yet confirmed",
-    "unverifiedBody": "This request follows the public guidance we could find. Show it to your MEO office once and tell us if they want another format.",
+    "unverifiedBody": "This request follows the public guidance we could find. Guides name form S03 (Student Basic Details Correction) for these changes: ask your MEO office whether to attach it. For the 2026 SSC roll UDISE+ was corrected only where the new value matched Aadhaar, so where a line says it does not match, the parent corrects Aadhaar first.",
     "noneTitle": "Nothing to ask for",
     "noneBody": "UDISE+ agrees with the school's records for every student this check covers.",
     "summary": "{lines, plural, one {# correction} other {# corrections}} for {students, plural, one {# student} other {# students}}; {requested, plural, =0 {none requested yet} one {# already requested} other {# already requested}}.",
@@ -16844,7 +17439,7 @@
   "compliance": {
     "nav": "Compliance certificates",
     "title": "Compliance certificates",
-    "description": "The school's own certificates (fire NOC, building safety, recognition, affiliation, water and sanitation): when each one lapses and who renews it.",
+    "description": "The school's own certificates and papers: when each one lapses, what it covers and who renews it.",
     "recordButton": "Record a certificate",
     "noPermissionTitle": "You can't see the compliance certificates",
     "noPermissionBody": "Ask the principal or the office admin if you need to check a certificate.",
@@ -16874,7 +17469,7 @@
     },
     "counts": {
       "expired": "Expired",
-      "expiring": "Expiring within {days} days",
+      "expiring": "Expiring soon",
       "missing": "Not recorded",
       "valid": "Valid"
     },
@@ -16886,7 +17481,11 @@
       "edit": "Correct",
       "editAria": "Correct the {name}",
       "remove": "Remove",
-      "removeAria": "Remove the {name}"
+      "removeAria": "Remove the {name}",
+      "moreAria": "More for the {name}",
+      "another": "Add another of this kind",
+      "history": "Earlier certificates",
+      "historyAria": "Earlier certificates of the {name}"
     },
     "form": {
       "recordTitle": "Record a certificate",
@@ -16906,7 +17505,7 @@
       "validUntil": "Valid until",
       "validUntilHint": "The last day it is valid. Leave empty if it does not expire.",
       "document": "Copy in Documents",
-      "documentHint": "Upload the scan in Documents first. To also show it on the CBSE disclosure page, upload a PDF as an 'other' document.",
+      "documentHint": "The scan, from Documents. To also show it on the CBSE disclosure page, upload a PDF as an 'other' document.",
       "noDocument": "No copy",
       "loading": "Loading documents…",
       "owner": "Who renews it",
@@ -16915,7 +17514,13 @@
       "notes": "Notes",
       "record": "Record certificate",
       "save": "Save changes",
-      "linkedDocument": "The document attached now"
+      "linkedDocument": "The document attached now",
+      "anotherTitle": "Add another: {name}",
+      "anotherNote": "The school has one of this kind already. This one is kept beside it, for another building, lift or policy. To replace the old one, close this and select Renew on its row.",
+      "kindOnlyIf": "{label} (only if {when})",
+      "covers": "What it covers",
+      "coversHint": "As printed on it, for example: Main block, ground and two floors, 39 classrooms. Or: Lift 1.",
+      "uploadNow": "Upload the scan in a new tab, then come back and choose it here"
     },
     "removeDialog": {
       "title": "Remove this certificate?",
@@ -16961,7 +17566,11 @@
         "dpdp_readiness": "DPDP readiness",
         "not_tracked": "School's own files",
         "wellbeing": "Student wellbeing guidelines",
-        "committees": "Committees register"
+        "committees": "Committees register",
+        "check": "Safety checks",
+        "policies": "Policies",
+        "staff_register": "Staff register",
+        "staff_checks": "Staff safety checks"
       },
       "state": {
         "ready": "Ready",
@@ -16971,7 +17580,7 @@
         "expired": "Expired",
         "missing": "Missing",
         "left_out": "Not included",
-        "not_tracked": "Not tracked in SchoolOS"
+        "not_tracked": "Own files"
       },
       "details": {
         "certificateMissing": "Not recorded in SchoolOS",
@@ -16987,13 +17596,20 @@
         "noticeGiven": "Given on {date}",
         "noNotice": "No notice recorded yet",
         "dpdp": "{done} of {applicable} done",
-        "notTracked": "Keep it in the school's own files for now ({feature})"
+        "notTracked": "Keep it ready in the school's own files",
+        "wholeSchool": "Whole school",
+        "expiredOn": "Expired {date}",
+        "checks": "{done} of {applicable} up to date · last logged {date}",
+        "checksNever": "Nothing logged yet",
+        "policies": "{count, plural, =0 {No policy added yet} one {# policy} other {# policies}}{count, plural, =0 {} other { · {reviewed} reviewed in time}}",
+        "staff": "{count, plural, =0 {The staff register is not kept in SchoolOS yet} one {# person on the register} other {# people on the register}}",
+        "staffChecks": "{done} of {applicable} people who work with children have clear checks"
       },
       "counts": {
         "ready": "Ready",
         "attention": "Need attention",
         "missing": "Missing or expired",
-        "notTracked": "Not tracked in SchoolOS"
+        "notTracked": "School's own files"
       },
       "make": {
         "title": "Make the pack",
@@ -17033,7 +17649,45 @@
         "expired": "The PDF was deleted.",
         "again": "Make it again"
       }
-    }
+    },
+    "tabsLabel": "Certificates or all dates",
+    "tabCertificates": "Certificates",
+    "tabDates": "All dates",
+    "applyBy": "Apply for renewal by {date}",
+    "coversLine": "Covers: {covers}",
+    "history": {
+      "title": "Earlier certificates",
+      "empty": "No earlier one is recorded. When you renew this certificate, it is kept here.",
+      "period": "{from} to {to}",
+      "until": "Valid until {date}",
+      "noDates": "No dates recorded",
+      "removed": "Removed as a mistake"
+    },
+    "dates": {
+      "caption": "All dates",
+      "colWhen": "Date",
+      "colWhat": "What",
+      "colDo": "What happens",
+      "colOwner": "Who",
+      "late": "{days, plural, one {# day late} other {# days late}}",
+      "left": "{days, plural, =0 {today} one {in # day} other {in # days}}",
+      "summary": "{overdue, plural, =0 {Nothing is overdue} one {# is overdue} other {# are overdue}} and {soon, plural, =0 {nothing falls} one {# falls} other {# fall}} due in the next {days} days.",
+      "print": "Print for the office wall",
+      "emptyTitle": "No dates yet",
+      "emptyBody": "Record certificates with their dates, log safety checks and set up committees. What falls due then shows here.",
+      "undated": "No date is known for {certificates, plural, one {# certificate} other {# certificates}} not recorded yet and {checks, plural, one {# safety check} other {# safety checks}} never logged.",
+      "source": {
+        "certificate": "Certificate ends",
+        "certificate_apply": "Apply for renewal",
+        "check": "Check or return due",
+        "policy": "Policy review",
+        "committee_term": "Committee term ends",
+        "committee_meeting": "Committee meeting due",
+        "portal": "Portal window closes"
+      }
+    },
+    "noDate": "No end date typed",
+    "noDateHint": "This kind usually ends. Type its date to be reminded."
   },
   "enrolmentStats": {
     "nav": "Enrolment statistics",
@@ -17137,7 +17791,8 @@
       "tooMany": "Choose at most {max} sections for one PDF.",
       "make": "Download as one PDF"
     },
-    "period": "Attendance from and to"
+    "period": "Attendance from and to",
+    "printAll": "{count, plural, one {Print the certificate} other {Print all # certificates}}"
   },
   "completeness": {
     "nav": "Entry progress",
@@ -17206,7 +17861,7 @@
   "complianceChecks": {
     "nav": "Safety checks",
     "title": "Safety drills and checks",
-    "description": "Fire drills, extinguisher refills, electrical, water and CCTV checks: when each was last done and when the next is due.",
+    "description": "Fire drills, extinguisher refills, electrical and water checks, and the yearly returns: when each was last done and when the next is due.",
     "logButton": "Log a check",
     "noPermissionTitle": "You can't see the safety checks",
     "noPermissionBody": "Ask the principal or the office admin if you need to see them.",
@@ -17286,7 +17941,10 @@
         "title": "This entry was already removed",
         "body": "Reload the page to see the latest log."
       }
-    }
+    },
+    "yearlyOn": "Every year by {date}",
+    "printRegister": "Print the register",
+    "newTab": "opens in a new tab"
   },
   "committees": {
     "nav": "Committees",
@@ -17529,7 +18187,12 @@
         "title": "This meeting was removed",
         "body": "Reload the page to see the latest meetings."
       }
-    }
+    },
+    "returnTitle": "Yearly return: {name}",
+    "returnDue": "Due by {date}.",
+    "returnLast": "Last sent {date}.",
+    "returnNever": "Not logged yet.",
+    "returnLog": "Log it under Safety checks when it was sent"
   },
   "compliancePolicies": {
     "nav": "Policies",
@@ -18280,7 +18943,7 @@
       "sections": "Sections",
       "sectionsHint": "Choose every section that meets parents on this day.",
       "loadingSections": "Loading sections…",
-      "noBooking": "Parents do not book slots. If a time does not suit a family, they reply or call and the office changes it here."
+      "noBooking": "Parents do not book slots. If a time does not suit a family, they call and the office changes it here."
     },
     "pack": {
       "make": "Make section pack (PDF)",
@@ -18313,7 +18976,7 @@
         "other": "{count} others"
       },
       "cost": "Estimated WhatsApp cost: ₹{cost} including GST, paid by the school to Meta.",
-      "replies": "Parents who cannot come reply or call. Change their slot here, then invite them again for the new time.",
+      "replies": "Parents who cannot come call the office. Change their slot here, then invite them again for the new time.",
       "blockedTitle": "Nothing can be sent now",
       "blocked": {
         "ptm_cancelled": "This meeting was cancelled.",
@@ -19305,7 +19968,8 @@
       "amount": "Amount received (₹)",
       "mode": "Paid by",
       "feeHint": "Needs a section. Opens the student's fee account on the plan and prints a receipt like the fee counter.",
-      "feeElsewhere": "Take the admission fee at the fee counter after admitting."
+      "feeElsewhere": "Take the admission fee at the fee counter after admitting.",
+      "chooseRelationship": "Father, mother or guardian?"
     },
     "board": {
       "title": "Pipeline",

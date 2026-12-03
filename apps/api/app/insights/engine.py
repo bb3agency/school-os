@@ -22,6 +22,7 @@ from typing import Any, Protocol
 from app.insights.config import Indicator, RuleKey, RuleSetting
 
 PRESENT = frozenset({"present", "late"})
+HALF_DAY = "half_day"
 
 
 class MarkLike(Protocol):
@@ -77,6 +78,7 @@ class AttendanceIndicator:
     streak_from: dt.date | None
     streak_to: dt.date | None
     concern: bool
+    half_day: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -131,14 +133,15 @@ def _window(marks: Sequence[MarkLike], size: int) -> list[MarkLike]:
 
 
 def _rate(marks: Sequence[MarkLike]) -> tuple[float | None, int]:
-    """Present-or-late share of the marked days, leave days left out; (rate, days counted)."""
+    """Present-or-late share of the marked days (a half day is half), leave days left out;
+    (rate, days counted)."""
     counted = [m for m in marks if m.status != "leave"]
     if not counted:
         return None, 0
-    present = sum(1 for m in counted if m.status in PRESENT)
+    halves = sum(2 if m.status in PRESENT else 1 if m.status == HALF_DAY else 0 for m in counted)
     # One decimal, half up like every other percentage (FR-MRK-005), never ``round``'s
     # half-even: 5 of 16 days is 31.3, not 31.2.
-    share = (Decimal(present * 100) / Decimal(len(counted))).quantize(
+    share = (Decimal(halves * 50) / Decimal(len(counted))).quantize(
         Decimal("0.1"), rounding=ROUND_HALF_UP
     )
     return float(share), len(counted)
@@ -153,7 +156,8 @@ def _attendance(
     rate, counted = _rate(window)
     streak, first, last = _streak(marks)
     by = {
-        s: sum(1 for m in window if m.status == s) for s in ("present", "late", "absent", "leave")
+        s: sum(1 for m in window if m.status == s)
+        for s in ("present", "late", "absent", "leave", HALF_DAY)
     }
     rate_concern = (
         rate_rule.enabled
@@ -172,6 +176,7 @@ def _attendance(
         streak_from=first,
         streak_to=last,
         concern=bool(rate_concern) or (streak_rule.enabled and streak >= streak_rule.threshold),
+        half_day=by[HALF_DAY],
     )
 
 
@@ -270,7 +275,7 @@ def findings(
                 {
                     "rate": int(a.rate),
                     "days": counted,
-                    "present": a.present + a.late,
+                    "present": a.present + a.late + (a.half_day + 1) // 2,
                     "threshold": rate.threshold,
                 },
             )

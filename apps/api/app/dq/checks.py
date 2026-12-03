@@ -77,7 +77,14 @@ from app.dq.marks_checks import (
     mark_text,
 )
 from app.dq.masking import mask_value
-from app.dq.matching import MatchClass, MatchPolicy, VariantDictionary, classify, match_key
+from app.dq.matching import (
+    MatchClass,
+    MatchPolicy,
+    VariantDictionary,
+    classify,
+    has_title,
+    match_key,
+)
 from app.dq.profiles import FORMAT_ISSUES, EngineConfig, NameFormat, Profile, profile_board
 from app.dq.rules import (
     CheckKind,
@@ -554,6 +561,8 @@ def format_issues(value: str, name_format: NameFormat) -> list[str]:
                 found.add("not_latin")
         elif ch not in name_format.allowed_punctuation:
             found.add("symbols")
+    if name_format.no_titles and has_title(text):
+        found.add("title")
     return [code for code in FORMAT_ISSUES if code in found]
 
 

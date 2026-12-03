@@ -6,7 +6,7 @@
   },
   "students": {
     "list": {
-      "description": "Find a student by name, admission number, class and section, or a parent's name."
+      "description": "Find a student by name, admission number, class, village, or the father's or mother's name."
     }
   },
   "imports": {
@@ -21,8 +21,7 @@
   },
   "academicStructure": {
     "classes": {
-      "addDescription": "Add a class with its name.",
-      "defaultsBody": "This adds any missing classes from Nursery to Class XII. Classes you already have stay as they are."
+      "addDescription": "Add a class with its name."
     }
   },
   "ask": {

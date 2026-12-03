@@ -37,6 +37,7 @@ describe("palette actions and bottom bars come from the same permission rule (do
       "/marks",
       "/change-requests/new",
       "/documents/new",
+      "/documents/new?type=circular",
       "/ask",
       "/exports/new/student-list",
       "/settings/users/new",

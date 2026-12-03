@@ -251,6 +251,19 @@ class ClassOut(_Out):
     updated_at: dt.datetime
 
 
+ClassNames = Literal["roman", "number", "ordinal"]
+
+
+class DefaultClassesIn(_In):
+    """Which standard classes to add and how the school writes them (FR-FIT-110)."""
+
+    first: ClassCode | None = Field(default=None, description="Code of the lowest class (NUR).")
+    last: ClassCode | None = Field(default=None, description="Code of the highest class (X).")
+    names: ClassNames = Field(
+        default="roman", description="Class X, Class 10 or 10th Class (Nursery to UKG stay)."
+    )
+
+
 # --- sections ------------------------------------------------------------------------------
 
 
@@ -259,6 +272,28 @@ class SectionCreate(_In):
     class_id: uuid.UUID
     name: SectionName
     class_teacher_membership_id: uuid.UUID | None = None
+
+
+class SectionsCreate(_In):
+    """Add many sections to a year at once (FR-FIT-109): the same names in each chosen class, or
+    the sections another year has. What already exists is left as it is."""
+
+    academic_year_id: uuid.UUID
+    class_ids: list[uuid.UUID] = Field(default_factory=list, max_length=40)
+    names: list[SectionName] = Field(default_factory=list, max_length=20)
+    copy_from_year_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _one_way(self) -> Self:
+        typed = bool(self.class_ids) and bool(self.names)
+        if typed == (self.copy_from_year_id is not None) or bool(self.class_ids) != bool(
+            self.names
+        ):
+            raise ValueError("send class_ids and names, or copy_from_year_id")
+        folded = {n.casefold() for n in self.names}
+        if len(folded) != len(self.names) or len(set(self.class_ids)) != len(self.class_ids):
+            raise ValueError("classes and names must not repeat")
+        return self
 
 
 class SectionUpdate(_In):
@@ -285,6 +320,11 @@ class SectionOut(_Out):
     version: int
     created_at: dt.datetime
     updated_at: dt.datetime
+
+
+class SectionsCreated(_Out):
+    created: list[SectionOut]
+    existing: int = Field(description="Sections that were there already (left as they are).")
 
 
 # --- school settings (FR-TEN-012) -------------------------------------------------------------
@@ -332,15 +372,48 @@ class CertificateLetterhead(BaseModel):
         description="Recognition or affiliation line, e.g. the recognition order or UDISE code.",
     )
     place: LetterheadText = Field(default="", max_length=80)
+    # Optional in the schema (default_factory): stored settings and older clients lack them.
+    contact: LetterheadText = Field(
+        default_factory=str,
+        max_length=200,
+        description="Phone and email printed under the address: the next school calls it to "
+        "check a certificate (FR-FIT-020).",
+    )
+    mandal_district: LetterheadText = Field(
+        default_factory=str,
+        max_length=120,
+        description="Mandal and district of the school, printed on study certificates "
+        "(FR-FIT-022).",
+    )
+
+
+class CertificatePaper(BaseModel):
+    """What the school prints its certificates on (FR-FIT-021): the choice the print view opens
+    with. It can be changed for one print; it never changes what a certificate says."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    letterhead: Literal["plain", "preprinted"] = Field(
+        default="plain",
+        description="``plain``: SchoolOS prints the school's name at the top. ``preprinted``: the "
+        "paper already carries it, so the top is left empty.",
+    )
+    top_mm: int = Field(default=45, ge=0, le=100, multiple_of=5)
+    bottom_mm: int = Field(default=10, ge=0, le=50, multiple_of=5)
+    small_paper: Literal["a4", "half", "a5"] = Field(
+        default="a4",
+        description="Paper of bonafide, study and conduct certificates: a whole A4 sheet, half a "
+        "sheet (two on one A4) or A5. A transfer certificate is always a whole A4 sheet.",
+    )
 
 
 # --- R2-1A certificates (ADR-0045; FR-CERT-015, FR-CERT-018) ---------------------------------
 # TC format keys a school may choose: the built-in generic format and the versioned format files
 # in app/certificates/formats/ (kept equal by tests/certificates/test_formats.py).
-TcFormatKey = Literal["generic-v1", "ap-tc-2027"]
+TcFormatKey = Literal["generic-v1", "ap-tc-2027", "cbse-tc-2027"]
 # Restricted (C3) attributes a TC prints only with print_restricted_tc_fields (owner decision D15);
 # audited with these keys when the setting changes.
-RESTRICTED_TC_FIELDS: tuple[str, ...] = ("caste", "religion")
+RESTRICTED_TC_FIELDS: tuple[str, ...] = ("caste", "community", "religion")
 
 
 class CertificateFormatChoice(BaseModel):
@@ -350,8 +423,9 @@ class CertificateFormatChoice(BaseModel):
 
     transfer: TcFormatKey = Field(
         default="generic-v1",
-        description="``generic-v1`` (built in) or ``ap-tc-2027`` (Andhra Pradesh layout, built "
-        "from public sources and not yet confirmed with a school; ADR-0045).",
+        description="``generic-v1`` (built in), ``ap-tc-2027`` (Andhra Pradesh layout) or "
+        "``cbse-tc-2027`` (the lines of CBSE's transfer certificate, without the two about fees). "
+        "Both were built from public sources and are not yet confirmed with a school (ADR-0045).",
     )
 
 
@@ -443,6 +517,10 @@ class TenantSettings(BaseModel):
         default_factory=CertificateFormatChoice,
         description="Certificate format per type (FR-CERT-015); issued certificates keep the "
         "format they were issued in.",
+    )
+    certificate_paper: CertificatePaper = Field(
+        default_factory=CertificatePaper,
+        description="Paper and letterhead certificates are printed on (FR-FIT-021).",
     )
     print_restricted_tc_fields: bool = Field(
         default_factory=bool,  # False; optional in the schema, like certificate_format
@@ -539,6 +617,7 @@ class TenantSettingsPatch(_In):
     # R2-1A certificates (ADR-0045). Both audited with their new values.
     certificate_format: CertificateFormatChoice | None = None
     print_restricted_tc_fields: bool | None = None
+    certificate_paper: CertificatePaper | None = None
     fees_enabled: bool | None = Field(
         default=None,
         description="Turn the fee ledger and receipts on or off for the school (FR-FEE-001). "

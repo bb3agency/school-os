@@ -1057,6 +1057,13 @@ def pending_count(session: Session) -> int:
     return repo.count_pending(session, _now(session))
 
 
+def waiting_for(session: Session, ctx: UserContext) -> int:
+    """How many correction requests of the school wait for ``ctx``'s decision (pending, asked for
+    by someone else): a count only, for the Today card (FR-FIT-125). The caller (``app.brief``)
+    checks the school-wide ``student.identity_change.approve``."""
+    return repo.count_pending(session, _now(session), not_asked_by=ctx.membership_id)
+
+
 tenancy.register_data_owner(
     tenancy.TenantDataOwner(name="changes", count=tenant_data_counts, purge=purge_tenant_data)
 )

@@ -12,15 +12,19 @@ import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import { TextAreaField, TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { Menu } from "@/components/ui/Menu";
 import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
+import { Tabs } from "@/components/ui/Tabs";
 import { useDocumentOptions } from "@/features/documents/data";
 import { Link } from "@/i18n/navigation";
 import { toLoadable, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
 import * as z from "@/lib/zod";
+import { DatesPanel } from "./DatesPanel";
+import { HistoryDrawer } from "./HistoryDrawer";
 import {
   COMPLIANCE_KEYS,
   COMPLIANCE_MANAGE,
@@ -53,7 +57,8 @@ export function StatePill({ state }: { state: CertificateState }) {
   );
 }
 
-type Mode = "record" | "renew" | "edit";
+/** `another`: a further paper of a kind the school holds already (FR-FIT-100). */
+type Mode = "record" | "renew" | "edit" | "another";
 interface Editing {
   mode: Mode;
   kind: string;
@@ -74,6 +79,11 @@ function CertificateDialog({
   const api = useBffClient("staff");
   const [kind, setKind] = useState(editing.kind);
   const cert = editing.mode === "edit" ? editing.certificate : null;
+  // A renewal mostly comes from the same office, covers the same building and is looked after by
+  // the same person: only the number, the dates and the copy are new (FR-FIT-101).
+  const before = editing.mode === "renew" ? editing.certificate : cert;
+  const held = register.rows.some((row) => row.kind === kind && row.certificate);
+  const another = editing.mode === "another" || (editing.mode === "record" && held);
   const docs = useDocumentOptions(
     { purpose: null, docType: null, status: "active" },
     cert?.document,
@@ -84,12 +94,10 @@ function CertificateDialog({
     value: o.membership_id,
     label: o.display_name ?? o.membership_id,
   }));
+  const name = editing.certificate?.kind_label ?? kindInfo?.label ?? kind;
+  const titles = { record: "recordTitle", renew: "renewTitle", edit: "editTitle" } as const;
   const title =
-    editing.mode === "record"
-      ? t("recordTitle")
-      : t(editing.mode === "renew" ? "renewTitle" : "editTitle", {
-          name: editing.certificate?.kind_label ?? kindInfo?.label ?? kind,
-        });
+    editing.mode === "another" ? t("anotherTitle", { name }) : t(titles[editing.mode], { name });
   return (
     <ActionDialog
       open
@@ -106,7 +114,13 @@ function CertificateDialog({
       submit={(data, key) =>
         cert
           ? updateCertificate(api, cert, data)
-          : recordCertificate(api, data, editing.certificate, key)
+          : recordCertificate(
+              api,
+              data,
+              editing.mode === "renew" ? editing.certificate : null,
+              key,
+              another,
+            )
       }
       onSuccess={onClose}
     >
@@ -119,7 +133,12 @@ function CertificateDialog({
               value={kind}
               onChange={(e) => setKind(e.target.value)}
               placeholder={t("choose")}
-              options={register.kinds.map((k) => ({ value: k.kind, label: k.label }))}
+              options={register.kinds
+                .filter((k) => k.offered || k.kind === "other")
+                .map((k) => ({
+                  value: k.kind,
+                  label: k.only_if ? t("kindOnlyIf", { label: k.label, when: k.only_if }) : k.label,
+                }))}
               error={errors.kind}
               required
             />
@@ -146,6 +165,17 @@ function CertificateDialog({
               required
             />
           ) : null}
+          {another && kind !== "other" ? <Alert tone="info">{t("anotherNote")}</Alert> : null}
+          <TextField
+            label={t("covers")}
+            hint={t("coversHint")}
+            name="covers"
+            maxLength={200}
+            autoComplete="off"
+            defaultValue={before?.covers ?? ""}
+            error={errors.covers}
+            required={another && kind !== "other"}
+          />
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
               label={t("referenceNo")}
@@ -159,7 +189,7 @@ function CertificateDialog({
               label={t("issuedBy")}
               name="issued_by"
               maxLength={200}
-              defaultValue={cert?.issued_by ?? ""}
+              defaultValue={before?.issued_by ?? ""}
               error={errors.issued_by}
             />
             <DateField
@@ -185,11 +215,21 @@ function CertificateDialog({
             options={docs.options}
             error={errors.document_id}
           />
+          <p className="text-sm">
+            <a
+              href="/documents/new"
+              target="_blank"
+              rel="noopener"
+              className="text-primary underline-offset-4 hover:underline"
+            >
+              {t("uploadNow")}
+            </a>
+          </p>
           <SelectField
             label={t("owner")}
             hint={t("ownerHint")}
             name="owner_membership_id"
-            defaultValue={cert?.owner?.membership_id ?? ""}
+            defaultValue={cert || before?.owner?.active ? (before?.owner?.membership_id ?? "") : ""}
             placeholder={t("noOwner")}
             options={ownerOptions}
             error={errors.owner_membership_id}
@@ -208,9 +248,21 @@ function CertificateDialog({
   );
 }
 
-function ValidUntil({ row }: { row: RegisterRow }) {
+/**
+ * When it ends. A fire or water certificate without a date is not one "without expiry": the date was
+ * left out, and nobody is reminded (FR-FIT-101).
+ */
+function ValidUntil({ row, usuallyEnds }: { row: RegisterRow; usuallyEnds: boolean }) {
   const t = useTranslations("compliance");
   const cert = row.certificate;
+  if (row.state === "no_expiry" && usuallyEnds) {
+    return (
+      <span className="flex flex-col items-start gap-1">
+        <Pill variant="review">{t("noDate")}</Pill>
+        <span className="text-sm text-ink-muted">{t("noDateHint")}</span>
+      </span>
+    );
+  }
   return (
     <span className="flex flex-col items-start gap-1">
       <StatePill state={row.state} />
@@ -223,6 +275,11 @@ function ValidUntil({ row }: { row: RegisterRow }) {
           {cert.days_left !== null && cert.days_left < 0
             ? ` · ${t("daysAgo", { days: -cert.days_left })}`
             : null}
+        </span>
+      ) : null}
+      {cert?.apply_by && row.state === "expiring" ? (
+        <span className="text-sm font-semibold text-ink">
+          {t("applyBy", { date: formatDate(cert.apply_by) ?? cert.apply_by })}
         </span>
       ) : null}
     </span>
@@ -246,6 +303,7 @@ export function ComplianceScreen() {
   const manage = can(COMPLIANCE_MANAGE);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [removing, setRemoving] = useState<Certificate | null>(null);
+  const [history, setHistory] = useState<Certificate | null>(null);
   const register = useQuery({
     queryKey: COMPLIANCE_KEYS.register,
     queryFn: () => fetchRegister(api),
@@ -306,6 +364,11 @@ export function ComplianceScreen() {
       cell: (row) => (
         <span className="flex flex-col gap-0.5">
           <span className="font-semibold break-words text-ink">{row.kind_label}</span>
+          {row.certificate?.covers ? (
+            <span className="text-sm break-words text-ink">
+              {t("coversLine", { covers: row.certificate.covers })}
+            </span>
+          ) : null}
           {row.certificate?.reference_no ? (
             <span className="text-xs break-anywhere text-ink-muted">
               {t("reference", { number: row.certificate.reference_no })}
@@ -317,7 +380,14 @@ export function ComplianceScreen() {
     {
       key: "validity",
       header: t("colValidity"),
-      cell: (row) => <ValidUntil row={row} />,
+      cell: (row) => (
+        <ValidUntil
+          row={row}
+          usuallyEnds={Boolean(
+            data?.kinds.find((k) => k.kind === row.kind)?.typical_validity_months,
+          )}
+        />
+      ),
     },
     {
       key: "owner",
@@ -368,15 +438,16 @@ export function ComplianceScreen() {
             </Button>
           );
         }
+        const name = cert.covers ? `${row.kind_label}, ${cert.covers}` : row.kind_label;
         return (
-          <span className="flex flex-wrap gap-2">
+          <span className="flex items-center gap-1.5">
             <Button
               size="sm"
               variant={
                 row.state === "expired" || row.state === "expiring" ? "primary" : "secondary"
               }
               onClick={() => setEditing({ mode: "renew", kind: cert.kind, certificate: cert })}
-              aria-label={t("actions.renewAria", { name: row.kind_label })}
+              aria-label={t("actions.renewAria", { name })}
             >
               {t("actions.renew")}
             </Button>
@@ -384,21 +455,58 @@ export function ComplianceScreen() {
               size="sm"
               variant="secondary"
               onClick={() => setEditing({ mode: "edit", kind: cert.kind, certificate: cert })}
-              aria-label={t("actions.editAria", { name: row.kind_label })}
+              aria-label={t("actions.editAria", { name })}
             >
               {t("actions.edit")}
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={() => setRemoving(cert)}
-              aria-label={t("actions.removeAria", { name: row.kind_label })}
-            >
-              {t("actions.remove")}
-            </Button>
+            <Menu
+              label={t("actions.moreAria", { name })}
+              align="end"
+              entries={[
+                ...(cert.kind === "other"
+                  ? []
+                  : [
+                      {
+                        id: "another",
+                        label: t("actions.another"),
+                        icon: "plus" as const,
+                        onSelect: () =>
+                          setEditing({ mode: "another", kind: cert.kind, certificate: cert }),
+                      },
+                    ]),
+                {
+                  id: "history",
+                  label: t("actions.history"),
+                  icon: "clock",
+                  onSelect: () => setHistory(cert),
+                },
+                {
+                  id: "remove",
+                  label: t("actions.remove"),
+                  danger: true,
+                  onSelect: () => setRemoving(cert),
+                },
+              ]}
+            />
           </span>
         );
       },
+    });
+  } else {
+    columns.push({
+      key: "actions",
+      header: t("colActions"),
+      cell: (row) =>
+        row.certificate ? (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setHistory(row.certificate)}
+            aria-label={t("actions.historyAria", { name: row.kind_label })}
+          >
+            {t("actions.history")}
+          </Button>
+        ) : null,
     });
   }
 
@@ -413,7 +521,7 @@ export function ComplianceScreen() {
             { id: "expired", label: t("counts.expired"), value: String(data.counts.expired) },
             {
               id: "expiring",
-              label: t("counts.expiring", { days: data.expiring_days }),
+              label: t("counts.expiring"),
               value: String(data.counts.expiring),
             },
             { id: "missing", label: t("counts.missing"), value: String(data.counts.missing) },
@@ -425,21 +533,36 @@ export function ComplianceScreen() {
           ]}
         />
       ) : null}
-      <DataTableV2
-        id="compliance-register"
-        stacked
-        caption={t("title")}
-        captionHidden
-        columns={columns}
-        state={toLoadable({ ...register, data: data?.rows })}
-        rowKey={(row) => row.certificate?.id ?? `missing-${row.kind}`}
-        emptyTitle={t("emptyTitle")}
-        emptyBody={t("emptyBody")}
-        onRetry={() => void register.refetch()}
+      <Tabs
+        label={t("tabsLabel")}
+        items={[
+          {
+            id: "certificates",
+            label: t("tabCertificates"),
+            panel: (
+              <div className="space-y-5">
+                <DataTableV2
+                  id="compliance-register"
+                  stacked
+                  caption={t("title")}
+                  captionHidden
+                  columns={columns}
+                  state={toLoadable({ ...register, data: data?.rows })}
+                  rowKey={(row) => row.certificate?.id ?? `missing-${row.kind}`}
+                  emptyTitle={t("emptyTitle")}
+                  emptyBody={t("emptyBody")}
+                  onRetry={() => void register.refetch()}
+                />
+                {data && !data.verified ? (
+                  <GuidanceNote title={t("unverifiedTitle")}>{t("unverifiedBody")}</GuidanceNote>
+                ) : null}
+              </div>
+            ),
+          },
+          { id: "dates", label: t("tabDates"), panel: <DatesPanel /> },
+        ]}
       />
-      {data && !data.verified ? (
-        <GuidanceNote title={t("unverifiedTitle")}>{t("unverifiedBody")}</GuidanceNote>
-      ) : null}
+      <HistoryDrawer certificate={history} onClose={() => setHistory(null)} />
       {editing && data ? (
         <CertificateDialog register={data} editing={editing} onClose={() => setEditing(null)} />
       ) : null}

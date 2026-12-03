@@ -277,3 +277,15 @@ def test_FR_REG_004_a_register_view_is_audited_once(
 def test_SEC_003_accountant_has_no_certificate_access(school: Any, api: Any) -> None:
     res = api.call(school.people["accountant"], "GET", "/api/v1/certificates")
     assert res.status_code == 403
+
+
+def test_FR_FIT_121_certificate_by_its_serial_number(school: Any, api: Any) -> None:
+    made = C.issue(school, C.student(school))
+    assert made.serial is not None
+    who = school.people["office_staff"]
+    path = "/api/v1/certificates"
+    for text in (made.serial, made.serial.lower(), made.serial.rsplit("/", 1)[-1]):
+        got = api.call(who, "GET", path, params={"serial_no": text, "limit": 200}).json()["data"]
+        assert str(made.id) in {row["id"] for row in got}, text
+    assert api.call(who, "GET", path, params={"serial_no": "999999"}).json()["data"] == []
+    assert api.call(who, "GET", path, params={"serial_no": "a b"}).status_code == 422

@@ -169,12 +169,11 @@ describe("amounts worked out from the lines (FR-UI-070)", () => {
 });
 
 describe("the counter from inside the amount (FR-UI-070)", () => {
-  it("a cheque for the overdue part: Down, Down, Q, the number, the bank, Enter", async () => {
+  it("a cheque for the overdue part: Q, the number, the bank, Enter", async () => {
     const user = userEvent.setup();
     renderWithIntl(<CounterScreen initialAccountId={ACCOUNT} />);
     const amount = await screen.findByLabelText(re(en.amount));
     await waitFor(() => expect(amount).toHaveFocus());
-    await user.keyboard("{ArrowDown}{ArrowDown}");
     expect(amount).toHaveValue("7600.00");
     expect(amount).toHaveFocus();
     // The letter is a key, never text in the amount, and goes on to the cheque's number.
@@ -217,10 +216,13 @@ describe("the counter from inside the amount (FR-UI-070)", () => {
     renderWithIntl(<CounterScreen initialAccountId={ACCOUNT} />);
     const amount = await screen.findByLabelText(re(en.amount));
     const quick = screen.getByRole("group", { name: en.quick.label });
-    expect(within(quick).getByRole("button", { name: /Everything/ })).toHaveAttribute(
+    // FR-FIT-053: the overdue part is on the form already, not the whole year.
+    expect(within(quick).getByRole("button", { name: /Overdue/ })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
+    await user.click(within(quick).getByRole("button", { name: /Everything/ }));
+    expect(amount).toHaveValue("31600.00");
     await user.click(within(quick).getByRole("button", { name: /Overdue/ }));
     expect(amount).toHaveValue("7600.00");
     expect(amount).toHaveFocus();

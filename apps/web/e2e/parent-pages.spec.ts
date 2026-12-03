@@ -158,6 +158,13 @@ async function checkParentPage(page: Page, kicker: string, label: string) {
   await expect(
     page.getByText("Anyone with this link can see this page. Do not forward it."),
   ).toBeVisible();
+  if (standIn) {
+    // FR-FIT-090: one tap calls the school office, on every parent page.
+    await expect(page.getByRole("link", { name: /Call the school office/ })).toHaveAttribute(
+      "href",
+      "tel:+919000000000",
+    );
+  }
   await expectNoAxeViolations(page, label);
   await expectNoHorizontalOverflow(page, label);
 }

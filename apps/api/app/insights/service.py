@@ -1233,6 +1233,7 @@ def _indicators_out(
             late=a.late,
             absent=a.absent,
             leave=a.leave,
+            half_day=a.half_day,
             rate=a.rate,
             streak=a.streak,
             concern=a.concern,
@@ -1271,6 +1272,7 @@ def _attendance_months(marks: Sequence[academics.DayMark], months: int) -> list[
                     late=found.get("late", 0),
                     absent=found.get("absent", 0),
                     leave=found.get("leave", 0),
+                    half_day=found.get("half_day", 0),
                     marks=[AttendanceDayEvent(on=m.on_date, status=m.status) for m in days],
                 ),
             )

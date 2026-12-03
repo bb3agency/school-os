@@ -174,6 +174,18 @@ def student_marks(
 _EXAM_NAME_CONSTRAINTS = frozenset({"exams_name_per_year", "exams_name_per_year_ci"})
 
 
+def day_marks(
+    session: Session, on_date: dt.date, section_ids: Collection[uuid.UUID]
+) -> list[AttendanceMark]:
+    """Every mark of a day in these sections."""
+    if not section_ids:
+        return []
+    stmt = select(AttendanceMark).where(
+        AttendanceMark.on_date == on_date, AttendanceMark.section_id.in_(list(section_ids))
+    )
+    return list(session.scalars(stmt))
+
+
 def students_with_status(session: Session, on_date: dt.date, status: str) -> list[uuid.UUID]:
     """Students marked ``status`` on ``on_date`` (one row per student and day)."""
     stmt = (
@@ -382,6 +394,22 @@ def attendance_pairs(
         )
     )
     return {(r.section_id, r.student_id) for r in rows}
+
+
+def attendance_statuses(
+    session: Session, on_date: dt.date, section_ids: Collection[uuid.UUID]
+) -> list[tuple[uuid.UUID, uuid.UUID, str]]:
+    """(section_id, student_id, status) of every mark on the date in the sections, for counts
+    (FR-FIT-124)."""
+    if not section_ids:
+        return []
+    rows = session.execute(
+        select(AttendanceMark.section_id, AttendanceMark.student_id, AttendanceMark.status).where(
+            AttendanceMark.on_date == on_date,
+            AttendanceMark.section_id.in_(list(section_ids)),
+        )
+    )
+    return [(r.section_id, r.student_id, r.status) for r in rows]
 
 
 def exam_mark_keys(
@@ -594,6 +622,7 @@ __all__ = [
     "attendance_versions",
     "calendar_entries",
     "current_tenant_id",
+    "day_marks",
     "delete_calendar_entry",
     "exam_for_update",
     "exam_marks",

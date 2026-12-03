@@ -215,3 +215,29 @@ def test_NFR_SEC_009_a_deeply_nested_body_is_refused_not_a_500(
         headers={"Content-Type": "application/json"},
     )
     assert res.status_code in (400, 422), res.text[:300]
+
+
+def test_FR_FIT_120_a_whole_mobile_number_finds_the_children(world: Any, api: Any) -> None:
+    """The office types the caller's number: every child of that guardian, exact match only, for
+    those who may see guardians' numbers and only in their sections."""
+    phone = f"9{uuid.uuid4().int % 10**9:09d}"
+    here = SW.create(world.a, name="Synthetica Phone Nine", section_key="section_9a")
+    there = SW.create(world.a, name="Synthetica Phone Ten", section_key="section_10a")
+    for sid in (here, there):
+        SW.add_guardian(world.a, sid, full_name="Synthetic Father", phone=phone)
+    admin = world.person("office_admin")
+    for text in (phone, f"+91 {phone[:5]} {phone[5:]}", f"0{phone}"):
+        res = api.call(admin, "POST", SEARCH, json={"query": text})
+        assert set(_ids(res)) == {str(here), str(there)}, text
+        assert {row["match"]["field"] for row in res.json()["data"]} == {"guardian_phone"}
+        assert phone not in res.text
+    # Not a part of a number, and not another number.
+    assert _ids(api.call(admin, "POST", SEARCH, json={"query": phone[:9]})) == []
+    # The class teacher of 9-A: their own section's child only.
+    teacher = world.person("class_teacher")
+    assert _ids(api.call(teacher, "POST", SEARCH, json={"query": phone})) == [str(here)]
+    # Without student.read_sensitive nobody learns whose number it is.
+    assert _ids(api.call(world.person("office_staff"), "POST", SEARCH, json={"query": phone})) == []
+    # Another school's children are never found.
+    other = api.call(world.b.people["owner"], "POST", SEARCH, json={"query": phone})
+    assert _ids(other) == []

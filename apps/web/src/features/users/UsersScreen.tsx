@@ -16,7 +16,7 @@ import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 import { USER_PAGE_SIZE, useRoles, useUserList } from "./data";
-import { RoleTags, useRoleLabel, UserStatusBadge, useScopeSummary } from "./parts";
+import { isSystemRole, RoleTags, useRoleLabel, UserStatusBadge, useScopeSummary } from "./parts";
 import { USER_PERM, type StaffRole, type StaffUser } from "./types";
 
 /**
@@ -110,7 +110,14 @@ export function UsersScreen() {
     {
       key: "name",
       header: t("colRole"),
-      cell: (role) => <span className="font-semibold">{roleLabel(role.key)}</span>,
+      cell: (role) => (
+        <span className="flex flex-col gap-0.5">
+          <span className="font-semibold">{roleLabel(role.key)}</span>
+          {isSystemRole(role.key) ? (
+            <span className="text-sm text-ink-muted">{t(`roleJobs.${role.key}`)}</span>
+          ) : null}
+        </span>
+      ),
     },
     {
       key: "kind",

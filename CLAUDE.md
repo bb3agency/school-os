@@ -116,7 +116,7 @@ apps/api/app/
   release.py     python -m app.release check|apply: the idempotent steps after a release's migrations (docs/10 §8.2)
   devtools/      synthetic data generator (make seed-synthetic), demo school (make seed-demo), restore drill
                  (make restore-drill); local/ci only
-apps/api/migrations/  Alembic revisions 0001_baseline … 0150_i1_send_queue (linear chain; `alembic heads` shows the current head)
+apps/api/migrations/  Alembic revisions 0001_baseline … 0155_n1_comply (linear chain; `alembic heads` shows the current head)
 apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/, tests/perf/)
 apps/api/openapi.json  committed OpenAPI document (make openapi; freshness test)
 apps/worker/     Celery entrypoint (sos_worker.celery_app; imports app.* tasks and beat schedules)

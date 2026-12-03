@@ -8,6 +8,7 @@ import { DateField } from "@/components/form/DateField";
 import { FilterToolbar } from "@/components/form/FilterToolbar";
 import { Button, ButtonLink } from "@/components/ui/Button";
 import type { FilterChip } from "@/components/ui/FilterChips";
+import { SearchInput } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { SelectField } from "@/components/ui/Select";
@@ -29,17 +30,28 @@ import {
 import { Amount, FeesGate, ModeText, NoAccess, ReceiptStatusPill } from "./parts";
 
 /** A date and fixed words only: never a name in the address (SEC-008). */
-const FILTERS = ["date", "mode", "status"] as const;
+const FILTERS = ["number", "date", "mode", "status"] as const;
 type Filters = Record<(typeof FILTERS)[number], string>;
 
 const PAGE_SIZE = 50;
-const MODES = ["cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "financing"] as const;
+const MODES = [
+  "cash",
+  "cheque",
+  "bank_transfer",
+  "upi_qr",
+  "card",
+  "razorpay",
+  "financing",
+] as const;
+/** A receipt number, or the digits read off the paper (FR-FIT-049); a number names nobody. */
+const NUMBER = /^(?:[0-9]{1,9}|[A-Za-z][A-Za-z0-9/-]{0,39})$/;
 const STATUSES = ["issued", "cancelled"] as const;
 
 /** Anything in the address the list does not know is left out. */
 function readFilters(values: Partial<Filters>): Filters {
-  const { date = "", mode = "", status = "" } = values;
+  const { number = "", date = "", mode = "", status = "" } = values;
   return {
+    number: NUMBER.test(number) ? number : "",
     date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : "",
     mode: (MODES as readonly string[]).includes(mode) ? mode : "",
     status: (STATUSES as readonly string[]).includes(status) ? status : "",
@@ -63,6 +75,7 @@ export function ReceiptsScreen() {
   const url = useUrlFilters(FILTERS);
   const filters = readFilters(url.values);
   const filterKey = JSON.stringify(filters);
+  const [number, setNumber] = useState(filters.number);
   // Pages belong to the filters they were read with: other filters start on the first page.
   const [paged, setPaged] = useState<{ of: string; cursors: (string | null)[] }>({
     of: filterKey,
@@ -79,6 +92,7 @@ export function ReceiptsScreen() {
             query: {
               limit: PAGE_SIZE,
               ...(cursor ? { cursor } : {}),
+              ...(filters.number ? { number: filters.number } : {}),
               ...(filters.date ? { date: filters.date } : {}),
               ...(filters.mode ? { mode: filters.mode as ReceiptMode } : {}),
               ...(filters.status ? { status: filters.status as "issued" | "cancelled" } : {}),
@@ -112,6 +126,7 @@ export function ReceiptsScreen() {
   const today = todayInIndia();
 
   const chips: FilterChip[] = [
+    ...(filters.number ? [{ id: "number", label: t("filterNumber"), value: filters.number }] : []),
     ...(filters.date
       ? [{ id: "date", label: t("filterDate"), value: formatDate(filters.date) ?? filters.date }]
       : []),
@@ -215,7 +230,23 @@ export function ReceiptsScreen() {
           toolbar={
             <FilterToolbar
               label={t("listTitle")}
-              onSubmit={(event) => event.preventDefault()}
+              onSubmit={(event) => {
+                event.preventDefault();
+                const typed = number.trim();
+                if (typed === "" || NUMBER.test(typed)) set("number", typed);
+              }}
+              search={
+                <SearchInput
+                  label={t("filterNumber")}
+                  labelVisible
+                  name="number"
+                  autoComplete="off"
+                  placeholder={t("numberExample")}
+                  maxLength={40}
+                  value={number}
+                  onChange={(event) => setNumber(event.target.value)}
+                />
+              }
               filters={
                 <>
                   <DateField
@@ -259,8 +290,14 @@ export function ReceiptsScreen() {
             />
           }
           chips={chips}
-          onRemoveChip={(id) => set(id as keyof Filters, "")}
-          onClearFilters={() => url.set({})}
+          onRemoveChip={(id) => {
+            if (id === "number") setNumber("");
+            set(id as keyof Filters, "");
+          }}
+          onClearFilters={() => {
+            setNumber("");
+            url.set({});
+          }}
           emptyTitle={t("emptyTitle")}
           emptyBody={t("firstUseBody")}
           emptyAction={

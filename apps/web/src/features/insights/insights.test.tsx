@@ -16,7 +16,8 @@ import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@
 import { expectOneCall, fireTwice } from "@/test/double-submit";
 import { intlErrors, messages, renderWithIntl, testQueryClient } from "@/test/render";
 import { SECTION, me, structureRoutes } from "@/test/school-fixtures";
-import { AttendanceScreen, recentMonths } from "./AttendanceScreen";
+import { AttendanceScreen } from "./AttendanceScreen";
+import { recentMonths } from "./MonthRegister";
 import {
   columnLetter,
   looksLikeAadhaar,
@@ -209,6 +210,7 @@ function timeline(): Timeline {
         late: 1,
         absent: 3,
         leave: 0,
+        half_day: 0,
         rate: 85,
         streak: 3,
         concern: true,
@@ -258,6 +260,7 @@ function timeline(): Timeline {
           late: 1,
           absent: 3,
           leave: 0,
+          half_day: 0,
           marks: [],
         },
       },
@@ -801,6 +804,8 @@ describe("attendance (US-1701, US-1702; FR-ATT-001..004)", () => {
     expect(cells.slice(2).map((cell) => cell.textContent)).toEqual([
       expect.stringMatching(/^P/),
       "",
+      // FR-FIT-083: days present, then days absent.
+      "1",
       "0",
     ]);
     expect(until.closest('[data-print="hide"]')).toBeNull();

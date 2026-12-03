@@ -14,9 +14,10 @@ import uuid
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 
 from app.core.db import tenant_session
+from app.messaging import replies
 from app.messaging.providers.fake import STATE
 from app.messaging.sends import service as sends
 from app.ptm import service as ptm
@@ -98,7 +99,7 @@ def test_FR_PTM_020_preview_send_and_the_message(
     sends.send_due(school.tenant_id, now=S.at(12))
     out = [m for m in STATE.sent if m["to"] == "91" + mobile]
     assert len(out) == 1
-    assert out[0]["name"].startswith("sos_ptm_invitation_v1_")
+    assert out[0]["name"].startswith("sos_ptm_invitation_v2_")
     assert out[0]["values"][1].startswith("Synthetica")  # the child's first name
     assert out[0]["values"][3].endswith(("am", "pm"))
 
@@ -115,6 +116,34 @@ def test_FR_PTM_020_preview_send_and_the_message(
     assert events[-1]["resource_id"] == ptm_id
     assert events[-1]["summary"]["queued"] == preview["recipients"]
     assert mobile not in str(events[-1]["summary"])
+
+
+def test_FR_FIT_089_the_first_text_goes_out_until_meta_approves_the_second(
+    send_school: Any, admin_engine: Engine
+) -> None:
+    school = send_school
+    principal = school.people["principal"]
+
+    def set_status(status: str) -> None:
+        with admin_engine.begin() as c:
+            c.execute(
+                text(
+                    "UPDATE msg.templates SET status = :s WHERE tenant_id = :t "
+                    "AND template_key = 'ptm_invitation' AND template_version = 2"
+                ),
+                {"s": status, "t": school.tenant_id},
+            )
+
+    def version() -> int:
+        with tenant_session(school.tenant_id, principal.user_id) as db:
+            return replies.sending_version(db, "ptm_invitation")
+
+    assert version() == 2
+    set_status("pending")
+    try:
+        assert version() == 1
+    finally:
+        set_status("approved")
 
 
 def test_FR_PTM_022_stale_preview_and_students_without_a_slot(send_school: Any, api: Any) -> None:

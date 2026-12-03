@@ -45,7 +45,7 @@ from sqlalchemy.orm import Session
 
 from app.academics import repository as repo
 from app.academics import year_end_repository as yrepo
-from app.academics.config import YearEndRules, load_config
+from app.academics.config import HALF_DAY, YearEndRules, load_config, whole_days
 from app.academics.models import YearResultRow
 from app.academics.schemas import RecordSectionOut, RosterStudentOut
 from app.academics.year_end_schemas import (
@@ -214,6 +214,7 @@ def figures_for(
 
     summaries = attendance_summary(session, ids, year.id, until=last)
     statuses = set(rules().attended_statuses)
+    halves = yrepo.attended_days(session, ids, year.starts_on, last, (HALF_DAY,))
 
     out: dict[uuid.UUID, Figures] = {}
     for sid in ids:
@@ -223,21 +224,14 @@ def figures_for(
             start, end = _window(enrolment, year, last)
             worked.update(d for d in dates.get(enrolment.section_id, []) if start <= d <= end)
         has_register = bool(worked)
-        days_attended = attended.get(sid, 0) if has_register else None
+        days_attended = (
+            whole_days(attended.get(sid, 0), halves.get(sid, 0)) if has_register else None
+        )
         working_days = len(worked) if has_register else None
         summary = summaries.get(sid)
         if summary is not None and summary.working_days is not None:
             working_days = summary.working_days
-            days_attended = sum(
-                count
-                for status, count in (
-                    ("present", summary.present),
-                    ("late", summary.late),
-                    ("leave", summary.leave),
-                    ("absent", summary.absent),
-                )
-                if status in statuses
-            )
+            days_attended = summary.days_present(statuses)
         out[sid] = Figures(
             percent=percent_of(rows),
             papers=len(rows),

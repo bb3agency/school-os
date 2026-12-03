@@ -106,6 +106,14 @@ class ReadingOut(_Out):
     version: int
 
 
+class CircularTaskOut(_Out):
+    """Who has a circular now: its open task that is due first (FR-FIT-128)."""
+
+    owner: MemberOut
+    due_on: dt.date
+    overdue: bool
+
+
 class CircularOut(_Out):
     """A circular (document of type ``circular``) and where its reading stands."""
 
@@ -119,11 +127,17 @@ class CircularOut(_Out):
     reviewed: bool
     open_suggestions: int
     tasks: int
+    given_to: CircularTaskOut | None = Field(
+        description="The open task that is due first, among the tasks you may see."
+    )
     created_at: dt.datetime
 
 
 class CircularDetail(CircularOut):
     sensitivity: Literal["C1", "C2", "C3"]
+    whole_school: bool = Field(
+        description="Everyone with document access may read it, so its title may name a task."
+    )
     reading: ReadingOut | None
 
 

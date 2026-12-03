@@ -167,6 +167,7 @@ class StudentProfile(Base):
     gender: Mapped[str | None] = mapped_column(Text)
     father_name_norm: Mapped[str | None] = mapped_column(Text)
     mother_name_norm: Mapped[str | None] = mapped_column(Text)
+    village_norm: Mapped[str | None] = mapped_column(Text)  # 0151: search by village
     current_section_id: Mapped[uuid.UUID | None]
     status: Mapped[str | None] = mapped_column(Text)
     search_tsv: Mapped[Any | None] = mapped_column(TSVECTOR)
@@ -210,6 +211,8 @@ class StudentGuardian(Base):
     student_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     guardian_id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
     relationship: Mapped[str] = mapped_column(Text)
+    # 0151: who a "guardian" is to the child ("Grandmother"); NULL for father and mother.
+    relation_detail: Mapped[str | None] = mapped_column(Text)
     is_primary: Mapped[bool] = mapped_column(Boolean, server_default=text("false"))
     created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
 

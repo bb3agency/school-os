@@ -46,7 +46,7 @@ export const IMPORT_BUSY: ReadonlySet<ImportStatus> = new Set([
 export const MAPPING_EDITABLE: ReadonlySet<ImportStatus> = new Set(["parsed", "validated"]);
 
 /** Mapping targets that are not student attributes (imports/mapping.py SPECIAL_TARGETS). */
-export const SPECIAL_TARGETS = ["class", "section", "class_section", "roll_no"] as const;
+export const SPECIAL_TARGETS = ["class", "section", "class_section", "roll_no", "surname"] as const;
 export type SpecialTarget = (typeof SPECIAL_TARGETS)[number];
 
 /**

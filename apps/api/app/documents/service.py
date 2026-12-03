@@ -1170,6 +1170,10 @@ def add_version(
 # --- reads ----------------------------------------------------------------------------------
 
 
+LIBRARY_PURPOSES: Final = frozenset({"circular", "policy", "other"})
+MAX_QUERY_WORDS: Final = 8
+
+
 def list_documents(
     session: Session,
     ctx: UserContext,
@@ -1180,9 +1184,16 @@ def list_documents(
     doc_type: str | None = None,
     academic_year_id: uuid.UUID | None = None,
     status: str | None = None,
+    library: bool = False,
+    query: str | None = None,
 ) -> tuple[list[DocumentOut], uuid.UUID | None]:
     """Documents the caller may see, newest first (permission ``document.read``); returns the
-    page and the id to continue before, if there are more."""
+    page and the id to continue before, if there are more.
+
+    ``library``: only the school's own papers (circulars, policies, letters and the like), not
+    the files SchoolOS makes or the photos and sheets of other screens (FR-FIT-123). ``query``:
+    words of the title, the issuer or the type, each of which must be there (FR-FIT-122); never
+    the file's text, logged or audited."""
     docs = repo.list_documents(
         session,
         _visibility(session, ctx),
@@ -1192,6 +1203,8 @@ def list_documents(
         doc_type=doc_type,
         academic_year_id=academic_year_id,
         status=status,
+        purposes=LIBRARY_PURPOSES if library else None,
+        words=tuple((query or "").split())[:MAX_QUERY_WORDS],
     )
     more = len(docs) > limit
     docs = docs[:limit]
@@ -1777,6 +1790,14 @@ def visible_document_ids(
     other modules' lists of rows derived from documents, e.g. the extraction queue: data-layer
     hardening note 10)."""
     return repo.visible_ids(session, document_ids, _visibility(session, ctx))
+
+
+def visible_titles(
+    session: Session, ctx: UserContext, document_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, str]:
+    """Titles of the documents among ``document_ids`` whose ACL/scope reaches the caller."""
+    ids = list(dict.fromkeys(document_ids))
+    return repo.visible_titles(session, ids, _visibility(session, ctx)) if ids else {}
 
 
 def is_own_upload(session: Session, ctx: UserContext, document_id: uuid.UUID) -> bool:

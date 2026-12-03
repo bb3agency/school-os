@@ -105,8 +105,20 @@ class _LetterBase(_Frozen):
     signature: str
 
 
+TakeKey = Literal["name_marks", "name_small", "name_other", "dob", "gender"]
+
+
+class _Take(_Frozen):
+    text: str = Field(min_length=1, max_length=400)
+    verified: bool
+
+
 class ParentLetterConfig(_LetterBase):
     reply_within_days: int = Field(ge=1, le=90)
+    take_heading: str = Field(min_length=1, max_length=60)
+    take: dict[TakeKey, _Take]
+    name_marks_kinds: frozenset[str]
+    name_other_kinds: frozenset[str]
     salutation: str
     intro: str
     steps: tuple[str, ...] = Field(min_length=1, max_length=8)
@@ -114,6 +126,25 @@ class ParentLetterConfig(_LetterBase):
     privacy_note: str
     wrong_record_note: str
     acknowledgement: str
+
+    @model_validator(mode="after")
+    def _guidance(self) -> ParentLetterConfig:
+        if set(self.take) != {"name_marks", "name_small", "name_other", "dob", "gender"}:
+            raise ValueError("take needs a text for every kind of Aadhaar correction")
+        unknown = (self.name_marks_kinds | self.name_other_kinds) - set(rd.KINDS)
+        if unknown:
+            raise ValueError(f"unknown kinds of difference: {sorted(unknown)}")
+        return self
+
+    def take_for(self, attribute: str, kinds: Collection[str]) -> str:
+        """What the parent takes to the Aadhaar centre for this difference (FR-FIT-067)."""
+        if attribute in ("dob", "gender"):
+            return self.take["dob" if attribute == "dob" else "gender"].text
+        if set(kinds) & self.name_other_kinds:
+            return self.take["name_other"].text
+        if kinds and set(kinds) <= self.name_marks_kinds:
+            return self.take["name_marks"].text
+        return self.take["name_small"].text
 
 
 class BoardLetterConfig(_LetterBase):
@@ -207,6 +238,7 @@ class _Line:
     correct_value: str
     correct_source: str
     differs: str
+    kinds: tuple[str, ...]
     evidence: tuple[str, ...]
     finding_id: uuid.UUID | None
 
@@ -262,6 +294,7 @@ def _lines(
                     if item.against in rcfg.sources
                     else item.against,
                     differs="; ".join(differs) or rcfg.kinds["different"].en,
+                    kinds=tuple(item.kinds),
                     evidence=tuple(
                         evidence_words[source]
                         for source in evidence_words
@@ -529,6 +562,7 @@ def parent_letters(
                         correct_value=_display(x.attribute, x.correct_value) or DASH,
                         source=x.correct_source,
                         differs=x.differs.capitalize(),
+                        take=letter.take_for(x.attribute, x.kinds),
                     )
                     for x in lines[sid]
                 ],
@@ -547,6 +581,7 @@ def parent_letters(
                 wrong_record_note=letter.wrong_record_note,
                 signature=letter.signature,
                 acknowledgement=letter.acknowledgement,
+                take_heading=letter.take_heading,
             ),
             profile=profile.label_en,
             verified=cfg.verified and profile.verified,

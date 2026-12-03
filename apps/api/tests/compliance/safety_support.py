@@ -180,6 +180,10 @@ def matrix_specs() -> dict[tuple[str, str], Any]:
 
     return {
         ("GET", CHECKS): lambda w, r, a: (CHECKS, None, {}),
+        # FR-FIT-105, FR-FIT-106: every date in one list, and the two A4 pages.
+        ("GET", f"{CHECKS}/print"): lambda w, r, a: (f"{CHECKS}/print", None, {}),
+        ("GET", f"{BASE}/dates"): lambda w, r, a: (f"{BASE}/dates", None, {}),
+        ("GET", f"{BASE}/dates/print"): lambda w, r, a: (f"{BASE}/dates/print", None, {}),
         ("GET", f"{CHECKS}/entries"): lambda w, r, a: (f"{CHECKS}/entries", None, {}),
         ("POST", f"{CHECKS}/entries"): lambda w, r, a: (
             f"{CHECKS}/entries",

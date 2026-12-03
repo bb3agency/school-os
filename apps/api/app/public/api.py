@@ -43,6 +43,7 @@ from sqlalchemy.orm import Session
 from app.core import ratelimit
 from app.core.db import tenant_session
 from app.core.languages import parent_language
+from app.messaging import service as messaging
 from app.public import pages, service
 from app.public.config import PARENT_KINDS, ParentKind
 from app.public.guards import PublicCaller, PublicNotFound, require_public_handle
@@ -152,7 +153,12 @@ def _envelope(caller: PublicCaller) -> LinkEnvelopeOut:
         name = tenancy.school_display_name(session)
         service.record_view(session, handle)
         return LinkEnvelopeOut(
-            kind=kind, expires_at=expires_at, language=language, school_name=name, **content
+            kind=kind,
+            expires_at=expires_at,
+            language=language,
+            school_name=name,
+            office_phone=messaging.office_phone(session),
+            **content,
         )
 
 

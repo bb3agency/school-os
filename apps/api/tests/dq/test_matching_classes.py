@@ -14,6 +14,7 @@ from app.dq.matching import MatchClass, Thresholds, classify, match_key
 
 EXACT, ORDER, SPACING = MatchClass.EXACT, MatchClass.ORDER, MatchClass.SPACING
 INITIALS, VARIANT, TYPO = MatchClass.INITIALS, MatchClass.VARIANT, MatchClass.TYPO
+PARTIAL = MatchClass.PARTIAL
 DIFFERENT, MISSING = MatchClass.DIFFERENT, MatchClass.MISSING
 
 CASES: list[tuple[str | None, str | None, MatchClass]] = [
@@ -66,6 +67,9 @@ CASES: list[tuple[str | None, str | None, MatchClass]] = [
     ("LAXMI", "లక్ష్మి", VARIANT),
     ("LAXMI SAI", "సాయి లక్ష్మి", VARIANT),
     ("VENKAT SAI", "సాయి వెంకట", ORDER),  # across scripts VENKAT and VENKATA share a key
+    # PARTIAL: one record leaves out part of the name (FR-FIT-060)
+    ("VENKATA SAI", "KOMMINENI VENKATA SAI", PARTIAL),
+    ("VENKATA SAI", "కొమ్మినేని వెంకట సాయి", PARTIAL),
     # TYPO: close enough on Jaro-Winkler or trigram similarity
     ("KOMMINENI VENKATA SAI", "KOMMINENI VENKTA SAI", TYPO),
     ("SRINIVASULU", "SRINIVASLU", TYPO),
@@ -79,7 +83,6 @@ CASES: list[tuple[str | None, str | None, MatchClass]] = [
     ("SRINIVASA RAO", "SRINIVASULU RAO", DIFFERENT),
     ("K. V. S.", "KOMMINENI VENKATA SAI", DIFFERENT),
     ("K. SAI", "V. SAI", DIFFERENT),
-    ("VENKATA SAI", "KOMMINENI VENKATA SAI", DIFFERENT),
     # MISSING: no name on one or both sides
     (None, "SAI", MISSING),
     ("", "SAI", MISSING),
@@ -187,10 +190,10 @@ def test_require_full_word_can_be_relaxed() -> None:
     assert result.match_class is INITIALS
 
 
-def test_digraph_initials_need_a_dot_and_come_from_config() -> None:
+def test_FR_FIT_061_digraph_initials_come_from_config() -> None:
     assert classify("CH. RAO", "CHOWDARY RAO").match_class is INITIALS
-    assert classify("CH RAO", "CHOWDARY RAO").match_class is DIFFERENT  # "CH" is a word here
-    no_digraphs = Thresholds(digraph_initials=())
+    assert classify("CH RAO", "CHOWDARY RAO").match_class is INITIALS  # with or without the dot
+    no_digraphs = Thresholds(digraph_initials=(), max_joined_initials=0)
     assert classify("CH. RAO", "CHOWDARY RAO", thresholds=no_digraphs).match_class is DIFFERENT
 
 

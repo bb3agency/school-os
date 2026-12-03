@@ -59,7 +59,9 @@ sending:
   # Meta error codes that are permanent (the number is not on WhatsApp, re-engagement needed,
   # the user blocked the business, ...): never retried (FR-MSG-016).
   permanent_error_codes: [131026, 131047, 131050, 131051, 131052, 132000, 132001, 132005, 132007, 132012, 132015, 132016, 133010]
-  transient_error_codes: [4, 80007, 130429, 131000, 131016, 131048, 131056, 133004]
+  # 131064: Meta's 24-hour cap on utility messages while it reviews a category (Meta docs,
+  # template categorisation, read 2026-12-03).
+  transient_error_codes: [4, 80007, 130429, 131000, 131016, 131048, 131056, 131064, 133004]
   max_attempts: 3
   # Wave R2-3G (FR-MSG-011, FR-MSG-016; ADR-0043 decision 10). Minutes after a transient send
   # error before the next try (attempt 1 -> 2, 2 -> 3): all three within an hour.
@@ -119,6 +121,14 @@ closures:
     weather:
       en: heavy rain or a storm warning
       te: భారీ వర్షం లేదా తుఫాను హెచ్చరిక
+    # FR-FIT-086: what AP schools close for besides rain (heat wave days in April and June, a
+    # bandh called the evening before).
+    heat:
+      en: very hot weather
+      te: తీవ్రమైన ఎండలు
+    bandh:
+      en: a bandh
+      te: బంద్
     government_order:
       en: an order from the government
       te: ప్రభుత్వ ఉత్తర్వు

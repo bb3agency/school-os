@@ -124,6 +124,68 @@ class WeeklyBriefOut(BaseModel):
     ask: AskOut | None
 
 
+class TodayAttendanceOut(BaseModel):
+    """How many children came today, for the whole school only (FR-FIT-124)."""
+
+    students: int | None = Field(
+        description="On the roll of the classes that have school today; null = fewer than "
+        "small_cell_min (then marked and present are null too)."
+    )
+    marked: int | None = Field(description="Of those, marked by now.")
+    present: int | None = Field(description="Of those marked, came (late and half days count).")
+    sections: int = Field(description="Classes with school today; 0 = no school today.")
+    sections_not_marked: int
+    not_marked: list[str] = Field(description="The first few of those, e.g. IX-A.")
+
+
+class TodayModeOut(BaseModel):
+    mode: str
+    total: Decimal
+
+
+class TodayFeesOut(BaseModel):
+    """Today's day book and what is still to come (``finance.read``, while fees are on)."""
+
+    receipts: int
+    net_total: Decimal = Field(description="Receipts less today's cancellations and refunds.")
+    by_mode: list[TodayModeOut] = Field(description="Receipts by way of paying, largest first.")
+    day_closed: bool
+    open_days: int = Field(description="Earlier days whose day book nobody closed.")
+    overdue: Decimal = Field(description="Past its due date, this year and earlier years.")
+    students_owing: int = Field(description="Students with any balance this year.")
+
+
+class TodayWaitingOut(BaseModel):
+    """What waits for the reader's own yes or no (never their own requests); each null without
+    the approving permission."""
+
+    corrections: int | None
+    certificates: int | None
+    fee_requests: int | None
+
+
+class TodayTasksOut(BaseModel):
+    overdue: int
+    due_today: int
+    whole_school: bool
+
+
+class TodayOut(BaseModel):
+    """The school today, for the owner and the principal (FR-FIT-124..127). Counts and rupee
+    totals only: no names, no student, no class's own attendance. A section is null when the
+    reader lacks the permission of the screen behind it."""
+
+    date: dt.date
+    small_cell_min: int
+    attendance: TodayAttendanceOut | None = Field(
+        description="Null without a current academic year."
+    )
+    fees: TodayFeesOut | None
+    waiting: TodayWaitingOut
+    tasks: TodayTasksOut | None
+    next_deadline: DeadlineOut | None
+
+
 class BriefHistoryItemOut(BaseModel):
     id: uuid.UUID
     week_start: dt.date
@@ -159,5 +221,11 @@ __all__ = [
     "FeesOut",
     "FindingsOut",
     "ReadinessLineOut",
+    "TodayAttendanceOut",
+    "TodayFeesOut",
+    "TodayModeOut",
+    "TodayOut",
+    "TodayTasksOut",
+    "TodayWaitingOut",
     "WeeklyBriefOut",
 ]

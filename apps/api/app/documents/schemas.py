@@ -21,6 +21,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.authz.http import DEFAULT_LIMIT, MAX_LIMIT
 from app.core.redaction import contains_full_aadhaar
 
 # Purposes a client may upload for; ``certificate`` documents are generated (FR-CERT-010).
@@ -185,6 +186,26 @@ class DocumentUpdate(_In):
             if name in self.model_fields_set and getattr(self, name) is None:
                 raise ValueError(f"{name} cannot be null")
         return self
+
+
+class DocumentSearchIn(_In):
+    """``POST /documents/search`` (FR-FIT-122): titles can name a child, so the words travel in
+    the body (SEC-008). Same filters, page size and cursor as ``GET /documents``."""
+
+    query: Annotated[str, BeforeValidator(nfc), AfterValidator(_no_full_aadhaar)] = Field(
+        min_length=1,
+        max_length=120,
+        description="Words of the title, the issuer or the type (circular, letter, ...); every "
+        "word must be there. Not the text inside the file.",
+    )
+    library: bool = Field(
+        default=False, description="Only the school's own papers (see GET /documents)."
+    )
+    purpose: Purpose | None = None
+    doc_type: DocType | None = None
+    status: DocumentStatus | None = None
+    limit: int = Field(default=DEFAULT_LIMIT, ge=1, le=MAX_LIMIT)
+    cursor: str | None = Field(default=None, max_length=512)
 
 
 # --- outputs --------------------------------------------------------------------------------

@@ -37,6 +37,19 @@ your school's records each time you open the page: nothing is ticked by hand.
 | Portal calendar reviewed | **Review the calendar** | Office admin |
 | Documents uploaded for Ask | **Upload documents** | Office staff |
 
+### Set up the structure in four steps
+
+1. **Add academic year**: type the days your school opens and closes. The first year is made the
+   current one.
+2. **Add standard classes**: choose the lowest and the highest class you run, and whether you write
+   Class X, Class 10 or 10th Class.
+3. **Sections for many classes**: type the sections (A, B, C, or Rose, Lily) and untick the classes
+   that have others. A school of 15 classes is done in one or two rounds.
+4. Choose the class teachers, section by section.
+
+For the next year, add the year and select **Copy sections of** the year before. Class teachers are
+not copied.
+
 **Not needed** appears, for example, for the staff register while it is switched off, for fees
 when the school does not keep its fee ledger in SchoolOS, and for Ask when the school's AI setting
 is off. The owner sees **Not visible to you** on the staff register step, because the owner does

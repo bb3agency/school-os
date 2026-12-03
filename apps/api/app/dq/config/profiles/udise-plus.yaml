@@ -9,7 +9,7 @@
 # not read from a primary document field by field, so `verified` stays false until a school's
 # portal screen or the official 2026-27 DCF confirms it.
 key: udise-plus
-version: 2
+version: 3
 label_en: UDISE+ student profile 2026-27
 label_te: UDISE+ విద్యార్థి ప్రొఫైల్ 2026-27
 
@@ -36,6 +36,7 @@ name_format:
   max_length: 100
   latin_only: true
   allowed_punctuation: " .'"
+  no_titles: true             # FR-FIT-071: no Smt., Mr., Late (reported; CBSE prints them as typed)
 
 # UDISE+ generates APAAR IDs from the Aadhaar-as-printed details.
 needs_apaar: true

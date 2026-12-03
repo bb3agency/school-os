@@ -116,7 +116,7 @@ describe("attendance entry (FR-UI-090, FR-UI-091)", () => {
       within(ravi)
         .getAllByRole("radio")
         .map((radio) => radio.getAttribute("aria-label")),
-    ).toEqual(["Present", "Absent", "Late", "Leave"]);
+    ).toEqual(["Present", "Absent", "Late", "Half day", "Leave"]);
     expect(within(ravi).getByRole("radio", { name: "Present" })).toBeChecked();
     // Native radios: the arrow keys move between them.
     within(ravi).getByRole("radio", { name: "Present" }).focus();

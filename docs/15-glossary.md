@@ -58,7 +58,7 @@
 | **HNSW** | Approximate nearest-neighbour index used by pgvector |
 | **Hybrid retrieval** | Combining vector similarity, full-text and trigram search |
 | **Maker-checker** | Control requiring a second authorized person to approve a change |
-| **Match class** | Category of name difference (EXACT, ORDER, SPACING, INITIALS, VARIANT, TYPO, DIFFERENT) |
+| **Match class** | Category of name difference (EXACT, ORDER, SPACING, INITIALS, VARIANT, PARTIAL, TYPO, DIFFERENT) |
 | **Outbox** | Table of domain events written in the same transaction as data changes, then dispatched |
 | **Per-source value** | An attribute value recorded with its origin (admission register, Aadhaar-as-printed, UDISE+, board, …) |
 | **PITR** | Point-in-time recovery for databases |

@@ -38,7 +38,7 @@
 # sits on a committee in this register (student representatives: owner question). Minutes and
 # action points are typed by staff: the form says never to type a student's name, and a full
 # Aadhaar number typed by mistake is masked before it is stored.
-version: 1
+version: 2
 verified: false
 source: "docs/research/2026-11-features/compliance-safety.md FC-05 (2026-11-09); POSH Act 2013 ss.4, 21; RTE Act 2009 s.21; MoE School Safety and Security Guidelines 2021 and CBSE Affiliation Bye-Laws 2018 (secondary summaries); CBSE circular Acad-17/2015 (search excerpts); Sukdeb Saha v. State of AP, 2025 INSC 893, guideline 8 (as read for app/compliance/wellbeing.yaml)"
 
@@ -77,7 +77,7 @@ kinds:
         - {role: presiding_officer, min: 1, max: 1, woman: true, category: staff}
         - {role: employee_member, min: 2, category: staff}
         - {role: external_member, min: 1, max: 1, category: external}
-    note: "A senior woman employee presides; at least two staff members; one member from an NGO or association committed to women's causes or familiar with sexual harassment issues; at least half the members women; a term of at most three years. It prepares an annual report for the school and the District Officer (date to confirm). One meeting a year is a SchoolOS proposal (the Act sets none). Minutes only as a restricted document."
+    note: "A senior woman employee presides; at least two staff members; one member from an NGO or association committed to women's causes or familiar with sexual harassment issues; at least half the members women; a term of at most three years. It prepares a yearly report for the school and the District Officer (see Yearly return on the committee's page). One meeting a year is a SchoolOS proposal (the Act sets none). Minutes only as a restricted document."
     applies_note: "Every workplace with 10 or more workers (POSH Act s.4(1))."
     source: "Sexual Harassment of Women at Workplace (Prevention, Prohibition and Redressal) Act 2013, s.4 (constitution, composition, term) and s.21 (annual report); statute text, read from secondary copies"
     verified: false
@@ -130,6 +130,7 @@ kinds:
   rte_school_management_committee:
     label: School Management Committee (RTE Act section 21)
     boards: []
+    expected: false
     confidential: false
     term_months: 24
     meetings_per_year: 12
@@ -188,6 +189,24 @@ kinds:
         - {role: convener, min: 1, max: 1, category: staff}
     note: "A confidential way to raise harassment, ragging or bullying with a named contact, as the Supreme Court's 2025 guidelines ask (an internal committee or designated authority). Members and meetings are SchoolOS proposals. Minutes only as a restricted document."
     source: "Sukdeb Saha v. State of Andhra Pradesh, 2025 INSC 893, guideline 8 (as read for app/compliance/wellbeing.yaml); CBSE circular source to confirm"
+    verified: false
+  governing_body:
+    label: Governing Body (AP private school rules)
+    boards: [BSEAP]
+    expected: false
+    confidential: false
+    term_months: 12
+    meetings_per_year: 3
+    composition:
+      min_members: 6
+      roles:
+        - {role: chairperson, min: 1, max: 1}
+        - {role: member_secretary, min: 1, max: 1}
+        - {role: teacher_member, min: 1, category: staff}
+        - {role: parent_member, min: 2, category: parent}
+    note: "As we read a copy of the rules: the chairperson and correspondent of the management, the head of the school, one teacher, and the president and vice-president of the parents' association; at least three meetings in a school year, with seven clear days' notice. It fixes the fees. The list goes to the DEO each year."
+    applies_note: "AP private schools under the 1993 rules (to confirm with your DEO office). Set it up if your school has one."
+    source: "AP Educational Institutions (Establishment, Recognition, Administration and Control of Schools under Private Managements) Rules 1993, rules 15 and 16, online copy of unknown amendment date"
     verified: false
 
   other:

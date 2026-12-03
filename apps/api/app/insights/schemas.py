@@ -243,6 +243,7 @@ class AttendanceIndicatorOut(_Out):
     late: int
     absent: int
     leave: int
+    half_day: int = 0
     rate: float | None
     streak: int = Field(description="Consecutive absences up to the last marked day")
     concern: bool
@@ -331,6 +332,7 @@ class AttendanceMonthEvent(_Out):
     late: int
     absent: int
     leave: int
+    half_day: int = 0
     marks: list[AttendanceDayEvent]
 
 

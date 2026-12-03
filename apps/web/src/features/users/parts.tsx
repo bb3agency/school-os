@@ -21,7 +21,7 @@ import {
 
 const SYSTEM_ROLES: readonly string[] = TENANT_ROLES;
 
-function isSystemRole(role: string): role is TenantRoleKey {
+export function isSystemRole(role: string): role is TenantRoleKey {
   return SYSTEM_ROLES.includes(role);
 }
 
@@ -134,6 +134,7 @@ export function RoleCheckboxes({
 }) {
   const grantable = (role: StaffRole) => role.grantable;
   const t = useTranslations("school.users.rolesForm");
+  const tu = useTranslations("school.users");
   const label = useRoleLabel(roles);
   const errorId = useId();
   const generatedId = useId();
@@ -152,6 +153,8 @@ export function RoleCheckboxes({
           const hintId = `${baseId}-${role.key}-hint`;
           const invalid = role.key === firstEnabled && Boolean(error);
           const notes = [
+            // FR-FIT-113: what the job is, before the rules about it.
+            ...(isSystemRole(role.key) ? [tu(`roleJobs.${role.key}`)] : []),
             ...(role.needs_mfa ? [t("needsMfa")] : []),
             ...(!role.is_system ? [t("schoolRole")] : []),
             ...(role.scoped ? [t("scopedRole")] : []),

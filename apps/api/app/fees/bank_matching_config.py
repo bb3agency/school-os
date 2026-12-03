@@ -11,6 +11,7 @@ number (all-digit tokens other than 12 digits are refused) and never the narrati
 from __future__ import annotations
 
 import re
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Final
@@ -70,6 +71,7 @@ class BankMatchingRules(_Frozen):
 class ChequesListSpec(_Frozen):
     max_rows: int = Field(ge=10, le=2000)
     deposit_batch_max: int = Field(ge=1, le=500)
+    return_charge_max: Decimal = Field(gt=0)
     deposit_due_days: int = Field(ge=0, le=30)
 
 

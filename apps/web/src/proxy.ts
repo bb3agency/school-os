@@ -38,8 +38,9 @@ const NON_LOCALISED_PREFIXES = ["/bff/", "/healthz"] as const;
  */
 const OWN_CSP_PATHS: readonly RegExp[] = [
   /^\/bff\/api\/v1\/change-requests\/[0-9a-f-]{36}\/memo$/i,
-  // FR-CERT-011, FR-REG-004: certificate and register print views (hashed style blocks only).
-  /^\/bff\/api\/v1\/certificates\/[0-9a-f-]{36}\/print$/i,
+  // FR-CERT-011, FR-REG-004: certificate (one, or many together: FR-FIT-029) and
+  // register print views (hashed style blocks only).
+  /^\/bff\/api\/v1\/certificates\/([0-9a-f-]{36}\/)?print$/i,
   /^\/bff\/api\/v1\/registers\/(transfer-certificates|certificates|admission-withdrawal)$/i,
   // FR-DQ-045 (ADR-0040): parent verification slips of board and portal readiness.
   /^\/bff\/api\/v1\/dq\/readiness\/[a-z0-9][a-z0-9-]{0,63}\/slips$/i,
@@ -54,7 +55,9 @@ const OWN_CSP_PATHS: readonly RegExp[] = [
   /^\/bff\/api\/v1\/fees\/tax-certificates\/[0-9a-f-]{36}\/print$/i,
   // FM-07 (FR-FEE-107): the family payment hand-over slip; FM-10 (FR-FEE-115): the fee
   // structure notice (each answer carries its own policy of hashed style blocks).
-  /^\/bff\/api\/v1\/fees\/(family-payments\/slip|structure-notice\/print)$/i,
+  /^\/bff\/api\/v1\/fees\/(family-payments\/(slip|receipts)|structure-notice\/print)$/i,
+  // FR-FIT-050, FR-FIT-051: fee due slips and a student's fee statement.
+  /^\/bff\/api\/v1\/fees\/(dues\/slips|accounts\/[0-9a-f-]{36}\/statement)\/print$/i,
   // FM-08 (FR-FEE-136): the list of cheques deposited on a day, for the bank's pay-in slip.
   /^\/bff\/api\/v1\/fees\/cheques\/deposit-slip\/print$/i,
   // FR-FEE-150/151 (D89): fees due before an exam, the accountant's list and the count summary.
@@ -71,7 +74,7 @@ const OWN_CSP_PATHS: readonly RegExp[] = [
   // FO-02 (FR-UDI-007): the UDISE+ correction request letter to the MEO.
   /^\/bff\/api\/v1\/dq\/udise-corrections\/[0-9a-f-]{36}\/letter$/i,
   // FA-08 (FR-DQ-051, FR-DQ-054): the fix-owner letters to parents and to the board office.
-  /^\/bff\/api\/v1\/dq\/readiness\/[a-z0-9][a-z0-9-]{0,63}\/(parent-letters|board-letter)$/i,
+  /^\/bff\/api\/v1\/dq\/readiness\/[a-z0-9][a-z0-9-]{0,63}\/(parent-letters|board-letter|class-list)$/i,
   // FR-APC-015: the APAAR on board forms list (A4).
   /^\/bff\/api\/v1\/dq\/apaar-board\/print$/i,
   // FO-06 (FR-EXP-013) enrolment statistics and FO-11 (FR-EXP-022) scheme attendance list.
@@ -79,6 +82,8 @@ const OWN_CSP_PATHS: readonly RegExp[] = [
   /^\/bff\/api\/v1\/scheme-packs\/attendance\/print$/i,
   // FC-07 / FO-12 (FR-COMP-038): the inspection pack index.
   /^\/bff\/api\/v1\/compliance\/inspection-packs\/[0-9a-f-]{36}\/index$/i,
+  // FR-FIT-105, FR-FIT-106: the year's dates and the drills and checks register.
+  /^\/bff\/api\/v1\/compliance\/(dates|checks)\/print$/i,
   // FT-04 (FR-RC-014): report-card print views, one batch or one card (hashed style + data: logo).
   /^\/bff\/api\/v1\/(report-card-batches|report-cards)\/[0-9a-f-]{36}\/print$/i,
   // ADR-0066 (FR-HPC-024): holistic progress card print views (hashed style only).

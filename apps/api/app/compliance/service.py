@@ -10,7 +10,9 @@ sanitation): no personal data, no new data class.
 - **Renewal history (FR-COMP-004, FR-COMP-005).** Recording a kind the school already holds is
   its renewal: the old row becomes ``superseded`` (kept), the new one ``current``. A row
   recorded by mistake is ``removed``; when it was a renewal, the one it replaced is current
-  again. At most one current row per catalogue kind (partial unique index).
+  again. A school may hold several papers of a kind side by side (two buildings, two lifts;
+  FR-FIT-100): ``another`` adds one, ``renews_id`` says which one is renewed, and at most one
+  current row per kind and ``covers`` text (partial unique index).
 - **Evidence (FR-COMP-006).** A copy in Documents the caller can see (through
   ``documents.service``); deleting the document leaves the row without a copy.
 - **State (FR-COMP-010).** ``valid`` / ``expiring`` (within ``expiring_days``) / ``expired`` /
@@ -85,6 +87,7 @@ MANAGERS = notifications.PermissionSelector(MANAGE)
 OTHER_NOTICE_LABEL: Final = "A certificate the school added"
 EDITABLE: Final = (
     "label",
+    "covers",
     "reference_no",
     "issued_by",
     "valid_from",
@@ -147,7 +150,8 @@ def _boards(session: Session) -> list[str]:
     return boards
 
 
-def _kind_label(row: Row) -> str:
+def kind_label(row: Row) -> str:
+    """The catalogue label, or the school's own name for ``other``."""
     if row.kind == cfg.OTHER and row.label:
         return row.label
     kind = cfg.catalogue().kinds.get(row.kind)
@@ -155,7 +159,7 @@ def _kind_label(row: Row) -> str:
 
 
 def _state(row: Row, day: dt.date) -> State:
-    return cfg.state(row.valid_until, day, expiring_days=cfg.catalogue().expiring_days)
+    return cfg.state(row.valid_until, day, expiring_days=cfg.catalogue().soon_days(row.kind))
 
 
 @dataclass(slots=True)
@@ -200,12 +204,14 @@ def _out(row: Row, day: dt.date, names: _Lookups) -> ComplianceCertificateOut:
     return ComplianceCertificateOut(
         id=row.id,
         kind=row.kind,
-        kind_label=_kind_label(row),
+        kind_label=kind_label(row),
         label=row.label,
+        covers=row.covers,
         reference_no=row.reference_no,
         issued_by=row.issued_by,
         valid_from=row.valid_from,
         valid_until=row.valid_until,
+        apply_by=cfg.catalogue().apply_by(row.kind, row.valid_until),
         state=_state(row, day),
         days_left=(row.valid_until - day).days if row.valid_until else None,
         document=document,
@@ -233,7 +239,10 @@ def _kinds_out(boards: list[str]) -> list[KindOut]:
             typical_validity_months=kind.typical_validity_months,
             note=kind.note,
             disclosure_items=list(kind.disclosure_items) if "CBSE" in boards else [],
-            applies=key != cfg.OTHER and kind.applies_to(boards),
+            applies=key != cfg.OTHER and kind.expected_of(boards),
+            offered=kind.applies_to(boards),
+            only_if=kind.only_if,
+            apply_before_days=kind.apply_before_days,
         )
         for key, kind in cat.kinds.items()
     ]
@@ -275,6 +284,7 @@ def register(session: Session, ctx: UserContext) -> RegisterOut:
             else dt.date.max,
             keys.index(r.kind) if r.kind in keys else len(keys),
             r.kind_label,
+            (r.certificate.covers or "").casefold() if r.certificate else "",
         )
     )
     counts = {s: sum(1 for r in out if r.state == s) for s in _ORDER}
@@ -303,18 +313,21 @@ def _owner_choices(session: Session) -> list[ComplianceOwnerOut]:
 
 def summary(session: Session, ctx: UserContext) -> RegisterSummaryOut:
     """Counts only, for the school dashboard (``compliance.read``; FR-COMP-014)."""
-    cat = cfg.catalogue()
     day = today(session)
     rows = repo.current_rows(session)
     states = [_state(r, day) for r in rows]
-    held = {r.kind for r in rows}
-    missing = sum(1 for k in cat.kinds_for(_boards(session)) if k not in held)
     return RegisterSummaryOut(
         expired=states.count("expired"),
         expiring=states.count("expiring"),
-        missing=missing,
+        missing=missing_count(session),
         wellbeing_open=wellbeing.open_count(session, ctx),
     )
+
+
+def missing_count(session: Session) -> int:
+    """Expected kinds with no current certificate."""
+    held = {r.kind for r in repo.current_rows(session)}
+    return sum(1 for k in cfg.catalogue().kinds_for(_boards(session)) if k not in held)
 
 
 def _load(session: Session, certificate_id: uuid.UUID, *, lock: bool = False) -> Row:
@@ -342,7 +355,7 @@ def get_certificate(
 
 def _check_texts(data: CertificateCreate | CertificateUpdate) -> list[dict[str, str]]:
     errors = []
-    for field in ("label", "reference_no", "issued_by", "notes"):
+    for field in ("label", "covers", "reference_no", "issued_by", "notes"):
         value = getattr(data, field, None)
         if value and contains_full_aadhaar(value):
             errors.append(_error(field, "aadhaar_full_number_rejected"))
@@ -376,6 +389,7 @@ def _check_label(kind: str, label: str | None) -> list[dict[str, str]]:
 def _values(data: CertificateCreate | CertificateUpdate, kind: str) -> dict[str, Any]:
     return {
         "label": data.label if kind == cfg.OTHER else None,
+        "covers": data.covers,
         "reference_no": data.reference_no,
         "issued_by": data.issued_by,
         "valid_from": data.valid_from,
@@ -386,29 +400,57 @@ def _values(data: CertificateCreate | CertificateUpdate, kind: str) -> dict[str,
     }
 
 
+def _same_cover(a: str | None, b: str | None) -> bool:
+    return (a or "").casefold() == (b or "").casefold()
+
+
+def _renewed(  # noqa: PLR0911 - one answer per case reads best
+    session: Session, data: CertificateCreate
+) -> tuple[Row | None, list[dict[str, str]]]:
+    """The current row this one renews, if any (FR-COMP-004, FR-FIT-100)."""
+    if data.renews_id is not None:
+        found = repo.get(session, data.renews_id, lock=True)
+        if found is None or found.kind != data.kind or found.status != repo.CURRENT:
+            return None, [_error("renews_id", "renews_not_found")]
+        others = [r for r in repo.current_of_kind(session, data.kind) if r.id != found.id]
+        if data.kind != cfg.OTHER and any(_same_cover(r.covers, data.covers) for r in others):
+            return None, [_error("covers", "covers_taken")]
+        return found, []
+    if data.kind == cfg.OTHER:
+        return None, []
+    held = repo.current_of_kind(session, data.kind, lock=True)
+    if data.another:
+        if held and data.covers is None:
+            return None, [_error("covers", "covers_required")]
+        if any(_same_cover(r.covers, data.covers) for r in held):
+            return None, [_error("covers", "covers_taken")]
+        return None, []
+    if len(held) > 1:
+        return None, [_error("renews_id", "renews_required")]
+    return (held[0] if held else None), []
+
+
 def record(session: Session, ctx: UserContext, data: CertificateCreate) -> ComplianceCertificateOut:
     """Record a certificate (``compliance.manage``; FR-COMP-004). A catalogue kind the school
-    already holds is renewed: the current one is kept as ``superseded``. For ``other``,
-    ``renews_id`` names the one it renews. Errors (422): ``unknown_kind``, ``label_required``,
-    ``label_not_allowed``, ``renews_not_allowed``, ``renews_not_found``, ``document_not_found``,
-    ``owner_not_active``, ``aadhaar_full_number_rejected``; a renewal racing another: 409."""
+    already holds is renewed: the current one is kept as ``superseded``. ``another`` holds a
+    further paper of the kind beside it, told apart by ``covers`` (FR-FIT-100); ``renews_id``
+    names the one renewed when several are held, and for ``other``. Errors (422):
+    ``unknown_kind``, ``label_required``, ``label_not_allowed``, ``renews_not_allowed`` (with
+    ``another``), ``renews_required``, ``renews_not_found``, ``covers_required``,
+    ``covers_taken``, ``document_not_found``, ``owner_not_active``,
+    ``aadhaar_full_number_rejected``; a renewal racing another: 409."""
     cat = cfg.catalogue()
     errors: list[dict[str, str]] = []
     if data.kind not in cat.kinds:
         errors.append(_error("kind", "unknown_kind"))
     errors += _check_label(data.kind, data.label)
-    if data.renews_id is not None and data.kind != cfg.OTHER:
+    if data.renews_id is not None and data.another:
         errors.append(_error("renews_id", "renews_not_allowed"))
     errors += _check_texts(data)
     errors += _check_refs(session, ctx, data)
     previous: Row | None = None
     if not errors:
-        if data.kind != cfg.OTHER:
-            previous = repo.current_of_kind(session, data.kind, lock=True)
-        elif data.renews_id is not None:
-            previous = repo.get(session, data.renews_id, lock=True)
-            if previous is None or previous.kind != cfg.OTHER or previous.status != repo.CURRENT:
-                errors.append(_error("renews_id", "renews_not_found"))
+        previous, errors = _renewed(session, data)
     if errors:
         raise ValidationFailed(errors)
     row_id = new_id()
@@ -471,7 +513,8 @@ def update(
 ) -> ComplianceCertificateOut:
     """Correct the current certificate (``compliance.manage``, ``If-Match``; FR-COMP-008).
     Changing "valid until" restarts its reminders. Errors: 409 ``certificate_not_current``,
-    412 stale ``If-Match``, 422 as :func:`record`."""
+    412 stale ``If-Match``, 422 as :func:`record` (``covers_taken``: another current paper of
+    the kind covers the same)."""
     row = _load(session, certificate_id, lock=True)
     _check_version(row, expected_version)
     _require_current(row)
@@ -483,6 +526,11 @@ def update(
     changed = sorted(k for k, v in values.items() if getattr(row, k) != v)
     if "valid_until" in changed:
         values.update(last_reminded_lead=None, last_reminded_on=None)
+    if row.kind != cfg.OTHER and any(
+        r.id != row.id and _same_cover(r.covers, data.covers)
+        for r in repo.current_of_kind(session, row.kind, lock=True)
+    ):
+        raise ValidationFailed([_error("covers", "covers_taken")])
     updated = repo.update_row(session, row, values, expected_version=expected_version)
     if updated is None:
         raise PreconditionFailed("The certificate was changed by someone else. Reload it.")
@@ -509,11 +557,19 @@ def remove(
     if updated is None:
         raise PreconditionFailed("The certificate was changed by someone else. Reload it.")
     if previous is not None:
-        repo.set_values(
-            session,
-            previous.id,
-            {"status": "current", "superseded_by": None, "superseded_at": None},
-        )
+        try:
+            with session.begin_nested():
+                repo.set_values(
+                    session,
+                    previous.id,
+                    {"status": "current", "superseded_by": None, "superseded_at": None},
+                )
+        except IntegrityError:
+            # FR-FIT-100: another paper now covers what the earlier one covered.
+            raise Conflict(
+                "Another certificate covers the same now. Correct what it covers first.",
+                code="conflict",
+            ) from None
     _audit(
         session,
         "compliance.certificate.removed",
@@ -538,7 +594,8 @@ def send_reminders(tenant_id: uuid.UUID, *, day: dt.date | None = None) -> int:
     the renewal owner (when still an active member) and the holders of ``compliance.manage``.
     Idempotent per certificate and lead day (``last_reminded_lead``) and per recipient and day
     (dedupe key). Returns how many certificates were reminded."""
-    rules = cfg.catalogue().reminders
+    cat = cfg.catalogue()
+    rules = cat.reminders
     sent = 0
     with tenant_session(tenant_id) as session:
         on = day or today(session)
@@ -546,7 +603,7 @@ def send_reminders(tenant_id: uuid.UUID, *, day: dt.date | None = None) -> int:
             due = cfg.due_reminder(
                 row.valid_until,
                 on,
-                lead_days=rules.lead_days,
+                lead_days=cat.lead_days(row.kind),
                 expired_every_days=rules.expired_every_days,
                 last_lead=row.last_reminded_lead,
                 last_on=row.last_reminded_on,
@@ -622,7 +679,7 @@ def disclosure_certificates(session: Session) -> dict[str, list[DisclosureCertif
                     DisclosureCertificate(
                         certificate_id=row.id,
                         kind=row.kind,
-                        kind_label=_kind_label(row),
+                        kind_label=kind_label(row),
                         document_id=row.document_id,
                         valid_until=row.valid_until,
                         state=_state(row, day),
@@ -733,6 +790,8 @@ __all__ = [
     "disclosure_policy",
     "export_records",
     "get_certificate",
+    "kind_label",
+    "missing_count",
     "purge_tenant_data",
     "record",
     "referral_services",

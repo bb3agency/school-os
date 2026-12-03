@@ -13,18 +13,34 @@ as not yet checked: compare them with your board and state rules once.
 
 ## 1. Record a certificate (fire NOC, building safety, recognition and others)
 
-1. Upload the scan in **Documents** first.
-2. Open **Compliance certificates** and select **Record a certificate**.
-3. Choose the **Certificate**, then type the **Certificate number**, **Issued by**, **Valid from**
-   and **Valid until** (leave it empty if it does not expire). Choose the **Copy in Documents** and
-   **Who renews it**.
-4. Select **Record certificate**.
+1. Open **Compliance certificates** and select **Record** on the row, or **Record a certificate**
+   for a paper not in the list (lift licence, insurance, food registration and others are offered
+   with "only if").
+2. Type **What it covers** as printed on it ("Main block, ground and two floors, 39 classrooms").
+   An inspector compares it with the building.
+3. Type the **Certificate number**, **Issued by**, **Valid from** and **Valid until** (leave it
+   empty if it does not expire).
+4. Choose the **Copy in Documents**. If the scan is not there yet, select **Upload the scan in a new
+   tab**, upload it, come back and choose it. Choose **Who renews it**.
+5. Select **Record certificate**.
 
-When a certificate is renewed, select **Renew** on its row and record the new one; the old one
-stays in the history. SchoolOS reminds the person who renews it, and everyone who manages
-compliance, before the expiry date and while it is expired.
+**Two buildings, two lifts, two policies.** Open the **⋯** menu on the row and select **Add another
+of this kind**. Say what the new one covers: both stay, each with its own dates and reminders.
 
-Before an inspection, select **Prepare for an inspection**.
+**Renewal.** Select **Renew** on the row. The office, what it covers and who renews it are filled in:
+type the new number and dates. The old one stays under **⋯** > **Earlier certificates**.
+
+SchoolOS reminds the person who renews it, and everyone who manages compliance, before the expiry
+date and while it is expired. For papers that must be applied for months earlier (CBSE extension,
+income tax registration) the row shows **Apply for renewal by**.
+
+**All dates.** The second tab shows everything that ends or falls due in the next year: certificates,
+safety checks and returns, policy reviews, committee terms and meetings, portal windows. Select
+**Print for the office wall** for an A4 list, month by month.
+
+Before an inspection, select **Prepare for an inspection**. Items marked **Own files** (audited
+accounts, approved plan, acquittance register and others) are papers your school keeps itself: tick
+them off by hand on the printed index.
 
 ## 2. Log a safety drill or check
 
@@ -37,6 +53,13 @@ Before an inspection, select **Prepare for an inspection**.
 Record counts and short notes only: never a student's name, and never a photo that shows
 children. The list shows what is up to date, due soon, overdue or never logged. Reminders start
 after the first entry of each kind.
+
+**Yearly returns** are in the same list with their date: the Internal Committee's report (31
+January) and, for AP State Board schools, the affidavit (30 April) and the annual report with audited
+accounts (30 September) to the DEO. These dates are reported, not checked: ask the office once. Log
+the day you sent it and attach the acknowledgement.
+
+When an inspector asks for the drill register, select **Print the register**.
 
 ## 3. Add a policy and ask staff to read it
 
@@ -65,6 +88,9 @@ Committees are for adults only: never add a student.
 
 **Composition gaps** show where the committee may not meet its rule (for example the number of
 women members). Select **Print composition** for an inspector.
+
+The Internal Committee's page also shows its **yearly return**: when it is due and when it was last
+sent. If your school has the **Governing Body** of the AP private school rules, set it up here too.
 
 ## 5. Student wellbeing checklist
 

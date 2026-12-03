@@ -27,9 +27,9 @@ from pydantic import (
 HeadKind = Literal["tuition", "admission", "exam", "books", "transport", "other"]
 PlanStatus = Literal["draft", "active", "superseded"]
 LateFeeKind = Literal["none", "flat_per_instalment", "per_day"]
-CounterMode = Literal["cash", "cheque", "bank_transfer", "upi_qr"]
+CounterMode = Literal["cash", "cheque", "bank_transfer", "upi_qr", "card"]
 # ``financing``: settled by a fee financing partner (FR-FEE-168; ADR-0063).
-ReceiptMode = Literal["cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "financing"]
+ReceiptMode = Literal["cash", "cheque", "bank_transfer", "upi_qr", "card", "razorpay", "financing"]
 ReceiptStatus = Literal["issued", "cancelled"]
 PdfStatus = Literal["queued", "ready", "failed"]
 RequestStatus = Literal["pending", "approved", "rejected", "withdrawn"]
@@ -48,11 +48,13 @@ AdjustmentReasonOut = Literal[
     "correction",
     "write_off",
     "addon_removal",
+    "cheque_return_charge",  # FR-FIT-045: asked for with a returned cheque, never by hand
     "other",
 ]
 CancelReason = Literal[
     "wrong_student",
     "wrong_amount",
+    "wrong_mode",
     "cheque_dishonoured",
     "duplicate_entry",
     "other",
@@ -66,7 +68,8 @@ EntryKind = Literal[
     "charge", "concession", "late_fee", "adjustment", "payment", "payment_reversal", "refund"
 ]
 ApprovalKind = Literal["concession", "adjustment", "cancellation", "refund", "sponsorship"]
-PaperSize = Literal["A5", "A4"]
+PaperSize = Literal["A5", "A4", "A5_2", "A4_2", "ROLL80"]
+HandedTo = Literal["bank", "management", "safe"]
 
 
 def _nfc(value: Any) -> Any:
@@ -99,6 +102,9 @@ CategoryCode = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,31}$
 InstalmentNo = Annotated[int, Field(ge=1, le=24)]
 GstNote = Annotated[
     str, BeforeValidator(_nfc), StringConstraints(min_length=1, max_length=200, pattern=_NO_CONTROL)
+]
+ReceiptNote = Annotated[
+    str, BeforeValidator(_nfc), StringConstraints(min_length=1, max_length=120, pattern=_NO_CONTROL)
 ]
 Typed = Annotated[
     str, BeforeValidator(_nfc), StringConstraints(min_length=1, max_length=40, pattern=_NO_CONTROL)
@@ -363,6 +369,8 @@ class AccountSummary(_Out):
     # FM-01 (FR-FEE-036): what the student's open accounts of earlier years still owe (counter
     # search only; zero elsewhere).
     earlier_years_due: Money = Decimal("0.00")
+    # FR-FIT-048 (counter search only): the parent's name tells two children of one name apart.
+    parent_name: str | None = None
     # FR-FYR-005 (counter search only): the account is of an earlier year, because the student
     # has none of the current one; its academic year's label.
     earlier_year: bool = False
@@ -460,12 +468,16 @@ class StatementOut(_Out):
 
 class ModeDetailsIn(_In):
     """Cheque: ``cheque_number`` (6 digits), ``bank_name``, ``cheque_date``. Bank transfer:
-    ``reference`` (12-22 letters or digits)."""
+    ``reference`` (12-22 letters or digits); with ``paid_in_on`` (the parent paid cash in at the
+    school's bank) the number on the pay-in slip instead (3-22). Card machine: ``approval_code``
+    (the approval code or RRN of the charge slip, 4-12); never a card number."""
 
     cheque_number: Typed | None = None
     bank_name: Line | None = None
     cheque_date: dt.date | None = None
     reference: Typed | None = None
+    paid_in_on: dt.date | None = None
+    approval_code: Typed | None = None
 
 
 class AllocationIn(_In):
@@ -478,7 +490,8 @@ class ReceiptCreate(_In):
     """Take a payment at the counter (FR-FEE-010). ``amount`` > 0 and ≤ what is due now (no
     advances). ``allocations`` default to oldest due first; when given they must add up to the
     amount and stay within each line's due. ``utr``: the 12-digit UPI reference (``upi_qr``
-    only)."""
+    only). ``paid_by_name``: who brought the money when it is not the parent; ``note``: a short
+    line for the receipt. Both are printed on it (FR-FIT-042)."""
 
     account_id: uuid.UUID
     amount: PositiveMoney
@@ -486,6 +499,8 @@ class ReceiptCreate(_In):
     mode_details: ModeDetailsIn = Field(default_factory=ModeDetailsIn)
     utr: Annotated[str, BeforeValidator(_nfc), StringConstraints(max_length=40)] | None = None
     allocations: list[AllocationIn] | None = Field(default=None, max_length=300)
+    paid_by_name: Line | None = None
+    note: ReceiptNote | None = None
 
 
 class AllocationOut(_Out):
@@ -575,6 +590,11 @@ class ReceiptOut(_Out):
     bank_confirmed_at: dt.datetime | None = None
     # FM-08 (FR-FEE-131): cheque receipts only: received, deposited, cleared or returned.
     cheque_status: Literal["received", "deposited", "cleared", "returned"] | None = None
+    # FR-FIT-042 (receipts of template v2): as printed.
+    parent_name: str | None = None
+    paid_by_name: str | None = None
+    note: str | None = None
+    balance_after: Money | None = None
 
 
 class ReceiptListItem(_Out):
@@ -738,6 +758,14 @@ class ModeTotal(_Out):
     total: Money
 
 
+class DayHeadTotal(_Out):
+    """What the day's receipts were for (FR-FIT-047); ``head_id`` null: late fees."""
+
+    head_id: uuid.UUID | None
+    head_name: str
+    total: Money
+
+
 class CollectorTotal(_Out):
     membership_id: uuid.UUID | None
     name: str | None
@@ -776,6 +804,11 @@ class DayRefund(_Out):
     mode: str
 
 
+class CashCountOut(_Out):
+    notes: dict[int, int]
+    coins: Money
+
+
 class DayCloseOut(_Out):
     close_date: dt.date
     receipt_count: int
@@ -783,12 +816,34 @@ class DayCloseOut(_Out):
     closed_by: uuid.UUID
     closed_by_name: str | None
     closed_at: dt.datetime
+    # FR-FIT-046: null when the drawer was not counted.
+    cash_count: CashCountOut | None = None
+    cash_counted: Money | None = None
+    cash_difference: Money | None = Field(
+        default=None, description="Counted less what should be there (below zero: short)."
+    )
+    handed_to: HandedTo | None = None
+    note: str | None = None
+
+
+class CashCountIn(_In):
+    """Notes by their value (``{"500": 12}``) and the coins as one amount (FR-FIT-046)."""
+
+    notes: dict[Annotated[int, Field(ge=1, le=2000)], Annotated[int, Field(ge=0, le=100_000)]] = (
+        Field(default_factory=dict, max_length=12)
+    )
+    coins: Money = Field(default=Decimal("0.00"), ge=0, le=Decimal("100000"))
 
 
 class DayCloseIn(_In):
-    """The IST date to close (today or a recent day; never in the future)."""
+    """The IST date to close (today or a recent day; never in the future). With ``cash_count``
+    the drawer is counted: when it differs from the cash to hand over, ``note`` says why
+    (422 ``note`` ``difference_needs_note``). ``handed_to``: where the cash went."""
 
     date: dt.date
+    cash_count: CashCountIn | None = None
+    handed_to: HandedTo | None = None
+    note: Annotated[str, BeforeValidator(_nfc), StringConstraints(max_length=500)] | None = None
 
 
 class DailyReportOut(_Out):
@@ -797,6 +852,12 @@ class DailyReportOut(_Out):
     date: dt.date
     by_mode: list[ModeTotal]
     by_collector: list[CollectorTotal]
+    by_head: list[DayHeadTotal] = Field(default_factory=list)
+    first_receipt_number: str | None = None
+    last_receipt_number: str | None = None
+    denominations: list[int] = Field(
+        default_factory=list, description="The notes the drawer is counted by (FR-FIT-046)."
+    )
     receipts: list[DayReceipt]
     cancellations: list[DayCancellation]
     refunds: list[DayRefund]

@@ -602,6 +602,14 @@ def _student_patch(w: Any, r: str, a: Engine) -> Request:
     return _st(w, r), {"status": "active"}, _if_match(SW.version(a, "sis.students", sid))
 
 
+def _student_details(w: Any, r: str, a: Engine) -> Request:
+    body = {
+        "values": [{"attribute_key": "village", "source": "parent_form", "value": "Synthapuram"}]
+    }
+    version = SW.version(a, "sis.students", _student(w, r))
+    return _st(w, r, "/details"), body, _if_match(version)
+
+
 def _verify(w: Any, r: str, a: Engine) -> Request:
     value_id = SW.current_value_id(a, _student(w, r), "mother_tongue", "parent_form")
     return _st(w, r, f"/values/{value_id}/verify"), {"status": "verified"}, {}
@@ -1091,6 +1099,7 @@ def _cert() -> ModuleType:
     return sys.modules[name]
 
 
+_SERIAL_STARTS = itertools.count(1000)
 _CERT_ISSUERS = ("principal", "office_admin", "office_staff")
 
 
@@ -1527,6 +1536,16 @@ SPECS: dict[tuple[str, str], Builder] = {
         },
         {},
     ),
+    # FR-FIT-109: many sections at once.
+    ("POST", "/api/v1/sections/several"): lambda w, r, a: (
+        "/api/v1/sections/several",
+        {
+            "academic_year_id": str(w.a.ids["year"]),
+            "class_ids": [str(w.a.ids["class_ix"])],
+            "names": [W.unique("M")[:10]],
+        },
+        {},
+    ),
     ("PATCH", "/api/v1/sections/{section_id}"): lambda w, r, a: (
         f"/api/v1/sections/{w.a.ids['section_9a']}",
         {},
@@ -1625,11 +1644,29 @@ SPECS: dict[tuple[str, str], Builder] = {
         {"query": "Synthetica", "limit": 20},
         {},
     ),
+    # FR-FIT-122: words of a document's title in the body (SEC-008).
+    ("POST", "/api/v1/documents/search"): lambda w, r, a: (
+        "/api/v1/documents/search",
+        {"query": "synthetic"},
+        {},
+    ),
     ("POST", "/api/v1/students/national-id-check"): lambda w, r, a: (
         "/api/v1/students/national-id-check",
         {"udise_pen": "91345678901"},
         {},
     ),
+    # Typing a child in at the counter (FR-FIT-005..008; app/students/entry_api.py).
+    ("GET", "/api/v1/students/next-admission-number"): lambda w, r, a: (
+        "/api/v1/students/next-admission-number",
+        None,
+        {},
+    ),
+    ("POST", "/api/v1/students/entry-check"): lambda w, r, a: (
+        "/api/v1/students/entry-check",
+        {"full_name": "Synthetica Matrix", "dob": "2015-06-14", "phones": ["9876500000"]},
+        {},
+    ),
+    ("POST", "/api/v1/students/{student_id}/details"): _student_details,
     # APAAR consent register (ADR-0039; app/apaar/api.py). The student is in the role's scope.
     ("GET", "/api/v1/students/{student_id}/apaar-consent"): lambda w, r, a: (
         _st(w, r, "/apaar-consent"),
@@ -1843,6 +1880,23 @@ SPECS: dict[tuple[str, str], Builder] = {
         {"reason": "Synthetic matrix reason"},
         {},
     ),
+    # FR-FIT-065: several findings at once (ids in the body; tests/dq/test_fit_portals.py).
+    ("POST", "/api/v1/dq/findings/resolve"): lambda w, r, a: (
+        "/api/v1/dq/findings/resolve",
+        {"items": [{"id": str(_dq_fresh(w, r, a)), "version": 1}], "note": "Synthetic note"},
+        {},
+    ),
+    ("POST", "/api/v1/dq/findings/waive"): lambda w, r, a: (
+        "/api/v1/dq/findings/waive",
+        {"items": [{"id": str(_dq_fresh(w, r, a)), "version": 1}], "reason": "Synthetic reason"},
+        {},
+    ),
+    # FR-FIT-068: the class teacher's list of one section.
+    ("GET", "/api/v1/dq/readiness/{profile_key}/class-list"): lambda w, r, a: (
+        f"/api/v1/dq/readiness/bseap-ssc-2027/class-list?section_id={w.a.ids['section_9a']}",
+        None,
+        {},
+    ),
     ("GET", "/api/v1/dq/rules"): lambda w, r, a: ("/api/v1/dq/rules", None, {}),
     ("GET", "/api/v1/dq/profiles"): lambda w, r, a: ("/api/v1/dq/profiles", None, {}),
     ("GET", "/api/v1/dq/summary"): lambda w, r, a: (
@@ -2050,6 +2104,23 @@ SPECS: dict[tuple[str, str], Builder] = {
         {},
     ),
     ("GET", "/api/v1/certificates"): lambda w, r, a: ("/api/v1/certificates", None, {}),
+    # N1-2: printing a class at a time, the numbers carried on from the book.
+    ("GET", "/api/v1/certificates/print"): lambda w, r, a: (
+        f"/api/v1/certificates/print?id={_cert_issued(w, a).id}",
+        None,
+        {},
+    ),
+    ("GET", "/api/v1/certificates/serial-numbers"): lambda w, r, a: (
+        "/api/v1/certificates/serial-numbers",
+        None,
+        {},
+    ),
+    ("PUT", "/api/v1/certificates/serial-numbers"): lambda w, r, a: (
+        "/api/v1/certificates/serial-numbers",
+        # No conduct certificate is issued in this school; each call starts a little higher.
+        {"certificate_type": "conduct", "next_number": next(_SERIAL_STARTS)},
+        {},
+    ),
     ("GET", "/api/v1/certificates/{certificate_id}"): _cert_path(),
     ("GET", "/api/v1/certificates/{certificate_id}/print"): _cert_path("/print"),
     ("GET", "/api/v1/certificates/{certificate_id}/download-url"): _cert_path("/download-url"),
@@ -2208,6 +2279,8 @@ SPECS: dict[tuple[str, str], Builder] = {
         None,
         {},
     ),
+    # N1 (FR-FIT-084): the day across the caller's sections.
+    ("GET", "/api/v1/attendance/day"): lambda w, r, a: ("/api/v1/attendance/day", None, {}),
     ("GET", "/api/v1/sections/{section_id}/attendance/month"): lambda w, r, a: (
         _m5_section(w, f"/attendance/month?month={_m5_day()[:7]}"),
         None,
@@ -3711,6 +3784,8 @@ def _brief_week(w: Any, a: Engine) -> uuid.UUID:
 
 SPECS.update(
     {
+        # FR-FIT-124: the Today card (D114).
+        ("GET", "/api/v1/brief/today"): lambda w, r, a: ("/api/v1/brief/today", None, {}),
         ("GET", "/api/v1/brief/weekly"): lambda w, r, a: ("/api/v1/brief/weekly", None, {}),
         ("GET", "/api/v1/brief/weekly/history"): lambda w, r, a: (
             "/api/v1/brief/weekly/history",
@@ -3884,9 +3959,11 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         "/api/v1/academic-years",
         "/api/v1/classes",
         "/api/v1/sections",
+        "/api/v1/sections/several",
         "/api/v1/support/tickets",
         "/api/v1/students",
         "/api/v1/students/{student_id}/values",
+        "/api/v1/students/{student_id}/details",
         "/api/v1/students/{student_id}/guardians",
         "/api/v1/students/{student_id}/enrollments",
         "/api/v1/documents/uploads",

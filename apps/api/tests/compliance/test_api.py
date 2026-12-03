@@ -192,7 +192,7 @@ def test_FR_COMP_006_refused_inputs(api: Any, school: Any, admin_engine: Engine)
     )
     assert res.status_code == 422, res.text
     assert {"document_not_found", "owner_not_active"} <= _codes(res)
-    res = api.call(office, "POST", f"{BASE}/certificates", json={"kind": "lift_licence"})
+    res = api.call(office, "POST", f"{BASE}/certificates", json={"kind": "moon_licence"})
     assert "unknown_kind" in _codes(res)
     res = api.call(
         office,

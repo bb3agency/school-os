@@ -50,6 +50,7 @@ import {
 } from "./parts";
 import { PASSIVE_HEADER } from "@/lib/bff/fetch";
 import { openFileUrl } from "@/lib/open-file-url";
+import { onPrintClick, printPage } from "@/lib/print-page";
 import { runPollDelay } from "@/lib/poll-delay";
 
 const reason = z
@@ -61,6 +62,7 @@ const reason = z
 const CANCEL_REASONS = [
   "wrong_student",
   "wrong_amount",
+  "wrong_mode",
   "cheque_dishonoured",
   "duplicate_entry",
   "other",
@@ -324,7 +326,7 @@ function ReceiptPreview({ r, pdfNote }: { r: Receipt; pdfNote: string | null }) 
             {Object.entries(r.mode_details).map(([k, v]) => (
               <span key={k} className="block text-sm">
                 {tf(`modeDetails.${k}` as "modeDetails.reference")}:{" "}
-                <span className="num">{k.endsWith("_date") ? (formatDate(v) ?? v) : v}</span>
+                <span className="num">{/_(date|on)$/.test(k) ? (formatDate(v) ?? v) : v}</span>
               </span>
             ))}
           </dd>
@@ -333,6 +335,29 @@ function ReceiptPreview({ r, pdfNote }: { r: Receipt; pdfNote: string | null }) 
           <dt className="text-sm text-ink-muted">{t("collectedBy")}</dt>
           <dd>{r.collected_by_name ?? tf("online")}</dd>
         </div>
+        {/* FR-FIT-042: as printed on the receipt. */}
+        {(
+          [
+            ["parent", r.parent_name],
+            ["paidByName", r.paid_by_name],
+            ["note", r.note],
+          ] as const
+        ).map(([label, value]) =>
+          value ? (
+            <div key={label} className="min-w-0">
+              <dt className="text-sm text-ink-muted">{t(label)}</dt>
+              <dd className="break-words">{value}</dd>
+            </div>
+          ) : null,
+        )}
+        {r.balance_after ? (
+          <div className="min-w-0">
+            <dt className="text-sm text-ink-muted">{t("balanceAfter")}</dt>
+            <dd>
+              <Amount value={r.balance_after} />
+            </dd>
+          </div>
+        ) : null}
       </dl>
       <TableScroll label={t("linesTitle")}>
         <Table>
@@ -418,6 +443,11 @@ export function ReceiptDetailScreen({ receiptId }: { receiptId: string }) {
     const items: MoreItem[] = [];
     if (r) {
       items.push({
+        id: "duplicate",
+        label: t("printDuplicate"),
+        onSelect: () => printPage(printHref(`/api/v1/fees/receipts/${r.id}/print?duplicate=true`)),
+      });
+      items.push({
         id: "download",
         label: pdf.pending ? tc("working") : t("downloadPdf"),
         disabled: !pdf.ready || pdf.pending,
@@ -468,6 +498,7 @@ export function ReceiptDetailScreen({ receiptId }: { receiptId: string }) {
                 href={printHref(`/api/v1/fees/receipts/${r.id}/print`)}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={onPrintClick()}
                 className={buttonClasses("primary", "md")}
               >
                 <Icon name="file" className="size-4" />
@@ -518,7 +549,18 @@ export function ReceiptDetailScreen({ receiptId }: { receiptId: string }) {
                 tone="warning"
                 title={t("cancelledTitle", { date: formatDate(r.cancelled_on) ?? "" })}
               >
-                {t("cancelledBody")}
+                <p>{t("cancelledBody")}</p>
+                {/* FR-FIT-052: the right receipt is written at the counter, for the same child. */}
+                {can(COLLECT) ? (
+                  <p className="mt-2">
+                    <Link
+                      href={`/fees/collect?account=${r.account_id}`}
+                      className="font-semibold text-primary underline underline-offset-4"
+                    >
+                      {t("writeAgain")}
+                    </Link>
+                  </p>
+                ) : null}
               </Alert>
             ) : null}
             <div
@@ -581,6 +623,7 @@ export function ReceiptDetailScreen({ receiptId }: { receiptId: string }) {
                                 href={printHref(`/api/v1/fees/refunds/${x.id}/print`)}
                                 target="_blank"
                                 rel="noopener noreferrer"
+                                onClick={onPrintClick()}
                                 className="text-sm font-semibold text-primary underline underline-offset-4"
                               >
                                 {t("printVoucher")}

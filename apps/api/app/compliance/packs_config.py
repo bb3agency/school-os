@@ -3,8 +3,9 @@ FR-COMP-024, FR-COMP-025).
 
 Pure module (no database or web): the packs per authority with their items, each mapped to a
 source SchoolOS holds today (a certificate kind of ``catalogue.yaml``, a register print view,
-the CBSE Appendix IX page, the parents' privacy notice, the DPDP readiness checklist) or marked
-``not_tracked`` (evidence a later feature adds: FC-04, FC-05, FC-09). ``verified: false``: the
+the CBSE Appendix IX page, the parents' privacy notice, the DPDP readiness checklist, the safety
+checks, the policies, the staff register; FR-FIT-107) or marked ``not_tracked`` (a paper the school
+keeps in its own files). ``verified: false``: the
 lists are a SchoolOS proposal from secondary sources. A bad file stops the API at start-up.
 """
 
@@ -20,9 +21,11 @@ import yaml
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.compliance import config as certificates
+from app.compliance import safety_config as safety
 
 KEY: Final = re.compile(r"^[a-z][a-z0-9_]{1,62}$")
 FEATURE: Final = re.compile(r"^F[A-Z]-\d{2}$")
+CHECK: Final = "check"
 
 Source = Literal[
     "certificate",
@@ -32,6 +35,10 @@ Source = Literal[
     "dpdp_readiness",
     "wellbeing",
     "committees",
+    "check",
+    "policies",
+    "staff_register",
+    "staff_checks",
     "not_tracked",
 ]
 RegisterKey = Literal["admission_withdrawal", "transfer_certificates", "certificates"]
@@ -43,6 +50,10 @@ SOURCES: Final[tuple[str, ...]] = (
     "dpdp_readiness",
     "wellbeing",
     "committees",
+    "check",
+    "policies",
+    "staff_register",
+    "staff_checks",
     "not_tracked",
 )
 
@@ -57,6 +68,8 @@ class PackItem(_Model):
     source: Source
     kind: str | None = None
     register_view: RegisterKey | None = None
+    checks: tuple[str, ...] = Field(default=(), max_length=10)
+    """``check``: the kinds of ``checks.yaml`` that prove the item."""
     feature: str | None = None
     fix_by: str = Field(min_length=3, max_length=60)
     note: str | None = Field(default=None, min_length=3, max_length=300)
@@ -69,8 +82,13 @@ class PackItem(_Model):
             raise ValueError(f"{self.key}: a kind exactly for a certificate item")
         if (self.source == "register") != (self.register_view is not None):
             raise ValueError(f"{self.key}: a register_view exactly for a register item")
-        if (self.source == "not_tracked") != (self.feature is not None):
-            raise ValueError(f"{self.key}: a feature exactly for a not_tracked item")
+        if self.feature is not None and self.source != "not_tracked":
+            raise ValueError(f"{self.key}: a feature only for a not_tracked item")
+        if (self.source == CHECK) != bool(self.checks):
+            raise ValueError(f"{self.key}: check kinds exactly for a check item")
+        unknown = [k for k in self.checks if k not in safety.checks().kinds]
+        if unknown:
+            raise ValueError(f"{self.key}: unknown check kinds {unknown}")
         if self.feature is not None and not FEATURE.fullmatch(self.feature):
             raise ValueError(f"{self.key}: bad feature id {self.feature!r}")
         if self.kind is not None:
@@ -80,10 +98,20 @@ class PackItem(_Model):
         return self
 
     def applies_to(self, boards: Sequence[str]) -> bool:
-        """A certificate item follows its kind's boards; every other item applies."""
+        """A certificate item follows its kind's boards, a check item its kinds'; every other
+        item applies."""
+        if self.checks:
+            return any(safety.checks().kinds[k].applies_to(boards) for k in self.checks)
         if self.kind is None:
             return True
         return certificates.catalogue().kinds[self.kind].applies_to(boards)
+
+    @property
+    def only_if_held(self) -> bool:
+        """A paper only some schools need (a lift licence): in the pack once recorded."""
+        return (
+            self.kind is not None and certificates.catalogue().kinds[self.kind].only_if is not None
+        )
 
 
 class Pack(_Model):

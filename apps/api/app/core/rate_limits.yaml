@@ -232,7 +232,9 @@ routes:
   POST /api/v1/documents/uploads: [uploads]
   # search
   POST /api/v1/students/search: [search]
+  POST /api/v1/documents/search: [search]  # FR-FIT-122
   POST /api/v1/students/national-id-check: [search]
+  POST /api/v1/students/entry-check: [search]
   POST /api/v1/knowledge/search: [search]
   POST /api/v1/tally/parties/search: [search]
   # ADR-0061 admissions desk: the enquiry register and the look-alike check.
@@ -253,6 +255,7 @@ routes:
   # rendering (Chromium PDF jobs and previews)
   POST /api/v1/certificates/{certificate_id}/render: [render]
   POST /api/v1/certificates/{certificate_id}/duplicates: [render]
+  GET /api/v1/certificates/print: [render]
   GET /api/v1/certificates/{certificate_id}/print: [render]
   GET /api/v1/students/{student_id}/certificates/preview: [render]
   # FT-04 report cards (D89): print views, the PDF retry, and approval (queues one PDF per card)
@@ -277,6 +280,7 @@ routes:
   # ADR-0065: Draft remarks on the report-card remarks grid (model calls when the school uses AI)
   POST /api/v1/sections/{section_id}/report-card-remarks/drafts: [ai_drafts]
   GET /api/v1/dq/readiness/{profile_key}/slips: [render]
+  GET /api/v1/dq/readiness/{profile_key}/class-list: [render]  # FR-FIT-068
   # FO-02: the UDISE+ correction letter to the MEO
   GET /api/v1/dq/udise-corrections/{correction_id}/letter: [render]
   # FA-08: fix-owner letters to parents and the board office
@@ -360,6 +364,8 @@ routes:
   GET /api/v1/fees/reports/collections/print: [render]
   # FM-08 (FR-FEE-136): the cheque deposit list print view.
   GET /api/v1/fees/cheques/deposit-slip/print: [render]
+  GET /api/v1/fees/dues/slips/print: [render]
+  GET /api/v1/fees/accounts/{account_id}/statement/print: [render]
   # FM-11 (FR-FEE-215): the sponsor statement print view.
   GET /api/v1/fees/sponsors/{sponsor_id}/statement/print: [render]
   GET /api/v1/fees/reports/collections/download: [exports]
@@ -395,6 +401,8 @@ routes:
   GET /api/v1/seating-plans/{seating_plan_id}/door-lists/print: [render]
   GET /api/v1/exams/{exam_id}/duty-chart/print: [render]
   GET /api/v1/compliance/inspection-pack-files/{export_id}/download-url: [exports]
+  GET /api/v1/compliance/dates/print: [render]
+  GET /api/v1/compliance/checks/print: [render]
   # Student wellbeing guidelines (FR-WEL-018..020): checklist, helpline notice, policy template
   GET /api/v1/compliance/wellbeing/print: [render]
   GET /api/v1/compliance/wellbeing/helplines/print: [render]

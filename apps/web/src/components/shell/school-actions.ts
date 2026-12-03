@@ -19,11 +19,14 @@ export interface SchoolAction {
     | "enterMarks"
     | "askSchool"
     | "inviteUser"
-    | "studentList";
+    | "studentList"
+    | "addCircular";
   href: string;
   icon: IconName;
   permission: string | readonly string[];
   feature?: "fees" | "tally" | "messaging";
+  /** Other words people type for it. */
+  words?: string;
 }
 
 export const SCHOOL_ACTIONS: readonly SchoolAction[] = [
@@ -71,6 +74,14 @@ export const SCHOOL_ACTIONS: readonly SchoolAction[] = [
     icon: "upload",
     permission: "document.upload",
   },
+  {
+    id: "add-circular",
+    labelKey: "addCircular",
+    href: "/documents/new?type=circular",
+    icon: "inbox",
+    permission: "document.upload",
+    words: "upload photo whatsapp deo meo letter",
+  },
   { id: "ask", labelKey: "askSchool", href: "/ask", icon: "sparkles", permission: "kb.ask" },
   {
     id: "student-list",
@@ -85,6 +96,85 @@ export const SCHOOL_ACTIONS: readonly SchoolAction[] = [
     href: "/settings/users/new",
     icon: "users",
     permission: "user.manage",
+  },
+];
+
+/** A tab or page under another one that people ask for by its own name (FR-FIT-133). */
+export interface SchoolPage {
+  href: string;
+  labelKey:
+    | "holidays"
+    | "tcRequests"
+    | "dcb"
+    | "ageing"
+    | "feeRegisters"
+    | "staffList"
+    | "searchInside"
+    | "myAccount";
+  icon: IconName;
+  words: string;
+  permission?: string | readonly string[];
+  feature?: "fees" | "tally" | "messaging";
+}
+
+export const SCHOOL_PAGES: readonly SchoolPage[] = [
+  {
+    href: "/settings/structure/calendar",
+    labelKey: "holidays",
+    icon: "calendar",
+    words: "school calendar working days sankranti dasara",
+    permission: "student.read_basic",
+  },
+  {
+    href: "/certificates/tc-requests",
+    labelKey: "tcRequests",
+    icon: "clipboard",
+    words: "transfer leaving asked waiting",
+    permission: ["certificate.read", "certificate.issue", "certificate.approve"],
+  },
+  {
+    href: "/fees/reports/dcb",
+    labelKey: "dcb",
+    icon: "chart",
+    words: "demand collection balance class wise",
+    permission: "finance.read",
+    feature: "fees",
+  },
+  {
+    href: "/fees/reports/ageing",
+    labelKey: "ageing",
+    icon: "chart",
+    words: "old dues how long days overdue",
+    permission: "finance.read",
+    feature: "fees",
+  },
+  {
+    href: "/fees/reports/registers",
+    labelKey: "feeRegisters",
+    icon: "chart",
+    words: "concession register refund register cancelled receipts",
+    permission: "finance.read",
+    feature: "fees",
+  },
+  {
+    href: "/settings/users/list",
+    labelKey: "staffList",
+    icon: "users",
+    words: "many teachers bulk excel",
+    permission: "user.manage",
+  },
+  {
+    href: "/ask/search",
+    labelKey: "searchInside",
+    icon: "search",
+    words: "text inside circular find word",
+    permission: "document.read",
+  },
+  {
+    href: "/account",
+    labelKey: "myAccount",
+    icon: "key",
+    words: "change my password phone two step sign out email",
   },
 ];
 

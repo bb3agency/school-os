@@ -22,6 +22,7 @@ label_te: AP SSC 2027 (BSEAP) పరీక్షలు
 board: BSEAP
 classes: [IX, X]
 source:
+  - https://news.careers360.com/bseap-releases-ap-ssc-2027-fee-schedule-late-fee-up-rs-500-board-exams
   - https://www.tlm4all.com/2026/02/ap-ssc-pe--2026-nominal-rolls-correction.html
   - https://www.latestly.com/india/education/ap-ssc-hall-ticket-2026-released-at-bse-ap-gov-in-heres-how-to-download-7337557.html
   - https://teachernews.in/submission-nominal-rolls-for-ssc-public/
@@ -70,7 +71,7 @@ board_fields:
   - {name: "Aadhaar", attribute: aadhaar_last4, required: false,
      note: "SchoolOS keeps only the last four digits; the number itself is never stored."}
   - {name: "Photograph and signature", attribute: photo_signature_ready,
-     note: "Uploaded on the board portal; SchoolOS does not hold them, only whether they were collected."}
+     note: "Uploaded on the board portal; SchoolOS does not hold them, only whether they were collected. Guides to earlier years give different file sizes (photo 10-30 KB or 40-50 KB, signature 10-15 KB or 15-20 KB, JPG): read the size on the upload page first."}
 
 readiness:
   classes: [IX, X]

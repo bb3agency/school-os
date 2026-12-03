@@ -23,6 +23,9 @@ match_classes:
   NM-VARIANT:
     en: "The name is spelt differently in the two records (a common spelling difference, such as \"LAKSHMI\" and \"LAXMI\"). All official records should use the same spelling."
     te: "రెండు రికార్డులలో పేరు స్పెల్లింగ్ వేరుగా ఉంది (\"LAKSHMI\", \"LAXMI\" వంటి సాధారణ తేడా). అన్ని అధికారిక రికార్డులలో ఒకే స్పెల్లింగ్ ఉండాలి."
+  NM-PARTIAL:
+    en: "One record leaves out part of the name, often the surname (for example, \"SAI CHARAN\" and \"POTHULA SAI CHARAN\"). It is most likely the same child, but a portal that checks against Aadhaar needs the same full name in both."
+    te: "ఒక రికార్డులో పేరులో కొంత భాగం లేదు, తరచుగా ఇంటి పేరు (ఉదాహరణకు, \"SAI CHARAN\" మరియు \"POTHULA SAI CHARAN\"). బహుశా అదే విద్యార్థి, కానీ ఆధార్‌తో సరిచూసే పోర్టల్‌కు రెండింటిలోనూ ఒకే పూర్తి పేరు ఉండాలి."
   NM-TYPO:
     en: "The names are almost the same but not identical. One record probably has a typing mistake."
     te: "పేర్లు దాదాపు ఒకేలా ఉన్నాయి, కానీ పూర్తిగా ఒకటి కావు. ఒక రికార్డులో టైపింగ్ పొరపాటు ఉండవచ్చు."
@@ -50,6 +53,10 @@ routes:
   ROUTE-UIDAI:
     en: "Parent should correct Aadhaar with UIDAI."
     te: "తల్లిదండ్రులు UIDAI ద్వారా ఆధార్‌లో సవరణ చేయించుకోవాలి."
+  # FR-FIT-069: DQ-031 when the Aadhaar details are not recorded. No Aadhaar number is asked for.
+  ROUTE-AADHAAR-COPY:
+    en: "Ask the parent for a copy of the child's Aadhaar card and record the name, date of birth and gender as printed. If the child has no Aadhaar yet, the parent enrols the child at an Aadhaar centre first."
+    te: "పిల్లవాడి ఆధార్ కార్డు కాపీని తల్లిదండ్రులను అడిగి, ముద్రించినట్లుగా పేరు, పుట్టిన తేదీ, లింగం నమోదు చేయండి. పిల్లవాడికి ఇంకా ఆధార్ లేకపోతే, ముందుగా తల్లిదండ్రులు ఆధార్ కేంద్రంలో నమోదు చేయించాలి."
   ROUTE-UDISE:
     en: "Update UDISE+ after correcting the school record."
     te: "పాఠశాల రికార్డును సరిచేసిన తర్వాత UDISE+ లో కూడా నవీకరించండి."

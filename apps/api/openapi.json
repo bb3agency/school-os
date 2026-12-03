@@ -503,6 +503,17 @@
             "title": "Overdue",
             "type": "string"
           },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
+          },
           "status": {
             "enum": [
               "open",
@@ -1611,6 +1622,8 @@
               "concession_reversal",
               "correction",
               "write_off",
+              "addon_removal",
+              "cheque_return_charge",
               "other"
             ],
             "title": "Reason Code",
@@ -1748,6 +1761,7 @@
               "correction",
               "write_off",
               "addon_removal",
+              "cheque_return_charge",
               "other"
             ],
             "title": "Reason Code",
@@ -1884,7 +1898,8 @@
               "cash",
               "cheque",
               "bank_transfer",
-              "upi_qr"
+              "upi_qr",
+              "card"
             ],
             "title": "Mode",
             "type": "string"
@@ -4936,6 +4951,7 @@
                   "present",
                   "absent",
                   "late",
+                  "half_day",
                   "leave"
                 ],
                 "type": "string"
@@ -4991,6 +5007,7 @@
               "present",
               "absent",
               "late",
+              "half_day",
               "leave"
             ],
             "title": "Status",
@@ -5023,6 +5040,11 @@
           "days": {
             "description": "Marked school days in the window",
             "title": "Days",
+            "type": "integer"
+          },
+          "half_day": {
+            "default": 0,
+            "title": "Half Day",
             "type": "integer"
           },
           "late": {
@@ -5581,6 +5603,11 @@
             "title": "Days",
             "type": "integer"
           },
+          "half_day": {
+            "default": 0,
+            "title": "Half Day",
+            "type": "integer"
+          },
           "late": {
             "title": "Late",
             "type": "integer"
@@ -5638,6 +5665,12 @@
             "title": "School Days",
             "type": "array"
           },
+          "school_name": {
+            "default": "",
+            "description": "Printed at the top of the register (FR-FIT-083)",
+            "title": "School Name",
+            "type": "string"
+          },
           "section": {
             "$ref": "#/components/schemas/RecordSectionOut"
           },
@@ -5683,6 +5716,7 @@
                 "present",
                 "absent",
                 "late",
+                "half_day",
                 "leave"
               ],
               "type": "string"
@@ -5706,6 +5740,16 @@
           },
           "student": {
             "$ref": "#/components/schemas/RosterStudentOut"
+          },
+          "to_date": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AttendanceToDateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -5758,6 +5802,34 @@
           "issue_count"
         ],
         "title": "AttendanceSheetOut",
+        "type": "object"
+      },
+      "AttendanceToDateOut": {
+        "description": "The year up to the end of the month shown (or today): the paper register's \"total up to\nthis month\" (FR-FIT-083). Every section the child was in this year counts.",
+        "properties": {
+          "days_present": {
+            "description": "Present and late days, a half day as 0.5",
+            "title": "Days Present",
+            "type": "number"
+          },
+          "working_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without a school calendar",
+            "title": "Working Days"
+          }
+        },
+        "required": [
+          "working_days",
+          "days_present"
+        ],
+        "title": "AttendanceToDateOut",
         "type": "object"
       },
       "AttendanceWrite": {
@@ -7131,6 +7203,48 @@
           "version"
         ],
         "title": "AutopaySettingsOut",
+        "type": "object"
+      },
+      "AwayStudentOut": {
+        "properties": {
+          "days_in_a_row": {
+            "description": "For an absent student: marked days absent in a row up to this day, this one included (looks 60 days back); 0 for the others",
+            "title": "Days In A Row",
+            "type": "integer"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "section_label": {
+            "title": "Section Label",
+            "type": "string"
+          },
+          "status": {
+            "description": "absent, leave, half_day or late",
+            "enum": [
+              "present",
+              "absent",
+              "late",
+              "half_day",
+              "leave"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student": {
+            "$ref": "#/components/schemas/RosterStudentOut"
+          }
+        },
+        "required": [
+          "student",
+          "section_id",
+          "section_label",
+          "status",
+          "days_in_a_row"
+        ],
+        "title": "AwayStudentOut",
         "type": "object"
       },
       "BatchCreate": {
@@ -10501,6 +10615,79 @@
         "title": "BroadcastReportOut",
         "type": "object"
       },
+      "BulkFindingsOut": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "skipped": {
+            "description": "Findings someone else changed or closed meanwhile; they are as they were.",
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "done",
+          "skipped"
+        ],
+        "title": "BulkFindingsOut",
+        "type": "object"
+      },
+      "BulkResolveIn": {
+        "additionalProperties": false,
+        "description": "Resolve several findings with one note (FR-FIT-065). Never blockers.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FindingItemIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "note"
+        ],
+        "title": "BulkResolveIn",
+        "type": "object"
+      },
+      "BulkWaiveIn": {
+        "additionalProperties": false,
+        "description": "Accept several findings with one reason (FR-FIT-065). Never blockers.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FindingItemIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "reason"
+        ],
+        "title": "BulkWaiveIn",
+        "type": "object"
+      },
       "CalendarAssigneeOut": {
         "description": "An active member who can own a portal window (names and role keys only).",
         "properties": {
@@ -11551,6 +11738,7 @@
             "enum": [
               "wrong_student",
               "wrong_amount",
+              "wrong_mode",
               "cheque_dishonoured",
               "duplicate_entry",
               "other",
@@ -11637,6 +11825,7 @@
             "enum": [
               "wrong_student",
               "wrong_amount",
+              "wrong_mode",
               "cheque_dishonoured",
               "duplicate_entry",
               "other",
@@ -11842,6 +12031,61 @@
           "conflicts"
         ],
         "title": "CanonicalOut",
+        "type": "object"
+      },
+      "CashCountIn": {
+        "additionalProperties": false,
+        "description": "Notes by their value (``{\"500\": 12}``) and the coins as one amount (FR-FIT-046).",
+        "properties": {
+          "coins": {
+            "anyOf": [
+              {
+                "maximum": 100000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              }
+            ],
+            "default": "0.00",
+            "title": "Coins"
+          },
+          "notes": {
+            "additionalProperties": {
+              "maximum": 100000.0,
+              "minimum": 0.0,
+              "type": "integer"
+            },
+            "maxProperties": 12,
+            "title": "Notes",
+            "type": "object"
+          }
+        },
+        "title": "CashCountIn",
+        "type": "object"
+      },
+      "CashCountOut": {
+        "properties": {
+          "coins": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Coins",
+            "type": "string"
+          },
+          "notes": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Notes",
+            "type": "object"
+          }
+        },
+        "required": [
+          "notes",
+          "coins"
+        ],
+        "title": "CashCountOut",
         "type": "object"
       },
       "CatalogGroupIn": {
@@ -12226,6 +12470,18 @@
             "title": "Issued On",
             "type": "string"
           },
+          "logo_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Document Id"
+          },
           "school_address_en": {
             "title": "School Address En",
             "type": "string"
@@ -12236,6 +12492,10 @@
           },
           "school_affiliation": {
             "title": "School Affiliation",
+            "type": "string"
+          },
+          "school_contact": {
+            "title": "School Contact",
             "type": "string"
           },
           "school_name_en": {
@@ -12257,6 +12517,13 @@
           "student_name": {
             "title": "Student Name",
             "type": "string"
+          },
+          "study_years": {
+            "items": {
+              "$ref": "#/components/schemas/StudyYear"
+            },
+            "title": "Study Years",
+            "type": "array"
           },
           "title_en": {
             "title": "Title En",
@@ -12293,8 +12560,27 @@
       },
       "CertificateCreate": {
         "additionalProperties": false,
-        "description": "Record a certificate. When the school already has a current one of the same catalogue\nkind, this is its renewal: the old one is kept as history (``superseded``). For ``other``,\nsend ``label`` and, to renew one, ``renews_id``.",
+        "description": "Record a certificate. When the school already has one current certificate of the same\ncatalogue kind, this is its renewal: the old one is kept as history (``superseded``). With\n``another`` it is a further one held beside it (a second building or lift; ``covers`` says\nwhich). When several are current, ``renews_id`` says which one is renewed. For ``other``,\nsend ``label`` and, to renew one, ``renews_id``.",
         "properties": {
+          "another": {
+            "default": false,
+            "description": "A further paper of the kind beside the current ones, not a renewal (FR-FIT-100). Not for 'other' (always separate).",
+            "title": "Another",
+            "type": "boolean"
+          },
+          "covers": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the paper covers, as printed (building, floors, rooms, which lift). Needed to hold two papers of one kind side by side (FR-FIT-100).",
+            "title": "Covers"
+          },
           "document_id": {
             "anyOf": [
               {
@@ -12388,7 +12674,7 @@
                 "type": "null"
               }
             ],
-            "description": "Only for kind 'other': the current certificate it renews.",
+            "description": "The current certificate of this kind it renews; needed for 'other' and when the school holds several of the kind.",
             "title": "Renews Id"
           },
           "valid_from": {
@@ -12425,6 +12711,30 @@
       },
       "CertificateDetailOut": {
         "properties": {
+          "apply_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last day to apply for the renewal, for papers that must be renewed months early (FR-FIT-103).",
+            "title": "Apply By"
+          },
+          "covers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covers"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -12713,10 +13023,11 @@
         "properties": {
           "transfer": {
             "default": "generic-v1",
-            "description": "``generic-v1`` (built in) or ``ap-tc-2027`` (Andhra Pradesh layout, built from public sources and not yet confirmed with a school; ADR-0045).",
+            "description": "``generic-v1`` (built in), ``ap-tc-2027`` (Andhra Pradesh layout) or ``cbse-tc-2027`` (the lines of CBSE's transfer certificate, without the two about fees). Both were built from public sources and are not yet confirmed with a school (ADR-0045).",
             "enum": [
               "generic-v1",
-              "ap-tc-2027"
+              "ap-tc-2027",
+              "cbse-tc-2027"
             ],
             "title": "Transfer",
             "type": "string"
@@ -12822,6 +13133,18 @@
             "title": "Affiliation",
             "type": "string"
           },
+          "contact": {
+            "description": "Phone and email printed under the address: the next school calls it to check a certificate (FR-FIT-020).",
+            "maxLength": 300,
+            "title": "Contact",
+            "type": "string"
+          },
+          "mandal_district": {
+            "description": "Mandal and district of the school, printed on study certificates (FR-FIT-022).",
+            "maxLength": 300,
+            "title": "Mandal District",
+            "type": "string"
+          },
           "place": {
             "default": "",
             "maxLength": 300,
@@ -12859,6 +13182,18 @@
             "description": "Recognition or affiliation line, e.g. the recognition order or UDISE code.",
             "pattern": "^[^\\x00-\\x1f\\x7f]*$",
             "title": "Affiliation",
+            "type": "string"
+          },
+          "contact": {
+            "description": "Phone and email printed under the address: the next school calls it to check a certificate (FR-FIT-020).",
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+            "title": "Contact",
+            "type": "string"
+          },
+          "mandal_district": {
+            "description": "Mandal and district of the school, printed on study certificates (FR-FIT-022).",
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+            "title": "Mandal District",
             "type": "string"
           },
           "place": {
@@ -13020,6 +13355,16 @@
             ],
             "title": "Document Id"
           },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CertificateContent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "draft_sha256": {
             "anyOf": [
               {
@@ -13122,6 +13467,10 @@
               }
             ],
             "title": "Original Certificate Id"
+          },
+          "paper_choice": {
+            "title": "Paper Choice",
+            "type": "boolean"
           },
           "pdf_status": {
             "enum": [
@@ -13226,6 +13575,51 @@
         "title": "CertificateOut",
         "type": "object"
       },
+      "CertificatePaper": {
+        "additionalProperties": false,
+        "description": "What the school prints its certificates on (FR-FIT-021): the choice the print view opens\nwith. It can be changed for one print; it never changes what a certificate says.",
+        "properties": {
+          "bottom_mm": {
+            "default": 10,
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "multipleOf": 5.0,
+            "title": "Bottom Mm",
+            "type": "integer"
+          },
+          "letterhead": {
+            "default": "plain",
+            "description": "``plain``: SchoolOS prints the school's name at the top. ``preprinted``: the paper already carries it, so the top is left empty.",
+            "enum": [
+              "plain",
+              "preprinted"
+            ],
+            "title": "Letterhead",
+            "type": "string"
+          },
+          "small_paper": {
+            "default": "a4",
+            "description": "Paper of bonafide, study and conduct certificates: a whole A4 sheet, half a sheet (two on one A4) or A5. A transfer certificate is always a whole A4 sheet.",
+            "enum": [
+              "a4",
+              "half",
+              "a5"
+            ],
+            "title": "Small Paper",
+            "type": "string"
+          },
+          "top_mm": {
+            "default": 45,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "multipleOf": 5.0,
+            "title": "Top Mm",
+            "type": "integer"
+          }
+        },
+        "title": "CertificatePaper",
+        "type": "object"
+      },
       "CertificatePreview": {
         "properties": {
           "academic_year_label": {
@@ -13238,6 +13632,10 @@
               }
             ],
             "title": "Academic Year Label"
+          },
+          "ask_admission_class": {
+            "title": "Ask Admission Class",
+            "type": "boolean"
           },
           "blockers": {
             "items": {
@@ -13325,6 +13723,13 @@
             "format": "uuid",
             "title": "Student Id",
             "type": "string"
+          },
+          "study_years": {
+            "items": {
+              "$ref": "#/components/schemas/StudyYearOut"
+            },
+            "title": "Study Years",
+            "type": "array"
           },
           "warnings": {
             "items": {
@@ -13472,6 +13877,19 @@
         "additionalProperties": false,
         "description": "Correct the current certificate (the whole set of editable fields; send them all).",
         "properties": {
+          "covers": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the paper covers, as printed (building, floors, rooms, which lift). Needed to hold two papers of one kind side by side (FR-FIT-100).",
+            "title": "Covers"
+          },
           "document_id": {
             "anyOf": [
               {
@@ -14024,6 +14442,18 @@
           "note": {
             "title": "Note",
             "type": "string"
+          },
+          "yearly_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MM-DD: due on this date every year (a return).",
+            "title": "Yearly On"
           }
         },
         "required": [
@@ -14182,6 +14612,7 @@
                 "type": "null"
               }
             ],
+            "description": "For a return never logged: its next fixed date. null: nothing logged yet.",
             "title": "Next Due"
           },
           "state": {
@@ -14194,6 +14625,18 @@
             ],
             "title": "State",
             "type": "string"
+          },
+          "yearly_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MM-DD: due on this date every year (a return).",
+            "title": "Yearly On"
           }
         },
         "required": [
@@ -14480,6 +14923,23 @@
             ],
             "title": "Deposited On"
           },
+          "good_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Good Until"
+          },
+          "post_dated": {
+            "default": false,
+            "title": "Post Dated",
+            "type": "boolean"
+          },
           "receipt_date": {
             "format": "date",
             "title": "Receipt Date",
@@ -14539,8 +14999,24 @@
       },
       "ChequeReturnIn": {
         "additionalProperties": false,
-        "description": "The bank returned the cheque (FR-FEE-134): a ``cheque_dishonoured`` cancellation request is\nraised for the receipt (a different holder of ``fee.receipt.cancel`` decides).",
+        "description": "The bank returned the cheque (FR-FEE-134): a ``cheque_dishonoured`` cancellation request is\nraised for the receipt (a different holder of ``fee.receipt.cancel`` decides). ``charge``: what\nthe bank took from the school, asked of the family (FR-FIT-045; ``fee.manage``).",
         "properties": {
+          "charge": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge"
+          },
           "reason": {
             "maxLength": 1000,
             "title": "Reason",
@@ -14563,6 +15039,18 @@
         "properties": {
           "cancellation": {
             "$ref": "#/components/schemas/CancellationOut"
+          },
+          "charge_adjustment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Charge Adjustment Id"
           },
           "cheque": {
             "$ref": "#/components/schemas/ChequeOut"
@@ -14594,6 +15082,61 @@
         "title": "ChequeSkipped",
         "type": "object"
       },
+      "ChildRef": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "display_name",
+          "admission_no",
+          "status",
+          "class_section"
+        ],
+        "title": "ChildRef",
+        "type": "object"
+      },
       "ChoiceOut": {
         "properties": {
           "label_en": {
@@ -14603,6 +15146,21 @@
           "label_te": {
             "title": "Label Te",
             "type": "string"
+          },
+          "note_required": {
+            "description": "The choice needs the words typed in purpose_note (422 otherwise).",
+            "title": "Note Required",
+            "type": "boolean"
+          },
+          "office_note": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfficeNoteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "value": {
             "title": "Value",
@@ -14639,6 +15197,17 @@
             "format": "uuid",
             "title": "Document Id",
             "type": "string"
+          },
+          "given_to": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CircularTaskOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The open task that is due first, among the tasks you may see."
           },
           "issued_on": {
             "anyOf": [
@@ -14720,6 +15289,11 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "whole_school": {
+            "description": "Everyone with document access may read it, so its title may name a task.",
+            "title": "Whole School",
+            "type": "boolean"
           }
         },
         "required": [
@@ -14733,8 +15307,10 @@
           "reviewed",
           "open_suggestions",
           "tasks",
+          "given_to",
           "created_at",
           "sensitivity",
+          "whole_school",
           "reading"
         ],
         "title": "CircularDetail",
@@ -14763,6 +15339,17 @@
             "format": "uuid",
             "title": "Document Id",
             "type": "string"
+          },
+          "given_to": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CircularTaskOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The open task that is due first, among the tasks you may see."
           },
           "issued_on": {
             "anyOf": [
@@ -14838,9 +15425,34 @@
           "reviewed",
           "open_suggestions",
           "tasks",
+          "given_to",
           "created_at"
         ],
         "title": "CircularOut",
+        "type": "object"
+      },
+      "CircularTaskOut": {
+        "description": "Who has a circular now: its open task that is due first (FR-FIT-128).",
+        "properties": {
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "boolean"
+          },
+          "owner": {
+            "$ref": "#/components/schemas/app__circulars__schemas__MemberOut"
+          }
+        },
+        "required": [
+          "owner",
+          "due_on",
+          "overdue"
+        ],
+        "title": "CircularTaskOut",
         "type": "object"
       },
       "CitationOut": {
@@ -15507,6 +16119,8 @@
           "reason": {
             "enum": [
               "weather",
+              "heat",
+              "bandh",
               "government_order",
               "local_situation",
               "other"
@@ -15582,6 +16196,8 @@
           "reason": {
             "enum": [
               "weather",
+              "heat",
+              "bandh",
               "government_order",
               "local_situation",
               "other"
@@ -16807,6 +17423,13 @@
             ],
             "title": "Next Meeting Due"
           },
+          "returns": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeReturnOut"
+            },
+            "title": "Returns",
+            "type": "array"
+          },
           "status": {
             "enum": [
               "active",
@@ -17681,6 +18304,69 @@
         "title": "CommitteeMemberUpdate",
         "type": "object"
       },
+      "CommitteeReturnOut": {
+        "description": "A yearly return the committee prepares, logged under Safety checks (FR-FIT-104).",
+        "properties": {
+          "kind": {
+            "description": "The check kind to log when it was sent.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_done_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Done On"
+          },
+          "next_due": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "due_soon",
+              "overdue",
+              "never",
+              "logged"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "note",
+          "state",
+          "last_done_on",
+          "next_due"
+        ],
+        "title": "CommitteeReturnOut",
+        "type": "object"
+      },
       "CommitteeRoleOut": {
         "properties": {
           "key": {
@@ -18138,6 +18824,30 @@
       },
       "ComplianceCertificateOut": {
         "properties": {
+          "apply_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last day to apply for the renewal, for papers that must be renewed months early (FR-FIT-103).",
+            "title": "Apply By"
+          },
+          "covers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covers"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -18473,6 +19183,156 @@
           "version"
         ],
         "title": "ComplianceCheckOut",
+        "type": "object"
+      },
+      "ComplianceDateOut": {
+        "properties": {
+          "days_left": {
+            "description": "Negative once it is overdue.",
+            "title": "Days Left",
+            "type": "integer"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What a certificate covers.",
+            "title": "Detail"
+          },
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "id": {
+            "description": "Unique in the list (source and record id or catalogue code).",
+            "title": "Id",
+            "type": "string"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who renews the certificate, when someone was chosen.",
+            "title": "Owner Name"
+          },
+          "record_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The certificate, policy or committee; null for a check or window.",
+            "title": "Record Id"
+          },
+          "source": {
+            "enum": [
+              "certificate",
+              "certificate_apply",
+              "check",
+              "policy",
+              "committee_term",
+              "committee_meeting",
+              "portal"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "overdue",
+              "due_soon",
+              "later"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "description": "The certificate, check, policy, committee or window.",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "id",
+          "title",
+          "due_on",
+          "days_left",
+          "state"
+        ],
+        "title": "ComplianceDateOut",
+        "type": "object"
+      },
+      "ComplianceDatesOut": {
+        "properties": {
+          "certificates_missing": {
+            "description": "Expected certificates not recorded yet: no date is known for them.",
+            "title": "Certificates Missing",
+            "type": "integer"
+          },
+          "checks_never": {
+            "description": "Checks never logged: no date is known for them.",
+            "title": "Checks Never",
+            "type": "integer"
+          },
+          "due_soon": {
+            "title": "Due Soon",
+            "type": "integer"
+          },
+          "due_soon_days": {
+            "title": "Due Soon Days",
+            "type": "integer"
+          },
+          "items": {
+            "description": "Soonest first; overdue ones lead.",
+            "items": {
+              "$ref": "#/components/schemas/ComplianceDateOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "integer"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "until": {
+            "description": "Dates up to this day are listed.",
+            "format": "date",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "overdue",
+          "due_soon",
+          "due_soon_days",
+          "until",
+          "certificates_missing",
+          "checks_never",
+          "today"
+        ],
+        "title": "ComplianceDatesOut",
         "type": "object"
       },
       "ComplianceOwnerOut": {
@@ -21122,6 +21982,13 @@
             "title": "By Collector",
             "type": "array"
           },
+          "by_head": {
+            "items": {
+              "$ref": "#/components/schemas/DayHeadTotal"
+            },
+            "title": "By Head",
+            "type": "array"
+          },
           "by_mode": {
             "items": {
               "$ref": "#/components/schemas/ModeTotal"
@@ -21165,6 +22032,36 @@
             "format": "date",
             "title": "Date",
             "type": "string"
+          },
+          "denominations": {
+            "description": "The notes the drawer is counted by (FR-FIT-046).",
+            "items": {
+              "type": "integer"
+            },
+            "title": "Denominations",
+            "type": "array"
+          },
+          "first_receipt_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Receipt Number"
+          },
+          "last_receipt_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Receipt Number"
           },
           "net_total": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
@@ -21626,6 +22523,42 @@
         "title": "DataHandlingOut",
         "type": "object"
       },
+      "DayAttendanceOut": {
+        "properties": {
+          "away": {
+            "items": {
+              "$ref": "#/components/schemas/AwayStudentOut"
+            },
+            "title": "Away",
+            "type": "array"
+          },
+          "on_date": {
+            "format": "date",
+            "title": "On Date",
+            "type": "string"
+          },
+          "school_name": {
+            "description": "Printed at the top of the day's list",
+            "title": "School Name",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/DaySectionOut"
+            },
+            "title": "Sections",
+            "type": "array"
+          }
+        },
+        "required": [
+          "on_date",
+          "school_name",
+          "sections",
+          "away"
+        ],
+        "title": "DayAttendanceOut",
+        "type": "object"
+      },
       "DayCancellation": {
         "properties": {
           "amount": {
@@ -21644,6 +22577,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -21654,6 +22588,7 @@
             "enum": [
               "wrong_student",
               "wrong_amount",
+              "wrong_mode",
               "cheque_dishonoured",
               "duplicate_entry",
               "other",
@@ -21691,12 +22626,50 @@
       },
       "DayCloseIn": {
         "additionalProperties": false,
-        "description": "The IST date to close (today or a recent day; never in the future).",
+        "description": "The IST date to close (today or a recent day; never in the future). With ``cash_count``\nthe drawer is counted: when it differs from the cash to hand over, ``note`` says why\n(422 ``note`` ``difference_needs_note``). ``handed_to``: where the cash went.",
         "properties": {
+          "cash_count": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CashCountIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "date": {
             "format": "date",
             "title": "Date",
             "type": "string"
+          },
+          "handed_to": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bank",
+                  "management",
+                  "safe"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handed To"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 500,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
           }
         },
         "required": [
@@ -21707,6 +22680,41 @@
       },
       "DayCloseOut": {
         "properties": {
+          "cash_count": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CashCountOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cash_counted": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cash Counted"
+          },
+          "cash_difference": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Counted less what should be there (below zero: short).",
+            "title": "Cash Difference"
+          },
           "close_date": {
             "format": "date",
             "title": "Close Date",
@@ -21733,6 +22741,33 @@
             ],
             "title": "Closed By Name"
           },
+          "handed_to": {
+            "anyOf": [
+              {
+                "enum": [
+                  "bank",
+                  "management",
+                  "safe"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handed To"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
           "receipt_count": {
             "title": "Receipt Count",
             "type": "integer"
@@ -21752,6 +22787,39 @@
           "closed_at"
         ],
         "title": "DayCloseOut",
+        "type": "object"
+      },
+      "DayHeadTotal": {
+        "description": "What the day's receipts were for (FR-FIT-047); ``head_id`` null: late fees.",
+        "properties": {
+          "head_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Head Id"
+          },
+          "head_name": {
+            "title": "Head Name",
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "head_id",
+          "head_name",
+          "total"
+        ],
+        "title": "DayHeadTotal",
         "type": "object"
       },
       "DayReceipt": {
@@ -21787,6 +22855,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -21867,6 +22936,76 @@
           "mode"
         ],
         "title": "DayRefund",
+        "type": "object"
+      },
+      "DaySectionOut": {
+        "description": "One class's strength that day, as the board outside the office carries it.",
+        "properties": {
+          "absent": {
+            "title": "Absent",
+            "type": "integer"
+          },
+          "half_day": {
+            "title": "Half Day",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "late": {
+            "title": "Late",
+            "type": "integer"
+          },
+          "leave": {
+            "title": "Leave",
+            "type": "integer"
+          },
+          "not_marked": {
+            "description": "Students of the roll without a mark",
+            "title": "Not Marked",
+            "type": "integer"
+          },
+          "present": {
+            "title": "Present",
+            "type": "integer"
+          },
+          "section_id": {
+            "format": "uuid",
+            "title": "Section Id",
+            "type": "string"
+          },
+          "students": {
+            "description": "Students on the roll that day",
+            "title": "Students",
+            "type": "integer"
+          },
+          "working": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Whether the school calendar has a working day for this class; null without a calendar",
+            "title": "Working"
+          }
+        },
+        "required": [
+          "section_id",
+          "label",
+          "students",
+          "present",
+          "late",
+          "half_day",
+          "absent",
+          "leave",
+          "not_marked",
+          "working"
+        ],
+        "title": "DaySectionOut",
         "type": "object"
       },
       "DayTotal": {
@@ -22142,6 +23281,49 @@
           }
         },
         "title": "DecisionIn",
+        "type": "object"
+      },
+      "DefaultClassesIn": {
+        "additionalProperties": false,
+        "description": "Which standard classes to add and how the school writes them (FR-FIT-110).",
+        "properties": {
+          "first": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code of the lowest class (NUR).",
+            "title": "First"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code of the highest class (X).",
+            "title": "Last"
+          },
+          "names": {
+            "default": "roman",
+            "description": "Class X, Class 10 or 10th Class (Nursery to UKG stay).",
+            "enum": [
+              "roman",
+              "number",
+              "ordinal"
+            ],
+            "title": "Names",
+            "type": "string"
+          }
+        },
+        "title": "DefaultClassesIn",
         "type": "object"
       },
       "DeletionCertificateOut": {
@@ -22456,6 +23638,52 @@
           "table"
         ],
         "title": "DerivedValueOut",
+        "type": "object"
+      },
+      "DetailsIn": {
+        "additionalProperties": false,
+        "description": "Several details of one child, each with its source, recorded together or not at all.",
+        "properties": {
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/ValueIn"
+            },
+            "maxItems": 40,
+            "minItems": 1,
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "values"
+        ],
+        "title": "DetailsIn",
+        "type": "object"
+      },
+      "DetailsRecorded": {
+        "description": "Ids and counts only: the replay record of the Idempotency-Key keeps this body.",
+        "properties": {
+          "recorded": {
+            "description": "How many were new; the same value again is not counted.",
+            "title": "Recorded",
+            "type": "integer"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          },
+          "student_version": {
+            "title": "Student Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "student_id",
+          "student_version",
+          "recorded"
+        ],
+        "title": "DetailsRecorded",
         "type": "object"
       },
       "DeviceOut": {
@@ -23531,6 +24759,111 @@
           "title"
         ],
         "title": "DocumentRefOut",
+        "type": "object"
+      },
+      "DocumentSearchIn": {
+        "additionalProperties": false,
+        "description": "``POST /documents/search`` (FR-FIT-122): titles can name a child, so the words travel in\nthe body (SEC-008). Same filters, page size and cursor as ``GET /documents``.",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "maxLength": 512,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "doc_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "circular",
+                  "policy",
+                  "minutes",
+                  "register_scan",
+                  "certificate",
+                  "letter",
+                  "form",
+                  "report",
+                  "verified_answer",
+                  "other",
+                  "evidence",
+                  "import_file"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Doc Type"
+          },
+          "library": {
+            "default": false,
+            "description": "Only the school's own papers (see GET /documents).",
+            "title": "Library",
+            "type": "boolean"
+          },
+          "limit": {
+            "default": 50,
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "purpose": {
+            "anyOf": [
+              {
+                "enum": [
+                  "evidence",
+                  "register_scan",
+                  "circular",
+                  "policy",
+                  "other",
+                  "import_file",
+                  "certificate",
+                  "fee_receipt",
+                  "report_card"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purpose"
+          },
+          "query": {
+            "description": "Words of the title, the issuer or the type (circular, letter, ...); every word must be there. Not the text inside the file.",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Query",
+            "type": "string"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "active",
+                  "archived"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          }
+        },
+        "required": [
+          "query"
+        ],
+        "title": "DocumentSearchIn",
         "type": "object"
       },
       "DocumentSheetOut": {
@@ -27227,6 +28560,113 @@
         "title": "EnrolmentStatsYearOut",
         "type": "object"
       },
+      "EntryCheckIn": {
+        "additionalProperties": false,
+        "description": "What has been typed so far. In the body, never the URL (SEC-008).",
+        "properties": {
+          "dob": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dob"
+          },
+          "father_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Father Name"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "mother_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mother Name"
+          },
+          "phones": {
+            "description": "Mobile numbers typed for the parents; one that is not a whole number yet is ignored.",
+            "items": {
+              "maxLength": 20,
+              "minLength": 6,
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Phones",
+            "type": "array"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The record being edited: left out of the answer.",
+            "title": "Student Id"
+          }
+        },
+        "title": "EntryCheckIn",
+        "type": "object"
+      },
+      "EntryCheckOut": {
+        "properties": {
+          "families": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyOut"
+            },
+            "title": "Families",
+            "type": "array"
+          },
+          "same_child": {
+            "items": {
+              "$ref": "#/components/schemas/SameChildOut"
+            },
+            "title": "Same Child",
+            "type": "array"
+          }
+        },
+        "required": [
+          "same_child",
+          "families"
+        ],
+        "title": "EntryCheckOut",
+        "type": "object"
+      },
       "EraseIn": {
         "additionalProperties": false,
         "properties": {
@@ -29042,6 +30482,81 @@
         "title": "FamilyMember",
         "type": "object"
       },
+      "FamilyOut": {
+        "description": "Children who share a parent record, and all their parents.",
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/ChildRef"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "parents": {
+            "items": {
+              "$ref": "#/components/schemas/FamilyParentOut"
+            },
+            "title": "Parents",
+            "type": "array"
+          },
+          "reason": {
+            "enum": [
+              "phone",
+              "parents_names"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "children",
+          "parents"
+        ],
+        "title": "FamilyOut",
+        "type": "object"
+      },
+      "FamilyParentOut": {
+        "properties": {
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "guardian_id": {
+            "format": "uuid",
+            "title": "Guardian Id",
+            "type": "string"
+          },
+          "is_primary": {
+            "title": "Is Primary",
+            "type": "boolean"
+          },
+          "relation_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relation Detail"
+          },
+          "relationship": {
+            "title": "Relationship",
+            "type": "string"
+          }
+        },
+        "required": [
+          "guardian_id",
+          "full_name",
+          "relationship",
+          "relation_detail",
+          "is_primary"
+        ],
+        "title": "FamilyParentOut",
+        "type": "object"
+      },
       "FamilyPaymentCreate": {
         "additionalProperties": false,
         "description": "One payment by a family split across siblings' accounts (FR-FEE-103): one receipt per\naccount, in one transaction, with the same mode details.",
@@ -29051,7 +30566,8 @@
               "cash",
               "cheque",
               "bank_transfer",
-              "upi_qr"
+              "upi_qr",
+              "card"
             ],
             "title": "Mode",
             "type": "string"
@@ -30448,7 +31964,10 @@
           "paper_size": {
             "enum": [
               "A5",
-              "A4"
+              "A4",
+              "A5_2",
+              "A4_2",
+              "ROLL80"
             ],
             "title": "Paper Size",
             "type": "string"
@@ -30488,7 +32007,10 @@
           "paper_size": {
             "enum": [
               "A5",
-              "A4"
+              "A4",
+              "A5_2",
+              "A4_2",
+              "ROLL80"
             ],
             "title": "Paper Size",
             "type": "string"
@@ -30533,7 +32055,10 @@
           "paper_size": {
             "enum": [
               "A5",
-              "A4"
+              "A4",
+              "A5_2",
+              "A4_2",
+              "ROLL80"
             ],
             "title": "Paper Size",
             "type": "string"
@@ -31770,6 +33295,28 @@
           "updated_at"
         ],
         "title": "FinancingSettingsOut",
+        "type": "object"
+      },
+      "FindingItemIn": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version you saw; a newer one is skipped.",
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "FindingItemIn",
         "type": "object"
       },
       "FindingOut": {
@@ -34117,6 +35664,49 @@
         "title": "GroupSelectionIn",
         "type": "object"
       },
+      "GuardianChild": {
+        "properties": {
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "display_name",
+          "class_section",
+          "status"
+        ],
+        "title": "GuardianChild",
+        "type": "object"
+      },
       "GuardianCreate": {
         "additionalProperties": false,
         "description": "Add a new guardian (``full_name`` ...) or link an existing one (``guardian_id``).",
@@ -34176,6 +35766,20 @@
               }
             ],
             "title": "Phone"
+          },
+          "relation_detail": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who a guardian is to the child (Grandmother, Uncle); only with relationship guardian (422 only_for_guardian; FR-FIT-009).",
+            "title": "Relation Detail"
           },
           "relationship": {
             "enum": [
@@ -34361,6 +35965,14 @@
             "title": "Masked",
             "type": "boolean"
           },
+          "other_children": {
+            "description": "The guardian's other children here that the caller may read (the list of a student's guardians only; FR-FIT-007).",
+            "items": {
+              "$ref": "#/components/schemas/GuardianChild"
+            },
+            "title": "Other Children",
+            "type": "array"
+          },
           "phone": {
             "anyOf": [
               {
@@ -34387,6 +35999,18 @@
             ],
             "description": "The guardian's own parent language (ADR-0044); null = the school's.",
             "title": "Preferred Language"
+          },
+          "relation_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who a guardian is to this child (FR-FIT-009).",
+            "title": "Relation Detail"
           },
           "relationship": {
             "title": "Relationship",
@@ -34481,6 +36105,20 @@
             ],
             "description": "Language this guardian receives WhatsApp messages and parent pages in (FR-LANG-003); null = the school's parent language.",
             "title": "Preferred Language"
+          },
+          "relation_detail": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who a guardian is to the child; null clears it. Cleared by itself when the relationship becomes father or mother.",
+            "title": "Relation Detail"
           },
           "relationship": {
             "anyOf": [
@@ -39818,6 +41456,19 @@
             "title": "Label",
             "type": "string"
           },
+          "last_done_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "check: the latest entry of the item's checks.",
+            "title": "Last Done On"
+          },
           "note": {
             "anyOf": [
               {
@@ -39840,6 +41491,14 @@
               }
             ],
             "title": "Notice Id"
+          },
+          "papers": {
+            "description": "certificate: every current paper of the kind; the item shows the worst one.",
+            "items": {
+              "$ref": "#/components/schemas/InspectionPackPaperOut"
+            },
+            "title": "Papers",
+            "type": "array"
           },
           "published_at": {
             "anyOf": [
@@ -39890,6 +41549,10 @@
               "dpdp_readiness",
               "wellbeing",
               "committees",
+              "check",
+              "policies",
+              "staff_register",
+              "staff_checks",
               "not_tracked"
             ],
             "title": "Source",
@@ -40037,6 +41700,78 @@
           "generated_by_name"
         ],
         "title": "InspectionPackOut",
+        "type": "object"
+      },
+      "InspectionPackPaperOut": {
+        "description": "One current certificate behind an item (a school may hold several; FR-FIT-100).",
+        "properties": {
+          "certificate_id": {
+            "format": "uuid",
+            "title": "Certificate Id",
+            "type": "string"
+          },
+          "covers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covers"
+          },
+          "has_copy": {
+            "title": "Has Copy",
+            "type": "boolean"
+          },
+          "reference_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference No"
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "expiring",
+              "no_copy",
+              "incomplete",
+              "expired",
+              "missing",
+              "left_out",
+              "not_tracked"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "required": [
+          "certificate_id",
+          "covers",
+          "reference_no",
+          "valid_until",
+          "has_copy",
+          "state"
+        ],
+        "title": "InspectionPackPaperOut",
         "type": "object"
       },
       "InspectionPackReadinessOut": {
@@ -41964,9 +43699,20 @@
       "KindOut": {
         "properties": {
           "applies": {
-            "description": "It applies to this school's boards (expected).",
+            "description": "Every school with these boards should hold it.",
             "title": "Applies",
             "type": "boolean"
+          },
+          "apply_before_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Before Days"
           },
           "authority": {
             "title": "Authority",
@@ -41991,6 +43737,24 @@
           "note": {
             "title": "Note",
             "type": "string"
+          },
+          "offered": {
+            "default": true,
+            "description": "It can be recorded here: expected, or needed by some schools.",
+            "title": "Offered",
+            "type": "boolean"
+          },
+          "only_if": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Needed only by some schools ('the school has a lift'): never missing.",
+            "title": "Only If"
           },
           "typical_validity_months": {
             "anyOf": [
@@ -42824,6 +44588,18 @@
                 "type": "null"
               }
             ]
+          },
+          "office_phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The school office's own phone from its WhatsApp settings (FR-FIT-090), so a parent with a question can call from any page; null when the school gave none",
+            "title": "Office Phone"
           },
           "optin": {
             "anyOf": [
@@ -45696,8 +47472,21 @@
       },
       "ModeDetailsIn": {
         "additionalProperties": false,
-        "description": "Cheque: ``cheque_number`` (6 digits), ``bank_name``, ``cheque_date``. Bank transfer:\n``reference`` (12-22 letters or digits).",
+        "description": "Cheque: ``cheque_number`` (6 digits), ``bank_name``, ``cheque_date``. Bank transfer:\n``reference`` (12-22 letters or digits); with ``paid_in_on`` (the parent paid cash in at the\nschool's bank) the number on the pay-in slip instead (3-22). Card machine: ``approval_code``\n(the approval code or RRN of the charge slip, 4-12); never a card number.",
         "properties": {
+          "approval_code": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Code"
+          },
           "bank_name": {
             "anyOf": [
               {
@@ -45736,6 +47525,18 @@
             ],
             "title": "Cheque Number"
           },
+          "paid_in_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid In On"
+          },
           "reference": {
             "anyOf": [
               {
@@ -45772,6 +47573,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing",
               "financing_cost"
@@ -45799,6 +47601,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -46490,6 +48293,27 @@
           "hours_left"
         ],
         "title": "NextDutyOut",
+        "type": "object"
+      },
+      "NextNumberOut": {
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The number after the last one of the latest series (ADM/2026/0142 -> ADM/2026/0143); null when the school has none yet. A proposal to check against the paper register.",
+            "title": "Admission No"
+          }
+        },
+        "required": [
+          "admission_no"
+        ],
+        "title": "NextNumberOut",
         "type": "object"
       },
       "NotReachedOut": {
@@ -47427,6 +49251,18 @@
       "NotificationOut": {
         "description": "One notification, rendered in the reader's language (``Accept-Language``: en or te;\nalways en while Telugu is hidden, ADR-0036).",
         "properties": {
+          "about": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The title of the task or circular it speaks of, read when the notice is shown and only while you may see it; never stored in the notice (FR-FIT-131).",
+            "title": "About"
+          },
           "body": {
             "title": "Body",
             "type": "string"
@@ -48108,6 +49944,25 @@
           "certificate"
         ],
         "title": "OffboardingOut",
+        "type": "object"
+      },
+      "OfficeNoteOut": {
+        "description": "What the office asking for the certificate wants besides it (FR-FIT-023): guidance beside\nthe choice, never printed. ``verified``: the office's own paper was read.",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "verified"
+        ],
+        "title": "OfficeNoteOut",
         "type": "object"
       },
       "OperatorInvite": {
@@ -52575,6 +54430,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -52585,6 +54441,7 @@
             "enum": [
               "wrong_student",
               "wrong_amount",
+              "wrong_mode",
               "cheque_dishonoured",
               "duplicate_entry",
               "other",
@@ -52773,6 +54630,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -61972,7 +63830,7 @@
       },
       "ReceiptCreate": {
         "additionalProperties": false,
-        "description": "Take a payment at the counter (FR-FEE-010). ``amount`` > 0 and \u2264 what is due now (no\nadvances). ``allocations`` default to oldest due first; when given they must add up to the\namount and stay within each line's due. ``utr``: the 12-digit UPI reference (``upi_qr``\nonly).",
+        "description": "Take a payment at the counter (FR-FEE-010). ``amount`` > 0 and \u2264 what is due now (no\nadvances). ``allocations`` default to oldest due first; when given they must add up to the\namount and stay within each line's due. ``utr``: the 12-digit UPI reference (``upi_qr``\nonly). ``paid_by_name``: who brought the money when it is not the parent; ``note``: a short\nline for the receipt. Both are printed on it (FR-FIT-042).",
         "properties": {
           "account_id": {
             "format": "uuid",
@@ -62012,13 +63870,40 @@
               "cash",
               "cheque",
               "bank_transfer",
-              "upi_qr"
+              "upi_qr",
+              "card"
             ],
             "title": "Mode",
             "type": "string"
           },
           "mode_details": {
             "$ref": "#/components/schemas/ModeDetailsIn"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "paid_by_name": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid By Name"
           },
           "utr": {
             "anyOf": [
@@ -62172,6 +64057,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -62311,6 +64197,18 @@
             "title": "Amount In Words",
             "type": "string"
           },
+          "balance_after": {
+            "anyOf": [
+              {
+                "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance After"
+          },
           "bank_confirmed_at": {
             "anyOf": [
               {
@@ -62420,6 +64318,7 @@
               "cheque",
               "bank_transfer",
               "upi_qr",
+              "card",
               "razorpay",
               "financing"
             ],
@@ -62432,6 +64331,39 @@
             },
             "title": "Mode Details",
             "type": "object"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "paid_by_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid By Name"
+          },
+          "parent_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Name"
           },
           "pdf_status": {
             "enum": [
@@ -67453,6 +69385,72 @@
         "title": "RunScopeIn",
         "type": "object"
       },
+      "SameChildOut": {
+        "description": "A record, current or former, that may be the same child. Twins are two children: their names\ndiffer, so a record is only named here when the names are alike too.",
+        "properties": {
+          "admission_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Admission No"
+          },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Section"
+          },
+          "display_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Display Name"
+          },
+          "reason": {
+            "description": "birth_date: like name and the same date of birth. father: like name and the same father's name.",
+            "enum": [
+              "birth_date",
+              "father"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "student_id": {
+            "format": "uuid",
+            "title": "Student Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "student_id",
+          "display_name",
+          "admission_no",
+          "status",
+          "class_section",
+          "reason"
+        ],
+        "title": "SameChildOut",
+        "type": "object"
+      },
       "ScheduleEntryIn": {
         "additionalProperties": false,
         "description": "One paper: a class, a subject of the class's catalogue, a date, a session and the IST\nwindow. ``id`` and ``expected_version`` for a paper already saved (412 when it changed).",
@@ -70288,6 +72286,75 @@
         "title": "SectionUpdate",
         "type": "object"
       },
+      "SectionsCreate": {
+        "additionalProperties": false,
+        "description": "Add many sections to a year at once (FR-FIT-109): the same names in each chosen class, or\nthe sections another year has. What already exists is left as it is.",
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "class_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Class Ids",
+            "type": "array"
+          },
+          "copy_from_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy From Year Id"
+          },
+          "names": {
+            "items": {
+              "maxLength": 16,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Names",
+            "type": "array"
+          }
+        },
+        "required": [
+          "academic_year_id"
+        ],
+        "title": "SectionsCreate",
+        "type": "object"
+      },
+      "SectionsCreated": {
+        "properties": {
+          "created": {
+            "items": {
+              "$ref": "#/components/schemas/SectionOut"
+            },
+            "title": "Created",
+            "type": "array"
+          },
+          "existing": {
+            "description": "Sections that were there already (left as they are).",
+            "title": "Existing",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "created",
+          "existing"
+        ],
+        "title": "SectionsCreated",
+        "type": "object"
+      },
       "SecurityOut": {
         "additionalProperties": false,
         "properties": {
@@ -71029,6 +73096,69 @@
           "choices"
         ],
         "title": "SeniorTemplateOut",
+        "type": "object"
+      },
+      "SerialNumberOut": {
+        "description": "The next number of one certificate type in the current academic year. ``can_set_start``:\nnothing was issued from SchoolOS this year yet, so the school may carry on from its book.",
+        "properties": {
+          "can_set_start": {
+            "title": "Can Set Start",
+            "type": "boolean"
+          },
+          "certificate_type": {
+            "enum": [
+              "transfer",
+              "bonafide",
+              "study",
+              "conduct"
+            ],
+            "title": "Certificate Type",
+            "type": "string"
+          },
+          "next_number": {
+            "title": "Next Number",
+            "type": "integer"
+          },
+          "next_serial": {
+            "title": "Next Serial",
+            "type": "string"
+          }
+        },
+        "required": [
+          "certificate_type",
+          "next_number",
+          "next_serial",
+          "can_set_start"
+        ],
+        "title": "SerialNumberOut",
+        "type": "object"
+      },
+      "SerialStartIn": {
+        "additionalProperties": false,
+        "description": "The first number SchoolOS gives this academic year: the last number used in the school's\ncertificate book, plus one.",
+        "properties": {
+          "certificate_type": {
+            "enum": [
+              "transfer",
+              "bonafide",
+              "study",
+              "conduct"
+            ],
+            "title": "Certificate Type",
+            "type": "string"
+          },
+          "next_number": {
+            "maximum": 999999.0,
+            "minimum": 1.0,
+            "title": "Next Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "certificate_type",
+          "next_number"
+        ],
+        "title": "SerialStartIn",
         "type": "object"
       },
       "SeriesCheck": {
@@ -74490,7 +76620,8 @@
               "cash",
               "cheque",
               "bank_transfer",
-              "upi_qr"
+              "upi_qr",
+              "card"
             ],
             "title": "Mode",
             "type": "string"
@@ -74546,7 +76677,8 @@
               "cash",
               "cheque",
               "bank_transfer",
-              "upi_qr"
+              "upi_qr",
+              "card"
             ],
             "title": "Mode",
             "type": "string"
@@ -77251,6 +79383,7 @@
                   "correction",
                   "write_off",
                   "addon_removal",
+                  "cheque_return_charge",
                   "other"
                 ],
                 "type": "string"
@@ -77706,7 +79839,8 @@
               "cash",
               "cheque",
               "bank_transfer",
-              "upi_qr"
+              "upi_qr",
+              "card"
             ],
             "title": "Mode",
             "type": "string"
@@ -78220,7 +80354,7 @@
       },
       "StudentCreate": {
         "additionalProperties": false,
-        "description": "New student with its first values (docs/09: source required per value).\n\n``values`` must include ``full_name``. ``section_id`` enrols the student in that section's\nacademic year.",
+        "description": "New student with its first values (docs/09: source required per value).\n\n``values`` must include ``full_name``. ``section_id`` enrols the student in that section's\nacademic year. ``guardians`` are added in the same transaction (FR-FIT-005).",
         "properties": {
           "admission_kind": {
             "anyOf": [
@@ -78237,6 +80371,15 @@
             ],
             "description": "new: first school (UDISE+ creates a new record). transfer_in: the child comes from another school and already has a UDISE+ record: a udise_pen value (from the transfer certificate, tc_incoming, or the portal) is then required, so the office imports the child into UDISE+ by PEN instead of creating a second record (FR-STU-018; 422 pen_required_for_transfer_in).",
             "title": "Admission Kind"
+          },
+          "guardians": {
+            "description": "Parents and guardians, new or on record with a brother or sister (guardian_id). Needs student.update_nonidentity too. Field errors: guardians.<n>.phone.",
+            "items": {
+              "$ref": "#/components/schemas/GuardianCreate"
+            },
+            "maxItems": 4,
+            "title": "Guardians",
+            "type": "array"
           },
           "roll_no": {
             "anyOf": [
@@ -78595,6 +80738,18 @@
             ],
             "title": "Admission No"
           },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Current class and section, e.g. \"IX-A\" (findings list).",
+            "title": "Class Section"
+          },
           "display_name": {
             "anyOf": [
               {
@@ -78802,7 +80957,7 @@
                 "type": "null"
               }
             ],
-            "description": "Partial name (English or Telugu), parent name, admission number or class/section token such as 9b or IX-B.",
+            "description": "Partial name (English or Telugu), parent name, village, admission number or its last part (457 finds 2019/0457), or a class/section token such as 9b or IX-B. Words may belong to different people: the child and the father. A whole mobile number finds the children of the guardians with that number, for callers who may see those numbers (student.read_sensitive); others get no rows (FR-FIT-120).",
             "title": "Query"
           },
           "section_id": {
@@ -78886,6 +81041,18 @@
             ],
             "title": "Display Name"
           },
+          "father_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "To tell two children with one name apart (search results only).",
+            "title": "Father Name"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -78893,6 +81060,18 @@
           },
           "match": {
             "$ref": "#/components/schemas/StudentMatch"
+          },
+          "roll_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Roll number in that class and section (search results only).",
+            "title": "Roll No"
           },
           "section_id": {
             "anyOf": [
@@ -78909,6 +81088,18 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "village": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Search results only (FR-FIT-004).",
+            "title": "Village"
           }
         },
         "required": [
@@ -78977,6 +81168,80 @@
           "split"
         ],
         "title": "StudentYearsOut",
+        "type": "object"
+      },
+      "StudyYear": {
+        "description": "One academic year in this school as a study certificate prints it (FR-FIT-022).",
+        "properties": {
+          "academic_year_label": {
+            "title": "Academic Year Label",
+            "type": "string"
+          },
+          "class_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Label"
+          }
+        },
+        "required": [
+          "academic_year_label",
+          "class_label"
+        ],
+        "title": "StudyYear",
+        "type": "object"
+      },
+      "StudyYearOut": {
+        "description": "One line of the class-by-class table of a study certificate. ``input_name`` is set for a\nyear before the school's records in SchoolOS: the class is typed from the admission register\n(``inputs[input_name]``); left empty it is printed as a blank to fill by hand. ``suggested``\ncounts back one class a year: something to check, never filled in by itself.",
+        "properties": {
+          "academic_year_label": {
+            "title": "Academic Year Label",
+            "type": "string"
+          },
+          "class_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Label"
+          },
+          "input_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Name"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested"
+          }
+        },
+        "required": [
+          "academic_year_label",
+          "class_label"
+        ],
+        "title": "StudyYearOut",
         "type": "object"
       },
       "SubjectBriefOut": {
@@ -81128,24 +83393,34 @@
               "application_date",
               "leaving_date",
               "leaving_reason",
-              "conduct"
+              "conduct",
+              "languages_studied",
+              "medium",
+              "subjects_studied",
+              "promoted_to_class",
+              "last_exam_result",
+              "identification_mark_1",
+              "identification_mark_2"
             ],
             "title": "Key",
             "type": "string"
           },
           "source": {
-            "description": "year_result: the confirmed annual result; attendance_register: days marked in the register up to today; tc_request: the open TC request in the request log (FO-09: the day it was received is the application date); conduct_certificate: the student's latest issued conduct certificate",
+            "description": "year_result: the confirmed annual result; attendance_register: days marked in the register up to today; tc_request: the open TC request in the request log (FO-09: the day it was received is the application date); conduct_certificate: the student's latest issued conduct certificate; same_class: the last transfer certificate prepared for a student of the same class (what a class has in common); today: today's date (no request was logged); record: the student's own record",
             "enum": [
               "year_result",
               "attendance_register",
               "tc_request",
-              "conduct_certificate"
+              "conduct_certificate",
+              "same_class",
+              "today",
+              "record"
             ],
             "title": "Source",
             "type": "string"
           },
           "value": {
-            "maxLength": 20,
+            "maxLength": 300,
             "title": "Value",
             "type": "string"
           }
@@ -82761,6 +85036,10 @@
           "certificate_letterhead": {
             "$ref": "#/components/schemas/CertificateLetterhead-Output"
           },
+          "certificate_paper": {
+            "$ref": "#/components/schemas/CertificatePaper",
+            "description": "Paper and letterhead certificates are printed on (FR-FIT-021)."
+          },
           "class_boards": {
             "description": "Board of each class code where the school runs more than one board (FR-TEN-021); classes not listed follow the school's only board.",
             "maxProperties": 20,
@@ -82990,6 +85269,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CertificateLetterhead-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "certificate_paper": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CertificatePaper"
               },
               {
                 "type": "null"
@@ -83913,6 +86202,284 @@
           "items"
         ],
         "title": "TimelineOut",
+        "type": "object"
+      },
+      "TodayAttendanceOut": {
+        "description": "How many children came today, for the whole school only (FR-FIT-124).",
+        "properties": {
+          "marked": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of those, marked by now.",
+            "title": "Marked"
+          },
+          "not_marked": {
+            "description": "The first few of those, e.g. IX-A.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Not Marked",
+            "type": "array"
+          },
+          "present": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Of those marked, came (late and half days count).",
+            "title": "Present"
+          },
+          "sections": {
+            "description": "Classes with school today; 0 = no school today.",
+            "title": "Sections",
+            "type": "integer"
+          },
+          "sections_not_marked": {
+            "title": "Sections Not Marked",
+            "type": "integer"
+          },
+          "students": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "On the roll of the classes that have school today; null = fewer than small_cell_min (then marked and present are null too).",
+            "title": "Students"
+          }
+        },
+        "required": [
+          "students",
+          "marked",
+          "present",
+          "sections",
+          "sections_not_marked",
+          "not_marked"
+        ],
+        "title": "TodayAttendanceOut",
+        "type": "object"
+      },
+      "TodayFeesOut": {
+        "description": "Today's day book and what is still to come (``finance.read``, while fees are on).",
+        "properties": {
+          "by_mode": {
+            "description": "Receipts by way of paying, largest first.",
+            "items": {
+              "$ref": "#/components/schemas/TodayModeOut"
+            },
+            "title": "By Mode",
+            "type": "array"
+          },
+          "day_closed": {
+            "title": "Day Closed",
+            "type": "boolean"
+          },
+          "net_total": {
+            "description": "Receipts less today's cancellations and refunds.",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Net Total",
+            "type": "string"
+          },
+          "open_days": {
+            "description": "Earlier days whose day book nobody closed.",
+            "title": "Open Days",
+            "type": "integer"
+          },
+          "overdue": {
+            "description": "Past its due date, this year and earlier years.",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Overdue",
+            "type": "string"
+          },
+          "receipts": {
+            "title": "Receipts",
+            "type": "integer"
+          },
+          "students_owing": {
+            "description": "Students with any balance this year.",
+            "title": "Students Owing",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "receipts",
+          "net_total",
+          "by_mode",
+          "day_closed",
+          "open_days",
+          "overdue",
+          "students_owing"
+        ],
+        "title": "TodayFeesOut",
+        "type": "object"
+      },
+      "TodayModeOut": {
+        "properties": {
+          "mode": {
+            "title": "Mode",
+            "type": "string"
+          },
+          "total": {
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mode",
+          "total"
+        ],
+        "title": "TodayModeOut",
+        "type": "object"
+      },
+      "TodayOut": {
+        "description": "The school today, for the owner and the principal (FR-FIT-124..127). Counts and rupee\ntotals only: no names, no student, no class's own attendance. A section is null when the\nreader lacks the permission of the screen behind it.",
+        "properties": {
+          "attendance": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TodayAttendanceOut"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null without a current academic year."
+          },
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "fees": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TodayFeesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_deadline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeadlineOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "small_cell_min": {
+            "title": "Small Cell Min",
+            "type": "integer"
+          },
+          "tasks": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TodayTasksOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/TodayWaitingOut"
+          }
+        },
+        "required": [
+          "date",
+          "small_cell_min",
+          "attendance",
+          "fees",
+          "waiting",
+          "tasks",
+          "next_deadline"
+        ],
+        "title": "TodayOut",
+        "type": "object"
+      },
+      "TodayTasksOut": {
+        "properties": {
+          "due_today": {
+            "title": "Due Today",
+            "type": "integer"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "integer"
+          },
+          "whole_school": {
+            "title": "Whole School",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "overdue",
+          "due_today",
+          "whole_school"
+        ],
+        "title": "TodayTasksOut",
+        "type": "object"
+      },
+      "TodayWaitingOut": {
+        "description": "What waits for the reader's own yes or no (never their own requests); each null without\nthe approving permission.",
+        "properties": {
+          "certificates": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certificates"
+          },
+          "corrections": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Corrections"
+          },
+          "fee_requests": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fee Requests"
+          }
+        },
+        "required": [
+          "corrections",
+          "certificates",
+          "fee_requests"
+        ],
+        "title": "TodayWaitingOut",
         "type": "object"
       },
       "TokensOut": {
@@ -86786,6 +89353,7 @@
                 "cheque",
                 "bank_transfer",
                 "upi_qr",
+                "card",
                 "razorpay",
                 "financing",
                 "financing_cost"
@@ -94134,6 +96702,83 @@
         ]
       }
     },
+    "/api/v1/attendance/day": {
+      "get": {
+        "description": "The day across classes (FR-FIT-084): each section's strength, and the students who are\nabsent, on leave, late or here for half a day, with days absent in a row\n(``attendance.read``; class teachers: their sections). 409 ``no_current_year``; 422\n``future_date``, ``date_out_of_range``.",
+        "operationId": "day_attendance_api_v1_attendance_day_get",
+        "parameters": [
+          {
+            "description": "IST date; default today",
+            "in": "query",
+            "name": "date",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "IST date; default today",
+              "title": "Date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DayAttendanceOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Day Attendance",
+        "tags": [
+          "attendance and marks"
+        ]
+      }
+    },
     "/api/v1/attributes": {
       "get": {
         "description": "Student attributes with classification (C2/C3), identity flag, allowed sources and\nEnglish labels (``label_te`` empty while Telugu is hidden, ADR-0036; permission\n``student.read_basic``).",
@@ -96365,6 +99010,52 @@
         ]
       }
     },
+    "/api/v1/brief/today": {
+      "get": {
+        "description": "The school today, as the owner asks it each evening (permission ``brief.read``): how many\nchildren came and which classes have not marked, what came in, what is still to come, what\nwaits for your decision, what is late. Counts and totals only; parts behind a permission you\nlack are ``null``. Read live, nothing is stored.",
+        "operationId": "today_api_v1_brief_today_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TodayOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Today",
+        "tags": [
+          "weekly-brief"
+        ]
+      }
+    },
     "/api/v1/brief/weekly": {
       "get": {
         "description": "The newest stored weekly brief (permission ``brief.read``). Before the first Monday\njob has run for the school, a live preview of the current week so far (``stored: false``).\nCounts only; student counts below ``small_cell_min`` are ``null``.",
@@ -96640,6 +99331,26 @@
             }
           },
           {
+            "description": "The serial number as printed (TC/2026-27/0038), or only its last part (38): then that number of every type and year, newest first (FR-FIT-121).",
+            "in": "query",
+            "name": "serial_no",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "pattern": "^(?:[0-9]{1,9}|[A-Za-z][A-Za-z0-9/-]*)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The serial number as printed (TC/2026-27/0038), or only its last part (38): then that number of every type and year, newest first (FR-FIT-121).",
+              "title": "Serial No"
+            }
+          },
+          {
             "description": "Page size (max 200).",
             "in": "query",
             "name": "limit",
@@ -96770,6 +99481,280 @@
           }
         },
         "summary": "List Certificate Formats",
+        "tags": [
+          "certificates"
+        ]
+      }
+    },
+    "/api/v1/certificates/print": {
+      "get": {
+        "description": "Several certificates on one print page, in the order given (``id`` repeated, at most 60;\nFR-FIT-029; read, issue or approve permission). Errors: 404 when one is outside your reach;\n``certificate_old_layout`` (409) when one was issued in an earlier layout. Each is audited.",
+        "operationId": "print_certificates_api_v1_certificates_print_get",
+        "parameters": [
+          {
+            "description": "In order.",
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "In order.",
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Id",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Paper of a bonafide, study or conduct certificate: a whole A4 sheet, half a sheet (two on one A4, to cut) or A5; default: the school's setting. A transfer certificate is always a whole A4 sheet.",
+            "in": "query",
+            "name": "paper",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "a4",
+                    "half",
+                    "a5"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Paper of a bonafide, study or conduct certificate: a whole A4 sheet, half a sheet (two on one A4, to cut) or A5; default: the school's setting. A transfer certificate is always a whole A4 sheet.",
+              "title": "Paper"
+            }
+          },
+          {
+            "description": "``plain``: print the school's name; ``preprinted``: the paper already carries it, leave the top empty. Default: the school's setting.",
+            "in": "query",
+            "name": "letterhead",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "plain",
+                    "preprinted"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "``plain``: print the school's name; ``preprinted``: the paper already carries it, leave the top empty. Default: the school's setting.",
+              "title": "Letterhead"
+            }
+          },
+          {
+            "description": "Also print a copy to keep, with a line for who collected it.",
+            "in": "query",
+            "name": "office_copy",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also print a copy to keep, with a line for who collected it.",
+              "title": "Office Copy",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Leave a box to paste a photograph in.",
+            "in": "query",
+            "name": "photo",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Leave a box to paste a photograph in.",
+              "title": "Photo",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Leave a space for the education officer's counter-signature.",
+            "in": "query",
+            "name": "countersign",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Leave a space for the education officer's counter-signature.",
+              "title": "Countersign",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 page"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Certificates",
+        "tags": [
+          "certificates"
+        ]
+      }
+    },
+    "/api/v1/certificates/serial-numbers": {
+      "get": {
+        "description": "The next number of each certificate type in the current academic year (read, issue or\napprove permission; FR-FIT-028).",
+        "operationId": "list_serial_numbers_api_v1_certificates_serial_numbers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SerialNumberOut"
+                  },
+                  "title": "Response List Serial Numbers Api V1 Certificates Serial Numbers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Serial Numbers",
+        "tags": [
+          "certificates"
+        ]
+      },
+      "put": {
+        "description": "Carry on from the school's certificate book: the first number SchoolOS gives this academic\nyear (permission ``tenant.settings.manage``, MFA within 5 minutes). Only before the first one\nof the type is issued, never lower than a start already set. Errors: ``serial_start_taken``,\n``no_current_academic_year`` (409); ``too_small`` (422).",
+        "operationId": "set_serial_start_api_v1_certificates_serial_numbers_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SerialStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SerialNumberOut"
+                  },
+                  "title": "Response Set Serial Start Api V1 Certificates Serial Numbers Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Serial Start",
         "tags": [
           "certificates"
         ]
@@ -97197,7 +100182,7 @@
     },
     "/api/v1/certificates/{certificate_id}/print": {
       "get": {
-        "description": "The certificate as a print-ready A4 page in English (and Telugu only while Telugu is\nshown, ADR-0036; a DRAFT while it waits for approval; read, issue or approve permission).\nThe view is audited.",
+        "description": "The certificate as a print-ready page in English (and Telugu only while Telugu is shown,\nADR-0036; a DRAFT while it waits for approval; read, issue or approve permission) on the\nschool's paper or the one chosen for this print (FR-FIT-021). A certificate issued in an\nearlier layout is printed as it was issued. The view is audited.",
         "operationId": "print_certificate_api_v1_certificates__certificate_id__print_get",
         "parameters": [
           {
@@ -97208,6 +100193,87 @@
               "format": "uuid",
               "title": "Certificate Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Paper of a bonafide, study or conduct certificate: a whole A4 sheet, half a sheet (two on one A4, to cut) or A5; default: the school's setting. A transfer certificate is always a whole A4 sheet.",
+            "in": "query",
+            "name": "paper",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "a4",
+                    "half",
+                    "a5"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Paper of a bonafide, study or conduct certificate: a whole A4 sheet, half a sheet (two on one A4, to cut) or A5; default: the school's setting. A transfer certificate is always a whole A4 sheet.",
+              "title": "Paper"
+            }
+          },
+          {
+            "description": "``plain``: print the school's name; ``preprinted``: the paper already carries it, leave the top empty. Default: the school's setting.",
+            "in": "query",
+            "name": "letterhead",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "plain",
+                    "preprinted"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "``plain``: print the school's name; ``preprinted``: the paper already carries it, leave the top empty. Default: the school's setting.",
+              "title": "Letterhead"
+            }
+          },
+          {
+            "description": "Also print a copy to keep, with a line for who collected it.",
+            "in": "query",
+            "name": "office_copy",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also print a copy to keep, with a line for who collected it.",
+              "title": "Office Copy",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Leave a box to paste a photograph in.",
+            "in": "query",
+            "name": "photo",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Leave a box to paste a photograph in.",
+              "title": "Photo",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Leave a space for the education officer's counter-signature.",
+            "in": "query",
+            "name": "countersign",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Leave a space for the education officer's counter-signature.",
+              "title": "Countersign",
+              "type": "boolean"
             }
           }
         ],
@@ -98680,7 +101746,7 @@
     },
     "/api/v1/circulars/{document_id}/review": {
       "post": {
-        "description": "Mark the circular reviewed once every suggestion is confirmed or dismissed\n(``circular.review``; ``If-Match`` = the reading's ETag). 409 ``suggestions_open``.",
+        "description": "Mark the circular reviewed once every suggestion is confirmed or dismissed\n(``circular.review``; ``If-Match`` = the reading's ETag). 409 ``suggestions_open``. A photo or\nscan the AI never read is marked with ``If-Match: W/\"0\"`` (a person read it).",
         "operationId": "mark_reviewed_api_v1_circulars__document_id__review_post",
         "parameters": [
           {
@@ -98925,8 +101991,25 @@
     },
     "/api/v1/classes/defaults": {
       "post": {
-        "description": "Add any missing classes from Nursery to XII with English and Telugu names (the Telugu\nnames are stored but ``display_te`` is empty while Telugu is hidden, ADR-0036); existing\nclasses are kept (permission ``tenant.structure.manage``).",
+        "description": "Add any missing classes from Nursery to XII, or only the range and in the way of writing\nthem sent (Class X, Class 10, 10th Class), with English and Telugu names (the Telugu names\nare stored but ``display_te`` is empty while Telugu is hidden, ADR-0036); existing classes\nare kept (permission ``tenant.structure.manage``). Errors (422): ``unknown_class``.",
         "operationId": "add_default_classes_api_v1_classes_defaults_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DefaultClassesIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -98937,6 +102020,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           },
           "429": {
             "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
@@ -99525,7 +102618,7 @@
         ]
       },
       "post": {
-        "description": "Record a certificate; for a kind the school already holds this is its renewal (the old\none is kept as history). Permission ``compliance.manage``. Errors (422): ``unknown_kind``,\n``label_required``, ``label_not_allowed``, ``renews_not_allowed``, ``renews_not_found``,\n``document_not_found``, ``owner_not_active``, ``aadhaar_full_number_rejected``; 409 when\nanother renewal won the race. Accepts ``Idempotency-Key``.",
+        "description": "Record a certificate; for a kind the school already holds this is its renewal (the old\none is kept as history), or with ``another`` a further one beside it (``covers`` says which\nbuilding or lift). Permission ``compliance.manage``. Errors (422): ``unknown_kind``,\n``label_required``, ``label_not_allowed``, ``renews_not_allowed``, ``renews_required``,\n``renews_not_found``, ``covers_required``, ``covers_taken``,\n``document_not_found``, ``owner_not_active``, ``aadhaar_full_number_rejected``; 409 when\nanother renewal won the race. Accepts ``Idempotency-Key``.",
         "operationId": "record_certificate_api_v1_compliance_certificates_post",
         "requestBody": {
           "content": {
@@ -100050,6 +103143,98 @@
           }
         },
         "summary": "Remove Check",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/checks/print": {
+      "get": {
+        "description": "The register of safety drills and checks as an A4 page, oldest first, for a period or\neverything logged (FR-FIT-106). Permission ``compliance.read``.",
+        "operationId": "print_checks_api_v1_compliance_checks_print_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 page"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Checks",
         "tags": [
           "compliance"
         ]
@@ -100896,6 +104081,98 @@
           }
         },
         "summary": "Dissolve Committee",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/dates": {
+      "get": {
+        "description": "What lapses or falls due in the next year, soonest first, over the certificates, safety\nchecks and returns, policies, committees (with ``committees.read``) and portal windows (with\n``dq.readiness.read``). Permission ``compliance.read``.",
+        "operationId": "get_dates_api_v1_compliance_dates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceDatesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Dates",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/dates/print": {
+      "get": {
+        "description": "The same list as an A4 page, month by month (permission ``compliance.read``).",
+        "operationId": "print_dates_api_v1_compliance_dates_print_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 page"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Dates",
         "tags": [
           "compliance"
         ]
@@ -103815,7 +107092,7 @@
     },
     "/api/v1/documents": {
       "get": {
-        "description": "Documents you may see, newest first (permission ``document.read``; filtered by the\ndocument ACL and your class/section scopes).",
+        "description": "Documents you may see, newest first (permission ``document.read``; filtered by the\ndocument ACL and your class/section scopes). To find one by its title use\n``POST /documents/search``.",
         "operationId": "list_documents_api_v1_documents_get",
         "parameters": [
           {
@@ -103944,6 +107221,18 @@
               ],
               "title": "Status"
             }
+          },
+          {
+            "description": "Only the school's own papers (circulars, policies, letters, forms): not receipts, certificates and report cards made by SchoolOS, and not evidence, register photos or import sheets (FR-FIT-123).",
+            "in": "query",
+            "name": "library",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Only the school's own papers (circulars, policies, letters, forms): not receipts, certificates and report cards made by SchoolOS, and not evidence, register photos or import sheets (FR-FIT-123).",
+              "title": "Library",
+              "type": "boolean"
+            }
           }
         ],
         "responses": {
@@ -104057,6 +107346,72 @@
           }
         },
         "summary": "Register Document",
+        "tags": [
+          "documents"
+        ]
+      }
+    },
+    "/api/v1/documents/search": {
+      "post": {
+        "description": "Documents you may see by words of the title, the issuer or the type, newest first\n(permission ``document.read``; the same document ACL and scopes as ``GET /documents``). The\nwords travel in the body: a title can name a child (SEC-008). Read-only: no\n``Idempotency-Key``. For what a document says use ``POST /knowledge/search``.",
+        "operationId": "search_documents_api_v1_documents_search_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DocumentSearchIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DocumentOut_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Search Documents",
         "tags": [
           "documents"
         ]
@@ -105703,6 +109058,53 @@
             }
           },
           {
+            "description": "Only these kinds of name difference, e.g. PARTIAL (no surname)",
+            "in": "query",
+            "name": "match_class",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "ORDER",
+                      "SPACING",
+                      "INITIALS",
+                      "VARIANT",
+                      "PARTIAL",
+                      "TYPO",
+                      "DIFFERENT"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 10,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only these kinds of name difference, e.g. PARTIAL (no surname)",
+              "title": "Match Class"
+            }
+          },
+          {
+            "description": "student: the findings of one student together, most serious first",
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "severity",
+              "description": "student: the findings of one student together, most serious first",
+              "enum": [
+                "severity",
+                "student"
+              ],
+              "title": "Order",
+              "type": "string"
+            }
+          },
+          {
             "description": "Page size (max 200).",
             "in": "query",
             "name": "limit",
@@ -105783,6 +109185,138 @@
           }
         },
         "summary": "List Findings",
+        "tags": [
+          "data-quality"
+        ]
+      }
+    },
+    "/api/v1/dq/findings/resolve": {
+      "post": {
+        "description": "Resolve up to 200 findings with one note (permission ``dq.findings.resolve``). Blockers,\nfindings outside your scope and changed findings as in ``POST /dq/findings/waive``. A problem\nthat is still there comes back at the next check.",
+        "operationId": "resolve_findings_api_v1_dq_findings_resolve_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkResolveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkFindingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resolve Findings",
+        "tags": [
+          "data-quality"
+        ]
+      }
+    },
+    "/api/v1/dq/findings/waive": {
+      "post": {
+        "description": "Accept up to 200 findings with one reason (permission ``dq.findings.waive`` with a fresh\nMFA sign-in, else 428 ``step_up_required``), for example every child whose Aadhaar leaves out\nthe surname. A blocker in the list: 422, nothing is changed (open each one). One finding\noutside your scope: 404, nothing is changed. Findings someone changed since ``version``, or\nalready closed, are skipped and counted.",
+        "operationId": "waive_findings_api_v1_dq_findings_waive_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkWaiveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkFindingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Waive Findings",
         "tags": [
           "data-quality"
         ]
@@ -106398,6 +109932,87 @@
           }
         },
         "summary": "Board Letter",
+        "tags": [
+          "data-quality"
+        ]
+      }
+    },
+    "/api/v1/dq/readiness/{profile_key}/class-list": {
+      "get": {
+        "description": "One section's list for the class teacher (FR-FIT-068): in roll number order, each student\nwhose parent has something to do, what the child should bring, and a box to tick. No value\nof any record, only what to ask for (permission ``dq.readiness.read``; a section outside your\nscope: 404). Printing is audited.",
+        "operationId": "readiness_class_list_api_v1_dq_readiness__profile_key__class_list_get",
+        "parameters": [
+          {
+            "description": "Readiness profile, e.g. bseap-ssc-2027, apaar",
+            "in": "path",
+            "name": "profile_key",
+            "required": true,
+            "schema": {
+              "description": "Readiness profile, e.g. bseap-ssc-2027, apaar",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "title": "Profile Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 list"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Readiness Class List",
         "tags": [
           "data-quality"
         ]
@@ -112579,6 +116194,74 @@
         ]
       }
     },
+    "/api/v1/fees/accounts/{account_id}/statement/print": {
+      "get": {
+        "description": "The account's fee statement on A4: charged, conceded, paid and left per instalment and fee\nhead, then the receipts (``fee.collect`` or ``finance.read``; FR-FIT-051). Audited.",
+        "operationId": "print_fee_statement_api_v1_fees_accounts__account_id__statement_print_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Fee Statement",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/api/v1/fees/addons": {
       "get": {
         "description": "Add-on fees of a year (current unless given) with how many students are on each\n(``fee.addon.read``, ``finance.read`` or ``fee.manage``). Amounts only for\n``finance.read`` or ``fee.manage`` (``amounts_shown``).",
@@ -115866,6 +119549,132 @@
         ]
       }
     },
+    "/api/v1/fees/dues/slips/print": {
+      "get": {
+        "description": "Fee due slips to send home, six to an A4 sheet, for one of a class, a section or a\nstudent's fee account, else the whole school (``finance.read``; FR-FIT-050): what is due by\n``due_by`` (default today). Families whose reminders are paused are left out of a class or\nsection. Audited.",
+        "operationId": "print_fee_due_slips_api_v1_fees_dues_slips_print_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "class_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Class Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "section_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Section Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "account_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Account Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "due_by",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Due By"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Fee Due Slips",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/api/v1/fees/family-payments": {
       "post": {
         "description": "One payment split across siblings' accounts: one receipt per account, consecutive\nnumbers, all or none (``fee.collect``; send ``Idempotency-Key``). Errors (422): ``mode``\n``upi_one_receipt_per_utr``; ``parts`` ``too_many``, ``duplicate``, ``not_in_family``; mode\ndetails and allocations as a counter receipt. (409): ``amount_exceeds_due``,\n``head_not_collectable``, ``day_closed``, ``account_closed``.",
@@ -115927,6 +119736,79 @@
           }
         },
         "summary": "Issue Fee Family Payment",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
+    "/api/v1/fees/family-payments/receipts": {
+      "get": {
+        "description": "Every child's receipt of a family payment in one print, on the school's receipt paper\n(``fee.collect`` or ``finance.read``; FR-FIT-057). 422 ``receipt_ids``\n``printed_one_by_one`` for receipts in the old layout. Audited per receipt.",
+        "operationId": "fee_family_payment_receipts_api_v1_fees_family_payments_receipts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "receipt_ids",
+            "required": true,
+            "schema": {
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 50,
+              "minItems": 1,
+              "title": "Receipt Ids",
+              "type": "array"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready page (no scripts)"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee Family Payment Receipts",
         "tags": [
           "fees"
         ]
@@ -118322,6 +122204,7 @@
                     "cheque",
                     "bank_transfer",
                     "upi_qr",
+                    "card",
                     "razorpay",
                     "financing"
                   ],
@@ -118409,6 +122292,27 @@
               ],
               "description": "Receipts of exactly this amount (matching a bank credit by hand, FR-FEE-128).",
               "title": "Amount"
+            }
+          },
+          {
+            "description": "A receipt number as printed (RCT/2026-27/000123), or only its last part (123): the receipt of that number in every year, newest first (FR-FIT-049, FR-FIT-121).",
+            "in": "query",
+            "name": "number",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "minLength": 1,
+                  "pattern": "^(?:[0-9]{1,9}|[A-Za-z][A-Za-z0-9/-]*)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "A receipt number as printed (RCT/2026-27/000123), or only its last part (123): the receipt of that number in every year, newest first (FR-FIT-049, FR-FIT-121).",
+              "title": "Number"
             }
           },
           {
@@ -118776,7 +122680,7 @@
     },
     "/api/v1/fees/receipts/{receipt_id}/print": {
       "get": {
-        "description": "The receipt as a print-ready A5 (or A4) page; cancelled receipts are marked. Audited.",
+        "description": "The receipt as a print-ready page on the school's paper; cancelled receipts are marked.\n``duplicate``: one copy marked DUPLICATE, for a parent who lost theirs. Audited.",
         "operationId": "print_fee_receipt_api_v1_fees_receipts__receipt_id__print_get",
         "parameters": [
           {
@@ -118787,6 +122691,16 @@
               "format": "uuid",
               "title": "Receipt Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "duplicate",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Duplicate",
+              "type": "boolean"
             }
           }
         ],
@@ -149998,6 +153912,23 @@
               "title": "Check",
               "type": "boolean"
             }
+          },
+          {
+            "description": "The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape.",
+            "in": "query",
+            "name": "paper",
+            "required": false,
+            "schema": {
+              "default": "a4",
+              "description": "The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape.",
+              "enum": [
+                "a4",
+                "legal",
+                "a3"
+              ],
+              "title": "Paper",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -150110,6 +154041,23 @@
               "title": "Check",
               "type": "boolean"
             }
+          },
+          {
+            "description": "The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape.",
+            "in": "query",
+            "name": "paper",
+            "required": false,
+            "schema": {
+              "default": "a4",
+              "description": "The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape.",
+              "enum": [
+                "a4",
+                "legal",
+                "a3"
+              ],
+              "title": "Paper",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -150199,6 +154147,23 @@
               "description": "true: only check that the register can be printed now (step-up, year, type, size) and answer 204 without the page; the print view itself is audited once.",
               "title": "Check",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape.",
+            "in": "query",
+            "name": "paper",
+            "required": false,
+            "schema": {
+              "default": "a4",
+              "description": "The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape.",
+              "enum": [
+                "a4",
+                "legal",
+                "a3"
+              ],
+              "title": "Paper",
+              "type": "string"
             }
           }
         ],
@@ -152794,6 +156759,72 @@
           }
         },
         "summary": "Create Section",
+        "tags": [
+          "school"
+        ]
+      }
+    },
+    "/api/v1/sections/several": {
+      "post": {
+        "description": "Add many sections to an academic year at once: the same names in each chosen class, or the\nsections another year has (without its class teachers). Sections that exist are left as they\nare (permission ``tenant.structure.manage``). An archived year or class answers 409\n``structure_archived``. Accepts ``Idempotency-Key``.",
+        "operationId": "create_sections_api_v1_sections_several_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectionsCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionsCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Sections",
         "tags": [
           "school"
         ]
@@ -157585,6 +161616,72 @@
         ]
       }
     },
+    "/api/v1/students/entry-check": {
+      "post": {
+        "description": "While a child or a parent is typed in: records that may be the same child (current or\nformer), and families it may belong to: parents of children here with one of these mobile\nnumbers, or with both parents' names the same (permission ``student.update_nonidentity``;\nonly children the caller may read). Suggestions only. Read-only, not audited; no phone number\nis answered.",
+        "operationId": "check_entry_api_v1_students_entry_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EntryCheckIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EntryCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Check Entry",
+        "tags": [
+          "students"
+        ]
+      }
+    },
     "/api/v1/students/national-id-check": {
       "post": {
         "description": "Before admitting a child, check whether this school already has a record with the PEN or\nAPAAR ID (FR-STU-018, transfer-in by PEN; permission ``student.create``). Answers the\nmatching records (current and former students) and ``udise_action``: what to do in UDISE+\n(open or re-admit the existing record, import the child by PEN, or search UDISE+ by name and\ndate of birth when there is no PEN). Numbers travel in the body, never the URL (SEC-008);\nread-only, nothing is written or audited; the numbers are never logged (PRV-020). Errors:\n``digits11_required`` / ``digits12_required`` (422).",
@@ -157646,6 +161743,52 @@
           }
         },
         "summary": "Check National Ids",
+        "tags": [
+          "students"
+        ]
+      }
+    },
+    "/api/v1/students/next-admission-number": {
+      "get": {
+        "description": "The next number of the admission register's latest series, to check against the paper\nregister (permission ``student.create``, school-wide). Nothing is reserved: two people may be\noffered the same number, and saving it twice is refused (409 ``duplicate_admission_no``).",
+        "operationId": "next_admission_number_api_v1_students_next_admission_number_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NextNumberOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Next Admission Number",
         "tags": [
           "students"
         ]
@@ -158776,6 +162919,84 @@
         "summary": "Record Consent",
         "tags": [
           "consents"
+        ]
+      }
+    },
+    "/api/v1/students/{student_id}/details": {
+      "post": {
+        "description": "Record several details of one child together, each with its source (permission\n``student.update_nonidentity``; ``If-Match``; accepts ``Idempotency-Key``). All or none: field\nerrors are named ``values.<n>.value``. An identity field the admission register already has\nneeds a correction request (403 ``identity_change_required``).",
+        "operationId": "record_details_api_v1_students__student_id__details_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "student_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Student Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DetailsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DetailsRecorded"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Record Details",
+        "tags": [
+          "students"
         ]
       }
     },

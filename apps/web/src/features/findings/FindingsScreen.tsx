@@ -1,6 +1,6 @@
 "use client";
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, type ReactNode } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
@@ -31,9 +31,11 @@ import {
   useRules,
   useSectionOptions,
 } from "./data";
+import { useFindingPages } from "./finding-pages";
+import { DecideTogether } from "./DecideTogether";
 import {
+  findingHref,
   findingsHref,
-  findingsQuery,
   hasCustomStatus,
   parseFindingFilters,
   type FindingFilterKey,
@@ -41,9 +43,17 @@ import {
 } from "./filters";
 import { FindingStatusBadge, FindingValues, SeverityBadge } from "./parts";
 import { RunChecksDialog } from "./RunChecks";
-import { FINDING_STATUSES, pick, RULE_IDS, SEVERITIES, type Finding, type Severity } from "./types";
-
-const PAGE_SIZE = 100;
+import {
+  FINDING_STATUSES,
+  isMatchClass,
+  isUnresolved,
+  MATCH_CLASSES,
+  pick,
+  RULE_IDS,
+  SEVERITIES,
+  type Finding,
+  type Severity,
+} from "./types";
 
 function Checkbox({
   name,
@@ -106,9 +116,11 @@ function filtersFromForm(form: HTMLFormElement, now: FindingFilters): FindingFil
       rule_id: text("rule_id"),
       profile_key: text("profile_key"),
       section_id: text("section_id"),
+      match_class: text("match_class"),
     }),
     severity: now.severity,
     studentId: now.studentId,
+    byStudent: now.byStudent,
   };
 }
 
@@ -120,6 +132,8 @@ function viewValues(filters: FindingFilters): Record<string, string> {
     ...(filters.ruleId ? { rule_id: filters.ruleId } : {}),
     ...(filters.profileKey ? { profile_key: filters.profileKey } : {}),
     ...(filters.sectionId ? { section_id: filters.sectionId } : {}),
+    ...(filters.matchClass ? { match_class: filters.matchClass } : {}),
+    ...(filters.byStudent ? { order: "student" } : {}),
   };
 }
 
@@ -143,7 +157,6 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
   const profiles = useProfiles();
   const attributes = useAttributes();
   const { sections } = useSectionOptions();
-  const query = findingsQuery(filters);
 
   const summary = useQuery({
     queryKey: [...DQ_KEYS.summary, filters.profileKey, filters.sectionId],
@@ -161,20 +174,7 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
     retry: false,
   });
 
-  const findings = useInfiniteQuery({
-    queryKey: [...DQ_KEYS.findings, "list", query],
-    queryFn: ({ pageParam }) =>
-      unwrap(
-        api.GET("/api/v1/dq/findings", {
-          params: {
-            query: { ...query, limit: PAGE_SIZE, ...(pageParam ? { cursor: pageParam } : {}) },
-          },
-        }),
-      ),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last) => last.next_cursor,
-    retry: false,
-  });
+  const findings = useFindingPages(filters);
 
   const rows = findings.data?.pages.flatMap((one) => one.data) ?? [];
   const state = toLoadable({
@@ -205,12 +205,17 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
       cell: (row) => (
         <span className="block min-w-40">
           <Link
-            href={`/findings/${row.id}`}
+            href={findingHref(row.id, filters)}
             className="inline-block min-h-6 font-semibold break-anywhere text-primary underline-offset-4 after:absolute after:inset-0 hover:underline"
           >
             {row.student.display_name ?? t("unnamedStudent")}
             <span className="sr-only">: {row.rule_id}</span>
           </Link>
+          {row.student.class_section ? (
+            <span className="block text-xs font-semibold text-ink">
+              {t("classSection", { section: row.student.class_section })}
+            </span>
+          ) : null}
           {row.student.admission_no ? (
             <span className="block max-w-56 font-mono text-xs break-all text-ink-muted">
               {t("admissionNo", { number: row.student.admission_no })}
@@ -231,8 +236,9 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
             <span className="ms-2 font-mono text-xs font-normal text-ink-muted">{row.rule_id}</span>
           </span>
           <span className="block">{pick(row.explanation, locale)}</span>
-          {row.match_explanation ? (
-            <span className="block text-ink-muted">{pick(row.match_explanation, locale)}</span>
+          {/* The kind in a few words, so sixty rows can be scanned; the page says it in full. */}
+          {isMatchClass(row.match_class) ? (
+            <span className="block text-ink-muted">{t(`nameKind.${row.match_class}`)}</span>
           ) : null}
           {row.routes[0] ? (
             <span className="block text-ink-muted">
@@ -264,12 +270,14 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
   const sectionValue = filters.sectionId
     ? (sections.find((s) => s.id === filters.sectionId)?.label ?? null)
     : null;
+  const kindValue = filters.matchClass ? t(`nameKind.${filters.matchClass}`) : null;
   const filterSummary = [
     filters.status.map((status) => tstatus(status)).join(", "),
     filters.severity.length > 0 ? filters.severity.map((s) => tsev(s)).join(", ") : null,
     ruleValue,
     profileValue,
     sectionValue,
+    kindValue,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -307,6 +315,7 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
     ...(filters.sectionId
       ? [{ id: "section_id", label: t("filterSection"), value: sectionValue ?? t("chipSection") }]
       : []),
+    ...(kindValue ? [{ id: "match_class", label: t("filterNameKind"), value: kindValue }] : []),
     ...(filters.studentId
       ? [{ id: "student_id", label: t("colStudent"), value: t("chipOneStudent") }]
       : []),
@@ -323,6 +332,7 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
     summary.data !== undefined &&
     !filters.studentId &&
     !filters.ruleId &&
+    !filters.matchClass &&
     !hasCustomStatus(filters);
   const severityCount = (severity: Severity) =>
     countsMatch ? (summary.data?.by_severity[severity] ?? null) : null;
@@ -335,6 +345,7 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
     empty: string,
     heading: ReactNode,
     withSeverity: boolean,
+    together = false,
   ) => (
     <DataTableV2
       id={id}
@@ -346,9 +357,37 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
       state={{ status: "ready", data }}
       rowKey={(row) => row.id}
       emptyTitle={empty}
+      {...(together && mayDecide
+        ? {
+            selection: {
+              rowLabel: (row: Finding) =>
+                t("together.select", {
+                  student: row.student.display_name ?? t("unnamedStudent"),
+                  rule: row.rule_id,
+                }),
+              actions: (selected: readonly Finding[], clear: () => void) => (
+                <DecideTogether selected={selected} onDone={clear} />
+              ),
+            },
+          }
+        : {})}
     />
   );
   const open = (next: FindingFilters) => router.push(findingsHref(next));
+  // FR-FIT-065: warnings may be decided together; each blocker needs its own look.
+  const mayDecide = can("dq.findings.resolve") || can("dq.findings.waive");
+  const togetherHere = others.some((row) => isUnresolved(row.status));
+
+  const loadMore = (
+    <LoadMore
+      shown={rows.length}
+      hasMore={findings.hasNextPage}
+      loading={findings.isFetchingNextPage}
+      error={findings.isFetchNextPageError ? findings.error : null}
+      errorNamespace="findings"
+      onMore={() => void findings.fetchNextPage()}
+    />
+  );
 
   return (
     <div className="space-y-5">
@@ -430,6 +469,17 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
               }),
             ]}
           />
+          <SegmentedControl
+            name="order"
+            legend={t("order.legend")}
+            size="sm"
+            value={shown.byStudent ? "student" : "severity"}
+            onValueChange={(value) => apply({ ...filters, byStudent: value === "student" })}
+            options={[
+              { value: "severity", label: t("order.severity") },
+              { value: "student", label: t("order.student") },
+            ]}
+          />
           <FilterToolbar
             label={t("filtersTitle")}
             // The boxes keep their starting values: new URL filters (a removed chip) start them
@@ -473,6 +523,18 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
                       const text = ruleText(rules.data, id, locale);
                       return { value: id, label: text ? `${id} · ${text}` : id };
                     }),
+                  ]}
+                />
+                <SelectField
+                  name="match_class"
+                  label={t("filterNameKind")}
+                  defaultValue={filters.matchClass ?? ""}
+                  options={[
+                    { value: "", label: t("nameKind.any") },
+                    ...MATCH_CLASSES.map((kind) => ({
+                      value: kind,
+                      label: t(`nameKind.${kind}`),
+                    })),
                   ]}
                 />
               </>
@@ -543,23 +605,35 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
             ) : undefined
           }
         />
-      ) : (
+      ) : filters.byStudent ? (
         <>
-          <FindingGroup
-            title={t("blockersTitle", { count: blockers.length })}
-            hint={t("blockersHint")}
-          >
+          <FindingGroup title={t("byStudentTitle", { count: rows.length })}>
             {(heading) =>
-              groupTable(
-                "findings-blockers",
-                t("blockersCaption"),
-                blockers,
-                t("noBlockers"),
-                heading,
-                false,
-              )
+              groupTable("findings-by-student", t("title"), rows, t("emptyTitle"), heading, true)
             }
           </FindingGroup>
+          {loadMore}
+        </>
+      ) : (
+        <>
+          {/* A list of one kind of name difference has nothing to say about missing blockers. */}
+          {blockers.length > 0 || !filters.matchClass ? (
+            <FindingGroup
+              title={t("blockersTitle", { count: blockers.length })}
+              hint={t("blockersHint")}
+            >
+              {(heading) =>
+                groupTable(
+                  "findings-blockers",
+                  t("blockersCaption"),
+                  blockers,
+                  t("noBlockers"),
+                  heading,
+                  false,
+                )
+              }
+            </FindingGroup>
+          ) : null}
           <FindingGroup title={t("warningsTitle", { count: others.length })}>
             {(heading) =>
               groupTable(
@@ -569,17 +643,11 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
                 t("noWarnings"),
                 heading,
                 true,
+                togetherHere,
               )
             }
           </FindingGroup>
-          <LoadMore
-            shown={rows.length}
-            hasMore={findings.hasNextPage}
-            loading={findings.isFetchingNextPage}
-            error={findings.isFetchNextPageError ? findings.error : null}
-            errorNamespace="findings"
-            onMore={() => void findings.fetchNextPage()}
-          />
+          {loadMore}
         </>
       )}
     </div>

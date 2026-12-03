@@ -106,5 +106,8 @@ def test_empty_or_self(text: str) -> None:
 @SETTINGS
 @given(st.text(alphabet=st.sampled_from(list("abcdKLMNsri .-_,/\t")), max_size=40))
 def test_latin_tokens_agree_with_textnorm_comparison_key(text: str) -> None:
-    """The matcher builds on app.core.textnorm: same tokens, initials only gain a dot."""
-    assert match_key(text).replace(".", "").split() == comparison_key(text).split()
+    """The matcher builds on app.core.textnorm: same letters in the same order; words without a
+    vowel are split into initials (FR-FIT-061), so only the spaces and dots may differ."""
+    assert match_key(text).replace(".", "").replace(" ", "") == comparison_key(text).replace(
+        " ", ""
+    )

@@ -215,6 +215,28 @@ export function recentDays(): { today: string | null; yesterday: string | null }
   return { today: formatDate(now.toISOString()), yesterday: formatDate(before.toISOString()) };
 }
 
+/** So many of one kind in a day become one line that opens (FR-FIT-131). */
+export const SAME_KIND_FROM = 3;
+
+/**
+ * A day's notices with the ones of the same kind together: five "New task for you" are one line,
+ * where the newest of them stood. Fewer than three stay as they are.
+ */
+export function sameKindTogether(items: readonly Notification[]): Notification[][] {
+  const kinds = new Map<string, Notification[]>();
+  for (const item of items) {
+    const key = `${item.template_key}|${item.title}`;
+    kinds.set(key, [...(kinds.get(key) ?? []), item]);
+  }
+  const out: Notification[][] = [];
+  for (const item of items) {
+    const kind = kinds.get(`${item.template_key}|${item.title}`) ?? [item];
+    if (kind.length < SAME_KIND_FROM) out.push([item]);
+    else if (kind[0] === item) out.push(kind);
+  }
+  return out;
+}
+
 export interface DayGroup {
   /** The day as shown (school date format, IST). */
   day: string;

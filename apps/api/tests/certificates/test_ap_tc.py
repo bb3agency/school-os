@@ -169,7 +169,7 @@ def test_FR_CERT_015_ap_tc_is_frozen_in_the_format_with_its_key_and_version(
     assert (cert.format_key, cert.format_version) == ("ap-tc-2027", fmt.version)
     row = C.row(admin_engine, cert.id)
     assert (row["format_key"], row["format_version"]) == ("ap-tc-2027", fmt.version)
-    assert row["template_version"] == "v2"
+    assert row["template_version"] == "v3"
     lines = _lines(cert)
     assert list(lines) == [line.key for line in fmt.lines]
     assert lines["medium"] == "English"
@@ -359,7 +359,7 @@ def test_FR_CERT_015_type_catalog_and_formats_follow_the_school(
     res = api.call(school.people["office_staff"], "GET", "/api/v1/certificates/formats")
     assert res.status_code == 200, res.text
     formats = {f["key"]: f for f in res.json()}
-    assert set(formats) == {"generic-v1", "ap-tc-2027"}
+    assert set(formats) == {"generic-v1", "ap-tc-2027", "cbse-tc-2027"}
     assert formats["ap-tc-2027"]["verified"] is False
     assert formats["ap-tc-2027"]["sources"]
     assert {ln["key"] for ln in formats["ap-tc-2027"]["lines"] if ln["restricted"]} == {
@@ -401,7 +401,7 @@ def test_FR_CERT_018_settings_change_is_audited_with_the_field_keys(
             ).scalar_one()
         assert summary["certificate_format"] == {"transfer": "ap-tc-2027"}
         assert summary["print_restricted_tc_fields"] is True
-        assert summary["restricted_tc_fields"] == ["caste", "religion"]
+        assert summary["restricted_tc_fields"] == ["caste", "community", "religion"]
         with pytest.raises(ValueError, match="transfer"):
             TenantSettingsPatch.model_validate({"certificate_format": {"transfer": "cbse-v9"}})
     finally:

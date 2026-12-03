@@ -63,6 +63,9 @@ format_issues:
   digits:
     en: "digits in names"
     te: "పేర్లలో అంకెలు"
+  title:
+    en: "titles such as Smt., Mr. or Late in names"
+    te: "పేర్లలో శ్రీమతి, Mr., Late వంటి గౌరవ పదాలు"
   symbols:
     en: "special characters in names"
     te: "పేర్లలో ప్రత్యేక గుర్తులు"

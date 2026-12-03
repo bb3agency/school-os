@@ -1053,6 +1053,25 @@ def test_FR_NOTICE_007_notice_steps_are_audited_and_every_model_call_metered(
         assert "Sports day" not in dumped, e["action"]
 
 
+def test_FR_FIT_088_a_notice_with_a_blank_left_in_it_is_not_approved(ai_on: Any, api: Any) -> None:
+    principal = ai_on.a.people["principal"]
+    made = api.call(principal, "POST", "/api/v1/notices", json={"source": "blank"})
+    assert made.status_code in {201, 202}, made.text
+    path = f"/api/v1/notices/{made.json()['id']}"
+    text = {"title_en": "Holiday on [date]", "body_en": "Closed on 05/12/2026 for [festival]."}
+    for body in (text, {"title_en": "Holiday on 05/12/2026"}):
+        version = api.call(principal, "GET", path).json()["version"]
+        saved = api.call(principal, "PATCH", path, json=body, headers=_if(version))
+        assert saved.status_code == 200, saved.text
+        refused = api.call(
+            principal, "POST", f"{path}/approve", json={}, headers=_if(saved.json()["version"])
+        )
+        assert refused.status_code == 422, refused.text
+        fields = [e["field"] for e in refused.json()["errors"]]
+        assert fields == sorted(k for k in ("body_en", "title_en") if "[" in saved.json()[k])
+        assert {e["code"] for e in refused.json()["errors"]} == {"notice_has_blanks"}
+
+
 def test_ADR_0036_english_notice_is_approved_and_rendered_without_telugu(
     ai_on: Any, api: Any, installed: Any
 ) -> None:
@@ -1333,3 +1352,121 @@ def test_invariant_4_tasks_and_notice_drafts_refuse_full_aadhaar_numbers(
         "AND title_en || body_en || title_te || body_te LIKE :p",
     ):
         assert C.db_value(admin_engine, sql, t=school.tenant_id, p=f"%{aadhaar[8:]}%") == 0
+
+
+# --- a circular that came as a photo (FR-FIT-128, FR-FIT-129), and what notices say -----
+
+
+def _photo(admin: Engine, school: Any) -> uuid.UUID:
+    """A circular the AI never read: a photo has no text, so nothing was indexed."""
+    return uuid.UUID(
+        str(
+            C.D.make_document(
+                admin,
+                school.tenant_id,
+                school.people["office_admin"].user_id,
+                sensitivity="C1",
+                data=C.D.jpg(uuid.uuid4().bytes),
+                mime_type="image/jpeg",
+                ext="jpg",
+            )
+        )
+    )
+
+
+def test_FR_FIT_128_the_inbox_says_who_has_the_circular(
+    ai_on: Any, api: Any, admin_engine: Engine
+) -> None:
+    school = ai_on.a
+    document_id = _photo(admin_engine, school)
+    manager, clerk = school.people["office_admin"], school.people["office_staff"]
+    for days, who in ((9, "accountant"), (4, "office_staff")):
+        made = api.call(
+            manager,
+            "POST",
+            "/api/v1/tasks",
+            json={
+                "title": "Send the nominal rolls",
+                "owner_membership_id": str(school.people[who].membership_id),
+                "due_on": (service.today_ist() + dt.timedelta(days=days)).isoformat(),
+                "document_id": str(document_id),
+            },
+        )
+        assert made.status_code == 201, made.text
+
+    def given(who: Any) -> Any:
+        rows = api.call(who, "GET", "/api/v1/circulars", params={"limit": 200}).json()["data"]
+        return next(r for r in rows if r["document_id"] == str(document_id))["given_to"]
+
+    # The one due first; a member without task.read_all sees only their own.
+    assert given(manager)["owner"]["membership_id"] == str(clerk.membership_id)
+    assert given(manager)["overdue"] is False
+    assert given(clerk)["owner"]["membership_id"] == str(clerk.membership_id)
+    assert given(school.people["accountant"])["owner"]["membership_id"] == str(
+        school.people["accountant"].membership_id
+    )
+    assert given(school.people["exam_coordinator"]) is None
+
+
+def test_FR_FIT_129_a_photo_a_person_read_leaves_the_list(
+    ai_on: Any, api: Any, admin_engine: Engine
+) -> None:
+    school = ai_on.a
+    document_id = _photo(admin_engine, school)
+    path = f"/api/v1/circulars/{document_id}"
+    reviewer = school.people["office_admin"]
+    before = api.call(reviewer, "GET", path).json()
+    assert (before["reading_status"], before["reviewed"]) == ("not_read", False)
+    assert before["whole_school"] is True
+    refused = api.call(
+        school.people["accountant"], "POST", f"{path}/review", json={}, headers=_if(0)
+    )
+    assert refused.status_code == 403
+    done = api.call(reviewer, "POST", f"{path}/review", json={}, headers=_if(0))
+    assert done.status_code == 200, done.text
+    assert done.json()["reviewed"] is True
+    assert done.json()["reading"]["error_code"] == "read_by_hand"
+    assert done.json()["reading"]["reviewed_by"]["display_name"]
+    events = C.W.audit_events(admin_engine, school.tenant_id, "circular.reviewed")
+    assert str(document_id) in {str(e["resource_id"]) for e in events}
+    # It can still be read with AI later (a better copy of the same file is a new version).
+    assert done.json()["reading"]["can_retry"] is True
+    again = api.call(reviewer, "POST", f"{path}/review", json={}, headers=_if(0))
+    assert again.status_code == 412
+    other = api.call(ai_on.b.people["owner"], "POST", f"{path}/review", json={}, headers=_if(0))
+    assert other.status_code == 404
+
+
+def test_FR_FIT_131_a_notice_says_which_task_it_is_about(
+    ai_on: Any, api: Any, admin_engine: Engine
+) -> None:
+    school = ai_on.a
+    title = f"Collect bus forms {uuid.uuid4().hex[:6]}"
+    first, second = school.people["accountant"], school.people["exam_coordinator"]
+    task_id = C.task(school, owner=first, by="principal", title=title)
+
+    def about(who: Any) -> list[str | None]:
+        rows = api.call(who, "GET", "/api/v1/notifications", params={"limit": 200}).json()["data"]
+        return [r["about"] for r in rows if r["resource_id"] == str(task_id)]
+
+    assert about(first) == [title]
+    # The notice itself keeps ids only.
+    with admin_engine.connect() as c:
+        stored: list[str] = list(
+            c.execute(
+                text("SELECT params::text FROM ops.notifications WHERE resource_id = :r"),
+                {"r": task_id},
+            ).scalars()
+        )
+        assert all(title not in row for row in stored)
+    # Given to someone else: the first owner may no longer see the task, so not its title either.
+    moved = api.call(
+        school.people["principal"],
+        "PATCH",
+        f"/api/v1/tasks/{task_id}",
+        json={"owner_membership_id": str(second.membership_id)},
+        headers=_if(1),
+    )
+    assert moved.status_code == 200, moved.text
+    assert about(first) == [None]
+    assert about(second) == [title]

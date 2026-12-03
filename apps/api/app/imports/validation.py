@@ -28,6 +28,10 @@ with this school's numbers. Such a row finds its student by the ``own_admission_
 school's number), else by a PEN held in SchoolOS; otherwise it is a row error
 (``tc_no_matching_student``, ``tc_student_unknown``) and never creates a student.
 
+Offices write more than the value into a cell (FR-FIT-002, FR-FIT-012, FR-FIT-014): "K. Ravi S/o
+K. Rao" is the child and the father, a surname in a column of its own goes before the name, "BC-B"
+in the category column is the community too, and a class with one section needs no section column.
+
 FR-IMP-043..FR-IMP-054: parents and their numbers are planned over the whole file by
 :mod:`app.imports.parents` (who is new, who is a brother's or sister's parent, which missing
 number is filled in).
@@ -45,7 +49,7 @@ from typing import Any, Final, Literal
 
 from app.core.redaction import contains_full_aadhaar
 from app.imports.config import ImportConfig, import_config
-from app.imports.mapping import IGNORE, OWN_ADMISSION_NO, SPECIAL_TARGETS
+from app.imports.mapping import IGNORE, OWN_ADMISSION_NO, SPECIAL_TARGETS, SURNAME
 from app.imports.parents import (
     ADDRESS_TARGETS,
     CONTACT_PHONE,
@@ -87,6 +91,12 @@ MIN_DATE: Final = dt.date(1900, 1, 1)
 _EXPLICIT_PHONE_RE: Final = re.compile(r"\+91[ \u00a0-]?[6-9][0-9]{4}[ \u00a0-]?[0-9]{5}")
 _MASKED_LAST4_RE: Final = re.compile(r"^(?:[Xx*•]{4}[\s-]?){2}(\d{4})$")
 _TWELVE_DIGITS_RE: Final = re.compile(r"^\d{4}[\s-]?\d{4}[\s-]?\d{4}$")
+# "K. Ravi S/o K. Rao", "(D/o. Suresh)", "Ravi son of K. Rao"; C/o is somebody else.
+_CHILD_OF: Final = r"(?:[sd]\s*/\s*o\b|(?:son|daughter)\s+of\b)[\s.:,-]*"
+_WITH_FATHER_RE: Final = re.compile(
+    rf"^(?P<name>.*?\S)[\s(,-]+{_CHILD_OF}(?P<father>\S.*?)[\s)]*$", re.IGNORECASE
+)
+_FATHER_OF_RE: Final = re.compile(rf"^{_CHILD_OF}", re.IGNORECASE)
 _DIGITS12_RE: Final = re.compile(r"[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}")
 
 RowStatus = Literal["valid", "error", "skipped"]
@@ -403,7 +413,11 @@ class _RowValidator:
     ) -> str | None:
         key = spec.key
         if spec.data_type == "date":
-            parsed = parse_date(cell.value, day_first_proven=self.day_first.get(key, False))
+            parsed = parse_date(
+                cell.value,
+                day_first_proven=self.day_first.get(key, False),
+                today=self.ctx.today,
+            )
             if parsed.value is None:
                 result.errors.append(issue(key, parsed.error or "invalid_date"))
                 return None
@@ -415,6 +429,8 @@ class _RowValidator:
                 return None
             if parsed.ambiguous:
                 result.warnings.append(issue(key, "ambiguous_date"))
+            if parsed.short_year:
+                result.warnings.append(issue(key, "short_year"))
             return parsed.value.isoformat()
         text = self._text(key, cell, result, spec.max_length)
         if text is None:
@@ -449,6 +465,44 @@ class _RowValidator:
             return None
         return text
 
+    def _names(self, row: SheetRow, poisoned: set[int], result: RowResult) -> None:
+        """FR-FIT-012: the child's name without the father's, and with the surname before it."""
+        values = result.values
+        father = values.get("father_name")
+        if father is not None:
+            values["father_name"] = _FATHER_OF_RE.sub("", father) or father
+        name = values.get("full_name")
+        if name is None:
+            return
+        both = _WITH_FATHER_RE.match(name)
+        if both is not None:
+            name = values["full_name"] = both["name"].rstrip(" ,(-")
+            result.warnings.append(issue("full_name", "father_in_name"))
+            spec = self.ctx.specs.get("father_name")
+            if "father_name" not in values and spec is not None and spec.allows(self.ctx.source):
+                values["father_name"] = both["father"]
+        cell = self._cell(row, SURNAME, poisoned)
+        surname = self._text(SURNAME, cell, result) if cell is not None else None
+        if surname is None or is_blank(surname, self.cfg.parents):
+            return
+        words = name_key(name).replace(".", " ").split()
+        if name_key(surname).replace(".", " ").split() not in (words[:1], words[-1:]):
+            values["full_name"] = f"{surname} {name}"
+            limit = self.ctx.specs["full_name"].max_length
+            if limit is not None and len(values["full_name"]) > limit:
+                result.errors.append(issue("full_name", "too_long"))
+
+    def _community(self, row: SheetRow, poisoned: set[int], result: RowResult) -> None:
+        """FR-FIT-002: "BC-B" in the category column is OBC for UDISE+ and BC-B for the register."""
+        spec = self.ctx.specs.get("community")
+        if spec is None or "community" in self.by_target or not spec.allows(self.ctx.source):
+            return
+        cell = self._cell(row, "category", poisoned)
+        text = cell_text(cell.value) if cell is not None else None
+        value = self.enums.get("community", {}).get(text.casefold()) if text else None
+        if value is not None and "category" in result.values:
+            result.values["community"] = value
+
     # -- structure ----------------------------------------------------------------------------
 
     def _section(  # noqa: PLR0911  - one early return per input shape keeps the table-driven rules readable
@@ -479,10 +533,12 @@ class _RowValidator:
             if class_id is None:
                 result.errors.append(issue("class", "class_not_found"))
                 return
-            if section_cell is None:
+            only = [s.name for s in self.sections_by_class.get(class_id, {}).values()]
+            if section_cell is None and len(only) != 1:
                 result.errors.append(issue("section", "missing"))
                 return
-            section_name = cell_text(section_cell.value)
+            # FR-FIT-014: a class with one section is written without it.
+            section_name = only[0] if section_cell is None else cell_text(section_cell.value)
         section = self.sections_by_class.get(class_id, {}).get((section_name or "").casefold())
         if section is None:
             result.errors.append(
@@ -528,6 +584,8 @@ class _RowValidator:
             value = self._value(spec, cell, result)
             if value is not None:
                 result.values[key] = value
+        self._names(row, poisoned, result)
+        self._community(row, poisoned, result)
         roll = self._cell(row, "roll_no", poisoned)
         if roll is not None:
             result.roll_no = self._text("roll_no", roll, result)

@@ -189,6 +189,16 @@ export function VerifyResult({
                 )}
               </div>
             ))}
+            {(c.content?.study_years ?? []).map((year) => (
+              <div key={year.academic_year_label}>
+                <dt>{tr("verify.classIn", { year: year.academic_year_label })}</dt>
+                {year.class_label ? (
+                  <dd>{year.class_label}</dd>
+                ) : (
+                  <dd className="public-blank">{tr("verify.leftBlank")}</dd>
+                )}
+              </div>
+            ))}
           </dl>
         </section>
       ) : null}

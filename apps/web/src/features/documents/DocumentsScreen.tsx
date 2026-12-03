@@ -2,12 +2,14 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { useState } from "react";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
 import { ButtonLink } from "@/components/ui/Button";
 import type { FilterChip } from "@/components/ui/FilterChips";
+import { SearchInput } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
@@ -22,7 +24,8 @@ import { useLocale } from "next-intl";
 import type { Loadable } from "@/lib/loadable";
 import { DOCUMENT_KEYS, DOCUMENT_PAGE_SIZE, useDocumentList } from "./data";
 import { useInstantFilters } from "@/lib/use-instant-filters";
-import { documentsHref, type DocumentListFilters } from "./filters";
+import { useSettled } from "@/lib/use-settled";
+import { documentsHref, EVERY_FILE, filtersKey, type DocumentListFilters } from "./filters";
 import { VersionStatusBadge } from "./parts";
 import {
   DOC_TYPES,
@@ -58,8 +61,17 @@ export function DocumentsScreen({
   const me = useStaffMeQuery();
   const can = useStaffCan();
   const pages = useCursorStack();
+  const [text, setText] = useState("");
+  const words = useSettled(text.trim());
+  // Other filters or other words: the first page again.
+  const asked = `${filtersKey(filters)}|${words}`;
+  const [paged, setPaged] = useState(asked);
+  if (paged !== asked) {
+    setPaged(asked);
+    pages.reset();
+  }
   const allowed = can(DOCUMENT_PERM.read);
-  const list = useDocumentList(filters, pages.cursor, allowed);
+  const list = useDocumentList(filters, pages.cursor, allowed, words);
   const { shown, apply } = useInstantFilters(filters, documentsHref);
   const queryClient = useQueryClient();
 
@@ -175,7 +187,13 @@ export function DocumentsScreen({
       ? [{ id: "doc_type", label: tl("filterType"), value: ttype(filters.docType) }]
       : []),
     ...(filters.purpose
-      ? [{ id: "purpose", label: tl("filterPurpose"), value: tpurpose(filters.purpose) }]
+      ? [
+          {
+            id: "purpose",
+            label: tl("filterPurpose"),
+            value: filters.purpose === EVERY_FILE ? tl("everyFile") : tpurpose(filters.purpose),
+          },
+        ]
       : []),
     ...(filters.status === "archived"
       ? [{ id: "status", label: tl("filterStatus"), value: tl("statusArchived") }]
@@ -215,12 +233,23 @@ export function DocumentsScreen({
         state={rows}
         rowKey={(row) => row.id}
         toolbar={
-          // Three short lists: each choice applies at once, nothing to press after it.
+          // Each choice applies at once, nothing to press after it.
           <div
             role="search"
             aria-label={tl("filtersTitle")}
             className="flex w-full flex-wrap items-end gap-3"
           >
+            <SearchInput
+              label={tl("search")}
+              placeholder={tl("searchHint")}
+              value={text}
+              onChange={(event) => setText(event.currentTarget.value)}
+              onClear={() => setText("")}
+              clearLabel={tl("searchClear")}
+              maxLength={120}
+              autoComplete="off"
+              wrapperClassName="w-full"
+            />
             <SelectField
               name="doc_type"
               label={tl("filterType")}
@@ -236,13 +265,20 @@ export function DocumentsScreen({
             <SelectField
               name="purpose"
               label={tl("filterPurpose")}
-              placeholder={tc("all")}
+              placeholder={tl("ownPapers")}
               value={shown.purpose ?? ""}
               onChange={(event) => {
                 const value = event.currentTarget.value;
-                apply({ ...shown, purpose: PURPOSES.find((item) => item === value) ?? null });
+                apply({
+                  ...shown,
+                  purpose:
+                    ([...PURPOSES, EVERY_FILE] as const).find((item) => item === value) ?? null,
+                });
               }}
-              options={PURPOSES.map((value) => ({ value, label: tpurpose(value) }))}
+              options={[
+                ...PURPOSES.map((value) => ({ value, label: tpurpose(value) })),
+                { value: EVERY_FILE, label: tl("everyFile") },
+              ]}
               className="min-w-40 flex-1 sm:flex-none"
             />
             {/* Without a status the API lists documents in use; archived ones only on request. */}
@@ -272,8 +308,10 @@ export function DocumentsScreen({
           })
         }
         onClearFilters={() => apply({ docType: null, purpose: null, status: null })}
-        emptyTitle={tl("emptyTitle")}
-        emptyBody={canUpload ? tl("emptyBodyUploader") : tl("emptyBody")}
+        emptyTitle={words ? tl("searchEmptyTitle") : tl("emptyTitle")}
+        emptyBody={
+          words ? tl("searchEmptyBody") : canUpload ? tl("emptyBodyUploader") : tl("emptyBody")
+        }
         noResultsTitle={tl("emptyFilteredTitle")}
         onRetry={() => void queryClient.invalidateQueries({ queryKey: DOCUMENT_KEYS.all })}
         footer={

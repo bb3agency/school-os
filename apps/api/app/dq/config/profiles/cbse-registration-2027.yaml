@@ -8,13 +8,14 @@
 # Sangam field list were not obtained; field names, lengths and code lists are best guesses.
 # Confirm with a CBSE school's registration screen, then set `verified: true` and bump `version`.
 key: cbse-registration-2027
-version: 1
+version: 2
 label_en: CBSE registration (Class IX and XI) 2026-27
 label_te: CBSE నమోదు (IX, XI తరగతులు) 2026-27
 board: CBSE
 classes: [IX, XI]
 verified: false
 source:
+  - https://images.assettype.com/edexlive/2026-09-12/e78jxwyu/LOC_Prior_Information_10092026.pdf  # CBSE notice of 10 Sep 2026, read
   - https://www.cbse.gov.in/cbsenew/cbse.html
   - https://news.careers360.com/cbse-board-exams-apaar-id-class-9-11-loc-registration-2026-27-two-level-10-maths-social-science-2028/amp
   - https://righttoinformation.wiki/cbse-apaar-id-board-exam-registration-mandatory-2026-27
@@ -34,6 +35,7 @@ name_format:
   max_length: 100
   latin_only: true
   allowed_punctuation: " .'"
+  no_titles: true             # FR-FIT-071: no Smt., Mr., Late (reported; CBSE prints them as typed)
 
 # APAAR ID is a mandatory registration field from 2026-27 (CBSE circular of 15 Sep 2025 as
 # reported; governing body decision reported 19 Feb 2026). DQ-009 lists students without a

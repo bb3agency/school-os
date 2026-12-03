@@ -29,7 +29,7 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 from zoneinfo import ZoneInfo
@@ -205,10 +205,36 @@ def _member_names(session: Session, rows: Sequence[Mapping[Any, Any]]) -> dict[u
     return {uid: name for uid, (_m, name) in identity.members_for_users(session, ids).items()}
 
 
+SubjectNames = Callable[[Session, UserContext, Collection[uuid.UUID]], Mapping[uuid.UUID, str]]
+_SUBJECT_NAMES: Final[dict[str, SubjectNames]] = {}
+
+
+def register_subject_names(resource_type: str, names: SubjectNames) -> None:
+    """Let notices of ``resource_type`` say which record they speak of (FR-FIT-131). ``names`` is
+    called when notices are read, with the reader's context, and returns the titles the reader
+    may see: a notice itself keeps ids only. Titles of work (tasks, circulars), never a
+    student's name."""
+    _SUBJECT_NAMES[resource_type] = names
+
+
+def _subjects(
+    session: Session, ctx: UserContext, rows: Sequence[Mapping[Any, Any]]
+) -> dict[uuid.UUID, str]:
+    wanted: dict[str, set[uuid.UUID]] = {}
+    for row in rows:
+        if row["resource_id"] is not None and row["resource_type"] in _SUBJECT_NAMES:
+            wanted.setdefault(row["resource_type"], set()).add(row["resource_id"])
+    out: dict[uuid.UUID, str] = {}
+    for resource_type, ids in wanted.items():
+        out.update(_SUBJECT_NAMES[resource_type](session, ctx, ids))
+    return out
+
+
 def _out(
     row: Mapping[Any, Any],
     language: templates.Language,
     names: Mapping[uuid.UUID, str] | None = None,
+    subjects: Mapping[uuid.UUID, str] | None = None,
 ) -> NotificationOut:
     member = (names or {}).get(row["resource_id"]) if row["resource_id"] is not None else None
     message = templates.render(row["template_key"], row["params"], language, member_name=member)
@@ -221,6 +247,7 @@ def _out(
         params=dict(row["params"]),
         resource_type=row["resource_type"],
         resource_id=row["resource_id"],
+        about=(subjects or {}).get(row["resource_id"]) if row["resource_id"] else None,
         created_at=row["created_at"],
         read_at=row["read_at"],
     )
@@ -265,8 +292,9 @@ def list_for_me(
         last = page[-1]
         next_cursor = encode_cursor({"t": last["created_at"].isoformat(), "i": str(last["id"])})
     names = _member_names(session, page)
+    subjects = _subjects(session, ctx, page)
     return Page[NotificationOut](
-        data=[_out(r, language, names) for r in page], next_cursor=next_cursor
+        data=[_out(r, language, names, subjects) for r in page], next_cursor=next_cursor
     )
 
 
@@ -281,7 +309,7 @@ def mark_read(
     row = repo.mark_read(session, ctx.membership_id, notification_id)
     if row is None:
         raise NotFound("Notification not found")
-    return _out(row, language, _member_names(session, [row]))
+    return _out(row, language, _member_names(session, [row]), _subjects(session, ctx, [row]))
 
 
 def mark_all_read(session: Session, ctx: UserContext) -> int:
@@ -794,6 +822,7 @@ __all__ = [
     "queue_invitation_email",
     "queue_owner_invitation_email",
     "queue_owner_invitation_resend",
+    "register_subject_names",
     "request_email",
     "resend_invitation_email",
     "send_requested_email",

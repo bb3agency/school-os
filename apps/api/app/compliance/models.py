@@ -1,8 +1,8 @@
-"""Compliance certificate table in schema ``ops`` (migration 0096_compliance_register;
-docs/05 §16.9; FC-01).
+"""Compliance certificate table in schema ``ops`` (migrations 0096_compliance_register
+and 0155_n1_comply; docs/05 §16.9; FC-01).
 
 Models describe tables for typed queries only; DDL (RLS, column grants, the composite FKs into
-``kb.documents`` and ``core.memberships``, the one-current-per-kind index) lives in the
+``kb.documents`` and ``core.memberships``, the one-current-per-kind-and-cover index) lives in the
 migration.
 """
 
@@ -29,6 +29,7 @@ class ComplianceCertificate(Base):
     tenant_id: Mapped[uuid.UUID]
     kind: Mapped[str] = mapped_column(Text)
     label: Mapped[str | None] = mapped_column(Text)
+    covers: Mapped[str | None] = mapped_column(Text)
     reference_no: Mapped[str | None] = mapped_column(Text)
     issued_by: Mapped[str | None] = mapped_column(Text)
     valid_from: Mapped[dt.date | None] = mapped_column(Date)

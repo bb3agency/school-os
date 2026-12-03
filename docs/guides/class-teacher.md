@@ -25,13 +25,16 @@ teachers do not take or see attendance.
 1. Open **Attendance** (or **Take attendance** on **Home**).
 2. Choose your **Section**. **Show** is **One day**; the **Date** is today.
 3. Everyone starts as present. Change the few who are not: on a phone press **A** (absent), **L**
-   (late) or **LV** (leave) beside the name, on a computer the word. Or type the absent roll numbers
+   (late), **HD** (half day) or **LV** (leave) beside the name, on a computer the word. Or type the absent roll numbers
    with a space between them, for example `3 7 22`, and press **Mark absent**.
 4. Beside **Save attendance** you see how many are present and which roll numbers are absent. Check
    them against the class and save. The page says how many entries were saved.
 
 If you made a mistake before saving, select **Undo changes**. After saving, change the mark and save
 again.
+
+**Half day.** A child who goes home at lunch, or comes only after it, is **Half day**. Open the day
+again, change the mark and save. A half day counts as half in the register and the percentage.
 
 **Bad network on your phone.** What you mark is kept on this phone or computer until it is saved
 (for 24 hours at most). If the network drops when you select **Save attendance**, the page says
@@ -48,8 +51,12 @@ one message later in the day. Mark attendance on time and carefully.
 **The month register**
 
 1. Choose **Month register** under **Show** and pick the **Month**.
-2. Select **Print the register** for the A4 copy. P is present, A absent, L late, LV leave.
-3. A student who left or moved stays in the register for the months they were in the section, marked
+2. Select **Print the register** for the A4 copy: two sheets for a class of 50, with the school's name
+   and places to sign. P is present, A absent, L late, HD half day, LV leave.
+3. The totals are done for you: each child's days present and absent this month, the year so far with
+   its percentage, and at the foot the children present and absent each day. Late counts as present,
+   leave as absent, a half day as ½.
+4. A student who left or moved stays in the register for the months they were in the section, marked
    "In this section until" and the date. Days after it are empty and never count as absent.
 
 **Old months from paper.** **Add a month from the register sheet** reads a sheet (XLSX or CSV) with
@@ -127,6 +134,8 @@ decision.
 ## 5. Problems in your section's records
 
 **Check before submitting** and **Board readiness** show the problems and readiness of your sections.
+On **Board readiness**, open your section and select **Print list for the class teacher**: by roll
+number, which child must bring which paper, with a box to tick.
 You cannot fix records yourself: print the list (**Print**) or the parent slips and give them to the
 office, or ask parents to bring the right documents.
 

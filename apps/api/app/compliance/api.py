@@ -58,8 +58,10 @@ def record_certificate(
     ctx: Manager, db: TenantDB, body: CertificateCreate, idem: IdempotencyDep
 ) -> Response:
     """Record a certificate; for a kind the school already holds this is its renewal (the old
-    one is kept as history). Permission ``compliance.manage``. Errors (422): ``unknown_kind``,
-    ``label_required``, ``label_not_allowed``, ``renews_not_allowed``, ``renews_not_found``,
+    one is kept as history), or with ``another`` a further one beside it (``covers`` says which
+    building or lift). Permission ``compliance.manage``. Errors (422): ``unknown_kind``,
+    ``label_required``, ``label_not_allowed``, ``renews_not_allowed``, ``renews_required``,
+    ``renews_not_found``, ``covers_required``, ``covers_taken``,
     ``document_not_found``, ``owner_not_active``, ``aadhaar_full_number_rejected``; 409 when
     another renewal won the race. Accepts ``Idempotency-Key``."""
     return idem.run(

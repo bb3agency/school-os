@@ -21,14 +21,27 @@
 #                dpdp_readiness  the DPDP readiness checklist, done of applicable (not legal advice)
 #                wellbeing       the student wellbeing guidelines checklist (FR-WEL-023): duties
 #                                met of applicable; its print joins the one PDF
-#                not_tracked     evidence SchoolOS does not hold yet; `feature` names the research
-#                                id that would add it (FC-04 staff safety, FC-05 committees, FC-09
-#                                drills and safety checks). Shown as "not tracked in SchoolOS",
-#                                never as a failure.
+#                committees      the committees register (FC-05)
+#                check           checks: kinds of app/compliance/checks.yaml, by their due dates
+#                                (FR-FIT-107); the drills register joins the one PDF
+#                policies        the policy library: policies reviewed in time
+#                staff_register  how many people are on the staff register (a count, FR-STF-031)
+#                staff_checks    how many who work with children have current clear checks (counts)
+#                not_tracked     a paper the school keeps in its own files: on the list so nothing
+#                                is forgotten, never a failure. `feature` (optional) names the
+#                                research id that would add it.
+#                A certificate item of a kind with `only_if` (a lift licence) is in the pack only
+#                once the school recorded one.
 # log_limit    generated packs listed on the screen (newest first).
-version: 1
+#
+# Version 2 (2026-12-03): drills, equipment checks, policies and staff are read from the registers
+# that hold them, and the papers named in these lists are added: AP 1993 private school rules,
+# rules 5, 9, 12, 18 and 20 (online copy of unknown amendment date: reported) and the CBSE SARAS
+# manual, chapters 6 and 11 (official paper, read). A MEO/DEO visit proforma for private schools was
+# not found.
+version: 2
 verified: false
-source: "docs/research/2026-11-features/compliance-safety.md FC-07 and office-portals.md FO-12 (secondary sources, 2026-11-09); APSERMC, DEO/MEO, CBSE and fire department lists unverified (owner question: which authority first)"
+source: "AP 1993 private school rules (online copy) and the CBSE SARAS manual chapters 6 and 11, read 2026-12-03; docs/research/2026-11-features/compliance-safety.md FC-07 and office-portals.md FO-12 (secondary sources, 2026-11-09); APSERMC, DEO/MEO, CBSE and fire department lists unverified (owner question: which authority first)"
 log_limit: 50
 
 packs:
@@ -53,6 +66,16 @@ packs:
         source: certificate
         kind: trust_registration
         fix_by: Correspondent
+      - key: land_papers
+        label: Land certificate, ownership or lease papers
+        source: certificate
+        kind: land_papers
+        fix_by: Correspondent
+      - key: endowment_deposit
+        label: Endowment fund deposit pledged to the DEO
+        source: certificate
+        kind: endowment_deposit
+        fix_by: Correspondent
       - key: building_safety
         label: Building safety certificate
         source: certificate
@@ -63,10 +86,50 @@ packs:
         source: certificate
         kind: fire_noc
         fix_by: Office admin
+      - key: occupancy
+        label: Occupancy or completion certificate
+        source: certificate
+        kind: occupancy
+        fix_by: Correspondent
+      - key: police_traffic_noc
+        label: Police (traffic) no objection certificate
+        source: certificate
+        kind: police_traffic_noc
+        fix_by: Office admin
+      - key: lift_licence
+        label: Lift licence
+        source: certificate
+        kind: lift_licence
+        fix_by: Office admin
+      - key: electrical_approval
+        label: Electrical installation or generator approval
+        source: certificate
+        kind: electrical_approval
+        fix_by: Office admin
       - key: water_safety
         label: Drinking water test report
         source: certificate
         kind: water_safety
+        fix_by: Office admin
+      - key: health_sanitation
+        label: Health and sanitation certificate
+        source: certificate
+        kind: health_sanitation
+        fix_by: Office admin
+      - key: food_licence
+        label: Food registration or licence (FSSAI)
+        source: certificate
+        kind: food_licence
+        fix_by: Office admin
+      - key: safety_drills
+        label: Fire and evacuation drills
+        source: check
+        checks: [fire_drill, disaster_drill]
+        fix_by: Office admin
+      - key: extinguisher_checks
+        label: Fire extinguisher refills and checks
+        source: check
+        checks: [fire_extinguisher_refill, fire_equipment_check]
         fix_by: Office admin
       - key: admission_register
         label: Admission and withdrawal register
@@ -96,11 +159,45 @@ packs:
         source: wellbeing
         fix_by: Principal
         note: "Counsellor or referral links, mental health policy, helplines, staff training twice a year (Sukdeb Saha v. State of AP, 2025 INSC 893; unverified)."
+      - key: staff_list
+        label: List of teaching and non-teaching staff
+        source: staff_register
+        fix_by: Office admin
       - key: staff_verification
-        label: Staff police verification and safety training
-        source: not_tracked
-        feature: FC-04
+        label: Police verification and safety checks of staff
+        source: staff_checks
         fix_by: Principal
+      - key: policies
+        label: School policies (child protection, safety, fees and others)
+        source: policies
+        fix_by: Principal
+      - key: audited_accounts
+        label: Audited accounts of this school
+        source: not_tracked
+        fix_by: Correspondent
+        note: "Separate accounts for each school (AP 1993 rules, rule 20; reported)."
+      - key: building_plan
+        label: Approved building plan and site sketch
+        source: not_tracked
+        fix_by: Correspondent
+      - key: teacher_papers
+        label: Teachers' certificates and appointment letters
+        source: not_tracked
+        fix_by: Office admin
+      - key: staff_registers
+        label: Staff attendance and salary (acquittance) registers
+        source: not_tracked
+        fix_by: Office admin
+      - key: stock_registers
+        label: Stock registers of the library, laboratory, sports and furniture
+        source: not_tracked
+        fix_by: Office admin
+        note: "CBSE inspectors film the laboratories with the stock register and the library with its accession and issue registers (SARAS manual, chapter 6)."
+      - key: name_board
+        label: Name board and forms with the recognition number
+        source: not_tracked
+        fix_by: Office admin
+        note: "On the name board, transfer certificates, admission forms and advertisements (AP 1993 rules, rule 10(8); reported)."
 
   apsermc_inspection:
     label: APSERMC inspection
@@ -133,6 +230,21 @@ packs:
         source: certificate
         kind: health_sanitation
         fix_by: Office admin
+      - key: water_safety
+        label: Drinking water test report
+        source: certificate
+        kind: water_safety
+        fix_by: Office admin
+      - key: safety_drills
+        label: Fire and evacuation drills
+        source: check
+        checks: [fire_drill, disaster_drill]
+        fix_by: Office admin
+      - key: extinguisher_checks
+        label: Fire extinguisher refills and checks
+        source: check
+        checks: [fire_extinguisher_refill, fire_equipment_check]
+        fix_by: Office admin
       - key: admission_register
         label: Admission and withdrawal register
         source: register
@@ -152,11 +264,31 @@ packs:
         source: wellbeing
         fix_by: Principal
         note: "Counsellor or referral links, mental health policy, helplines, staff training twice a year (Sukdeb Saha v. State of AP, 2025 INSC 893; unverified)."
+      - key: staff_list
+        label: List of teaching and non-teaching staff
+        source: staff_register
+        fix_by: Office admin
       - key: staff_verification
-        label: Staff police verification and safety training
-        source: not_tracked
-        feature: FC-04
+        label: Police verification and safety checks of staff
+        source: staff_checks
         fix_by: Principal
+      - key: policies
+        label: School policies (child protection, safety, fees and others)
+        source: policies
+        fix_by: Principal
+      - key: audited_accounts
+        label: Audited accounts of this school
+        source: not_tracked
+        fix_by: Correspondent
+        note: "Separate accounts for each school (AP 1993 rules, rule 20; reported)."
+      - key: teacher_papers
+        label: Teachers' certificates and appointment letters
+        source: not_tracked
+        fix_by: Office admin
+      - key: staff_registers
+        label: Staff attendance and salary (acquittance) registers
+        source: not_tracked
+        fix_by: Office admin
 
   cbse_inspection:
     label: CBSE affiliation or inspection visit
@@ -184,6 +316,11 @@ packs:
         source: certificate
         kind: trust_registration
         fix_by: Correspondent
+      - key: land_papers
+        label: Land certificate, ownership or lease papers
+        source: certificate
+        kind: land_papers
+        fix_by: Correspondent
       - key: building_safety
         label: Building safety certificate
         source: certificate
@@ -198,6 +335,21 @@ packs:
         label: Drinking water test report
         source: certificate
         kind: water_safety
+        fix_by: Office admin
+      - key: health_sanitation
+        label: Health and sanitation certificate
+        source: certificate
+        kind: health_sanitation
+        fix_by: Office admin
+      - key: lift_licence
+        label: Lift licence
+        source: certificate
+        kind: lift_licence
+        fix_by: Office admin
+      - key: food_licence
+        label: Food registration or licence (FSSAI)
+        source: certificate
+        kind: food_licence
         fix_by: Office admin
       - key: disclosure
         label: Mandatory public disclosure (Appendix IX)
@@ -217,16 +369,51 @@ packs:
         source: wellbeing
         fix_by: Principal
         note: "Counsellor or referral links, mental health policy, helplines, staff training twice a year (Sukdeb Saha v. State of AP, 2025 INSC 893; unverified)."
+      - key: staff_list
+        label: List of teaching and non-teaching staff
+        source: staff_register
+        fix_by: Office admin
       - key: staff_verification
-        label: Staff police verification and safety training
-        source: not_tracked
-        feature: FC-04
+        label: Police verification and safety checks of staff
+        source: staff_checks
+        fix_by: Principal
+      - key: policies
+        label: School policies (child protection, safety, fees and others)
+        source: policies
         fix_by: Principal
       - key: safety_drills
         label: Fire and evacuation drills
-        source: not_tracked
-        feature: FC-09
+        source: check
+        checks: [fire_drill, disaster_drill]
         fix_by: Office admin
+      - key: extinguisher_checks
+        label: Fire extinguisher refills and checks
+        source: check
+        checks: [fire_extinguisher_refill, fire_equipment_check]
+        fix_by: Office admin
+      - key: cctv_check
+        label: CCTV working and footage kept
+        source: check
+        checks: [cctv_check]
+        fix_by: Office admin
+      - key: teacher_papers
+        label: Teachers' certificates and appointment letters
+        source: not_tracked
+        fix_by: Office admin
+      - key: staff_registers
+        label: Staff attendance and salary (acquittance) registers
+        source: not_tracked
+        fix_by: Office admin
+      - key: stock_registers
+        label: Stock registers of the library, laboratory, sports and furniture
+        source: not_tracked
+        fix_by: Office admin
+        note: "CBSE inspectors film the laboratories with the stock register and the library with its accession and issue registers (SARAS manual, chapter 6)."
+      - key: audited_accounts
+        label: Audited accounts of this school
+        source: not_tracked
+        fix_by: Correspondent
+        note: "Separate accounts for each school (AP 1993 rules, rule 20; reported)."
 
   fire_inspection:
     label: Fire department inspection
@@ -249,13 +436,32 @@ packs:
         source: certificate
         kind: occupancy
         fix_by: Correspondent
+      - key: lift_licence
+        label: Lift licence
+        source: certificate
+        kind: lift_licence
+        fix_by: Office admin
+      - key: electrical_approval
+        label: Electrical installation or generator approval
+        source: certificate
+        kind: electrical_approval
+        fix_by: Office admin
       - key: safety_drills
         label: Fire and evacuation drills
-        source: not_tracked
-        feature: FC-09
+        source: check
+        checks: [fire_drill, disaster_drill]
         fix_by: Office admin
       - key: extinguisher_checks
         label: Fire extinguisher refills and checks
-        source: not_tracked
-        feature: FC-09
+        source: check
+        checks: [fire_extinguisher_refill, fire_equipment_check]
         fix_by: Office admin
+      - key: electrical_check
+        label: Electrical safety check
+        source: check
+        checks: [electrical_check]
+        fix_by: Office admin
+      - key: building_plan
+        label: Approved building plan and site sketch
+        source: not_tracked
+        fix_by: Correspondent

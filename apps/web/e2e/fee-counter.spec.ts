@@ -78,10 +78,13 @@ test.describe.serial("fee counter: keyboard only at 1366×768 (US-2102, FR-FEE-0
     const payment = page.getByRole("form", { name: "Take the payment" });
     const amount = payment.getByRole("textbox", { name: /^Amount \(₹\)/ });
     await expectFocusRing(amount, "amount after picking the student");
-    await expect(amount).toHaveValue("19600.00");
+    // What is overdue, not the whole year (FR-FIT-053).
+    await expect(amount).toHaveValue("7600.00");
     // The whole payment is on a 768px screen, an announcement above it included (FR-UI-070).
     await expect(payment.getByRole("button", { name: /^Save/ })).toBeInViewport({ ratio: 1 });
-    // Down is one instalment less; a mode's letter chooses it and goes to its first field.
+    // Up is one instalment more, Down one less; a mode's letter goes to its first field.
+    await page.keyboard.press("ArrowUp");
+    await expect(amount).toHaveValue("19600.00");
     await page.keyboard.press("ArrowDown");
     await expect(amount).toHaveValue("7600.00");
     await page.keyboard.press("q");
@@ -157,11 +160,26 @@ test.describe.serial("fee counter: keyboard only at 1366×768 (US-2102, FR-FEE-0
     await expectNoHorizontalOverflow(page, "/fees/collect saved");
 
     // P opens the print view in a new tab (answered here: the API's print page is not under test).
+    // One press prints: the window that opens the page asks for its dialog (FR-FIT-054).
+    const printed: string[] = [];
+    await context.exposeFunction("__printed", (path: string) => printed.push(path));
+    await context.addInitScript(() => {
+      window.print = () => {
+        void (window as unknown as { __printed: (path: string) => void }).__printed(
+          window.location.pathname,
+        );
+      };
+    });
     await context.route("**/bff/api/v1/fees/receipts/*/print", (route) =>
       route.fulfill({
         status: 200,
         contentType: "text/html; charset=utf-8",
-        body: "<!doctype html><title>Synthetic receipt print view</title><p>Synthetic receipt</p>",
+        headers: {
+          "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'",
+          // As the BFF sends it: without it the opener loses the window it opened.
+          "Cross-Origin-Opener-Policy": "same-origin",
+        },
+        body: "<!doctype html><title>Synthetic receipt print view</title><style>p{margin:0}</style><p>Synthetic receipt</p>",
       }),
     );
     const popup = context.waitForEvent("page");
@@ -171,6 +189,7 @@ test.describe.serial("fee counter: keyboard only at 1366×768 (US-2102, FR-FEE-0
     expect(new URL(printView.url()).pathname).toBe(
       `/bff/api/v1/fees/receipts/${R2_IDS.receipt}/print`,
     );
+    await expect.poll(() => printed).toEqual([`/bff/api/v1/fees/receipts/${R2_IDS.receipt}/print`]);
     await printView.close();
 
     // N starts the next student: back to an empty search, focused.

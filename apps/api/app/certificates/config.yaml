@@ -12,7 +12,9 @@ version: 1
 # The HTML/CSS template version recorded with every issued certificate (FR-CERT-003).
 # v2 (R2, FR-CERT-020): the verification code, its QR and "Check this certificate at <host>/v";
 # transfer certificates in the school's chosen format (formats/, FR-CERT-015).
-template_version: v2
+# v3 (wave N1-2, FR-FIT-020): one page, black and white, the school's logo and contact line, no
+# vendor name, paper and letterhead chosen at the printer (paper.py). Older ones keep their page.
+template_version: v3
 
 # Serial numbers per school, type and academic year (FR-CERT-006). Placeholders: {prefix} (per
 # type below), {year} (the academic year label, e.g. 2026-27) and {number} (zero-padded to
@@ -95,13 +97,14 @@ types:
     requires_approval: false
     ends_enrolment: false
     needs_enrolment: true
-    printed: [full_name, father_name, dob, admission_no]
+    printed: [full_name, father_name, mother_name, gender, dob, admission_no]
     required: [full_name, father_name, admission_no]
     inputs:
       purpose:
         kind: choice
         required: true
-        choices: [scholarship, bus_pass, bank_account, passport, aadhaar_update, other]
+        choices: [scholarship, bus_pass, railway_concession, bank_account, passport,
+                  aadhaar_update, caste_income_certificate, exam_application, general, other]
       purpose_note: {kind: text, required: false, max_length: 120}
     official_format_todo: []
   study:
@@ -111,10 +114,16 @@ types:
     requires_approval: false
     ends_enrolment: false
     needs_enrolment: false
-    printed: [full_name, father_name, dob, admission_no, admission_date]
+    printed: [full_name, father_name, mother_name, gender, dob, admission_no, admission_date]
     required: [full_name, father_name, admission_no]
     inputs:
+      conduct:
+        kind: choice
+        required: false
+        choices: [very_good, good, satisfactory]
       purpose_note: {kind: text, required: false, max_length: 120}
+    title_with:
+      conduct: {en: "Study and conduct certificate", te: "చదువు, ప్రవర్తన ధృవీకరణ పత్రం"}
     official_format_todo:
       - place_of_study_district_mandal
   conduct:
@@ -124,7 +133,7 @@ types:
     requires_approval: false
     ends_enrolment: false
     needs_enrolment: false
-    printed: [full_name, father_name, admission_no]
+    printed: [full_name, father_name, mother_name, gender, admission_no]
     required: [full_name, father_name, admission_no]
     inputs:
       conduct:
@@ -132,6 +141,36 @@ types:
         required: true
         choices: [very_good, good, satisfactory]
     official_format_todo: []
+
+# "Other" says nothing to the office that reads the certificate: the words are typed, and only
+# they are printed (FR-FIT-023).
+note_required: {other: purpose_note}
+
+# What the office asking for the certificate wants besides it (FR-FIT-023): shown beside the
+# purpose, never printed. `verified: true` only where the office's own paper was read.
+office_notes:
+  aadhaar_update:
+    text: >-
+      Aadhaar centres take a school's certificate only on UIDAI's own form ("Certificate for
+      Aadhaar Enrolment/Update") with the child's photograph, signed by the head of the school and
+      not older than 3 months. Fill that form too: this certificate alone can be sent back.
+    verified: true
+    source: "UIDAI circular of 27/11/2019 (uidai.gov.in/images/Circular__dated_27_11_2019.pdf)"
+  bus_pass:
+    text: >-
+      APSRTC asks the head of the school to certify the date of birth and that the child studies
+      here. Its application form has its own place for this: sign and seal that as well.
+    verified: false
+    source: "Reported from APSRTC's bus pass eligibility notices; not read in the notice itself"
+  railway_concession:
+    text: >-
+      The railway gives the concession on its own form, filled and signed by the school. Railways
+      usually allow it between the school and the home town, in the holidays.
+    verified: false
+    source: "Reported from institutes' railway concession forms; ask the station for its form"
+
+# The most certificates one print view may hold (a class at a time).
+print_max: 60
 
 # Bilingual labels for input choices (printed on the certificate and shown in the web app).
 choice_labels:
@@ -149,6 +188,10 @@ choice_labels:
   bus_pass: {en: "Bus pass", te: "బస్ పాస్"}
   bank_account: {en: "Bank account", te: "బ్యాంకు ఖాతా"}
   passport: {en: "Passport", te: "పాస్‌పోర్ట్"}
+  railway_concession: {en: "Railway concession", te: "రైల్వే రాయితీ"}
+  caste_income_certificate: {en: "Caste or income certificate", te: "కుల లేదా ఆదాయ ధృవీకరణ పత్రం"}
+  exam_application: {en: "Examination application", te: "పరీక్ష దరఖాస్తు"}
+  general: {en: "Whatever purpose it may serve", te: "అవసరమైన ఏ ప్రయోజనానికైనా"}
   aadhaar_update: {en: "Aadhaar update", te: "ఆధార్ నవీకరణ"}
 
 # Labels of the other lines a certificate prints (inputs and values worked out from the record).

@@ -73,7 +73,9 @@ def test_FR_STU_021_candidate_attributes_are_c2_and_not_identity() -> None:
         spec = attributes[key]
         assert spec["classification"] == "C2", key
         assert spec["is_identity"] is False, key
-        assert "admission_register" not in spec["validation"].get("sources", []), key
+        # The register has a medium for every child (FR-FIT-001), but never board codes.
+        in_register = "admission_register" in spec["validation"].get("sources", [])
+        assert in_register is (key == "exam_medium"), key
     # FR-STU-025: the photo tick is a staff observation only; no photo is ever stored.
     assert attributes[PHOTO_KEY]["validation"]["sources"] == ["manual_entry"]
     assert attributes[PHOTO_KEY]["validation"]["values"] == ["yes", "no"]

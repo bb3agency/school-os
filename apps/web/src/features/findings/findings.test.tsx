@@ -12,21 +12,23 @@ import {
   type BffStub,
 } from "@/test/bff-stub";
 import { intlErrors, messages, renderWithIntl, testQueryClient } from "@/test/render";
+import { ToastProvider } from "@/components/ui/Toaster";
 import { finding, me, SECTION, STUDENT, structureRoutes } from "@/test/school-fixtures";
 import { FindingDetailScreen } from "./FindingDetailScreen";
 import { FindingsScreen } from "./FindingsScreen";
-import { findingsHref, findingsQuery, parseFindingFilters } from "./filters";
+import { findingHref, findingsHref, findingsQuery, parseFindingFilters } from "./filters";
 import { RulesScreen } from "./RulesScreen";
 import { RunChecksDialog, RunProgress, runPollDelay } from "./RunChecks";
 
 const replace = vi.hoisted(() => vi.fn());
+const push = vi.hoisted(() => vi.fn());
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();
   return {
     ...actual,
     usePathname: () => "/findings",
-    useRouter: () => ({ push: vi.fn(), replace, refresh: vi.fn(), prefetch: vi.fn() }),
+    useRouter: () => ({ push, replace, refresh: vi.fn(), prefetch: vi.fn() }),
     useSearchParams: () => new URLSearchParams(),
     useParams: () => ({ locale: "en" }),
   };
@@ -103,6 +105,8 @@ describe("findings filters (US-501)", () => {
       profileKey: null,
       sectionId: null,
       studentId: STUDENT,
+      matchClass: null,
+      byStudent: false,
     });
     expect(findingsQuery(filters)).toEqual({
       status: ["open", "reopened", "needs_confirmation"],
@@ -261,7 +265,7 @@ describe("findings list (US-501 AC1/AC2, FR-DQ-006)", () => {
     expect(screen.queryByText("2014-06-12")).toBeNull();
     expect(screen.getByRole("link", { name: /^Asha Test/ })).toHaveAttribute(
       "href",
-      "/findings/0192f3a4-0000-7000-8000-00000000f001",
+      "/findings/0192f3a4-0000-7000-8000-00000000f001?from=list",
     );
   });
 
@@ -554,5 +558,110 @@ describe("what finished checks and decided findings refresh (FR-UX-OFF-031)", ()
     );
     // A cleared blocker may unlock a certificate.
     expect(refreshed()).toContain(JSON.stringify(["staff", "certificates", "preview"]));
+  });
+});
+
+describe("working through many findings (FR-FIT-064..066)", () => {
+  const A = "0192f3a4-0000-7000-8000-00000000f001";
+  const B = "0192f3a4-0000-7000-8000-00000000f002";
+  const C = "0192f3a4-0000-7000-8000-00000000f003";
+  const warning = (id: string, over: Parameters<typeof finding>[0] = {}) =>
+    finding({ id, severity: "medium", blocker: false, match_class: "PARTIAL", ...over });
+
+  beforeEach(() => push.mockReset());
+
+  it("FR-FIT-064: filters by the kind of name difference and by student, and keeps both", () => {
+    const filters = parseFindingFilters({ match_class: "PARTIAL", order: "student" });
+    expect(findingsQuery(filters)).toMatchObject({ match_class: ["PARTIAL"], order: "student" });
+    expect(findingsHref(filters)).toBe("/findings?match_class=PARTIAL&order=student");
+    expect(findingsHref(filters, "match_class")).toBe("/findings?order=student");
+    expect(parseFindingFilters({ match_class: "EXACT", order: "x" })).toMatchObject({
+      matchClass: null,
+      byStudent: false,
+    });
+    expect(findingHref(A, filters)).toBe(
+      `/findings/${A}?match_class=PARTIAL&order=student&from=list`,
+    );
+    expect(findingHref(A, null)).toBe(`/findings/${A}`);
+  });
+
+  it("FR-FIT-064: shows each student's class", async () => {
+    common(READ);
+    const base = finding();
+    stub.routes["GET /bff/api/v1/dq/findings"] = () =>
+      page([finding({ student: { ...base.student, class_section: "X-A" } })]);
+    renderWithIntl(<FindingsScreen filters={parseFindingFilters({})} />);
+    expect(await screen.findByText("Class X-A")).toBeInTheDocument();
+  });
+
+  it("FR-FIT-065: accepts the ticked warnings with one usual reason; blockers have no box", async () => {
+    common([...READ, "dq.findings.resolve", "dq.findings.waive"]);
+    stub.routes["GET /bff/api/v1/dq/findings"] = () =>
+      page([finding({ id: C }), warning(A), warning(B)]);
+    stub.routes["POST /bff/api/v1/dq/findings/waive"] = () =>
+      Response.json({ done: 1, skipped: 1 });
+    const user = userEvent.setup();
+    renderWithIntl(
+      <ToastProvider>
+        <FindingsScreen filters={parseFindingFilters({})} />
+      </ToastProvider>,
+    );
+    const boxes = await screen.findAllByRole("checkbox", { name: /^Select Asha Test/ });
+    expect(boxes.length % 2).toBe(0); // two warnings, never the blocker
+    await user.click(screen.getAllByRole("checkbox", { name: /select all/i })[0]!);
+    await user.click(await screen.findByRole("button", { name: "Accept as they are" }));
+    const dialog = screen.getByRole("dialog", { name: "Accept 2 problems as they are" });
+    await user.selectOptions(within(dialog).getByLabelText(/Usual reasons/), "surname");
+    expect(within(dialog).getByLabelText(/Why is it right/)).toHaveValue(
+      "Same child: Aadhaar leaves out the surname. Checked with the admission register.",
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Accept as they are" }));
+    // The decided rows leave the list, and the bar with them: a toast says what happened.
+    expect(await screen.findByText("1 problem closed.")).toBeInTheDocument();
+    expect(screen.getByText(/1 was left as it is/)).toBeInTheDocument();
+    const call = stub.callsTo("POST /bff/api/v1/dq/findings/waive")[0];
+    expect(JSON.parse(call?.body ?? "{}")).toEqual({
+      items: [
+        { id: A, version: 3 },
+        { id: B, version: 3 },
+      ],
+      reason: "Same child: Aadhaar leaves out the surname. Checked with the admission register.",
+    });
+  });
+
+  it("FR-FIT-065: someone who may only read has no boxes", async () => {
+    common(READ);
+    stub.routes["GET /bff/api/v1/dq/findings"] = () => page([warning(A)]);
+    renderWithIntl(<FindingsScreen filters={parseFindingFilters({})} />);
+    expect(await screen.findByRole("link", { name: /^Asha Test/ })).toBeInTheDocument();
+    expect(screen.queryByRole("checkbox", { name: /^Select/ })).toBeNull();
+  });
+
+  it("FR-FIT-066: N opens the next problem of the list, and a decision does too", async () => {
+    common([...READ, "dq.findings.resolve"]);
+    stub.routes["GET /bff/api/v1/dq/findings"] = () => page([warning(A), warning(B), warning(C)]);
+    stub.routes[`GET /bff/api/v1/dq/findings/${B}`] = () => Response.json(warning(B));
+    stub.routes[`POST /bff/api/v1/dq/findings/${B}/resolve`] = () =>
+      Response.json(warning(B, { status: "resolved" }));
+    const from = parseFindingFilters({ match_class: "PARTIAL" });
+    const user = userEvent.setup();
+    renderWithIntl(<FindingDetailScreen findingId={B} from={from} />);
+    const nav = await screen.findByRole("navigation", { name: "Problems of this list" });
+    expect(within(nav).getByText("2 of 3")).toBeInTheDocument();
+    expect(within(nav).getByRole("link", { name: "Previous problem" })).toHaveAttribute(
+      "href",
+      `/findings/${A}?match_class=PARTIAL&from=list`,
+    );
+    await user.keyboard("n");
+    const next = expect.stringContaining(`/findings/${C}?match_class=PARTIAL&from=list`);
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(push).toHaveBeenLastCalledWith(next);
+    await user.click(screen.getByRole("button", { name: "Resolve" }));
+    const dialog = screen.getByRole("dialog", { name: "Resolve this problem" });
+    await user.type(within(dialog).getByLabelText("What was done"), "nnn");
+    expect(push).toHaveBeenCalledTimes(1); // typing never moves on
+    await user.click(within(dialog).getByRole("button", { name: "Resolve" }));
+    await waitFor(() => expect(push).toHaveBeenCalledTimes(2));
+    expect(push).toHaveBeenLastCalledWith(next);
   });
 });

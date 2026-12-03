@@ -35,6 +35,7 @@ import {
   type GoLive,
 } from "@/features/golive/data";
 import { IMPORTS_LIST_KEY, ImportStatusBadge, SourceName } from "@/features/imports/ImportsScreen";
+import { dueState, TASKS_KEY, todayIst, type Task } from "@/features/circulars/due";
 import { readinessApi } from "@/features/privacy/readiness-api";
 import { READINESS_KEYS } from "@/features/readiness/data";
 import { DQ_KEYS } from "@/features/findings/data";
@@ -44,7 +45,8 @@ import { YearTurnNote } from "@/features/academic-structure/YearTurnNote";
 import { ApiError, toLoadable, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffMeQuery } from "@/lib/bff/staff-me";
 import { cn } from "@/lib/cn";
-import { formatCount, formatDateTime, formatInr, todayInWords } from "@/lib/format";
+import { TodayCard, type Today } from "./TodayCard";
+import { formatCount, formatDate, formatDateTime, formatInr, todayInWords } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 
 type Schemas = components["schemas"];
@@ -66,7 +68,13 @@ export const HOME_PERM = {
   feeApprove: ["fee.concession.approve", "fee.receipt.cancel", "fee.refund.approve"],
   compliance: "compliance.read",
   goLive: GOLIVE_READ,
+  // FR-FIT-124: the Today card (owner and principal).
+  today: "brief.read",
+  tasks: "task.read",
 } as const;
+
+/** Own tasks named on the home; the rest is on the Tasks page. */
+const TASKS_SHOWN = 3;
 
 /** Pending change requests are counted from one page; more than this reads "200+". */
 const PENDING_PAGE = 200;
@@ -140,6 +148,10 @@ export interface HomeData {
   dpdp?: Loadable<DpdpToday> | null;
   /** FC-01/FC-07: certificate counts (GET /compliance/summary), office and principal homes. */
   compliance?: Loadable<ComplianceSummary> | null;
+  /** FR-FIT-124: the school today (GET /brief/today), owner and principal homes. */
+  today?: Loadable<Today> | null;
+  /** FR-FIT-130: the person's own open tasks, soonest due first (GET /tasks), other homes. */
+  tasks?: Loadable<readonly Task[]> | null;
   /** FA-11: the go-live checklist (GET /go-live), office and principal homes with its permission. */
   goLive?: Loadable<GoLive> | null;
 }
@@ -446,7 +458,10 @@ export function HomeView({ data }: { data: HomeData }) {
   }
   const KPI_ORDER: Record<HomeRole, readonly string[]> = {
     office: ["blockers", "warnings", "affected", "pending"],
-    principal: ["readiness", "dpdp", "blockers", "pending", "feesNet", "feeApprovals", "warnings"],
+    // With the Today card above them, the cards keep to what it does not say.
+    principal: data.today
+      ? ["readiness", "blockers", "dpdp", "warnings"]
+      : ["readiness", "dpdp", "blockers", "pending", "feesNet", "feeApprovals", "warnings"],
     accountant: ["feesNet", "feesCash", "feeApprovals", "pending", "blockers"],
     teacher: ["blockers", "pending"],
   };
@@ -686,6 +701,46 @@ export function HomeView({ data }: { data: HomeData }) {
       </WorkCard>
     );
   }
+  const ownTasks = data.tasks?.status === "ready" ? data.tasks.data : null;
+  const day = todayIst();
+  const lateTasks = ownTasks?.filter((task) => dueState(task, day) === "overdue").length ?? 0;
+  // A person's own tasks stand above the counts: they are what somebody asked of them.
+  let tasksRow: ReactNode = null;
+  if (ownTasks && ownTasks.length > 0) {
+    tasksRow = (
+      <WorkCard
+        key="tasks"
+        title={t("work.tasksTitle")}
+        icon="calendar"
+        tone={lateTasks > 0 ? "danger" : "accent"}
+        loading={false}
+        action={
+          <ButtonLink href="/tasks" size="sm" variant="secondary">
+            {t("work.tasksAction")}
+            <Icon name="arrowRight" className="size-4" />
+          </ButtonLink>
+        }
+      >
+        <ul className="divide-y divide-border" aria-label={t("work.tasksTitle")}>
+          {ownTasks.slice(0, TASKS_SHOWN).map((task) => (
+            <li key={task.id} className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 py-1.5">
+              <span className="min-w-0 break-words text-ink">{task.title}</span>
+              <span
+                className={cn(
+                  "num text-xs",
+                  dueState(task, day) === "overdue" ? "font-semibold text-danger" : "",
+                )}
+              >
+                {t(dueState(task, day) === "overdue" ? "work.taskLate" : "work.taskDue", {
+                  date: formatDate(task.due_on) ?? "",
+                })}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </WorkCard>
+    );
+  }
   const WORK_ORDER: Record<HomeRole, readonly string[]> = {
     office: ["checks", "changes", "compliance", "imports", "feeApprovals", "dayClose"],
     principal: ["changes", "feeApprovals", "compliance", "checks", "dayClose", "imports"],
@@ -768,7 +823,10 @@ export function HomeView({ data }: { data: HomeData }) {
   }
   // Teachers' primary job is the first task card; the header keeps only Ask (secondary).
   const headerActions =
-    role === "teacher" ? null : (
+    role === "teacher" ? null : data.today ? (
+      // Phones have Ask in the bottom bar; the first thing on the page is the day itself.
+      <div className="max-md:hidden">{askLink}</div>
+    ) : (
       <>
         {primary}
         {askLink}
@@ -811,29 +869,39 @@ export function HomeView({ data }: { data: HomeData }) {
     data.permissions !== null &&
     workItems.length === 0 &&
     tasks.length === 0 &&
+    !data.today &&
+    !tasksRow &&
     !showSetup &&
     !showGoLive &&
     data.goLive?.status !== "loading";
 
   // How many rows have something to do, once every number is in (never a guess on the way).
-  const settled = [data.checks, data.pending, data.feeApprovals, data.fees, data.compliance].every(
-    (part) => !part || part.status !== "loading",
-  );
+  const settled = [
+    data.checks,
+    data.pending,
+    data.feeApprovals,
+    data.fees,
+    data.compliance,
+    data.tasks,
+  ].every((part) => !part || part.status !== "loading");
   const waiting = [
     (blockers ?? 0) + (warnings ?? 0) > 0,
     (pending?.count ?? 0) > 0,
     (feeApprovals ?? 0) > 0,
     fees !== null && !fees.closed,
+    (ownTasks?.length ?? 0) > 0,
     certificates !== null &&
       certificates.expired + certificates.expiring + certificates.missing > 0,
   ].filter(Boolean).length;
   const failed = [data.checks, data.pending, data.feeApprovals, data.fees, data.compliance].some(
     (part) => part && part.status !== "ready" && part.status !== "loading",
   );
-  const summaryLine =
-    data.name === null
+  // The Today card says it all, and on a phone the line would push it down.
+  const summaryLine = data.today
+    ? undefined
+    : data.name === null
       ? t("description")
-      : workItems.length === 0 || !settled || failed
+      : (workItems.length === 0 && !tasksRow) || !settled || failed
         ? t("summary.plain")
         : t("summary.count", { count: waiting });
 
@@ -870,6 +938,8 @@ export function HomeView({ data }: { data: HomeData }) {
           <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">{tasks}</ul>
         </section>
       ) : null}
+      {data.today ? <TodayCard today={data.today} can={can} /> : null}
+      {tasksRow ? <ul className={cardClasses({ padding: "none" })}>{tasksRow}</ul> : null}
       {kpis.length > 0 && !onlyRepeats ? (
         <section aria-label={t("kpi.label")}>
           <div
@@ -1011,12 +1081,17 @@ function OpenHome() {
     return Boolean(permissions && wanted.some((item) => permissions.includes(item)));
   };
   const canChecks = has(HOME_PERM.findings);
-  const canChanges = has(HOME_PERM.changes);
+  // FR-FIT-124: one call answers the day for the owner and the principal; their home does not ask
+  // again for the corrections, the day book and the fee requests it already counts.
+  const canToday = has(HOME_PERM.today) && role === "principal";
+  const canChanges = has(HOME_PERM.changes) && !canToday;
   const canImports = has(HOME_PERM.imports);
+  const canTasks = has(HOME_PERM.tasks) && !canToday;
   // Money and portal readiness only on the homes whose job they are (report §2).
-  const canFees = has(HOME_PERM.feeRead) && (role === "accountant" || role === "principal");
+  const canFees =
+    has(HOME_PERM.feeRead) && !canToday && (role === "accountant" || role === "principal");
   const canFeeApprovals =
-    has(HOME_PERM.feeApprove) && (role === "accountant" || role === "principal");
+    has(HOME_PERM.feeApprove) && !canToday && (role === "accountant" || role === "principal");
   const canReadiness = canChecks && role === "principal";
   // FC-03: the DPDP readiness tile is the principal's and owner's (privacy.read).
   const canDpdp = has("privacy.read") && role === "principal";
@@ -1030,6 +1105,21 @@ function OpenHome() {
     [...DQ_KEYS.summary, "home"],
     () => unwrap(api.GET("/api/v1/dq/summary")),
     { enabled: canChecks, alwaysFresh: true },
+  );
+  const schoolToday = useApiQuery(
+    ["staff", "brief", "today"],
+    () => unwrap(api.GET("/api/v1/brief/today")),
+    { enabled: canToday, alwaysFresh: true },
+  );
+  const ownTasks = useApiQuery(
+    [...TASKS_KEY, "home"],
+    async () =>
+      (
+        await unwrap(
+          api.GET("/api/v1/tasks", { params: { query: { view: "mine", limit: TASKS_SHOWN } } }),
+        )
+      ).data,
+    { enabled: canTasks, alwaysFresh: true },
   );
   const pending = useApiQuery(
     ["staff", "change-requests", "home-pending"],
@@ -1167,6 +1257,8 @@ function OpenHome() {
           roles,
           checks: canChecks ? checks : null,
           pending: canChanges ? pending : null,
+          today: canToday ? schoolToday : null,
+          tasks: canTasks ? ownTasks : null,
           imports: canImports ? imports : null,
           fees,
           feeApprovals,

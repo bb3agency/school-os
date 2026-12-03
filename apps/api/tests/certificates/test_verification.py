@@ -145,7 +145,7 @@ def test_FR_CERT_020_print_view_and_pdf_carry_code_qr_and_host(
     assert grouped in res.text
     assert f"Check this certificate at {verify_on}/v" in res.text
     assert '<svg role="img"' in res.text
-    assert "template v2" in res.text
+    assert "SchoolOS" not in res.text, "no vendor name on the school's paper (FR-FIT-020)"
     renderer = C.FakeRenderer()
     assert C.render(school, cert, renderer) == "ready"
     assert grouped in renderer.pages[0]

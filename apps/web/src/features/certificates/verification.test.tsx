@@ -191,7 +191,9 @@ describe("TC format card (FR-CERT-015, FR-CERT-018)", () => {
       <CertificateFormatCard tenant={tenant} manage tenantKey={["staff", "tenant"]} />,
     );
     expect(await screen.findByText(/Left blank on the certificate/)).toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Print religion and caste" }));
+    await userEvent.click(
+      screen.getByRole("button", { name: "Print religion, caste and community" }),
+    );
     await waitFor(() => expect(stub.callsTo("PATCH /bff/api/v1/tenant")).toHaveLength(1));
     const call = stub.callsTo("PATCH /bff/api/v1/tenant")[0];
     expect(JSON.parse(call?.body ?? "{}")).toEqual({ print_restricted_tc_fields: true });

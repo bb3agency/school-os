@@ -888,7 +888,7 @@ def _first_due(dues: ledger.Dues, sponsorship_id: uuid.UUID) -> dt.date:
     return min(days) if days else dt.date.max
 
 
-def _payment_details(data: SponsorPaymentIn) -> tuple[dict[str, str], str | None]:
+def _payment_details(data: SponsorPaymentIn, today: dt.date) -> tuple[dict[str, str], str | None]:
     """The counter's own checks of the mode details and UTR (FR-FEE-010)."""
     probe = ReceiptCreate(
         account_id=uuid.UUID(int=0),
@@ -897,7 +897,7 @@ def _payment_details(data: SponsorPaymentIn) -> tuple[dict[str, str], str | None
         mode_details=data.mode_details,
         utr=data.utr,
     )
-    return receipts.mode_details_of(probe), receipts.utr_of(probe)
+    return receipts.mode_details_of(probe, today), receipts.utr_of(probe)
 
 
 def record_payment(  # noqa: PLR0912, PLR0915 - one flow, checked in order
@@ -917,8 +917,8 @@ def record_payment(  # noqa: PLR0912, PLR0915 - one flow, checked in order
         raise SponsorInactive()
     if data.amount > c.settings().limits.max_amount:
         raise ValidationFailed([c.error("amount", "too_large")])
-    details, utr = _payment_details(data)
     today = c.today(session)
+    details, utr = _payment_details(data, today)
     live = srepo.sponsorships_of_sponsor(session, sponsor.id, statuses=("approved",))
     by_id = {r.id: r for r in live}
     if data.allocations is not None:

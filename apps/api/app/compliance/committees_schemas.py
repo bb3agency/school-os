@@ -15,6 +15,7 @@ from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
+from app.compliance.safety_schemas import CheckStateOut
 from app.compliance.schemas import DocumentRefOut
 
 Category = Literal["staff", "parent", "external"]
@@ -309,6 +310,17 @@ class CommitteeMeetingDetailOut(CommitteeMeetingOut):
     )
 
 
+class CommitteeReturnOut(BaseModel):
+    """A yearly return the committee prepares, logged under Safety checks (FR-FIT-104)."""
+
+    kind: str = Field(description="The check kind to log when it was sent.")
+    label: str
+    note: str
+    state: CheckStateOut
+    last_done_on: dt.date | None
+    next_due: dt.date | None
+
+
 class CommitteeDetailOut(CommitteeSummaryOut):
     list_document: DocumentRefOut | None
     members: list[CommitteeMemberOut]
@@ -316,6 +328,7 @@ class CommitteeDetailOut(CommitteeSummaryOut):
     issues: list[CommitteeIssueOut]
     kind_info: CommitteeKindOut
     suggested_term_end: dt.date | None
+    returns: list[CommitteeReturnOut] = Field(default_factory=list)
     dissolved_at: dt.datetime | None
     created_at: dt.datetime
 
@@ -337,6 +350,7 @@ __all__ = [
     "CommitteeMemberOut",
     "CommitteeMemberRemove",
     "CommitteeMemberUpdate",
+    "CommitteeReturnOut",
     "CommitteeRoleOut",
     "CommitteeRoleRuleOut",
     "CommitteeStaffOut",

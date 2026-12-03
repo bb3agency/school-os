@@ -34,6 +34,7 @@ from app.documents.schemas import (
     DocumentCreate,
     DocumentDetail,
     DocumentOut,
+    DocumentSearchIn,
     DocumentSheetOut,
     DocumentStatus,
     DocumentUpdate,
@@ -130,9 +131,18 @@ def list_documents(
     doc_type: DocType | None = None,
     academic_year_id: uuid.UUID | None = None,
     status: DocumentStatus | None = None,
+    library: Annotated[
+        bool,
+        Query(
+            description="Only the school's own papers (circulars, policies, letters, forms): "
+            "not receipts, certificates and report cards made by SchoolOS, and not evidence, "
+            "register photos or import sheets (FR-FIT-123)."
+        ),
+    ] = False,
 ) -> Page[DocumentOut]:
     """Documents you may see, newest first (permission ``document.read``; filtered by the
-    document ACL and your class/section scopes)."""
+    document ACL and your class/section scopes). To find one by its title use
+    ``POST /documents/search``."""
     items, last = service.list_documents(
         db,
         ctx,
@@ -142,6 +152,29 @@ def list_documents(
         doc_type=doc_type,
         academic_year_id=academic_year_id,
         status=status,
+        library=library,
+    )
+    return Page[DocumentOut](
+        data=items, next_cursor=encode_cursor({"k": str(last)}) if last else None
+    )
+
+
+@router.post("/documents/search", response_model=Page[DocumentOut])
+def search_documents(ctx: Reader, db: TenantDB, body: DocumentSearchIn) -> Page[DocumentOut]:
+    """Documents you may see by words of the title, the issuer or the type, newest first
+    (permission ``document.read``; the same document ACL and scopes as ``GET /documents``). The
+    words travel in the body: a title can name a child (SEC-008). Read-only: no
+    ``Idempotency-Key``. For what a document says use ``POST /knowledge/search``."""
+    items, last = service.list_documents(
+        db,
+        ctx,
+        limit=body.limit,
+        before_id=_before(body.cursor),
+        purpose=body.purpose,
+        doc_type=body.doc_type,
+        status=body.status,
+        library=body.library,
+        query=body.query,
     )
     return Page[DocumentOut](
         data=items, next_cursor=encode_cursor({"k": str(last)}) if last else None

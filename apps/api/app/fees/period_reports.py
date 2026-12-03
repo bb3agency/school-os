@@ -85,6 +85,8 @@ ADJUSTMENT_LABELS: Final = {
     "concession_reversal": "Concession reversed",
     "correction": "Correction",
     "write_off": arrears.WRITE_OFF_LABEL,
+    "addon_removal": "Add-on fee taken off",
+    "cheque_return_charge": "Bank charge for a returned cheque",
     "other": "Other",
 }
 NO_SECTION: Final = "Not enrolled (left or moved)"
@@ -93,6 +95,7 @@ MODE_ORDER: Final = (
     "cheque",
     "bank_transfer",
     "upi_qr",
+    "card",
     "razorpay",
     "financing",
     "original_method",

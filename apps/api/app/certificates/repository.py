@@ -148,11 +148,19 @@ def list_certificates(
     certificate_type: str | None = None,
     status: str | None = None,
     academic_year_id: uuid.UUID | None = None,
+    serial_no: str | None = None,
     after: tuple[dt.datetime, uuid.UUID] | None = None,
     limit: int = 50,
 ) -> list[Certificate]:
     """Newest first; ``student_ids`` ``None`` = the whole school, else only these students."""
     stmt = select(Certificate)
+    if serial_no is not None:
+        # "38" is number 38 of every type and year; anything else is the whole serial.
+        stmt = stmt.where(
+            Certificate.serial_no == int(serial_no)
+            if serial_no.isascii() and serial_no.isdigit()
+            else func.upper(Certificate.serial) == serial_no.upper()
+        )
     if student_ids is not None:
         ids = list(student_ids)
         stmt = stmt.where(Certificate.student_id.in_(ids) if ids else false())
@@ -195,6 +203,68 @@ def allocate_serial(session: Session, certificate_type: str, academic_year_id: u
         stmt, {"id": new_id(), "t": certificate_type, "y": academic_year_id}
     ).scalar_one()
     return value
+
+
+def serial_counters(session: Session, academic_year_id: uuid.UUID) -> dict[str, int]:
+    """The last number given per certificate type in a year (types without one are left out)."""
+    rows = session.execute(
+        select(CertificateCounter.certificate_type, CertificateCounter.last_no).where(
+            CertificateCounter.academic_year_id == academic_year_id
+        )
+    )
+    return {str(kind): int(last) for kind, last in rows}
+
+
+def set_serial_start(
+    session: Session, certificate_type: str, academic_year_id: uuid.UUID, last_no: int
+) -> int:
+    """Continue the year's numbers after ``last_no`` (the counter row stays locked until commit,
+    like :func:`allocate_serial`; the database never lets it go down)."""
+    stmt = text(
+        """
+        INSERT INTO sis.certificate_counters
+          (id, tenant_id, certificate_type, academic_year_id, last_no)
+        VALUES (:id, core.current_tenant(), :t, :y, :n)
+        ON CONFLICT (tenant_id, certificate_type, academic_year_id)
+        DO UPDATE SET last_no = GREATEST(sis.certificate_counters.last_no, EXCLUDED.last_no),
+          updated_at = now()
+        RETURNING last_no
+        """
+    )
+    value: int = session.execute(
+        stmt, {"id": new_id(), "t": certificate_type, "y": academic_year_id, "n": last_no}
+    ).scalar_one()
+    return value
+
+
+def types_issued_in(session: Session, academic_year_id: uuid.UUID) -> set[str]:
+    """The certificate types that already gave a number in the year."""
+    rows = session.scalars(
+        select(Certificate.certificate_type)
+        .where(Certificate.academic_year_id == academic_year_id, Certificate.serial_no.is_not(None))
+        .distinct()
+    )
+    return set(rows)
+
+
+def recent_transfers(
+    session: Session, format_key: str, *, since: dt.datetime, limit: int
+) -> list[Certificate]:
+    """The last transfer certificates prepared in a format, newest first (originals that were not
+    rejected, withdrawn or cancelled)."""
+    stmt = (
+        select(Certificate)
+        .where(
+            Certificate.certificate_type == "transfer",
+            Certificate.format_key == format_key,
+            Certificate.original_certificate_id.is_(None),
+            Certificate.status.in_(("pending", "issued")),
+            Certificate.requested_at >= since,
+        )
+        .order_by(Certificate.requested_at.desc(), Certificate.id.desc())
+        .limit(limit)
+    )
+    return list(session.scalars(stmt))
 
 
 def next_duplicate_no(session: Session, original_id: uuid.UUID) -> int:
@@ -404,14 +474,26 @@ __all__ = [
     "live_verifications",
     "next_duplicate_no",
     "now",
+    "recent_transfers",
     "register_entries",
+    "serial_counters",
+    "set_serial_start",
     "transfer_certificates_of",
     "translate_db_error",
+    "types_issued_in",
     "update_certificate",
     "verification_by_handle",
     "verifications_of",
     "withdraw_verification",
 ]
+
+
+def count_pending_for(session: Session, membership_id: uuid.UUID) -> int:
+    """Requests ``membership_id`` may decide: pending and asked for by someone else."""
+    stmt = select(func.count()).where(
+        Certificate.status == "pending", Certificate.requested_by != membership_id
+    )
+    return int(session.execute(stmt).scalar_one())
 
 
 def count_issued_between(session: Session, start: dt.datetime, end: dt.datetime) -> int:

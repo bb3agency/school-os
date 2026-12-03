@@ -13,6 +13,13 @@
 #                (empty list: every school), the CBSE Appendix IX items it backs
 #                (app/disclosure/formats/cbse-appendix-ix.v2.yaml item keys), a source note.
 #                `other` is reserved: a certificate the school names itself.
+#                only_if: a paper only some schools need, in plain words ("the school has a
+#                lift"): offered when recording, never counted as missing (FR-FIT-102).
+#                apply_before_days: the renewal has to be applied for this long before the paper
+#                lapses; adds reminders 30 days before and on that day, and the paper shows as
+#                expiring from then (FR-FIT-103).
+#                A school may hold several papers of one kind side by side (two buildings, two
+#                lifts): each says what it covers (FR-FIT-100).
 # reminders      lead days before "valid until": one in-app notice per lead day to the renewal
 #                owner and the holders of compliance.manage; 0 is the notice on the day it
 #                lapses. Then again every `expired_every_days` days while it stays expired
@@ -21,7 +28,13 @@
 # disclosure     what publishing CBSE Appendix IX does when a certificate the register holds for
 #                an item has expired: warn (default, lead decision D85, PO to confirm) or refuse
 #                (422 certificate_expired).
-version: 1
+#
+# Wave N1 (2026-12-03) sources, as marked in each note: "official paper" = read in the authority's
+# own document (CBSE SARAS manual, chapter 11: Appendix IX to XV); "reported" = a copy of the AP
+# 1993 rules (G.O.Ms.No.1, 1-1-1994) of unknown amendment date, news or practitioner pages
+# (docs/research/2026-12-digital-office, governance_duties.md); else our judgement. All stay
+# unverified.
+version: 2
 verified: false
 source: "docs/research/2026-11-features/compliance-safety.md FC-01 (secondary sources, 2026-11-09); AP fire NOC five-yearly and recognition ten-yearly from the Dec 2025 announcement, G.O. number not found (owner decision 6)"
 
@@ -38,7 +51,7 @@ kinds:
     typical_validity_months: 60
     boards: []
     disclosure_items: [fire_safety]
-    note: "AP: once every five years for school buildings up to 30 m (Dec 2025 announcement, unverified); many states renew yearly."
+    note: "Called Fire Safety Certificate in AP since 2026 (Act 15 of 2026; reported). AP: every five years for school buildings up to 30 m (Dec 2025 announcement, unverified); many states renew yearly. Each building needs its own."
   building_safety:
     label: Building safety (structural stability) certificate
     authority: Local body engineer or a licensed structural engineer
@@ -80,7 +93,8 @@ kinds:
     typical_validity_months: 60
     boards: [CBSE]
     disclosure_items: [affiliation_letter]
-    note: "Extension of affiliation is usually for five years (unverified)."
+    apply_before_days: 305
+    note: "Five years at a time. Apply in the session one year before it ends: 1 March to 31 May, later with a late fee (CBSE SARAS manual, Appendix I and VI; check the latest circular)."
   deo_certificate:
     label: DEO certificate or self-certification for CBSE affiliation
     authority: District Educational Officer, or the school's own self-certification
@@ -109,6 +123,102 @@ kinds:
     boards: []
     disclosure_items: [sanitation_certificates]
     note: "Yearly renewal is common practice (unverified)."
+  land_papers:
+    label: Land certificate, ownership or lease papers
+    authority: Tahsildar or sub-registrar (land); the owner, registered (lease)
+    typical_validity_months: null
+    boards: []
+    disclosure_items: []
+    note: "CBSE asks for the land certificate in its own form (Appendix X, official paper). For a lease, type the day it ends in Valid until."
+  police_traffic_noc:
+    label: Police (traffic) no objection certificate
+    authority: Police (traffic) and the municipality or gram panchayat
+    typical_validity_months: null
+    boards: []
+    disclosure_items: []
+    only_if: the DEO asks for it (mostly in towns)
+    note: "Named in the AP 1993 private school rules, rule 5(17) (reported)."
+  endowment_deposit:
+    label: Endowment fund deposit pledged to the DEO
+    authority: Bank or post office
+    typical_validity_months: 60
+    boards: []
+    disclosure_items: []
+    only_if: the recognition asks for a pledged deposit
+    note: "Type the maturity date in Valid until, so it is renewed and not closed (AP 1993 rules, rule 5(1); reported)."
+  lift_licence:
+    label: Lift licence or registration
+    authority: State lift inspectorate
+    typical_validity_months: 60
+    boards: []
+    disclosure_items: []
+    only_if: the school has a lift
+    note: "One for each lift: say which lift under What it covers. AP has a lift law since 2025; the renewal period is not confirmed."
+  electrical_approval:
+    label: Electrical installation or generator approval
+    authority: Electrical inspectorate
+    typical_validity_months: null
+    boards: []
+    disclosure_items: []
+    only_if: the school has a generator, a transformer or a high-load connection
+    note: "One for each installation. The test interval is not confirmed: type the date on the paper."
+  food_licence:
+    label: Food registration or licence (FSSAI)
+    authority: Food safety department
+    typical_validity_months: null
+    boards: []
+    disclosure_items: []
+    only_if: the school has a canteen, mess or kitchen (its own or a contractor's)
+    note: "Since 2026 a registration does not expire (FSSAI press release, 13 Mar 2026); an older one shows its own date."
+  insurance:
+    label: Insurance policy
+    authority: Insurance company
+    typical_validity_months: 12
+    boards: []
+    disclosure_items: []
+    only_if: the school has a policy
+    note: "One for each policy: say what it covers (building and fire, students' accident, public liability)."
+  trade_licence:
+    label: Trade licence
+    authority: Municipality or panchayat
+    typical_validity_months: 12
+    boards: []
+    disclosure_items: []
+    only_if: your local body asks for one
+    note: "Yearly where it applies (our judgement)."
+  property_tax:
+    label: Property tax receipt
+    authority: Municipality or panchayat
+    typical_validity_months: 12
+    boards: []
+    disclosure_items: []
+    only_if: the school pays property tax
+    note: "Type the end of the tax year in Valid until."
+  labour_registrations:
+    label: EPF, ESI, professional tax or labour registration
+    authority: EPFO, ESIC, commercial taxes or labour department
+    typical_validity_months: null
+    boards: []
+    disclosure_items: []
+    only_if: the school is registered
+    note: "One for each registration: say which one under What it covers. Monthly payments stay with your accountant."
+  tax_exemption:
+    label: Income tax registration of the society or trust (12AB, 80G)
+    authority: Commissioner of Income Tax (Exemptions)
+    typical_validity_months: 60
+    boards: []
+    disclosure_items: []
+    only_if: the society or trust has the exemption
+    apply_before_days: 183
+    note: "The renewal has to be filed at least six months before it ends (reported; ask your chartered accountant). Record 12AB and 80G separately."
+  hostel_permission:
+    label: Hostel permission
+    authority: As printed on the paper
+    typical_validity_months: null
+    boards: []
+    disclosure_items: []
+    only_if: the school runs a hostel
+    note: "No AP rule for private school hostels was found: record what your district gave."
   other:
     label: Other certificate (named by the school)
     authority: As printed on the certificate

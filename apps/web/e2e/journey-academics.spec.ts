@@ -130,6 +130,9 @@ test.describe("wave Q3 journey: academics through the year (stand-in API)", () =
     await dialog.getByLabel("Child's full name").fill(`${ACADEMICS_TEXT.child} Synthetic`);
     await dialog.getByLabel("Date of admission").fill("2026-06-10");
     await dialog.getByLabel("Section (optional)").selectOption(ACADEMICS_IDS.section9A);
+    await dialog
+      .getByLabel("The enquiring parent is the child's")
+      .selectOption({ label: "Mother" });
     await dialog.getByLabel("Take the admission fee now").check();
     await dialog.getByLabel("Fee plan").selectOption(ACADEMICS_IDS.plan);
     await dialog.getByLabel("Amount received (₹)").fill("1000");

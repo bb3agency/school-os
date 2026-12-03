@@ -76,6 +76,7 @@ DECIDED: dict[str, list[tuple[str, str]]] = {
         ("privacy/consents_service.py", "_section_in_reach"),
     ],
     "the scope of the same permission limits which documents match": [
+        ("circulars/service.py", "_circular_titles"),
         ("documents/service.py", "_visibility"),
         ("documents/service.py", "sensitive_scope_reaches"),
         ("knowledge/service.py", "SchoolKnowledgeService.search_documents"),
@@ -123,6 +124,7 @@ DECIDED: dict[str, list[tuple[str, str]]] = {
         ("messaging/sends/ptm_invites.py", "delivery_log"),
     ],
     "no student: school settings, templates, set-up steps or a staff name": [
+        ("compliance/dates.py", "dates"),
         ("exports/service.py", "_run_module_document"),
         ("exports/service.py", "list_profiles"),
         ("golive/service.py", "checklist"),

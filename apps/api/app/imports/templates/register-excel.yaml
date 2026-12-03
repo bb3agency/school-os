@@ -2,7 +2,7 @@
 # Excel by an AP school office. Column names are the common register headings (Adm. No., Name of
 # the Pupil, ...); there is no official format, so the preset is a convenience and unverified.
 key: register-excel
-version: 2
+version: 3
 label_en: Admission register in Excel (typical columns)
 label_te: Excelలో అడ్మిషన్ రిజిస్టర్ (సాధారణ నిలువు వరుసలు)
 description_en: >-
@@ -22,11 +22,25 @@ columns:
   - {header: Date of Birth, target: dob, aliases: [D.O.B., Date of Birth (in figures)]}
   - {header: Sex, target: gender, aliases: [Boy / Girl]}
   - {header: Date of Admission, target: admission_date, aliases: [D.O.A.]}
-  - {header: Class Admitted, target: class, aliases: [Class in which admitted, Class]}
-  - {header: Section, target: section}
+  - {header: Class Admitted, target: admission_class,
+     aliases: [Class in which admitted, Class to which admitted],
+     note: "The class the child joined in, not today's class."}
+  - {header: Present Class, target: class, aliases: [Class, Current Class],
+     note: "Today's class. Without it the child is in no class yet."}
+  - {header: Section, target: section, note: "Not needed when the class has one section."}
+  - {header: Identification Marks, target: identification_mark_1,
+     aliases: [Personal Marks of Identification, Moles, Mole 1]}
+  - {header: Identification Marks (2), target: identification_mark_2, aliases: [Mole 2]}
+  - {header: Previous School, target: previous_school, aliases: [School Last Studied]}
+  - {header: T.C. No., target: previous_tc_no, note: "Of the previous school."}
+  - {header: T.C. Date, target: previous_tc_date}
+  - {header: Medium, target: exam_medium}
+  - {header: Village, target: village}
   - {header: Mother Tongue, target: mother_tongue}
   - {header: Nationality, target: nationality}
   - {header: Religion, target: religion, note: "Restricted."}
   - {header: Caste, target: caste, note: "Restricted."}
-  - {header: Category, target: category, aliases: [Caste Category], note: "Restricted."}
+  - {header: Community, target: community, note: "OC, BC-A to BC-E, SC or ST. Restricted."}
+  - {header: Category, target: category, aliases: [Caste Category],
+     note: "General, EWS, OBC, SC or ST, as UDISE+ asks. Restricted."}
   - {header: Address, target: address, aliases: [Residential Address], note: "Restricted."}

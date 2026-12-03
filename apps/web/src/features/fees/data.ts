@@ -60,7 +60,7 @@ export type SplitPart = S["SplitPart"];
 /** FM-01 (FR-FEE-038): students who left with an open balance. */
 export type LeftWithDues = S["LeftWithDuesOut"];
 export type LeftWithDuesRow = S["LeftWithDuesRow"];
-export type CounterMode = "cash" | "cheque" | "bank_transfer" | "upi_qr";
+export type CounterMode = "cash" | "cheque" | "bank_transfer" | "upi_qr" | "card";
 export type ReceiptMode = Receipt["mode"];
 
 export const KEYS = {
@@ -154,6 +154,9 @@ export function defaultAllocation(
 export const UTR = /^\d{12}$/;
 export const BANK_REFERENCE = /^[A-Za-z0-9]{12,22}$/;
 export const CHEQUE_NUMBER = /^\d{6}$/;
+/** The number on the bank's pay-in slip; the approval code or RRN of a card machine's slip (never a card number: at most 12). */
+export const PAY_IN_SLIP = /^[A-Za-z0-9/-]{3,22}$/;
+export const APPROVAL_CODE = /^[A-Za-z0-9]{4,12}$/;
 
 /** The mnemonic key of each mode at the counter (docs/17 §5.8). */
 export const MODE_KEYS: Record<string, CounterMode> = {
@@ -161,6 +164,7 @@ export const MODE_KEYS: Record<string, CounterMode> = {
   q: "cheque",
   b: "bank_transfer",
   u: "upi_qr",
+  d: "card",
 };
 
 /** True when a load failed because fees are off for the school (404 module_hidden). */

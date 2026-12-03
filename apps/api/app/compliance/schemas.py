@@ -40,6 +40,11 @@ class _Out(BaseModel):
 
 
 class _Fields(_In):
+    covers: Text200 = Field(
+        default=None,
+        description="What the paper covers, as printed (building, floors, rooms, which lift). "
+        "Needed to hold two papers of one kind side by side (FR-FIT-100).",
+    )
     reference_no: Text80 = Field(
         default=None, description="The number printed on the certificate (1-80 characters)."
     )
@@ -67,8 +72,10 @@ class _Fields(_In):
 
 
 class CertificateCreate(_Fields):
-    """Record a certificate. When the school already has a current one of the same catalogue
-    kind, this is its renewal: the old one is kept as history (``superseded``). For ``other``,
+    """Record a certificate. When the school already has one current certificate of the same
+    catalogue kind, this is its renewal: the old one is kept as history (``superseded``). With
+    ``another`` it is a further one held beside it (a second building or lift; ``covers`` says
+    which). When several are current, ``renews_id`` says which one is renewed. For ``other``,
     send ``label`` and, to renew one, ``renews_id``."""
 
     kind: str = Field(max_length=63, pattern=r"^[a-z][a-z0-9_]{1,62}$")
@@ -76,7 +83,14 @@ class CertificateCreate(_Fields):
         default=None, description="Only for kind 'other': the certificate's name (3-120)."
     )
     renews_id: uuid.UUID | None = Field(
-        default=None, description="Only for kind 'other': the current certificate it renews."
+        default=None,
+        description="The current certificate of this kind it renews; needed for 'other' and when "
+        "the school holds several of the kind.",
+    )
+    another: bool = Field(
+        default=False,
+        description="A further paper of the kind beside the current ones, not a renewal "
+        "(FR-FIT-100). Not for 'other' (always separate).",
     )
 
 
@@ -102,10 +116,16 @@ class ComplianceCertificateOut(_Out):
     kind: str
     kind_label: str = Field(description="The catalogue label, or the school's own for 'other'.")
     label: str | None
+    covers: str | None = None
     reference_no: str | None
     issued_by: str | None
     valid_from: dt.date | None
     valid_until: dt.date | None
+    apply_by: dt.date | None = Field(
+        default=None,
+        description="The last day to apply for the renewal, for papers that must be renewed "
+        "months early (FR-FIT-103).",
+    )
     state: State
     days_left: int | None = Field(description="Days until it lapses (negative once expired).")
     document: DocumentRefOut | None
@@ -128,7 +148,15 @@ class KindOut(BaseModel):
     disclosure_items: list[str] = Field(
         description="The CBSE Appendix IX items this certificate backs (CBSE schools)."
     )
-    applies: bool = Field(description="It applies to this school's boards (expected).")
+    applies: bool = Field(description="Every school with these boards should hold it.")
+    offered: bool = Field(
+        default=True, description="It can be recorded here: expected, or needed by some schools."
+    )
+    only_if: str | None = Field(
+        default=None,
+        description="Needed only by some schools ('the school has a lift'): never missing.",
+    )
+    apply_before_days: int | None = None
 
 
 class RegisterRowOut(BaseModel):

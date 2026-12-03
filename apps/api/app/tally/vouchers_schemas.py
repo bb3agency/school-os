@@ -24,10 +24,17 @@ from app.tally.config import rules
 PartyMode = Literal["student", "receivable"]
 # Wave F9 (FR-TALLY-031): a sponsor receipt's party: the sponsor's ledger or the family's party.
 SponsorParty = Literal["sponsor", "student"]
-ReceiptMode = Literal["cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "financing"]
+ReceiptMode = Literal["cash", "cheque", "bank_transfer", "upi_qr", "card", "razorpay", "financing"]
 # FR-FEE-178: the mode ledgers plus the expense ledger of the school's fee financing cost.
 LedgerKey = Literal[
-    "cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "financing", "financing_cost"
+    "cash",
+    "cheque",
+    "bank_transfer",
+    "upi_qr",
+    "card",
+    "razorpay",
+    "financing",
+    "financing_cost",
 ]
 VoucherKind = Literal["receipt", "cancellation", "refund", "demand"]
 CheckState = Literal["matches", "differs", "missing_in_tally", "not_in_schoolos"]

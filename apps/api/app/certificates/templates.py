@@ -35,6 +35,7 @@ IST: Final = ZoneInfo("Asia/Kolkata")
 TEMPLATE_VERSION: Final = "v2"
 
 Mark = Literal["draft", "cancelled"] | None
+RegisterPaper = Literal["a4", "legal", "a3"]
 
 # English first (ADR-0036): the default stack names no Telugu font; the Telugu one is used only
 # while Telugu is shown.
@@ -94,7 +95,14 @@ footer {{ margin-top: 6mm; font-size: 8.5pt; color: #444; line-height: 1.7; }}
 
 def _register_style(fonts: str) -> str:
     return f"""
-@page {{ size: A4 landscape; margin: 12mm 10mm 14mm; }}
+@page {{ size: A4 landscape; margin: 12mm 10mm 14mm 20mm;
+  @bottom-right {{ content: "Page " counter(page) " of " counter(pages); font: 8pt Arial; }} }}
+@page legal {{ size: legal landscape; margin: 12mm 10mm 14mm 20mm;
+  @bottom-right {{ content: "Page " counter(page) " of " counter(pages); font: 8pt Arial; }} }}
+@page a3 {{ size: A3 landscape; margin: 14mm 12mm 16mm 25mm;
+  @bottom-right {{ content: "Page " counter(page) " of " counter(pages); font: 9pt Arial; }} }}
+main.legal {{ page: legal; }}
+main.a3 {{ page: a3; font-size: 11pt; }}
 * {{ box-sizing: border-box; }}
 html, body {{ margin: 0; padding: 0; }}
 body {{ color: #111; background: #fff; font-family: {fonts}; font-size: 8.5pt;
@@ -108,10 +116,14 @@ table {{ width: 100%; border-collapse: collapse; }}
 thead {{ display: table-header-group; }}
 tr {{ page-break-inside: avoid; }}
 th, td {{ border: 1px solid #555; padding: 1.2mm 1.6mm; text-align: left; vertical-align: top;
-  line-height: 1.7; overflow-wrap: anywhere; }}
+  line-height: 1.7; overflow-wrap: break-word; }}
 th {{ background: #eee; font-weight: 600; }}
-tr.cancelled td {{ color: #7a0000; }}
+tr.cancelled td {{ text-decoration: line-through; }}
+tr.cancelled td:last-child {{ text-decoration: none; font-weight: 600; }}
 .empty {{ border: 1px solid #333; padding: 3mm; }}
+.closing {{ margin-top: 6mm; page-break-inside: avoid; }}
+.closing p {{ margin: 0; }}
+.closing .sign {{ display: flex; justify-content: space-between; margin-top: 14mm; }}
 footer {{ margin-top: 4mm; font-size: 8pt; color: #444; }}
 @media screen {{ body {{ background: #e9e9e9; padding: 6mm; }} main {{ background: #fff;
   padding: 6mm; }} }}
@@ -554,6 +566,8 @@ class RegisterPage:
     cancelled: Sequence[bool]
     empty_en: str
     empty_te: str
+    # The paper the register is bound in (FR-FIT-030).
+    paper: RegisterPaper = "a4"
 
 
 def render_register(page: RegisterPage) -> str:
@@ -582,8 +596,21 @@ def render_register(page: RegisterPage) -> str:
     school_te = (
         _te(f'<span class="te">{_e(page.school_name_te)}</span>') if page.school_name_te else ""
     )
-    footer = "Printed from SchoolOS for the school's paper register" + _te(
-        " · కాగితపు రిజిస్టర్ కోసం SchoolOS నుండి ముద్రించబడింది"
+    footer = "Printed from the school's records, to be bound in its register" + _te(
+        " · పాఠశాల రికార్డుల నుండి, కాగితపు రిజిస్టర్ కోసం ముద్రించబడింది"
+    )
+    # A printed register is closed like a written one: counted, dated and signed.
+    closing = (
+        '<div class="closing"><p>Certified that this register for '
+        f"{_e(page.academic_year_label)} has {len(page.rows)} "
+        f"{'entry' if len(page.rows) == 1 else 'entries'}"
+        + (
+            f", from {_e(page.rows[0][0])} to {_e(page.rows[-1][0])}"
+            if page.rows and page.rows[0][0] and page.rows[-1][0]
+            else ""
+        )
+        + '.</p><p class="sign"><span>Date:</span><span>Prepared by</span>'
+        "<span>Principal (signature and seal)</span></p></div>"
     )
     return (
         "<!doctype html>"
@@ -591,14 +618,14 @@ def render_register(page: RegisterPage) -> str:
         '<meta name="viewport" content="width=device-width, initial-scale=1">'
         '<meta name="robots" content="noindex, nofollow">'
         f"<title>{_e(page.title_en)} {_e(page.academic_year_label)}</title>"
-        f"<style>{register_style()}</style></head><body><main>"
+        f'<style>{register_style()}</style></head><body><main class="{page.paper}">'
         f'<header><p class="school">{_e(page.school_name)}{school_te}</p>'
         f"<h1>{_e(page.title_en)}" + _te(f'<span class="te">{_e(page.title_te)}</span>') + "</h1>"
         f'<p class="meta">{_slash("Academic year", "విద్యా సంవత్సరం")}: '
         f"<strong>{_e(page.academic_year_label)}</strong> · "
         f"{_slash('Printed', 'ముద్రించిన తేదీ')}: "
         f"{_e(printed)} IST · {_slash('Rows', 'వరుసలు')}: {len(page.rows)}</p></header>"
-        f"<section>{table}</section>"
+        f"<section>{table}</section>{closing}"
         f"<footer>{footer}</footer>"
         "</main></body></html>"
     )
@@ -614,6 +641,7 @@ __all__ = [
     "DuplicateMark",
     "Mark",
     "RegisterPage",
+    "RegisterPaper",
     "VerificationMark",
     "certificate_style",
     "date_in_words",

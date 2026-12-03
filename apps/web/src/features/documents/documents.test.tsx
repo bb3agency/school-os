@@ -21,6 +21,7 @@ import {
 import { DocumentDetailScreen } from "./DocumentDetailScreen";
 import { DocumentsScreen } from "./DocumentsScreen";
 import { parseDeletedNotice, parseDocumentListFilters } from "./filters";
+import { isMachineName, titleFromFile } from "./names";
 import { NewDocumentScreen } from "./NewDocumentScreen";
 import { documentEditSchema, documentPatchBody } from "./forms";
 import { purposeFor, versionBadge, versionReason } from "./types";
@@ -820,24 +821,24 @@ describe("document details, archive and uploader (FR-DOC-005, FR-DOC-006, US-701
   });
 });
 
-describe("upload a document (US-701 AC1..AC2, FR-DOC-001, FR-DOC-005)", () => {
-  function presign() {
-    stub.routes["POST /bff/api/v1/documents/uploads"] = () =>
-      Response.json(
-        {
-          upload_id: ID.upload,
-          url: "https://files.schoolos.example/bucket",
-          fields: { key: "t/uploads/x.docx", policy: "synthetic" },
-          expires_at: "2026-09-27T05:40:00Z",
-          max_bytes: 2,
-          purpose: "other",
-          document_id: null,
-          batch_id: null,
-        },
-        { status: 201 },
-      );
-  }
+function presign() {
+  stub.routes["POST /bff/api/v1/documents/uploads"] = () =>
+    Response.json(
+      {
+        upload_id: ID.upload,
+        url: "https://files.schoolos.example/bucket",
+        fields: { key: "t/uploads/x.docx", policy: "synthetic" },
+        expires_at: "2026-09-27T05:40:00Z",
+        max_bytes: 2,
+        purpose: "other",
+        document_id: null,
+        batch_id: null,
+      },
+      { status: 201 },
+    );
+}
 
+describe("upload a document (US-701 AC1..AC2, FR-DOC-001, FR-DOC-005)", () => {
   it("refuses without document.upload", async () => {
     setMe([READ]);
     renderWithIntl(<NewDocumentScreen />);
@@ -1020,7 +1021,11 @@ describe("documents pages and menu (NFR-I18N-001)", () => {
       title: (m) => m.documents.title,
       render: () => DocumentsPage({ searchParams: Promise.resolve({}) }),
     },
-    { name: "upload", title: (m) => m.documents.new.title, render: () => <NewDocumentPage /> },
+    {
+      name: "upload",
+      title: (m) => m.documents.new.title,
+      render: () => NewDocumentPage({ searchParams: Promise.resolve({}) }),
+    },
     {
       name: "one document",
       title: (m) => m.documents.detail.title,
@@ -1057,5 +1062,127 @@ describe("documents pages and menu (NFR-I18N-001)", () => {
     renderWithIntl(<SchoolShell permissions={[READ_BASIC]}>content</SchoolShell>);
     const nav = screen.getByRole("navigation", { name: messages.en.school.nav.label });
     expect(within(nav).queryByRole("link", { name: "Documents" })).toBeNull();
+  });
+});
+
+describe("finding and adding papers (FR-FIT-122, FR-FIT-123, FR-FIT-128)", () => {
+  it("the list is the school's papers, not the receipts SchoolOS makes; every file on request", async () => {
+    setMe([READ]);
+    stub.routes["GET /bff/api/v1/documents"] = () => page([row()]);
+    const { unmount } = renderWithIntl(<DocumentsScreen filters={parseDocumentListFilters({})} />);
+    await screen.findByRole("link", { name: "Dasara holidays circular 2026" });
+    const asked = () => stub.callsTo("GET /bff/api/v1/documents").at(-1)?.url.searchParams;
+    expect(asked()?.get("library")).toBe("true");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Group" }), "all");
+    expect(replace).toHaveBeenLastCalledWith("/documents?purpose=all", { scroll: false });
+    unmount();
+    renderWithIntl(<DocumentsScreen filters={parseDocumentListFilters({ purpose: "all" })} />);
+    await waitFor(() => expect(asked()?.has("library")).toBe(false));
+    expect(asked()?.has("purpose")).toBe(false);
+  });
+
+  it("words of the title go in the body, once the typing pauses", async () => {
+    setMe([READ]);
+    stub.routes["GET /bff/api/v1/documents"] = () => page([row()]);
+    const search = "POST /bff/api/v1/documents/search";
+    stub.routes[search] = () => page([]);
+    renderWithIntl(<DocumentsScreen filters={parseDocumentListFilters({})} />);
+    await userEvent.type(
+      await screen.findByRole("searchbox", { name: "Find a document" }),
+      "nominal rolls",
+    );
+    expect(await screen.findByText("No document has these words")).toBeVisible();
+    expect(stub.callsTo(search)).toHaveLength(1);
+    expect(body(search)).toEqual({ query: "nominal rolls", library: true, limit: 25 });
+    expect(stub.callsTo(search)[0]?.url.search).toBe("");
+    await userEvent.click(screen.getByRole("button", { name: "Show all documents" }));
+    expect(
+      await screen.findByRole("link", { name: "Dasara holidays circular 2026" }),
+    ).toBeVisible();
+  });
+
+  it.each([
+    ["DEO_Circular-SSC_nominal rolls.pdf", "DEO Circular SSC nominal rolls"],
+    ["Rc.No 101 UDISE data.pdf", "Rc No 101 UDISE data"],
+    ["scan0012.pdf", ""],
+    ["IMG-20261203-WA0007.jpg", ""],
+    ["WhatsApp Image 2026-12-03 at 9.41.22 AM.jpeg", ""],
+    ["Document (3).pdf", ""],
+    ["minutes.docx", ""],
+  ])("a title from the file's name: %s", (name, title) => {
+    expect(titleFromFile(name, 200)).toBe(title);
+  });
+
+  it("knows a title only a scanner could write", () => {
+    for (const title of ["scan0012", "IMG-20261203-WA0007", "Document 3"]) {
+      expect(isMachineName(title), title).toBe(true);
+    }
+    for (const title of ["SSC nominal rolls", "Fire NOC", ""]) {
+      expect(isMachineName(title), title).toBe(false);
+    }
+  });
+
+  const CLERK = "0192f3a4-0000-7000-8000-0000000000b7";
+  function circularForm() {
+    setMe([READ, UPLOAD, "task.manage"]);
+    presign();
+    setDocumentStorageSendForTesting(async () => new Response(null, { status: 204 }));
+    stub.routes["POST /bff/api/v1/documents"] = () => Response.json(row(), { status: 202 });
+    stub.routes["GET /bff/api/v1/task-assignees"] = () =>
+      Response.json([{ membership_id: CLERK, display_name: "Synthetic Clerk", roles: [] }]);
+    renderWithIntl(<NewDocumentScreen circular />);
+  }
+
+  it("a circular and who acts on it in one form: photo, title, person, last day", async () => {
+    circularForm();
+    stub.routes["POST /bff/api/v1/tasks"] = () => Response.json({}, { status: 201 });
+    await userEvent.upload(
+      await screen.findByLabelText("File to upload"),
+      new File(["x"], "IMG-20261203-WA0007.jpg", { type: "image/jpeg" }),
+    );
+    const title = screen.getByRole("textbox", { name: /Title/ });
+    expect(title).toHaveValue("");
+    await userEvent.type(title, "SSC nominal rolls");
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Give it to" }),
+      CLERK,
+    );
+    await userEvent.type(screen.getByRole("textbox", { name: "Last day" }), "15/12/2026");
+    await userEvent.click(screen.getByRole("button", { name: "Add the circular" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/circulars/${DOC}`));
+    expect(body("POST /bff/api/v1/documents")).toMatchObject({
+      title: "SSC nominal rolls",
+      doc_type: "circular",
+      sensitivity: "C1",
+      acl: [],
+    });
+    expect(body("POST /bff/api/v1/tasks")).toEqual({
+      owner_membership_id: CLERK,
+      due_on: "2026-12-15",
+      title: "SSC nominal rolls",
+      document_id: DOC,
+    });
+  });
+
+  it("a person without a last day is asked for it; a task that fails never loses the circular", async () => {
+    circularForm();
+    stub.routes["POST /bff/api/v1/tasks"] = () => problem(500, "internal_error");
+    await userEvent.upload(
+      await screen.findByLabelText("File to upload"),
+      new File(["x"], "DEO circular nominal rolls.pdf", { type: "application/pdf" }),
+    );
+    expect(screen.getByRole("textbox", { name: /Title/ })).toHaveValue(
+      "DEO circular nominal rolls",
+    );
+    await userEvent.selectOptions(
+      await screen.findByRole("combobox", { name: "Give it to" }),
+      CLERK,
+    );
+    await userEvent.click(screen.getByRole("button", { name: "Add the circular" }));
+    expect((await screen.findAllByText(messages.en.validation.lastDay)).length).toBeGreaterThan(0);
+    expect(stub.callsTo("POST /bff/api/v1/documents")).toHaveLength(0);
+    await userEvent.type(screen.getByRole("textbox", { name: "Last day" }), "15/12/2026");
+    await userEvent.click(screen.getByRole("button", { name: "Add the circular" }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith(`/circulars/${DOC}?task=failed`));
   });
 });
