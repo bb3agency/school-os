@@ -137,7 +137,7 @@ def _student_guardians_section(session: Session, student_id: uuid.UUID) -> Repor
     rows = [
         (
             fmt_text(g.full_name),
-            humanise(link.relationship),
+            link.relation_detail or humanise(link.relationship),
             fmt_bool(link.is_primary),
             fmt_bool(g.phone_ciphertext is not None),
             fmt_bool(g.address_ciphertext is not None),

@@ -2,18 +2,21 @@
 
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useState, type FocusEvent } from "react";
 import * as z from "@/lib/zod";
 import { DateField } from "@/components/form/DateField";
 import { Button } from "@/components/ui/Button";
 import { SelectField } from "@/components/ui/Select";
-import { ApiError, unwrap, useBffClient } from "@/lib/bff/query";
+import { ApiError, newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/query";
 import { useDateInput } from "@/lib/date-format";
 import { UUID_PATTERN } from "@/lib/validation";
 import { containsFullAadhaar } from "./aadhaar";
 import { toIsoDate } from "./dates";
+import { FamilyNotice, useEntryCheck, type Family, type Typed } from "./EntryCheck";
 import { GuardedTextField } from "./fields";
 import { FormDialog } from "./FormDialog";
+import { validPhone } from "./phone";
+import { ProblemAlert } from "./ProblemAlert";
 import { useSchoolStructure, useSectionOptions } from "./StudentList";
 import { STUDENT_STATUSES, type Guardian, type Student } from "./types";
 
@@ -273,13 +276,6 @@ const checkbox = z
   .optional()
   .transform((value) => value === "on");
 
-/** 10–13 digits, optionally with +, spaces or hyphens (the API allows 6–20 characters). */
-function validPhone(value: string): boolean {
-  if (!/^\+?[0-9][0-9 -]*$/.test(value)) return false;
-  const digits = value.replace(/\D/g, "").length;
-  return digits >= 10 && digits <= 13 && value.length <= 20;
-}
-
 export const guardianSchema = z.object({
   full_name: z
     .string()
@@ -288,6 +284,13 @@ export const guardianSchema = z.object({
     .max(120, { error: "tooLong" })
     .refine(noAadhaar, { error: "invalid" }),
   relationship: z.enum(RELATIONSHIPS, { error: "chooseOption" }),
+  // FR-FIT-009: who a guardian is ("Grandmother"); not asked for a father or mother.
+  relation_detail: z
+    .string()
+    .trim()
+    .max(40, { error: "tooLong" })
+    .refine(noAadhaar, { error: "invalid" })
+    .default(""),
   phone: z
     .string()
     .trim()
@@ -305,6 +308,9 @@ export function guardianCreateBody(data: GuardianInput) {
   return {
     full_name: data.full_name.trim(),
     relationship: data.relationship,
+    ...(data.relationship === "guardian" && data.relation_detail
+      ? { relation_detail: data.relation_detail }
+      : {}),
     ...(data.phone ? { phone: data.phone } : {}),
     ...(data.address ? { address: data.address } : {}),
     is_primary: data.is_primary,
@@ -319,12 +325,19 @@ export function guardianPatchBody(current: Guardian, data: GuardianInput) {
   const body: {
     full_name?: string;
     relationship?: Relationship;
+    relation_detail?: string | null;
     phone?: string | null;
     address?: string | null;
     is_primary?: boolean;
   } = {};
   if (data.full_name !== current.full_name) body.full_name = data.full_name;
   if (data.relationship !== current.relationship) body.relationship = data.relationship;
+  if (
+    data.relationship === "guardian" &&
+    data.relation_detail !== (current.relation_detail ?? "")
+  ) {
+    body.relation_detail = data.relation_detail || null;
+  }
   if (data.clear_phone) body.phone = null;
   else if (data.phone) body.phone = data.phone;
   if (data.clear_address) body.address = null;
@@ -380,23 +393,69 @@ export function RemoveGuardianDialog({
   );
 }
 
-/** Add a parent/guardian (POST, Idempotency-Key) or edit one (PATCH, the guardian's ETag). */
+/**
+ * Add a parent/guardian (POST, Idempotency-Key) or edit one (PATCH, the guardian's ETag). While one
+ * is added, a number (or both parents' names) already on record with a brother or sister is named,
+ * and one press links those parents instead of writing them a second time (FR-FIT-007).
+ */
 export function GuardianDialog({
   studentId,
   guardian,
+  parents,
 }: {
   studentId: string;
   guardian?: Guardian | undefined;
+  /** The parents' names on the record, to look for brothers and sisters by. */
+  parents?: Pick<Typed, "father_name" | "mother_name"> | undefined;
 }) {
   const t = useTranslations("students.guardians");
   const tc = useTranslations("common");
   const api = useBffClient("staff");
+  const queryClient = useQueryClient();
   const keys = [guardiansKey(studentId)];
   const editing = guardian !== undefined;
   const relationship = (value: Relationship) => t(`relationship.${value}`);
+  const [open, setOpen] = useState(false);
+  const [who, setWho] = useState<string>(guardian?.relationship ?? "");
+  const [phone, setPhone] = useState("");
+  const [linking, setLinking] = useState<unknown>(undefined);
+  const check = useEntryCheck(
+    { ...parents, phones: [phone], student_id: studentId },
+    open && !editing,
+  );
+
+  async function link(family: Family) {
+    setLinking(undefined);
+    try {
+      for (const parent of family.parents) {
+        await unwrap(
+          api.POST("/api/v1/students/{student_id}/guardians", {
+            params: { path: { student_id: studentId } },
+            headers: { "Idempotency-Key": newIdempotencyKey() },
+            body: {
+              guardian_id: parent.guardian_id,
+              relationship:
+                parent.relationship === "father" || parent.relationship === "mother"
+                  ? parent.relationship
+                  : "guardian",
+              ...(parent.relation_detail ? { relation_detail: parent.relation_detail } : {}),
+              is_primary: parent.is_primary,
+            },
+          }),
+        );
+      }
+      setOpen(false);
+    } catch (failure) {
+      setLinking(failure);
+    } finally {
+      await queryClient.invalidateQueries({ queryKey: STUDENTS_KEY });
+    }
+  }
 
   return (
     <FormDialog
+      open={open}
+      onOpenChange={setOpen}
       triggerLabel={
         editing ? (
           <>
@@ -416,6 +475,11 @@ export function GuardianDialog({
       problemAction={reloadOnConflict(keys)}
       schema={guardianSchema}
       invalidate={keys}
+      onOpen={() => {
+        setWho(guardian?.relationship ?? "");
+        setPhone("");
+        setLinking(undefined);
+      }}
       submit={(data, idempotencyKey) => {
         if (!editing) {
           return unwrap(
@@ -439,6 +503,8 @@ export function GuardianDialog({
     >
       {(errors) => (
         <>
+          <FamilyNotice families={check.families} onUse={(family) => void link(family)} />
+          <ProblemAlert error={linking} namespace="students.errors" />
           <GuardedTextField
             name="full_name"
             label={t("fullName")}
@@ -458,8 +524,20 @@ export function GuardianDialog({
             placeholder={tc("chooseOne")}
             defaultValue={guardian?.relationship ?? ""}
             error={errors.relationship}
+            onChange={(event) => setWho(event.currentTarget.value)}
             options={RELATIONSHIPS.map((value) => ({ value, label: relationship(value) }))}
           />
+          {who === "guardian" ? (
+            <GuardedTextField
+              name="relation_detail"
+              label={t("relationDetail")}
+              hint={t("relationDetailHint")}
+              error={errors.relation_detail}
+              defaultValue={guardian?.relation_detail ?? ""}
+              maxLength={40}
+              autoComplete="off"
+            />
+          ) : null}
           <GuardedTextField
             name="phone"
             label={t("phone")}
@@ -468,6 +546,7 @@ export function GuardianDialog({
             maxLength={20}
             inputMode="tel"
             autoComplete="off"
+            onBlur={(event: FocusEvent<HTMLInputElement>) => setPhone(event.currentTarget.value)}
           />
           {editing && guardian.has_phone ? (
             <label className="flex min-h-8 items-start gap-2 text-sm">

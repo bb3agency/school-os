@@ -20,6 +20,8 @@ from app.students.search import parse_query, translit_key
         ("k. v ramana", "k. v ramana", set(), set(), ()),  # bare roman V is an initial
         ("వెంకట సాయి 9b", "వెంకట సాయి", {("IX", "B")}, set(), ()),
         ("13b", "", set(), set(), ("13B",)),  # no class 13: an admission-number fragment
+        ("45", "", set(), set(), ("45",)),  # FR-FIT-003: a short number is a number, not a name
+        ("sai 45", "sai", set(), set(), ("45",)),
     ],
 )
 def test_FR_STU_010_query_tokens(
@@ -34,6 +36,22 @@ def test_FR_STU_010_query_tokens(
     assert set(parsed.sections) == sections
     assert set(parsed.class_codes) == classes
     assert parsed.admission_terms == admission
+
+
+def test_FR_FIT_003_a_lone_class_number_may_also_be_an_admission_number() -> None:
+    assert parse_query("12").lone_number == "12"
+    assert parse_query("12 ravi").lone_number is None
+    assert parse_query("45").lone_number is None
+
+
+def test_FR_FIT_004_words_are_looked_for_one_by_one_when_there_are_two_to_five() -> None:
+    assert [key for key, _ in parse_query("sai venkateswarlu").name_parts] == [
+        "SAI",
+        "VENKATESWARLU",
+    ]
+    assert parse_query("lakshmi").name_parts == ()
+    assert parse_query("k. lakshmi").name_parts == (), "an initial is no word of its own"
+    assert parse_query("a1 one two three four five six").name_parts == ()
 
 
 def test_FR_STU_010_telugu_query_meets_latin_name_on_phonetic_key() -> None:

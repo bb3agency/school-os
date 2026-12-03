@@ -1019,10 +1019,90 @@ class SearchSpec:
     # FR-STU-016 / FR-STU-019: exact match on typed attributes (``apaar_id``, ``udise_pen``):
     # ``(attribute_key, value)`` pairs, each a current, not rejected value of the student.
     exact_values: tuple[tuple[str, str], ...] = ()
+    # FR-FIT-003: sections named in the typed text ("9b", "12"), or the record holding exactly
+    # ``lone_number``. ``section_filter`` is what was chosen in the lists and always applies.
+    typed_sections: frozenset[uuid.UUID] | None = None
+    lone_number: str | None = None
+    # FR-FIT-004: (comparison key, phonetic key) of each word, each of which may match any field.
+    name_parts: tuple[tuple[str, str], ...] = ()
+    part_threshold: float = 1.0
+    part_weight: float = 0.0
+
+
+def _digit_tail(column: Any) -> ColumnElement[str]:
+    """The last run of digits of an admission number without leading zeros: what a clerk calls
+    "number 457" of ``2019/0457``."""
+    return func.ltrim(func.substring(column, "([0-9]+)[^0-9]*$"), "0")
+
+
+def _admission_match(spec: SearchSpec) -> tuple[ColumnElement[bool], ColumnElement[Any]]:
+    """Condition and score of typed admission numbers: the exact number first, then its last part,
+    then numbers that start with it."""
+    adm = func.upper(func.coalesce(Student.admission_no, ""))
+    exact = or_(*[adm == t for t in spec.admission_terms])
+    tails = [t.lstrip("0") for t in spec.admission_terms if t.isdecimal() and t.strip("0")]
+    tail = or_(false(), *[_digit_tail(adm) == t for t in tails])
+    starts = or_(*[func.starts_with(adm, t) for t in spec.admission_terms])
+    score = case((exact, spec.admission_bonus), (tail, 0.75 * spec.admission_bonus), else_=0.5)
+    return or_(exact, tail, starts), score
 
 
 def _ws(query: str, column: Any) -> ColumnElement[float]:
     return func.word_similarity(literal(query), func.coalesce(column, ""))
+
+
+def _likeness(spec: SearchSpec, p: Any) -> Any:
+    """One row a student with how alike the typed words are to each name (``LATERAL``). ``OFFSET 0``
+    keeps the planner from writing every ``word_similarity`` again into the condition, the score,
+    the order and the matched field: that is most of what a search costs (FR-STU-011)."""
+    others = func.concat_ws(
+        " ", p.full_name_norm, p.father_name_norm, p.mother_name_norm, p.village_norm
+    )
+    columns = [
+        func.greatest(
+            _ws(spec.name_key, p.full_name_norm), _ws(spec.name_phonetic, p.full_name_translit)
+        ).label("name"),
+        _ws(spec.name_key, p.father_name_norm).label("father"),
+        _ws(spec.name_key, p.mother_name_norm).label("mother"),
+        _ws(spec.name_key, p.village_norm).label("village"),
+        # FR-FIT-004: each typed word on any of them.
+        *[
+            func.greatest(_ws(key, others), _ws(phonetic, p.full_name_translit)).label(f"word_{i}")
+            for i, (key, phonetic) in enumerate(spec.name_parts)
+        ],
+    ]
+    return select(*columns).correlate(p).offset(0).lateral("alike")
+
+
+def _name_match(
+    spec: SearchSpec, alike: Any
+) -> tuple[ColumnElement[bool], ColumnElement[Any], ColumnElement[Any]]:
+    """Condition, score and matched field of typed words: the whole text on the student's name, a
+    parent's name or the village, or every word on one of them."""
+    a, t = alike.c, spec.threshold
+    ways = [a.name >= t, a.father >= t, a.mother >= t, a.village >= t]
+    scores = [
+        a.name,
+        spec.parent_weight * a.father,
+        spec.parent_weight * a.mother,
+        spec.parent_weight * a.village,
+    ]
+    words = [a[f"word_{i}"] for i in range(len(spec.name_parts))]
+    if words:
+        every_word = and_(*[w >= spec.part_threshold for w in words])
+        total: ColumnElement[Any] = words[0]
+        for word in words[1:]:
+            total = total + word
+        ways.append(every_word)
+        scores.append(case((every_word, spec.part_weight * total / len(words)), else_=0.0))
+    match_field = case(
+        (a.name >= t, "full_name"),
+        (a.father >= t, "father_name"),
+        (a.mother >= t, "mother_name"),
+        (a.village >= t, "village"),
+        else_="full_name",
+    )
+    return or_(*ways), func.greatest(*scores), match_field
 
 
 def search(session: Session, spec: SearchSpec) -> list[Row[Any]]:
@@ -1037,6 +1117,7 @@ def search(session: Session, spec: SearchSpec) -> list[Row[Any]]:
     conditions: list[ColumnElement[bool]] = []
     score: ColumnElement[Any] = literal(0.0)
     match_field: ColumnElement[Any] = literal(None)
+    alike: Any = None
     if spec.allowed_sections is not None:
         conditions.append(e.section_id.in_(list(spec.allowed_sections)))
     if spec.reach_sections is not None:
@@ -1068,29 +1149,26 @@ def search(session: Session, spec: SearchSpec) -> list[Row[Any]]:
                 v.value_text == exact_value,
             )
         )
+    if spec.typed_sections is not None:
+        in_sections = e.section_id.in_(list(spec.typed_sections))
+        if spec.lone_number is None:
+            conditions.append(in_sections)
+        else:
+            holds = func.upper(func.coalesce(Student.admission_no, "")) == spec.lone_number
+            conditions.append(or_(in_sections, holds))
+            score = score + case((holds, spec.admission_bonus), else_=0.0)
+            match_field = case((holds, "admission_no"), else_=literal(None))
     if spec.admission_terms:
-        adm = func.upper(func.coalesce(Student.admission_no, ""))
-        conditions.append(or_(*[func.starts_with(adm, t) for t in spec.admission_terms]))
-        exact = or_(*[adm == t for t in spec.admission_terms])
-        score = score + case((exact, spec.admission_bonus), else_=0.5)
+        matches, rank = _admission_match(spec)
+        conditions.append(matches)
+        score = score + rank
         match_field = literal("admission_no")
     if spec.name_key:
-        s_name = func.greatest(
-            _ws(spec.name_key, p.full_name_norm), _ws(spec.name_phonetic, p.full_name_translit)
-        )
-        s_father = _ws(spec.name_key, p.father_name_norm)
-        s_mother = _ws(spec.name_key, p.mother_name_norm)
-        t = spec.threshold
-        conditions.append(or_(s_name >= t, s_father >= t, s_mother >= t))
-        score = score + func.greatest(
-            s_name, spec.parent_weight * s_father, spec.parent_weight * s_mother
-        )
-        match_field = case(
-            (s_name >= t, "full_name"),
-            (s_father >= t, "father_name"),
-            else_="mother_name",
-        )
-    ranked = bool(spec.name_key or spec.admission_terms)
+        alike = _likeness(spec, p)
+        matches, rank, match_field = _name_match(spec, alike)
+        conditions.append(matches)
+        score = score + rank
+    ranked = bool(spec.name_key or spec.admission_terms or spec.lone_number)
     order = (
         [score.desc(), p.full_name_norm.asc().nulls_last(), Student.id]
         if ranked
@@ -1103,6 +1181,7 @@ def search(session: Session, spec: SearchSpec) -> list[Row[Any]]:
             Student.status,
             p.full_name,
             e.section_id,
+            e.roll_no,
             score.label("score"),
             match_field.label("match_field"),
         )
@@ -1122,7 +1201,55 @@ def search(session: Session, spec: SearchSpec) -> list[Row[Any]]:
         .offset(spec.offset)
         .limit(spec.limit + 1)
     )
+    if alike is not None:
+        stmt = stmt.join(alike, true())
     return list(session.execute(stmt).all())
+
+
+def look_alike_students(
+    session: Session,
+    *,
+    name_key: str,
+    name_phonetic: str,
+    dob: dt.date | None,
+    father_key: str | None,
+    threshold: float,
+    limit: int,
+) -> Sequence[Row[uuid.UUID, dt.date | None]]:
+    """Records of the school with a like name AND the same date of birth or the same father's name
+    (FR-FIT-006), likest first. The whole names are compared, both ways of spelling them."""
+    p = StudentProfile
+    alike = func.greatest(
+        func.similarity(literal(name_key), func.coalesce(p.full_name_norm, "")),
+        func.similarity(literal(name_phonetic), func.coalesce(p.full_name_translit, "")),
+    )
+    also = [p.dob == dob] if dob is not None else []
+    if father_key:
+        also.append(p.father_name_norm == father_key)
+    stmt = (
+        select(p.student_id, p.dob)
+        .where(or_(false(), *also), alike >= threshold)
+        .order_by(alike.desc(), p.student_id)
+        .limit(limit)
+    )
+    return session.execute(stmt).all()
+
+
+def students_with_parents(session: Session, father_key: str, mother_key: str) -> list[uuid.UUID]:
+    """Live students whose father's and mother's names are both the same (FR-FIT-007)."""
+    p = StudentProfile
+    return list(
+        session.scalars(
+            select(p.student_id)
+            .where(
+                p.father_name_norm == father_key,
+                p.mother_name_norm == mother_key,
+                p.status.in_(LIVE_STATUSES),
+            )
+            .order_by(p.student_id)
+            .limit(20)
+        )
+    )
 
 
 # --- guardians -------------------------------------------------------------------------------

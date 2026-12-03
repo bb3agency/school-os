@@ -837,6 +837,11 @@ def _raw_file(session: Session, batch: ImportBatch) -> tuple[bytes, FileKind]:
     return data, kind
 
 
+def _read(data: bytes, kind: FileKind) -> Sheet:
+    cfg = import_config()
+    return read_sheet(data, kind, cfg.limits, cfg.group_headings)
+
+
 def _load_sheet(tenant_id: uuid.UUID, user_id: uuid.UUID, batch_id: uuid.UUID) -> Sheet:
     """Read and parse the batch's raw file with its staged cell edits applied (FR-IMP-008):
     parsing, validation and commit all see the edited sheet; the file itself never changes."""
@@ -846,7 +851,7 @@ def _load_sheet(tenant_id: uuid.UUID, user_id: uuid.UUID, batch_id: uuid.UUID) -
             raise SheetError("file_missing")
         data, kind = _raw_file(s, batch)
         edits = cells.current_values(s, batch_id)
-    return with_edits(read_sheet(data, kind, import_config().limits), edits)
+    return with_edits(_read(data, kind), edits)
 
 
 # --- create, read, mapping (API) ------------------------------------------------------------------
@@ -1210,7 +1215,7 @@ def _staged_sheet(
         )
     try:
         data, kind = _raw_file(session, batch)
-        sheet = read_sheet(data, kind, import_config().limits)
+        sheet = _read(data, kind)
     except SheetError as exc:
         if exc.code == "file_missing":
             raise Conflict(

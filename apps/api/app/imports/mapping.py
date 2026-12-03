@@ -19,7 +19,9 @@ from typing import Final
 
 from rapidfuzz import fuzz
 
-SPECIAL_TARGETS: Final = ("class", "section", "class_section", "roll_no")
+# ``surname``: a column of its own that goes before the name (FR-FIT-012).
+SURNAME: Final = "surname"
+SPECIAL_TARGETS: Final = ("class", "section", "class_section", "roll_no", SURNAME)
 # This school's admission number, only for a source whose own number is another school's
 # (FR-IMP-040).
 OWN_ADMISSION_NO: Final = "own_admission_no"
@@ -140,6 +142,7 @@ __all__ = [
     "IGNORE",
     "OWN_ADMISSION_NO",
     "SPECIAL_TARGETS",
+    "SURNAME",
     "Suggestion",
     "header_signature",
     "mapping_from_template",

@@ -2,10 +2,13 @@
 
 - Text: NFC, whitespace collapsed; whole-number floats (``1001.0``) become ``1001``.
 - Dates: ``DD/MM/YYYY``, ``DD-MM-YYYY``, ``DD.MM.YYYY``, ``YYYY-MM-DD``, ``14-Mar-2012``,
-  ``14 March 2012``, date cells and Excel serial numbers (1900 date system). Day-first is the
+  ``14th March 2012``, ``March 14, 2012``, ``14032012``, date cells (also with a time of day) and
+  Excel serial numbers (1900 date system). Day-first is the
   Indian convention: a value such as ``03/04/2012`` is read as 3 April and flagged
   ``ambiguous_date`` unless the same column proves the order (some first part above 12).
-  Two-digit years are refused (the century is a guess).
+  A two-digit year up to this year's is this century (``14.03.12`` is 2012) and flagged
+  ``short_year``, because a child at school was not born in 1912; a later one (``14.03.89``) is
+  refused (FR-FIT-013; lead decision D114, PO to confirm).
 - Classes: codes, Roman/Arabic numbers, words and Telugu forms (``9``, ``IX``, ``9th``,
   ``Class 9``, ``9వ తరగతి``) and combined class-section cells (``9-A``, ``IX A``, ``9A``).
 """
@@ -25,6 +28,11 @@ EXCEL_EPOCH: Final = dt.date(1899, 12, 30)
 SERIAL_MIN: Final = 10_000  # 1927-05-18: smaller numbers are not dates of birth/admission
 SERIAL_MAX: Final = 73_050  # 2099-12-31
 _NUMERIC_DATE_RE: Final = re.compile(r"^(\d{1,4})[/.\-\s](\d{1,2})[/.\-\s](\d{1,4})$")
+_MONTH_FIRST_RE: Final = re.compile(r"^([^\W\d_]{3,9})[\s\-/.]+(\d{1,2})[\s\-/.]+(\d{2,4})$")
+_ORDINAL_RE: Final = re.compile(r"(?<=\d)\s*(?:st|nd|rd|th)\b", re.IGNORECASE)
+_MIDNIGHT_RE: Final = re.compile(r"[T\s]+0?0:00(?::00(?:\.0+)?)?(?:\s*AM)?$", re.IGNORECASE)
+_AROUND_SEPARATOR_RE: Final = re.compile(r"\s*([/.\-])\s*")
+_RUN_TOGETHER_RE: Final = re.compile(r"^(\d{2})(\d{2})(\d{4})$")
 _TEXT_MONTH_RE: Final = re.compile(r"^(\d{1,2})[\s\-/.]+([^\d\s\-/.,]+)[\s\-/.,]+(\d{2,4})$")
 _WS_RE: Final = re.compile(r"\s+")
 _CONTROL_RE: Final = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
@@ -85,6 +93,7 @@ class DateResult:
     value: dt.date | None
     error: str | None = None
     ambiguous: bool = False
+    short_year: bool = False  # written with two digits and read as this century
 
 
 def _serial(number: float) -> dt.date | None:
@@ -93,11 +102,43 @@ def _serial(number: float) -> dt.date | None:
     return EXCEL_EPOCH + dt.timedelta(days=int(number))
 
 
+def _date_text(value: str) -> str:
+    """The date as a person would copy it: without the quote that kept it as text, the time of day
+    Excel added, "th" and spaces around the strokes."""
+    text = clean_text(value).strip("'\u2019` ").rstrip(". ")
+    text = _MIDNIGHT_RE.sub("", text).replace(",", " ").replace("\\", "/")
+    text = _AROUND_SEPARATOR_RE.sub(r"\1", _ORDINAL_RE.sub("", text))
+    return _RUN_TOGETHER_RE.sub(r"\1/\2/\3", _WS_RE.sub(" ", text).strip())
+
+
+def _full_year(text: str, today: dt.date | None) -> int | None:
+    """``None`` when the century would be a guess."""
+    if len(text) == 4:
+        return int(text)
+    if len(text) != 2 or today is None or int(text) > today.year % 100:
+        return None
+    return today.year - today.year % 100 + int(text)
+
+
+def _named_month(text: str) -> tuple[str, int, str] | None:
+    """(day, month number, year) of ``14 March 2012`` or ``March 14 2012``."""
+    match = _TEXT_MONTH_RE.match(text)
+    if match is not None:
+        day, month, year = match.groups()
+    else:
+        match = _MONTH_FIRST_RE.match(text)
+        if match is None:
+            return None
+        month, day, year = match.groups()
+    number = _MONTHS.get(month.casefold().rstrip("."))
+    return (day, number, year) if number is not None else None
+
+
 def numeric_parts(value: CellValue) -> tuple[int, int] | None:
     """(first, second) of a numeric ``a/b/yyyy`` text date, for column-level order evidence."""
     if not isinstance(value, str):
         return None
-    match = _NUMERIC_DATE_RE.match(clean_text(value))
+    match = _NUMERIC_DATE_RE.match(_date_text(value))
     if match is None or len(match.group(1)) == 4:
         return None
     return int(match.group(1)), int(match.group(2))
@@ -120,8 +161,9 @@ def _safe_date(year: int, month: int, day: int) -> dt.date | None:
 
 
 def parse_date(  # noqa: PLR0911, PLR0912  - one early return per input shape keeps the table-driven rules readable
-    value: CellValue, *, day_first_proven: bool = False
+    value: CellValue, *, day_first_proven: bool = False, today: dt.date | None = None
 ) -> DateResult:
+    """``today`` settles the century of a two-digit year; without it such a year is refused."""
     if value is None:
         return DateResult(None, "missing")
     if isinstance(value, dt.datetime):
@@ -132,8 +174,10 @@ def parse_date(  # noqa: PLR0911, PLR0912  - one early return per input shape ke
         return DateResult(None, "invalid_date")
     if isinstance(value, int | float):
         serial = _serial(float(value))
-        return DateResult(serial) if serial else DateResult(None, "invalid_date")
-    text = clean_text(str(value))
+        if serial is not None:
+            return DateResult(serial)
+        value = str(int(value)) if float(value).is_integer() else ""
+    text = _date_text(str(value))
     if text.isdecimal() and len(text) == 5:  # isdigit() also passes superscripts
         serial = _serial(float(text))
         return DateResult(serial) if serial else DateResult(None, "invalid_date")
@@ -143,25 +187,26 @@ def parse_date(  # noqa: PLR0911, PLR0912  - one early return per input shape ke
         if len(a) == 4:  # YYYY-MM-DD
             parsed = _safe_date(int(a), int(b), int(c))
             return DateResult(parsed) if parsed else DateResult(None, "invalid_date")
-        if len(c) != 4:
+        year = _full_year(c, today)
+        if year is None:
             return DateResult(None, "year_needs_four_digits")
-        day, month, year = int(a), int(b), int(c)
+        day, month = int(a), int(b)
         parsed = _safe_date(year, month, day)
         if parsed is None:
             return DateResult(None, "invalid_date")
         ambiguous = day != month and day <= 12 and month <= 12 and not day_first_proven
-        return DateResult(parsed, ambiguous=ambiguous)
-    match = _TEXT_MONTH_RE.match(text)
-    if match is not None:
-        day_s, month_s, year_s = match.groups()
-        month_no = _MONTHS.get(month_s.casefold().rstrip("."))
-        if month_no is None:
-            return DateResult(None, "invalid_date")
-        if len(year_s) != 4:
-            return DateResult(None, "year_needs_four_digits")
-        parsed = _safe_date(int(year_s), month_no, int(day_s))
-        return DateResult(parsed) if parsed else DateResult(None, "invalid_date")
-    return DateResult(None, "invalid_date")
+        return DateResult(parsed, ambiguous=ambiguous, short_year=len(c) == 2)
+    named = _named_month(text)
+    if named is None:
+        return DateResult(None, "invalid_date")
+    day_s, month, year_s = named
+    year = _full_year(year_s, today)
+    if year is None:
+        return DateResult(None, "year_needs_four_digits")
+    parsed = _safe_date(year, month, int(day_s))
+    if parsed is None:
+        return DateResult(None, "invalid_date")
+    return DateResult(parsed, short_year=len(year_s) == 2)
 
 
 # --- enums ----------------------------------------------------------------------------------------
@@ -191,7 +236,10 @@ class ClassInfo:
 
 
 def _token(text: str) -> str:
-    return " ".join(re.sub(r"[.\-_/:]+", " ", clean_text(text).casefold()).split())
+    """Punctuation, brackets and quotes are no part of a class ("L.K.G.", "9 'A'", "X (EM)")."""
+    return " ".join(
+        re.sub(r"[.\-_/:()\[\]'\"\u2018\u2019]+", " ", clean_text(text).casefold()).split()
+    )
 
 
 class ClassResolver:

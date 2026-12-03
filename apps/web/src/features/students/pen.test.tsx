@@ -138,17 +138,20 @@ describe("FR-STU-018 transfer-in by PEN", () => {
   });
 
   it("shows a link to the existing record when the API refuses a duplicate PEN", async () => {
-    stub.routes["POST /bff/api/v1/students"] = () =>
-      problem(422, "validation_error", {
+    stub.routes["POST /bff/api/v1/students"] = async (request) => {
+      const { values } = (await request.json()) as { values: { attribute_key: string }[] };
+      const position = values.findIndex((value) => value.attribute_key === "udise_pen");
+      return problem(422, "validation_error", {
         errors: [
           {
-            field: "values.1.value",
+            field: `values.${position}.value`,
             code: "national_id_in_use",
             message_key: "errors.udise_pen_in_use",
             student_id: ID.student,
           },
         ],
       });
+    };
     const user = userEvent.setup();
     renderWithIntl(<CreateStudentForm permissions={permissionsFrom(ALL_RECORD_PERMISSIONS)} />);
     await user.type(screen.getByLabelText(sm.create.fullName), "Synthetica Twice");

@@ -433,8 +433,11 @@ describe("US-301 / US-303: add a student", () => {
     expect(call?.headers.get("idempotency-key")).toMatch(/^[0-9a-f-]{36}$/);
     expect(JSON.parse(call?.body ?? "{}")).toMatchObject({
       values: [
+        // Filled in by the form (FR-FIT-005): today, and the nationality of nearly every child.
+        { attribute_key: "admission_date", source: "admission_register" },
         { attribute_key: "full_name", source: "admission_register", value: "Venkata Sai K." },
         { attribute_key: "dob", source: "admission_register", value: "2012-03-14" },
+        { attribute_key: "nationality", source: "admission_register", value: "Indian" },
       ],
       status: "active",
     });

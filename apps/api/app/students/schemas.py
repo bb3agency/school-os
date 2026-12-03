@@ -69,6 +69,9 @@ ShortText = Annotated[
 PhoneText = Annotated[
     str, BeforeValidator(nfc), StringConstraints(min_length=6, max_length=20, pattern=_NO_CONTROL)
 ]
+RelationDetail = Annotated[
+    str, BeforeValidator(nfc), StringConstraints(min_length=1, max_length=40, pattern=_NO_CONTROL)
+]
 RollNo = Annotated[
     str, BeforeValidator(nfc), StringConstraints(min_length=1, max_length=16, pattern=_NO_CONTROL)
 ]
@@ -146,11 +149,27 @@ class CanonicalOut(_Out):
 # --- students -----------------------------------------------------------------------------------
 
 
+class GuardianCreate(_In):
+    """Add a new guardian (``full_name`` ...) or link an existing one (``guardian_id``)."""
+
+    relationship: Relationship
+    relation_detail: RelationDetail | None = Field(
+        default=None,
+        description="Who a guardian is to the child (Grandmother, Uncle); only with relationship "
+        "guardian (422 only_for_guardian; FR-FIT-009).",
+    )
+    is_primary: bool = False
+    guardian_id: uuid.UUID | None = None
+    full_name: PersonName | None = None
+    phone: PhoneText | None = None
+    address: ShortText | None = None
+
+
 class StudentCreate(_In):
     """New student with its first values (docs/09: source required per value).
 
     ``values`` must include ``full_name``. ``section_id`` enrols the student in that section's
-    academic year.
+    academic year. ``guardians`` are added in the same transaction (FR-FIT-005).
     """
 
     values: list[ValueIn] = Field(min_length=1, max_length=40)
@@ -164,6 +183,12 @@ class StudentCreate(_In):
         "the transfer certificate, tc_incoming, or the portal) is then required, so the office "
         "imports the child into UDISE+ by PEN instead of creating a second record (FR-STU-018; "
         "422 pen_required_for_transfer_in).",
+    )
+    guardians: list[GuardianCreate] = Field(
+        default_factory=list,
+        max_length=4,
+        description="Parents and guardians, new or on record with a brother or sister "
+        "(guardian_id). Needs student.update_nonidentity too. Field errors: guardians.<n>.phone.",
     )
 
 
@@ -422,6 +447,13 @@ class StudentSummary(_Out):
     class_section: str | None
     section_id: uuid.UUID | None
     match: StudentMatch
+    roll_no: str | None = Field(
+        default=None, description="Roll number in that class and section (search results only)."
+    )
+    father_name: str | None = Field(
+        default=None, description="To tell two children with one name apart (search results only)."
+    )
+    village: str | None = Field(default=None, description="Search results only (FR-FIT-004).")
 
 
 class ValueRecorded(_Out):
@@ -452,8 +484,9 @@ class StudentSearchIn(_In):
     query: str | None = Field(
         default=None,
         max_length=200,
-        description="Partial name (English or Telugu), parent name, admission number or "
-        "class/section token such as 9b or IX-B.",
+        description="Partial name (English or Telugu), parent name, village, admission number or "
+        "its last part (457 finds 2019/0457), or a class/section token such as 9b or IX-B. Words "
+        "may belong to different people: the child and the father.",
     )
     section_id: uuid.UUID | None = None
     class_id: uuid.UUID | None = None
@@ -525,17 +558,6 @@ class RevealOut(_Out):
 # --- guardians ----------------------------------------------------------------------------------
 
 
-class GuardianCreate(_In):
-    """Add a new guardian (``full_name`` ...) or link an existing one (``guardian_id``)."""
-
-    relationship: Relationship
-    is_primary: bool = False
-    guardian_id: uuid.UUID | None = None
-    full_name: PersonName | None = None
-    phone: PhoneText | None = None
-    address: ShortText | None = None
-
-
 class GuardianPatch(_In):
     """Omit a field to keep it; ``phone``/``address`` ``null`` clears it;
     ``preferred_language`` ``null`` goes back to the school's parent language (ADR-0044)."""
@@ -544,6 +566,11 @@ class GuardianPatch(_In):
     phone: PhoneText | None = None
     address: ShortText | None = None
     relationship: Relationship | None = None
+    relation_detail: RelationDetail | None = Field(
+        default=None,
+        description="Who a guardian is to the child; null clears it. Cleared by itself when the "
+        "relationship becomes father or mother.",
+    )
     is_primary: bool | None = None
     preferred_language: ParentLanguage | None = Field(
         default=None,
@@ -552,10 +579,20 @@ class GuardianPatch(_In):
     )
 
 
+class GuardianChild(_Out):
+    student_id: uuid.UUID
+    display_name: str | None
+    class_section: str | None
+    status: str
+
+
 class GuardianOut(_Out):
     id: uuid.UUID
     full_name: str
     relationship: str
+    relation_detail: str | None = Field(
+        default=None, description="Who a guardian is to this child (FR-FIT-009)."
+    )
     is_primary: bool
     has_phone: bool
     has_address: bool
@@ -565,5 +602,10 @@ class GuardianOut(_Out):
     preferred_language: ParentLanguage | None = Field(
         default=None,
         description="The guardian's own parent language (ADR-0044); null = the school's.",
+    )
+    other_children: list[GuardianChild] = Field(
+        default_factory=list,
+        description="The guardian's other children here that the caller may read (the list of a "
+        "student's guardians only; FR-FIT-007).",
     )
     version: int

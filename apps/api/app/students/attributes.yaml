@@ -3,7 +3,8 @@
 #
 # Seeded as global rows (tenant_id NULL) by migration 0008_sis_students (its keys) and later
 # migrations for the keys they add (0042_apaar_id: udise_pen, apaar_id; 0051_apaar_consent_pen
-# re-seeds udise_pen with the 11-digit format). Schools can add their
+# re-seeds udise_pen with the 11-digit format; 0150_n1_records adds the other columns of the
+# admission register). Schools can add their
 # own attributes later (tenant rows); global rows are read-only for the app (policy attrdef_*).
 # Change this file only together with a migration that re-seeds it.
 #
@@ -130,6 +131,96 @@ attributes:
       show_conflicts_from: []
     label_en: Date of admission
     label_te: ప్రవేశ తేదీ
+  # --- other columns of the admission register (wave N1-1, FR-FIT-001; 0150_n1_records) --------
+  # What an Andhra Pradesh office writes in the register beside the identity fields. Not identity
+  # fields: typed or corrected by the office, each with its source. The official AP register form
+  # was not found; the columns are the ones the SSC nominal roll is checked against (marks of
+  # identification, community, medium) and the ones the next TC asks for.
+  admission_class:
+    data_type: text
+    classification: C2
+    is_identity: false
+    sort_order: 72
+    validation: {max_length: 20, sources: [admission_register, tc_incoming, manual_entry]}
+    canonical_policy:
+      precedence: [admission_register, manual_entry, tc_incoming]
+      require_verified: false
+      show_conflicts_from: []
+    label_en: Class in which admitted
+    label_te: ప్రవేశం పొందిన తరగతి
+  # Physical marks of the child ("A mole on the right cheek"), printed on a TC and on the SSC roll.
+  identification_mark_1:
+    data_type: text
+    classification: C2
+    is_identity: false
+    sort_order: 74
+    validation: {max_length: 120, sources: [admission_register, parent_form, tc_incoming, manual_entry]}
+    canonical_policy:
+      precedence: [admission_register, manual_entry, parent_form, tc_incoming]
+      require_verified: false
+      show_conflicts_from: []
+    label_en: Identification mark 1
+    label_te: గుర్తింపు చిహ్నం 1
+  identification_mark_2:
+    data_type: text
+    classification: C2
+    is_identity: false
+    sort_order: 75
+    validation: {max_length: 120, sources: [admission_register, parent_form, tc_incoming, manual_entry]}
+    canonical_policy:
+      precedence: [admission_register, manual_entry, parent_form, tc_incoming]
+      require_verified: false
+      show_conflicts_from: []
+    label_en: Identification mark 2
+    label_te: గుర్తింపు చిహ్నం 2
+  previous_school:
+    data_type: text
+    classification: C2
+    is_identity: false
+    sort_order: 76
+    validation: {max_length: 200, sources: [admission_register, parent_form, tc_incoming, manual_entry]}
+    canonical_policy:
+      precedence: [admission_register, tc_incoming, parent_form, manual_entry]
+      require_verified: false
+      show_conflicts_from: []
+    label_en: Previous school
+    label_te: గత పాఠశాల
+  previous_class:
+    data_type: text
+    classification: C2
+    is_identity: false
+    sort_order: 77
+    validation: {max_length: 20, sources: [admission_register, parent_form, tc_incoming, manual_entry]}
+    canonical_policy:
+      precedence: [admission_register, tc_incoming, parent_form, manual_entry]
+      require_verified: false
+      show_conflicts_from: []
+    label_en: Class studied at the previous school
+    label_te: గత పాఠశాలలో చదివిన తరగతి
+  previous_tc_no:
+    data_type: text
+    classification: C2
+    is_identity: false
+    sort_order: 78
+    validation: {max_length: 40, sources: [admission_register, tc_incoming, manual_entry]}
+    canonical_policy:
+      precedence: [admission_register, tc_incoming, manual_entry]
+      require_verified: false
+      show_conflicts_from: []
+    label_en: TC number of the previous school
+    label_te: గత పాఠశాల TC సంఖ్య
+  previous_tc_date:
+    data_type: date
+    classification: C2
+    is_identity: false
+    sort_order: 79
+    validation: {not_future: true, sources: [admission_register, tc_incoming, manual_entry]}
+    canonical_policy:
+      precedence: [admission_register, tc_incoming, manual_entry]
+      require_verified: false
+      show_conflicts_from: []
+    label_en: Date of that TC
+    label_te: ఆ TC తేదీ
   mother_tongue:
     data_type: text
     classification: C2
@@ -154,6 +245,21 @@ attributes:
       show_conflicts_from: []
     label_en: Nationality
     label_te: జాతీయత
+  # The village, town or colony alone (never the door number or street, which stay in the
+  # restricted address): the office finds a child by it at the counter (FR-FIT-004).
+  # Lead decision D114, PO to confirm.
+  village:
+    data_type: text
+    classification: C2
+    is_identity: false
+    sort_order: 91
+    validation: {max_length: 80, sources: [admission_register, parent_form, manual_entry]}
+    canonical_policy:
+      precedence: [admission_register, parent_form, manual_entry]
+      require_verified: false
+      show_conflicts_from: []
+    label_en: Village or town
+    label_te: గ్రామం లేదా పట్టణం
   # --- national student IDs (ADR-0037, FR-STU-013..015, PRV-020): C2, not identity fields -----
   # A value counts only once a person verified it against the portal or the card. Corrections
   # are a new value from a source (history kept), verified again.
@@ -191,19 +297,21 @@ attributes:
   # candidates, as codes of app/students/board_catalogue.yaml (verified: false). DQ-032 checks
   # them against the school's board scheme; nothing is corrected automatically. The photograph
   # and signature are never stored: photo_signature_ready is a staff tick only.
+  # Every class has a medium (admission register, UDISE+ 4.2.3), so 0150_n1_records also takes it
+  # from the admission register and drops "(board)" from the label.
   exam_medium:
     data_type: enum
     classification: C2
     is_identity: false
     sort_order: 95
     validation: {values: [english, telugu, urdu, hindi, tamil, kannada, odia],
-                 sources: [parent_form, board_registration, manual_entry]}
+                 sources: [admission_register, parent_form, board_registration, manual_entry]}
     canonical_policy:
-      precedence: [board_registration, manual_entry, parent_form]
+      precedence: [board_registration, manual_entry, admission_register, parent_form]
       require_verified: false
       show_conflicts_from: []
-    label_en: Medium of instruction (board)
-    label_te: బోధనా మాధ్యమం (బోర్డు)
+    label_en: Medium of instruction
+    label_te: బోధనా మాధ్యమం
   first_language:
     data_type: text
     classification: C2
@@ -369,6 +477,22 @@ attributes:
       show_conflicts_from: [udise_plus, board_registration]
     label_en: Social category
     label_te: సామాజిక వర్గం
+  # The Andhra Pradesh community as the register and the caste certificate write it. UDISE+ asks for
+  # General, SC, ST or OBC (category); the SSC nominal roll asks for this one, and "BC-B" cannot be
+  # worked out from "OBC". FR-FIT-002.
+  community:
+    data_type: enum
+    classification: C3
+    is_identity: false
+    sort_order: 145
+    validation: {values: [oc, bc_a, bc_b, bc_c, bc_d, bc_e, sc, st],
+                 sources: [admission_register, parent_form, tc_incoming, manual_entry]}
+    canonical_policy:
+      precedence: [admission_register, parent_form, manual_entry, tc_incoming]
+      require_verified: false
+      show_conflicts_from: []
+    label_en: Community (OC, BC-A to BC-E, SC, ST)
+    label_te: సామాజిక వర్గం (OC, BC-A నుండి BC-E, SC, ST)
   caste:
     data_type: text
     classification: C3
@@ -393,6 +517,20 @@ attributes:
       show_conflicts_from: []
     label_en: Religion
     label_te: మతం
+  # UDISE+ student format 4.1.20 and the school's identity card.
+  blood_group:
+    data_type: enum
+    classification: C3
+    is_identity: false
+    sort_order: 165
+    validation: {values: [a_pos, a_neg, b_pos, b_neg, ab_pos, ab_neg, o_pos, o_neg],
+                 sources: [admission_register, parent_form, udise_plus, manual_entry]}
+    canonical_policy:
+      precedence: [parent_form, admission_register, manual_entry, udise_plus]
+      require_verified: false
+      show_conflicts_from: []
+    label_en: Blood group
+    label_te: రక్త వర్గం
   health_notes:
     data_type: text
     classification: C3

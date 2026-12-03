@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { lazy, Suspense, useState, type ReactNode } from "react";
+import { Fragment, lazy, Suspense, useState, type ReactNode } from "react";
 import * as z from "@/lib/zod";
 import { Alert } from "@/components/ui/Alert";
 import { Avatar } from "@/components/ui/Avatar";
@@ -34,6 +34,8 @@ import { toIsoDate } from "./dates";
 import { GuardedTextField } from "./fields";
 import { FormDialog } from "./FormDialog";
 import { PERM, useStaffPermissions, type Permissions } from "./me";
+import { BirthDateWords } from "./attribute-fields";
+import { FillDetailsDialog } from "./FillDetails";
 import {
   LoadGate,
   SourceChip,
@@ -300,6 +302,7 @@ function AttributeRow({
                 {used ? <span>{recorded(used)}</span> : null}
               </span>
             </div>
+            {attributeKey === "dob" ? <BirthDateWords iso={canonical.value} /> : null}
             {conflicts.length > 0 ? (
               <Pill variant="negative" wrap>
                 {t("conflicts", {
@@ -608,6 +611,38 @@ function RecordValueDialog({
 
 /* ------------------------------------------------------------------ guardians */
 
+/** "Grandmother" when the office wrote it, else Father, Mother or Guardian. */
+function GuardianName({ row }: { row: Guardian }) {
+  const t = useTranslations("students.guardians");
+  const children = row.other_children ?? [];
+  return (
+    <span className="flex flex-col gap-1">
+      <span className="flex flex-wrap items-center gap-2">
+        <Avatar name={row.full_name} size="sm" decorative />
+        {row.full_name}
+        {row.is_primary ? <Badge tone="info">{t("primary")}</Badge> : null}
+      </span>
+      {children.length > 0 ? (
+        // FR-FIT-007: brothers and sisters on record, one press away.
+        <span className="text-sm text-ink-muted">
+          {t("alsoParentOf")}{" "}
+          {children.map((child, position) => (
+            <Fragment key={child.student_id}>
+              {position > 0 ? "; " : null}
+              <Link
+                href={`/students/${child.student_id}`}
+                className="text-primary underline underline-offset-4"
+              >
+                {[child.display_name, child.class_section].filter(Boolean).join(", ")}
+              </Link>
+            </Fragment>
+          ))}
+        </span>
+      ) : null}
+    </span>
+  );
+}
+
 function GuardiansCard({
   student,
   guardians,
@@ -646,18 +681,12 @@ function GuardiansCard({
     {
       key: "name",
       header: t("colName"),
-      cell: (row) => (
-        <span className="flex flex-wrap items-center gap-2">
-          <Avatar name={row.full_name} size="sm" decorative />
-          {row.full_name}
-          {row.is_primary ? <Badge tone="info">{t("primary")}</Badge> : null}
-        </span>
-      ),
+      cell: (row) => <GuardianName row={row} />,
     },
     {
       key: "relationship",
       header: t("colRelationship"),
-      cell: (row) => relationship(row.relationship),
+      cell: (row) => row.relation_detail ?? relationship(row.relationship),
     },
     { key: "phone", header: t("colPhone"), cell: (row) => contact(row, "phone") },
     { key: "address", header: t("colAddress"), cell: (row) => contact(row, "address") },
@@ -681,7 +710,17 @@ function GuardiansCard({
     <Card
       title={t("title")}
       description={t("description")}
-      actions={canEdit ? <GuardianDialog studentId={student.id} /> : null}
+      actions={
+        canEdit ? (
+          <GuardianDialog
+            studentId={student.id}
+            parents={{
+              father_name: student.canonical.father_name?.value ?? undefined,
+              mother_name: student.canonical.mother_name?.value ?? undefined,
+            }}
+          />
+        ) : null
+      }
     >
       <DataTableV2
         caption={t("title")}
@@ -838,7 +877,10 @@ export function StudentDetailView({
       description={t("valuesDescription")}
       actions={
         permissions.has(PERM.updateNonIdentity) && attributes.status === "ready" ? (
-          <RecordValueDialog student={data} attributes={index.sorted} permissions={permissions} />
+          <>
+            <RecordValueDialog student={data} attributes={index.sorted} permissions={permissions} />
+            <FillDetailsDialog student={data} byKey={index.byKey} label={index.label} />
+          </>
         ) : null
       }
     >

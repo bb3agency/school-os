@@ -57,11 +57,13 @@ WhatsApp?" Tick it only if they say yes.
 1. First write the child in the physical **admission register**.
 2. On the enquiry press **Admit**. SchoolOS proposes the next admission number of your register:
    check it against the register and change it if needed.
-3. Type the full name, date of admission and the other details exactly as written in the
-   register, choose the section if you know it.
+3. Type the full name and the other details exactly as written in the register, choose the section
+   if you know it. Today is filled in as the date of admission. Say whether the parent who enquired is
+   the father or the mother: the name goes into that box; correct it if the register has it differently.
 4. With fees on, tick **Take the admission fee now**, choose the plan, type the amount and the
    mode. A receipt is issued as at the fee counter.
-5. Press **Admit and create the student**. Open the student record to add the rest.
+5. Press **Admit and create the student**. Open the student record and select **Fill in empty fields**
+   for the rest of the form (identification marks, village, community, previous school).
 
 ## 6. Reports (owner and principal)
 
