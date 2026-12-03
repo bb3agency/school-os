@@ -152,7 +152,7 @@ def test_FR_SEED_024_recent_attendance_and_today_left_open(schools: Schools) -> 
         if recent:  # the school is in session (always, within 2026-27)
             day = academics.attendance_day(session, actor.ctx, section_id, recent[-1])
             assert day.marked
-            assert set(day.counts) <= {"present", "absent", "late", "leave"}
+            assert set(day.counts) <= {"present", "absent", "late", "half_day", "leave"}
         old = year.starts_on
         assert not academics.attendance_day(session, actor.ctx, section_id, old).marked
 
