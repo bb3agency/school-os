@@ -2023,6 +2023,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/brief/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Today
+         * @description The school today, as the owner asks it each evening (permission ``brief.read``): how many
+         *     children came and which classes have not marked, what came in, what is still to come, what
+         *     waits for your decision, what is late. Counts and totals only; parts behind a permission you
+         *     lack are ``null``. Read live, nothing is stored.
+         */
+        get: operations["today_api_v1_brief_today_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/brief/weekly": {
         parameters: {
             query?: never;
@@ -2670,7 +2693,8 @@ export interface paths {
         /**
          * Mark Reviewed
          * @description Mark the circular reviewed once every suggestion is confirmed or dismissed
-         *     (``circular.review``; ``If-Match`` = the reading's ETag). 409 ``suggestions_open``.
+         *     (``circular.review``; ``If-Match`` = the reading's ETag). 409 ``suggestions_open``. A photo or
+         *     scan the AI never read is marked with ``If-Match: W/"0"`` (a person read it).
          */
         post: operations["mark_reviewed_api_v1_circulars__document_id__review_post"];
         delete?: never;
@@ -4151,7 +4175,8 @@ export interface paths {
         /**
          * List Documents
          * @description Documents you may see, newest first (permission ``document.read``; filtered by the
-         *     document ACL and your class/section scopes).
+         *     document ACL and your class/section scopes). To find one by its title use
+         *     ``POST /documents/search``.
          */
         get: operations["list_documents_api_v1_documents_get"];
         put?: never;
@@ -4409,6 +4434,29 @@ export interface paths {
          *     document answers 409 ``document_archived``.
          */
         post: operations["add_version_api_v1_documents__document_id__versions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/documents/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search Documents
+         * @description Documents you may see by words of the title, the issuer or the type, newest first
+         *     (permission ``document.read``; the same document ACL and scopes as ``GET /documents``). The
+         *     words travel in the body: a title can name a child (SEC-008). Read-only: no
+         *     ``Idempotency-Key``. For what a document says use ``POST /knowledge/search``.
+         */
+        post: operations["search_documents_api_v1_documents_search_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -25873,6 +25921,8 @@ export interface components {
              * Format: uuid
              */
             document_id: string;
+            /** @description The open task that is due first, among the tasks you may see. */
+            given_to: components["schemas"]["CircularTaskOut"] | null;
             /** Issued On */
             issued_on: string | null;
             /**
@@ -25901,6 +25951,11 @@ export interface components {
             tasks: number;
             /** Title */
             title: string;
+            /**
+             * Whole School
+             * @description Everyone with document access may read it, so its title may name a task.
+             */
+            whole_school: boolean;
         };
         /**
          * CircularOut
@@ -25919,6 +25974,8 @@ export interface components {
              * Format: uuid
              */
             document_id: string;
+            /** @description The open task that is due first, among the tasks you may see. */
+            given_to: components["schemas"]["CircularTaskOut"] | null;
             /** Issued On */
             issued_on: string | null;
             /**
@@ -25941,6 +25998,20 @@ export interface components {
             tasks: number;
             /** Title */
             title: string;
+        };
+        /**
+         * CircularTaskOut
+         * @description Who has a circular now: its open task that is due first (FR-FIT-128).
+         */
+        CircularTaskOut: {
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /** Overdue */
+            overdue: boolean;
+            owner: components["schemas"]["app__circulars__schemas__MemberOut"];
         };
         /**
          * CitationOut
@@ -29299,6 +29370,37 @@ export interface components {
              * @description null when the document is gone or hidden from you.
              */
             title: string | null;
+        };
+        /**
+         * DocumentSearchIn
+         * @description ``POST /documents/search`` (FR-FIT-122): titles can name a child, so the words travel in
+         *     the body (SEC-008). Same filters, page size and cursor as ``GET /documents``.
+         */
+        DocumentSearchIn: {
+            /** Cursor */
+            cursor?: string | null;
+            /** Doc Type */
+            doc_type?: ("circular" | "policy" | "minutes" | "register_scan" | "certificate" | "letter" | "form" | "report" | "verified_answer" | "other" | "evidence" | "import_file") | null;
+            /**
+             * Library
+             * @description Only the school's own papers (see GET /documents).
+             * @default false
+             */
+            library: boolean;
+            /**
+             * Limit
+             * @default 50
+             */
+            limit: number;
+            /** Purpose */
+            purpose?: ("evidence" | "register_scan" | "circular" | "policy" | "other" | "import_file" | "certificate" | "fee_receipt" | "report_card") | null;
+            /**
+             * Query
+             * @description Words of the title, the issuer or the type (circular, letter, ...); every word must be there. Not the text inside the file.
+             */
+            query: string;
+            /** Status */
+            status?: ("active" | "archived") | null;
         };
         /**
          * DocumentSheetOut
@@ -38590,6 +38692,11 @@ export interface components {
          *     always en while Telugu is hidden, ADR-0036).
          */
         NotificationOut: {
+            /**
+             * About
+             * @description The title of the task or circular it speaks of, read when the notice is shown and only while you may see it; never stored in the notice (FR-FIT-131).
+             */
+            about?: string | null;
             /** Body */
             body: string;
             /**
@@ -50789,7 +50896,7 @@ export interface components {
             limit: number;
             /**
              * Query
-             * @description Partial name (English or Telugu), parent name, admission number or class/section token such as 9b or IX-B.
+             * @description Partial name (English or Telugu), parent name, admission number or class/section token such as 9b or IX-B. A whole mobile number finds the children of the guardians with that number, for callers who may see those numbers (student.read_sensitive); others get no rows (FR-FIT-120).
              */
             query?: string | null;
             /** Section Id */
@@ -52740,6 +52847,124 @@ export interface components {
             /** Items */
             items: components["schemas"]["TimelineItem"][];
             student: components["schemas"]["InsightStudentRef"];
+        };
+        /**
+         * TodayAttendanceOut
+         * @description How many children came today, for the whole school only (FR-FIT-124).
+         */
+        TodayAttendanceOut: {
+            /**
+             * Marked
+             * @description Of those, marked by now.
+             */
+            marked: number | null;
+            /**
+             * Not Marked
+             * @description The first few of those, e.g. IX-A.
+             */
+            not_marked: string[];
+            /**
+             * Present
+             * @description Of those marked, came (late and half days count).
+             */
+            present: number | null;
+            /**
+             * Sections
+             * @description Classes with school today; 0 = no school today.
+             */
+            sections: number;
+            /** Sections Not Marked */
+            sections_not_marked: number;
+            /**
+             * Students
+             * @description On the roll of the classes that have school today; null = fewer than small_cell_min (then marked and present are null too).
+             */
+            students: number | null;
+        };
+        /**
+         * TodayFeesOut
+         * @description Today's day book and what is still to come (``finance.read``, while fees are on).
+         */
+        TodayFeesOut: {
+            /**
+             * By Mode
+             * @description Receipts by way of paying, largest first.
+             */
+            by_mode: components["schemas"]["TodayModeOut"][];
+            /** Day Closed */
+            day_closed: boolean;
+            /**
+             * Net Total
+             * @description Receipts less today's cancellations and refunds.
+             */
+            net_total: string;
+            /**
+             * Open Days
+             * @description Earlier days whose day book nobody closed.
+             */
+            open_days: number;
+            /**
+             * Overdue
+             * @description Past its due date, this year and earlier years.
+             */
+            overdue: string;
+            /** Receipts */
+            receipts: number;
+            /**
+             * Students Owing
+             * @description Students with any balance this year.
+             */
+            students_owing: number;
+        };
+        /** TodayModeOut */
+        TodayModeOut: {
+            /** Mode */
+            mode: string;
+            /** Total */
+            total: string;
+        };
+        /**
+         * TodayOut
+         * @description The school today, for the owner and the principal (FR-FIT-124..127). Counts and rupee
+         *     totals only: no names, no student, no class's own attendance. A section is null when the
+         *     reader lacks the permission of the screen behind it.
+         */
+        TodayOut: {
+            /** @description Null without a current academic year. */
+            attendance: components["schemas"]["TodayAttendanceOut"] | null;
+            /**
+             * Date
+             * Format: date
+             */
+            date: string;
+            fees: components["schemas"]["TodayFeesOut"] | null;
+            next_deadline: components["schemas"]["DeadlineOut"] | null;
+            /** Small Cell Min */
+            small_cell_min: number;
+            tasks: components["schemas"]["TodayTasksOut"] | null;
+            waiting: components["schemas"]["TodayWaitingOut"];
+        };
+        /** TodayTasksOut */
+        TodayTasksOut: {
+            /** Due Today */
+            due_today: number;
+            /** Overdue */
+            overdue: number;
+            /** Whole School */
+            whole_school: boolean;
+        };
+        /**
+         * TodayWaitingOut
+         * @description What waits for the reader's own yes or no (never their own requests); each null without
+         *     the approving permission.
+         */
+        TodayWaitingOut: {
+            /** Certificates */
+            certificates: number | null;
+            /** Corrections */
+            corrections: number | null;
+            /** Fee Requests */
+            fee_requests: number | null;
         };
         /** TokensOut */
         TokensOut: {
@@ -59157,6 +59382,39 @@ export interface operations {
             };
         };
     };
+    today_api_v1_brief_today_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     latest_brief_api_v1_brief_weekly_get: {
         parameters: {
             query?: never;
@@ -59287,6 +59545,8 @@ export interface operations {
                 cursor?: string | null;
                 /** @description Page size (max 200). */
                 limit?: number;
+                /** @description The serial number as printed (TC/2026-27/0038), or only its last part (38): then that number of every type and year, newest first (FR-FIT-121). */
+                serial_no?: string | null;
                 status?: ("pending" | "issued" | "rejected" | "withdrawn" | "cancelled") | null;
                 student_id?: string | null;
             };
@@ -63825,6 +64085,8 @@ export interface operations {
                 /** @description Opaque cursor from next_cursor. */
                 cursor?: string | null;
                 doc_type?: ("circular" | "policy" | "minutes" | "register_scan" | "certificate" | "letter" | "form" | "report" | "verified_answer" | "other" | "evidence" | "import_file") | null;
+                /** @description Only the school's own papers (circulars, policies, letters, forms): not receipts, certificates and report cards made by SchoolOS, and not evidence, register photos or import sheets (FR-FIT-123). */
+                library?: boolean;
                 /** @description Page size (max 200). */
                 limit?: number;
                 purpose?: ("evidence" | "register_scan" | "circular" | "policy" | "other" | "import_file" | "certificate" | "fee_receipt" | "report_card") | null;
@@ -64447,6 +64709,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    search_documents_api_v1_documents_search_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DocumentSearchIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_DocumentOut_"];
                 };
             };
             /** @description Validation Error */
@@ -72398,6 +72706,8 @@ export interface operations {
                 /** @description Page size (max 200). */
                 limit?: number;
                 mode?: ("cash" | "cheque" | "bank_transfer" | "upi_qr" | "razorpay" | "financing") | null;
+                /** @description The receipt's number as printed (RCT/2026-27/000123), or only its last part (123): then the receipt of that number in every year, newest first (FR-FIT-121). */
+                number?: string | null;
                 status?: ("issued" | "cancelled") | null;
             };
             header?: never;

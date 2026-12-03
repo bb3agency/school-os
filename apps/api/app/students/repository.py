@@ -1019,6 +1019,10 @@ class SearchSpec:
     # FR-STU-016 / FR-STU-019: exact match on typed attributes (``apaar_id``, ``udise_pen``):
     # ``(attribute_key, value)`` pairs, each a current, not rejected value of the student.
     exact_values: tuple[tuple[str, str], ...] = ()
+    # FR-FIT-120: only the children of these guardians (found by the whole phone number), and
+    # only in these sections of the current year (None = the whole school).
+    guardian_ids: tuple[uuid.UUID, ...] | None = None
+    guardian_sections: frozenset[uuid.UUID] | None = None
 
 
 def _ws(query: str, column: Any) -> ColumnElement[float]:
@@ -1056,6 +1060,16 @@ def search(session: Session, spec: SearchSpec) -> list[Row[Any]]:
         conditions.append(Student.status == spec.status)
     if spec.admission_no is not None:
         conditions.append(func.upper(Student.admission_no) == spec.admission_no.upper())
+    if spec.guardian_ids is not None:
+        conditions.append(
+            exists().where(
+                StudentGuardian.tenant_id == Student.tenant_id,
+                StudentGuardian.student_id == Student.id,
+                StudentGuardian.guardian_id.in_(list(spec.guardian_ids)),
+            )
+        )
+        if spec.guardian_sections is not None:
+            conditions.append(e.section_id.in_(list(spec.guardian_sections)))
     for exact_key, exact_value in spec.exact_values:
         v = aliased(AttributeValue)
         conditions.append(

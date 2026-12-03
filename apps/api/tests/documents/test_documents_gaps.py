@@ -9,7 +9,7 @@ from collections.abc import Iterator
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 
 from app.documents import service
 
@@ -331,3 +331,58 @@ def test_FR_DOC_005_uploader_name_without_contact_details(
     row = next(d for d in _all_documents(api, world.person("owner")) if d["id"] == str(doc))
     assert row["uploaded_by"] == expected
     assert row["uploaded_by_me"] is False
+
+
+# --- finding a paper by its title (FR-FIT-122, FR-FIT-123) ----------------------------------------
+
+
+def _titled(
+    world: Any, admin_engine: Engine, title: str, issuer: str | None = None, **kw: Any
+) -> str:
+    doc = S.make_document(admin_engine, world.a.tenant_id, world.person("owner").user_id, **kw)
+    with admin_engine.begin() as c:
+        c.execute(
+            text("UPDATE kb.documents SET title = :n, issuer = :i WHERE id = :d"),
+            {"n": title, "i": issuer, "d": doc},
+        )
+    return str(doc)
+
+
+def _found(api: Any, who: Any, **body: Any) -> set[str]:
+    res = api.call(who, "POST", f"{DOCS}/search", json={"limit": 200, **body})
+    assert res.status_code == 200, res.text
+    return {row["id"] for row in res.json()["data"]}
+
+
+def test_FR_FIT_122_document_by_words_of_its_title_or_issuer(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    roll = _titled(world, admin_engine, "SSC nominal rolls 100% check", "DEO Guntur zq1")
+    other = _titled(world, admin_engine, "SSC hall tickets", "DEO Guntur zq1")
+    acl = [("section", str(world.a.ids["section_10a"]))]
+    hidden = _titled(world, admin_engine, "SSC nominal rolls draft zq1", acl=acl)
+    office = world.person("office_staff")
+    assert roll in _found(api, office, query="zq1 nominal")
+    assert other not in _found(api, office, query="zq1 nominal")
+    assert {roll, other} <= _found(api, office, query="circular ZQ1")
+    # A per cent sign is a character, not "anything".
+    assert _found(api, office, query="zq1 %") == {roll}
+    # The document's own list of readers applies (invariant 3), and the other school sees none.
+    assert hidden not in _found(api, world.person("class_teacher"), query="zq1 nominal")
+    assert _found(api, world.b.people["owner"], query="zq1") == set()
+    for bad in ("2345 6789 0124", " "):
+        res = api.call(office, "POST", f"{DOCS}/search", json={"query": bad})
+        assert res.status_code == 422, bad
+
+
+def test_FR_FIT_123_the_library_leaves_out_files_schoolos_makes(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    paper = _titled(world, admin_engine, "Fire NOC zq2", purpose="other", doc_type="other")
+    receipt = _titled(world, admin_engine, "Receipt zq2", purpose="fee_receipt", doc_type="other")
+    owner = world.person("owner")
+    assert _found(api, owner, query="zq2") == {paper, receipt}
+    assert _found(api, owner, query="zq2", library=True) == {paper}
+    listed = api.call(owner, "GET", DOCS, params={"library": "true", "limit": 200}).json()["data"]
+    assert {row["purpose"] for row in listed} <= {"circular", "policy", "other"}
+    assert paper in {row["id"] for row in listed}

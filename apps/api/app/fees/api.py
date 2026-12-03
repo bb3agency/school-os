@@ -403,6 +403,15 @@ def list_fee_receipts(
             "FR-FEE-128).",
         ),
     ] = None,
+    number: Annotated[
+        str | None,
+        Query(
+            max_length=40,
+            pattern=r"^(?:[0-9]{1,9}|[A-Za-z][A-Za-z0-9/-]*)$",
+            description="The receipt's number as printed (RCT/2026-27/000123), or only its last "
+            "part (123): then the receipt of that number in every year, newest first (FR-FIT-121).",
+        ),
+    ] = None,
     limit: Limit = 50,
     cursor: Cursor = None,
 ) -> Page[ReceiptListItem]:
@@ -416,6 +425,7 @@ def list_fee_receipts(
         status=status,
         account_id=account_id,
         amount=amount,
+        number=number,
         limit=limit,
         cursor=cursor,
     )

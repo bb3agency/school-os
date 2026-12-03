@@ -188,9 +188,14 @@ def requests_about(
     return session.scalars(stmt).all()
 
 
-def count_pending(session: Session, at: dt.datetime) -> int:
-    """Pending, unexpired requests of the current school (a count only; FR-BRF-004)."""
+def count_pending(
+    session: Session, at: dt.datetime, *, not_asked_by: uuid.UUID | None = None
+) -> int:
+    """Pending, unexpired requests of the current school (a count only; FR-BRF-004), without
+    the ones ``not_asked_by`` made (nobody decides their own)."""
     stmt = select(func.count()).where(
         ChangeRequest.status == "pending", ChangeRequest.expires_at > at
     )
+    if not_asked_by is not None:
+        stmt = stmt.where(ChangeRequest.requested_by != not_asked_by)
     return int(session.execute(stmt).scalar_one())

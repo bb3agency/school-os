@@ -273,6 +273,17 @@ def hold_ready_versions(
     }
 
 
+def visible_titles(
+    session: Session, document_ids: Sequence[uuid.UUID], visibility: Visibility
+) -> dict[uuid.UUID, str]:
+    rows = session.execute(
+        select(Document.id, Document.title).where(
+            Document.id.in_(list(document_ids)), visible_predicate(visibility)
+        )
+    )
+    return {r.id: r.title for r in rows}
+
+
 def list_documents(
     session: Session,
     visibility: Visibility,
@@ -283,8 +294,21 @@ def list_documents(
     doc_type: str | None = None,
     academic_year_id: uuid.UUID | None = None,
     status: str | None = None,
+    purposes: Collection[str] | None = None,
+    words: Sequence[str] = (),
 ) -> list[Document]:
+    """Newest first; ``words``: each must be in the title, the issuer or the type."""
     stmt = select(Document).where(visible_predicate(visibility))
+    if purposes is not None:
+        stmt = stmt.where(Document.purpose.in_(list(purposes)))
+    for word in words:
+        stmt = stmt.where(
+            or_(
+                Document.title.icontains(word, autoescape=True),
+                Document.issuer.icontains(word, autoescape=True),
+                Document.doc_type == word.casefold(),
+            )
+        )
     if before_id is not None:
         stmt = stmt.where(Document.id < before_id)
     if purpose is not None:

@@ -232,6 +232,7 @@ routes:
   POST /api/v1/documents/uploads: [uploads]
   # search
   POST /api/v1/students/search: [search]
+  POST /api/v1/documents/search: [search]  # FR-FIT-122
   POST /api/v1/students/national-id-check: [search]
   POST /api/v1/knowledge/search: [search]
   POST /api/v1/tally/parties/search: [search]

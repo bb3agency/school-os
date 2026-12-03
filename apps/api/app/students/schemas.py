@@ -453,7 +453,9 @@ class StudentSearchIn(_In):
         default=None,
         max_length=200,
         description="Partial name (English or Telugu), parent name, admission number or "
-        "class/section token such as 9b or IX-B.",
+        "class/section token such as 9b or IX-B. A whole mobile number finds the children of the "
+        "guardians with that number, for callers who may see those numbers "
+        "(student.read_sensitive); others get no rows (FR-FIT-120).",
     )
     section_id: uuid.UUID | None = None
     class_id: uuid.UUID | None = None

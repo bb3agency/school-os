@@ -68,6 +68,7 @@ from app.core.errors import (
 from app.core.ids import new_id
 from app.core.languages import Language, telugu_text
 from app.core.logging import get_context, get_logger
+from app.core.phones import mobile_digits
 from app.core.records import RecordTable
 from app.core.telugu_guard import ensure_telugu_reviewed
 from app.core.textnorm import comparison_key
@@ -1902,6 +1903,26 @@ def _intersect(
     return other if current is None else current & other
 
 
+@dataclass(frozen=True, slots=True)
+class _PhoneMatch:
+    """The guardians a phone search found and the sections it may show (``None``: not a phone
+    search; every section)."""
+
+    guardian_ids: tuple[uuid.UUID, ...] | None
+    sections: frozenset[uuid.UUID] | None
+
+
+def _guardians_of_phone(
+    session: Session, ctx: UserContext, phone: str, current: _Structure, shown: _Structure
+) -> _PhoneMatch:
+    """Guardians with exactly this number, for callers who may see guardians' numbers
+    (``student.read_sensitive``, FR-FIT-120); nobody for anyone else."""
+    sections = _allowed_sections(ctx, SENSITIVE, current)
+    if sections is not None and (not sections or current.year_id != shown.year_id):
+        return _PhoneMatch((), None)
+    return _PhoneMatch(tuple(guardian_ids_by_phone(session, phone)), sections)
+
+
 def search(
     session: Session,
     ctx: UserContext,
@@ -1919,9 +1940,15 @@ def search(
 
     ``filters.apaar_id`` (FR-STU-016, ADR-0037): exact match on the typed ``apaar_id``
     attribute only, current values that are verified or recorded (not rejected); same scope.
-    The value is never logged or audited (PRV-020)."""
+    The value is never logged or audited (PRV-020).
+
+    A query that is a whole mobile number (``98480 12345``, ``+91 ...``) finds the children of the
+    guardians with that number (FR-FIT-120): exact, by blind index, and only for children whose
+    guardians' numbers the caller may see (``student.read_sensitive`` and its sections). Nobody
+    else learns from it whose number it is: they get no rows."""
     if filters.query and is_full_aadhaar(filters.query):
         raise ValidationFailed([aadhaar_error("query")], detail=AADHAAR_DETAIL)
+    phone = mobile_digits(filters.query) if filters.query else None
     exact: list[tuple[str, str]] = []
     if filters.apaar_id is not None:
         apaar = digits12_value(filters.apaar_id)
@@ -1944,7 +1971,10 @@ def search(
         # the shown enrolment). No current year means a scoped holder reaches nobody.
         reach_sections = allowed if current.year_id is not None else frozenset()
         allowed = None
-    parsed = parse_query(filters.query or "")
+    family = _PhoneMatch(None, None)
+    if phone is not None:
+        family = _guardians_of_phone(session, ctx, phone, current, structure)
+    parsed = parse_query("" if phone is not None else filters.query or "")
     sections: frozenset[uuid.UUID] | None = None
     if parsed.has_structure:
         codes = {c.id: c.code.upper() for c in structure.classes.values()}
@@ -1966,6 +1996,7 @@ def search(
         (allowed is not None and not allowed)
         or (reach_sections is not None and not reach_sections)
         or (sections is not None and not sections)
+        or (family.guardian_ids is not None and not family.guardian_ids)
     ):
         return empty
     rows = repo.search(
@@ -1987,10 +2018,12 @@ def search(
             offset=offset,
             limit=limit,
             exact_values=tuple(exact),
+            guardian_ids=family.guardian_ids,
+            guardian_sections=family.sections,
         ),
     )
     ranked = bool(parsed.name_key or parsed.admission_terms)
-    unranked_field = exact[0][0] if exact else None
+    unranked_field = exact[0][0] if exact else "guardian_phone" if phone is not None else None
     items = [
         StudentSummary(
             id=r.id,

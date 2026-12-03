@@ -162,6 +162,15 @@ def list_certificates(
     certificate_type: CertificateType | None = None,
     status: Annotated[Status | None, Query()] = None,
     academic_year_id: uuid.UUID | None = None,
+    serial_no: Annotated[
+        str | None,
+        Query(
+            max_length=40,
+            pattern=r"^(?:[0-9]{1,9}|[A-Za-z][A-Za-z0-9/-]*)$",
+            description="The serial number as printed (TC/2026-27/0038), or only its last part "
+            "(38): then that number of every type and year, newest first (FR-FIT-121).",
+        ),
+    ] = None,
     limit: Limit = 50,
     cursor: Cursor = None,
 ) -> Page[CertificateOut]:
@@ -174,6 +183,7 @@ def list_certificates(
         certificate_type=certificate_type,
         status=status,
         academic_year_id=academic_year_id,
+        serial_no=serial_no,
         limit=limit,
         cursor=cursor,
     )

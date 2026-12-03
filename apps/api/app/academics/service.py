@@ -95,8 +95,10 @@ from app.academics.calendar_service import (
 from app.academics.completeness import (
     COMPLETENESS_READ,
     COMPLETENESS_REMIND,
+    SchoolDay,
     attendance_completeness,
     marks_completeness,
+    school_day,
     send_completeness_reminder,
 )
 from app.academics.config import load_config
@@ -2090,6 +2092,7 @@ __all__ = [
     "RemarkDraftInput",
     "ReportCardShareAudience",
     "ReportCardShareBlocked",
+    "SchoolDay",
     "SectionAttendance",
     "SectionPeriodAttendance",
     "absent_students",
@@ -2139,6 +2142,7 @@ __all__ = [
     "report_card_share_audience",
     "report_card_shareable",
     "results_of_section",
+    "school_day",
     "section_marks",
     "send_completeness_reminder",
     "set_exam_assessment",

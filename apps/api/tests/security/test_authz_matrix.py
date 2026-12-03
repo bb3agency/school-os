@@ -1625,6 +1625,12 @@ SPECS: dict[tuple[str, str], Builder] = {
         {"query": "Synthetica", "limit": 20},
         {},
     ),
+    # FR-FIT-122: words of a document's title in the body (SEC-008).
+    ("POST", "/api/v1/documents/search"): lambda w, r, a: (
+        "/api/v1/documents/search",
+        {"query": "synthetic"},
+        {},
+    ),
     ("POST", "/api/v1/students/national-id-check"): lambda w, r, a: (
         "/api/v1/students/national-id-check",
         {"udise_pen": "91345678901"},
@@ -3711,6 +3717,8 @@ def _brief_week(w: Any, a: Engine) -> uuid.UUID:
 
 SPECS.update(
     {
+        # FR-FIT-124: the Today card (D114).
+        ("GET", "/api/v1/brief/today"): lambda w, r, a: ("/api/v1/brief/today", None, {}),
         ("GET", "/api/v1/brief/weekly"): lambda w, r, a: ("/api/v1/brief/weekly", None, {}),
         ("GET", "/api/v1/brief/weekly/history"): lambda w, r, a: (
             "/api/v1/brief/weekly/history",
