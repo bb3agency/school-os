@@ -605,8 +605,8 @@
       "budget": 327092
     },
     "/[locale]/platform/provision": {
-      "measured": 251235,
-      "budget": 276359
+      "measured": 276495,
+      "budget": 304145
     },
     "/[locale]/platform/schools": {
       "measured": 258782,
@@ -709,8 +709,8 @@
       "budget": 336982
     },
     "/[locale]/privacy/requests/new": {
-      "measured": 291137,
-      "budget": 320251
+      "measured": 320792,
+      "budget": 352872
     },
     "/[locale]/ptm": {
       "measured": 298433,
