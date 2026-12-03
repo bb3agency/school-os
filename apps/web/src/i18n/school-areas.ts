@@ -484,6 +484,9 @@ export const SCHOOL_AREAS = {
   "settings/school": [
     "certificates.format",
     "certificates.letterhead",
+    "certificates.paper",
+    "certificates.serials",
+    "certificates.types",
     "common",
     "deploymentMode",
     "errors",

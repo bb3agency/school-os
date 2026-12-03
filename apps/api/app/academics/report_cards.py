@@ -336,14 +336,22 @@ def set_settings(
     )
 
 
-def _logo(session: Session) -> str | None:
-    """The letterhead logo as a data: URI, or None (missing, archived or not checked)."""
+def logo_document_id(session: Session) -> uuid.UUID | None:
+    """The school's letterhead logo (one for every paper: report cards and certificates)."""
     row = rrepo.settings(session)
-    if row is None or row.logo_document_id is None:
-        return None
+    return row.logo_document_id if row is not None else None
+
+
+def _logo(session: Session) -> str | None:
+    document_id = logo_document_id(session)
+    return logo_image(session, document_id) if document_id is not None else None
+
+
+def logo_image(session: Session, document_id: uuid.UUID) -> str | None:
+    """The letterhead logo as a data: URI, or None (missing, archived or not checked)."""
     rules = load_config().report_cards
     try:
-        obj = documents.document_object(session, row.logo_document_id)
+        obj = documents.document_object(session, document_id)
         if obj.mime_type not in rules.logo_mime_types or obj.size_bytes > rules.logo_max_bytes:
             return None
         data = documents.read_document_object(session, obj)

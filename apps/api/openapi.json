@@ -12226,6 +12226,18 @@
             "title": "Issued On",
             "type": "string"
           },
+          "logo_document_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logo Document Id"
+          },
           "school_address_en": {
             "title": "School Address En",
             "type": "string"
@@ -12236,6 +12248,10 @@
           },
           "school_affiliation": {
             "title": "School Affiliation",
+            "type": "string"
+          },
+          "school_contact": {
+            "title": "School Contact",
             "type": "string"
           },
           "school_name_en": {
@@ -12257,6 +12273,13 @@
           "student_name": {
             "title": "Student Name",
             "type": "string"
+          },
+          "study_years": {
+            "items": {
+              "$ref": "#/components/schemas/StudyYear"
+            },
+            "title": "Study Years",
+            "type": "array"
           },
           "title_en": {
             "title": "Title En",
@@ -12713,10 +12736,11 @@
         "properties": {
           "transfer": {
             "default": "generic-v1",
-            "description": "``generic-v1`` (built in) or ``ap-tc-2027`` (Andhra Pradesh layout, built from public sources and not yet confirmed with a school; ADR-0045).",
+            "description": "``generic-v1`` (built in), ``ap-tc-2027`` (Andhra Pradesh layout) or ``cbse-tc-2027`` (the lines of CBSE's transfer certificate, without the two about fees). Both were built from public sources and are not yet confirmed with a school (ADR-0045).",
             "enum": [
               "generic-v1",
-              "ap-tc-2027"
+              "ap-tc-2027",
+              "cbse-tc-2027"
             ],
             "title": "Transfer",
             "type": "string"
@@ -12822,6 +12846,18 @@
             "title": "Affiliation",
             "type": "string"
           },
+          "contact": {
+            "description": "Phone and email printed under the address: the next school calls it to check a certificate (FR-FIT-020).",
+            "maxLength": 300,
+            "title": "Contact",
+            "type": "string"
+          },
+          "mandal_district": {
+            "description": "Mandal and district of the school, printed on study certificates (FR-FIT-022).",
+            "maxLength": 300,
+            "title": "Mandal District",
+            "type": "string"
+          },
           "place": {
             "default": "",
             "maxLength": 300,
@@ -12859,6 +12895,18 @@
             "description": "Recognition or affiliation line, e.g. the recognition order or UDISE code.",
             "pattern": "^[^\\x00-\\x1f\\x7f]*$",
             "title": "Affiliation",
+            "type": "string"
+          },
+          "contact": {
+            "description": "Phone and email printed under the address: the next school calls it to check a certificate (FR-FIT-020).",
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+            "title": "Contact",
+            "type": "string"
+          },
+          "mandal_district": {
+            "description": "Mandal and district of the school, printed on study certificates (FR-FIT-022).",
+            "pattern": "^[^\\x00-\\x1f\\x7f]*$",
+            "title": "Mandal District",
             "type": "string"
           },
           "place": {
@@ -13020,6 +13068,16 @@
             ],
             "title": "Document Id"
           },
+          "draft": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CertificateContent"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "draft_sha256": {
             "anyOf": [
               {
@@ -13122,6 +13180,10 @@
               }
             ],
             "title": "Original Certificate Id"
+          },
+          "paper_choice": {
+            "title": "Paper Choice",
+            "type": "boolean"
           },
           "pdf_status": {
             "enum": [
@@ -13226,6 +13288,51 @@
         "title": "CertificateOut",
         "type": "object"
       },
+      "CertificatePaper": {
+        "additionalProperties": false,
+        "description": "What the school prints its certificates on (FR-FIT-021): the choice the print view opens\nwith. It can be changed for one print; it never changes what a certificate says.",
+        "properties": {
+          "bottom_mm": {
+            "default": 10,
+            "maximum": 50.0,
+            "minimum": 0.0,
+            "multipleOf": 5.0,
+            "title": "Bottom Mm",
+            "type": "integer"
+          },
+          "letterhead": {
+            "default": "plain",
+            "description": "``plain``: SchoolOS prints the school's name at the top. ``preprinted``: the paper already carries it, so the top is left empty.",
+            "enum": [
+              "plain",
+              "preprinted"
+            ],
+            "title": "Letterhead",
+            "type": "string"
+          },
+          "small_paper": {
+            "default": "a4",
+            "description": "Paper of bonafide, study and conduct certificates: a whole A4 sheet, half a sheet (two on one A4) or A5. A transfer certificate is always a whole A4 sheet.",
+            "enum": [
+              "a4",
+              "half",
+              "a5"
+            ],
+            "title": "Small Paper",
+            "type": "string"
+          },
+          "top_mm": {
+            "default": 45,
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "multipleOf": 5.0,
+            "title": "Top Mm",
+            "type": "integer"
+          }
+        },
+        "title": "CertificatePaper",
+        "type": "object"
+      },
       "CertificatePreview": {
         "properties": {
           "academic_year_label": {
@@ -13238,6 +13345,10 @@
               }
             ],
             "title": "Academic Year Label"
+          },
+          "ask_admission_class": {
+            "title": "Ask Admission Class",
+            "type": "boolean"
           },
           "blockers": {
             "items": {
@@ -13325,6 +13436,13 @@
             "format": "uuid",
             "title": "Student Id",
             "type": "string"
+          },
+          "study_years": {
+            "items": {
+              "$ref": "#/components/schemas/StudyYearOut"
+            },
+            "title": "Study Years",
+            "type": "array"
           },
           "warnings": {
             "items": {
@@ -14603,6 +14721,21 @@
           "label_te": {
             "title": "Label Te",
             "type": "string"
+          },
+          "note_required": {
+            "description": "The choice needs the words typed in purpose_note (422 otherwise).",
+            "title": "Note Required",
+            "type": "boolean"
+          },
+          "office_note": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OfficeNoteOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "value": {
             "title": "Value",
@@ -48110,6 +48243,25 @@
         "title": "OffboardingOut",
         "type": "object"
       },
+      "OfficeNoteOut": {
+        "description": "What the office asking for the certificate wants besides it (FR-FIT-023): guidance beside\nthe choice, never printed. ``verified``: the office's own paper was read.",
+        "properties": {
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "verified": {
+            "title": "Verified",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "verified"
+        ],
+        "title": "OfficeNoteOut",
+        "type": "object"
+      },
       "OperatorInvite": {
         "additionalProperties": false,
         "description": "A new SchoolOS operator (ADR-0080). Their account is made here and they get a set-up link by\ne-mail (72 hours): a password, an authenticator, then the first sign-in.",
@@ -71031,6 +71183,58 @@
         "title": "SeniorTemplateOut",
         "type": "object"
       },
+      "SerialNumberOut": {
+        "description": "The next number of one certificate type in the current academic year. ``can_set_start``:\nnothing was issued from SchoolOS this year yet, so the school may carry on from its book.",
+        "properties": {
+          "can_set_start": {
+            "title": "Can Set Start",
+            "type": "boolean"
+          },
+          "certificate_type": {
+            "enum": [
+              "transfer",
+              "bonafide",
+              "study",
+              "conduct"
+            ],
+            "title": "Certificate Type",
+            "type": "string"
+          },
+          "next_number": {
+            "title": "Next Number",
+            "type": "integer"
+          },
+          "next_serial": {
+            "title": "Next Serial",
+            "type": "string"
+          }
+        },
+        "required": [
+          "certificate_type",
+          "next_number",
+          "next_serial",
+          "can_set_start"
+        ],
+        "title": "SerialNumberOut",
+        "type": "object"
+      },
+      "SerialStartIn": {
+        "additionalProperties": false,
+        "description": "The first number SchoolOS gives this academic year: the last number used in the school's\ncertificate book, plus one.",
+        "properties": {
+          "next_number": {
+            "maximum": 999999.0,
+            "minimum": 1.0,
+            "title": "Next Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "next_number"
+        ],
+        "title": "SerialStartIn",
+        "type": "object"
+      },
       "SeriesCheck": {
         "description": "One numbering series of a financial year: numbers used, cancelled and missing. A gap-free\nseries has ``missing_count`` 0 and ``last_number`` equal to the counter.",
         "properties": {
@@ -78979,6 +79183,80 @@
         "title": "StudentYearsOut",
         "type": "object"
       },
+      "StudyYear": {
+        "description": "One academic year in this school as a study certificate prints it (FR-FIT-022).",
+        "properties": {
+          "academic_year_label": {
+            "title": "Academic Year Label",
+            "type": "string"
+          },
+          "class_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Label"
+          }
+        },
+        "required": [
+          "academic_year_label",
+          "class_label"
+        ],
+        "title": "StudyYear",
+        "type": "object"
+      },
+      "StudyYearOut": {
+        "description": "One line of the class-by-class table of a study certificate. ``input_key`` is set for a\nyear before the school's records in SchoolOS: the class is typed from the admission register\n(``inputs[input_key]``); left empty it is printed as a blank to fill by hand. ``suggested``\ncounts back one class a year: something to check, never filled in by itself.",
+        "properties": {
+          "academic_year_label": {
+            "title": "Academic Year Label",
+            "type": "string"
+          },
+          "class_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Label"
+          },
+          "input_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Input Key"
+          },
+          "suggested": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested"
+          }
+        },
+        "required": [
+          "academic_year_label",
+          "class_label"
+        ],
+        "title": "StudyYearOut",
+        "type": "object"
+      },
       "SubjectBriefOut": {
         "properties": {
           "code": {
@@ -81128,24 +81406,34 @@
               "application_date",
               "leaving_date",
               "leaving_reason",
-              "conduct"
+              "conduct",
+              "languages_studied",
+              "medium",
+              "subjects_studied",
+              "promoted_to_class",
+              "last_exam_result",
+              "identification_mark_1",
+              "identification_mark_2"
             ],
             "title": "Key",
             "type": "string"
           },
           "source": {
-            "description": "year_result: the confirmed annual result; attendance_register: days marked in the register up to today; tc_request: the open TC request in the request log (FO-09: the day it was received is the application date); conduct_certificate: the student's latest issued conduct certificate",
+            "description": "year_result: the confirmed annual result; attendance_register: days marked in the register up to today; tc_request: the open TC request in the request log (FO-09: the day it was received is the application date); conduct_certificate: the student's latest issued conduct certificate; same_class: the last transfer certificate prepared for a student of the same class (what a class has in common); today: today's date (no request was logged); record: the student's own record",
             "enum": [
               "year_result",
               "attendance_register",
               "tc_request",
-              "conduct_certificate"
+              "conduct_certificate",
+              "same_class",
+              "today",
+              "record"
             ],
             "title": "Source",
             "type": "string"
           },
           "value": {
-            "maxLength": 20,
+            "maxLength": 300,
             "title": "Value",
             "type": "string"
           }
@@ -82761,6 +83049,10 @@
           "certificate_letterhead": {
             "$ref": "#/components/schemas/CertificateLetterhead-Output"
           },
+          "certificate_paper": {
+            "$ref": "#/components/schemas/CertificatePaper",
+            "description": "Paper and letterhead certificates are printed on (FR-FIT-021)."
+          },
           "class_boards": {
             "description": "Board of each class code where the school runs more than one board (FR-TEN-021); classes not listed follow the school's only board.",
             "maxProperties": 20,
@@ -82990,6 +83282,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/CertificateLetterhead-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "certificate_paper": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CertificatePaper"
               },
               {
                 "type": "null"
@@ -96775,6 +97077,299 @@
         ]
       }
     },
+    "/api/v1/certificates/print": {
+      "get": {
+        "description": "Several certificates on one print page, in the order given (``id`` repeated, at most 60;\nFR-FIT-029; read, issue or approve permission). Errors: 404 when one is outside your reach;\n``certificate_old_layout`` (409) when one was issued in an earlier layout. Each is audited.",
+        "operationId": "print_certificates_api_v1_certificates_print_get",
+        "parameters": [
+          {
+            "description": "In order.",
+            "in": "query",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "description": "In order.",
+              "items": {
+                "format": "uuid",
+                "type": "string"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "title": "Id",
+              "type": "array"
+            }
+          },
+          {
+            "description": "Paper of a bonafide, study or conduct certificate: a whole A4 sheet, half a sheet (two on one A4, to cut) or A5; default: the school's setting. A transfer certificate is always a whole A4 sheet.",
+            "in": "query",
+            "name": "paper",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "a4",
+                    "half",
+                    "a5"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Paper of a bonafide, study or conduct certificate: a whole A4 sheet, half a sheet (two on one A4, to cut) or A5; default: the school's setting. A transfer certificate is always a whole A4 sheet.",
+              "title": "Paper"
+            }
+          },
+          {
+            "description": "``plain``: print the school's name; ``preprinted``: the paper already carries it, leave the top empty. Default: the school's setting.",
+            "in": "query",
+            "name": "letterhead",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "plain",
+                    "preprinted"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "``plain``: print the school's name; ``preprinted``: the paper already carries it, leave the top empty. Default: the school's setting.",
+              "title": "Letterhead"
+            }
+          },
+          {
+            "description": "Also print a copy to keep, with a line for who collected it.",
+            "in": "query",
+            "name": "office_copy",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also print a copy to keep, with a line for who collected it.",
+              "title": "Office Copy",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Leave a box to paste a photograph in.",
+            "in": "query",
+            "name": "photo",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Leave a box to paste a photograph in.",
+              "title": "Photo",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Leave a space for the education officer's counter-signature.",
+            "in": "query",
+            "name": "countersign",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Leave a space for the education officer's counter-signature.",
+              "title": "Countersign",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 page"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Certificates",
+        "tags": [
+          "certificates"
+        ]
+      }
+    },
+    "/api/v1/certificates/serial-numbers": {
+      "get": {
+        "description": "The next number of each certificate type in the current academic year (read, issue or\napprove permission; FR-FIT-028).",
+        "operationId": "list_serial_numbers_api_v1_certificates_serial_numbers_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SerialNumberOut"
+                  },
+                  "title": "Response List Serial Numbers Api V1 Certificates Serial Numbers Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List Serial Numbers",
+        "tags": [
+          "certificates"
+        ]
+      }
+    },
+    "/api/v1/certificates/serial-numbers/{certificate_type}": {
+      "put": {
+        "description": "Carry on from the school's certificate book: the first number SchoolOS gives this academic\nyear (permission ``tenant.settings.manage``, MFA within 5 minutes). Only before the first one\nof the type is issued, never lower than a start already set. Errors: ``serial_start_taken``,\n``no_current_academic_year`` (409); ``too_small`` (422).",
+        "operationId": "set_serial_start_api_v1_certificates_serial_numbers__certificate_type__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "certificate_type",
+            "required": true,
+            "schema": {
+              "enum": [
+                "transfer",
+                "bonafide",
+                "study",
+                "conduct"
+              ],
+              "title": "Certificate Type",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SerialStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SerialNumberOut"
+                  },
+                  "title": "Response Set Serial Start Api V1 Certificates Serial Numbers  Certificate Type  Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Set Serial Start",
+        "tags": [
+          "certificates"
+        ]
+      }
+    },
     "/api/v1/certificates/types": {
       "get": {
         "description": "Certificate types with the values each one asks for; the transfer certificate in the\nschool's chosen format (read, issue or approve permission; FR-CERT-015).",
@@ -97197,7 +97792,7 @@
     },
     "/api/v1/certificates/{certificate_id}/print": {
       "get": {
-        "description": "The certificate as a print-ready A4 page in English (and Telugu only while Telugu is\nshown, ADR-0036; a DRAFT while it waits for approval; read, issue or approve permission).\nThe view is audited.",
+        "description": "The certificate as a print-ready page in English (and Telugu only while Telugu is shown,\nADR-0036; a DRAFT while it waits for approval; read, issue or approve permission) on the\nschool's paper or the one chosen for this print (FR-FIT-021). A certificate issued in an\nearlier layout is printed as it was issued. The view is audited.",
         "operationId": "print_certificate_api_v1_certificates__certificate_id__print_get",
         "parameters": [
           {
@@ -97208,6 +97803,87 @@
               "format": "uuid",
               "title": "Certificate Id",
               "type": "string"
+            }
+          },
+          {
+            "description": "Paper of a bonafide, study or conduct certificate: a whole A4 sheet, half a sheet (two on one A4, to cut) or A5; default: the school's setting. A transfer certificate is always a whole A4 sheet.",
+            "in": "query",
+            "name": "paper",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "a4",
+                    "half",
+                    "a5"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Paper of a bonafide, study or conduct certificate: a whole A4 sheet, half a sheet (two on one A4, to cut) or A5; default: the school's setting. A transfer certificate is always a whole A4 sheet.",
+              "title": "Paper"
+            }
+          },
+          {
+            "description": "``plain``: print the school's name; ``preprinted``: the paper already carries it, leave the top empty. Default: the school's setting.",
+            "in": "query",
+            "name": "letterhead",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "plain",
+                    "preprinted"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "``plain``: print the school's name; ``preprinted``: the paper already carries it, leave the top empty. Default: the school's setting.",
+              "title": "Letterhead"
+            }
+          },
+          {
+            "description": "Also print a copy to keep, with a line for who collected it.",
+            "in": "query",
+            "name": "office_copy",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Also print a copy to keep, with a line for who collected it.",
+              "title": "Office Copy",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Leave a box to paste a photograph in.",
+            "in": "query",
+            "name": "photo",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Leave a box to paste a photograph in.",
+              "title": "Photo",
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Leave a space for the education officer's counter-signature.",
+            "in": "query",
+            "name": "countersign",
+            "required": false,
+            "schema": {
+              "default": false,
+              "description": "Leave a space for the education officer's counter-signature.",
+              "title": "Countersign",
+              "type": "boolean"
             }
           }
         ],
@@ -149998,6 +150674,23 @@
               "title": "Check",
               "type": "boolean"
             }
+          },
+          {
+            "description": "The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape.",
+            "in": "query",
+            "name": "paper",
+            "required": false,
+            "schema": {
+              "default": "a4",
+              "description": "The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape.",
+              "enum": [
+                "a4",
+                "legal",
+                "a3"
+              ],
+              "title": "Paper",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -150110,6 +150803,23 @@
               "title": "Check",
               "type": "boolean"
             }
+          },
+          {
+            "description": "The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape.",
+            "in": "query",
+            "name": "paper",
+            "required": false,
+            "schema": {
+              "default": "a4",
+              "description": "The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape.",
+              "enum": [
+                "a4",
+                "legal",
+                "a3"
+              ],
+              "title": "Paper",
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -150199,6 +150909,23 @@
               "description": "true: only check that the register can be printed now (step-up, year, type, size) and answer 204 without the page; the print view itself is audited once.",
               "title": "Check",
               "type": "boolean"
+            }
+          },
+          {
+            "description": "The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape.",
+            "in": "query",
+            "name": "paper",
+            "required": false,
+            "schema": {
+              "default": "a4",
+              "description": "The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape.",
+              "enum": [
+                "a4",
+                "legal",
+                "a3"
+              ],
+              "title": "Paper",
+              "type": "string"
             }
           }
         ],

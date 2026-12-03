@@ -2050,6 +2050,22 @@ SPECS: dict[tuple[str, str], Builder] = {
         {},
     ),
     ("GET", "/api/v1/certificates"): lambda w, r, a: ("/api/v1/certificates", None, {}),
+    # N1-2: printing a class at a time, the numbers carried on from the book.
+    ("GET", "/api/v1/certificates/print"): lambda w, r, a: (
+        f"/api/v1/certificates/print?id={_cert_issued(w, a).id}",
+        None,
+        {},
+    ),
+    ("GET", "/api/v1/certificates/serial-numbers"): lambda w, r, a: (
+        "/api/v1/certificates/serial-numbers",
+        None,
+        {},
+    ),
+    ("PUT", "/api/v1/certificates/serial-numbers/{certificate_type}"): lambda w, r, a: (
+        "/api/v1/certificates/serial-numbers/study",
+        {"next_number": 0},  # 422 for an allowed role: nothing is changed
+        {},
+    ),
     ("GET", "/api/v1/certificates/{certificate_id}"): _cert_path(),
     ("GET", "/api/v1/certificates/{certificate_id}/print"): _cert_path("/print"),
     ("GET", "/api/v1/certificates/{certificate_id}/download-url"): _cert_path("/download-url"),

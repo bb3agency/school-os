@@ -20,13 +20,13 @@ export function suggestionsOf(
 }
 
 /** Put ``value`` into the form control ``id`` as if typed, so the form sees the change. */
-export function fillControl(id: string, value: string): void {
+export function fillControl(id: string, value: string, focus = true): void {
   const element = document.getElementById(id);
   if (!(element instanceof HTMLInputElement) && !(element instanceof HTMLSelectElement)) return;
   element.value = value;
   element.dispatchEvent(new Event("input", { bubbles: true }));
   element.dispatchEvent(new Event("change", { bubbles: true }));
-  element.focus();
+  if (focus) element.focus();
 }
 
 export function TcSuggestionHint({

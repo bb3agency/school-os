@@ -18,9 +18,11 @@ import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
 import {
   REGISTER_PATHS,
   REGISTER_READ,
+  REGISTER_PAPERS,
   REGISTERS,
   type CertificateType,
   type RegisterKind,
+  type RegisterPaper,
 } from "./types";
 
 const OTHER_TYPES = ["bonafide", "study", "conduct"] as const satisfies readonly CertificateType[];
@@ -28,10 +30,16 @@ const OTHER_TYPES = ["bonafide", "study", "conduct"] as const satisfies readonly
 type Api = ReturnType<typeof useBffClient>;
 
 /** The query string of a register print view (IDs and codes only; docs/09 §2). */
-export function registerQuery(kind: RegisterKind, yearId: string, type: string): string {
+export function registerQuery(
+  kind: RegisterKind,
+  yearId: string,
+  type: string,
+  paper: RegisterPaper = "a4",
+): string {
   const params = new URLSearchParams();
   if (yearId) params.set("academic_year_id", yearId);
   if (kind === "certificates" && type) params.set("certificate_type", type);
+  if (paper !== "a4") params.set("paper", paper);
   const text = params.toString();
   return text ? `?${text}` : "";
 }
@@ -93,11 +101,12 @@ function RegisterCard({
   const current = years.find((year) => year.is_current)?.id ?? "";
   const [yearId, setYearId] = useState(current);
   const [type, setType] = useState("");
+  const [paper, setPaper] = useState<RegisterPaper>("a4");
   const [ready, setReady] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
   const year = yearId || current;
-  const href = `/bff${REGISTER_PATHS[kind]}${registerQuery(kind, year, type)}`;
+  const href = `/bff${REGISTER_PATHS[kind]}${registerQuery(kind, year, type, paper)}`;
 
   async function prepare() {
     setPending(true);
@@ -118,7 +127,7 @@ function RegisterCard({
       title={t(`${kind}.title`)}
       actions={
         <Pill variant="tag" icon="file">
-          {t("a4")}
+          {t("landscape")}
         </Pill>
       }
     >
@@ -148,6 +157,17 @@ function RegisterCard({
               options={OTHER_TYPES.map((item) => ({ value: item, label: tt(item) }))}
             />
           ) : null}
+          <SelectField
+            label={t("paper")}
+            hint={t("paperHint")}
+            value={paper}
+            onChange={(event) => {
+              const next = REGISTER_PAPERS.find((item) => item === event.target.value);
+              if (next) setPaper(next);
+              setReady(null);
+            }}
+            options={REGISTER_PAPERS.map((item) => ({ value: item, label: t(`papers.${item}`) }))}
+          />
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button
@@ -180,7 +200,7 @@ function RegisterCard({
 /**
  * Register print views (US-1106; FR-REG-001..004, BR-11): the TC register (counterfoil), the
  * certificate issue register and the admission and withdrawal register, per academic year, in
- * A4 landscape with bilingual headings, for the school's paper registers.
+ * A4, legal or A3 landscape with a binding margin, for the school's paper registers.
  */
 export function RegistersScreen() {
   const t = useTranslations("certificates.registers");

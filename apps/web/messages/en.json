@@ -4080,6 +4080,10 @@
       "not_available": {
         "title": "This does not work for this account",
         "body": "It is set up another way. Ask the person who manages accounts for you."
+      },
+      "serial_start_taken": {
+        "title": "Numbers are already in use",
+        "body": "A certificate of this type was already issued this academic year, so the first number cannot change."
       }
     },
     "stepUp": {
@@ -9081,7 +9085,7 @@
     "issueForStudent": "Issue a certificate",
     "emptyTitle": "No certificates",
     "emptyBody": "Nothing matches these filters.",
-    "emptyBodyIssuer": "Nothing matches these filters. To issue one, open a student and choose “Issue a certificate”.",
+    "emptyBodyIssuer": "Nothing matches these filters. To issue one, find the student above.",
     "inputs": {
       "leaving_date": "Date of leaving",
       "leaving_reason": "Reason for leaving",
@@ -9096,7 +9100,15 @@
       "medium": "Medium of instruction",
       "working_days": "Working days up to the date of leaving",
       "days_attended": "Working days the pupil attended",
-      "application_date": "Date of application for the certificate"
+      "application_date": "Date of application for the certificate",
+      "admission_class": "Class to which admitted (from the admission register)",
+      "board_registration_no": "Board registration number",
+      "last_exam_result": "Annual examination last taken, with result",
+      "failed_before": "Whether failed in the same class",
+      "subjects_studied": "Subjects studied",
+      "promoted_to_class": "Promoted to which class",
+      "ncc_scout_guide": "NCC cadet, Scout or Guide",
+      "games_activities": "Games and activities"
     },
     "errors": {
       "certificate_blocked": {
@@ -9198,6 +9210,10 @@
       "tc_request_certificate_not_issued": {
         "title": "The TC for this request is no longer issued",
         "body": "Open the certificate to see why, then prepare the TC again."
+      },
+      "certificate_old_layout": {
+        "title": "Print these one by one",
+        "body": "Some of them were issued in an earlier layout and are printed as they were issued. Open each of those and print it."
       }
     },
     "detail": {
@@ -9210,7 +9226,7 @@
       "approvedIssued": "Approved and issued",
       "issued": "Issued",
       "waitingForYouTitle": "Waiting for your decision",
-      "waitingForYouBody": "Open the print view to check the draft against the paper register, then approve or reject it. Approving a TC takes the student off the rolls.",
+      "waitingForYouBody": "Check every line below against the paper register, then approve or reject it. Approving a TC takes the student off the rolls.",
       "ownRequestTitle": "You prepared this",
       "ownRequestBody": "Someone else with approval rights must approve it. You can withdraw it while it waits.",
       "duplicateOfTitle": "Duplicate, copy {copy}",
@@ -9265,7 +9281,9 @@
       "approveConsequence": "The certificate is issued with the next serial number and entered in the register.",
       "approveConsequenceTc": "The certificate is issued with the next serial number, and the student is taken off the rolls from the date of leaving.",
       "rejectConsequence": "Nothing is issued and the student record does not change. The person who prepared it sees your reason.",
-      "withdrawConsequence": "Nothing is issued and the student record does not change."
+      "withdrawConsequence": "Nothing is issued and the student record does not change.",
+      "draftTitle": "What it will print",
+      "issueAnother": "Issue another certificate"
     },
     "issue": {
       "title": "Issue a certificate",
@@ -9336,12 +9354,25 @@
         "bodyOverdue": "{balance} is outstanding on this student's fee account; {overdue} of it is overdue since {since}.",
         "notPrinted": "This is never printed on the TC and does not stop it being issued or approved. You may remind the parent.",
         "open": "Open the fee account"
+      },
+      "noteNeeded": "Needed: only these words are printed",
+      "useAll": "Fill in all {count} values from SchoolOS",
+      "useAllHint": "Check them before you send it. You can change each one.",
+      "officeNoteTitle": "What that office asks for",
+      "officeNoteUnverified": "Reported by others, not read in the office's own paper. Ask them if you are not sure.",
+      "study": {
+        "title": "Class by class",
+        "known": "Printed year by year. Colleges use it to decide local candidate status.",
+        "askEarlier": "Printed year by year. SchoolOS has no class for the earlier years: type them from the admission register. A year left empty is a blank to fill by hand.",
+        "countBack": "{years, plural, one {Fill # year, counting back one class a year} other {Fill # years, counting back one class a year}}",
+        "classIn": "Class in {year}",
+        "placeholder": "For example Class VI A"
       }
     },
     "registers": {
       "nav": "Registers",
       "title": "Registers",
-      "description": "Print the registers in their familiar A4 format, in English and Telugu, to keep the paper registers complete.",
+      "description": "Print the registers for binding, with page numbers and a place for the principal's signature at the end.",
       "noPermission": "You can see certificates but not print the registers. Ask the principal if you need them.",
       "stepUpTitle": "You may be asked to confirm it's you",
       "stepUpBody": "Registers list many students' details, so SchoolOS asks for a fresh sign-in with your second step every few minutes.",
@@ -9352,7 +9383,7 @@
       "prepare": "Prepare print view",
       "open": "Open print view",
       "newTab": "opens in a new tab",
-      "readyNote": "Ready. Print it from the new tab (landscape, A4).",
+      "readyNote": "Ready. Print it from the new tab. In the print window choose the same paper size, landscape.",
       "transfer": {
         "title": "TC register (counterfoil)",
         "body": "Every transfer certificate of the year by serial number, with cancelled ones and duplicates."
@@ -9366,7 +9397,14 @@
         "body": "Students enrolled in the year, in admission-number order, with their leaving details and TC number."
       },
       "pickerLegend": "Which register?",
-      "a4": "A4 landscape"
+      "landscape": "Landscape",
+      "paper": "Paper",
+      "paperHint": "The size your register is bound in.",
+      "papers": {
+        "a4": "A4",
+        "legal": "Legal (foolscap)",
+        "a3": "A3"
+      }
     },
     "letterhead": {
       "title": "Certificate letterhead",
@@ -9377,16 +9415,20 @@
         "address_en": "Address in English",
         "address_te": "Address in Telugu",
         "affiliation": "Recognition or affiliation",
-        "place": "Place"
+        "place": "Place",
+        "contact": "Phone and email",
+        "mandal_district": "Mandal and district"
       },
       "hints": {
         "school_name_te": "As it should appear on certificates.",
         "address_en": "One line, for example the street, town and PIN code.",
         "address_te": "One line, in Telugu.",
-        "affiliation": "For example the recognition order number or the UDISE code.",
-        "place": "Printed next to the date, for example the town."
+        "affiliation": "For example the recognition order and UDISE code, or the CBSE affiliation number and school code.",
+        "place": "Printed next to the date, for example the town.",
+        "contact": "Printed under the address. Schools and offices call it to check a certificate.",
+        "mandal_district": "Printed on study certificates, for example Tadepalli mandal, Guntur district."
       },
-      "logoNote": "A school logo cannot be added yet.",
+      "logoNote": "The logo chosen for report cards (Report cards, Print settings) is printed on certificates too.",
       "save": "Save letterhead",
       "saved": "Letterhead saved. New certificates use it."
     },
@@ -9423,15 +9465,16 @@
       "current": "Current format:",
       "names": {
         "generic-v1": "SchoolOS standard",
-        "ap-tc-2027": "Andhra Pradesh TC"
+        "ap-tc-2027": "Andhra Pradesh TC",
+        "cbse-tc-2027": "CBSE TC"
       },
       "unverified": "Built from public sources and not yet confirmed with a school. Compare it with your TC book first.",
       "switchTo": "Use {format}",
-      "restrictedTitle": "Religion and caste on the TC",
+      "restrictedTitle": "Religion, caste and community on the TC",
       "restrictedOff": "Left blank on the certificate, to fill by hand. This is the default.",
       "restrictedOn": "Printed from the student record.",
       "restrictedHint": "Printing them is an exception to the rule that restricted details are never printed. The change is recorded with the field names and needs a recent second-step sign-in.",
-      "printThem": "Print religion and caste",
+      "printThem": "Print religion, caste and community",
       "leaveBlank": "Leave them blank",
       "saved": "Saved."
     },
@@ -9514,7 +9557,68 @@
       "emptyBody": "Requests logged by the office appear here.",
       "emptyBodyIssuer": "Log a request when a parent asks for a transfer certificate.",
       "showMore": "Show more"
-    }
+    },
+    "selectRow": "Select {certificate} of {student}",
+    "printSelected": "{count, plural, one {Print # certificate} other {Print # certificates together}}",
+    "printNone": "Nothing to print: these requests were closed.",
+    "printMax": "Choose at most {max} to print together.",
+    "print": {
+      "letterhead": "Top of the page",
+      "paper": "Paper",
+      "usual": "As usual",
+      "plain": "Print the school's name",
+      "preprinted": "Our printed letterhead",
+      "papers": {
+        "a4": "Whole A4 sheet",
+        "half": "Half a sheet, with an office copy",
+        "a5": "A5 sheet"
+      },
+      "officeCopy": "Copy for the office file",
+      "officeCopyHint": "With a line for the person who collects the certificate to sign.",
+      "photo": "Box for a photograph",
+      "countersign": "Space for the education officer (MEO / DEO)",
+      "countersignHint": "When the new school, often in another state or of another board, asks for a counter-signature.",
+      "oldLayout": "Issued in an earlier layout. It is printed as it was issued.",
+      "open": "Print it this way"
+    },
+    "paper": {
+      "title": "Paper for certificates",
+      "description": "What the print view opens with. You can choose another paper for one print.",
+      "letterhead": "Top of the page",
+      "plain": "Plain paper",
+      "preprinted": "Our printed letterhead",
+      "plainHint": "SchoolOS prints the school's name, address and recognition at the top.",
+      "preprintedHint": "The top is left empty. Print one on plain paper first and hold it against your letterhead.",
+      "readPlain": "Plain paper: the school's name is printed.",
+      "readPreprinted": "Printed letterhead: {top} mm is left empty at the top.",
+      "top": "Empty space at the top",
+      "topHint": "Measure from the top edge to just below the printed heading.",
+      "bottom": "Empty space at the bottom",
+      "smallLabel": "Bonafide, study and conduct",
+      "smallHint": "A transfer certificate is always a whole A4 sheet. Half sheets and A5 always print the school's name.",
+      "small": {
+        "a4": "Whole A4 sheet",
+        "half": "Half a sheet (two on one A4)",
+        "a5": "A5 sheet"
+      },
+      "save": "Save paper",
+      "saved": "Saved. The print view opens with it."
+    },
+    "serials": {
+      "title": "Certificate numbers",
+      "description": "Each type has its own numbers, starting again every academic year. If you already issued some on paper this year, carry on from your book before the first one is issued here.",
+      "nextIs": "Next number",
+      "change": "Carry on from our book",
+      "started": "Already in use this year",
+      "changeTitle": "Carry on the {type} numbers",
+      "changeBody": "Look up the last number used in your certificate book this academic year.",
+      "next": "First number to use here",
+      "nextHint": "The last number in your book plus one, for example 413.",
+      "confirm": "Set this number",
+      "consequence": "The next certificate of this type gets this number. It cannot be set lower afterwards.",
+      "noYear": "Numbers start once an academic year is marked as current."
+    },
+    "printOldLayout": "Some of these were issued in an earlier layout. Open each of those and print it by itself."
   },
   "circulars": {
     "nav": "Circulars",
@@ -11201,7 +11305,8 @@
       "anyoneWithCode": "Anyone with this code can see what the certificate shows.",
       "footer": "Certificate check by SchoolOS for the school that issued it.",
       "masthead": "SchoolOS",
-      "kicker": "Certificate check for receiving schools, offices and employers"
+      "kicker": "Certificate check for receiving schools, offices and employers",
+      "classIn": "Class in {year}"
     },
     "disclosure": {
       "meta": "Mandatory public disclosure",
@@ -16670,7 +16775,10 @@
         "year_result": "the confirmed annual result",
         "attendance_register": "the attendance register up to today",
         "tc_request": "the TC request log",
-        "conduct_certificate": "the last conduct certificate"
+        "conduct_certificate": "the last conduct certificate",
+        "same_class": "the last TC of this class",
+        "today": "today's date",
+        "record": "the student's record"
       }
     },
     "promotion": {
@@ -17137,7 +17245,8 @@
       "tooMany": "Choose at most {max} sections for one PDF.",
       "make": "Download as one PDF"
     },
-    "period": "Attendance from and to"
+    "period": "Attendance from and to",
+    "printAll": "{count, plural, one {Print the certificate} other {Print all # certificates}}"
   },
   "completeness": {
     "nav": "Entry progress",

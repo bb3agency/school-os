@@ -19,6 +19,9 @@ export type CertificateInput = Schemas["InputOut"];
 export type CertificatePreview = Schemas["CertificatePreview"];
 export type PrintedField = Schemas["PrintedField"];
 export type Blocker = Schemas["Blocker"];
+export type StudyYear = Schemas["StudyYearOut"];
+export type SerialNumber = Schemas["SerialNumberOut"];
+export type CertificatePaper = Schemas["CertificatePaper"];
 /** R2-1A (ADR-0045): verification codes and TC formats. */
 export type Verification = Schemas["VerificationOut"];
 export type CertificateFormat = Schemas["CertificateFormatOut"];
@@ -75,6 +78,7 @@ export const CERT_KEYS = {
   one: (id: string) => ["staff", "certificates", "one", id] as const,
   verification: (id: string) => ["staff", "certificates", "verification", id] as const,
   formats: ["staff", "certificates", "formats"] as const,
+  serials: ["staff", "certificates", "serial-numbers"] as const,
   preview: (studentId: string, type: string) =>
     ["staff", "certificates", "preview", studentId, type] as const,
 } as const;
@@ -96,6 +100,37 @@ export function certificateWrites(endsEnrolment: boolean) {
       ] as const)
     : ([CERT_KEYS.all] as const);
 }
+
+/** The most certificates one print page holds (apps/api/app/certificates/config.yaml). */
+export const PRINT_MAX = 60;
+
+/** How one print goes on the paper (FR-FIT-021); left out, the school's own setting is used. */
+export interface PrintChoice {
+  paper?: "a4" | "half" | "a5" | undefined;
+  letterhead?: "plain" | "preprinted" | undefined;
+  officeCopy?: boolean;
+  photo?: boolean;
+  countersign?: boolean;
+}
+
+/** The print page of one certificate or of several (ids and codes only; docs/09 §2). */
+export function printHref(ids: readonly string[], choice: PrintChoice = {}): string {
+  const params = new URLSearchParams();
+  const [first] = ids;
+  if (ids.length > 1) for (const id of ids) params.append("id", id);
+  if (choice.paper) params.set("paper", choice.paper);
+  if (choice.letterhead) params.set("letterhead", choice.letterhead);
+  if (choice.officeCopy) params.set("office_copy", "true");
+  if (choice.photo) params.set("photo", "true");
+  if (choice.countersign) params.set("countersign", "true");
+  const query = params.toString();
+  const path = ids.length > 1 ? "print" : `${first ?? ""}/print`;
+  return `/bff/api/v1/certificates/${path}${query ? `?${query}` : ""}`;
+}
+
+/** Papers a register is bound in (FR-FIT-030). */
+export const REGISTER_PAPERS = ["a4", "legal", "a3"] as const;
+export type RegisterPaper = (typeof REGISTER_PAPERS)[number];
 
 /** The three register print views (FR-REG-001..003). */
 export const REGISTERS = ["transfer", "certificates", "admission"] as const;

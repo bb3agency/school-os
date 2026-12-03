@@ -87,10 +87,23 @@ class ReasonIn(_In):
 # --- type catalog --------------------------------------------------------------------------------
 
 
+class OfficeNoteOut(_Out):
+    """What the office asking for the certificate wants besides it (FR-FIT-023): guidance beside
+    the choice, never printed. ``verified``: the office's own paper was read."""
+
+    text: str
+    verified: bool
+
+
 class ChoiceOut(_Out):
     value: str
     label_en: str
     label_te: str
+    office_note: OfficeNoteOut | None = None
+    note_required: bool = Field(
+        default_factory=bool,
+        description="The choice needs the words typed in purpose_note (422 otherwise).",
+    )
 
 
 class InputOut(_Out):
@@ -202,16 +215,50 @@ class TcInputSuggestion(_Out):
         "leaving_date",
         "leaving_reason",
         "conduct",
+        "languages_studied",
+        "medium",
+        "subjects_studied",
+        "promoted_to_class",
+        "last_exam_result",
+        "identification_mark_1",
+        "identification_mark_2",
     ]
-    value: str = Field(max_length=20)
-    source: Literal["year_result", "attendance_register", "tc_request", "conduct_certificate"] = (
-        Field(
-            description="year_result: the confirmed annual result; attendance_register: days "
-            "marked in the register up to today; tc_request: the open TC request in the request "
-            "log (FO-09: the day it was received is the application date); conduct_certificate: "
-            "the student's latest issued conduct certificate"
-        )
+    value: str = Field(max_length=300)
+    source: Literal[
+        "year_result",
+        "attendance_register",
+        "tc_request",
+        "conduct_certificate",
+        "same_class",
+        "today",
+        "record",
+    ] = Field(
+        description="year_result: the confirmed annual result; attendance_register: days "
+        "marked in the register up to today; tc_request: the open TC request in the request "
+        "log (FO-09: the day it was received is the application date); conduct_certificate: "
+        "the student's latest issued conduct certificate; same_class: the last transfer "
+        "certificate prepared for a student of the same class (what a class has in common); "
+        "today: today's date (no request was logged); record: the student's own record"
     )
+
+
+class StudyYear(_Out):
+    """One academic year in this school as a study certificate prints it (FR-FIT-022)."""
+
+    academic_year_label: str
+    class_label: str | None
+
+
+class StudyYearOut(_Out):
+    """One line of the class-by-class table of a study certificate. ``input_key`` is set for a
+    year before the school's records in SchoolOS: the class is typed from the admission register
+    (``inputs[input_key]``); left empty it is printed as a blank to fill by hand. ``suggested``
+    counts back one class a year: something to check, never filled in by itself."""
+
+    academic_year_label: str
+    class_label: str | None
+    input_key: str | None = None
+    suggested: str | None = None
 
 
 class CertificatePreview(_Out):
@@ -231,6 +278,12 @@ class CertificatePreview(_Out):
     fee_note: TcFeeNote | None = None
     # FT-08 (FR-YRE-014): "From SchoolOS" values for TC inputs the format asks for.
     input_suggestions: list[TcInputSuggestion] = Field(default_factory=list)
+    # Study certificates: every academic year from admission on (FR-FIT-022).
+    study_years: list[StudyYearOut] = Field(default_factory=list)
+    # A transfer certificate of a child admitted before the school's records in SchoolOS: the
+    # class of admission may be typed from the admission register (``inputs.admission_class``;
+    # FR-FIT-022). Otherwise it is worked out, and cannot be typed.
+    ask_admission_class: bool = Field(default_factory=bool)
 
 
 # --- certificates --------------------------------------------------------------------------------
@@ -265,6 +318,10 @@ class CertificateContent(_Out):
     fields: list[ContentLine]
     details: list[ContentLine]
     blanks: list[ContentLine]
+    # v3 (FR-FIT-020..022); empty on certificates frozen before.
+    school_contact: str = Field(default_factory=str)
+    study_years: list[StudyYear] = Field(default_factory=list)
+    logo_document_id: uuid.UUID | None = None
 
 
 class CertificateOut(_Out):
@@ -303,6 +360,11 @@ class CertificateOut(_Out):
     # approved now (serial number and issue date left out); the approval sends it back. ``null``
     # otherwise (lists, decided certificates, no current academic year).
     draft_sha256: str | None = None
+    # With draft_sha256: every line it would print if approved now, for the approver to read on
+    # the screen (restricted values masked as in the draft print view; FR-FIT-026).
+    draft: CertificateContent | None = None
+    # false: issued before v3, printed as it was issued (no choice of paper or letterhead).
+    paper_choice: bool = Field(default_factory=lambda: True)
     # For the screen: what the caller may do with it now.
     can_approve: bool
     can_withdraw: bool
@@ -314,6 +376,26 @@ class DownloadUrlOut(_Out):
     url: str
     expires_at: dt.datetime
     filename: str
+
+
+# --- N1-2: serial numbers (FR-FIT-028) ------------------------------------------------------
+
+
+class SerialNumberOut(_Out):
+    """The next number of one certificate type in the current academic year. ``can_set_start``:
+    nothing was issued from SchoolOS this year yet, so the school may carry on from its book."""
+
+    certificate_type: CertificateType
+    next_number: int
+    next_serial: str
+    can_set_start: bool
+
+
+class SerialStartIn(_In):
+    """The first number SchoolOS gives this academic year: the last number used in the school's
+    certificate book, plus one."""
+
+    next_number: int = Field(ge=1, le=999_999)
 
 
 # --- R2-1A: formats and verification (ADR-0045; FR-CERT-015..024) ----------------------------
@@ -521,6 +603,7 @@ __all__ = [
     "FormatLineOut",
     "FormatSourceOut",
     "InputOut",
+    "OfficeNoteOut",
     "PdfStatus",
     "PreviewWarning",
     "PrintedField",
@@ -528,7 +611,11 @@ __all__ = [
     "PublicDuplicate",
     "ReasonIn",
     "RegisterKind",
+    "SerialNumberOut",
+    "SerialStartIn",
     "Status",
+    "StudyYear",
+    "StudyYearOut",
     "TcRequestChannel",
     "TcRequestIn",
     "TcRequestList",

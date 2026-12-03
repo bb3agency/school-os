@@ -907,6 +907,8 @@ describe("certificate letterhead (US-1108, FR-CERT-013)", () => {
         address_te: "",
         affiliation: "",
         place: "Guntur",
+        contact: "",
+        mandal_district: "",
       },
     });
     expect(
@@ -946,6 +948,8 @@ describe("certificate letterhead (US-1108, FR-CERT-013)", () => {
         address_te: "గుంటూరు",
         affiliation: "",
         place: "Guntur",
+        contact: "",
+        mandal_district: "",
       },
     });
   });

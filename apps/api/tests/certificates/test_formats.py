@@ -43,7 +43,11 @@ def test_FR_CERT_016_ap_format_lists_the_ap_fields_in_order_unverified() -> None
 def test_FR_CERT_018_restricted_fields_are_religion_and_caste_only() -> None:
     ap = tc_formats.get_format("ap-tc-2027")
     assert ap is not None
-    assert set(ap.restricted) == set(RESTRICTED_TC_FIELDS) == tc_formats.RESTRICTED_ATTRIBUTES
+    assert set(ap.restricted) == {"religion", "caste"}
+    cbse = tc_formats.get_format("cbse-tc-2027")
+    assert cbse is not None
+    assert set(cbse.restricted) == {"community"}
+    assert set(RESTRICTED_TC_FIELDS) == tc_formats.RESTRICTED_ATTRIBUTES
     assert not set(ap.attributes) & tc_formats.RESTRICTED_ATTRIBUTES
 
 
@@ -153,8 +157,7 @@ def _content() -> CertificateContent:
 
 
 def test_FR_CERT_020_template_v2_prints_code_qr_and_host_but_never_on_a_draft() -> None:
-    assert templates.TEMPLATE_VERSION == "v2"
-    assert load_config().template_version == "v2"
+    assert templates.TEMPLATE_VERSION == "v2"  # the layout of certificates issued before v3
     mark = templates.VerificationMark(
         code="7K4M-Q2XP-9HD3-RT6W",
         host="verify.example.test",

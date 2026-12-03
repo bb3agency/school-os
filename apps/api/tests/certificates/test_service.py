@@ -124,7 +124,14 @@ def test_US_1101_preview_shows_values_sources_and_provisional_warnings(school: A
     assert preview.can_issue
     assert preview.blockers == []
     by_key = {f.key: f for f in preview.fields}
-    assert set(by_key) == {"full_name", "father_name", "dob", "admission_no"}
+    assert set(by_key) == {
+        "full_name",
+        "father_name",
+        "mother_name",
+        "gender",
+        "dob",
+        "admission_no",
+    }
     assert by_key["dob"].value == "14/03/2012"
     assert by_key["full_name"].source == "admission_register"
     # SW.create records register identity values unverified: printed, flagged provisional.
@@ -985,8 +992,8 @@ def test_pending_change_request_on_a_printed_field_blocks_issuing(
         school.people["office_admin"],
         "office_admin",
         student_id=other,
-        attribute_key="gender",
-        new_value="female",
+        attribute_key="admission_date",
+        new_value="2026-06-15",
     )
     assert C.issue(school, other, "bonafide").status == "issued"
 

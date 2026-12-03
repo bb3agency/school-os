@@ -34,12 +34,16 @@ FORMATS_DIR: Final = Path(__file__).with_name("formats")
 GENERIC_KEY: Final = "generic-v1"
 GENERIC_VERSION: Final = 1
 FORMAT_KEY_RE: Final = re.compile(r"^[a-z][a-z0-9-]{1,39}$")
+# ``community`` (SC, ST, BC-A..E, OC) is what CBSE's form asks for; in a school whose records do not
+# have it the line is a labelled blank.
 # C3 attributes a TC may print only when the school turned on print_restricted_tc_fields
 # (FR-CERT-018, owner decision D15). Kept equal to app.tenancy.schemas.RESTRICTED_TC_FIELDS
 # (tests/certificates/test_formats.py).
-RESTRICTED_ATTRIBUTES: Final = frozenset({"religion", "caste"})
+RESTRICTED_ATTRIBUTES: Final = frozenset({"religion", "caste", "community"})
 IDENTIFIERS: Final = frozenset({"udise_pen", "apaar_id"})
-DERIVED: Final = frozenset({"dob_in_words", "admission_class", "class_at_leaving"})
+DERIVED: Final = frozenset(
+    {"dob_in_words", "admission_class", "class_at_leaving", "class_at_leaving_words"}
+)
 _FEE_WORDS: Final = re.compile(r"\b(fee|fees|dues|paid)\b", re.IGNORECASE)
 
 Fill = Literal["attribute", "input", "derived", "identifier", "restricted"]

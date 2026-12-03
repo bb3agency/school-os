@@ -2229,9 +2229,10 @@ export interface paths {
         };
         /**
          * Print Certificate
-         * @description The certificate as a print-ready A4 page in English (and Telugu only while Telugu is
-         *     shown, ADR-0036; a DRAFT while it waits for approval; read, issue or approve permission).
-         *     The view is audited.
+         * @description The certificate as a print-ready page in English (and Telugu only while Telugu is shown,
+         *     ADR-0036; a DRAFT while it waits for approval; read, issue or approve permission) on the
+         *     school's paper or the one chosen for this print (FR-FIT-021). A certificate issued in an
+         *     earlier layout is printed as it was issued. The view is audited.
          */
         get: operations["print_certificate_api_v1_certificates__certificate_id__print_get"];
         put?: never;
@@ -2373,6 +2374,72 @@ export interface paths {
          */
         get: operations["list_certificate_formats_api_v1_certificates_formats_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Certificates
+         * @description Several certificates on one print page, in the order given (``id`` repeated, at most 60;
+         *     FR-FIT-029; read, issue or approve permission). Errors: 404 when one is outside your reach;
+         *     ``certificate_old_layout`` (409) when one was issued in an earlier layout. Each is audited.
+         */
+        get: operations["print_certificates_api_v1_certificates_print_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/serial-numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Serial Numbers
+         * @description The next number of each certificate type in the current academic year (read, issue or
+         *     approve permission; FR-FIT-028).
+         */
+        get: operations["list_serial_numbers_api_v1_certificates_serial_numbers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/certificates/serial-numbers/{certificate_type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Serial Start
+         * @description Carry on from the school's certificate book: the first number SchoolOS gives this academic
+         *     year (permission ``tenant.settings.manage``, MFA within 5 minutes). Only before the first one
+         *     of the type is issued, never lower than a start already set. Errors: ``serial_start_taken``,
+         *     ``no_current_academic_year`` (409); ``too_small`` (422).
+         */
+        put: operations["set_serial_start_api_v1_certificates_serial_numbers__certificate_type__put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -24903,12 +24970,16 @@ export interface components {
              * Format: date
              */
             issued_on: string;
+            /** Logo Document Id */
+            logo_document_id?: string | null;
             /** School Address En */
             school_address_en: string;
             /** School Address Te */
             school_address_te: string;
             /** School Affiliation */
             school_affiliation: string;
+            /** School Contact */
+            school_contact?: string;
             /** School Name En */
             school_name_en: string;
             /** School Name Te */
@@ -24919,6 +24990,8 @@ export interface components {
             serial: string;
             /** Student Name */
             student_name: string;
+            /** Study Years */
+            study_years?: components["schemas"]["StudyYear"][];
             /** Title En */
             title_en: string;
             /** Title Te */
@@ -25084,11 +25157,11 @@ export interface components {
         CertificateFormatChoice: {
             /**
              * Transfer
-             * @description ``generic-v1`` (built in) or ``ap-tc-2027`` (Andhra Pradesh layout, built from public sources and not yet confirmed with a school; ADR-0045).
+             * @description ``generic-v1`` (built in), ``ap-tc-2027`` (Andhra Pradesh layout) or ``cbse-tc-2027`` (the lines of CBSE's transfer certificate, without the two about fees). Both were built from public sources and are not yet confirmed with a school (ADR-0045).
              * @default generic-v1
              * @enum {string}
              */
-            transfer: "generic-v1" | "ap-tc-2027";
+            transfer: "generic-v1" | "ap-tc-2027" | "cbse-tc-2027";
         };
         /**
          * CertificateFormatOut
@@ -25145,6 +25218,16 @@ export interface components {
              */
             affiliation: string;
             /**
+             * Contact
+             * @description Phone and email printed under the address: the next school calls it to check a certificate (FR-FIT-020).
+             */
+            contact?: string;
+            /**
+             * Mandal District
+             * @description Mandal and district of the school, printed on study certificates (FR-FIT-022).
+             */
+            mandal_district?: string;
+            /**
              * Place
              * @default
              */
@@ -25177,6 +25260,16 @@ export interface components {
              * @default
              */
             affiliation: string;
+            /**
+             * Contact
+             * @description Phone and email printed under the address: the next school calls it to check a certificate (FR-FIT-020).
+             */
+            contact?: string;
+            /**
+             * Mandal District
+             * @description Mandal and district of the school, printed on study certificates (FR-FIT-022).
+             */
+            mandal_district?: string;
             /**
              * Place
              * @default
@@ -25222,6 +25315,7 @@ export interface components {
             decision_note: string | null;
             /** Document Id */
             document_id: string | null;
+            draft?: components["schemas"]["CertificateContent"] | null;
             /** Draft Sha256 */
             draft_sha256?: string | null;
             /** Duplicate No */
@@ -25247,6 +25341,8 @@ export interface components {
             issued_by: string | null;
             /** Original Certificate Id */
             original_certificate_id: string | null;
+            /** Paper Choice */
+            paper_choice?: boolean;
             /**
              * Pdf Status
              * @enum {string}
@@ -25281,10 +25377,43 @@ export interface components {
             /** Version */
             version: number;
         };
+        /**
+         * CertificatePaper
+         * @description What the school prints its certificates on (FR-FIT-021): the choice the print view opens
+         *     with. It can be changed for one print; it never changes what a certificate says.
+         */
+        CertificatePaper: {
+            /**
+             * Bottom Mm
+             * @default 10
+             */
+            bottom_mm: number;
+            /**
+             * Letterhead
+             * @description ``plain``: SchoolOS prints the school's name at the top. ``preprinted``: the paper already carries it, so the top is left empty.
+             * @default plain
+             * @enum {string}
+             */
+            letterhead: "plain" | "preprinted";
+            /**
+             * Small Paper
+             * @description Paper of bonafide, study and conduct certificates: a whole A4 sheet, half a sheet (two on one A4) or A5. A transfer certificate is always a whole A4 sheet.
+             * @default a4
+             * @enum {string}
+             */
+            small_paper: "a4" | "half" | "a5";
+            /**
+             * Top Mm
+             * @default 45
+             */
+            top_mm: number;
+        };
         /** CertificatePreview */
         CertificatePreview: {
             /** Academic Year Label */
             academic_year_label: string | null;
+            /** Ask Admission Class */
+            ask_admission_class?: boolean;
             /** Blockers */
             blockers: components["schemas"]["Blocker"][];
             /** Can Issue */
@@ -25312,6 +25441,8 @@ export interface components {
              * Format: uuid
              */
             student_id: string;
+            /** Study Years */
+            study_years?: components["schemas"]["StudyYearOut"][];
             /** Warnings */
             warnings: components["schemas"]["PreviewWarning"][];
         };
@@ -25856,6 +25987,12 @@ export interface components {
             label_en: string;
             /** Label Te */
             label_te: string;
+            /**
+             * Note Required
+             * @description The choice needs the words typed in purpose_note (422 otherwise).
+             */
+            note_required?: boolean;
+            office_note?: components["schemas"]["OfficeNoteOut"] | null;
             /** Value */
             value: string;
         };
@@ -38846,6 +38983,17 @@ export interface components {
             reason: string;
         };
         /**
+         * OfficeNoteOut
+         * @description What the office asking for the certificate wants besides it (FR-FIT-023): guidance beside
+         *     the choice, never printed. ``verified``: the office's own paper was read.
+         */
+        OfficeNoteOut: {
+            /** Text */
+            text: string;
+            /** Verified */
+            verified: boolean;
+        };
+        /**
          * OperatorInvite
          * @description A new SchoolOS operator (ADR-0080). Their account is made here and they get a set-up link by
          *     e-mail (72 hours): a password, an authenticator, then the first sign-in.
@@ -47795,6 +47943,33 @@ export interface components {
             required: string[];
         };
         /**
+         * SerialNumberOut
+         * @description The next number of one certificate type in the current academic year. ``can_set_start``:
+         *     nothing was issued from SchoolOS this year yet, so the school may carry on from its book.
+         */
+        SerialNumberOut: {
+            /** Can Set Start */
+            can_set_start: boolean;
+            /**
+             * Certificate Type
+             * @enum {string}
+             */
+            certificate_type: "transfer" | "bonafide" | "study" | "conduct";
+            /** Next Number */
+            next_number: number;
+            /** Next Serial */
+            next_serial: string;
+        };
+        /**
+         * SerialStartIn
+         * @description The first number SchoolOS gives this academic year: the last number used in the school's
+         *     certificate book, plus one.
+         */
+        SerialStartIn: {
+            /** Next Number */
+            next_number: number;
+        };
+        /**
          * SeriesCheck
          * @description One numbering series of a financial year: numbers used, cancelled and missing. A gap-free
          *     series has ``missing_count`` 0 and ``last_number`` equal to the counter.
@@ -50846,6 +51021,33 @@ export interface components {
             /** Years */
             years: components["schemas"]["YearDue"][];
         };
+        /**
+         * StudyYear
+         * @description One academic year in this school as a study certificate prints it (FR-FIT-022).
+         */
+        StudyYear: {
+            /** Academic Year Label */
+            academic_year_label: string;
+            /** Class Label */
+            class_label: string | null;
+        };
+        /**
+         * StudyYearOut
+         * @description One line of the class-by-class table of a study certificate. ``input_key`` is set for a
+         *     year before the school's records in SchoolOS: the class is typed from the admission register
+         *     (``inputs[input_key]``); left empty it is printed as a blank to fill by hand. ``suggested``
+         *     counts back one class a year: something to check, never filled in by itself.
+         */
+        StudyYearOut: {
+            /** Academic Year Label */
+            academic_year_label: string;
+            /** Class Label */
+            class_label: string | null;
+            /** Input Key */
+            input_key?: string | null;
+            /** Suggested */
+            suggested?: string | null;
+        };
         /** SubjectBriefOut */
         SubjectBriefOut: {
             /** Code */
@@ -51768,13 +51970,13 @@ export interface components {
              * Key
              * @enum {string}
              */
-            key: "promotion" | "working_days" | "days_attended" | "application_date" | "leaving_date" | "leaving_reason" | "conduct";
+            key: "promotion" | "working_days" | "days_attended" | "application_date" | "leaving_date" | "leaving_reason" | "conduct" | "languages_studied" | "medium" | "subjects_studied" | "promoted_to_class" | "last_exam_result" | "identification_mark_1" | "identification_mark_2";
             /**
              * Source
-             * @description year_result: the confirmed annual result; attendance_register: days marked in the register up to today; tc_request: the open TC request in the request log (FO-09: the day it was received is the application date); conduct_certificate: the student's latest issued conduct certificate
+             * @description year_result: the confirmed annual result; attendance_register: days marked in the register up to today; tc_request: the open TC request in the request log (FO-09: the day it was received is the application date); conduct_certificate: the student's latest issued conduct certificate; same_class: the last transfer certificate prepared for a student of the same class (what a class has in common); today: today's date (no request was logged); record: the student's own record
              * @enum {string}
              */
-            source: "year_result" | "attendance_register" | "tc_request" | "conduct_certificate";
+            source: "year_result" | "attendance_register" | "tc_request" | "conduct_certificate" | "same_class" | "today" | "record";
             /** Value */
             value: string;
         };
@@ -52358,6 +52560,8 @@ export interface components {
             /** @description Certificate format per type (FR-CERT-015); issued certificates keep the format they were issued in. */
             certificate_format?: components["schemas"]["CertificateFormatChoice"];
             certificate_letterhead?: components["schemas"]["CertificateLetterhead-Output"];
+            /** @description Paper and letterhead certificates are printed on (FR-FIT-021). */
+            certificate_paper?: components["schemas"]["CertificatePaper"];
             /**
              * Class Boards
              * @description Board of each class code where the school runs more than one board (FR-TEN-021); classes not listed follow the school's only board.
@@ -52460,6 +52664,7 @@ export interface components {
             boards?: ("BSEAP" | "CBSE" | "CISCE")[] | null;
             certificate_format?: components["schemas"]["CertificateFormatChoice"] | null;
             certificate_letterhead?: components["schemas"]["CertificateLetterhead-Input"] | null;
+            certificate_paper?: components["schemas"]["CertificatePaper"] | null;
             /** Class Boards */
             class_boards?: {
                 [key: string]: "BSEAP" | "CBSE" | "CISCE";
@@ -59563,7 +59768,18 @@ export interface operations {
     };
     print_certificate_api_v1_certificates__certificate_id__print_get: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Leave a space for the education officer's counter-signature. */
+                countersign?: boolean;
+                /** @description ``plain``: print the school's name; ``preprinted``: the paper already carries it, leave the top empty. Default: the school's setting. */
+                letterhead?: ("plain" | "preprinted") | null;
+                /** @description Also print a copy to keep, with a line for who collected it. */
+                office_copy?: boolean;
+                /** @description Paper of a bonafide, study or conduct certificate: a whole A4 sheet, half a sheet (two on one A4, to cut) or A5; default: the school's setting. A transfer certificate is always a whole A4 sheet. */
+                paper?: ("a4" | "half" | "a5") | null;
+                /** @description Leave a box to paste a photograph in. */
+                photo?: boolean;
+            };
             header?: never;
             path: {
                 certificate_id: string;
@@ -59897,6 +60113,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CertificateFormatOut"][];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    print_certificates_api_v1_certificates_print_get: {
+        parameters: {
+            query: {
+                /** @description Leave a space for the education officer's counter-signature. */
+                countersign?: boolean;
+                /** @description In order. */
+                id: string[];
+                /** @description ``plain``: print the school's name; ``preprinted``: the paper already carries it, leave the top empty. Default: the school's setting. */
+                letterhead?: ("plain" | "preprinted") | null;
+                /** @description Also print a copy to keep, with a line for who collected it. */
+                office_copy?: boolean;
+                /** @description Paper of a bonafide, study or conduct certificate: a whole A4 sheet, half a sheet (two on one A4, to cut) or A5; default: the school's setting. A transfer certificate is always a whole A4 sheet. */
+                paper?: ("a4" | "half" | "a5") | null;
+                /** @description Leave a box to paste a photograph in. */
+                photo?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Print-ready A4 page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    list_serial_numbers_api_v1_certificates_serial_numbers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SerialNumberOut"][];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    set_serial_start_api_v1_certificates_serial_numbers__certificate_type__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                certificate_type: "transfer" | "bonafide" | "study" | "conduct";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SerialStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SerialNumberOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
@@ -91862,6 +92214,8 @@ export interface operations {
                 academic_year_id?: string | null;
                 /** @description true: only check that the register can be printed now (step-up, year, type, size) and answer 204 without the page; the print view itself is audited once. */
                 check?: boolean;
+                /** @description The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape. */
+                paper?: "a4" | "legal" | "a3";
             };
             header?: never;
             path?: never;
@@ -91916,6 +92270,8 @@ export interface operations {
                 certificate_type?: ("transfer" | "bonafide" | "study" | "conduct") | null;
                 /** @description true: only check that the register can be printed now (step-up, year, type, size) and answer 204 without the page; the print view itself is audited once. */
                 check?: boolean;
+                /** @description The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape. */
+                paper?: "a4" | "legal" | "a3";
             };
             header?: never;
             path?: never;
@@ -91969,6 +92325,8 @@ export interface operations {
                 academic_year_id?: string | null;
                 /** @description true: only check that the register can be printed now (step-up, year, type, size) and answer 204 without the page; the print view itself is audited once. */
                 check?: boolean;
+                /** @description The paper the register is bound in: ``a4``, ``legal`` or ``a3``, landscape. */
+                paper?: "a4" | "legal" | "a3";
             };
             header?: never;
             path?: never;

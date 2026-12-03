@@ -58,6 +58,21 @@ class InputSpec(_Frozen):
         return self
 
 
+class ChoiceLabel(_Frozen):
+    en: str = Field(min_length=1, max_length=120)
+    te: str = Field(min_length=1, max_length=120)
+
+
+class OfficeNote(_Frozen):
+    """What the office that asks for a certificate wants besides it (FR-FIT-023). Guidance for
+    the clerk, never printed and never a rule: ``verified`` says whether the office's own paper
+    was read."""
+
+    text: str = Field(min_length=1, max_length=400)
+    verified: bool
+    source: str = Field(min_length=1, max_length=300)
+
+
 class TypeSpec(_Frozen):
     label_en: str = Field(min_length=1, max_length=80)
     label_te: str = Field(min_length=1, max_length=80)
@@ -69,6 +84,9 @@ class TypeSpec(_Frozen):
     required: tuple[str, ...]
     inputs: dict[str, InputSpec]
     official_format_todo: tuple[str, ...]
+    # An input that gives the certificate another title when it is filled: a study certificate
+    # with the conduct typed in is a "Study and conduct certificate" (FR-FIT-024).
+    title_with: dict[str, ChoiceLabel] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def _fields(self) -> TypeSpec:
@@ -96,11 +114,6 @@ class SerialSpec(_Frozen):
         return self
 
 
-class ChoiceLabel(_Frozen):
-    en: str = Field(min_length=1, max_length=120)
-    te: str = Field(min_length=1, max_length=120)
-
-
 class TcRequestsSpec(_Frozen):
     """The TC request log (FO-09; FR-CERT-026..FR-CERT-045). ``verified`` stays false until the
     product owner confirms the number of days (lead default D86)."""
@@ -126,6 +139,10 @@ class CertificatesConfig(_Frozen):
     choice_labels: dict[str, ChoiceLabel]
     detail_labels: dict[str, ChoiceLabel]
     blank_labels: dict[str, ChoiceLabel]
+    # Choices that mean nothing without the words typed beside them: input key of the words.
+    note_required: dict[str, str] = Field(default_factory=dict)
+    office_notes: dict[str, OfficeNote] = Field(default_factory=dict)
+    print_max: int = Field(default=60, ge=1, le=100)
 
     @model_validator(mode="after")
     def _consistent(self) -> CertificatesConfig:
@@ -140,6 +157,8 @@ class CertificatesConfig(_Frozen):
                     raise ValueError(f"{key}.{name}: no labels for {missing}")
                 if name not in self.detail_labels:
                     raise ValueError(f"{key}.{name}: no detail label")
+            if not set(spec.title_with) <= set(spec.inputs):
+                raise ValueError(f"{key}: title_with names an input of the type")
             unlabelled = [b for b in spec.official_format_todo if b not in self.blank_labels]
             if unlabelled:
                 raise ValueError(f"{key}: no blank labels for {unlabelled}")
@@ -171,6 +190,7 @@ __all__ = [
     "CertificateType",
     "CertificatesConfig",
     "InputSpec",
+    "OfficeNote",
     "TcRequestsSpec",
     "TypeSpec",
     "format_serial",
