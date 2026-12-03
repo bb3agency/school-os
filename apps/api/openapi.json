@@ -18674,9 +18674,9 @@
             "title": "Due On",
             "type": "string"
           },
-          "key": {
-            "description": "Unique in the list (record id or catalogue key).",
-            "title": "Key",
+          "id": {
+            "description": "Unique in the list (source and record id or catalogue code).",
+            "title": "Id",
             "type": "string"
           },
           "owner_name": {
@@ -18734,7 +18734,7 @@
         },
         "required": [
           "source",
-          "key",
+          "id",
           "title",
           "due_on",
           "days_left",

@@ -113,7 +113,7 @@ export function DatesPanel() {
         captionHidden
         columns={columns}
         state={toLoadable({ ...dates, data: data?.items })}
-        rowKey={(item) => item.key}
+        rowKey={(item) => item.id}
         emptyTitle={t("emptyTitle")}
         emptyBody={t("emptyBody")}
         onRetry={() => void dates.refetch()}

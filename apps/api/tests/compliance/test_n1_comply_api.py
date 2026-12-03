@@ -30,7 +30,8 @@ def _codes(res: Any) -> set[tuple[str, str]]:
 
 
 def _register(api: Any, who: Any) -> dict[str, Any]:
-    return _ok(api.call(who, "GET", f"{BASE}/certificates"))
+    out: dict[str, Any] = _ok(api.call(who, "GET", f"{BASE}/certificates"))
+    return out
 
 
 def _log(api: Any, who: Any, kind: str, done_on: dt.date, **body: Any) -> Any:
@@ -371,6 +372,7 @@ def test_FR_FIT_107_packs_made_before_still_open_and_print(
     page = api.call(owner, "GET", f"{BASE}/inspection-packs/{pid}/index").text
     assert "Valid until 31 Jan 2030; copy on file" in page
     assert "Planned in SchoolOS (FC-09)" in page
+    assert "Not tracked in SchoolOS" in page
 
 
 def test_FR_FIT_108_committees_private_schools_do_not_need_are_not_missing(

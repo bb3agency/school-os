@@ -46,10 +46,14 @@ table { width: 100%; border-collapse: collapse; margin: 1mm 0 3mm; font-size: 9p
 thead { display: table-header-group; }
 tr { page-break-inside: avoid; }
 th, td { border: 1px solid #555; padding: 1.2mm 1.6mm; text-align: left; vertical-align: top;
-  overflow-wrap: anywhere; }
-th { background: #f1f1f1; font-weight: 600; }
-.state { font-weight: 600; }
+  overflow-wrap: break-word; }
 td { white-space: pre-line; }
+td.long { overflow-wrap: anywhere; }
+.keep { white-space: nowrap; }
+.month th { background: #fff; font-size: 10.5pt; padding-top: 3mm; border-left-color: transparent;
+  border-right-color: transparent; }
+th { background: #f1f1f1; font-weight: 600; }
+.state { font-weight: 600; white-space: nowrap; }
 .note { font-size: 9pt; }
 .signatures { display: flex; gap: 10mm; margin-top: 14mm; page-break-inside: avoid; }
 .signatures div { flex: 1; border-top: 1px solid #111; padding-top: 1.5mm; font-size: 9pt; }
@@ -92,7 +96,7 @@ SOURCE_LABELS: Final = {
     "policies": "Policies",
     "staff_register": "Staff register",
     "staff_checks": "Staff register (safety checks)",
-    "not_tracked": "School's own files",
+    "not_tracked": "School's files",
 }
 
 
@@ -212,19 +216,38 @@ def details(item: InspectionPackItemOut) -> str:  # noqa: PLR0911, PLR0912 - one
     return f"Planned in SchoolOS ({item.feature})" if item.feature else "Keep it ready"
 
 
-def _row(n: int, item: InspectionPackItemOut) -> str:
+# Packs made with the first lists (version 1) keep the words they were printed with: their "not
+# tracked" items were evidence SchoolOS did not hold yet, not the school's own papers.
+_BEFORE_V2: Final = {"state": "Not tracked in SchoolOS", "source": "Kept outside SchoolOS"}
+
+
+def _labels(item: InspectionPackItemOut, version: int) -> tuple[str, str]:
+    if item.source == "not_tracked" and version < 2:
+        return _BEFORE_V2["source"], _BEFORE_V2["state"]
+    return (
+        SOURCE_LABELS.get(item.source, item.source),
+        STATE_LABELS.get(item.state, item.state),
+    )
+
+
+# The state stays on one line; typed words (what a paper covers) may break anywhere.
+_CLASSES: Final = {3: "state", 4: "long"}
+
+
+def _row(n: int, item: InspectionPackItemOut, version: int) -> str:
+    source, state = _labels(item, version)
     cells = (
         str(n),
         item.label,
-        SOURCE_LABELS.get(item.source, item.source),
-        STATE_LABELS.get(item.state, item.state),
+        source,
+        state,
         details(item),
         item.fix_by,
     )
     return (
         "<tr>"
         + "".join(
-            f'<td class="state">{_e(c)}</td>' if i == 3 else f"<td>{_e(c)}</td>"
+            f'<td class="{_CLASSES[i]}">{_e(c)}</td>' if i in _CLASSES else f"<td>{_e(c)}</td>"
             for i, c in enumerate(cells)
         )
         + "</tr>"
@@ -237,7 +260,11 @@ def render(data: IndexData) -> str:
     c = pack.counts
     summary = (
         f"{c.ready} ready, {c.attention} need attention, {c.missing} missing, "
-        f"{c.not_tracked} in the school's own files"
+        + (
+            f"{c.not_tracked} not tracked in SchoolOS"
+            if pack.pack_version < 2
+            else f"{c.not_tracked} in the school's own files"
+        )
         + (f", {c.left_out} not included" if c.left_out else "")
     )
     address = f"<p>{_e(data.school_address)}</p>" if data.school_address else ""
@@ -252,7 +279,7 @@ def render(data: IndexData) -> str:
         generated_at=_e(ist(pack.generated_at)),
         summary=_e(summary),
         unverified="" if pack.verified else _UNVERIFIED,
-        rows="\n".join(_row(n, i) for n, i in enumerate(pack.items, start=1)),
+        rows="\n".join(_row(n, i, pack.pack_version) for n, i in enumerate(pack.items, start=1)),
         printed_at=_e(ist(data.printed_at)),
         version=_e(str(pack.pack_version)),
     )

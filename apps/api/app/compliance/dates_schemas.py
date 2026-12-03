@@ -22,7 +22,7 @@ DateSource = Literal[
 
 class ComplianceDateOut(BaseModel):
     source: DateSource
-    key: str = Field(description="Unique in the list (record id or catalogue key).")
+    id: str = Field(description="Unique in the list (source and record id or catalogue code).")
     title: str = Field(description="The certificate, check, policy, committee or window.")
     detail: str | None = Field(default=None, description="What a certificate covers.")
     due_on: dt.date

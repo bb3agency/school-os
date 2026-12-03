@@ -43,10 +43,6 @@ ${address}
 <h1>${title}</h1>
 <p>${intro}</p>
 ${body}
-<div class="signatures">
-<div>Prepared by (office)</div>
-<div>Principal</div>
-</div>
 <footer>Printed from SchoolOS on ${printed_at}. ${foot}</footer>
 </main>
 </body>
@@ -63,9 +59,21 @@ def _day(value: dt.date | None) -> str:
     return value.strftime("%d %b %Y") if value is not None else DASH
 
 
-def _table(heads: Sequence[str], rows: Sequence[Sequence[str]]) -> str:
+_SIGN: Final = '<div class="signatures"><div>Prepared by (office)</div><div>Principal</div></div>'
+
+
+def _rows(rows: Sequence[Sequence[str]], *, keep: int, long: int) -> str:
+    """``keep``: the column that stays on one line (a date); ``long``: the one with typed
+    words."""
+    classes = {keep: ' class="keep"', long: ' class="long"'}
+    return "".join(
+        "<tr>" + "".join(f"<td{classes.get(i, '')}>{_e(c)}</td>" for i, c in enumerate(r)) + "</tr>"
+        for r in rows
+    )
+
+
+def _table(heads: Sequence[str], body: str) -> str:
     head = "".join(f"<th>{_e(h)}</th>" for h in heads)
-    body = "".join("<tr>" + "".join(f"<td>{_e(c)}</td>" for c in r) + "</tr>" for r in rows)
     return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
 
 
@@ -129,7 +137,10 @@ def render_register(data: RegisterData) -> str:
         for n, e in enumerate(data.entries, start=1)
     ]
     heads = ("S. no.", "Date", "Drill or check", "Took part, time", "Led by", "Result", "Remarks")
-    body = _table(heads, rows) if rows else "<p>Nothing was logged in this period.</p>"
+    if rows:
+        body = _table(heads, _rows(rows, keep=1, long=6)) + _SIGN
+    else:
+        body = "<p>Nothing was logged in this period.</p>"
     if data.since and data.until:
         intro = f"From {_day(data.since)} to {_day(data.until)}."
     else:
@@ -148,13 +159,13 @@ def render_register(data: RegisterData) -> str:
 # --- the year's dates (FR-FIT-105) ---------------------------------------------------------------
 
 SOURCE_LABELS: Final = {
-    "certificate": "Certificate",
-    "certificate_apply": "Certificate",
-    "check": "Safety check or return",
-    "policy": "Policy",
-    "committee_term": "Committee",
-    "committee_meeting": "Committee",
-    "portal": "Portal or board",
+    "certificate": "Certificate ends",
+    "certificate_apply": "Apply for renewal",
+    "check": "Check or return due",
+    "policy": "Policy review",
+    "committee_term": "Committee term ends",
+    "committee_meeting": "Committee meeting due",
+    "portal": "Portal window closes",
 }
 
 
@@ -175,21 +186,22 @@ def render_dates(data: DatesData) -> str:
         if not groups or groups[-1][0] != name:
             groups.append((name, []))
         groups[-1][1].append(item)
-    heads = ("Date", "What", "Kind", "Who", "Done on")
+    heads = ("Date", "What", "What happens", "Who", "Done on")
     body = "".join(
-        f"<h2>{_e(name)}</h2>"
-        + _table(
-            heads,
+        f'<tr class="month"><th colspan="{len(heads)}">{_e(name)}</th></tr>'
+        + _rows(
             [
                 (
                     _day(i.due_on),
-                    i.title if i.detail is None else f"{i.title} ({i.detail})",
+                    i.title if i.detail is None else f"{i.title}\n{i.detail}",
                     SOURCE_LABELS.get(i.source, i.source),
-                    i.owner_name or DASH,
+                    i.owner_name or "",
                     "",
                 )
                 for i in items
             ],
+            keep=0,
+            long=1,
         )
         for name, items in groups
     )
@@ -198,7 +210,7 @@ def render_dates(data: DatesData) -> str:
         school_name=data.school_name,
         school_address=data.school_address,
         intro=f"What SchoolOS knows is due up to {_day(data.until)}.",
-        body=body or "<p>No dates are known yet.</p>",
+        body=_table(heads, body) if body else "<p>No dates are known yet.</p>",
         printed_at=data.printed_at,
         foot="From the dates your school recorded. A reminder, not legal advice: other duties may "
         "apply.",

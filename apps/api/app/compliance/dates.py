@@ -41,7 +41,7 @@ def _item(
     return ComplianceDateOut.model_validate(
         {
             "source": source,
-            "key": f"{source}:{key}",
+            "id": f"{source}:{key}",
             "title": title,
             "due_on": due_on,
             "days_left": left,
@@ -117,7 +117,7 @@ def dates(session: Session, ctx: UserContext) -> ComplianceDatesOut:
             for w in dq.windows_closing(session, day, HORIZON_DAYS)
         ]
     items = sorted(
-        (i for i in items if i.due_on <= until), key=lambda i: (i.due_on, i.title.casefold(), i.key)
+        (i for i in items if i.due_on <= until), key=lambda i: (i.due_on, i.title.casefold(), i.id)
     )
     return ComplianceDatesOut(
         items=items,

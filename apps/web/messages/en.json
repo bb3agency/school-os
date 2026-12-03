@@ -1177,7 +1177,7 @@
         "badgeBroken": "Broken"
       },
       "home": "Home",
-      "filterUserPlaceholder": "Select a name in the list",
+      "filterUserPlaceholder": "Pick in the list",
       "filterByUser": "Show only events by {who}",
       "clearFilters": "Clear filters",
       "exporting": "Preparing the file…",
@@ -16950,7 +16950,7 @@
     },
     "counts": {
       "expired": "Expired",
-      "expiring": "Expiring within {days} days",
+      "expiring": "Expiring soon",
       "missing": "Not recorded",
       "valid": "Valid"
     },
@@ -17166,7 +17166,9 @@
         "committee_meeting": "Committee meeting due",
         "portal": "Portal window closes"
       }
-    }
+    },
+    "noDate": "No end date typed",
+    "noDateHint": "This kind usually ends. Type its date to be reminded."
   },
   "enrolmentStats": {
     "nav": "Enrolment statistics",

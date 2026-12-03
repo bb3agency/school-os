@@ -66,7 +66,7 @@ def test_FR_FIT_100_upgrade_downgrade_with_two_papers_of_one_kind(
         rows = c.execute(
             text("SELECT kind, label, status FROM ops.compliance_certificates ORDER BY kind")
         ).all()
-        forced = c.execute(
+        forced: bool = c.execute(
             text(
                 "SELECT relforcerowsecurity FROM pg_class "
                 "WHERE oid = 'ops.compliance_certificates'::regclass"

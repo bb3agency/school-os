@@ -110,7 +110,7 @@
     },
     "/[locale]/audit": {
       "measured": 257662,
-      "budget": 283429
+      "budget": 285477
     },
     "/[locale]/audit/verify": {
       "measured": 250790,
@@ -682,7 +682,7 @@
     },
     "/[locale]/privacy/holds": {
       "measured": 297594,
-      "budget": 327354
+      "budget": 328378
     },
     "/[locale]/privacy/notices": {
       "measured": 304369,

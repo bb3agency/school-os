@@ -84,7 +84,12 @@ export function plainAction(action: string): string {
 
 /** "fee_receipt" → "Fee receipt". */
 export function plainRecord(type: string): string {
-  return sentence((AREAS[type] ?? type).replace(/^kb_/, "Ask ").replaceAll("_", " "));
+  return sentence(
+    (AREAS[type] ?? type)
+      .replace(/^kb_/, "Ask ")
+      .replace(/^dq_/, "record check ")
+      .replaceAll("_", " "),
+  );
 }
 
 /** The screen of a record, where there is one to open by its id. */
@@ -106,10 +111,13 @@ export function recordHref(type: string, id: string | null | undefined): string 
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+const CODE = /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/;
+
 function plainValue(value: unknown): string {
   if (typeof value === "string") {
     if (ID.test(value)) return value.slice(0, 8);
-    return value;
+    // A code or a field name ("father_name"), never a text someone typed.
+    return CODE.test(value) ? value.replaceAll("_", " ") : value;
   }
   if (Array.isArray(value) && value.every((item) => typeof item !== "object")) {
     return value.map(plainValue).join(", ");

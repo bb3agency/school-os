@@ -24,6 +24,7 @@ describe("the audit log in words (FR-FIT-112)", () => {
     expect(plainAction("kb.memory.deleted")).toBe("Ask memory deleted");
     expect(plainRecord("fee_receipt")).toBe("Fee receipt");
     expect(plainRecord("kb_memory")).toBe("Ask memory");
+    expect(plainRecord("dq_run")).toBe("Record check run");
   });
 
   it("writes the details without codes, empty values and long ids", () => {
@@ -36,7 +37,7 @@ describe("the audit log in words (FR-FIT-112)", () => {
         fields: ["notes", "owner_membership_id"],
       }),
     ).toBe(
-      "Valid until: 2027-03-31; Document id: 0192f3a4; Manual: yes; Fields: notes, owner_membership_id",
+      "Valid until: 2027-03-31; Document id: 0192f3a4; Manual: yes; Fields: notes, owner membership id",
     );
   });
 

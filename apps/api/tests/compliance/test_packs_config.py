@@ -167,7 +167,7 @@ def test_FR_COMP_038_index_page_escapes_and_has_only_the_hashed_style() -> None:
     assert "<a " not in html.lower()
     assert "<img" not in html.lower()
     assert "Valid until 31 Jan 2030; copy on file" in html
-    assert "Own files" in html
+    assert "Not tracked in SchoolOS" in html  # a pack of version 1 keeps its words
     assert "Planned in SchoolOS (FC-09)" in html
     assert "not yet confirmed" in html  # verified: false
     assert "01 Dec 2026" in html

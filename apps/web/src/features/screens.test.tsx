@@ -224,7 +224,7 @@ describe("school screens wired to the BFF (US-202, US-102, FR-AUD-005)", () => {
         }}
       />,
     );
-    expect(await screen.findByText("fields: code, display_en; count: 1")).toBeInTheDocument();
+    expect(await screen.findByText("Fields: code, display en; Count: 1")).toBeInTheDocument();
     expect(screen.getByText("Staff user · 0192f3a4")).toBeInTheDocument();
     // FR-AUD-005: the table shows 8 characters, so the row links to the full-ID filter.
     const who = screen.getByRole("link", { name: /Show only events by Staff user · 0192f3a4/ });
@@ -269,10 +269,10 @@ describe("school screens wired to the BFF (US-202, US-102, FR-AUD-005)", () => {
       );
     }
     renderWithIntl(<Harness />);
-    expect(await screen.findByText("count: 2")).toBeInTheDocument();
+    expect(await screen.findByText("Count: 2")).toBeInTheDocument();
     const pager = screen.getByRole("navigation", { name: messages.en.school.audit.pagesLabel });
     within(pager).getByRole("button", { name: /Next/ }).click();
-    expect(await screen.findByText("count: 1")).toBeInTheDocument();
+    expect(await screen.findByText("Count: 1")).toBeInTheDocument();
     const audit = () => seen.filter((u) => u.pathname === "/bff/api/v1/audit/events");
     expect(audit().at(-1)?.searchParams.get("cursor")).toBe("audit-2");
     screen.getByRole("button", { name: "Filter by clerk" }).click();

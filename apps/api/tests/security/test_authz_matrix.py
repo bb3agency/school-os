@@ -3894,6 +3894,7 @@ def _success(method: str, path: str) -> int:  # noqa: PLR0911, PLR0912 - one ans
         "/api/v1/academic-years",
         "/api/v1/classes",
         "/api/v1/sections",
+        "/api/v1/sections/several",
         "/api/v1/support/tickets",
         "/api/v1/students",
         "/api/v1/students/{student_id}/values",

@@ -35,6 +35,7 @@ const SCREENS: ReadonlyArray<readonly [string, string | RegExp, string]> = [
   ["/certificates/tc-requests", "TC requests", F3_TEXT.tcStudent],
   ["/exports/enrolment-statistics", "Enrolment statistics", "Enrolment by gender"],
   ["/exports/scheme-packs", "Scheme verification pack", "Show attendance list"],
+  ["/compliance", "Compliance certificates", "SYN-FIRE-001"],
   ["/compliance/inspection", "Prepare for an inspection", "Fire safety certificate (NOC)"],
   ["/compliance/checks", "Safety drills and checks", "CCTV working check"],
   ["/compliance/committees", "Committees", "School Safety Committee"],

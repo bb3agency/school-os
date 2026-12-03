@@ -248,9 +248,21 @@ function CertificateDialog({
   );
 }
 
-function ValidUntil({ row }: { row: RegisterRow }) {
+/**
+ * When it ends. A fire or water certificate without a date is not one "without expiry": the date was
+ * left out, and nobody is reminded (FR-FIT-101).
+ */
+function ValidUntil({ row, usuallyEnds }: { row: RegisterRow; usuallyEnds: boolean }) {
   const t = useTranslations("compliance");
   const cert = row.certificate;
+  if (row.state === "no_expiry" && usuallyEnds) {
+    return (
+      <span className="flex flex-col items-start gap-1">
+        <Pill variant="review">{t("noDate")}</Pill>
+        <span className="text-sm text-ink-muted">{t("noDateHint")}</span>
+      </span>
+    );
+  }
   return (
     <span className="flex flex-col items-start gap-1">
       <StatePill state={row.state} />
@@ -368,7 +380,14 @@ export function ComplianceScreen() {
     {
       key: "validity",
       header: t("colValidity"),
-      cell: (row) => <ValidUntil row={row} />,
+      cell: (row) => (
+        <ValidUntil
+          row={row}
+          usuallyEnds={Boolean(
+            data?.kinds.find((k) => k.kind === row.kind)?.typical_validity_months,
+          )}
+        />
+      ),
     },
     {
       key: "owner",
@@ -421,7 +440,7 @@ export function ComplianceScreen() {
         }
         const name = cert.covers ? `${row.kind_label}, ${cert.covers}` : row.kind_label;
         return (
-          <span className="flex flex-wrap items-center gap-2">
+          <span className="flex items-center gap-1.5">
             <Button
               size="sm"
               variant={
@@ -502,7 +521,7 @@ export function ComplianceScreen() {
             { id: "expired", label: t("counts.expired"), value: String(data.counts.expired) },
             {
               id: "expiring",
-              label: t("counts.expiring", { days: data.expiring_days }),
+              label: t("counts.expiring"),
               value: String(data.counts.expiring),
             },
             { id: "missing", label: t("counts.missing"), value: String(data.counts.missing) },

@@ -27600,10 +27600,10 @@ export interface components {
              */
             due_on: string;
             /**
-             * Key
-             * @description Unique in the list (record id or catalogue key).
+             * Id
+             * @description Unique in the list (source and record id or catalogue code).
              */
-            key: string;
+            id: string;
             /**
              * Owner Name
              * @description Who renews the certificate, when someone was chosen.
