@@ -116,7 +116,7 @@ apps/api/app/
   release.py     python -m app.release check|apply: the idempotent steps after a release's migrations (docs/10 §8.2)
   devtools/      synthetic data generator (make seed-synthetic), demo school (make seed-demo), restore drill
                  (make restore-drill); local/ci only
-apps/api/migrations/  Alembic revisions 0001_baseline … 0146_i1_auth (linear chain; `alembic heads` shows the current head)
+apps/api/migrations/  Alembic revisions 0001_baseline … 0148_i1_operators (linear chain; `alembic heads` shows the current head)
 apps/api/tests/  tests per module (tests/<module>/) + cross-module suites (tests/security/, tests/migrations/, tests/api/, tests/deploy/, tests/perf/)
 apps/api/openapi.json  committed OpenAPI document (make openapi; freshness test)
 apps/worker/     Celery entrypoint (sos_worker.celery_app; imports app.* tasks and beat schedules)
@@ -141,6 +141,7 @@ Modules call other modules **only via their `service.py` public functions**. Nev
 make install          # uv sync --locked --all-packages + npm ci
 make dev              # local stack (db, valkey, s3, migrate, api, worker, beat, web); creates .env from .env.example
 make dev-host         # backing services in Docker; api, worker, beat, web on the host with reload (scripts/dev.py)
+                      #   ARGS="--keep-containers --no-seed" uses the containers that run already; prints who signs in
 make migrate          # alembic upgrade head + audit partitions, as sos_migrator (also runs inside make dev)
 make seed-synthetic   # synthetic schools, structure and staff; NEVER real data (refuses outside SOS_ENV=local|ci)
 make openapi          # regenerate apps/api/openapi.json, the TS client and the nav route-permission map (tests fail when stale)
