@@ -21,8 +21,7 @@
   },
   "academicStructure": {
     "classes": {
-      "addDescription": "Add a class with its name.",
-      "defaultsBody": "This adds any missing classes from Nursery to Class XII. Classes you already have stay as they are."
+      "addDescription": "Add a class with its name."
     }
   },
   "ask": {

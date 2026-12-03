@@ -72,6 +72,26 @@ export function ItemDetails({ item }: { item: PackItem }) {
   let text: string;
   switch (item.source) {
     case "certificate":
+      if (item.papers && (item.papers.length > 1 || item.papers.some((p) => p.covers))) {
+        // FR-FIT-100: several papers of the kind, each with what it covers.
+        return (
+          <ul className="space-y-1 text-sm break-words text-ink-muted">
+            {item.papers.map((paper) => (
+              <li key={paper.certificate_id}>
+                <span className="text-ink">{paper.covers ?? t("wholeSchool")}</span>
+                {": "}
+                {paper.valid_until
+                  ? t(paper.state === "expired" ? "expiredOn" : "validUntil", {
+                      date: formatDate(paper.valid_until) ?? paper.valid_until,
+                    })
+                  : t("noExpiry")}
+                {" · "}
+                {paper.has_copy ? t("copy") : t("noCopy")}
+              </li>
+            ))}
+          </ul>
+        );
+      }
       if (item.state === "missing") {
         text = t("certificateMissing");
       } else {
@@ -100,11 +120,32 @@ export function ItemDetails({ item }: { item: PackItem }) {
         : t("noNotice");
       break;
     case "dpdp_readiness":
+    case "wellbeing":
     case "committees":
       text = t("dpdp", { done: item.done ?? 0, applicable: item.applicable ?? 0 });
       break;
+    case "check":
+      text = item.last_done_on
+        ? t("checks", {
+            done: item.done ?? 0,
+            applicable: item.applicable ?? 0,
+            date: formatDate(item.last_done_on) ?? item.last_done_on,
+          })
+        : t("checksNever");
+      break;
+    case "policies":
+      text = t("policies", { count: item.applicable ?? 0, reviewed: item.done ?? 0 });
+      break;
+    case "staff_register":
+      text = t("staff", { count: item.done ?? 0 });
+      break;
+    case "staff_checks":
+      text = item.applicable
+        ? t("staffChecks", { done: item.done ?? 0, applicable: item.applicable })
+        : t("staff", { count: 0 });
+      break;
     default:
-      text = t("notTracked", { feature: item.feature ?? "" });
+      text = t("notTracked");
   }
   return <span className="text-sm break-words text-ink-muted">{text}</span>;
 }

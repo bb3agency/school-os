@@ -178,6 +178,8 @@ export function useDocumentOptions(
       // Newest first, as each list is (document ids are in time order).
       return [...byId.values()].sort((a, b) => (a.id < b.id ? 1 : -1));
     },
+    // FR-FIT-101: a scan uploaded in another tab while the form is open is there on coming back.
+    refetchOnWindowFocus: "always",
     retry,
   });
   const rows = query.data ?? [];

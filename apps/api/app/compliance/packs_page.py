@@ -19,7 +19,11 @@ from string import Template
 from typing import Final
 from zoneinfo import ZoneInfo
 
-from app.compliance.packs_schemas import InspectionPackDetailOut, InspectionPackItemOut
+from app.compliance.packs_schemas import (
+    InspectionPackDetailOut,
+    InspectionPackItemOut,
+    InspectionPackPaperOut,
+)
 from app.core.redaction import mask_aadhaar
 
 IST: Final = ZoneInfo("Asia/Kolkata")
@@ -44,7 +48,8 @@ tr { page-break-inside: avoid; }
 th, td { border: 1px solid #555; padding: 1.2mm 1.6mm; text-align: left; vertical-align: top;
   overflow-wrap: anywhere; }
 th { background: #f1f1f1; font-weight: 600; }
-.state { font-weight: 600; white-space: nowrap; }
+.state { font-weight: 600; }
+td { white-space: pre-line; }
 .note { font-size: 9pt; }
 .signatures { display: flex; gap: 10mm; margin-top: 14mm; page-break-inside: avoid; }
 .signatures div { flex: 1; border-top: 1px solid #111; padding-top: 1.5mm; font-size: 9pt; }
@@ -72,7 +77,7 @@ STATE_LABELS: Final = {
     "expired": "Expired",
     "missing": "Missing",
     "left_out": "Not included",
-    "not_tracked": "Not tracked in SchoolOS",
+    "not_tracked": "Own files",
 }
 
 SOURCE_LABELS: Final = {
@@ -83,7 +88,11 @@ SOURCE_LABELS: Final = {
     "dpdp_readiness": "DPDP readiness checklist",
     "wellbeing": "Student wellbeing guidelines",
     "committees": "Committees register",
-    "not_tracked": "Kept outside SchoolOS",
+    "check": "Safety checks",
+    "policies": "Policies",
+    "staff_register": "Staff register",
+    "staff_checks": "Staff register (safety checks)",
+    "not_tracked": "School's own files",
 }
 
 
@@ -127,7 +136,8 @@ ${rows}
 </tbody></table>
 <p class="note">Print each item from the screen named under "Kept in" and place it behind this
 index in the same order. Registers list students: they print only from the register screen,
-after confirming it is you. Items not tracked in SchoolOS are kept in the school's own files.</p>
+after confirming it is you. Items kept in the school's own files are listed so nothing is forgotten:
+tick them off by hand.</p>
 <div class="signatures">
 <div>Prepared by (office)</div>
 <div>Checked by (principal)</div>
@@ -158,8 +168,20 @@ def ist(value: dt.datetime) -> str:
     return value.astimezone(IST).strftime("%d %b %Y, %H:%M IST")
 
 
-def details(item: InspectionPackItemOut) -> str:  # noqa: PLR0911 - one line per source
-    """The one-line detail of an item (dates and counts only)."""
+def _paper_line(paper: InspectionPackPaperOut) -> str:
+    until = f"valid until {_day(paper.valid_until)}" if paper.valid_until else "no expiry"
+    if paper.state == "expired":
+        until = f"expired {_day(paper.valid_until)}"
+    parts = [f"No. {paper.reference_no}"] if paper.reference_no else []
+    parts += [until, "copy on file" if paper.has_copy else "no copy on file"]
+    return f"{paper.covers or 'Whole school'}: {'; '.join(parts)}"
+
+
+def details(item: InspectionPackItemOut) -> str:  # noqa: PLR0911, PLR0912 - one line per source
+    """The detail of an item (dates and counts only); one line for each paper when the school
+    holds several of a kind, or the paper says what it covers (FR-FIT-100)."""
+    if len(item.papers) > 1 or any(p.covers for p in item.papers):
+        return "\n".join(_paper_line(p) for p in item.papers)
     if item.source == "certificate":
         if item.state == "missing":
             return "Not recorded in SchoolOS"
@@ -176,7 +198,18 @@ def details(item: InspectionPackItemOut) -> str:  # noqa: PLR0911 - one line per
         return f"Given {_day(item.issued_on)}" if item.issued_on else "No notice recorded"
     if item.source in ("dpdp_readiness", "wellbeing", "committees"):
         return f"{item.done or 0} of {item.applicable or 0} done"
-    return f"Planned in SchoolOS ({item.feature})" if item.feature else DASH
+    if item.source == "check":
+        done = f"{item.done or 0} of {item.applicable or 0} up to date"
+        return f"{done}; last logged {_day(item.last_done_on)}" if item.last_done_on else done
+    if item.source == "policies":
+        return f"{item.applicable or 0} in the library; {item.done or 0} reviewed in time"
+    if item.source == "staff_register":
+        return f"{item.done} people on the register" if item.done else "Register not kept yet"
+    if item.source == "staff_checks":
+        if not item.applicable:
+            return "Register not kept yet"
+        return f"{item.done or 0} of {item.applicable} who work with children have clear checks"
+    return f"Planned in SchoolOS ({item.feature})" if item.feature else "Keep it ready"
 
 
 def _row(n: int, item: InspectionPackItemOut) -> str:
@@ -204,7 +237,7 @@ def render(data: IndexData) -> str:
     c = pack.counts
     summary = (
         f"{c.ready} ready, {c.attention} need attention, {c.missing} missing, "
-        f"{c.not_tracked} not tracked in SchoolOS"
+        f"{c.not_tracked} in the school's own files"
         + (f", {c.left_out} not included" if c.left_out else "")
     )
     address = f"<p>{_e(data.school_address)}</p>" if data.school_address else ""

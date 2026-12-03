@@ -16,6 +16,8 @@ import {
   sortStaff,
   suggestYearLabel,
   yearCreateSchema,
+  nextYear,
+  sectionNames,
   yearLabelFits,
 } from "./data";
 
@@ -183,8 +185,9 @@ describe("academic structure screen (US-202, FR-TEN-010)", () => {
     renderWithIntl(<AcademicStructureScreen />);
     await userEvent.click(await screen.findByRole("button", { name: "Add academic year" }));
     const dialog = screen.getByRole("dialog", { name: "Add academic year" });
-    await userEvent.type(within(dialog).getByLabelText("Year"), "2027-28");
-    await userEvent.type(within(dialog).getByLabelText("Starts on"), "2027-06-01");
+    // FR-FIT-111: the year after the newest one is filled in; only the last day is different here.
+    expect(within(dialog).getByLabelText("Year")).toHaveValue("2027-28");
+    await userEvent.clear(within(dialog).getByLabelText("Ends on"));
     await userEvent.type(within(dialog).getByLabelText("Ends on"), "2028-04-30");
     await userEvent.click(within(dialog).getByLabelText(/Make this the current year/));
     await userEvent.click(within(dialog).getByRole("button", { name: "Add year" }));
@@ -219,6 +222,9 @@ describe("academic structure screen (US-202, FR-TEN-010)", () => {
     renderWithIntl(<AcademicStructureScreen />);
     await userEvent.click(await screen.findByRole("button", { name: "Add academic year" }));
     const dialog = screen.getByRole("dialog", { name: "Add academic year" });
+    for (const name of ["Year", "Starts on", "Ends on"]) {
+      await userEvent.clear(within(dialog).getByLabelText(name));
+    }
     await userEvent.type(within(dialog).getByLabelText("Year"), "2026");
     await userEvent.click(within(dialog).getByRole("button", { name: "Add year" }));
     expect(await within(dialog).findAllByText(messages.en.validation.required)).toHaveLength(2);
@@ -232,9 +238,14 @@ describe("academic structure screen (US-202, FR-TEN-010)", () => {
     renderWithIntl(<AcademicStructureScreen />);
     await userEvent.click(await screen.findByRole("button", { name: "Add academic year" }));
     const dialog = screen.getByRole("dialog", { name: "Add academic year" });
-    await userEvent.type(within(dialog).getByLabelText("Year"), "2026-27");
-    await userEvent.type(within(dialog).getByLabelText("Starts on"), "2026-07-01");
-    await userEvent.type(within(dialog).getByLabelText("Ends on"), "2027-03-31");
+    for (const [name, value] of [
+      ["Year", "2026-27"],
+      ["Starts on", "2026-07-01"],
+      ["Ends on", "2027-03-31"],
+    ] as const) {
+      await userEvent.clear(within(dialog).getByLabelText(name));
+      await userEvent.type(within(dialog).getByLabelText(name), value);
+    }
     await userEvent.click(within(dialog).getByRole("button", { name: "Add year" }));
     expect(
       await within(dialog).findByText(
@@ -407,9 +418,80 @@ describe("academic structure screen (US-202, FR-TEN-010)", () => {
     stub.routes["POST /bff/api/v1/classes/defaults"] = () => page([CLASS_6]);
     renderWithIntl(<AcademicStructureScreen />);
     await userEvent.click(await screen.findByRole("button", { name: "Add standard classes" }));
-    const dialog = screen.getByRole("dialog", { name: "Add standard classes?" });
+    const dialog = screen.getByRole("dialog", { name: "Add standard classes" });
     await userEvent.click(within(dialog).getByRole("button", { name: "Add missing classes" }));
     await waitFor(() => expect(stub.callsTo("POST /bff/api/v1/classes/defaults")).toHaveLength(1));
+    expect(bodyOf("POST /bff/api/v1/classes/defaults")).toEqual({
+      first: "NUR",
+      last: "X",
+      names: "roman",
+    });
+  });
+
+  it("FR-FIT-110: sends the school's own range and way of writing classes", async () => {
+    structure([READ, MANAGE]);
+    stub.routes["POST /bff/api/v1/classes/defaults"] = () => page([CLASS_6]);
+    renderWithIntl(<AcademicStructureScreen />);
+    await userEvent.click(await screen.findByRole("button", { name: "Add standard classes" }));
+    const dialog = screen.getByRole("dialog", { name: "Add standard classes" });
+    await userEvent.selectOptions(within(dialog).getByLabelText("Lowest class"), "LKG");
+    await userEvent.selectOptions(
+      within(dialog).getByLabelText(/How you write them/),
+      "1st Class to 10th Class",
+    );
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add missing classes" }));
+    await waitFor(() => expect(stub.callsTo("POST /bff/api/v1/classes/defaults")).toHaveLength(1));
+    expect(bodyOf("POST /bff/api/v1/classes/defaults")).toEqual({
+      first: "LKG",
+      last: "X",
+      names: "ordinal",
+    });
+  });
+
+  it("FR-FIT-109: adds the same sections to every ticked class at once", async () => {
+    structure([READ, MANAGE]);
+    stub.routes["POST /bff/api/v1/sections/several"] = () =>
+      Response.json({ created: [], existing: 0 }, { status: 201 });
+    renderWithIntl(<AcademicStructureScreen />);
+    await userEvent.click(await screen.findByRole("button", { name: "Sections for many classes" }));
+    const dialog = screen.getByRole("dialog", { name: "Add sections to 2026-27" });
+    const names = within(dialog).getByLabelText(/^Sections/);
+    await userEvent.clear(names);
+    await userEvent.type(names, "Rose, Lily,rose");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Add sections" }));
+    await waitFor(() => expect(stub.callsTo("POST /bff/api/v1/sections/several")).toHaveLength(1));
+    expect(bodyOf("POST /bff/api/v1/sections/several")).toMatchObject({
+      academic_year_id: YEAR_NOW.id,
+      names: ["Rose", "Lily"],
+    });
+    expect(bodyOf("POST /bff/api/v1/sections/several").class_ids).toContain(CLASS_6.id);
+  });
+
+  it("FR-FIT-109: copies the sections of the year before", async () => {
+    structure([READ, MANAGE]);
+    stub.routes["POST /bff/api/v1/sections/several"] = () =>
+      Response.json({ created: [], existing: 0 }, { status: 201 });
+    renderWithIntl(<AcademicStructureScreen />);
+    await userEvent.click(await screen.findByRole("button", { name: "Copy sections of 2025-26" }));
+    const dialog = screen.getByRole("dialog");
+    await userEvent.click(within(dialog).getByRole("button", { name: "Copy sections" }));
+    await waitFor(() => expect(stub.callsTo("POST /bff/api/v1/sections/several")).toHaveLength(1));
+    expect(bodyOf("POST /bff/api/v1/sections/several")).toEqual({
+      academic_year_id: YEAR_NOW.id,
+      copy_from_year_id: YEAR_OLD.id,
+    });
+  });
+
+  it("FR-FIT-111: suggests the next year, and the running one when there is none", () => {
+    const years = [{ ...YEAR_NOW, starts_on: "2026-06-12", ends_on: "2027-04-23" }];
+    expect(nextYear(years, "2026-12-03")).toEqual({
+      label: "2027-28",
+      starts_on: "2027-06-12",
+      ends_on: "2028-04-23",
+    });
+    expect(nextYear([], "2027-02-10").label).toBe("2026-27");
+    expect(nextYear([], "2027-04-02").label).toBe("2027-28");
+    expect(sectionNames(" A , b;C\nA ,, ")).toEqual(["A", "b", "C"]);
   });
 
   it("adds a section to the chosen year and renames one with If-Match", async () => {

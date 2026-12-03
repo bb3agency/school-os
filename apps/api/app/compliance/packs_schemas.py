@@ -29,6 +29,17 @@ class _Out(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class InspectionPackPaperOut(_Out):
+    """One current certificate behind an item (a school may hold several; FR-FIT-100)."""
+
+    certificate_id: uuid.UUID
+    covers: str | None
+    reference_no: str | None
+    valid_until: dt.date | None
+    has_copy: bool
+    state: ItemState
+
+
 class InspectionPackItemOut(_Out):
     key: str
     label: str
@@ -40,6 +51,10 @@ class InspectionPackItemOut(_Out):
         default=None, description="not_tracked: the research id that would add this evidence."
     )
     kind: str | None = Field(default=None, description="certificate: the catalogue kind.")
+    papers: list[InspectionPackPaperOut] = Field(
+        default_factory=list,
+        description="certificate: every current paper of the kind; the item shows the worst one.",
+    )
     certificate_id: uuid.UUID | None = None
     valid_until: dt.date | None = None
     has_copy: bool | None = Field(default=None, description="certificate: a copy in Documents.")
@@ -53,6 +68,9 @@ class InspectionPackItemOut(_Out):
     issued_on: dt.date | None = None
     done: int | None = None
     applicable: int | None = None
+    last_done_on: dt.date | None = Field(
+        default=None, description="check: the latest entry of the item's checks."
+    )
 
 
 class InspectionPackCountsOut(_Out):

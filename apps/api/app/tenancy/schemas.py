@@ -251,6 +251,19 @@ class ClassOut(_Out):
     updated_at: dt.datetime
 
 
+ClassNames = Literal["roman", "number", "ordinal"]
+
+
+class DefaultClassesIn(_In):
+    """Which standard classes to add and how the school writes them (FR-FIT-110)."""
+
+    first: ClassCode | None = Field(default=None, description="Code of the lowest class (NUR).")
+    last: ClassCode | None = Field(default=None, description="Code of the highest class (X).")
+    names: ClassNames = Field(
+        default="roman", description="Class X, Class 10 or 10th Class (Nursery to UKG stay)."
+    )
+
+
 # --- sections ------------------------------------------------------------------------------
 
 
@@ -259,6 +272,28 @@ class SectionCreate(_In):
     class_id: uuid.UUID
     name: SectionName
     class_teacher_membership_id: uuid.UUID | None = None
+
+
+class SectionsCreate(_In):
+    """Add many sections to a year at once (FR-FIT-109): the same names in each chosen class, or
+    the sections another year has. What already exists is left as it is."""
+
+    academic_year_id: uuid.UUID
+    class_ids: list[uuid.UUID] = Field(default_factory=list, max_length=40)
+    names: list[SectionName] = Field(default_factory=list, max_length=20)
+    copy_from_year_id: uuid.UUID | None = None
+
+    @model_validator(mode="after")
+    def _one_way(self) -> Self:
+        typed = bool(self.class_ids) and bool(self.names)
+        if typed == (self.copy_from_year_id is not None) or bool(self.class_ids) != bool(
+            self.names
+        ):
+            raise ValueError("send class_ids and names, or copy_from_year_id")
+        folded = {n.casefold() for n in self.names}
+        if len(folded) != len(self.names) or len(set(self.class_ids)) != len(self.class_ids):
+            raise ValueError("classes and names must not repeat")
+        return self
 
 
 class SectionUpdate(_In):
@@ -285,6 +320,11 @@ class SectionOut(_Out):
     version: int
     created_at: dt.datetime
     updated_at: dt.datetime
+
+
+class SectionsCreated(_Out):
+    created: list[SectionOut]
+    existing: int = Field(description="Sections that were there already (left as they are).")
 
 
 # --- school settings (FR-TEN-012) -------------------------------------------------------------

@@ -9,16 +9,20 @@ the service answers 404 for a policy not asked of the caller. Writes to an exist
 
 from __future__ import annotations
 
+import datetime as dt
 import uuid
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Query, Response
+from fastapi.responses import HTMLResponse
 
 from app.authz.catalog import AUTHENTICATED
 from app.authz.context import UserContext
 from app.authz.dependencies import TenantDB, require
 from app.authz.http import IdempotencyDep, IfMatch, etag
-from app.compliance import checks, policies
+from app.compliance import checks, dates, policies
+from app.compliance.dates_schemas import ComplianceDatesOut
+from app.compliance.safety_page import STYLE_CSP
 from app.compliance.safety_schemas import (
     CheckCreate,
     ChecksLogOut,
@@ -73,6 +77,52 @@ def list_check_entries(
     """The log, newest first (at most 200), optionally of one kind. Permission
     ``compliance.read``."""
     return checks.entries(db, ctx, kind=kind)
+
+
+_PRINT_DOC: dict[int | str, dict[str, Any]] = {
+    200: {"content": {"text/html": {}}, "description": "Print-ready A4 page"}
+}
+
+
+def _print(page: str, name: str) -> HTMLResponse:
+    return HTMLResponse(
+        page,
+        headers={
+            "Content-Security-Policy": STYLE_CSP,
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Content-Disposition": f'inline; filename="{name}.html"',
+        },
+    )
+
+
+@router.get("/checks/print", response_class=HTMLResponse, responses=_PRINT_DOC)
+def print_checks(
+    ctx: Reader,
+    db: TenantDB,
+    from_: Annotated[dt.date | None, Query(alias="from")] = None,
+    to: dt.date | None = None,
+) -> HTMLResponse:
+    """The register of safety drills and checks as an A4 page, oldest first, for a period or
+    everything logged (FR-FIT-106). Permission ``compliance.read``."""
+    return _print(checks.register_page(db, ctx, since=from_, until=to), "drills-and-checks")
+
+
+# --- all dates in one list (FR-FIT-105) ---------------------------------------------------------
+
+
+@router.get("/dates", response_model=ComplianceDatesOut)
+def get_dates(ctx: Reader, db: TenantDB) -> ComplianceDatesOut:
+    """What lapses or falls due in the next year, soonest first, over the certificates, safety
+    checks and returns, policies, committees (with ``committees.read``) and portal windows (with
+    ``dq.readiness.read``). Permission ``compliance.read``."""
+    return dates.dates(db, ctx)
+
+
+@router.get("/dates/print", response_class=HTMLResponse, responses=_PRINT_DOC)
+def print_dates(ctx: Reader, db: TenantDB) -> HTMLResponse:
+    """The same list as an A4 page, month by month (permission ``compliance.read``)."""
+    return _print(dates.print_page(db, ctx), "dates-to-keep")
 
 
 @router.post("/checks/entries", response_model=ComplianceCheckOut, status_code=201)

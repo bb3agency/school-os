@@ -12293,8 +12293,27 @@
       },
       "CertificateCreate": {
         "additionalProperties": false,
-        "description": "Record a certificate. When the school already has a current one of the same catalogue\nkind, this is its renewal: the old one is kept as history (``superseded``). For ``other``,\nsend ``label`` and, to renew one, ``renews_id``.",
+        "description": "Record a certificate. When the school already has one current certificate of the same\ncatalogue kind, this is its renewal: the old one is kept as history (``superseded``). With\n``another`` it is a further one held beside it (a second building or lift; ``covers`` says\nwhich). When several are current, ``renews_id`` says which one is renewed. For ``other``,\nsend ``label`` and, to renew one, ``renews_id``.",
         "properties": {
+          "another": {
+            "default": false,
+            "description": "A further paper of the kind beside the current ones, not a renewal (FR-FIT-100). Not for 'other' (always separate).",
+            "title": "Another",
+            "type": "boolean"
+          },
+          "covers": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the paper covers, as printed (building, floors, rooms, which lift). Needed to hold two papers of one kind side by side (FR-FIT-100).",
+            "title": "Covers"
+          },
           "document_id": {
             "anyOf": [
               {
@@ -12388,7 +12407,7 @@
                 "type": "null"
               }
             ],
-            "description": "Only for kind 'other': the current certificate it renews.",
+            "description": "The current certificate of this kind it renews; needed for 'other' and when the school holds several of the kind.",
             "title": "Renews Id"
           },
           "valid_from": {
@@ -12425,6 +12444,30 @@
       },
       "CertificateDetailOut": {
         "properties": {
+          "apply_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last day to apply for the renewal, for papers that must be renewed months early (FR-FIT-103).",
+            "title": "Apply By"
+          },
+          "covers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covers"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -13472,6 +13515,19 @@
         "additionalProperties": false,
         "description": "Correct the current certificate (the whole set of editable fields; send them all).",
         "properties": {
+          "covers": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What the paper covers, as printed (building, floors, rooms, which lift). Needed to hold two papers of one kind side by side (FR-FIT-100).",
+            "title": "Covers"
+          },
           "document_id": {
             "anyOf": [
               {
@@ -14024,6 +14080,18 @@
           "note": {
             "title": "Note",
             "type": "string"
+          },
+          "yearly_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MM-DD: due on this date every year (a return).",
+            "title": "Yearly On"
           }
         },
         "required": [
@@ -14182,6 +14250,7 @@
                 "type": "null"
               }
             ],
+            "description": "For a return never logged: its next fixed date. null: nothing logged yet.",
             "title": "Next Due"
           },
           "state": {
@@ -14194,6 +14263,18 @@
             ],
             "title": "State",
             "type": "string"
+          },
+          "yearly_on": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "MM-DD: due on this date every year (a return).",
+            "title": "Yearly On"
           }
         },
         "required": [
@@ -16807,6 +16888,13 @@
             ],
             "title": "Next Meeting Due"
           },
+          "returns": {
+            "items": {
+              "$ref": "#/components/schemas/CommitteeReturnOut"
+            },
+            "title": "Returns",
+            "type": "array"
+          },
           "status": {
             "enum": [
               "active",
@@ -17681,6 +17769,69 @@
         "title": "CommitteeMemberUpdate",
         "type": "object"
       },
+      "CommitteeReturnOut": {
+        "description": "A yearly return the committee prepares, logged under Safety checks (FR-FIT-104).",
+        "properties": {
+          "kind": {
+            "description": "The check kind to log when it was sent.",
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "last_done_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Done On"
+          },
+          "next_due": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Due"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "ok",
+              "due_soon",
+              "overdue",
+              "never",
+              "logged"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "note",
+          "state",
+          "last_done_on",
+          "next_due"
+        ],
+        "title": "CommitteeReturnOut",
+        "type": "object"
+      },
       "CommitteeRoleOut": {
         "properties": {
           "key": {
@@ -18138,6 +18289,30 @@
       },
       "ComplianceCertificateOut": {
         "properties": {
+          "apply_by": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The last day to apply for the renewal, for papers that must be renewed months early (FR-FIT-103).",
+            "title": "Apply By"
+          },
+          "covers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covers"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -18473,6 +18648,156 @@
           "version"
         ],
         "title": "ComplianceCheckOut",
+        "type": "object"
+      },
+      "ComplianceDateOut": {
+        "properties": {
+          "days_left": {
+            "description": "Negative once it is overdue.",
+            "title": "Days Left",
+            "type": "integer"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What a certificate covers.",
+            "title": "Detail"
+          },
+          "due_on": {
+            "format": "date",
+            "title": "Due On",
+            "type": "string"
+          },
+          "key": {
+            "description": "Unique in the list (record id or catalogue key).",
+            "title": "Key",
+            "type": "string"
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who renews the certificate, when someone was chosen.",
+            "title": "Owner Name"
+          },
+          "record_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The certificate, policy or committee; null for a check or window.",
+            "title": "Record Id"
+          },
+          "source": {
+            "enum": [
+              "certificate",
+              "certificate_apply",
+              "check",
+              "policy",
+              "committee_term",
+              "committee_meeting",
+              "portal"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "overdue",
+              "due_soon",
+              "later"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "description": "The certificate, check, policy, committee or window.",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source",
+          "key",
+          "title",
+          "due_on",
+          "days_left",
+          "state"
+        ],
+        "title": "ComplianceDateOut",
+        "type": "object"
+      },
+      "ComplianceDatesOut": {
+        "properties": {
+          "certificates_missing": {
+            "description": "Expected certificates not recorded yet: no date is known for them.",
+            "title": "Certificates Missing",
+            "type": "integer"
+          },
+          "checks_never": {
+            "description": "Checks never logged: no date is known for them.",
+            "title": "Checks Never",
+            "type": "integer"
+          },
+          "due_soon": {
+            "title": "Due Soon",
+            "type": "integer"
+          },
+          "due_soon_days": {
+            "title": "Due Soon Days",
+            "type": "integer"
+          },
+          "items": {
+            "description": "Soonest first; overdue ones lead.",
+            "items": {
+              "$ref": "#/components/schemas/ComplianceDateOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "overdue": {
+            "title": "Overdue",
+            "type": "integer"
+          },
+          "today": {
+            "format": "date",
+            "title": "Today",
+            "type": "string"
+          },
+          "until": {
+            "description": "Dates up to this day are listed.",
+            "format": "date",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "overdue",
+          "due_soon",
+          "due_soon_days",
+          "until",
+          "certificates_missing",
+          "checks_never",
+          "today"
+        ],
+        "title": "ComplianceDatesOut",
         "type": "object"
       },
       "ComplianceOwnerOut": {
@@ -22142,6 +22467,49 @@
           }
         },
         "title": "DecisionIn",
+        "type": "object"
+      },
+      "DefaultClassesIn": {
+        "additionalProperties": false,
+        "description": "Which standard classes to add and how the school writes them (FR-FIT-110).",
+        "properties": {
+          "first": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code of the lowest class (NUR).",
+            "title": "First"
+          },
+          "last": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Code of the highest class (X).",
+            "title": "Last"
+          },
+          "names": {
+            "default": "roman",
+            "description": "Class X, Class 10 or 10th Class (Nursery to UKG stay).",
+            "enum": [
+              "roman",
+              "number",
+              "ordinal"
+            ],
+            "title": "Names",
+            "type": "string"
+          }
+        },
+        "title": "DefaultClassesIn",
         "type": "object"
       },
       "DeletionCertificateOut": {
@@ -39818,6 +40186,19 @@
             "title": "Label",
             "type": "string"
           },
+          "last_done_on": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "check: the latest entry of the item's checks.",
+            "title": "Last Done On"
+          },
           "note": {
             "anyOf": [
               {
@@ -39840,6 +40221,14 @@
               }
             ],
             "title": "Notice Id"
+          },
+          "papers": {
+            "description": "certificate: every current paper of the kind; the item shows the worst one.",
+            "items": {
+              "$ref": "#/components/schemas/InspectionPackPaperOut"
+            },
+            "title": "Papers",
+            "type": "array"
           },
           "published_at": {
             "anyOf": [
@@ -39890,6 +40279,10 @@
               "dpdp_readiness",
               "wellbeing",
               "committees",
+              "check",
+              "policies",
+              "staff_register",
+              "staff_checks",
               "not_tracked"
             ],
             "title": "Source",
@@ -40037,6 +40430,78 @@
           "generated_by_name"
         ],
         "title": "InspectionPackOut",
+        "type": "object"
+      },
+      "InspectionPackPaperOut": {
+        "description": "One current certificate behind an item (a school may hold several; FR-FIT-100).",
+        "properties": {
+          "certificate_id": {
+            "format": "uuid",
+            "title": "Certificate Id",
+            "type": "string"
+          },
+          "covers": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Covers"
+          },
+          "has_copy": {
+            "title": "Has Copy",
+            "type": "boolean"
+          },
+          "reference_no": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference No"
+          },
+          "state": {
+            "enum": [
+              "ready",
+              "expiring",
+              "no_copy",
+              "incomplete",
+              "expired",
+              "missing",
+              "left_out",
+              "not_tracked"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "required": [
+          "certificate_id",
+          "covers",
+          "reference_no",
+          "valid_until",
+          "has_copy",
+          "state"
+        ],
+        "title": "InspectionPackPaperOut",
         "type": "object"
       },
       "InspectionPackReadinessOut": {
@@ -41964,9 +42429,20 @@
       "KindOut": {
         "properties": {
           "applies": {
-            "description": "It applies to this school's boards (expected).",
+            "description": "Every school with these boards should hold it.",
             "title": "Applies",
             "type": "boolean"
+          },
+          "apply_before_days": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Apply Before Days"
           },
           "authority": {
             "title": "Authority",
@@ -41991,6 +42467,24 @@
           "note": {
             "title": "Note",
             "type": "string"
+          },
+          "offered": {
+            "default": true,
+            "description": "It can be recorded here: expected, or needed by some schools.",
+            "title": "Offered",
+            "type": "boolean"
+          },
+          "only_if": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Needed only by some schools ('the school has a lift'): never missing.",
+            "title": "Only If"
           },
           "typical_validity_months": {
             "anyOf": [
@@ -70286,6 +70780,75 @@
           }
         },
         "title": "SectionUpdate",
+        "type": "object"
+      },
+      "SectionsCreate": {
+        "additionalProperties": false,
+        "description": "Add many sections to a year at once (FR-FIT-109): the same names in each chosen class, or\nthe sections another year has. What already exists is left as it is.",
+        "properties": {
+          "academic_year_id": {
+            "format": "uuid",
+            "title": "Academic Year Id",
+            "type": "string"
+          },
+          "class_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 40,
+            "title": "Class Ids",
+            "type": "array"
+          },
+          "copy_from_year_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copy From Year Id"
+          },
+          "names": {
+            "items": {
+              "maxLength": 16,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 20,
+            "title": "Names",
+            "type": "array"
+          }
+        },
+        "required": [
+          "academic_year_id"
+        ],
+        "title": "SectionsCreate",
+        "type": "object"
+      },
+      "SectionsCreated": {
+        "properties": {
+          "created": {
+            "items": {
+              "$ref": "#/components/schemas/SectionOut"
+            },
+            "title": "Created",
+            "type": "array"
+          },
+          "existing": {
+            "description": "Sections that were there already (left as they are).",
+            "title": "Existing",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "created",
+          "existing"
+        ],
+        "title": "SectionsCreated",
         "type": "object"
       },
       "SecurityOut": {
@@ -98925,8 +99488,25 @@
     },
     "/api/v1/classes/defaults": {
       "post": {
-        "description": "Add any missing classes from Nursery to XII with English and Telugu names (the Telugu\nnames are stored but ``display_te`` is empty while Telugu is hidden, ADR-0036); existing\nclasses are kept (permission ``tenant.structure.manage``).",
+        "description": "Add any missing classes from Nursery to XII, or only the range and in the way of writing\nthem sent (Class X, Class 10, 10th Class), with English and Telugu names (the Telugu names\nare stored but ``display_te`` is empty while Telugu is hidden, ADR-0036); existing classes\nare kept (permission ``tenant.structure.manage``). Errors (422): ``unknown_class``.",
         "operationId": "add_default_classes_api_v1_classes_defaults_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/DefaultClassesIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -98937,6 +99517,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           },
           "429": {
             "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
@@ -99525,7 +100115,7 @@
         ]
       },
       "post": {
-        "description": "Record a certificate; for a kind the school already holds this is its renewal (the old\none is kept as history). Permission ``compliance.manage``. Errors (422): ``unknown_kind``,\n``label_required``, ``label_not_allowed``, ``renews_not_allowed``, ``renews_not_found``,\n``document_not_found``, ``owner_not_active``, ``aadhaar_full_number_rejected``; 409 when\nanother renewal won the race. Accepts ``Idempotency-Key``.",
+        "description": "Record a certificate; for a kind the school already holds this is its renewal (the old\none is kept as history), or with ``another`` a further one beside it (``covers`` says which\nbuilding or lift). Permission ``compliance.manage``. Errors (422): ``unknown_kind``,\n``label_required``, ``label_not_allowed``, ``renews_not_allowed``, ``renews_required``,\n``renews_not_found``, ``covers_required``, ``covers_taken``,\n``document_not_found``, ``owner_not_active``, ``aadhaar_full_number_rejected``; 409 when\nanother renewal won the race. Accepts ``Idempotency-Key``.",
         "operationId": "record_certificate_api_v1_compliance_certificates_post",
         "requestBody": {
           "content": {
@@ -100050,6 +100640,98 @@
           }
         },
         "summary": "Remove Check",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/checks/print": {
+      "get": {
+        "description": "The register of safety drills and checks as an A4 page, oldest first, for a period or\neverything logged (FR-FIT-106). Permission ``compliance.read``.",
+        "operationId": "print_checks_api_v1_compliance_checks_print_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "To"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 page"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Checks",
         "tags": [
           "compliance"
         ]
@@ -100896,6 +101578,98 @@
           }
         },
         "summary": "Dissolve Committee",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/dates": {
+      "get": {
+        "description": "What lapses or falls due in the next year, soonest first, over the certificates, safety\nchecks and returns, policies, committees (with ``committees.read``) and portal windows (with\n``dq.readiness.read``). Permission ``compliance.read``.",
+        "operationId": "get_dates_api_v1_compliance_dates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ComplianceDatesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get Dates",
+        "tags": [
+          "compliance"
+        ]
+      }
+    },
+    "/api/v1/compliance/dates/print": {
+      "get": {
+        "description": "The same list as an A4 page, month by month (permission ``compliance.read``).",
+        "operationId": "print_dates_api_v1_compliance_dates_print_get",
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 page"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Print Dates",
         "tags": [
           "compliance"
         ]
@@ -152794,6 +153568,72 @@
           }
         },
         "summary": "Create Section",
+        "tags": [
+          "school"
+        ]
+      }
+    },
+    "/api/v1/sections/several": {
+      "post": {
+        "description": "Add many sections to an academic year at once: the same names in each chosen class, or the\nsections another year has (without its class teachers). Sections that exist are left as they\nare (permission ``tenant.structure.manage``). An archived year or class answers 409\n``structure_archived``. Accepts ``Idempotency-Key``.",
+        "operationId": "create_sections_api_v1_sections_several_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SectionsCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SectionsCreated"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Create Sections",
         "tags": [
           "school"
         ]

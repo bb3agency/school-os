@@ -1527,6 +1527,16 @@ SPECS: dict[tuple[str, str], Builder] = {
         },
         {},
     ),
+    # FR-FIT-109: many sections at once.
+    ("POST", "/api/v1/sections/several"): lambda w, r, a: (
+        "/api/v1/sections/several",
+        {
+            "academic_year_id": str(w.a.ids["year"]),
+            "class_ids": [str(w.a.ids["class_ix"])],
+            "names": [W.unique("M")[:10]],
+        },
+        {},
+    ),
     ("PATCH", "/api/v1/sections/{section_id}"): lambda w, r, a: (
         f"/api/v1/sections/{w.a.ids['section_9a']}",
         {},

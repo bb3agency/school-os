@@ -9,6 +9,9 @@ Pure module (no database or web). ``verified: false``: the frequencies and the r
 are SchoolOS proposals from secondary sources; the school decides and SchoolOS only reminds.
 
 - :func:`add_months` moves a date by whole months (the 31st becomes the month's last day).
+- A kind with ``yearly_on`` (``MM-DD``) is a return due on that date every year (the yearly POSH
+  report by 31 January): :func:`next_due` gives the next such date that the latest entry does not
+  already cover (FR-FIT-104).
 - :func:`check_state` says whether a periodic check is ``ok``, ``due_soon``, ``overdue`` or
   ``never`` done (``logged`` for a kind without a frequency).
 - :func:`review_state` does the same for a policy's review date.
@@ -33,6 +36,9 @@ from app.compliance.config import BOARDS
 
 KEY: Final = re.compile(r"^[a-z][a-z0-9_]{1,62}$")
 OTHER: Final = "other"
+# An entry covers the yearly date that follows it within this many months, so a return filed a few
+# weeks early or late does not count for two years (FR-FIT-104).
+YEARLY_COVERS_MONTHS: Final = 6
 
 CheckState = Literal["ok", "due_soon", "overdue", "never", "logged"]
 ReviewState = Literal["ok", "due_soon", "overdue"]
@@ -59,6 +65,10 @@ class Reminders(_Model):
 class CheckKind(_Model):
     label: str = Field(min_length=3, max_length=120)
     every_months: int | None = Field(default=None, ge=1, le=60)
+    yearly_on: str | None = Field(default=None, pattern=r"^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$")
+    """``MM-DD``: due on this date every year, instead of so many months after the last entry."""
+    committee: str | None = Field(default=None, pattern=KEY.pattern)
+    """The committee kind that prepares it: shown on that committee's page (FR-FIT-104)."""
     boards: tuple[str, ...] = ()
     drill: bool = False
     note: str = Field(min_length=3, max_length=300)
@@ -69,6 +79,16 @@ class CheckKind(_Model):
     """``false`` until the source has been checked against the official text (FR-COMP-075)."""
     disclosure_items: tuple[str, ...] = ()
     """CBSE Appendix IX item keys the check backs (``app/disclosure/formats``; informational)."""
+
+    @model_validator(mode="after")
+    def _one_rule(self) -> CheckKind:
+        if self.yearly_on is not None:
+            if self.every_months is not None:
+                raise ValueError("every_months or yearly_on, not both")
+            month, day = (int(p) for p in self.yearly_on.split("-"))
+            if day > calendar.monthrange(2001, month)[1]:
+                raise ValueError("yearly_on is no date of every year")
+        return self
 
     @field_validator("disclosure_items")
     @classmethod
@@ -102,7 +122,7 @@ class ChecksCatalogue(_Model):
     def _kinds(self) -> ChecksCatalogue:
         if OTHER not in self.kinds:
             raise ValueError("the reserved kind 'other' is required")
-        if self.kinds[OTHER].every_months is not None:
+        if self.kinds[OTHER].every_months is not None or self.kinds[OTHER].yearly_on is not None:
             raise ValueError("'other' has no frequency")
         if self.kinds[OTHER].disclosure_items:
             raise ValueError("'other' backs no disclosure item")
@@ -221,11 +241,22 @@ def add_months(day: dt.date, months: int) -> dt.date:
     return dt.date(year, month + 1, min(day.day, last))
 
 
+def yearly_date(kind: CheckKind, after: dt.date) -> dt.date | None:
+    """The first ``yearly_on`` date of the kind on or after ``after`` (FR-FIT-104)."""
+    if kind.yearly_on is None:
+        return None
+    month, day = (int(p) for p in kind.yearly_on.split("-"))
+    this_year = dt.date(after.year, month, day)
+    return this_year if this_year >= after else dt.date(after.year + 1, month, day)
+
+
 def next_due(kind: CheckKind, last_done: dt.date | None) -> dt.date | None:
     """FR-COMP-050: the day the next check falls due (``None``: never done, or no frequency)."""
-    if last_done is None or kind.every_months is None:
+    if last_done is None:
         return None
-    return add_months(last_done, kind.every_months)
+    if kind.yearly_on is not None:
+        return yearly_date(kind, add_months(last_done, YEARLY_COVERS_MONTHS))
+    return None if kind.every_months is None else add_months(last_done, kind.every_months)
 
 
 def check_state(
@@ -255,6 +286,7 @@ def review_state(review_due: dt.date, today: dt.date, *, due_soon_days: int) -> 
 
 __all__ = [
     "OTHER",
+    "YEARLY_COVERS_MONTHS",
     "CheckKind",
     "CheckState",
     "ChecksCatalogue",
@@ -272,4 +304,5 @@ __all__ = [
     "parse_policies",
     "policies",
     "review_state",
+    "yearly_date",
 ]

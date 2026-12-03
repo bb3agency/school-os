@@ -94,6 +94,14 @@ export function itemHref(item: PackItem): string | null {
       return "/compliance/wellbeing";
     case "committees":
       return "/compliance/committees";
+    case "check":
+      return "/compliance/checks";
+    case "policies":
+      return "/compliance/policies";
+    case "staff_register":
+      return "/staff-register";
+    case "staff_checks":
+      return "/staff-register/safety";
     default:
       return null;
   }

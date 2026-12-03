@@ -1040,6 +1040,12 @@
       ],
       "school_wide": true
     },
+    "GET /api/v1/compliance/checks/print": {
+      "any_of": [
+        "compliance.read"
+      ],
+      "school_wide": true
+    },
     "GET /api/v1/compliance/committee-meetings/{meeting_id}": {
       "any_of": [
         "committees.read"
@@ -1055,6 +1061,18 @@
     "GET /api/v1/compliance/committees/{committee_id}": {
       "any_of": [
         "committees.read"
+      ],
+      "school_wide": true
+    },
+    "GET /api/v1/compliance/dates": {
+      "any_of": [
+        "compliance.read"
+      ],
+      "school_wide": true
+    },
+    "GET /api/v1/compliance/dates/print": {
+      "any_of": [
+        "compliance.read"
       ],
       "school_wide": true
     },
@@ -6003,6 +6021,12 @@
       "school_wide": true
     },
     "POST /api/v1/sections": {
+      "any_of": [
+        "tenant.structure.manage"
+      ],
+      "school_wide": true
+    },
+    "POST /api/v1/sections/several": {
       "any_of": [
         "tenant.structure.manage"
       ],
