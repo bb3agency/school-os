@@ -1433,10 +1433,12 @@ def test_FR_FIT_131_a_notice_says_which_task_it_is_about(
     assert about(first) == [title]
     # The notice itself keeps ids only.
     with admin_engine.connect() as c:
-        stored = c.execute(
-            text("SELECT params::text FROM ops.notifications WHERE resource_id = :r"),
-            {"r": task_id},
-        ).scalars()
+        stored: list[str] = list(
+            c.execute(
+                text("SELECT params::text FROM ops.notifications WHERE resource_id = :r"),
+                {"r": task_id},
+            ).scalars()
+        )
         assert all(title not in row for row in stored)
     # Given to someone else: the first owner may no longer see the task, so not its title either.
     moved = api.call(
