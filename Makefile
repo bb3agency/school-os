@@ -200,7 +200,10 @@ endif
 typecheck: ## mypy --strict + tsc
 	$(UV) run mypy apps/api apps/worker evals
 	# The edge agent separately: its tests/conftest.py would clash with apps/api's as `tests.conftest`.
-	$(UV) run mypy apps/edge-agent
+	# Twice, because it runs on the school's Windows PC and CI checks it on Linux: each platform hides
+	# the other's errors (FR-QA5-002).
+	$(UV) run mypy --platform linux apps/edge-agent
+	$(UV) run mypy --platform win32 apps/edge-agent
 ifneq ($(HAS_WEB),)
 	npm run typecheck
 endif
