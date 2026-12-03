@@ -8,15 +8,15 @@ import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
 import { Menu, type MenuEntry } from "@/components/ui/Menu";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { StatCard } from "@/components/ui/StatCard";
 import type { Locale } from "@/i18n/routing";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
 import { FINANCE_READ, KEYS, REPORT, isFeesOff, type LeftWithDuesRow } from "./data";
 import { Amount, FeesGate, NoAccess } from "./parts";
-import { mapLoadable, useCsvDownload } from "./ReportsScreens";
+import { mapLoadable, useCsvDownload } from "./report-parts";
 
 /**
  * "Left with dues" (FM-01; FR-FEE-038, FR-FEE-040, FR-FEE-042): students whose record status
@@ -164,23 +164,27 @@ export function LeftWithDuesScreen() {
       ) : (
         <>
           {report.status === "ready" ? (
-            <dl aria-label={t("totalsLabel")} className="grid gap-3 sm:grid-cols-3">
-              <StatCard
-                label={t("students")}
-                value={formatCount(report.data.students, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("total")}
-                value={formatInr(report.data.total_balance, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-              <StatCard
-                label={t("writtenOffTotal")}
-                value={formatInr(report.data.written_off_total, locale)}
-                unavailableLabel={tc("notAvailable")}
-              />
-            </dl>
+            <MetricRow
+              label={t("totalsLabel")}
+              unavailableLabel={tc("notAvailable")}
+              items={[
+                {
+                  id: "students",
+                  label: t("students"),
+                  value: formatCount(report.data.students, locale),
+                },
+                {
+                  id: "total",
+                  label: t("total"),
+                  value: formatInr(report.data.total_balance, locale),
+                },
+                {
+                  id: "writtenOffTotal",
+                  label: t("writtenOffTotal"),
+                  value: formatInr(report.data.written_off_total, locale),
+                },
+              ]}
+            />
           ) : null}
           <DataTableV2
             id="fees-left-with-dues"

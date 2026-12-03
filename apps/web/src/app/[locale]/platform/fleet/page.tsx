@@ -1,4 +1,4 @@
-import { FleetScreen } from "@/features/platform/OperationsViews";
+import { FleetScreen } from "@/features/platform/FleetScreen";
 import { pageMetadata } from "@/lib/metadata";
 
 export const generateMetadata = pageMetadata((t) => t("platform.fleet.title"));

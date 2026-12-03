@@ -7,13 +7,14 @@ import { ActionDialog } from "@/components/ui/ActionDialog";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextAreaField, TextField } from "@/components/ui/Input";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Tabs } from "@/components/ui/Tabs";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
+import { cn } from "@/lib/cn";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate, formatInr } from "@/lib/format";
@@ -280,10 +281,10 @@ function Dues({ account }: { account: Account }) {
         <THead>
           <Tr>
             <Th className={HEAD_CELL}>{t("columns.instalment")}</Th>
-            <Th className={HEAD_CELL}>{t("columns.head")}</Th>
+            <Th className={cn(HEAD_CELL, "max-sm:hidden")}>{t("columns.head")}</Th>
             <Th className={HEAD_CELL}>{t("columns.dueOn")}</Th>
             {DUE_COLUMNS.map((key) => (
-              <Th key={key} numeric className={HEAD_CELL}>
+              <Th key={key} numeric className={cn(HEAD_CELL, key !== "due" && "max-sm:hidden")}>
                 {t(DUE_HEADERS[key] as "columns.due")}
               </Th>
             ))}
@@ -292,8 +293,21 @@ function Dues({ account }: { account: Account }) {
         <TBody>
           {account.lines.map((line) => (
             <Tr key={`${line.instalment_no}:${line.head_id ?? "late"}`}>
-              <Td>{line.label}</Td>
               <Td>
+                {line.label}
+                {/* Phones: the head and how the due is made up, so the due itself fits. */}
+                <span className="block text-xs text-ink-muted sm:hidden">
+                  {line.head_name ?? t("lateFee")}
+                  {DUE_COLUMNS.filter(
+                    (key) => key !== "due" && (toPaise(line[key]) ?? 0) !== 0,
+                  ).map((key) => (
+                    <span key={key} className="num block">
+                      {t(DUE_HEADERS[key] as "columns.due")} {formatInr(line[key], locale)}
+                    </span>
+                  ))}
+                </span>
+              </Td>
+              <Td className="max-sm:hidden">
                 {line.head_name ?? t("lateFee")}
                 {!line.collectable ? (
                   <span className="block text-xs text-ink-muted">{t("taxable")}</span>
@@ -306,7 +320,7 @@ function Dues({ account }: { account: Account }) {
                 ) : null}
               </Td>
               {DUE_COLUMNS.map((key) => (
-                <Td key={key} numeric className={key === "due" ? "font-semibold" : undefined}>
+                <Td key={key} numeric className={key === "due" ? "font-semibold" : "max-sm:hidden"}>
                   {formatInr(line[key], locale)}
                 </Td>
               ))}
@@ -315,11 +329,12 @@ function Dues({ account }: { account: Account }) {
         </TBody>
         <tfoot>
           <Tr>
-            <Td colSpan={3} className={TOTAL_CELL}>
+            <Td colSpan={2} className={TOTAL_CELL}>
               {tf("receipt.total")}
             </Td>
+            <Td className={cn(TOTAL_CELL, "max-sm:hidden")} />
             {DUE_COLUMNS.map((key) => (
-              <Td key={key} numeric className={TOTAL_CELL}>
+              <Td key={key} numeric className={cn(TOTAL_CELL, key !== "due" && "max-sm:hidden")}>
                 {formatInr(sumLines(account.lines, key), locale)}
               </Td>
             ))}
@@ -655,28 +670,16 @@ export function AccountScreen({ accountId }: { accountId: string }) {
       {(a) => (
         <div className="space-y-5">
           {header(a)}
-          <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <StatCard
-              label={t("charged")}
-              value={formatInr(a.totals.charged, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <StatCard
-              label={t("paid")}
-              value={formatInr(a.totals.paid, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <StatCard
-              label={t("balance")}
-              value={formatInr(a.totals.balance, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <StatCard
-              label={t("overdue")}
-              value={formatInr(a.totals.overdue, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-          </dl>
+          <MetricRow
+            label={tc("keyNumbers")}
+            unavailableLabel={tc("notAvailable")}
+            items={[
+              { id: "overdue", label: t("overdue"), value: formatInr(a.totals.overdue, locale) },
+              { id: "balance", label: t("balance"), value: formatInr(a.totals.balance, locale) },
+              { id: "paid", label: t("paid"), value: formatInr(a.totals.paid, locale) },
+              { id: "charged", label: t("charged"), value: formatInr(a.totals.charged, locale) },
+            ]}
+          />
           <CreditNote lines={a.lines} />
           {a.pending_requests > 0 ? (
             <p>

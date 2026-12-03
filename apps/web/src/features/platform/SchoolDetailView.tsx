@@ -14,11 +14,11 @@ import { Link } from "@/i18n/navigation";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
 import { LoadingState } from "@/components/ui/LoadingState";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { TabNav } from "@/components/ui/TabNav";
 import { DataTableV2 } from "@/components/console/DataTableV2";
 import type { Column } from "@/components/ui/Table";
-import { StatCard } from "@/components/ui/StatCard";
 import { Timeline } from "@/components/ui/Timeline";
 import { Value } from "@/components/ui/Value";
 import { deploymentTone, known, subscriptionTone } from "@/features/status";
@@ -520,16 +520,11 @@ function OverviewTab({ school }: { school: TenantDetail }) {
   ];
   return (
     <div className="space-y-6">
-      <dl aria-label={t("countsLabel")} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {stats.map((stat) => (
-          <StatCard
-            key={stat.key}
-            label={stat.label}
-            value={stat.value}
-            unavailableLabel={tc("notAvailable")}
-          />
-        ))}
-      </dl>
+      <MetricRow
+        label={t("countsLabel")}
+        unavailableLabel={tc("notAvailable")}
+        items={stats.map(({ key, ...stat }) => ({ id: key, ...stat }))}
+      />
       <div className="grid gap-6 xl:grid-cols-2">
         <Card title={t("tabs.overview")}>
           <dl className="grid grid-cols-label-value gap-x-6 gap-y-3 text-sm">

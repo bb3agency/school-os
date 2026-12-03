@@ -8,9 +8,9 @@ import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { TextAreaField, TextField } from "@/components/ui/Input";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Tabs } from "@/components/ui/Tabs";
 import { Link } from "@/i18n/navigation";
@@ -332,23 +332,19 @@ function ReportTab() {
     <FeesGate data={report}>
       {(r) => (
         <div className="space-y-5">
-          <dl className="grid gap-4 sm:grid-cols-3">
-            <StatCard
-              label={t("expected")}
-              value={formatInr(r.expected, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <StatCard
-              label={t("received")}
-              value={formatInr(r.received, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <StatCard
-              label={t("outstanding")}
-              value={formatInr(r.outstanding, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-          </dl>
+          <MetricRow
+            label={tc("keyNumbers")}
+            unavailableLabel={tc("notAvailable")}
+            items={[
+              { id: "expected", label: t("expected"), value: formatInr(r.expected, locale) },
+              { id: "received", label: t("received"), value: formatInr(r.received, locale) },
+              {
+                id: "outstanding",
+                label: t("outstanding"),
+                value: formatInr(r.outstanding, locale),
+              },
+            ]}
+          />
           <Card
             title={t("reportTitle", { year: r.academic_year_label ?? "—" })}
             description={t("reportBody")}

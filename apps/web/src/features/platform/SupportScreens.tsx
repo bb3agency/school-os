@@ -20,8 +20,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Timeline, type TimelineItem } from "@/components/ui/Timeline";
-import { DataTableV2 } from "@/components/console/DataTableV2";
-import type { Column } from "@/components/ui/Table";
+import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { TicketThread } from "@/features/support/TicketThread";
 import { known, priorityTone, ticketTone } from "@/features/status";
 import { Link } from "@/i18n/navigation";
@@ -32,6 +31,7 @@ import { loadError, type Loadable } from "@/lib/loadable";
 import { checkbox, text, uuid } from "@/lib/validation";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { PK, ifMatch, useCan, useOperatorAccess, useOperatorMe, useSchoolDirectory } from "./data";
+import { SchoolField } from "./SchoolField";
 import { OperatorAccessError } from "./OperatorAccessError";
 import { FilterCard, activeFilters, knownLabel } from "./FilterCard";
 import { MonoTime } from "./pills";
@@ -75,17 +75,24 @@ export function TicketTable({
   schoolName?: (tenantId: string) => string;
 }) {
   const t = useTranslations("platform.support");
-  const columns: Column<SupportTicket>[] = [
+  const columns: ColumnV2<SupportTicket>[] = [
     {
       key: "number",
-      header: t("colNumber"),
+      header: t("colSubject"),
+      name: t("colSubject"),
       cell: (row) => (
-        <Link
-          href={`/platform/support/${row.id}`}
-          className="font-mono text-sm whitespace-nowrap text-primary underline-offset-4 hover:underline"
-        >
-          {row.number}
-        </Link>
+        <span className="block min-w-60">
+          <Link
+            href={`/platform/support/${row.id}`}
+            className="font-semibold text-primary underline-offset-4 hover:underline"
+          >
+            {row.subject}
+          </Link>
+          <span className="block font-mono text-xs break-anywhere text-ink-muted">
+            <span className="sr-only">{t("colNumber")}: </span>
+            {row.number}
+          </span>
+        </span>
       ),
     },
     ...(schoolName
@@ -93,12 +100,12 @@ export function TicketTable({
           {
             key: "school",
             header: t("colSchool"),
-            cell: (row: SupportTicket) => schoolName(row.tenant_id),
+            cell: (row: SupportTicket) => (
+              <span className="block min-w-40">{schoolName(row.tenant_id)}</span>
+            ),
           },
         ]
       : []),
-    { key: "subject", header: t("colSubject"), cell: (row) => row.subject },
-    { key: "status", header: t("colStatus"), cell: (row) => <StatusBadge ticket={row} /> },
     {
       key: "priority",
       header: t("colPriority"),
@@ -113,6 +120,7 @@ export function TicketTable({
         />
       ),
     },
+    { key: "status", header: t("colStatus"), cell: (row) => <StatusBadge ticket={row} /> },
     {
       key: "updated",
       header: t("colUpdated"),
@@ -214,16 +222,11 @@ export function PlatformSupportScreen({ filters = {} }: { filters?: TicketFilter
               {(errors) => (
                 <>
                   <StudentDataWarning />
-                  <SelectField
+                  <SchoolField
                     name="tenant_id"
                     label={t("colSchool")}
-                    placeholder={tc("chooseOne")}
                     error={errors.tenant_id}
-                    defaultValue=""
-                    options={schools.map((school) => ({
-                      value: school.tenant_id,
-                      label: `${school.school_name} (${school.code})`,
-                    }))}
+                    schools={schools}
                   />
                   <div className="grid gap-4 md:grid-cols-3">
                     <SelectField

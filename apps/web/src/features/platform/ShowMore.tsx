@@ -1,23 +1,19 @@
 "use client";
 
-import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/Button";
+import { LoadMore } from "@/components/ui/LoadMore";
 import type { PagedList } from "./data";
 
-/** "Show more" under a cursor-paged operator list; nothing when every page is loaded (R-14). */
-export function ShowMore({
-  list,
-}: {
-  list: Pick<PagedList<unknown>, "hasMore" | "loadingMore" | "loadMore">;
-}) {
-  const t = useTranslations("platform");
-  const tc = useTranslations("common");
-  if (!list.hasMore) return null;
+/** The kit's "Show more" under a cursor-paged operator list, with how many are shown (R-14). */
+export function ShowMore({ list }: { list: PagedList<unknown> }) {
+  const shown = list.state.status === "ready" ? list.state.data.length : 0;
   return (
-    <div className="flex justify-center">
-      <Button variant="secondary" onClick={list.loadMore} disabled={list.loadingMore}>
-        {list.loadingMore ? tc("loading") : t("showMore")}
-      </Button>
+    <div className="pt-3 empty:hidden">
+      <LoadMore
+        shown={shown}
+        hasMore={list.hasMore}
+        loading={list.loadingMore}
+        onMore={list.loadMore}
+      />
     </div>
   );
 }

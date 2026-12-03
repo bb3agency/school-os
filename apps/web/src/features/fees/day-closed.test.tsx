@@ -6,7 +6,7 @@ import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub"
 import { messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import { FINANCE_READ, KEYS, MANAGE, type DailyReport } from "./data";
-import { DailyScreen } from "./ReportsScreens";
+import { DailyScreen } from "./DailyScreen";
 
 /** FR-UI-047: closing the day is a moment; opening a day closed earlier is not. */
 

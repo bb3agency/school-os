@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NoticeDetailScreen } from "@/features/circulars/NoticeDetailScreen";
 import type { Notice } from "@/features/circulars/data";
 import { FeeSettingsScreen } from "@/features/fees/FeeSettingsScreen";
-import { DuesScreen } from "@/features/fees/ReportsScreens";
+import { DuesScreen } from "@/features/fees/DuesScreen";
 import type { Dues } from "@/features/fees/data";
 import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";

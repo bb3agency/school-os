@@ -13,7 +13,9 @@ import {
 import { messages, renderWithIntl } from "@/test/render";
 import { AnnouncementsScreen } from "./AnnouncementsView";
 import { InvoicesScreen, PlansScreen, SubscriptionsScreen } from "./BillingViews";
-import { BreakGlassScreen, FleetScreen, FlagsScreen, PlatformAuditScreen } from "./OperationsViews";
+import { BreakGlassScreen, FlagsScreen } from "./OperationsViews";
+import { FleetScreen } from "./FleetScreen";
+import { PlatformAuditScreen } from "./PlatformAuditScreen";
 import { OperatorsScreen } from "./OperatorsView";
 import { SchoolDetailScreen } from "./SchoolDetailView";
 import { PlatformTicketScreen } from "./SupportScreens";
@@ -250,7 +252,7 @@ describe("school detail actions (FR-PLT-004..005, SEC-027)", () => {
     const user = userEvent.setup();
     renderWithIntl(<SchoolDetailScreen schoolId={T} tab="tickets" />);
     expect(await screen.findByText("Ticket 2")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: pm.showMore }));
+    await user.click(screen.getByRole("button", { name: messages.en.ui.loadMore.more }));
     expect(await screen.findByText("Ticket 1")).toBeVisible();
     const next = stub.callsTo("GET /bff/api/v1/platform/support/tickets").at(-1);
     expect(next?.url.searchParams.get("cursor")).toBe("c1");
@@ -1020,11 +1022,14 @@ describe("plans, subscriptions and invoices (FR-PLT-010..019)", () => {
     await user.click(screen.getByRole("button", { name: pm.invoices.recordPayment }));
     const dialog = screen.getByRole("dialog", { name: pm.invoices.recordPaymentTitle });
     const amount = within(dialog).getByLabelText(pm.invoices.amount);
-    expect(amount).toHaveValue("5898.82");
+    expect(amount).toHaveValue("5,898.82");
     await user.clear(amount);
     await user.type(amount, "5399.00");
     await user.type(within(dialog).getByLabelText(pm.invoices.tds), "499.82");
-    await user.type(within(dialog).getByLabelText(pm.invoices.receivedOn), "2026-09-10");
+    // Today until the operator says otherwise.
+    const received = within(dialog).getByLabelText(pm.invoices.receivedOn);
+    await user.clear(received);
+    await user.type(received, "2026-09-10");
     await user.type(within(dialog).getByLabelText(pm.invoices.reference), "UTR 123");
     await user.click(within(dialog).getByRole("button", { name: pm.invoices.recordPayment }));
     expect(within(dialog).getByLabelText(pm.invoices.reference)).toHaveAttribute(
@@ -1181,7 +1186,7 @@ describe("fleet, flags, audit, operators, announcements, break-glass, support", 
     const user = userEvent.setup();
     renderWithIntl(<PlatformAuditScreen filters={{}} />);
     expect(await screen.findByText("tenant.event_2")).toBeVisible();
-    await user.click(screen.getByRole("button", { name: pm.showMore }));
+    await user.click(screen.getByRole("button", { name: messages.en.ui.loadMore.more }));
     expect(await screen.findByText("tenant.event_1")).toBeVisible();
     const paged = stub.callsTo("GET /bff/api/v1/platform/audit/events").at(-1);
     expect(paged?.url.searchParams.get("cursor")).toBe("1");

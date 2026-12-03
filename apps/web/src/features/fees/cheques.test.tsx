@@ -140,6 +140,41 @@ describe("ChequesScreen (FR-FEE-131..141)", () => {
     );
   });
 
+  it("FR-UI-074: one tick takes every cheque at the school, and says how many and how much", async () => {
+    signedIn(["fee.collect"]);
+    const third = "0192f3a4-0000-7000-8000-00000000fa33";
+    stub.routes["GET /bff/api/v1/fees/cheques"] = () =>
+      Response.json({
+        ...LIST,
+        items: [
+          ...LIST.items,
+          cheque({ receipt_id: third, cheque_number: "777777", amount: "2500.50" }),
+        ],
+      });
+    stub.routes["POST /bff/api/v1/fees/cheques/deposited"] = () =>
+      Response.json({ deposited: 2, already_deposited: 0, skipped: [] });
+    const user = userEvent.setup();
+    renderWithIntl(<ChequesScreen />);
+    const table = await screen.findByRole("region", { name: en.tableLabel });
+    const all = within(table).getByRole("checkbox", { name: "Choose all 2 cheques at school" });
+    await user.click(within(table).getByRole("checkbox", { name: "Cheque 777777" }));
+    expect(all).toBePartiallyChecked();
+    await user.click(all);
+    expect(all).toBeChecked();
+    expect(screen.getByText(/^2 cheques chosen, ₹/)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Mark 2 cheques deposited" }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Mark 2 cheques deposited" }));
+    await waitFor(() =>
+      expect(stub.callsTo("POST /bff/api/v1/fees/cheques/deposited")).toHaveLength(1),
+    );
+    const body = JSON.parse(
+      stub.callsTo("POST /bff/api/v1/fees/cheques/deposited")[0]?.body ?? "{}",
+    ) as { receipt_ids: string[] };
+    // Never the one already at the bank.
+    expect(body.receipt_ids.toSorted()).toEqual([R1, third].toSorted());
+  });
+
   it("records a returned cheque as a cancellation request", async () => {
     signedIn(["fee.collect", "fee.reconcile"]);
     stub.routes[`POST /bff/api/v1/fees/cheques/${R2}/returned`] = () =>

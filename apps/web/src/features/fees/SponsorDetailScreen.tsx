@@ -1,20 +1,24 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 import * as z from "@/lib/zod";
+import { DateField } from "@/components/form/DateField";
+import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Input";
+import { MetricRow } from "@/components/ui/MetricRow";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
-import { StatCard } from "@/components/ui/StatCard";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate, formatInr } from "@/lib/format";
+import { BANK_NAMES } from "./counter-amounts";
 import { FeesGate, ModeText, NoAccess, PrintLink, ReceiptStatusPill } from "./parts";
 import {
   allocationSummary,
@@ -116,6 +120,75 @@ function EditSponsorDialog({ sponsor }: { sponsor: Sponsor }) {
   );
 }
 
+/** How the sponsor paid: only the chosen mode's own fields, so nothing is filled in twice. */
+function PaidBy({ errors }: { errors: Record<string, string> }) {
+  const t = useTranslations("fees.sponsors");
+  const [mode, setMode] = useState<string>(MODES[0]);
+  const unused = (...names: string[]) =>
+    names.map((name) => <input key={name} type="hidden" name={name} value="" />);
+  return (
+    <>
+      <SelectField
+        name="mode"
+        label={t("mode")}
+        error={errors.mode}
+        value={mode}
+        onChange={(event) => setMode(event.target.value)}
+        options={MODES.map((m) => ({ value: m, label: t(`modes.${m}`) }))}
+      />
+      {mode === "bank_transfer" ? (
+        <TextField
+          name="reference"
+          label={t("reference")}
+          hint={t("referenceHint")}
+          maxLength={22}
+          error={errors.reference}
+        />
+      ) : (
+        unused("reference")
+      )}
+      {mode === "cheque" ? (
+        <div className="grid gap-3 sm:grid-cols-3">
+          <TextField
+            name="cheque_number"
+            label={t("chequeNumber")}
+            inputMode="numeric"
+            maxLength={6}
+            error={errors.cheque_number}
+          />
+          <TextField
+            name="bank_name"
+            label={t("bankName")}
+            list="sponsor-bank-names"
+            maxLength={80}
+            error={errors.bank_name}
+          />
+          <datalist id="sponsor-bank-names">
+            {BANK_NAMES.map((name) => (
+              <option key={name} value={name} />
+            ))}
+          </datalist>
+          <DateField name="cheque_date" label={t("chequeDate")} />
+        </div>
+      ) : (
+        unused("cheque_number", "bank_name", "cheque_date")
+      )}
+      {mode === "upi_qr" ? (
+        <TextField
+          name="utr"
+          label={t("utr")}
+          hint={t("utrHint")}
+          inputMode="numeric"
+          maxLength={40}
+          error={errors.utr}
+        />
+      ) : (
+        unused("utr")
+      )}
+    </>
+  );
+}
+
 /**
  * "Record sponsor payment" (FR-FEE-210..214): one remittance from the sponsor, written as one
  * receipt per student in the sponsor's name, dated today. Amounts per student are optional:
@@ -191,58 +264,20 @@ export function RecordPaymentDialog({
     >
       {(errors) => (
         <>
-          <TextField
+          <MoneyField
             name="amount"
             label={t("amount")}
-            inputMode="decimal"
             error={errors.amount}
             hint={t("amountHint")}
           />
-          <SelectField
-            name="mode"
-            label={t("mode")}
-            error={errors.mode}
-            options={MODES.map((m) => ({ value: m, label: t(`modes.${m}`) }))}
-          />
-          <TextField
-            name="reference"
-            label={t("reference")}
-            hint={t("referenceHint")}
-            maxLength={22}
-            error={errors.reference}
-          />
-          <div className="grid gap-3 sm:grid-cols-3">
-            <TextField
-              name="cheque_number"
-              label={t("chequeNumber")}
-              inputMode="numeric"
-              maxLength={6}
-              error={errors.cheque_number}
-            />
-            <TextField
-              name="bank_name"
-              label={t("bankName")}
-              maxLength={80}
-              error={errors.bank_name}
-            />
-            <TextField name="cheque_date" type="date" label={t("chequeDate")} />
-          </div>
-          <TextField
-            name="utr"
-            label={t("utr")}
-            hint={t("utrHint")}
-            inputMode="numeric"
-            maxLength={40}
-            error={errors.utr}
-          />
+          <PaidBy errors={errors} />
           <fieldset className="space-y-2">
             <legend className="font-semibold">{t("perStudent")}</legend>
             <p className="text-sm text-ink-muted">{t("perStudentHint")}</p>
             {rows.map((r) => (
-              <TextField
+              <MoneyField
                 key={r.id}
                 name={`alloc:${r.id}`}
-                inputMode="decimal"
                 label={`${r.student_name ?? "—"} · ${r.class_section ?? "—"}`}
                 hint={t("owes", { amount: formatInr(r.outstanding, locale) ?? "" })}
               />
@@ -263,23 +298,19 @@ function StatementCard({ sponsor }: { sponsor: Sponsor }) {
     <FeesGate data={statement}>
       {(s) => (
         <div className="space-y-5">
-          <dl className="grid gap-4 sm:grid-cols-3">
-            <StatCard
-              label={t("expected")}
-              value={formatInr(s.expected, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <StatCard
-              label={t("received")}
-              value={formatInr(s.received, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-            <StatCard
-              label={t("outstanding")}
-              value={formatInr(s.outstanding, locale)}
-              unavailableLabel={tc("notAvailable")}
-            />
-          </dl>
+          <MetricRow
+            label={tc("keyNumbers")}
+            unavailableLabel={tc("notAvailable")}
+            items={[
+              { id: "expected", label: t("expected"), value: formatInr(s.expected, locale) },
+              { id: "received", label: t("received"), value: formatInr(s.received, locale) },
+              {
+                id: "outstanding",
+                label: t("outstanding"),
+                value: formatInr(s.outstanding, locale),
+              },
+            ]}
+          />
           <Card
             title={t("statementTitle", { year: s.academic_year_label ?? "—" })}
             description={t("statementBody")}
