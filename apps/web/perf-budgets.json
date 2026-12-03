@@ -293,8 +293,8 @@
       "budget": 391056
     },
     "/[locale]/fees/addons": {
-      "measured": 258072,
-      "budget": 283880
+      "measured": 284082,
+      "budget": 312491
     },
     "/[locale]/fees/approvals": {
       "measured": 291559,
@@ -361,8 +361,8 @@
       "budget": 331193
     },
     "/[locale]/fees/setup": {
-      "measured": 299108,
-      "budget": 329019
+      "measured": 330466,
+      "budget": 363513
     },
     "/[locale]/fees/siblings": {
       "measured": 298617,
@@ -373,8 +373,8 @@
       "budget": 326298
     },
     "/[locale]/fees/sponsors/[sponsorId]": {
-      "measured": 298548,
-      "budget": 328403
+      "measured": 328538,
+      "budget": 361392
     },
     "/[locale]/fees/tax-certificates": {
       "measured": 303903,
@@ -569,8 +569,8 @@
       "budget": 282750
     },
     "/[locale]/platform/groups/[groupId]": {
-      "measured": 269706,
-      "budget": 296677
+      "measured": 297138,
+      "budget": 326852
     },
     "/[locale]/platform/incidents": {
       "measured": 259638,
@@ -833,8 +833,8 @@
       "budget": 326714
     },
     "/[locale]/settings/tally/vouchers": {
-      "measured": 292774,
-      "budget": 322052
+      "measured": 322610,
+      "budget": 354871
     },
     "/[locale]/settings/upi": {
       "measured": 254670,

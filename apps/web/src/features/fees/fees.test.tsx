@@ -792,7 +792,10 @@ describe("new fee plan: the late fee is checked before saving (WD-01, FR-FEE-009
 
   async function fillPlan(user: ReturnType<typeof userEvent.setup>) {
     await user.click(await screen.findByRole("button", { name: en.setup.newPlan }));
-    await user.type(await screen.findByLabelText(en.setup.planName), "Class IX 2026-27");
+    // The editor opens with the keyboard in it, wherever on the page the button was.
+    const name = await screen.findByLabelText(en.setup.planName);
+    expect(name).toHaveFocus();
+    await user.type(name, "Class IX 2026-27");
     await user.type(screen.getByRole("textbox", { name: "Tuition fee, instalment 1" }), "12000");
     await user.selectOptions(screen.getByLabelText(en.setup.lateRule), "per_day");
   }

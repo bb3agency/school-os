@@ -12109,7 +12109,7 @@
         "upi_qr": "UPI"
       },
       "cash": {
-        "given": "Cash given (optional, ₹)",
+        "given": "Cash given (optional)",
         "return": "Give back",
         "short": "Still missing",
         "exact": "Exact amount"

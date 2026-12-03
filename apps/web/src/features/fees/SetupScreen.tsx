@@ -2,7 +2,7 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { useId, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import * as z from "@/lib/zod";
 import { DateField } from "@/components/form/DateField";
 import { MoneyField } from "@/components/form/MoneyField";
@@ -246,6 +246,9 @@ function PlanEditor({
   const busyRef = useRef(false);
   const formId = useId();
   const fieldId = (part: string) => `${formId}-${part}`;
+  useEffect(() => {
+    document.getElementById(`${formId}-name`)?.focus();
+  }, [formId]);
   const invalid = (part: string) => problems.some((p) => p.fieldId === fieldId(part));
   const typed = JSON.stringify([name, cells, columns, lateKind, lateAmount, lateGrace, lateCap]);
   const [loaded] = useState(typed);
@@ -931,6 +934,21 @@ export function SetupScreen() {
       <FeesGate data={heads}>
         {(rows) => (
           <>
+            {/* Right under the button that opens it: at the foot of the page nobody saw it open. */}
+            {editing && years.status === "ready" && classes.status === "ready" ? (
+              <PlanEditor
+                key={editing === "new" ? "new" : `${editing.id}:${editing.version}`}
+                plan={editing === "new" ? undefined : editing}
+                heads={rows}
+                years={years.data.data}
+                classes={classes.data.data}
+                onSaved={() => {
+                  setEditing(null);
+                  void queryClient.invalidateQueries({ queryKey: KEYS.plans });
+                }}
+                onCancel={() => setEditing(null)}
+              />
+            ) : null}
             <Card
               title={t("headsTitle")}
               description={t("headsBody")}
@@ -1058,20 +1076,6 @@ export function SetupScreen() {
             {/* FM-10 (FR-FEE-113..124): the year's fee structure notice and the change. */}
             {years.status === "ready" && classes.status === "ready" ? (
               <StructureNoticeCard years={years.data.data} classes={classes.data.data} />
-            ) : null}
-            {editing && years.status === "ready" && classes.status === "ready" ? (
-              <PlanEditor
-                key={editing === "new" ? "new" : `${editing.id}:${editing.version}`}
-                plan={editing === "new" ? undefined : editing}
-                heads={rows}
-                years={years.data.data}
-                classes={classes.data.data}
-                onSaved={() => {
-                  setEditing(null);
-                  void queryClient.invalidateQueries({ queryKey: KEYS.plans });
-                }}
-                onCancel={() => setEditing(null)}
-              />
             ) : null}
           </>
         )}

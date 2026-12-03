@@ -319,8 +319,10 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
             <THead>
               <Tr>
                 <Th>{t("columns.student")}</Th>
-                <Th>{t("columns.year")}</Th>
-                <Th numeric>{t("columns.dueNow")}</Th>
+                <Th className="max-sm:hidden">{t("columns.year")}</Th>
+                <Th numeric className="max-sm:hidden">
+                  {t("columns.dueNow")}
+                </Th>
                 <Th numeric>{t("columns.amount")}</Th>
               </Tr>
             </THead>
@@ -356,11 +358,18 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
                           ) : (
                             <span className="sr-only">{m.display_name ?? "—"}</span>
                           )}
+                          {/* Phones: whose amount it is stays beside the amount. */}
+                          <span className="num block text-xs text-ink-muted sm:hidden">
+                            {a.academic_year_label ?? t("noYear")} ·{" "}
+                            {formatInr(a.collectable, locale)}
+                          </span>
                         </Td>
-                        <Td className="whitespace-nowrap">
+                        <Td className="whitespace-nowrap max-sm:hidden">
                           {a.academic_year_label ?? t("noYear")}
                         </Td>
-                        <Td numeric>{formatInr(a.collectable, locale)}</Td>
+                        <Td numeric className="max-sm:hidden">
+                          {formatInr(a.collectable, locale)}
+                        </Td>
                         <Td numeric>
                           <MoneyField
                             {...(a.account_id === rows[0]?.accountId
