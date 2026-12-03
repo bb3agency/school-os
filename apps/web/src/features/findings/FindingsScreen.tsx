@@ -45,6 +45,7 @@ import { FindingStatusBadge, FindingValues, SeverityBadge } from "./parts";
 import { RunChecksDialog } from "./RunChecks";
 import {
   FINDING_STATUSES,
+  isMatchClass,
   isUnresolved,
   MATCH_CLASSES,
   pick,
@@ -235,8 +236,9 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
             <span className="ms-2 font-mono text-xs font-normal text-ink-muted">{row.rule_id}</span>
           </span>
           <span className="block">{pick(row.explanation, locale)}</span>
-          {row.match_explanation ? (
-            <span className="block text-ink-muted">{pick(row.match_explanation, locale)}</span>
+          {/* The kind in a few words, so sixty rows can be scanned; the page says it in full. */}
+          {isMatchClass(row.match_class) ? (
+            <span className="block text-ink-muted">{t(`nameKind.${row.match_class}`)}</span>
           ) : null}
           {row.routes[0] ? (
             <span className="block text-ink-muted">
@@ -614,21 +616,24 @@ export function FindingsScreen({ filters }: { filters: FindingFilters }) {
         </>
       ) : (
         <>
-          <FindingGroup
-            title={t("blockersTitle", { count: blockers.length })}
-            hint={t("blockersHint")}
-          >
-            {(heading) =>
-              groupTable(
-                "findings-blockers",
-                t("blockersCaption"),
-                blockers,
-                t("noBlockers"),
-                heading,
-                false,
-              )
-            }
-          </FindingGroup>
+          {/* A list of one kind of name difference has nothing to say about missing blockers. */}
+          {blockers.length > 0 || !filters.matchClass ? (
+            <FindingGroup
+              title={t("blockersTitle", { count: blockers.length })}
+              hint={t("blockersHint")}
+            >
+              {(heading) =>
+                groupTable(
+                  "findings-blockers",
+                  t("blockersCaption"),
+                  blockers,
+                  t("noBlockers"),
+                  heading,
+                  false,
+                )
+              }
+            </FindingGroup>
+          ) : null}
           <FindingGroup title={t("warningsTitle", { count: others.length })}>
             {(heading) =>
               groupTable(

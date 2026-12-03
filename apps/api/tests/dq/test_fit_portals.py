@@ -258,8 +258,8 @@ def test_FR_FIT_068_the_class_teachers_list(world: Any, api: Any, admin_engine: 
     assert page.headers["cache-control"] == "no-store"
     assert "style-src 'sha256-" in page.headers["content-security-policy"]
     assert "IX-A" in page.text
-    assert "copy of the child&#x27;s Aadhaar card" in page.text
-    assert "a word is missing in one record" in page.text
+    assert "<td>Copy of Aadhaar</td>" in page.text
+    assert "<td>Corrected Aadhaar: full name</td>" in page.text
     assert name in page.text  # the school's own name for the child
     assert ">14/03/2012<" not in page.text  # no date of birth, no value of Aadhaar
     other = api.call(
@@ -302,6 +302,7 @@ def test_FR_FIT_068_roll_numbers_as_a_class_reads_them() -> None:
         profile="AP SSC",
         class_section="X-A",
         intro="",
+        legend=("Copy",),
         nothing="Nothing to bring",
         office="",
         rows=[],

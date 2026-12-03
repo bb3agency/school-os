@@ -1020,6 +1020,7 @@ def class_list(session: Session, ctx: UserContext, profile_key: str, section_id:
             profile=profile.label_en,
             class_section=label,
             intro=words.intro,
+            legend=words.legend,
             nothing=words.nothing,
             office=words.office.format(count=office) if office else "",
             rows=rows,
@@ -1038,15 +1039,17 @@ def class_list(session: Session, ctx: UserContext, profile_key: str, section_id:
 
 
 def _asks(items: Sequence[rd.Item], labels: Any, rcfg: rd.ReadinessConfig) -> tuple[str, ...]:
-    """What the child should bring: the Aadhaar copy once, then each detail to correct."""
+    """What the child should bring: the Aadhaar copy, the corrected card, or both. Field labels
+    only, not even the kind of difference."""
     words = rcfg.class_list
     asks = [words.missing] if any(i.reason == "missing" for i in items) else []
-    for item in items:
-        if item.reason == "missing":
-            continue
-        field = labels.attributes.get(item.attribute, (item.attribute, ""))[0]
-        diff = rd.kinds_text(rd.kinds_param(item.kinds), rcfg, "en")
-        asks.append(words.mismatch.format(field=field, diff=diff))
+    fields = [
+        labels.attributes.get(i.attribute, (i.attribute, ""))[0]
+        for i in items
+        if i.reason != "missing"
+    ]
+    if fields:
+        asks.append(words.mismatch.format(fields=", ".join(dict.fromkeys(fields)).lower()))
     return tuple(asks)
 
 

@@ -42,13 +42,13 @@ letters:
     title: Please update your child's Aadhaar details
     salutation: Dear parent or guardian,
     intro: >-
-      Before the school sends your child's details for the check named below, we compare the
-      school's records with the details printed on your child's Aadhaar card. For the details
-      listed here, the Aadhaar card does not match the school's record. The board and the
-      government portals check a child's details against Aadhaar, so they must be the same.
+      Before the school sends your child's details to the board or portal named above, we compare
+      our records with your child's Aadhaar card. The details listed here do not match. Boards and
+      government portals check a child's details against Aadhaar, so both must be the same.
     steps:
-      - Visit an Aadhaar enrolment or update centre with your child.
-      - Ask for an update of the details listed above, so that they match the school's record.
+      - >-
+        Go to an Aadhaar enrolment or update centre with your child and ask for the details above
+        to be corrected, so that they match the school's record.
       - >-
         Take the papers named under "What to take". The centre decides which papers it accepts
         and tells you the fee.

@@ -16,6 +16,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { RecordNav, recordNeighbours, type RecordNeighbours } from "@/components/ui/RecordNav";
 import { SelectField } from "@/components/ui/Select";
+import { useToast } from "@/components/ui/Toaster";
 import { Timeline } from "@/components/ui/Timeline";
 import { Value } from "@/components/ui/Value";
 import { CR_APPROVE, CR_REQUEST, ifMatch } from "@/features/change-requests/types";
@@ -201,8 +202,11 @@ export function FindingDetailScreen({
     setPlace({ id: findingId, at: found });
   }
   const neighbours = found ?? (place?.id === findingId ? place.at : null);
+  const toast = useToast();
   const afterDecision = () => {
-    if (neighbours?.next) router.push(findingHref(neighbours.next, from));
+    if (!neighbours?.next) return;
+    toast.show({ title: td("closedNext"), tone: "success" });
+    router.push(findingHref(neighbours.next, from));
   };
   const studentId = finding.status === "ready" ? finding.data.student.id : null;
   const canSeeRequests = can([CR_REQUEST, CR_APPROVE]);

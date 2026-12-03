@@ -61,6 +61,10 @@ const matchClasses = [
 ] as const satisfies readonly MatchClass[];
 export const MATCH_CLASSES: Exhaustive<MatchClass, typeof matchClasses> = matchClasses;
 
+export function isMatchClass(value: string | null): value is MatchClass {
+  return value !== null && (MATCH_CLASSES as readonly string[]).includes(value);
+}
+
 /** The most findings one bulk action takes (API: MAX_BULK_FINDINGS). */
 export const MAX_TOGETHER = 200;
 

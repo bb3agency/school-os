@@ -35,20 +35,23 @@ from app.core.redaction import mask_aadhaar
 from app.dq.udise_letter import IST, ist
 
 STYLE: Final = """
-@page { size: A4; margin: 14mm 14mm 16mm; }
+@page { size: A4; margin: 11mm 14mm 12mm; }
 * { box-sizing: border-box; }
 body { margin: 0; color: #111; background: #fff; font-family: "Noto Sans", Arial, sans-serif;
-  font-size: 10.5pt; line-height: 1.55; }
+  font-size: 10pt; line-height: 1.4; }
 main { max-width: 184mm; margin: 0 auto; }
 section.letter { padding: 2mm 0; break-after: page; page-break-after: always; }
 section.letter:last-child { break-after: auto; page-break-after: auto; }
 .school { font-size: 13pt; font-weight: 700; margin: 0; }
 .head p { margin: 0; }
-h1 { font-size: 13pt; margin: 4mm 0 2mm; }
-h2 { font-size: 11pt; margin: 4mm 0 1mm; }
+p { margin: 2mm 0; }
+h1 { font-size: 13pt; margin: 3mm 0 2mm; }
+h2 { font-size: 11pt; margin: 3mm 0 1mm; }
 .unverified { border: 1px dashed #555; padding: 1.5mm 3mm; margin: 2mm 0; font-size: 9pt; }
 dl.meta { display: grid; grid-template-columns: 36mm 1fr; gap: 0.5mm 4mm; margin: 2mm 0; }
 dl.meta dt { font-weight: 600; } dl.meta dd { margin: 0; }
+dl.two { grid-template-columns: 26mm 1fr 26mm 1fr; }
+dl.two dd.wide { grid-column: span 3; }
 table { width: 100%; border-collapse: collapse; margin: 1mm 0 3mm; font-size: 9.5pt; }
 thead { display: table-header-group; }
 tr { page-break-inside: avoid; }
@@ -56,13 +59,13 @@ th, td { border: 1px solid #555; padding: 1.4mm 1.8mm; text-align: left; vertica
   overflow-wrap: anywhere; }
 th { background: #f1f1f1; font-weight: 600; }
 .steps { margin: 1mm 0 3mm 5mm; padding: 0; }
-.steps li { margin: 0 0 1.2mm; }
+.steps li { margin: 0 0 0.8mm; }
 .note { font-size: 9.5pt; }
 .reply { font-weight: 700; }
-.signatures { display: flex; gap: 10mm; margin-top: 12mm; page-break-inside: avoid; }
+.signatures { display: flex; gap: 10mm; margin-top: 11mm; page-break-inside: avoid; }
 .signatures div { flex: 1; border-top: 1px solid #111; padding-top: 1.5mm; font-size: 9pt; }
-.ack { border-top: 1px dashed #555; margin-top: 8mm; padding-top: 3mm; page-break-inside: avoid; }
-footer { margin-top: 5mm; font-size: 8pt; color: #444; }
+.ack { border-top: 1px dashed #555; margin-top: 6mm; padding-top: 2mm; page-break-inside: avoid; }
+footer { margin-top: 3mm; font-size: 8pt; color: #444; }
 @media screen { body { background: #eee; } main { background: #fff; padding: 10mm; }
   section.letter + section.letter { border-top: 4mm solid #eee; } }
 """
@@ -161,13 +164,13 @@ ${body}
 _PARENT: Final = Template(
     """<section class="letter">
 ${head}
-<dl class="meta">
-<dt>To</dt><dd>The parent or guardian of ${student}</dd>
+<dl class="meta two">
+<dt>To</dt><dd class="wide">The parent or guardian of ${student}</dd>
 <dt>Class</dt><dd>${class_section}</dd>
 <dt>Admission no.</dt><dd>${admission_no}</dd>
 <dt>Reference</dt><dd>${reference}</dd>
 <dt>Date</dt><dd>${date}</dd>
-<dt>Checked for</dt><dd>${profile}</dd>
+<dt>Checked for</dt><dd class="wide">${profile}</dd>
 </dl>
 <h1>${title}</h1>
 ${unverified}

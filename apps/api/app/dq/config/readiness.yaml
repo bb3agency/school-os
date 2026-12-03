@@ -96,18 +96,20 @@ kinds:
   unreadable: {en: "the date cannot be read", te: "తేదీని చదవలేకపోతున్నాం"}
   missing: {en: "not recorded", te: "నమోదు కాలేదు"}
 
-# FR-FIT-068: the class teacher's list, what to ask the child for (no value of any record).
-# `bring` goes by the record that is missing or wrong and the field; `field` is the field's label.
+# FR-FIT-068: the class teacher's list, what to ask the child for (no value of any record, so it
+# can lie on the teacher's table). {fields} are field labels, joined by commas.
 class_list:
   title: "List for the class teacher"
   intro: >-
-    Please ask these children to bring the papers named here to the office, and tick them off.
-    The letters and verification slips from the office say what differs; nothing else need be
-    written here. Do not collect or write down Aadhaar numbers.
-  missing: "A copy of the child's Aadhaar card. If there is no Aadhaar yet: tell the parent to enrol the child at an Aadhaar centre."
-  mismatch: "{field} on Aadhaar must be corrected ({diff}): give the parent the office's letter; bring the new Aadhaar copy or the update slip."
+    Please ask these children to bring the papers to the office, and tick them off. Do not collect
+    or write down Aadhaar numbers.
+  legend:
+    - "Copy of Aadhaar: the office has no copy yet. If the child has no Aadhaar, tell the parent to enrol the child at an Aadhaar centre."
+    - "Corrected Aadhaar: the details named do not match the school's record. The office's letter tells the parent what to do; the child brings the new copy or the update slip."
+  missing: "Copy of Aadhaar"
+  mismatch: "Corrected Aadhaar: {fields}"
   nothing: "No child of this section has anything to bring for this check."
-  office: "The office is correcting the school's own records or UDISE+ for other children ({count}); nothing to ask them."
+  office: "For {count} more of this section the office corrects its own records or UDISE+; there is nothing to ask them."
 
 # Who fixes it, in the words of the readiness screen and the slip.
 owner_labels:

@@ -12,6 +12,7 @@ import {
   type BffStub,
 } from "@/test/bff-stub";
 import { intlErrors, messages, renderWithIntl, testQueryClient } from "@/test/render";
+import { ToastProvider } from "@/components/ui/Toaster";
 import { finding, me, SECTION, STUDENT, structureRoutes } from "@/test/school-fixtures";
 import { FindingDetailScreen } from "./FindingDetailScreen";
 import { FindingsScreen } from "./FindingsScreen";
@@ -600,10 +601,13 @@ describe("working through many findings (FR-FIT-064..066)", () => {
     stub.routes["POST /bff/api/v1/dq/findings/waive"] = () =>
       Response.json({ done: 1, skipped: 1 });
     const user = userEvent.setup();
-    renderWithIntl(<FindingsScreen filters={parseFindingFilters({})} />);
+    renderWithIntl(
+      <ToastProvider>
+        <FindingsScreen filters={parseFindingFilters({})} />
+      </ToastProvider>,
+    );
     const boxes = await screen.findAllByRole("checkbox", { name: /^Select Asha Test/ });
-    // Two warnings (a table and its phone cards may both be drawn); never the blocker.
-    expect(new Set(boxes.map((box) => box.closest("table") ?? box)).size).toBeGreaterThan(0);
+    expect(boxes.length % 2).toBe(0); // two warnings, never the blocker
     await user.click(screen.getAllByRole("checkbox", { name: /select all/i })[0]!);
     await user.click(await screen.findByRole("button", { name: "Accept as they are" }));
     const dialog = screen.getByRole("dialog", { name: "Accept 2 problems as they are" });
@@ -612,8 +616,9 @@ describe("working through many findings (FR-FIT-064..066)", () => {
       "Same child: Aadhaar leaves out the surname. Checked with the admission register.",
     );
     await user.click(within(dialog).getByRole("button", { name: "Accept as they are" }));
-    expect(await within(dialog).findByText("1 problem closed.")).toBeInTheDocument();
-    expect(within(dialog).getByText(/1 was left as it is/)).toBeInTheDocument();
+    // The decided rows leave the list, and the bar with them: a toast says what happened.
+    expect(await screen.findByText("1 problem closed.")).toBeInTheDocument();
+    expect(screen.getByText(/1 was left as it is/)).toBeInTheDocument();
     const call = stub.callsTo("POST /bff/api/v1/dq/findings/waive")[0];
     expect(JSON.parse(call?.body ?? "{}")).toEqual({
       items: [

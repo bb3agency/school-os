@@ -36,7 +36,7 @@ tr { page-break-inside: avoid; }
 th, td { border: 1px solid #555; padding: 1.3mm 1.8mm; text-align: left; vertical-align: top;
   overflow-wrap: anywhere; }
 th { background: #f1f1f1; font-weight: 600; }
-td ul { margin: 0; padding: 0 0 0 4mm; }
+.legend { margin: 1mm 0 2mm 4mm; padding: 0; font-size: 9pt; }
 .roll { width: 13mm; } .adm { width: 24mm; } .name { width: 48mm; } .tick { width: 15mm; }
 .box { display: block; width: 5mm; height: 5mm; border: 1.2px solid #111; margin: 0 auto; }
 .signatures { display: flex; gap: 10mm; margin-top: 12mm; page-break-inside: avoid; }
@@ -66,6 +66,7 @@ class ListData:
     profile: str
     class_section: str
     intro: str
+    legend: Sequence[str]
     nothing: str
     office: str
     rows: Sequence[ListRow]
@@ -96,6 +97,7 @@ _PAGE: Final = Template(
 <h1>${title}: ${class_section}</h1>
 <p><strong>${profile}</strong> · ${count}</p>
 <p>${intro}</p>
+${legend}
 ${table}
 ${office}
 <div class="signatures"><div>Class teacher</div><div>Returned to the office on</div></div>
@@ -116,17 +118,11 @@ def _e(value: str) -> str:
     return html.escape(mask_aadhaar(value), quote=True)
 
 
-def _asks(asks: Sequence[str]) -> str:
-    if len(asks) == 1:
-        return _e(asks[0])
-    return "<ul>" + "".join(f"<li>{_e(ask)}</li>" for ask in asks) + "</ul>"
-
-
 def render(data: ListData) -> str:
     """The list as one HTML document; long sections run over several sheets."""
     rows = "\n".join(
         f"<tr><td>{_e(row.roll_no)}</td><td>{_e(row.admission_no)}</td><td>{_e(row.name)}</td>"
-        f'<td>{_asks(row.asks)}</td><td><span class="box"></span></td></tr>'
+        f'<td>{"<br>".join(_e(a) for a in row.asks)}</td><td><span class="box"></span></td></tr>'
         for row in data.rows
     )
     count = len(data.rows)
@@ -138,6 +134,9 @@ def render(data: ListData) -> str:
         profile=_e(data.profile),
         count=f"{count} {'student' if count == 1 else 'students'}",
         intro=_e(data.intro),
+        legend='<ul class="legend">' + "".join(f"<li>{_e(x)}</li>" for x in data.legend) + "</ul>"
+        if data.rows
+        else "",
         table=f"{_HEAD}\n{rows}\n</tbody></table>" if rows else f"<p>{_e(data.nothing)}</p>",
         office=f"<p>{_e(data.office)}</p>" if data.office else "",
         printed_at=_e(ist(data.printed_at)),

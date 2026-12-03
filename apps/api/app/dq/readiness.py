@@ -89,6 +89,7 @@ class ClassListWords(BaseModel):
 
     title: str = Field(min_length=1, max_length=80)
     intro: str
+    legend: tuple[str, ...]
     missing: str
     mismatch: str
     nothing: str

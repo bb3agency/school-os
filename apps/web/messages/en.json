@@ -5594,7 +5594,8 @@
       "previousProblem": "Previous problem",
       "nextProblem": "Next problem",
       "position": "{position} of {total}",
-      "keysHint": "Press P for the previous problem and N for the next. After Resolve or Accept the next one opens."
+      "keysHint": "Press P for the previous problem and N for the next. After Resolve or Accept the next one opens.",
+      "closedNext": "Closed. This is the next problem of your list."
     },
     "rules": {
       "title": "What SchoolOS checks",
@@ -5702,7 +5703,6 @@
       "resolve": "Resolve",
       "resolveTitle": "{count, plural, one {Resolve # problem} other {Resolve # problems}}",
       "resolveBody": "One note for all of them. A problem that is still there at the next check opens again.",
-      "doneTitle": "Done",
       "done": "{count, plural, one {# problem closed.} other {# problems closed.}}",
       "skipped": "{count, plural, one {# was left as it is, because someone else changed it meanwhile.} other {# were left as they are, because someone else changed them meanwhile.}}"
     }
