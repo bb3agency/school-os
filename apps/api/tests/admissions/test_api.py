@@ -569,6 +569,9 @@ def test_FR_ENQ_041_admit_with_parents_names_unblocks_the_tc(
             ).all()
         )
     assert sources == {"father_name": "admission_register", "mother_name": "admission_register"}
+    # FR-FIT-001: the class of the seat is the register's "class in which admitted".
+    joined = api.call(reader, "GET", f"/api/v1/students/{sid}").json()["canonical"]
+    assert joined["admission_class"]["value"] == "IX"
     pv = api.call(
         who,
         "GET",

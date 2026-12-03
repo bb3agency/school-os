@@ -126,7 +126,9 @@ describe("FR-FIT-005: the parents go with the child", () => {
     const main = (extra: Record<string, string>) =>
       guardiansOf(parsed(extra), null).find((person) => person.is_primary)?.relationship;
     expect(main({ mother_phone: "9876543210" })).toBe("mother");
-    expect(main({ father_phone: "9876543211", main_contact: "mother" })).toBe("mother");
+    const both = { father_phone: "9876543211", mother_phone: "9876543210" };
+    expect(main({ ...both, main_contact: "mother" })).toBe("mother");
+    expect(main({ mother_phone: "9876543210", main_contact: "father" })).toBe("mother");
     expect(main({})).toBe("father");
   });
 

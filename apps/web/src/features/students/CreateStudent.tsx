@@ -40,9 +40,9 @@ import {
 import { GuardedTextField } from "./fields";
 import { PERM, useStaffPermissions, type Permissions } from "./me";
 import { useAttributeIndex, useAttributes } from "./parts";
+import { validPhone } from "./phone";
 import { ProblemAlert } from "./ProblemAlert";
 import { PenCheck } from "./PenCheck";
-import { validPhone } from "./StudentEdit";
 import { penDigits, useSchoolStructure, useSectionOptions } from "./StudentList";
 import {
   STUDENT_STATUSES,
@@ -179,8 +179,8 @@ const LATE = /^late\b/i;
 
 /**
  * The parents to add with the child: the same people as for a brother or sister (`family`), else
- * everybody typed, as an import does. The main contact is the one chosen, else the first with a
- * number, else the first.
+ * everybody typed, as an import does. The main contact is the one chosen if they have a number,
+ * else the first with a number, else the one chosen: nobody can be called without one.
  */
 export function guardiansOf(data: CreateStudentInput, family: Family | null): GuardianInput[] {
   const linked: GuardianInput[] = (family?.parents ?? []).map((parent) => ({
@@ -198,8 +198,9 @@ export function guardiansOf(data: CreateStudentInput, family: Family | null): Gu
     return name && (phone || !LATE.test(name)) ? [{ who, name, phone }] : [];
   });
   const main =
-    typed.find((person) => person.who === data.main_contact) ??
+    typed.find((person) => person.who === data.main_contact && person.phone) ??
     typed.find((person) => person.phone) ??
+    typed.find((person) => person.who === data.main_contact) ??
     typed[0];
   return [
     ...linked,

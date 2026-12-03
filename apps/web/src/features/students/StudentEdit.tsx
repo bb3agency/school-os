@@ -15,6 +15,7 @@ import { toIsoDate } from "./dates";
 import { FamilyNotice, useEntryCheck, type Family, type Typed } from "./EntryCheck";
 import { GuardedTextField } from "./fields";
 import { FormDialog } from "./FormDialog";
+import { validPhone } from "./phone";
 import { ProblemAlert } from "./ProblemAlert";
 import { useSchoolStructure, useSectionOptions } from "./StudentList";
 import { STUDENT_STATUSES, type Guardian, type Student } from "./types";
@@ -274,13 +275,6 @@ const checkbox = z
   .string()
   .optional()
   .transform((value) => value === "on");
-
-/** 10–13 digits, optionally with +, spaces or hyphens (the API allows 6–20 characters). */
-export function validPhone(value: string): boolean {
-  if (!/^\+?[0-9][0-9 -]*$/.test(value)) return false;
-  const digits = value.replace(/\D/g, "").length;
-  return digits >= 10 && digits <= 13 && value.length <= 20;
-}
 
 export const guardianSchema = z.object({
   full_name: z
