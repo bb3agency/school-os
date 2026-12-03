@@ -18,6 +18,7 @@ const refuse =
 
 let posts: { url: string; body: Record<string, string>; csrf: string | null }[];
 let who: string;
+let person: string;
 
 function stub(...answers: Answer[]) {
   vi.stubGlobal(
@@ -34,6 +35,7 @@ function stub(...answers: Answer[]) {
       return Response.json({
         authenticated: true,
         kind: "staff",
+        person,
         display_name: who,
         active_tenant_id: "0192f3a4-0000-7000-8000-000000000001",
         csrf_token: "csrf-now",
@@ -45,6 +47,7 @@ function stub(...answers: Answer[]) {
 beforeEach(() => {
   posts = [];
   who = "Office Clerk";
+  person = "p1";
 });
 afterEach(() => {
   forgetSessionInfo();
@@ -167,7 +170,8 @@ describe("StepUpHost", () => {
   it("never confirms or replays when someone else is signed in by now", async () => {
     stub();
     const { answer, navigate } = await ask();
-    who = "Someone Else";
+    // Of the same name: the screen can't tell them apart, the session can.
+    person = "p2";
     await userEvent.type(password(), "x");
     await confirm();
     await expect(answer).resolves.toBe(false);

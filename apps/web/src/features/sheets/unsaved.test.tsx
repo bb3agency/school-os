@@ -1,5 +1,6 @@
 import { renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { leaveSession } from "@/lib/bff/session-client";
 import { resetUnsavedGuardForTesting, useUnsavedChangesWarning } from "./unsaved";
 
 /**
@@ -69,6 +70,19 @@ describe("useUnsavedChangesWarning and the Back button", () => {
     const unload = new Event("beforeunload", { cancelable: true });
     window.dispatchEvent(unload);
     expect(unload.defaultPrevented).toBe(false);
+  });
+
+  it("FR-ACC-049: asks nothing when the session is over, so a locked page never stays on the screen", () => {
+    renderHook(() => useUnsavedChangesWarning(true, MESSAGE));
+    const unload = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(unload()).toBe(true);
+    const navigate = vi.fn(() => expect(unload()).toBe(false));
+    leaveSession("/signed-out", navigate);
+    expect(navigate).toHaveBeenCalledWith("/signed-out");
   });
 
   it("a jump of several entries asks too; OK hands the move to the router", async () => {

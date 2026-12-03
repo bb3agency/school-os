@@ -12,6 +12,7 @@ import {
 } from "@/server/bff/http";
 import { callApi } from "@/server/bff/upstream";
 import { confirmPath, signInPath, type SessionKind } from "@/server/config";
+import { accountHash } from "@/server/auth/rate-limit";
 import { logEvent } from "@/server/log";
 import type { AuthRuntime } from "@/server/runtime";
 import { clearCookie, sessionCookieName } from "@/server/session/cookies";
@@ -25,6 +26,7 @@ import {
   readSmallJson,
   recordLoginEvent,
   revokeTokens,
+  sameOriginPost,
   signedOutUrl,
   UUID,
 } from "./flow";
@@ -83,6 +85,9 @@ export async function handleLogout(request: Request, runtime: AuthRuntime) {
   const kind = current?.session.kind ?? requested;
   const clear = clearCookie(sessionCookieName(kind, secure), secure);
   if (!current) {
+    // A form on another site comes here without the SameSite cookie: that is not "no session",
+    // and clearing the cookie would sign the person out (FR-ACC-047).
+    if (!sameOriginPost(request, runtime)) return csrfFailed(requestId);
     return jsonResponse({ redirect_to: signedOutUrl(kind) }, { cookies: [clear], requestId });
   }
   if (!csrfOk(request, current.session, runtime)) return csrfFailed(requestId);
@@ -97,10 +102,13 @@ export async function handleLogout(request: Request, runtime: AuthRuntime) {
  * Non-secret session facts for the UI. Never tokens (SEC-004). `idle_timeout_ms` is only a
  * hint for the warning dialog: the store enforces the timeout on every request.
  */
-export function sessionInfo(session: Session, now: number) {
+export function sessionInfo(session: Session, runtime: AuthRuntime) {
+  const now = runtime.now();
   return {
     authenticated: true as const,
     kind: session.kind,
+    // Which person, without saying who: a page compares it with the person it was made for.
+    person: accountHash(runtime.config.serviceTokenKey, session.issuer, session.subject),
     display_name: session.displayName,
     active_tenant_id: session.activeTenantId,
     mfa: session.mfa,
@@ -130,7 +138,7 @@ export async function handleSessionInfo(request: Request, runtime: AuthRuntime) 
     if (!csrfOk(request, session, runtime)) return csrfFailed(requestId);
     session = (await runtime.store.get(session.id, { touch: true })) ?? session;
   }
-  return jsonResponse(sessionInfo(session, runtime.now()), { requestId });
+  return jsonResponse(sessionInfo(session, runtime), { requestId });
 }
 
 function unauthenticated(requestId: string) {
@@ -350,5 +358,5 @@ export async function handleActiveTenant(request: Request, runtime: AuthRuntime)
     idleTimeoutMinutes,
   });
   const updated = (await runtime.store.get(session.id)) ?? session;
-  return jsonResponse(sessionInfo(updated, runtime.now()), { requestId });
+  return jsonResponse(sessionInfo(updated, runtime), { requestId });
 }

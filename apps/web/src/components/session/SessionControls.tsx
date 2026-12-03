@@ -10,8 +10,12 @@ import { cn } from "@/lib/cn";
 import {
   ACTIVITY_EVENT,
   defaultNavigate,
+  homeOf,
   keepAlive,
+  leaveSession,
   loadSessionInfo,
+  onSessionDoubt,
+  pageSession,
   SESSION_INFO_EVENT,
   sessionEnded,
   signOut,
@@ -34,8 +38,12 @@ function idleTarget(target: string): string {
   return `${target}${target.includes("?") ? "&" : "?"}reason=idle`;
 }
 
+function signedOut(kind: SessionKind): string {
+  return kind === "staff" ? "/signed-out" : `/signed-out?kind=${kind}`;
+}
+
 function signedOutIdle(kind: SessionKind): string {
-  return idleTarget(kind === "staff" ? "/signed-out" : `/signed-out?kind=${kind}`);
+  return idleTarget(signedOut(kind));
 }
 
 export interface SessionControlsProps {
@@ -270,9 +278,26 @@ export function IdleWarning({
     try {
       await signOut(kind, (target) => navigate(idleTarget(target)));
     } catch {
-      navigate(signedOutIdle(kind));
+      leaveSession(signedOutIdle(kind), navigate);
     }
   }, [kind, navigate]);
+
+  // "Lock now" in one tab, or somebody else signing in, also concerns the tabs that stayed open:
+  // their names, marks and slips must not wait on the screen for the idle timeout (FR-ACC-048).
+  useEffect(
+    () =>
+      onSessionDoubt(() => {
+        loadSessionInfo(kind, { fresh: true })
+          .then((info) => {
+            const now = pageSession(kind, info);
+            if (now === "ended") leaveSession(signedOut(kind), navigate);
+            else if (now === "someone_else") leaveSession(homeOf(kind), navigate);
+          })
+          // Offline or a server error proves nothing; the timers ask again.
+          .catch(() => undefined);
+      }),
+    [kind, navigate],
+  );
 
   /**
    * "Stay signed in". Only a session the server says is gone (signed out, 401) leaves the page;
@@ -284,7 +309,7 @@ export function IdleWarning({
     try {
       const info = await keepAlive(kind);
       if (!info.authenticated) {
-        navigate(signedOutIdle(kind));
+        leaveSession(signedOutIdle(kind), navigate);
         return;
       }
       wantsStayRef.current = false;
@@ -292,7 +317,7 @@ export function IdleWarning({
       dialogRef.current?.close();
       setDeadline(Date.now() + info.expires_in_ms);
     } catch (error) {
-      if (sessionEnded(error)) navigate(signedOutIdle(kind));
+      if (sessionEnded(error)) leaveSession(signedOutIdle(kind), navigate);
       else setUnreachable(true);
     }
   }, [kind, navigate]);

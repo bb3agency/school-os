@@ -548,6 +548,8 @@ export async function handleLinkRedeem(request: Request, runtime: AuthRuntime) {
 function carriedOver(session: Session) {
   return {
     familyId: session.familyId,
+    // The absolute limit counts from the sign-in, not from the last "confirm it's you".
+    createdAt: session.createdAt,
     handle: session.handle,
     csrfToken: session.csrfToken,
     activeTenantId: session.activeTenantId,

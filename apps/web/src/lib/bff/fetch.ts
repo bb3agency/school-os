@@ -9,7 +9,10 @@ import {
   currentPath,
   defaultNavigate,
   forgetSessionInfo,
+  homeOf,
+  leaveSession,
   loginUrl,
+  NotThisPageError,
   reportActivity,
   type Navigate,
   type SessionKind,
@@ -21,6 +24,9 @@ import { StepUpCancelledError, stepUpHandler } from "./step-up";
  *
  * - Adds X-CSRF-Token on state-changing requests (token from /bff/auth/session, memory only).
  * - Sends the UI language as Accept-Language.
+ * - Another person is signed in by now (another tab, the same browser): nothing is sent, and the
+ *   page goes to their home. The same person in another school: the BFF's own refusal stands,
+ *   "reload the page" (FR-ACC-048).
  * - 401: the session has ended → go to sign-in and come back here afterwards.
  * - 428 step_up_required → the page's step-up handler (StepUpHost) confirms the user in a
  *   dialog on the page and the request is sent once more (FR-ACC-036). If the API still asks, the
@@ -105,8 +111,19 @@ export function createBffFetch(options: BffFetchOptions): FetchLike {
     headers.set("accept-language", options.locale);
     const unsafe = UNSAFE.has(input.method.toUpperCase());
     const passive = !unsafe && headers.get(PASSIVE_HEADER) === "1";
+    /** The token of this page's own session; null when it can't be read or is another school's. */
+    const ownToken = async (): Promise<string | null> => {
+      try {
+        return await csrfToken(options.kind);
+      } catch (error) {
+        if (!(error instanceof NotThisPageError) || error.now !== "someone_else") return null;
+        const target = homeOf(options.kind);
+        leaveSession(target, navigate);
+        throw new AuthRedirectError(target);
+      }
+    };
     if (unsafe) {
-      const token = await csrfToken(options.kind).catch(() => null);
+      const token = await ownToken();
       if (token) headers.set("x-csrf-token", token);
     }
     // Keep a copy of the body for the retries below (constructing a Request consumes it).
@@ -114,8 +131,9 @@ export function createBffFetch(options: BffFetchOptions): FetchLike {
     const again = async (): Promise<Response> => {
       const retry = new Request(spare.clone(), { headers, credentials: "same-origin" });
       if (unsafe) {
-        const token = await csrfToken(options.kind).catch(() => null);
+        const token = await ownToken();
         if (token) retry.headers.set("x-csrf-token", token);
+        else retry.headers.delete("x-csrf-token");
       }
       return send(retry);
     };

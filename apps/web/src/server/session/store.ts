@@ -136,6 +136,8 @@ export interface NewSession {
   supportRequestId?: string;
   /** Keep the refresh-token family (step-up re-authentication of the same session). */
   familyId?: string;
+  /** When this sign-in began, so that a step-up never extends the absolute lifetime. */
+  createdAt?: number;
   handle?: string;
   csrfToken?: string;
   loginEventPending?: boolean;
@@ -245,7 +247,7 @@ export class SessionStore {
       family: input.familyId ?? randomToken(16),
       tenant: input.activeTenantId ?? null,
       name: input.displayName,
-      created: now,
+      created: Math.min(input.createdAt ?? now, now),
       authTime: input.authTime,
       mfa: input.mfa,
       csrf: input.csrfToken ?? randomToken(32),
@@ -357,6 +359,9 @@ export class SessionStore {
     const raw = await this.kv.get(key.meta(session.id));
     if (!raw) return;
     const meta = JSON.parse(raw) as StoredMeta;
+    // A tab still showing the other school must not write into this one: its token stops working
+    // (FR-ACC-048).
+    if (meta.tenant !== null && meta.tenant !== tenantId) meta.csrf = randomToken(32);
     meta.tenant = tenantId;
     if (options.loginEventPending === true) meta.lp = true;
     if (options.loginEventPending === false) delete meta.lp;

@@ -1,6 +1,6 @@
 import type { Problem } from "@schoolos/api-client";
 import { ApiError } from "@/lib/bff/query";
-import { defaultNavigate, type Navigate } from "@/lib/bff/session-client";
+import { announceSessionChange, defaultNavigate, type Navigate } from "@/lib/bff/session-client";
 
 /**
  * Browser side of signing in (ADR-0080): JSON posts to `/bff/auth/*`. The answer is the next
@@ -34,6 +34,7 @@ export function setSignInNavigateForTesting(navigate: Navigate | undefined): voi
 /** A whole page load: the new session's pages never start from this page's cached data. */
 export function goTo(next: string): void {
   const safe = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+  announceSessionChange();
   (navigateOverride ?? defaultNavigate)(safe);
 }
 
