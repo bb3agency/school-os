@@ -2,19 +2,19 @@
 
 Every API request must carry BOTH
   * ``X-Service-Token``: the BFF service token (``service_token.py``), and
-  * ``Authorization: Bearer <access token>``: the user's OIDC access token (``tokens.py``).
-Missing or invalid -> 401 problem+json; IdP unreachable -> 503.
+  * ``Authorization: Bearer <access token>``: the user's access token (``tokens.py``).
+Missing or invalid -> 401 problem+json.
 
 This module answers "who is calling", nothing more. Tenant/membership resolution (docs/04 §5
 step 3) needs ``core.resolve_login`` and lives in ``authz``, which implements
 :class:`PrincipalResolver`. Step-up (SEC-005, docs/07 §5.2) is :func:`require_recent_auth`.
 
-Tenant routes accept two token families (ADR-0023 option C): staff-pool tokens (kind ``user``)
-and, only when ``SOS_SUPPORT_OIDC_AUDIENCE`` is set, tokens of the dedicated support app client
-of the OPERATOR pool (kind ``support``; MFA always). The operator admin client is never accepted
-here, and the support client is never accepted on ``/api/v1/platform/*``. What a support
-principal may reach is decided by membership resolution: only unexpired ``platform_support``
-memberships with an active break-glass grant.
+Tenant routes accept two token families (ADR-0023, ADR-0080 decision 11): staff tokens (kind
+``user``) and break-glass support tokens (kind ``support``), which exist only after a hand-over
+from the operator console (``support_access.py``). An operator's console token is never accepted
+here, and a support token is never accepted on ``/api/v1/platform/*``. What a support principal
+may reach is decided by membership resolution: only the unexpired ``platform_support`` membership
+of the school the hand-over named, with an active break-glass grant.
 """
 
 from __future__ import annotations
@@ -52,7 +52,7 @@ _MISSING_BEARER = "Sign in required"
 
 @dataclass(frozen=True, slots=True)
 class Principal:
-    """Who is calling. ``subject`` is the IdP's opaque ``sub`` (an ID, not personal data)."""
+    """Who is calling. ``subject`` is the account's opaque id (not personal data)."""
 
     subject: str
     issuer: str
@@ -61,6 +61,8 @@ class Principal:
     mfa: bool
     session_id: str | None
     expires_at: datetime
+    support_tenant_id: UUID | None = None
+    """The one school of a support session (the hand-over's); ``None`` for everyone else."""
 
 
 T_co = TypeVar("T_co", covariant=True)
@@ -93,7 +95,7 @@ def _checked_bearer(request: Request, service: ServiceTokenVerifier) -> str:
     if not service_token:
         raise Unauthenticated(_MISSING_SERVICE_TOKEN)
     access_token = _bearer_token(request)
-    # Service token first: an HMAC check, no network, so junk never reaches the JWKS cache.
+    # Service token first: a cheap HMAC check that also keeps a replayed call out.
     service.verify(service_token)
     return access_token
 
@@ -124,28 +126,31 @@ def _principal(token: VerifiedToken, kind: PrincipalKind) -> Principal:
         mfa=token.mfa,
         session_id=token.session_id,
         expires_at=token.expires_at,
+        support_tenant_id=_support_tenant(token) if kind == "support" else None,
     )
+
+
+def _support_tenant(token: VerifiedToken) -> UUID:
+    """``sos:tenant`` of a support token; one without it was not made by the hand-over."""
+    try:
+        return UUID(token.claims["sos:tenant"])
+    except (KeyError, ValueError, TypeError, AttributeError):
+        raise Unauthenticated("The access token is not valid. Sign in again.") from None
 
 
 def get_principal(
     request: Request,
     tokens: Annotated[TokenVerifier, Depends(get_tenant_token_verifier)],
     service: Annotated[ServiceTokenVerifier, Depends(get_service_token_verifier)],
-    support: Annotated[TokenVerifier | None, Depends(get_support_token_verifier)],
+    support: Annotated[TokenVerifier, Depends(get_support_token_verifier)],
 ) -> Principal:
-    """Callers of tenant routes: school staff (tenant user pool / app client), or SchoolOS
-    support during break-glass (support app client of the operator pool, ADR-0023).
+    """Callers of tenant routes: school staff, or SchoolOS support during break-glass (ADR-0023).
 
     The unverified ``iss`` only picks the verifier; that verifier checks signature, issuer,
-    audience/client and lifetime. Support principals must carry the MFA claim (the operator
-    pool enforces MFA; the API checks it again)."""
+    audience and lifetime. Support principals must carry the MFA claim."""
     try:
         access_token = _checked_bearer(request, service)
-        if (
-            support is not None
-            and support.issuer != tokens.issuer
-            and unverified_issuer(access_token) == support.issuer
-        ):
+        if unverified_issuer(access_token) == support.issuer:
             principal = _principal(support.verify(access_token), "support")
         else:
             return _principal(tokens.verify(access_token), "user")
@@ -162,7 +167,7 @@ def get_operator_principal(
     tokens: Annotated[TokenVerifier, Depends(get_platform_token_verifier)],
     service: Annotated[ServiceTokenVerifier, Depends(get_service_token_verifier)],
 ) -> Principal:
-    """Platform operators (separate pool/app client). MFA is mandatory for every operator
+    """Platform operators (their own realm). MFA is mandatory for every operator
     (FR-IAM-002, contract §5), so a token without an MFA signal is refused outright."""
     try:
         principal = _principal(_authenticate(request, tokens, service), "operator")

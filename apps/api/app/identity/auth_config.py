@@ -40,6 +40,12 @@ class Tokens(_Part):
     ticket_wrong_codes: int = Field(ge=3, le=20)
 
 
+class Support(_Part):
+    assertion_s: int = Field(ge=10, le=60)
+    leeway_s: int = Field(ge=0, le=10)
+    session_hours: int = Field(ge=1, le=8)
+
+
 class Links(_Part):
     setup_hours: int = Field(ge=1, le=72)
     reset_minutes: int = Field(ge=5, le=30)
@@ -78,6 +84,7 @@ class AuthConfig(_Part):
     version: int = Field(ge=1)
     hashing: Hashing
     tokens: Tokens
+    support: Support
     links: Links
     one_time_password: OneTimePassword
     two_step: TwoStep

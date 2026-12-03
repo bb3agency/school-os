@@ -87,7 +87,7 @@ Web pages of the `(public)` route group (`apps/web/src/app/(public)/`):
 ### 2.4 Operator console
 
 - `/platform/*` pages on the operator host and every `/api/v1/platform/*` route
-  (`require_platform`), with the separate OIDC client (TB6, SEC-027).
+  (`require_platform`), with operator accounts of their own (TB6, SEC-027).
 - Step-up within 300 s for ᴿ platform permissions; the two-person rules for
   `platform.tenants.offboard` and `platform.breakglass.emergency` (72-hour expiry, 7-day role age,
   not granted by the first operator; SEC-029).
@@ -112,7 +112,7 @@ Web pages of the `(public)` route group (`apps/web/src/app/(public)/`):
 
 ### 2.7 Sign-in
 
-- OIDC with Amazon Cognito through the BFF (ADR-0012): school users, operators (separate client)
+- Our own accounts and sign-in (ADR-0080, SEC-056): school users, operators (separate realm)
   and support sign-in; MFA enforcement and step-up (ADR-0018, SEC-004..006); session timeouts and
   revocation; account enumeration on sign-in and invitation acceptance.
 
@@ -132,7 +132,7 @@ Web pages of the `(public)` route group (`apps/web/src/app/(public)/`):
 | BFF | Call the API without the BFF; send a user token to `/public/*`; reach `/api/v1/webhooks/*` through the BFF; steal or fix session cookies; CSRF on staff writes | API refuses missing service token and user tokens on public routes (401); BFF refuses public and webhook paths; `__Host-` cookies, HttpOnly, Secure; CSRF enforced (SEC-004) |
 | Cross-tenant and BOLA (staff) | With accounts in two schools, read or change the other school's students, receipts, fee accounts, payment links, messages, opt-ins, verifications and documents by id | 404 for the other school; 403 for a missing permission; class teachers see only their sections and no fee data (SEC-001, SEC-015, FR-FEE-024) |
 | Money integrity | Issue duplicate or out-of-sequence receipts concurrently; self-approve a cancellation, concession or refund; backdate; overpay | Gap-free numbers; DB `CHECK` refuses self-approval; step-up on approvals; no backdating, no advances (SEC-038, T30) |
-| SSRF | Make the API fetch an attacker URL through webhook payloads, payment-link callbacks, document uploads, OIDC metadata or template variables | Only `app/fees/providers/*` and `app/messaging/providers/*` reach their pinned provider hosts; egress allowlist; no URL from input is fetched (SEC-040) |
+| SSRF | Make the API fetch an attacker URL through webhook payloads, payment-link callbacks, document uploads or template variables | Only `app/fees/providers/*` and `app/messaging/providers/*` reach their pinned provider hosts; egress allowlist; no URL from input is fetched (SEC-040) |
 | Injection | SQL, template, header, CSV/formula and log injection through every public and staff input, including webhook payload fields and statement imports | Bound parameters only; formula-safe exports (SEC-017); full Aadhaar numbers refused and masked (SEC-013) |
 | Secrets | Recover Razorpay keys, webhook secrets, Meta tokens or PINs from any API response, export, error, log or idempotency replay | Never returned after the one-time display; wrapped bound to their row (SEC-035, T31) |
 | Suspended school (D31) | Use links, verification codes and webhooks of a school the operator has suspended | Parent pages are the uniform 404 except receipt and certificate kinds (FR-PUB-011); nothing is sent while suspended; a parent's STOP is applied once the school is reactivated (Meta retries) |
@@ -143,7 +143,7 @@ Web pages of the `(public)` route group (`apps/web/src/app/(public)/`):
 
 ## 4. Out of scope
 
-- The infrastructure of Meta, Razorpay, AWS, Google Cloud and Amazon Cognito themselves (test only
+- The infrastructure of Meta, Razorpay, AWS and Google Cloud themselves (test only
   how SchoolOS uses them; follow each provider's own testing policy).
 - Denial-of-service and volumetric testing (rate limits are tested at low volume only).
 - Social engineering of staff, schools, parents or providers; phishing.

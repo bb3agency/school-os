@@ -8,14 +8,15 @@ test expectations can refer to a dataset version and seed. Nothing here touches 
 Determinism and identity:
 - Tenant IDs are UUIDv5 values derived from ``(dataset_version, code)`` under
   :data:`NAMESPACE`, so re-running with the same code finds the same school.
-- Staff are keyed by IdP subject ``synthetic|<code>|<role>|<n>`` and e-mail
-  ``<role>.<n>@<code>.example.invalid`` (RFC 2606 ``.invalid``: never deliverable).
+- Staff are keyed by e-mail ``<role>.<n>@<code>.example.invalid`` (RFC 2606 ``.invalid``: never
+  deliverable) and sign in with a name a presenter remembers: ``owner.<code>``,
+  ``teacher6a.<code>`` (:func:`sign_in_name_for`; :mod:`app.devtools.sign_ins` makes the accounts).
 - Each person's name comes from its own random stream seeded with
   ``(dataset_version, seed, ...)``; changing the number of tenants does not change the names of
   existing people. Streams are independent of ``code_prefix``.
-- Operators (control plane, FR-SEED-001) are keyed by operator-pool subject
-  ``synthetic|operator|<role>|1`` and e-mail ``<role>.1@operator.example.invalid``, one per role
-  of ``app/platform/roles.yaml`` (:func:`operator_plan`).
+- Operators (control plane, FR-SEED-001) are keyed by the e-mail they sign in with,
+  ``operator.<role>@example.invalid``, one per role of ``app/platform/roles.yaml``
+  (:func:`operator_plan`).
 - Overlapping names across schools (docs/12 §4.4): the first person of every role and every
   fifth class teacher draw from a *shared* stream that ignores the tenant, so every school has
   staff with exactly the same names as the other schools.
@@ -110,7 +111,7 @@ YEARS_V1: Final = (
 class StaffSpec:
     role: str
     ordinal: int
-    subject: str
+    sign_in_name: str
     email: str
     display_name: str
     preferred_language: Language
@@ -162,12 +163,36 @@ class OperatorSpec:
     """A synthetic control-plane operator (FR-SEED-001)."""
 
     role: str
-    subject: str
     email: str
+    """What the operator signs in with (an operator has no sign-in name; ADR-0080)."""
     display_name: str
+    former_email: str
+    """Their address in databases seeded before ADR-0080."""
 
 
 OPERATOR_CODE: Final = "operator"
+# What a presenter types. A role that is not here is called by its own name.
+OPERATOR_NAMES: Final[dict[str, str]] = {
+    "platform_owner": "owner",
+    "platform_engineer": "engineer",
+    "support_agent": "support",
+    "billing_admin": "billing",
+    "platform_viewer": "viewer",
+}
+STAFF_NAMES: Final[dict[str, str]] = {
+    "office_admin": "office",
+    "office_staff": "clerk",
+    "accountant": "accounts",
+    "exam_coordinator": "exams",
+    "auditor_readonly": "auditor",
+}
+SUBJECT_TEACHER: Final = "subject"
+CLASS_NUMBERS: Final[dict[str, str]] = {
+    c: str(n)
+    for n, c in enumerate(
+        ("I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII"), start=1
+    )
+}
 
 
 def operator_plan(
@@ -180,16 +205,46 @@ def operator_plan(
         out.append(
             OperatorSpec(
                 role=role,
-                subject=subject_for(OPERATOR_CODE, role, 1),
-                email=email_for(OPERATOR_CODE, role, 1),
+                email=f"{OPERATOR_CODE}.{OPERATOR_NAMES.get(role, role)}@{EMAIL_DOMAIN}",
                 display_name=generate_name(rng).canonical,
+                former_email=email_for(OPERATOR_CODE, role, 1),
             )
         )
     return tuple(out)
 
 
-def subject_for(code: str, role: str, ordinal: int) -> str:
-    return f"synthetic|{code}|{role}|{ordinal}"
+def sign_in_name_for(
+    role: str, ordinal: int, section: tuple[str, str] | None, suffix: str, *, only_one: bool
+) -> str:
+    """``owner.<suffix>``, ``clerk2.<suffix>``, ``teacher6a.<suffix>`` (the class teacher of VI-A),
+    ``teachernura.<suffix>`` (Nursery A), ``subject1.<suffix>`` (a subject teacher)."""
+    if section is not None:
+        class_code, name = section
+        who = f"teacher{CLASS_NUMBERS.get(class_code, class_code)}{name}"
+    else:
+        who = SUBJECT_TEACHER if role == TEACHER else STAFF_NAMES.get(role, role.replace("_", "-"))
+        who = who if only_one else f"{who}{ordinal}"
+    return f"{who}.{suffix}".lower()
+
+
+def _staff_layout(
+    sections: tuple[tuple[str, str], ...],
+) -> list[tuple[str, int, tuple[str, str] | None, bool]]:
+    """Every staff member of a school: role, ordinal, own section, the only one of the role."""
+    out: list[tuple[str, int, tuple[str, str] | None, bool]] = []
+    for role in system_roles():
+        count = len(sections) if role == CLASS_TEACHER else STAFF_COUNTS_V1.get(role, 1)
+        for n in range(1, count + 1):
+            out.append((role, n, sections[n - 1] if role == CLASS_TEACHER else None, count == 1))
+    return out
+
+
+def sign_in_names(suffix: str) -> dict[tuple[str, int], str]:
+    """``{(role, ordinal): sign-in name}`` of a school's people (pure)."""
+    return {
+        (role, n): sign_in_name_for(role, n, section, suffix, only_one=alone)
+        for role, n, section, alone in _staff_layout(_section_layout())
+    }
 
 
 def email_for(code: str, role: str, ordinal: int) -> str:
@@ -221,31 +276,28 @@ def _staff_for(
     version: str, seed: int, index: int, code: str, sections: tuple[tuple[str, str], ...]
 ) -> tuple[StaffSpec, ...]:
     staff: list[StaffSpec] = []
-    for role in system_roles():
-        count = len(sections) if role == CLASS_TEACHER else STAFF_COUNTS_V1.get(role, 1)
-        for n in range(1, count + 1):
-            shared = _is_shared(role, n)
-            rng = _person_rng(version, seed, None if shared else index, role, n)
-            name = generate_name(rng)
-            language: Language = "te" if rng.random() < TELUGU_PREFERENCE_RATE else "en"
-            section = sections[n - 1] if role == CLASS_TEACHER else None
-            classes: tuple[str, ...] = ()
-            if role == TEACHER:
-                start = (n - 1) % (len(TEACHER_CLASSES) - 1)
-                classes = TEACHER_CLASSES[start : start + 2]
-            staff.append(
-                StaffSpec(
-                    role=role,
-                    ordinal=n,
-                    subject=subject_for(code, role, n),
-                    email=email_for(code, role, n),
-                    display_name=name.canonical,
-                    preferred_language=language,
-                    shared_name=shared,
-                    section=section,
-                    classes=classes,
-                )
+    for role, n, section, alone in _staff_layout(sections):
+        shared = _is_shared(role, n)
+        rng = _person_rng(version, seed, None if shared else index, role, n)
+        name = generate_name(rng)
+        language: Language = "te" if rng.random() < TELUGU_PREFERENCE_RATE else "en"
+        classes: tuple[str, ...] = ()
+        if role == TEACHER:
+            start = (n - 1) % (len(TEACHER_CLASSES) - 1)
+            classes = TEACHER_CLASSES[start : start + 2]
+        staff.append(
+            StaffSpec(
+                role=role,
+                ordinal=n,
+                sign_in_name=sign_in_name_for(role, n, section, code, only_one=alone),
+                email=email_for(code, role, n),
+                display_name=name.canonical,
+                preferred_language=language,
+                shared_name=shared,
+                section=section,
+                classes=classes,
             )
+        )
     return tuple(staff)
 
 

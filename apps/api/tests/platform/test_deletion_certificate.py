@@ -84,7 +84,7 @@ def _keys(value: Any) -> list[str]:
     return []
 
 
-def test_FR_PLT_005_shared_content_counts_retained_and_pending() -> None:
+def test_FR_PLT_005_shared_content_counts_and_retained() -> None:
     content = _content()
     deleted = {d["category"]: d["count"] for d in content["deleted"]}
     assert list(deleted)[: len(CATEGORY_ORDER)] == list(CATEGORY_ORDER)
@@ -96,9 +96,9 @@ def test_FR_PLT_005_shared_content_counts_retained_and_pending() -> None:
     # Last backup that may hold the data expires 365 days after the deletion (docs/10 §9).
     assert retained["backups"]["expire_by"] == "2027-09-03"
     assert content["backups"] == {"method": "expire", "expire_by": "2027-09-03"}
-    assert content["pending"] == [
-        {"category": "staff_sign_in_accounts", "reason": "identity_rework"}
-    ]
+    # Sign-in accounts go with the school (ADR-0080): nothing is left for later.
+    assert "staff_sign_in_accounts" in {d["category"] for d in content["deleted"]}
+    assert "pending" not in content
     assert not [k for k in _keys(content) if any(p in k for p in PERSONAL_KEYS if p != "name")]
     assert {k for k in _keys(content) if "name" in k} == {"school_name"}
 

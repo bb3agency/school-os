@@ -1,5 +1,4 @@
 import "server-only";
-import type { SessionKind } from "@/server/config";
 import { logEvent } from "@/server/log";
 import { randomToken } from "@/server/session/crypto";
 import {
@@ -25,10 +24,9 @@ import { GrantRefusedError, TOKEN_TIMEOUT_SECONDS, type TokenClient } from "./to
 export const REFRESH_SKEW_MS = 60_000;
 
 /**
- * XB-04: how long one refresh may hold the lock. The lock must outlive the slowest refresh
- * (support sign-in: discovery and the token request, each up to the timeout), or another web
- * task takes it and spends the same refresh token, which looks like reuse and signs the person
- * out everywhere. Plus a margin for Valkey.
+ * XB-04: how long one refresh may hold the lock. The lock must outlive the slowest refresh, or
+ * another web task takes it and spends the same refresh token, which looks like reuse and signs the
+ * person out everywhere. Twice the request's timeout, plus a margin for Valkey.
  */
 export function refreshLockTtlMs(timeoutMs: number = TOKEN_TIMEOUT_SECONDS * 1000): number {
   return Math.max(30_000, 2 * timeoutMs + 10_000);
@@ -54,7 +52,7 @@ export class RefreshBusyError extends Error {
 
 export interface RefresherOptions {
   store: SessionStore;
-  clients: Record<SessionKind, TokenClient>;
+  client: TokenClient;
   now?: () => number;
   lockTtlMs?: number;
   lockWaitMs?: number;
@@ -147,10 +145,9 @@ export class TokenRefresher {
       throw new RefreshBusyError();
     }
 
-    const client = this.options.clients[session.kind];
     let fresh;
     try {
-      fresh = await client.refresh(refreshToken);
+      fresh = await this.options.client.refresh(refreshToken);
     } catch (error) {
       if (error instanceof GrantRefusedError) {
         await store.revoke(session.id);
@@ -172,7 +169,6 @@ export class TokenRefresher {
     const tokens: TokenSet = {
       accessToken: fresh.accessToken,
       refreshToken: rotated ? fresh.refreshToken : refreshToken,
-      idToken: stored.tokens.idToken,
     };
     await store.saveTokens(session, tokens, fresh.accessExpiresAt, fresh.mfa);
     return {

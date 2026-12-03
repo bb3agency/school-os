@@ -159,9 +159,16 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
     pages: [
       "/platform",
       "/platform/schools",
-      ...["overview", "subscription", "invoices", "usage", "deployment", "flags", "tickets"].map(
-        (tab) => `/platform/schools/${T1}?tab=${tab}`,
-      ),
+      ...[
+        "overview",
+        "subscription",
+        "invoices",
+        "usage",
+        "deployment",
+        "flags",
+        "tickets",
+        "owners",
+      ].map((tab) => `/platform/schools/${T1}?tab=${tab}`),
       `/platform/schools/${T3}`,
       "/platform/provision",
       "/platform/plans",
@@ -177,6 +184,7 @@ export const SCREEN_GROUPS: Record<string, ScreenGroup> = {
       `/platform/support/${TICKET}`,
       "/platform/audit",
       "/platform/break-glass",
+      "/platform/break-glass/open",
       // T1 (D100): the stand-in owner reads drills and incidents (ops-api.ts).
       "/platform/drills",
       `/platform/drills/restore/${OPS_IDS.restoreDrill}`,

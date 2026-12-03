@@ -544,6 +544,10 @@
       "measured": 265774,
       "budget": 292352
     },
+    "/[locale]/platform/break-glass/open": {
+      "measured": 226909,
+      "budget": 249600
+    },
     "/[locale]/platform/drills": {
       "measured": 259548,
       "budget": 285503
@@ -641,12 +645,12 @@
       "budget": 289638
     },
     "/[locale]/platform/support": {
-      "measured": 261199,
-      "budget": 287319
+      "measured": 287586,
+      "budget": 316345
     },
     "/[locale]/platform/support/[ticketId]": {
-      "measured": 261199,
-      "budget": 287319
+      "measured": 287586,
+      "budget": 316345
     },
     "/[locale]/platform/usage": {
       "measured": 265774,
@@ -908,10 +912,6 @@
       "measured": 288672,
       "budget": 317540
     },
-    "/[locale]/step-up-complete": {
-      "measured": 171796,
-      "budget": 188976
-    },
     "/[locale]/students": {
       "measured": 298864,
       "budget": 328751
@@ -947,6 +947,10 @@
     "/[locale]/support": {
       "measured": 296191,
       "budget": 325811
+    },
+    "/[locale]/support-sign-in": {
+      "measured": 191137,
+      "budget": 210251
     },
     "/[locale]/support/[ticketId]": {
       "measured": 296191,

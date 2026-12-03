@@ -28,7 +28,6 @@
     "motion": "13.5.1",
     "next": "16.4.5",
     "next-intl": "4.14.9",
-    "openid-client": "6.8.8",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "0.0.1",

@@ -52,7 +52,7 @@ describe.skipIf(!url)("RedisKeyValue against Valkey (ADR-0014)", () => {
       displayName: null,
       authTime: null,
       mfa: false,
-      tokens: { accessToken: "a", refreshToken: "r", idToken: null },
+      tokens: { accessToken: "a", refreshToken: "r" },
       accessExpiresAt: Date.now() + 600_000,
     });
     expect((await store.load(cookieValue, { touch: true }))?.id).toBe(session.id);

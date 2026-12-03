@@ -212,6 +212,11 @@ ANSWERS = {
     ("GET", "/api/v1/tc-requests"),
     ("GET", "/api/v1/users"),
     ("GET", "/api/v1/users/{user_id}"),
+    # FR-ACC-060..066: staff, no student. The first says why nothing may be changed, the second
+    # refuses each person in the answer (role_not_grantable), the third offers a free name.
+    ("GET", "/api/v1/users/{user_id}/sign-in"),
+    ("POST", "/api/v1/users/batch"),
+    ("POST", "/api/v1/users/sign-in-name-suggestion"),
     ("PATCH", "/api/v1/users/{user_id}"),
     ("PUT", "/api/v1/users/{user_id}/roles"),
     ("PUT", "/api/v1/users/{user_id}/scopes"),

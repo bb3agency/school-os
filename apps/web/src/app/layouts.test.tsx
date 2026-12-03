@@ -79,7 +79,6 @@ async function signInDirect(
     tokens: {
       accessToken: fakeJwt(),
       refreshToken: `rt-${randomBytes(16).toString("hex")}`,
-      idToken: fakeJwt(),
     },
     accessExpiresAt: Date.now() + 600_000,
     activeTenantId,
@@ -145,7 +144,6 @@ describe("school layout", () => {
     for (const secret of [
       tokens.accessToken,
       tokens.refreshToken ?? "-",
-      tokens.idToken ?? "-",
       session.csrfToken,
       cookieValue,
     ]) {

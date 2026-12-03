@@ -229,8 +229,8 @@ All under **School admin**: **Compliance certificates**, **Safety checks**, **Po
 
 ## If something goes wrong
 
-- "Not done: we still need to confirm it's you": the step-up window was closed. Try again and choose
-  **Sign in again**.
+- "Not done: we still need to confirm it's you": the question was closed. Try again, type your
+  password and select **Confirm**.
 - "This request was already decided" or "This request has expired": reload the list; ask the office
   to send a new request if needed.
 - "The value changed after this request was made": the record changed since; reject it and ask for a
@@ -245,7 +245,7 @@ All under **School admin**: **Compliance certificates**, **Safety checks**, **Po
 | I want to… | Go to | Press |
 |---|---|---|
 | See what waits for me | **Home** | the cards under **Work waiting** |
-| Approve a correction | **Correction requests** | **Approve** / **Reject** → **Sign in again** |
+| Approve a correction | **Correction requests** | **Approve** / **Reject** → your password → **Confirm** |
 | Approve a TC | **Certificates** | **Approve and issue** → **Open print view** |
 | Accept a problem as it is | the problem | **Accept as it is** (write why) |
 | Set a portal window owner | **Portal calendar** | **Confirm the dates** → **Who owns the work** |
@@ -263,4 +263,4 @@ All under **School admin**: **Compliance certificates**, **Safety checks**, **Po
 | Ask a question | **Ask the school** | **Ask**, check **Sources** |
 
 **Remember:** you are the second person: never approve without the evidence · never type an Aadhaar
-number · "Confirm it's you" → **Sign in again** · leaving the desk → **Lock now**.
+number · "Confirm it's you" → your password → **Confirm** · leaving the desk → **Lock now**.

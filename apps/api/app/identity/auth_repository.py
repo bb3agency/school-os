@@ -14,6 +14,7 @@ from collections.abc import Sequence
 from typing import Any
 
 from sqlalchemy import CursorResult, delete, func, or_, select, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.ids import new_id
@@ -28,6 +29,7 @@ from app.identity.auth_models import (
     LinkPurpose,
     Realm,
     RecoveryCode,
+    SupportSession,
     Ticket,
     TicketStep,
 )
@@ -263,6 +265,71 @@ def password_failed(session: Session, account_id: uuid.UUID) -> int:
     return session.execute(stmt).scalar_one_or_none() or 0
 
 
+# --- break-glass support sessions -----------------------------------------------------------------
+
+
+def add_support_session(
+    session: Session,
+    *,
+    assertion_id: uuid.UUID,
+    subject: uuid.UUID,
+    request_id: uuid.UUID,
+    tenant_id: uuid.UUID,
+    auth_time: dt.datetime,
+    hours: int,
+    moment: dt.datetime,
+) -> SupportSession | None:
+    """``None`` when the assertion was used before: of two requests at once, one gets the row."""
+    stmt = (
+        insert(SupportSession)
+        .values(
+            id=new_id(),
+            assertion_id=assertion_id,
+            subject=subject,
+            request_id=request_id,
+            tenant_id=tenant_id,
+            salt=os.urandom(SALT_BYTES),
+            generation=1,
+            auth_time=auth_time,
+            created_at=moment,
+            rotated_at=moment,
+            expires_at=moment + dt.timedelta(hours=hours),
+        )
+        .on_conflict_do_nothing(index_elements=[SupportSession.assertion_id])
+        .returning(SupportSession)
+    )
+    return session.scalars(stmt).one_or_none()
+
+
+def lock_support_session(session: Session, session_id: uuid.UUID) -> SupportSession | None:
+    stmt = (
+        select(SupportSession)
+        .where(SupportSession.id == session_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    return session.scalars(stmt).one_or_none()
+
+
+def end_support_sessions(
+    session: Session,
+    subject: uuid.UUID,
+    reason: str,
+    *,
+    request_id: uuid.UUID | None = None,
+    keep: uuid.UUID | None = None,
+) -> list[uuid.UUID]:
+    stmt = update(SupportSession).where(
+        SupportSession.subject == subject, SupportSession.ended_at.is_(None)
+    )
+    if request_id is not None:
+        stmt = stmt.where(SupportSession.request_id == request_id)
+    if keep is not None:
+        stmt = stmt.where(SupportSession.id != keep)
+    ended = stmt.values(ended_at=func.now(), end_reason=reason).returning(SupportSession.id)
+    return list(session.scalars(ended.execution_options(synchronize_session=False)))
+
+
 # --- tickets -------------------------------------------------------------------------------------
 
 
@@ -430,6 +497,9 @@ def purge_expired(session: Session, *, before: dt.datetime) -> dict[str, int]:
         "links": _count(session.execute(delete(Link).where(Link.expires_at < before))),
         "sessions": _count(
             session.execute(delete(AuthSession).where(AuthSession.expires_at < before))
+        ),
+        "support_sessions": _count(
+            session.execute(delete(SupportSession).where(SupportSession.expires_at < before))
         ),
     }
 

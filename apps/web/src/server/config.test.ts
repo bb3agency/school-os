@@ -60,45 +60,27 @@ describe("loadAuthConfig (SEC-004, SEC-006)", () => {
   });
 
   it("allows plain http only for loopback hosts, and then turns off Secure cookies", () => {
-    const local = loadAuthConfig(
-      testEnv({
-        APP_BASE_URL: "http://localhost:3000",
-        SUPPORT_OIDC_ISSUER: "http://localhost:8080/platform",
-      }),
-    );
+    const local = loadAuthConfig(testEnv({ APP_BASE_URL: "http://localhost:3000" }));
     expect(local.secureCookies).toBe(false);
-    expect(local.support?.allowInsecureIssuer).toBe(true);
 
     expect(problemsOf(testEnv({ APP_BASE_URL: "http://office.school.example" }))).toContain(
       "APP_BASE_URL must use https (plain http is allowed only for localhost)",
     );
   });
 
-  it("FR-ACC-030: starts without any sign-in provider settings, in both tiers (ADR-0080)", () => {
-    const none = {
-      SUPPORT_OIDC_ISSUER: undefined,
-      SUPPORT_OIDC_CLIENT_ID: undefined,
-      SUPPORT_OIDC_CLIENT_SECRET: undefined,
-    };
-    for (const mode of ["shared", "dedicated"]) {
-      const config = loadAuthConfig(testEnv({ ...none, SOS_DEPLOYMENT_MODE: mode }));
-      expect(config.support).toBeNull();
-      expect(config.supportEnabled).toBe(false);
-    }
-  });
-
-  it("refuses an http support issuer unless everything is on this computer", () => {
-    expect(problemsOf(testEnv({ SUPPORT_OIDC_ISSUER: "http://localhost:8080/x" }))).toContain(
-      "SUPPORT_OIDC_ISSUER must use https",
-    );
+  it("FR-ACC-086: the operator console is this host, or the control plane of a school's own server", () => {
+    expect(loadAuthConfig(testEnv()).consoleUrl?.origin).toBe("https://office.school.example");
+    const dedicated = { SOS_DEPLOYMENT_MODE: "dedicated" };
+    expect(loadAuthConfig(testEnv(dedicated)).consoleUrl).toBeNull();
+    const url = "https://app.schoolos.example";
     expect(
-      problemsOf(
-        testEnv({
-          APP_BASE_URL: "http://localhost:3000",
-          SUPPORT_OIDC_ISSUER: "http://oidc.localhost.evil.example/platform",
-        }),
-      ),
-    ).toContain("SUPPORT_OIDC_ISSUER must use https");
+      loadAuthConfig(testEnv({ ...dedicated, SOS_CONTROL_PLANE_URL: url })).consoleUrl?.origin,
+    ).toBe(url);
+    for (const wrong of ["http://app.schoolos.example", "nonsense"]) {
+      expect(problemsOf(testEnv({ ...dedicated, SOS_CONTROL_PLANE_URL: wrong }))).toContain(
+        "SOS_CONTROL_PLANE_URL must be an https address",
+      );
+    }
   });
 
   it("switches the control plane off on dedicated hosts", () => {

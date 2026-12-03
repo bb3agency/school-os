@@ -104,6 +104,30 @@ class AuthSession(Base):
     end_reason: Mapped[str | None] = mapped_column(Text)
 
 
+class SupportSession(Base):
+    """A SchoolOS operator inside one school during break-glass (``support_access.py``). ``subject``
+    is the operator's account on the control plane: no foreign key, a school's own host has no
+    operator accounts."""
+
+    __tablename__ = "support_sessions"
+    __table_args__ = {"schema": SCHEMA}  # noqa: RUF012
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True)
+    # UNIQUE: an assertion works once.
+    assertion_id: Mapped[uuid.UUID] = mapped_column(unique=True)
+    subject: Mapped[uuid.UUID]
+    request_id: Mapped[uuid.UUID]
+    tenant_id: Mapped[uuid.UUID]
+    salt: Mapped[bytes] = mapped_column(LargeBinary)
+    generation: Mapped[int] = mapped_column(Integer, server_default=sql("1"))
+    auth_time: Mapped[dt.datetime]
+    created_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    rotated_at: Mapped[dt.datetime] = mapped_column(server_default=func.now())
+    expires_at: Mapped[dt.datetime]
+    ended_at: Mapped[dt.datetime | None]
+    end_reason: Mapped[str | None] = mapped_column(Text)
+
+
 class Ticket(Base):
     __tablename__ = "tickets"
     __table_args__ = {"schema": SCHEMA}  # noqa: RUF012

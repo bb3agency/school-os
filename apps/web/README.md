@@ -38,7 +38,7 @@ else: `src/features/dev-ui/enabled.ts`).
 | `src/features/documents/`          | Documents (US-701, FR-DOC-001..008): list/filters in the URL, presigned upload, versions, who can see it, edit details, archive, uploader (`/documents/*`)                                                                                                                                                 |
 | `src/features/ask/`                | Ask the school (US-801..803): `/ask` streams SSE via the BFF (Stop aborts), text answers with source chips, feedback; `/ask/search`, `/ask/verified`                                                                                                                                                       |
 | `src/features/auth/`               | School picker (`/choose-school`), "no access yet" re-check, signed-out view                                                                                                                                                                                                                                |
-| `src/features/dev-ui/`             | Dev-only design-system reference (`/dev/ui`, guarded by `isDevSignInEnabled`)                                                                                                                                                                                                                              |
+| `src/features/dev-ui/`             | Dev-only design-system reference (`/dev/ui`, only with `next dev`)                                                                                                                                                                                                                              |
 | `src/features/marketing/`          | Public marketing site (docs/17 §5.6): `/welcome` home, `/features`, `/security`, `/pricing`, `/about`; `MarketingShell`, `SiteHeader`, `Reveal`, sample-data mockups, settings (`settings.ts`, server only); no session                                                                                    |
 | `src/lib/forms.ts`                 | `useApiForm`: native `<form>` + zod, server 422 `errors[].field` → inputs, Idempotency-Key per intent                                                                                                                                                                                                      |
 | `src/lib/api-errors.ts`            | Problem `code` → plain-language message keys (`errors.api.*`, en/te), incl. `same_operator`, 428 step-up                                                                                                                                                                                                   |
@@ -96,7 +96,7 @@ Pages: `/sign-in`, `/sign-in/{two-step, set-up-two-step, new-password, confirm}`
 | `step.ts`                                 | The sealed cookies between steps (`__Host-sos_sign_in`, `__Host-sos_link`)        |
 | `account.ts`                              | `/bff/auth/account/*`: the allowlist of the API's own-account routes              |
 | `handlers.ts`                             | Login redirect, logout, session facts, own sessions, active school                |
-| `support.ts`, `oidc.ts`, `transaction.ts` | Break-glass support only, until wave I1-5                                         |
+| `support.ts` | Break-glass: the hand-over from the operator console (ADR-0080 decision 11) |
 
 Credential posts need `Origin`/`Sec-Fetch-Site` of this site (there is no CSRF token yet), count
 per client address, and are refused for a while after too many wrong ones
@@ -165,7 +165,7 @@ Return addresses (`next`) are prefix-less paths; `safeNext` drops an old prefix.
 | `GET /bff/auth/session?kind=` · `POST` (CSRF)                                                                               | Non-secret session facts / stay signed in                                |
 | `GET /bff/auth/sessions?kind=` · `DELETE ?id=` (CSRF)                                                                       | List / revoke your own sessions                                          |
 | `POST /bff/auth/active-tenant` (CSRF) `{tenant_id}`                                                                         | Switch school (checked with `POST /api/v1/me/active-tenant`)             |
-| `GET /bff/auth/support/*`                                                                                                   | Break-glass support sign-in (OIDC), until wave I1-5                      |
+| `GET /bff/auth/support/{start, step-up}` · `POST /bff/auth/support/redeem` `{assertion}`                                    | Break-glass: the hand-over from the operator console                     |
 | `/bff/api/v1/*`                                                                                                             | Proxy to `API_INTERNAL_URL/api/v1/*`                                     |
 
 ## Environment
@@ -179,16 +179,17 @@ API's, read at run time by `src/i18n/languages.ts`; ADR-0036, docs/17 §5.4),
 `SOS_PUBLIC_COMPANY_NAME` (footer and About, up to 200 characters) and
 `SOS_PUBLIC_COMPANY_ADDRESS` (About; lines split on `|` or `\n`), read at run time on the server
 by `src/features/marketing/settings.ts` (unset or invalid: that part is not shown, no
-placeholder; docs/17 §5.6), and for break-glass support sign-in (ADR-0023)
-`SUPPORT_OIDC_CLIENT_ID`, `SUPPORT_OIDC_CLIENT_SECRET` and `SUPPORT_OIDC_ISSUER` (unset = off;
-wave I1-5 replaces them). See the root
-`.env.example`.
+placeholder; docs/17 §5.6), and on a school's own server `SOS_CONTROL_PLANE_URL`, where the
+operator console is (unset there = break-glass off). See the root `.env.example`.
 
-Break-glass support sign-in: the admin panel links to
-`/bff/auth/support/login?request=<request id>&tenant=<school id>`; the BFF signs the operator in
-again (MFA, fresh sign-in) with the support client, keeps the tokens in
-`__Host-sos_support_session`, calls `POST /api/v1/breakglass/support-session` and opens the
-school console with a read-only banner. When there is no staff session, the school console
+Break-glass (ADR-0080 decision 11, `src/server/auth/support.ts`): the operator console links to
+`/bff/auth/support/start?request=<request id>&tenant=<school id>` on the school's host. The BFF
+keeps a secret in a sealed cookie and sends the browser to the console's
+`/platform/break-glass/open` with its SHA-256; the console confirms it's the operator, gets a
+hand-over signed for this host, and goes to `/support-sign-in#assertion=…`. That page posts it once,
+the API checks it against the secret, and the BFF keeps the tokens in `__Host-sos_support_session`,
+calls `POST /api/v1/breakglass/support-session` and opens the school console with a read-only
+banner. "Confirm it's you" in a support session is the same way again. When there is no staff session, the school console
 (`requireStaff`, the `/bff/api` proxy, `/bff/auth/session?kind=staff`) runs as that support
 session.
 
@@ -261,6 +262,7 @@ or against an app you started with the stand-in settings of `playwright.config.t
 ## Manual verification
 
 `make dev-host` (or `make dev`) runs the same sign-in pages and accounts as production. Sign in at
-<http://localhost:3000/sign-in> with one of the people the seed prints
-(`docs/guides/demo-school.md`). With `SOS_AUTH_LOCAL_MFA=assumed` (the API refuses it outside
+<http://localhost:3000/sign-in> with one of the names and the password it prints
+(`docs/guides/demo-school.md`). "Forgot password" and set-up links are in the text files of
+`.data/e-mails`: nothing is sent from a laptop. With `SOS_AUTH_LOCAL_MFA=assumed` (the API refuses it outside
 local and ci) a right password counts as two-step, so no phone is needed.

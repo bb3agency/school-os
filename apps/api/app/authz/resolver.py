@@ -13,8 +13,8 @@
 4. Load the permission snapshot (cached 60 s per tenant + membership, invalidated on change).
 5. FR-IAM-002: a membership holding a privileged role (roles.yaml ``mfa_required``) or flagged
    ``mfa_required`` needs the MFA claim, else 403 ``mfa_required``.
-6. Break-glass (ADR-0023 option C, 07 §6.4): a SchoolOS support principal (support app client
-   of the operator pool) resolves in the operator issuer and may use ONLY a membership that
+6. Break-glass (ADR-0023, ADR-0080 decision 11, 07 §6.4): a SchoolOS support principal resolves in
+   the operator issuer and may use ONLY a membership of the school its hand-over named that
    holds exactly ``platform_support`` and has an active grant in ``ops.break_glass_grants``
    (403 ``breakglass_only`` / ``breakglass_grant_inactive``). A staff principal never uses a
    ``platform_support`` membership (403 ``breakglass_only``). ``core.resolve_login`` applies the
@@ -173,6 +173,10 @@ def _check_breakglass(principal: Principal, choice: LoginChoice, snap: Permissio
     """ADR-0023: support principals only on break-glass memberships with an active grant; staff
     principals never on a break-glass membership."""
     if principal.kind == "support":
+        own = principal.support_tenant_id
+        if own is not None and own != choice.tenant_id:
+            # Two open grants: each session is for the school its hand-over named.
+            raise AccessDenied(BREAKGLASS_ONLY_MESSAGE, code="breakglass_only", choice=choice)
         if snap.roles != frozenset({BREAKGLASS_ROLE}):
             raise AccessDenied(BREAKGLASS_ONLY_MESSAGE, code="breakglass_only", choice=choice)
         if not _support_grant_active(choice):

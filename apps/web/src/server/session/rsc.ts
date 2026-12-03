@@ -122,7 +122,7 @@ export async function apiGetAsSession<T>(
     // support session (ADR-0023), as readSchoolSession does in the BFF.
     const current =
       (await load(kind)) ??
-      (kind === "staff" && runtime.config.supportEnabled ? await load("support") : null);
+      (kind === "staff" && runtime.config.consoleUrl ? await load("support") : null);
     if (!current) return null;
     const session = await runtime.refresher.ensureFresh(current);
     const stored = await runtime.store.tokens(session.id);

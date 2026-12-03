@@ -9,8 +9,8 @@ audit chain apply as for an operator:
   (:func:`app.devtools.plan.operator_plan`). The ``platform_owner`` is created through
   ``operators.bootstrap_owner`` when no active owner exists, otherwise invited by the first
   active owner; the others are invited by the synthetic owner (``operators.invite_operator``).
-  Each invited account is then activated through the first-sign-in path
-  (``platform.auth.load_operator``), as the dev OIDC stub sign-in would.
+  Each one has a sign-in account with the documented password (:mod:`app.devtools.sign_ins`) and
+  is then activated through the first-sign-in path (``platform.auth.load_operator``).
 - **Plans** (FR-SEED-002): ``synth-standard`` (flat, monthly, published) and ``synth-growth``
   (per student, left as a draft), created and published by the billing admin
   (``billing.create_plan``, ``billing.set_plan_status``).
@@ -31,7 +31,7 @@ audit chain apply as for an operator:
   starting in five days, for all schools (``announcements.create``).
 
 Texts are fixed English sentences with no personal data; amounts and dates are deterministic for
-the day of the run. Idempotent (FR-SEED-010): operators by subject, plans by code, school rows by
+the day of the run. Idempotent (FR-SEED-010): operators by e-mail, plans by code, school rows by
 school, invoices by period, payments by invoice, tickets by subject, announcements by title.
 """
 
@@ -48,8 +48,10 @@ from typing import Any, Final
 from app.audit import service as audit
 from app.core.config import get_settings
 from app.core.db import tenant_session
+from app.devtools import sign_ins
 from app.devtools.plan import DatasetPlan, OperatorSpec, TenantPlan, operator_plan
 from app.identity.principal import Principal
+from app.identity.synthetic import SyntheticAccountError
 from app.platform import announcements, billing, operators, support
 from app.platform import service as control_plane
 from app.platform import synthetic as platform_synthetic
@@ -59,7 +61,6 @@ from app.platform.schemas import (
     AnnouncementIn,
     BillingAccountIn,
     InvoiceOut,
-    OperatorInvite,
     OperatorOut,
     PaymentIn,
     PlanIn,
@@ -170,17 +171,16 @@ def _all_operators() -> list[OperatorOut]:
 
 
 def _by_email() -> dict[str, OperatorOut]:
-    """Operators by e-mail (the operator list does not return IdP subjects; synthetic
-    operators have unique ``.invalid`` addresses)."""
+    """Operators by e-mail (made-up operators have their own ``.invalid`` addresses)."""
     return {o.email.lower(): o for o in _all_operators()}
 
 
-def _activate(spec: OperatorSpec) -> None:
+def _activate(subject: str) -> None:
     """First sign-in (MFA) activates an invited operator (``platform.auth.load_operator``)."""
     at = dt.datetime.now(dt.UTC)
     load_operator(
         Principal(
-            subject=spec.subject,
+            subject=subject,
             issuer=get_settings().operator_issuer,
             kind="operator",
             auth_time=at,
@@ -194,6 +194,10 @@ def _activate(spec: OperatorSpec) -> None:
 
 def _ensure_operators(specs: Iterable[OperatorSpec], summary: ControlPlaneSummary) -> None:
     specs = list(specs)
+    try:
+        subjects = sign_ins.prepare_operators(specs)
+    except SyntheticAccountError as exc:
+        raise ControlPlaneSeedError(str(exc)) from exc
     known = _by_email()
     owner_spec = next(s for s in specs if s.role == OWNER_ROLE)
     owner = known.get(owner_spec.email)
@@ -203,26 +207,30 @@ def _ensure_operators(specs: Iterable[OperatorSpec], summary: ControlPlaneSummar
         ]
         if not active_owners:
             operators.bootstrap_owner(
-                subject=owner_spec.subject,
+                subject=subjects[owner_spec.email],
                 email=owner_spec.email,
                 display_name=owner_spec.display_name,
             )
         else:
-            operators.invite_operator(Actor(active_owners[0].id, REQUEST_ID), _invite(owner_spec))
+            _add(
+                Actor(active_owners[0].id, REQUEST_ID),
+                owner_spec,
+                subjects[owner_spec.email],
+            )
         summary.created["operators"] += 1
     owner = _by_email()[owner_spec.email]
     if owner.status == "invited":
-        _activate(owner_spec)
+        _activate(subjects[owner_spec.email])
     actor = Actor(owner.id, REQUEST_ID)
     for spec in specs:
         if spec.role == OWNER_ROLE:
             continue
         row = known.get(spec.email)
         if row is None:
-            row = operators.invite_operator(actor, _invite(spec))
+            row = _add(actor, spec, subjects[spec.email])
             summary.created["operators"] += 1
         if row.status == "invited":
-            _activate(spec)
+            _activate(subjects[spec.email])
     by_email = _by_email()
     for spec in specs:
         row = by_email[spec.email]
@@ -231,11 +239,12 @@ def _ensure_operators(specs: Iterable[OperatorSpec], summary: ControlPlaneSummar
         summary.operator_ids[spec.role] = row.id
 
 
-def _invite(spec: OperatorSpec) -> OperatorInvite:
-    return OperatorInvite(
+def _add(actor: Actor, spec: OperatorSpec, subject: str) -> OperatorOut:
+    return operators.add_operator(
+        actor,
+        subject=subject,
         email=spec.email,
         display_name=spec.display_name,
-        idp_subject=spec.subject,
         roles=[spec.role],
     )
 

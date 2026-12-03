@@ -151,7 +151,7 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** Dev-only living reference of the design system (rendered only when dev sign-in is on). */
+/** Dev-only living reference of the design system (rendered only by `next dev`). */
 export function UiReference({ telugu = false }: { telugu?: boolean }) {
   const t = useTranslations("devUi");
   return (

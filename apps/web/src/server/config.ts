@@ -10,24 +10,10 @@ import { normaliseFilesOrigin } from "@/lib/security-headers";
 
 /**
  * `staff` and `operator` sign in with SchoolOS's own accounts (ADR-0080), each on its own page.
- * `support`: a SchoolOS operator signed in to the SCHOOL app during break-glass (ADR-0023). Own
+ * `support`: a SchoolOS operator in the SCHOOL app during break-glass (ADR-0080 decision 11). Own
  * cookie, own session; the school console accepts it when there is no staff session.
  */
 export type SessionKind = "staff" | "operator" | "support";
-
-/** The support client of break-glass, until wave I1-5 replaces it (ADR-0080 decision 11). */
-export interface OidcClientConfig {
-  issuer: URL;
-  clientId: string;
-  clientSecret: string;
-  /** Absolute callback URL registered at the IdP. */
-  redirectUri: string;
-  /** Absolute URL the IdP sends the browser to after end-session. */
-  postLogoutRedirectUri: string;
-  scope: string;
-  /** Plain-http issuer (only the local dev stub on a loopback host). */
-  allowInsecureIssuer: boolean;
-}
 
 export interface AuthConfig {
   appBaseUrl: URL;
@@ -37,15 +23,14 @@ export interface AuthConfig {
   redisUrl: string;
   apiInternalUrl: URL;
   serviceTokenKey: Uint8Array;
-  /** Break-glass support client (ADR-0023); null while support sign-in is off. */
-  support: OidcClientConfig | null;
   /** SOS_DEPLOYMENT_MODE=dedicated switches the control plane off on this host (contract §1). */
   platformEnabled: boolean;
   /**
-   * SUPPORT_OIDC_CLIENT_ID set: operators can use an approved break-glass grant in this school
-   * app. Unset: the support routes answer 404 and approved access cannot be used (fail closed).
+   * Where the operator console is, which signs break-glass hand-overs (ADR-0080 decision 11): this
+   * host itself, or on a school's own server SOS_CONTROL_PLANE_URL. null there without it: the
+   * support routes answer 404 and approved access cannot be used (fail closed).
    */
-  supportEnabled: boolean;
+  consoleUrl: URL | null;
   /**
    * TRUSTED_PROXY_HOPS (default 1): proxies in front of the BFF that append the client address
    * to X-Forwarded-For (the ALB, or Caddy on a dedicated host). 0 = none: the address is
@@ -79,7 +64,6 @@ export class ConfigError extends Error {
 }
 
 export const MIN_SECRET_BYTES = 32;
-const OIDC_SCOPE = "openid profile email";
 const LOOPBACK_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]"]);
 const DEV_PLACEHOLDER = /^(dev-only|change-me)/i;
 
@@ -89,15 +73,6 @@ export function isLoopbackHost(hostname: string): boolean {
   return LOOPBACK_HOSTS.has(hostname.toLowerCase());
 }
 
-/**
- * Hosts a local dev OIDC stub may use: loopback, or a `*.localhost` name (RFC 6761), which
- * browsers resolve to loopback and the compose network resolves to the stub container.
- */
-export function isLocalDevHost(hostname: string): boolean {
-  const host = hostname.toLowerCase();
-  return isLoopbackHost(host) || (host.endsWith(".localhost") && host.length > ".localhost".length);
-}
-
 function parseUrl(value: string | undefined): URL | null {
   if (!value) return null;
   try {
@@ -105,37 +80,6 @@ function parseUrl(value: string | undefined): URL | null {
   } catch {
     return null;
   }
-}
-
-function supportClient(
-  env: Env,
-  need: (name: string) => string,
-  problems: string[],
-  appBaseUrl: URL | null,
-): OidcClientConfig {
-  const base = appBaseUrl?.origin ?? "https://invalid.example";
-  const issuer = parseUrl(env.SUPPORT_OIDC_ISSUER);
-  let allowInsecureIssuer = false;
-  if (!issuer) {
-    problems.push("SUPPORT_OIDC_ISSUER must be an absolute URL");
-  } else if (issuer.protocol === "http:") {
-    // A local stand-in only: http on loopback/*.localhost, and only when the app is local.
-    if (appBaseUrl?.protocol !== "http:" || !isLocalDevHost(issuer.hostname)) {
-      problems.push("SUPPORT_OIDC_ISSUER must use https");
-    }
-    allowInsecureIssuer = true;
-  } else if (issuer.protocol !== "https:") {
-    problems.push("SUPPORT_OIDC_ISSUER must use https");
-  }
-  return {
-    issuer: issuer ?? new URL("https://invalid.example"),
-    clientId: need("SUPPORT_OIDC_CLIENT_ID"),
-    clientSecret: need("SUPPORT_OIDC_CLIENT_SECRET"),
-    redirectUri: `${base}/bff/auth/support/callback`,
-    postLogoutRedirectUri: `${base}${signedOutPath("support")}`,
-    scope: OIDC_SCOPE,
-    allowInsecureIssuer,
-  };
 }
 
 /**
@@ -200,9 +144,16 @@ export function loadAuthConfig(env: Env = process.env): AuthConfig {
   const trustedProxyHops = /^[0-5]$/.test(hopsRaw) ? Number(hopsRaw) : 1;
   if (!/^[0-5]$/.test(hopsRaw)) problems.push("TRUSTED_PROXY_HOPS must be a whole number 0-5");
 
-  // Break-glass support sign-in (ADR-0023): the last OIDC client, off unless it is configured.
-  const supportEnabled = Boolean(env.SUPPORT_OIDC_CLIENT_ID?.trim());
-  const support = supportEnabled ? supportClient(env, need, problems, appBaseUrl) : null;
+  let consoleUrl = appBaseUrl;
+  if (!platformEnabled) {
+    consoleUrl = parseUrl(env.SOS_CONTROL_PLANE_URL);
+    if (
+      env.SOS_CONTROL_PLANE_URL?.trim() &&
+      (!consoleUrl || (secureCookies && consoleUrl.protocol !== "https:"))
+    ) {
+      problems.push("SOS_CONTROL_PLANE_URL must be an https address");
+    }
+  }
 
   if (problems.length > 0) throw new ConfigError(problems);
 
@@ -213,9 +164,8 @@ export function loadAuthConfig(env: Env = process.env): AuthConfig {
     redisUrl,
     apiInternalUrl: apiInternalUrl as URL,
     serviceTokenKey,
-    support,
     platformEnabled,
-    supportEnabled,
+    consoleUrl,
     trustedProxyHops,
   };
 }

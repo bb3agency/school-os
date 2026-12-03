@@ -23,7 +23,7 @@ const ENTRIES = {
   root: () => [
     srcPath(L, "layout.tsx"),
     srcPath(L, "not-found.tsx"),
-    ...["[...rest]", "choose-school", "no-access", "signed-out", "step-up-complete"].flatMap((p) =>
+    ...["[...rest]", "choose-school", "no-access", "signed-out"].flatMap((p) =>
       filesUnder(`${L}/${p}`),
     ),
   ],

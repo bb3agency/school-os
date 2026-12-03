@@ -68,7 +68,7 @@ async function signInDirect(kind: SessionKind, activeTenantId: string | null) {
     displayName: "Synthetic User",
     authTime: Math.floor(Date.now() / 1000),
     mfa: true,
-    tokens: { accessToken: "access-token-synthetic", refreshToken: null, idToken: null },
+    tokens: { accessToken: "access-token-synthetic", refreshToken: null },
     accessExpiresAt: Date.now() + 600_000,
     activeTenantId,
   });

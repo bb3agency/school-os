@@ -557,6 +557,10 @@ const OPERATOR_PERMISSIONS = [
   // T1 (D100): the Drills and Incidents nav and screens in the operator sweeps (ops-api.ts).
   "platform.drills.read",
   "platform.incidents.read",
+  // I1-5: operators, their links and "somebody is locked out" (docs/16 §5.16, §5.20).
+  "platform.operators.manage",
+  "platform.identity.recover",
+  "platform.breakglass.request",
 ];
 
 /** D57 plan-limit crossings (counts only): one school at its limit, one at 80 %. */

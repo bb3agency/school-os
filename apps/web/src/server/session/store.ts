@@ -62,7 +62,6 @@ function clampIdleMs(ms: unknown): number | null {
 export interface TokenSet {
   accessToken: string;
   refreshToken: string | null;
-  idToken: string | null;
 }
 
 export interface Session {
@@ -77,6 +76,8 @@ export interface Session {
   handle: string;
   familyId: string;
   activeTenantId: string | null;
+  /** Support sessions: the control-plane request of the grant (for the next hand-over). */
+  supportRequestId: string | null;
   displayName: string | null;
   createdAt: number;
   lastSeenAt: number;
@@ -109,6 +110,8 @@ interface StoredMeta {
   csrf: string;
   /** Browser and system, see Session.device. */
   device?: string;
+  /** See Session.supportRequestId. */
+  grant?: string;
   /** Login event pending (set at sign-in when several schools are offered). */
   lp?: boolean;
   /** Idle timeout in ms from the active school's settings (staff only; absent: default). */
@@ -130,6 +133,7 @@ export interface NewSession {
   tokens: TokenSet;
   accessExpiresAt: number;
   activeTenantId?: string | null;
+  supportRequestId?: string;
   /** Keep the refresh-token family (step-up re-authentication of the same session). */
   familyId?: string;
   handle?: string;
@@ -205,6 +209,7 @@ export class SessionStore {
       handle: meta.handle,
       familyId: meta.family,
       activeTenantId: meta.tenant,
+      supportRequestId: meta.grant ?? null,
       displayName: meta.name,
       createdAt: meta.created,
       lastSeenAt: seen,
@@ -245,6 +250,7 @@ export class SessionStore {
       mfa: input.mfa,
       csrf: input.csrfToken ?? randomToken(32),
       ...(input.device ? { device: input.device } : {}),
+      ...(input.supportRequestId ? { grant: input.supportRequestId } : {}),
       ...(input.loginEventPending ? { lp: true } : {}),
       ...(carriedIdle !== null ? { idle: carriedIdle } : {}),
     };

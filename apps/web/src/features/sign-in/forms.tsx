@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button, type ButtonProps } from "@/components/ui/Button";
 import { TextField } from "@/components/ui/Input";
@@ -39,14 +39,30 @@ export function SignInAlert({ problem }: { problem: SignInProblem | null }) {
 }
 
 /** The one button of a step: full width, and busy until the next page is there. */
-export function SubmitButton({ pending, children, ...props }: ButtonProps & { pending: boolean }) {
+const never = () => () => undefined;
+
+/**
+ * `waitForScripts`: for a form that only the page's scripts can send. A press before they arrive
+ * would reload the page and empty it without a word; the button waits for them instead.
+ */
+export function SubmitButton({
+  pending,
+  waitForScripts = false,
+  children,
+  ...props
+}: ButtonProps & { pending: boolean; waitForScripts?: boolean }) {
   const t = useTranslations("common");
+  const ready = useSyncExternalStore(
+    never,
+    () => true,
+    () => !waitForScripts,
+  );
   return (
     <Button
       type="submit"
       size="lg"
       className="w-full"
-      disabled={pending}
+      disabled={pending || !ready}
       loading={pending}
       {...props}
     >
@@ -210,7 +226,9 @@ export function FirstPasswordForm({ realm }: { realm: Realm }) {
       <form method="post" noValidate onSubmit={form.onSubmit} className="space-y-5">
         <SignInAlert problem={signInProblem(form.error)} />
         <NewPasswordFields errors={form.errors} />
-        <SubmitButton pending={form.pending}>{t("submit")}</SubmitButton>
+        <SubmitButton pending={form.pending} waitForScripts>
+          {t("submit")}
+        </SubmitButton>
       </form>
       <div className="mt-5 text-sm">
         <StartAgain realm={realm} />
@@ -267,7 +285,9 @@ export function ForgotPasswordForm({ realm }: { realm: Realm }) {
           className="[&_input]:min-h-11"
           required
         />
-        <SubmitButton pending={form.pending}>{t("submit")}</SubmitButton>
+        <SubmitButton pending={form.pending} waitForScripts>
+          {t("submit")}
+        </SubmitButton>
       </form>
       <div className="mt-6 space-y-4">
         {operator ? null : (

@@ -243,7 +243,7 @@ test.describe("accessibility sweep: signed in (stand-in API)", () => {
 });
 
 test.describe("accessibility sweep: marketing and account pages, signed out", () => {
-  const urls = [...urlsOf("marketing"), ...MARKETING_EXTRA, "/no-access", "/step-up-complete"];
+  const urls = [...urlsOf("marketing"), ...MARKETING_EXTRA, "/no-access"];
 
   test("at 1366×768 (NFR-A11Y-002..006)", async ({ page }) => {
     test.setTimeout(urls.length * 20_000 + 30_000);

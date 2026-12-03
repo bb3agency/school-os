@@ -107,6 +107,10 @@ TENANT_SIDE_IMPORTS: dict[str, frozenset[str] | None] = {
     "app.identity.principal": frozenset(
         {"Principal", "get_operator_principal", "require_recent_auth"}
     ),
+    # I1-5 (ADR-0080, ADR-0020 amendment of 2026-12-03): operators' own accounts (schema auth), the
+    # break-glass hand-over, and a locked-out owner's recovery: the owners' names and sign-in state
+    # and two resets, inside identity; never a student record.
+    "app.identity": frozenset({"accounts", "owner_access", "support_access"}),
     # Heartbeat nonce replay stores (Valkey), shared with service tokens.
     "app.identity.service_token": frozenset(
         {"InMemoryReplayStore", "RedisReplayStore", "ReplayStore"}

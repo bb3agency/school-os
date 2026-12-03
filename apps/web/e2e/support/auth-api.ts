@@ -6,6 +6,12 @@
  * only; state is per run and `resetAuth()` (POST /__e2e/reset) starts it again.
  */
 import { randomBytes } from "node:crypto";
+import {
+  confirmedAgain,
+  redeemSupport,
+  resetSupportAccess,
+  supportAccessAnswer,
+} from "./support-access-api";
 
 export const E2E_PASSWORD = "four synthetic words here";
 export const E2E_ONE_TIME = "KQ7M-2R9T-XW4H";
@@ -45,6 +51,7 @@ export function resetAuth(): void {
   usedLinks = new Set();
   stale = false;
   codesLeft = 10;
+  resetSupportAccess();
 }
 
 export function makeStale(): void {
@@ -168,11 +175,14 @@ function authRoute(path: string, body: Record<string, unknown>, bearer: string):
     }
     case "revoke":
       return [204, null];
+    case "support/redeem":
+      return redeemSupport(body, tokens);
     case "step-up":
       if (body.password !== E2E_PASSWORD) return problem(401, "invalid_credentials");
       if (twoStepOn.has(bearer) && !body.code) return problem(422, "code_required");
       if (twoStepOn.has(bearer) && !rightCode(body.code)) return problem(401, "invalid_code");
       stale = false;
+      confirmedAgain();
       return [200, tokens(bearer)];
     default:
       return problem(404, "not_found");
@@ -231,6 +241,8 @@ export function authAnswer(
   }
   const signInStep = /^\/api\/v1\/me\/(login-event|accept-invitations)$/.test(path);
   if (stale && method !== "GET" && !signInStep) return problem(428, "step_up_required");
+  const support = supportAccessAnswer(method, path, body, subject);
+  if (support) return support;
   if (!path.startsWith("/api/v1/me/")) return undefined;
   return accountRoute(method, path.slice("/api/v1/me/".length), body, subject)?.();
 }
