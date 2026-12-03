@@ -52,7 +52,8 @@ def test_FR_COMP_075_every_kind_has_a_source_frequency_and_is_unverified() -> No
         assert kind.verified is False, key
         assert len(kind.source) >= 10, key
         if key != cfg.OTHER:
-            assert kind.every_months is not None, key
+            # So many months after the last one, or a fixed date every year (FR-FIT-104).
+            assert (kind.every_months is None) != (kind.yearly_on is None), key
     for key, (months, boards) in RETURNS.items():
         kind = cat.kinds[key]
         assert kind.every_months == months, key

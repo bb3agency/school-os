@@ -339,6 +339,65 @@ function schoolAnswer(
     state.classes.push(created);
     return [201, created];
   }
+  // FR-FIT-110: the standard classes, only the range asked for.
+  if (path === "/api/v1/classes/defaults" && post) {
+    const codes = [
+      "NUR",
+      "LKG",
+      "UKG",
+      "I",
+      "II",
+      "III",
+      "IV",
+      "V",
+      "VI",
+      "VII",
+      "VIII",
+      "IX",
+      "X",
+    ];
+    const from = codes.indexOf(String(body.first ?? "NUR"));
+    const to = codes.indexOf(String(body.last ?? "X"));
+    codes.forEach((code, index) => {
+      if (index < from || index > to || state.classes.some((c) => c.code === code)) return;
+      const name =
+        index < 3 ? code : body.names === "number" ? `Class ${index - 2}` : `Class ${code}`;
+      state.classes.push({
+        id: newId("0000000c"),
+        code,
+        display_en: name,
+        display_te: name,
+        sort_order: (index + 1) * 10,
+        archived_at: null,
+        in_use: false,
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      });
+    });
+    return [200, page(state.classes)];
+  }
+  // FR-FIT-109: many sections at once.
+  if (path === "/api/v1/sections/several" && post) {
+    const names = Array.isArray(body.names) ? (body.names as string[]) : [];
+    const classIds = Array.isArray(body.class_ids) ? (body.class_ids as string[]) : [];
+    const created = classIds.flatMap((classId) =>
+      names.map((name) => ({
+        id: newId("0000000d"),
+        academic_year_id: String(body.academic_year_id ?? ""),
+        class_id: classId,
+        name,
+        class_teacher_membership_id: null,
+        archived_at: null,
+        in_use: false,
+        version: 1,
+        created_at: now,
+        updated_at: now,
+      })),
+    );
+    state.sections.push(...created);
+    return [201, { created, existing: 0 } satisfies Schemas["SectionsCreated"]];
+  }
   if (path === "/api/v1/sections" && get) {
     const year = url.searchParams.get("academic_year_id");
     return [200, page(state.sections.filter((s) => !year || s.academic_year_id === year))];

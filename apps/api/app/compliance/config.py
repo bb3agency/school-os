@@ -41,6 +41,12 @@ class Kind(_Model):
     typical_validity_months: int | None = Field(default=None, ge=1, le=240)
     boards: tuple[str, ...] = ()
     disclosure_items: tuple[str, ...] = ()
+    only_if: str | None = Field(default=None, min_length=3, max_length=120)
+    """Needed only by some schools, in plain words ("the school has a lift"): offered when
+    recording, never listed as missing (FR-FIT-102)."""
+    apply_before_days: int | None = Field(default=None, ge=1, le=335)
+    """The renewal must be applied for this long before the paper lapses: adds reminders and
+    the "apply by" date (FR-FIT-103)."""
     note: str = Field(min_length=3, max_length=300)
 
     @field_validator("boards")
@@ -54,6 +60,10 @@ class Kind(_Model):
     def applies_to(self, boards: Sequence[str]) -> bool:
         """A kind with no boards applies to every school; otherwise to a school with one."""
         return not self.boards or any(b in self.boards for b in boards)
+
+    def expected_of(self, boards: Sequence[str]) -> bool:
+        """Every such school should hold it: ``missing`` until recorded."""
+        return self.only_if is None and self.applies_to(boards)
 
 
 class Reminders(_Model):
@@ -86,6 +96,8 @@ class Catalogue(_Model):
         for key, kind in self.kinds.items():
             if not KEY.fullmatch(key):
                 raise ValueError(f"bad kind key {key!r}")
+            if key == OTHER and (kind.only_if or kind.apply_before_days):
+                raise ValueError("'other' has no condition or renewal rule")
             if key == OTHER and kind.disclosure_items:
                 raise ValueError("'other' backs no disclosure item")
             for item in kind.disclosure_items:
@@ -94,8 +106,31 @@ class Catalogue(_Model):
         return self
 
     def kinds_for(self, boards: Sequence[str]) -> dict[str, Kind]:
-        """The catalogue kinds that apply to a school with ``boards`` (``other`` left out)."""
-        return {k: v for k, v in self.kinds.items() if k != OTHER and v.applies_to(boards)}
+        """The catalogue kinds every school with ``boards`` should hold (``other`` and the
+        ``only_if`` kinds left out)."""
+        return {k: v for k, v in self.kinds.items() if k != OTHER and v.expected_of(boards)}
+
+    def lead_days(self, kind: str) -> tuple[int, ...]:
+        """The reminder days of a kind: the common ones, and 30 days before and on the day the
+        renewal must be applied for (FR-FIT-103)."""
+        found = self.kinds.get(kind)
+        early = found.apply_before_days if found else None
+        if early is None:
+            return self.reminders.lead_days
+        return tuple(sorted({*self.reminders.lead_days, early, early + 30}, reverse=True))
+
+    def soon_days(self, kind: str) -> int:
+        """From how many days before it lapses a paper of this kind is "expiring"."""
+        found = self.kinds.get(kind)
+        early = found.apply_before_days if found else None
+        return max(self.expiring_days, early + 30) if early else self.expiring_days
+
+    def apply_by(self, kind: str, valid_until: dt.date | None) -> dt.date | None:
+        """The last day to apply for the renewal, for the kinds that must apply early."""
+        found = self.kinds.get(kind)
+        if valid_until is None or found is None or found.apply_before_days is None:
+            return None
+        return valid_until - dt.timedelta(days=found.apply_before_days)
 
     def kinds_for_item(self, item_key: str) -> tuple[str, ...]:
         """The kinds that back one CBSE Appendix IX item, in catalogue order."""

@@ -208,12 +208,12 @@ describe("audit chain check (US-1001 AC2, FR-AUD-003, FR-AUD-005)", () => {
     renderWithIntl(
       <AuditView
         events={{ status: "ready", data: [] }}
-        filters={{ action: "student.update", from: "01/06/2026" }}
+        filters={{ action: "student.created", from: "01/06/2026" }}
       />,
     );
     const form = screen.getByRole("search", { name: "Filters" });
     expect(form).toHaveAttribute("method", "get");
-    expect(screen.getByRole("searchbox", { name: "Action" })).toHaveValue("student.update");
+    expect(screen.getByRole("combobox", { name: "Action" })).toHaveValue("student.created");
     expect(screen.getByLabelText("From date")).toHaveValue("01/06/2026");
     expect(screen.getByRole("link", { name: "Clear filters" })).toHaveAttribute("href", "/audit");
     // FR-AUD-005: the CSV download is available next to the filters.
@@ -222,7 +222,7 @@ describe("audit chain check (US-1001 AC2, FR-AUD-003, FR-AUD-005)", () => {
     const chips = screen.getByRole("list", { name: "Active filters" });
     expect(within(chips).getAllByRole("listitem")).toHaveLength(2);
     expect(
-      screen.getByRole("button", { name: "Remove filter Action: student.update" }),
+      screen.getByRole("button", { name: "Remove filter Action: Student added" }),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Remove filter From date: 01/06/2026" }),
@@ -271,14 +271,14 @@ describe("audit chain check (US-1001 AC2, FR-AUD-003, FR-AUD-005)", () => {
       renderWithIntl(
         <AuditView
           events={{ status: "ready", data: [] }}
-          filters={{ action: "student.update", from: "01/06/2026" }}
+          filters={{ action: "student.created", from: "01/06/2026" }}
         />,
       );
       await userEvent.click(
-        screen.getByRole("button", { name: "Remove filter Action: student.update" }),
+        screen.getByRole("button", { name: "Remove filter Action: Student added" }),
       );
       expect(submit).toHaveBeenCalledTimes(1);
-      expect(screen.getByRole("searchbox", { name: "Action" })).toHaveValue("");
+      expect(screen.getByRole("combobox", { name: "Action" })).toHaveValue("");
       expect(screen.getByLabelText("From date")).toHaveValue("01/06/2026");
     } finally {
       submit.mockRestore();

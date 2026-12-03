@@ -351,3 +351,65 @@ export const sectionEditSchema = z.object({
 export function nextSortOrder(classes: readonly SchoolClass[]): number {
   return Math.min(10000, classes.reduce((max, row) => Math.max(max, row.sort_order), -1) + 1);
 }
+
+/* ------------------------------------------------- first day: many sections at once (FR-FIT-109) */
+
+/** "A, B, C" or one a line → names, without blanks and repeats (capitals do not matter). */
+export function sectionNames(value: string): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const part of value.split(/[,;\n]/)) {
+    const name = part.trim().replace(/\s+/g, " ");
+    if (!name || seen.has(name.toLowerCase())) continue;
+    seen.add(name.toLowerCase());
+    out.push(name);
+  }
+  return out;
+}
+
+export const manySectionsSchema = z.object({
+  names: z
+    .string()
+    .trim()
+    .min(1, { error: "required" })
+    .refine((value) => sectionNames(value).every((name) => name.length <= 16), { error: "tooLong" })
+    .refine((value) => sectionNames(value).length <= 20, { error: "invalid" }),
+  class_ids: z.array(uuid).min(1, { error: "chooseOption" }),
+});
+
+/** The classes SchoolOS knows, lowest first (academic_defaults.yaml). */
+export const STANDARD_CLASSES = [
+  "NUR",
+  "LKG",
+  "UKG",
+  "I",
+  "II",
+  "III",
+  "IV",
+  "V",
+  "VI",
+  "VII",
+  "VIII",
+  "IX",
+  "X",
+  "XI",
+  "XII",
+] as const;
+
+/** What a new year most likely is: the one after the newest, or the one today falls in. */
+export function nextYear(
+  years: readonly AcademicYear[],
+  today: string,
+): { label: string; starts_on: string; ends_on: string } {
+  const newest = [...years].sort((a, b) => (a.starts_on < b.starts_on ? 1 : -1))[0];
+  if (!newest) {
+    const year = Number(today.slice(0, 4)) - (today.slice(5, 7) < "04" ? 1 : 0);
+    return { label: suggestYearLabel(`${year}-06-01`), starts_on: "", ends_on: "" };
+  }
+  const plusOne = (day: string) => {
+    const moved = `${Number(day.slice(0, 4)) + 1}${day.slice(4)}`;
+    return moved.endsWith("-02-29") ? moved.replace(/29$/, "28") : moved;
+  };
+  const starts = plusOne(newest.starts_on);
+  return { label: suggestYearLabel(starts), starts_on: starts, ends_on: plusOne(newest.ends_on) };
+}

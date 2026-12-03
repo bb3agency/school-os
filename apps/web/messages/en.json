@@ -1032,6 +1032,17 @@
         },
         "ownAccountLink": "Go to Your account",
         "leaveWarning": "{name}'s one-time password is shown only here. Leave without printing or copying it?"
+      },
+      "roleJobs": {
+        "owner": "Correspondent or management: staff and settings, approvals, reports, the school's papers. Does not do daily office work.",
+        "principal": "Runs the school: everything the office and teachers do, plus approvals.",
+        "office_admin": "Head of the office: records, certificates, imports, staff, portals and the school's papers.",
+        "office_staff": "Clerk at the counter: admissions, student records, certificates and taking fees.",
+        "accountant": "Fees: set-up, receipts, concessions, refunds, reports and Tally.",
+        "exam_coordinator": "Exams, marks, report cards and board registration files.",
+        "class_teacher": "Attendance, marks and report cards of their own section.",
+        "teacher": "Marks of the subjects they teach.",
+        "auditor_readonly": "For an inspector or auditor: can look, cannot change. Ends after 14 days."
       }
     },
     "billing": {
@@ -1108,7 +1119,7 @@
       "title": "Audit log",
       "description": "See who changed or viewed important records, and when.",
       "filtersTitle": "Filters",
-      "filterUser": "User",
+      "filterUser": "Person",
       "filterAction": "Action",
       "filterFrom": "From date",
       "filterTo": "To date",
@@ -1166,8 +1177,7 @@
         "badgeBroken": "Broken"
       },
       "home": "Home",
-      "filterActionPlaceholder": "Such as student.update",
-      "filterUserPlaceholder": "The person's user ID",
+      "filterUserPlaceholder": "Pick in the list",
       "filterByUser": "Show only events by {who}",
       "clearFilters": "Clear filters",
       "exporting": "Preparing the file…",
@@ -1182,8 +1192,51 @@
       "pagesLabel": "Pages of the audit log",
       "filterProblemTitle": "These filters are not complete",
       "filterProblem": {
-        "action": "Type the whole action as the list shows it, for example auth.login.",
-        "actor": "Select a person in the list to see only their events, or paste the whole user ID."
+        "action": "Choose the action from the list.",
+        "actor": "Select a person's name in the list to see only what they did."
+      },
+      "filterActionAny": "Any action",
+      "yes": "yes",
+      "no": "no",
+      "actions": {
+        "auth_login_succeeded": "Signed in",
+        "auth_login_locked": "Sign-in locked after wrong passwords",
+        "student_created": "Student added",
+        "student_removed": "Student removed",
+        "student_withdrawn": "Student left the school",
+        "student_sensitive_revealed": "Hidden student details shown",
+        "change_request_submitted": "Correction asked for",
+        "change_request_approved": "Correction approved",
+        "change_request_rejected": "Correction refused",
+        "enrollment_transferred": "Student moved to another section",
+        "import_committed": "Spreadsheet imported",
+        "import_reverted": "Import undone",
+        "certificate_issued": "Certificate issued (TC, bonafide, study, conduct)",
+        "certificate_cancelled": "Certificate cancelled",
+        "register_viewed": "Register opened or printed",
+        "export_requested": "File made from school records",
+        "export_downloaded": "File downloaded",
+        "fee_receipt_issued": "Fee receipt issued",
+        "fee_receipt_cancelled": "Fee receipt cancelled",
+        "fee_concession_approved": "Fee concession approved",
+        "fee_refund_approved": "Refund approved",
+        "marks_recorded": "Marks entered",
+        "attendance_recorded": "Attendance marked",
+        "report_card_approved": "Report cards approved",
+        "document_deleted": "Document deleted",
+        "document_download_url_issued": "Document downloaded",
+        "compliance_certificate_recorded": "School certificate recorded or renewed",
+        "compliance_certificate_removed": "School certificate removed",
+        "compliance_inspection_pack_generated": "Inspection pack made",
+        "user_invited": "Staff sign-in created",
+        "membership_role_granted": "Role given to a person",
+        "membership_role_revoked": "Role taken from a person",
+        "membership_status_changed": "Person suspended, removed or given access back",
+        "tenant_settings_updated": "School settings changed",
+        "kb_query_asked": "Question asked in Ask",
+        "messaging_broadcast_sent": "WhatsApp message sent to many parents",
+        "breakglass_approved": "Support access approved",
+        "audit_exported": "Audit log downloaded"
       }
     },
     "switchSchool": "Switch school",
@@ -3365,7 +3418,7 @@
       "label_required": "Type the name of the certificate.",
       "label_not_allowed": "Only an 'other' certificate takes a name.",
       "unknown_kind": "Choose a certificate from the list.",
-      "renews_not_allowed": "Only an 'other' certificate names the one it renews.",
+      "renews_not_allowed": "Choose one: renew the old paper, or add another beside it.",
       "renews_not_found": "The certificate it renews was changed. Reload the page.",
       "certificate_expired": "This certificate has expired. Record the renewed one before publishing.",
       "done_in_future": "The date can't be in the future.",
@@ -3387,7 +3440,7 @@
       "unknown_subject": "Choose a subject from this class's subject list.",
       "subject_not_allocated": "You don't teach this subject in this section.",
       "not_a_subject_teacher": "This person can't be given a subject. Give them the Teacher role first on Users and roles.",
-      "unknown_class": "Choose a class of this school.",
+      "unknown_class": "Choose a class from the list.",
       "parent_check_required": "Say how you checked the parent before you record a consent.",
       "guardian_required": "Choose the parent or guardian on the student's record.",
       "policy_not_found": "Choose an active policy from the policy library.",
@@ -3541,7 +3594,10 @@
       "password_same_as_before": "This is the password you have now. Choose a different one.",
       "sign_in_name_invalid": "Use small letters, digits, dots and dashes, starting and ending with a letter or digit.",
       "sign_in_name_suffix": "Keep your school's ending.",
-      "email_missing": "Add an email address, or choose a slip."
+      "email_missing": "Add an email address, or choose a slip.",
+      "renews_required": "The school holds several of this kind. Select Renew on the row of the one it replaces.",
+      "covers_required": "Say what it covers: the school has another one of this kind.",
+      "covers_taken": "Another current certificate of this kind covers the same. Renew that one, or say what is different."
     },
     "api": {
       "year_result_changed": {
@@ -6556,7 +6612,7 @@
     "save": "Save changes",
     "years": {
       "add": "Add academic year",
-      "addDescription": "Add one academic year at a time. Academic years cannot share any days.",
+      "addDescription": "Add one academic year at a time. Type the days your own school opens and closes: many AP State Board schools run from June to April, CBSE schools from April to March. Academic years cannot share any days.",
       "addConfirm": "Add year",
       "labelField": "Year",
       "labelHint": "The year it starts, a hyphen, then the last two digits of the next year. For example 2026-27.",
@@ -6589,9 +6645,17 @@
       "editDescribe": "Change class {name}",
       "codeFixed": "Class code {code}. The code cannot be changed.",
       "defaults": "Add standard classes",
-      "defaultsTitle": "Add standard classes?",
-      "defaultsBody": "This adds any missing classes from Nursery to Class XII, with English and Telugu names. Classes you already have stay as they are.",
-      "defaultsConfirm": "Add missing classes"
+      "defaultsTitle": "Add standard classes",
+      "defaultsBody": "Choose the lowest and the highest class your school runs. Classes you already have stay as they are.",
+      "defaultsConfirm": "Add missing classes",
+      "nursery": "Nursery",
+      "firstField": "Lowest class",
+      "lastField": "Highest class",
+      "namesField": "How you write them",
+      "namesHint": "This is what certificates and lists show. You can change a name later.",
+      "namesRoman": "Class I to Class X",
+      "namesNumber": "Class 1 to Class 10",
+      "namesOrdinal": "1st Class to 10th Class"
     },
     "sections": {
       "description": "Sections belong to one class in one academic year.",
@@ -6618,7 +6682,19 @@
       "teacherAssigned": "Assigned",
       "archivedYearOption": "{label} (archived)",
       "archivedYearNote": "This academic year is archived. Unarchive it to add sections to it.",
-      "teacherInvited": "{name} (invited, has not signed in yet)"
+      "teacherInvited": "{name} (invited, has not signed in yet)",
+      "addMany": "Sections for many classes",
+      "addManyTitle": "Add sections to {year}",
+      "addManyDescription": "The same sections in every class you tick. What is there already stays as it is.",
+      "addManyConfirm": "Add sections",
+      "namesField": "Sections",
+      "namesHint": "Put a comma between them: A, B, C or Rose, Lily, Lotus. Up to 16 characters each.",
+      "inClasses": "In these classes",
+      "inClassesHint": "Untick the classes that have other sections and add those afterwards.",
+      "copy": "Copy sections of {from}",
+      "copyTitle": "Copy the sections of {from} to {year}?",
+      "copyBody": "Every class gets the sections it has in the earlier year. Class teachers are not copied: choose them for the new year. Sections that are there already stay as they are.",
+      "copyConfirm": "Copy sections"
     },
     "errors": {
       "academic_year_overlap": {
@@ -16464,7 +16540,7 @@
     },
     "readiness": {
       "title": "DPDP readiness",
-      "description": "What the school has recorded in SchoolOS for its data protection duties.",
+      "description": "DPDP is the Digital Personal Data Protection Act, 2023: India's law on how the personal data of students, parents and staff is kept and used. Its main duties for schools are reported to start in May 2027. This list shows what your school has recorded in SchoolOS so far.",
       "noPermissionTitle": "You cannot see the DPDP checklist",
       "noPermissionBody": "Ask the principal or the school owner if you need it.",
       "notLegalAdviceTitle": "Not legal advice",
@@ -16494,13 +16570,13 @@
           "link": "Open the notices"
         },
         "dpa_signed": {
-          "title": "Data processing agreement signed",
+          "title": "Agreement with SchoolOS signed (data processing agreement)",
           "help": "The school signed the agreement that says SchoolOS processes data only on its instructions.",
           "link": "Record the date"
         },
         "dpia_done": {
-          "title": "Data protection impact assessment done",
-          "help": "The school went through the impact assessment template and kept its answers.",
+          "title": "Risks to personal data written down (impact assessment)",
+          "help": "The school went through the template: what data it keeps, what could go wrong, and what it does about it. Keep the filled paper in the office.",
           "link": "Record the date"
         },
         "test_request": {
@@ -16509,12 +16585,12 @@
           "link": "Open requests"
         },
         "breach_contact": {
-          "title": "Breach contact and phone tree recorded",
-          "help": "Who to call first if data is lost or leaked, and who calls whom.",
+          "title": "Who to call if data is lost or leaked",
+          "help": "A breach is a lost phone, a stolen register or a list sent to the wrong group. Write down who is told first, and who calls whom.",
           "link": "Record the date"
         },
         "retention_reviewed": {
-          "title": "Retention settings reviewed this year",
+          "title": "How long records are kept, checked this year",
           "help": "Check how long each kind of record is kept, once every academic year.",
           "link": "Record the date"
         },
@@ -16890,7 +16966,7 @@
   "compliance": {
     "nav": "Compliance certificates",
     "title": "Compliance certificates",
-    "description": "The school's own certificates (fire NOC, building safety, recognition, affiliation, water and sanitation): when each one lapses and who renews it.",
+    "description": "The school's own certificates and papers: when each one lapses, what it covers and who renews it.",
     "recordButton": "Record a certificate",
     "noPermissionTitle": "You can't see the compliance certificates",
     "noPermissionBody": "Ask the principal or the office admin if you need to check a certificate.",
@@ -16920,7 +16996,7 @@
     },
     "counts": {
       "expired": "Expired",
-      "expiring": "Expiring within {days} days",
+      "expiring": "Expiring soon",
       "missing": "Not recorded",
       "valid": "Valid"
     },
@@ -16932,7 +17008,11 @@
       "edit": "Correct",
       "editAria": "Correct the {name}",
       "remove": "Remove",
-      "removeAria": "Remove the {name}"
+      "removeAria": "Remove the {name}",
+      "moreAria": "More for the {name}",
+      "another": "Add another of this kind",
+      "history": "Earlier certificates",
+      "historyAria": "Earlier certificates of the {name}"
     },
     "form": {
       "recordTitle": "Record a certificate",
@@ -16952,7 +17032,7 @@
       "validUntil": "Valid until",
       "validUntilHint": "The last day it is valid. Leave empty if it does not expire.",
       "document": "Copy in Documents",
-      "documentHint": "Upload the scan in Documents first. To also show it on the CBSE disclosure page, upload a PDF as an 'other' document.",
+      "documentHint": "The scan, from Documents. To also show it on the CBSE disclosure page, upload a PDF as an 'other' document.",
       "noDocument": "No copy",
       "loading": "Loading documents…",
       "owner": "Who renews it",
@@ -16961,7 +17041,13 @@
       "notes": "Notes",
       "record": "Record certificate",
       "save": "Save changes",
-      "linkedDocument": "The document attached now"
+      "linkedDocument": "The document attached now",
+      "anotherTitle": "Add another: {name}",
+      "anotherNote": "The school has one of this kind already. This one is kept beside it, for another building, lift or policy. To replace the old one, close this and select Renew on its row.",
+      "kindOnlyIf": "{label} (only if {when})",
+      "covers": "What it covers",
+      "coversHint": "As printed on it, for example: Main block, ground and two floors, 39 classrooms. Or: Lift 1.",
+      "uploadNow": "Upload the scan in a new tab, then come back and choose it here"
     },
     "removeDialog": {
       "title": "Remove this certificate?",
@@ -17007,7 +17093,11 @@
         "dpdp_readiness": "DPDP readiness",
         "not_tracked": "School's own files",
         "wellbeing": "Student wellbeing guidelines",
-        "committees": "Committees register"
+        "committees": "Committees register",
+        "check": "Safety checks",
+        "policies": "Policies",
+        "staff_register": "Staff register",
+        "staff_checks": "Staff safety checks"
       },
       "state": {
         "ready": "Ready",
@@ -17017,7 +17107,7 @@
         "expired": "Expired",
         "missing": "Missing",
         "left_out": "Not included",
-        "not_tracked": "Not tracked in SchoolOS"
+        "not_tracked": "Own files"
       },
       "details": {
         "certificateMissing": "Not recorded in SchoolOS",
@@ -17033,13 +17123,20 @@
         "noticeGiven": "Given on {date}",
         "noNotice": "No notice recorded yet",
         "dpdp": "{done} of {applicable} done",
-        "notTracked": "Keep it in the school's own files for now ({feature})"
+        "notTracked": "Keep it ready in the school's own files",
+        "wholeSchool": "Whole school",
+        "expiredOn": "Expired {date}",
+        "checks": "{done} of {applicable} up to date · last logged {date}",
+        "checksNever": "Nothing logged yet",
+        "policies": "{count, plural, =0 {No policy added yet} one {# policy} other {# policies}}{count, plural, =0 {} other { · {reviewed} reviewed in time}}",
+        "staff": "{count, plural, =0 {The staff register is not kept in SchoolOS yet} one {# person on the register} other {# people on the register}}",
+        "staffChecks": "{done} of {applicable} people who work with children have clear checks"
       },
       "counts": {
         "ready": "Ready",
         "attention": "Need attention",
         "missing": "Missing or expired",
-        "notTracked": "Not tracked in SchoolOS"
+        "notTracked": "School's own files"
       },
       "make": {
         "title": "Make the pack",
@@ -17079,7 +17176,45 @@
         "expired": "The PDF was deleted.",
         "again": "Make it again"
       }
-    }
+    },
+    "tabsLabel": "Certificates or all dates",
+    "tabCertificates": "Certificates",
+    "tabDates": "All dates",
+    "applyBy": "Apply for renewal by {date}",
+    "coversLine": "Covers: {covers}",
+    "history": {
+      "title": "Earlier certificates",
+      "empty": "No earlier one is recorded. When you renew this certificate, it is kept here.",
+      "period": "{from} to {to}",
+      "until": "Valid until {date}",
+      "noDates": "No dates recorded",
+      "removed": "Removed as a mistake"
+    },
+    "dates": {
+      "caption": "All dates",
+      "colWhen": "Date",
+      "colWhat": "What",
+      "colDo": "What happens",
+      "colOwner": "Who",
+      "late": "{days, plural, one {# day late} other {# days late}}",
+      "left": "{days, plural, =0 {today} one {in # day} other {in # days}}",
+      "summary": "{overdue, plural, =0 {Nothing is overdue} one {# is overdue} other {# are overdue}} and {soon, plural, =0 {nothing falls} one {# falls} other {# fall}} due in the next {days} days.",
+      "print": "Print for the office wall",
+      "emptyTitle": "No dates yet",
+      "emptyBody": "Record certificates with their dates, log safety checks and set up committees. What falls due then shows here.",
+      "undated": "No date is known for {certificates, plural, one {# certificate} other {# certificates}} not recorded yet and {checks, plural, one {# safety check} other {# safety checks}} never logged.",
+      "source": {
+        "certificate": "Certificate ends",
+        "certificate_apply": "Apply for renewal",
+        "check": "Check or return due",
+        "policy": "Policy review",
+        "committee_term": "Committee term ends",
+        "committee_meeting": "Committee meeting due",
+        "portal": "Portal window closes"
+      }
+    },
+    "noDate": "No end date typed",
+    "noDateHint": "This kind usually ends. Type its date to be reminded."
   },
   "enrolmentStats": {
     "nav": "Enrolment statistics",
@@ -17252,7 +17387,7 @@
   "complianceChecks": {
     "nav": "Safety checks",
     "title": "Safety drills and checks",
-    "description": "Fire drills, extinguisher refills, electrical, water and CCTV checks: when each was last done and when the next is due.",
+    "description": "Fire drills, extinguisher refills, electrical and water checks, and the yearly returns: when each was last done and when the next is due.",
     "logButton": "Log a check",
     "noPermissionTitle": "You can't see the safety checks",
     "noPermissionBody": "Ask the principal or the office admin if you need to see them.",
@@ -17332,7 +17467,10 @@
         "title": "This entry was already removed",
         "body": "Reload the page to see the latest log."
       }
-    }
+    },
+    "yearlyOn": "Every year by {date}",
+    "printRegister": "Print the register",
+    "newTab": "opens in a new tab"
   },
   "committees": {
     "nav": "Committees",
@@ -17575,7 +17713,12 @@
         "title": "This meeting was removed",
         "body": "Reload the page to see the latest meetings."
       }
-    }
+    },
+    "returnTitle": "Yearly return: {name}",
+    "returnDue": "Due by {date}.",
+    "returnLast": "Last sent {date}.",
+    "returnNever": "Not logged yet.",
+    "returnLog": "Log it under Safety checks when it was sent"
   },
   "compliancePolicies": {
     "nav": "Policies",

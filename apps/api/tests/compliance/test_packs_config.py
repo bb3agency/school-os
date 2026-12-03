@@ -38,9 +38,28 @@ def test_FR_COMP_024_pack_file_loads_unverified_with_a_source() -> None:
     )
     sources = {i.source for p in cat.packs.values() for i in p.items}
     assert sources == set(pc.SOURCES)
-    # Evidence SchoolOS does not hold yet names the feature that would add it.
-    features = {i.feature for p in cat.packs.values() for i in p.items if i.feature}
-    assert features == {"FC-04", "FC-09"}  # FC-05 committees: source committees (ADR-0068)
+
+
+def test_FR_FIT_107_no_pack_says_not_tracked_for_what_schoolos_holds() -> None:
+    """Drills, equipment checks and staff were "not tracked in SchoolOS" long after their
+    registers existed. What is left as not tracked is paper the school keeps itself."""
+    cat = pc.pack_catalogue()
+    own = {i.key for p in cat.packs.values() for i in p.items if i.source == "not_tracked"}
+    assert own == {
+        "audited_accounts",
+        "building_plan",
+        "name_board",
+        "staff_registers",
+        "stock_registers",
+        "teacher_papers",
+    }
+    for key in ("deo_inspection", "apsermc_inspection", "cbse_inspection"):
+        sources = {i.key: i.source for i in cat.packs[key].items}
+        assert sources["safety_drills"] == "check"
+        assert sources["staff_list"] == "staff_register"
+        assert sources["staff_verification"] == "staff_checks"
+        assert sources["policies"] == "policies"
+    assert cat.packs["fire_inspection"].items_for(["BSEAP"])
 
 
 @pytest.mark.parametrize(
@@ -49,8 +68,13 @@ def test_FR_COMP_024_pack_file_loads_unverified_with_a_source() -> None:
         (lambda r: r["packs"]["fire_inspection"]["items"][0].update(kind="no_such"), "unknown"),
         (lambda r: r["packs"]["fire_inspection"]["items"][0].update(kind="other"), "unknown"),
         (lambda r: r["packs"]["fire_inspection"]["items"][0].pop("kind"), "kind exactly"),
-        (lambda r: r["packs"]["fire_inspection"]["items"][3].pop("feature"), "feature exactly"),
-        (lambda r: r["packs"]["fire_inspection"]["items"][3].update(feature="X"), "feature id"),
+        (lambda r: r["packs"]["fire_inspection"]["items"][0].update(feature="FC-04"), "feature"),
+        (lambda r: r["packs"]["fire_inspection"]["items"][-1].update(feature="X"), "feature id"),
+        (lambda r: r["packs"]["fire_inspection"]["items"][0].update(checks=["fire_drill"]), "ch"),
+        (
+            lambda r: r["packs"]["fire_inspection"]["items"][5].update(checks=["no_such"]),
+            "unknown check",
+        ),
         (lambda r: r["packs"]["fire_inspection"].update(boards=["ICSE"]), "unknown boards"),
         (
             lambda r: r["packs"]["fire_inspection"]["items"].append(
@@ -143,7 +167,7 @@ def test_FR_COMP_038_index_page_escapes_and_has_only_the_hashed_style() -> None:
     assert "<a " not in html.lower()
     assert "<img" not in html.lower()
     assert "Valid until 31 Jan 2030; copy on file" in html
-    assert "Not tracked in SchoolOS" in html
+    assert "Not tracked in SchoolOS" in html  # a pack of version 1 keeps its words
     assert "Planned in SchoolOS (FC-09)" in html
     assert "not yet confirmed" in html  # verified: false
     assert "01 Dec 2026" in html
@@ -170,6 +194,21 @@ def test_FR_COMP_039_details_cover_every_source() -> None:
         ({"source": "privacy_notice", "state": "missing"}, "No notice recorded"),
         ({"source": "dpdp_readiness", "state": "incomplete", "done": 3, "applicable": 8}, "3 of 8"),
         ({"source": "certificate", "state": "no_copy", "has_copy": False}, "No expiry; no copy"),
+        (
+            {
+                "source": "check",
+                "state": "incomplete",
+                "done": 1,
+                "applicable": 2,
+                "last_done_on": dt.date(2026, 11, 12),
+            },
+            "1 of 2 up to date; last logged 12 Nov 2026",
+        ),
+        ({"source": "policies", "state": "ready", "done": 3, "applicable": 3}, "3 in the library"),
+        ({"source": "staff_register", "state": "missing", "done": 0}, "Register not kept"),
+        ({"source": "staff_register", "state": "ready", "done": 45}, "45 people"),
+        ({"source": "staff_checks", "state": "ready", "done": 41, "applicable": 45}, "41 of 45"),
+        ({"source": "not_tracked", "state": "not_tracked"}, "Keep it ready"),
     ]
     for extra, expected in cases:
         assert expected in page.details(InspectionPackItemOut(**base, **extra)), extra

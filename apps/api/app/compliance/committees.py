@@ -45,9 +45,11 @@ from sqlalchemy.orm import Session
 
 from app.audit import service as audit
 from app.authz.context import UserContext
+from app.compliance import checks
 from app.compliance import committees_config as cfg
 from app.compliance import committees_repository as repo
 from app.compliance import repository as cert_repo
+from app.compliance import safety_config as safety_cfg
 from app.compliance.committees_models import Committee, CommitteeMeeting, CommitteeMember
 from app.compliance.committees_schemas import (
     CommitteeActionIn,
@@ -66,6 +68,7 @@ from app.compliance.committees_schemas import (
     CommitteeMemberOut,
     CommitteeMemberRemove,
     CommitteeMemberUpdate,
+    CommitteeReturnOut,
     CommitteeRoleOut,
     CommitteeRoleRuleOut,
     CommitteesOverviewOut,
@@ -369,7 +372,7 @@ def overview(session: Session, ctx: UserContext) -> CommitteesOverviewOut:
     items = [_summary_out(r, states[r.id]) for r in active]
     dissolved = [_summary_out(r, states[r.id]) for r in rows if r.status != repo.ACTIVE]
     have = {r.kind for r in active}
-    missing = [k for k in cat.kinds_for(boards) if k not in have]
+    missing = [k for k, v in cat.kinds_for(boards).items() if v.expected and k not in have]
     counts = CommitteeCountsOut(
         committees=len(items),
         composition_incomplete=sum(1 for i in items if i.composition_state == "incomplete"),
@@ -493,6 +496,25 @@ def _get(session: Session, committee_id: uuid.UUID, *, lock: bool = False) -> Co
     return row
 
 
+def _returns(session: Session, row: Committee, day: dt.date) -> list[CommitteeReturnOut]:
+    """The yearly returns of an active committee's kind, with when each is due (FR-FIT-104)."""
+    kinds = {k: v for k, v in safety_cfg.checks().kinds.items() if v.committee == row.kind}
+    if not kinds or row.status != repo.ACTIVE:
+        return []
+    return [
+        CommitteeReturnOut(
+            kind=s.kind,
+            label=s.kind_label,
+            note=kinds[s.kind].note,
+            state=s.state,
+            last_done_on=s.last_done_on,
+            next_due=s.next_due,
+        )
+        for s in checks.statuses(session, day)
+        if s.kind in kinds
+    ]
+
+
 def detail(session: Session, ctx: UserContext, committee_id: uuid.UUID) -> CommitteeDetailOut:
     """One committee with its members (current and past), meetings, composition gaps and kind
     (``committees.read``; FR-CMT-006). Phones only for ``committees.manage``."""
@@ -517,6 +539,7 @@ def detail(session: Session, ctx: UserContext, committee_id: uuid.UUID) -> Commi
             row.kind if row.kind in cfg.catalogue().kinds else cfg.OTHER, kind, boards
         ),
         suggested_term_end=cfg.suggested_term_end(kind, row.term_start),
+        returns=_returns(session, row, day),
         dissolved_at=row.dissolved_at,
         created_at=row.created_at,
     )
@@ -1350,8 +1373,9 @@ def readiness(session: Session) -> Readiness:
     not ended."""
     cat = cfg.catalogue()
     boards, _ = tenancy.school_boards(session)
-    expected = cat.kinds_for(boards)
-    rows = [r for r in repo.committees(session) if r.kind in expected]
+    rows = [r for r in repo.committees(session) if r.kind in cat.kinds_for(boards)]
+    have = {r.kind for r in rows}
+    expected = {k for k, v in cat.kinds_for(boards).items() if v.expected or k in have}
     states = _states(session, rows, today(session))
     good = {
         r.kind

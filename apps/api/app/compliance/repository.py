@@ -59,17 +59,17 @@ def current_rows(session: Session) -> list[Row]:
     return list(session.scalars(stmt))
 
 
-def current_of_kind(session: Session, kind: str, *, lock: bool = False) -> Row | None:
-    """The current certificate of a catalogue kind (``other`` may have several: not used)."""
+def current_of_kind(session: Session, kind: str, *, lock: bool = False) -> list[Row]:
+    """Every current certificate of a kind (two buildings, two lifts; FR-FIT-100)."""
     stmt = select(Row).where(Row.status == CURRENT, Row.kind == kind)
     if lock:
         stmt = stmt.with_for_update()
-    return session.scalars(stmt.order_by(Row.created_at.desc(), Row.id).limit(1)).one_or_none()
+    return list(session.scalars(stmt.order_by(Row.created_at, Row.id)))
 
 
 def history(session: Session, row: Row) -> list[Row]:
-    """The other rows of the same kind (for ``other``: the chain this row renewed), newest
-    first."""
+    """The earlier rows of the same kind, newest first (for ``other``: the chain this row
+    renewed). Other papers of the kind that are current now are no history (FR-FIT-100)."""
     stmt = select(Row).where(Row.id != row.id)
     if row.kind == "other":
         chain: list[Row] = []
@@ -83,7 +83,7 @@ def history(session: Session, row: Row) -> list[Row]:
             seen.add(prev.id)
             target = prev.id
         return chain
-    stmt = stmt.where(Row.kind == row.kind)
+    stmt = stmt.where(Row.kind == row.kind, Row.status != CURRENT)
     return list(session.scalars(stmt.order_by(Row.created_at.desc(), Row.id).limit(HISTORY_LIMIT)))
 
 

@@ -90,6 +90,9 @@ class Composition(_Model):
 class CommitteeKind(_Model):
     label: str = Field(min_length=3, max_length=120)
     boards: tuple[str, ...] = ()
+    expected: bool = True
+    """False: most schools on SchoolOS do not need it. It can be set up, but it is never listed
+    as missing and counts in the inspection pack only once it exists (FR-FIT-108)."""
     confidential: bool
     term_months: int | None = Field(default=None, ge=1, le=120)
     meetings_per_year: int | None = None

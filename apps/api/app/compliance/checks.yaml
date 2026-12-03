@@ -19,6 +19,9 @@
 #                   for this kind, and the CBSE Appendix IX items it backs (disclosure_items,
 #                   keys of app/disclosure/formats/cbse-appendix-ix.v2.yaml; informational).
 #                   `other` is reserved: a check the school names itself (no reminders).
+#                   yearly_on: "MM-DD" (instead of every_months): a return due on that date every
+#                   year; an entry covers the date that follows it within six months (FR-FIT-104).
+#                   committee: the committee kind that prepares it (shown on its page).
 #                   Due rule: the next entry of a kind is due `every_months` after its latest
 #                   entry (FR-COMP-050). The evidence document is optional for every kind: the
 #                   school attaches the report, the filled form or a photo of the notice board.
@@ -33,7 +36,7 @@
 # names, no lists of girls, no health or menstrual information about any student, no photos that
 # identify children, no CCTV footage. Drill and session entries carry counts and short notes
 # only (lead decision D86).
-version: 1
+version: 2
 verified: false
 source: "docs/research/2026-11-features/compliance-safety.md FC-09 (secondary sources, 2026-11-09); CBSE circulars Acad-12/2026, Acad-26/2025, Acad-45/2025, Acad-54/2026, Acad-55/2026 (official PDFs read 2026-11-15); MoE School Safety and Security Guidelines 2021 and CBSE clause 4.7.10 not re-read in full"
 
@@ -186,6 +189,34 @@ kinds:
     drill: false
     note: "Review the anti-bullying plan, the notice on display and the committee; hold awareness assemblies. Never record which students were involved here. Yearly is a SchoolOS proposal."
     source: "CBSE circular Acad-17/2015 dated 09.03.2015, Guidelines for prevention of bullying and ragging (search excerpts only, PDF not read in full)"
+    verified: false
+
+  # Yearly returns with a fixed date (wave N1; docs/research/2026-12-digital-office,
+  # governance_duties.md D8, B2, B3). Log the day it was sent; never the content of a complaint.
+  posh_annual_report:
+    label: Yearly report of the Internal Committee (POSH Act) to the District Officer
+    yearly_on: "01-31"
+    committee: posh_internal_committee
+    boards: []
+    drill: false
+    note: "For the past calendar year, also when there was no complaint (a nil report). Attach the acknowledgement. Counts only: never a name or what a complaint was about."
+    source: "POSH Act 2013 ss.21-22 (duty and contents: government handbook, read in the research of 2026-12-03); 31 January is reported by practitioner pages only, date to confirm with the District Officer"
+    verified: false
+  deo_yearly_affidavit:
+    label: Yearly affidavit to the DEO that the school still meets the rules
+    yearly_on: "04-30"
+    boards: [BSEAP]
+    drill: false
+    note: "Reported from a copy of the AP 1993 private school rules, rule 9(5): end of April. Ask your DEO office whether it still collects it; if not, leave it."
+    source: "AP Educational Institutions (private managements) Rules 1993, rule 9(5), online copy of unknown amendment date; current practice to confirm"
+    verified: false
+  deo_annual_report:
+    label: Annual administration report with audited accounts to the DEO
+    yearly_on: "09-30"
+    boards: [BSEAP]
+    drill: false
+    note: "Reported from a copy of the AP 1993 private school rules, rule 20: separate accounts for each school, signed by the chartered accountant, by 30 September. Ask your DEO office for this year's form."
+    source: "AP Educational Institutions (private managements) Rules 1993, rule 20, online copy of unknown amendment date; current practice to confirm"
     verified: false
 
   other:

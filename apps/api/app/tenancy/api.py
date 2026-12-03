@@ -30,8 +30,11 @@ from app.tenancy.schemas import (
     ClassCreate,
     ClassOut,
     ClassUpdate,
+    DefaultClassesIn,
     SectionCreate,
     SectionOut,
+    SectionsCreate,
+    SectionsCreated,
     SectionUpdate,
     TenantOut,
     TenantSettingsPatch,
@@ -240,11 +243,14 @@ def list_classes(
 
 
 @router.post("/classes/defaults", response_model=Page[ClassOut])
-def add_default_classes(ctx: Manager, db: TenantDB) -> Page[ClassOut]:
-    """Add any missing classes from Nursery to XII with English and Telugu names (the Telugu
-    names are stored but ``display_te`` is empty while Telugu is hidden, ADR-0036); existing
-    classes are kept (permission ``tenant.structure.manage``)."""
-    classes = tenancy.ensure_default_classes(db)
+def add_default_classes(
+    ctx: Manager, db: TenantDB, body: DefaultClassesIn | None = None
+) -> Page[ClassOut]:
+    """Add any missing classes from Nursery to XII, or only the range and in the way of writing
+    them sent (Class X, Class 10, 10th Class), with English and Telugu names (the Telugu names
+    are stored but ``display_te`` is empty while Telugu is hidden, ADR-0036); existing classes
+    are kept (permission ``tenant.structure.manage``). Errors (422): ``unknown_class``."""
+    classes = tenancy.ensure_default_classes(db, body)
     return Page[ClassOut](data=[_shown_class(c) for c in classes], next_cursor=None)
 
 
@@ -364,6 +370,17 @@ def create_section(
         lambda: tenancy.create_section(db, body),
         headers=_created("sections"),
     )
+
+
+@router.post("/sections/several", response_model=SectionsCreated, status_code=201)
+def create_sections(
+    ctx: Manager, db: TenantDB, body: SectionsCreate, idem: IdempotencyDep
+) -> Response:
+    """Add many sections to an academic year at once: the same names in each chosen class, or the
+    sections another year has (without its class teachers). Sections that exist are left as they
+    are (permission ``tenant.structure.manage``). An archived year or class answers 409
+    ``structure_archived``. Accepts ``Idempotency-Key``."""
+    return idem.run(db, body, lambda: tenancy.create_sections(db, body))
 
 
 @router.patch("/sections/{section_id}", response_model=SectionOut)

@@ -1010,7 +1010,10 @@ describe("user detail (US-102 AC2, FR-IAM-012..014)", () => {
     expect(screen.getByLabelText("Librarian")).toHaveAccessibleDescription(
       expect.stringContaining(needsMfa),
     );
-    expect(screen.getByLabelText("Office staff")).not.toHaveAccessibleDescription();
+    // FR-FIT-113: every built-in role says what the job is; only that for the office staff.
+    expect(screen.getByLabelText("Office staff")).toHaveAccessibleDescription(
+      messages.en.school.users.roleJobs.office_staff,
+    );
   });
 
   it("404: says the person was not found", async () => {
@@ -1037,8 +1040,13 @@ describe("user detail (US-102 AC2, FR-IAM-012..014)", () => {
     serveUser(user());
     renderWithIntl(<UserDetailScreen userId={USER} />);
     const teacher = await screen.findByLabelText("Class teacher");
-    expect(teacher).toHaveAccessibleDescription(messages.en.school.users.rolesForm.scopedRole);
-    expect(screen.getByLabelText("Office staff")).not.toHaveAccessibleDescription();
+    const scoped = messages.en.school.users.rolesForm.scopedRole;
+    expect(teacher).toHaveAccessibleDescription(
+      `${messages.en.school.users.roleJobs.class_teacher} ${scoped}`,
+    );
+    expect(screen.getByLabelText("Office staff")).not.toHaveAccessibleDescription(
+      expect.stringContaining(scoped),
+    );
   });
 });
 

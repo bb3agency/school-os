@@ -24,21 +24,26 @@ import { useTeluguEnabled } from "@/i18n/LanguagesProvider";
 import type { Locale } from "@/i18n/routing";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
+import { todayInIndia } from "@/lib/days";
 import { formatDate, formatList } from "@/lib/format";
 import type { FieldErrors } from "@/lib/forms";
 import type { Loadable } from "@/lib/loadable";
 import {
   ALL_STRUCTURE_KEYS,
+  STANDARD_CLASSES,
   STRUCTURE_MANAGE,
   classCreateSchemaFor,
   classEditSchemaFor,
   classLabel,
   ifMatch,
   isArchived,
+  manySectionsSchema,
   nextSortOrder,
+  nextYear,
   pickYear,
   sectionCreateSchema,
   sectionEditSchema,
+  sectionNames,
   setArchived,
   useStaffDirectory,
   useStructureLists,
@@ -186,7 +191,12 @@ function YearsCard({ years, manage }: { years: Lists["years"]; manage: boolean }
     );
   }
   return (
-    <Card title={ts("years.title")} actions={manage ? <AddYearDialog /> : undefined}>
+    <Card
+      title={ts("years.title")}
+      actions={
+        manage && years.status === "ready" ? <AddYearDialog years={years.data} /> : undefined
+      }
+    >
       {body}
     </Card>
   );
@@ -252,7 +262,13 @@ function YearCard({ year, manage }: { year: AcademicYear; manage: boolean }) {
   );
 }
 
-function YearFields({ errors, year }: { errors: FieldErrors; year?: AcademicYear }) {
+function YearFields({
+  errors,
+  year,
+}: {
+  errors: FieldErrors;
+  year?: Pick<AcademicYear, "label" | "starts_on" | "ends_on">;
+}) {
   const t = useTranslations("academicStructure.years");
   return (
     <>
@@ -287,9 +303,11 @@ function YearFields({ errors, year }: { errors: FieldErrors; year?: AcademicYear
   );
 }
 
-function AddYearDialog() {
+/** FR-FIT-111: the next year is filled in; the school's first one is made current at once. */
+function AddYearDialog({ years }: { years: readonly AcademicYear[] }) {
   const t = useTranslations("academicStructure.years");
   const api = useBffClient("staff");
+  const suggested = nextYear(years, todayInIndia());
   return (
     <ActionDialog
       triggerLabel={t("add")}
@@ -316,9 +334,14 @@ function AddYearDialog() {
     >
       {(errors) => (
         <>
-          <YearFields errors={errors} />
+          <YearFields errors={errors} year={suggested} />
           <label className="flex items-start gap-2 text-sm">
-            <input type="checkbox" name="is_current" className="mt-1 size-4 accent-primary" />
+            <input
+              type="checkbox"
+              name="is_current"
+              defaultChecked={!years.some((year) => year.is_current)}
+              className="mt-1 size-4 accent-primary"
+            />
             <span>
               {t("makeCurrentField")}
               <span className="block text-ink-muted">{t("makeCurrentHint")}</span>
@@ -665,20 +688,64 @@ function EditClassDialog({ schoolClass }: { schoolClass: SchoolClass }) {
   );
 }
 
+const defaultClassesSchema = z.object({
+  first: z.enum(STANDARD_CLASSES),
+  last: z.enum(STANDARD_CLASSES),
+  names: z.enum(["roman", "number", "ordinal"]),
+});
+
+/** FR-FIT-110: only the classes the school runs, written the way the school writes them. */
 function DefaultClassesDialog() {
   const t = useTranslations("academicStructure.classes");
   const api = useBffClient("staff");
+  const codes = STANDARD_CLASSES.map((code) => ({
+    value: code,
+    label: code === "NUR" ? t("nursery") : code,
+  }));
   return (
     <ActionDialog
       triggerLabel={t("defaults")}
       title={t("defaultsTitle")}
       description={t("defaultsBody")}
       confirmLabel={t("defaultsConfirm")}
-      schema={z.object({})}
+      schema={defaultClassesSchema}
       invalidate={ALL_STRUCTURE_KEYS}
       errorNamespace="academicStructure"
-      submit={() => unwrap(api.POST("/api/v1/classes/defaults"))}
-    />
+      submit={(data) => unwrap(api.POST("/api/v1/classes/defaults", { body: data }))}
+    >
+      {(errors) => (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <SelectField
+              name="first"
+              label={t("firstField")}
+              defaultValue="NUR"
+              options={codes}
+              error={errors.first}
+            />
+            <SelectField
+              name="last"
+              label={t("lastField")}
+              defaultValue="X"
+              options={codes}
+              error={errors.last}
+            />
+          </div>
+          <SelectField
+            name="names"
+            label={t("namesField")}
+            hint={t("namesHint")}
+            defaultValue="roman"
+            options={[
+              { value: "roman", label: t("namesRoman") },
+              { value: "number", label: t("namesNumber") },
+              { value: "ordinal", label: t("namesOrdinal") },
+            ]}
+            error={errors.names}
+          />
+        </>
+      )}
+    </ActionDialog>
   );
 }
 
@@ -860,7 +927,11 @@ function SectionsCard({
       description={t("sections.description")}
       actions={
         manage && year && !isArchived(year) && activeClasses.length > 0 ? (
-          <AddSectionDialog year={year} classes={activeClasses} staff={staff} />
+          <>
+            <CopySectionsDialog year={year} years={yearList} />
+            <ManySectionsDialog year={year} classes={activeClasses} />
+            <AddSectionDialog year={year} classes={activeClasses} staff={staff} />
+          </>
         ) : undefined
       }
     >
@@ -913,6 +984,118 @@ function SectionsCard({
         <p className="mt-3 text-sm text-ink-muted">{t("sections.needClass")}</p>
       ) : null}
     </Card>
+  );
+}
+
+/**
+ * FR-FIT-109: the same sections in many classes at once. A school with 15 classes of three sections
+ * opened the one-section dialog 45 times on its first day.
+ */
+function ManySectionsDialog({
+  year,
+  classes,
+}: {
+  year: AcademicYear;
+  classes: readonly SchoolClass[];
+}) {
+  const t = useTranslations("academicStructure.sections");
+  const locale = useLocale();
+  const api = useBffClient("staff");
+  return (
+    <ActionDialog
+      triggerLabel={t("addMany")}
+      title={t("addManyTitle", { year: year.label })}
+      description={t("addManyDescription")}
+      confirmLabel={t("addManyConfirm")}
+      schema={manySectionsSchema}
+      extra={(form) => ({ class_ids: new FormData(form).getAll("class_ids").map(String) })}
+      invalidate={ALL_STRUCTURE_KEYS}
+      errorNamespace="academicStructure"
+      submit={(data, key) =>
+        unwrap(
+          api.POST("/api/v1/sections/several", {
+            headers: { "Idempotency-Key": key },
+            body: {
+              academic_year_id: year.id,
+              class_ids: data.class_ids,
+              names: sectionNames(data.names),
+            },
+          }),
+        )
+      }
+    >
+      {(errors) => (
+        <>
+          <TextField
+            name="names"
+            label={t("namesField")}
+            hint={t("namesHint")}
+            error={errors.names}
+            defaultValue="A, B"
+            autoComplete="off"
+            maxLength={300}
+            required
+          />
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-semibold text-ink">{t("inClasses")}</legend>
+            <p className="text-sm text-ink-muted">{t("inClassesHint")}</p>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-1 sm:grid-cols-3">
+              {classes.map((row) => (
+                <label key={row.id} className="flex min-h-9 items-center gap-2 text-sm">
+                  <input
+                    type="checkbox"
+                    name="class_ids"
+                    value={row.id}
+                    defaultChecked
+                    className="size-4 shrink-0 accent-primary"
+                  />
+                  {classLabel(row, locale)}
+                </label>
+              ))}
+            </div>
+            {errors.class_ids ? (
+              <p className="text-sm font-semibold text-danger">{errors.class_ids}</p>
+            ) : null}
+          </fieldset>
+        </>
+      )}
+    </ActionDialog>
+  );
+}
+
+/** FR-FIT-109: next year starts with this year's sections; class teachers are chosen anew. */
+function CopySectionsDialog({
+  year,
+  years,
+}: {
+  year: AcademicYear;
+  years: readonly AcademicYear[];
+}) {
+  const t = useTranslations("academicStructure.sections");
+  const api = useBffClient("staff");
+  const earlier = years
+    .filter((row) => row.starts_on < year.starts_on)
+    .sort((a, b) => (a.starts_on < b.starts_on ? 1 : -1))[0];
+  if (!earlier) return null;
+  return (
+    <ActionDialog
+      triggerLabel={t("copy", { from: earlier.label })}
+      triggerVariant="secondary"
+      title={t("copyTitle", { from: earlier.label, year: year.label })}
+      description={t("copyBody")}
+      confirmLabel={t("copyConfirm")}
+      schema={z.object({})}
+      invalidate={ALL_STRUCTURE_KEYS}
+      errorNamespace="academicStructure"
+      submit={(_data, key) =>
+        unwrap(
+          api.POST("/api/v1/sections/several", {
+            headers: { "Idempotency-Key": key },
+            body: { academic_year_id: year.id, copy_from_year_id: earlier.id },
+          }),
+        )
+      }
+    />
   );
 }
 

@@ -1032,6 +1032,17 @@
         },
         "ownAccountLink": "మీ ఖాతాకు వెళ్లండి",
         "leaveWarning": "{name} ఒకసారి వాడే పాస్‌వర్డ్ ఇక్కడ మాత్రమే కనిపిస్తుంది. ప్రింట్ లేదా కాపీ చేయకుండా వెళ్లాలా?"
+      },
+      "roleJobs": {
+        "owner": "కరస్పాండెంట్ లేదా యాజమాన్యం: సిబ్బంది, సెట్టింగులు, ఆమోదాలు, నివేదికలు, పాఠశాల పత్రాలు. రోజువారీ ఆఫీసు పని చేయరు.",
+        "principal": "పాఠశాలను నడుపుతారు: ఆఫీసు, ఉపాధ్యాయులు చేసే పనులన్నీ, వాటితో పాటు ఆమోదాలు.",
+        "office_admin": "ఆఫీసు బాధ్యులు: రికార్డులు, సర్టిఫికెట్లు, దిగుమతులు, సిబ్బంది, పోర్టల్‌లు, పాఠశాల పత్రాలు.",
+        "office_staff": "కౌంటర్ క్లర్క్: ప్రవేశాలు, విద్యార్థుల రికార్డులు, సర్టిఫికెట్లు, ఫీజు వసూలు.",
+        "accountant": "ఫీజులు: ఏర్పాటు, రసీదులు, రాయితీలు, వాపసులు, నివేదికలు, Tally.",
+        "exam_coordinator": "పరీక్షలు, మార్కులు, ప్రోగ్రెస్ కార్డులు, బోర్డు నమోదు ఫైళ్లు.",
+        "class_teacher": "తమ సెక్షన్ హాజరు, మార్కులు, ప్రోగ్రెస్ కార్డులు.",
+        "teacher": "తాము బోధించే సబ్జెక్టుల మార్కులు.",
+        "auditor_readonly": "తనిఖీ అధికారి లేదా ఆడిటర్ కోసం: చూడగలరు, మార్చలేరు. 14 రోజుల తర్వాత ముగుస్తుంది."
       }
     },
     "billing": {
@@ -1166,7 +1177,6 @@
         "badgeBroken": "దెబ్బతింది"
       },
       "home": "హోమ్",
-      "filterActionPlaceholder": "ఉదాహరణకు student.update",
       "filterUserPlaceholder": "ఆ వ్యక్తి యూజర్ ID",
       "filterByUser": "{who} చేసిన సంఘటనలు మాత్రమే చూపించు",
       "clearFilters": "ఫిల్టర్లను తీసివేయండి",
@@ -1184,6 +1194,49 @@
       "filterProblem": {
         "action": "జాబితాలో ఉన్నట్లు పూర్తి చర్యను టైప్ చేయండి, ఉదాహరణకు auth.login.",
         "actor": "ఒక వ్యక్తి సంఘటనలు మాత్రమే చూడటానికి జాబితాలో వారిని ఎంచుకోండి, లేదా పూర్తి యూజర్ IDని అతికించండి."
+      },
+      "filterActionAny": "ఏ చర్యైనా",
+      "yes": "అవును",
+      "no": "కాదు",
+      "actions": {
+        "auth_login_succeeded": "సైన్ ఇన్ అయ్యారు",
+        "auth_login_locked": "తప్పు పాస్‌వర్డ్‌ల తర్వాత సైన్ ఇన్ నిలిపివేయబడింది",
+        "student_created": "విద్యార్థిని చేర్చారు",
+        "student_removed": "విద్యార్థి రికార్డు తొలగించారు",
+        "student_withdrawn": "విద్యార్థి పాఠశాల వదిలారు",
+        "student_sensitive_revealed": "విద్యార్థి దాచిన వివరాలు చూపారు",
+        "change_request_submitted": "సవరణ కోరారు",
+        "change_request_approved": "సవరణ ఆమోదించారు",
+        "change_request_rejected": "సవరణ తిరస్కరించారు",
+        "enrollment_transferred": "విద్యార్థిని మరో సెక్షన్‌కు మార్చారు",
+        "import_committed": "స్ప్రెడ్‌షీట్ దిగుమతి చేశారు",
+        "import_reverted": "దిగుమతి రద్దు చేశారు",
+        "certificate_issued": "సర్టిఫికెట్ ఇచ్చారు (TC, బోనఫైడ్, స్టడీ, ప్రవర్తన)",
+        "certificate_cancelled": "సర్టిఫికెట్ రద్దు చేశారు",
+        "register_viewed": "రిజిస్టర్ తెరిచారు లేదా ముద్రించారు",
+        "export_requested": "పాఠశాల రికార్డుల నుండి ఫైల్ తయారు చేశారు",
+        "export_downloaded": "ఫైల్ డౌన్‌లోడ్ చేశారు",
+        "fee_receipt_issued": "ఫీజు రసీదు ఇచ్చారు",
+        "fee_receipt_cancelled": "ఫీజు రసీదు రద్దు చేశారు",
+        "fee_concession_approved": "ఫీజు రాయితీ ఆమోదించారు",
+        "fee_refund_approved": "వాపసు ఆమోదించారు",
+        "marks_recorded": "మార్కులు నమోదు చేశారు",
+        "attendance_recorded": "హాజరు వేశారు",
+        "report_card_approved": "ప్రోగ్రెస్ కార్డులు ఆమోదించారు",
+        "document_deleted": "పత్రం తొలగించారు",
+        "document_download_url_issued": "పత్రం డౌన్‌లోడ్ చేశారు",
+        "compliance_certificate_recorded": "పాఠశాల సర్టిఫికెట్ నమోదు లేదా పునరుద్ధరణ",
+        "compliance_certificate_removed": "పాఠశాల సర్టిఫికెట్ తొలగించారు",
+        "compliance_inspection_pack_generated": "తనిఖీ ప్యాక్ తయారు చేశారు",
+        "user_invited": "సిబ్బంది సైన్ ఇన్ సృష్టించారు",
+        "membership_role_granted": "వ్యక్తికి పాత్ర ఇచ్చారు",
+        "membership_role_revoked": "వ్యక్తి నుండి పాత్ర తీసివేశారు",
+        "membership_status_changed": "వ్యక్తి ప్రవేశం నిలిపివేశారు, తొలగించారు లేదా తిరిగి ఇచ్చారు",
+        "tenant_settings_updated": "పాఠశాల సెట్టింగులు మార్చారు",
+        "kb_query_asked": "Ask లో ప్రశ్న అడిగారు",
+        "messaging_broadcast_sent": "చాలా మంది తల్లిదండ్రులకు WhatsApp సందేశం పంపారు",
+        "breakglass_approved": "సపోర్ట్ ప్రవేశం ఆమోదించారు",
+        "audit_exported": "ఆడిట్ లాగ్ డౌన్‌లోడ్ చేశారు"
       }
     },
     "switchSchool": "పాఠశాల మార్చండి",
@@ -3365,7 +3418,7 @@
       "label_required": "సర్టిఫికెట్ పేరు టైప్ చేయండి.",
       "label_not_allowed": "'ఇతర' సర్టిఫికెట్‌కు మాత్రమే పేరు ఇవ్వాలి.",
       "unknown_kind": "జాబితా నుండి ఒక సర్టిఫికెట్‌ను ఎంచుకోండి.",
-      "renews_not_allowed": "'ఇతర' సర్టిఫికెట్ మాత్రమే అది పునరుద్ధరించే సర్టిఫికెట్ పేరు చెబుతుంది.",
+      "renews_not_allowed": "ఒకటి ఎంచుకోండి: పాత పత్రాన్ని పునరుద్ధరించండి, లేదా దాని పక్కన మరొకటి చేర్చండి.",
       "renews_not_found": "ఇది పునరుద్ధరించే సర్టిఫికెట్ మారింది. పేజీని మళ్లీ లోడ్ చేయండి.",
       "certificate_expired": "ఈ సర్టిఫికెట్ గడువు ముగిసింది. ప్రచురించే ముందు పునరుద్ధరించిన సర్టిఫికెట్‌ను నమోదు చేయండి.",
       "done_in_future": "తేదీ భవిష్యత్తులో ఉండకూడదు.",
@@ -3541,7 +3594,10 @@
       "password_same_as_before": "ఇది ఇప్పుడు మీరు వాడే పాస్‌వర్డే. వేరేది ఎంచుకోండి.",
       "sign_in_name_invalid": "చిన్న అక్షరాలు, అంకెలు, చుక్కలు, డాష్‌లు వాడండి; మొదలు, చివర అక్షరం లేదా అంకె ఉండాలి.",
       "sign_in_name_suffix": "మీ పాఠశాల ముగింపును ఉంచండి.",
-      "email_missing": "ఈమెయిల్ చిరునామా చేర్చండి, లేదా స్లిప్ ఎంచుకోండి."
+      "email_missing": "ఈమెయిల్ చిరునామా చేర్చండి, లేదా స్లిప్ ఎంచుకోండి.",
+      "renews_required": "పాఠశాల దగ్గర ఈ రకం పత్రాలు చాలా ఉన్నాయి. ఇది భర్తీ చేసే దాని వరుసలో పునరుద్ధరించు ఎంచుకోండి.",
+      "covers_required": "ఇది దేనికి వర్తిస్తుందో రాయండి: ఈ రకం మరొకటి ఇప్పటికే ఉంది.",
+      "covers_taken": "ఈ రకం మరో సర్టిఫికెట్ దీనికే వర్తిస్తుంది. దాన్ని పునరుద్ధరించండి, లేదా తేడా రాయండి."
     },
     "api": {
       "year_result_changed": {
@@ -6591,7 +6647,15 @@
       "defaults": "ప్రామాణిక తరగతులు జోడించండి",
       "defaultsTitle": "ప్రామాణిక తరగతులు జోడించాలా?",
       "defaultsBody": "నర్సరీ నుండి XII తరగతి వరకు లేని తరగతులను ఇంగ్లీష్, తెలుగు పేర్లతో జోడిస్తుంది. మీకు ఇప్పటికే ఉన్న తరగతులు అలాగే ఉంటాయి.",
-      "defaultsConfirm": "లేని తరగతులు జోడించండి"
+      "defaultsConfirm": "లేని తరగతులు జోడించండి",
+      "nursery": "నర్సరీ",
+      "firstField": "కింది తరగతి",
+      "lastField": "పై తరగతి",
+      "namesField": "మీరు ఎలా రాస్తారు",
+      "namesHint": "సర్టిఫికెట్లు, జాబితాల్లో ఇలాగే కనిపిస్తుంది. తర్వాత మార్చవచ్చు.",
+      "namesRoman": "Class I to Class X",
+      "namesNumber": "Class 1 to Class 10",
+      "namesOrdinal": "1st Class to 10th Class"
     },
     "sections": {
       "description": "ప్రతి సెక్షన్ ఒక విద్యా సంవత్సరంలోని ఒక తరగతికి చెందుతుంది.",
@@ -6618,7 +6682,19 @@
       "teacherAssigned": "కేటాయించబడింది",
       "archivedYearOption": "{label} (ఆర్కైవ్ చేయబడింది)",
       "archivedYearNote": "ఈ విద్యా సంవత్సరం ఆర్కైవ్ చేయబడింది. దానికి సెక్షన్లను జోడించడానికి ముందు దాన్ని తిరిగి తీసుకురండి.",
-      "teacherInvited": "{name} (ఆహ్వానించారు, ఇంకా సైన్ ఇన్ చేయలేదు)"
+      "teacherInvited": "{name} (ఆహ్వానించారు, ఇంకా సైన్ ఇన్ చేయలేదు)",
+      "addMany": "చాలా తరగతులకు సెక్షన్లు",
+      "addManyTitle": "{year} కు సెక్షన్లు చేర్చండి",
+      "addManyDescription": "మీరు టిక్ చేసిన ప్రతి తరగతికి ఇవే సెక్షన్లు. ఇప్పటికే ఉన్నవి అలాగే ఉంటాయి.",
+      "addManyConfirm": "సెక్షన్లు చేర్చండి",
+      "namesField": "సెక్షన్లు",
+      "namesHint": "మధ్యలో కామా పెట్టండి: A, B, C లేదా Rose, Lily, Lotus. ఒక్కొక్కటి 16 అక్షరాల వరకు.",
+      "inClasses": "ఈ తరగతుల్లో",
+      "inClassesHint": "వేరే సెక్షన్లు ఉన్న తరగతుల టిక్ తీసి, వాటిని తర్వాత చేర్చండి.",
+      "copy": "{from} సెక్షన్లు కాపీ చేయండి",
+      "copyTitle": "{from} సెక్షన్లను {year} కు కాపీ చేయాలా?",
+      "copyBody": "ప్రతి తరగతికి గత సంవత్సరం సెక్షన్లు వస్తాయి. క్లాస్ టీచర్లు కాపీ కారు: కొత్త సంవత్సరానికి ఎంచుకోండి. ఇప్పటికే ఉన్న సెక్షన్లు అలాగే ఉంటాయి.",
+      "copyConfirm": "సెక్షన్లు కాపీ చేయండి"
     },
     "errors": {
       "academic_year_overlap": {
@@ -16920,7 +16996,7 @@
     },
     "counts": {
       "expired": "ముగిసినవి",
-      "expiring": "{days} రోజుల్లో ముగిసేవి",
+      "expiring": "త్వరలో ముగుస్తాయి",
       "missing": "నమోదు కానివి",
       "valid": "చెల్లుబాటులో ఉన్నవి"
     },
@@ -16932,7 +17008,11 @@
       "edit": "సరిచేయండి",
       "editAria": "{name} సరిచేయండి",
       "remove": "తీసివేయండి",
-      "removeAria": "{name} తీసివేయండి"
+      "removeAria": "{name} తీసివేయండి",
+      "moreAria": "{name} కోసం మరిన్ని",
+      "another": "ఇదే రకం మరొకటి చేర్చండి",
+      "history": "పాత సర్టిఫికెట్లు",
+      "historyAria": "{name} పాత సర్టిఫికెట్లు"
     },
     "form": {
       "recordTitle": "సర్టిఫికెట్ నమోదు చేయండి",
@@ -16961,7 +17041,13 @@
       "notes": "గమనికలు",
       "record": "సర్టిఫికెట్ నమోదు చేయండి",
       "save": "మార్పులు సేవ్ చేయండి",
-      "linkedDocument": "ఇప్పుడు జోడించిన పత్రం"
+      "linkedDocument": "ఇప్పుడు జోడించిన పత్రం",
+      "anotherTitle": "మరొకటి చేర్చండి: {name}",
+      "anotherNote": "The school has one of this kind already. This one is kept beside it, for another building, lift or policy. To replace the old one, close this and select Renew on its row.",
+      "kindOnlyIf": "{label} ({when} అయితే మాత్రమే)",
+      "covers": "దేనికి వర్తిస్తుంది",
+      "coversHint": "దానిపై ముద్రించినట్లు. ఉదాహరణకు: మెయిన్ బ్లాక్, గ్రౌండ్, రెండు అంతస్తులు, 39 గదులు. లేదా: లిఫ్ట్ 1.",
+      "uploadNow": "కొత్త ట్యాబ్‌లో స్కాన్ అప్‌లోడ్ చేసి, తిరిగి వచ్చి ఇక్కడ ఎంచుకోండి"
     },
     "removeDialog": {
       "title": "ఈ సర్టిఫికెట్‌ను తీసివేయాలా?",
@@ -17007,7 +17093,11 @@
         "dpdp_readiness": "DPDP సన్నద్ధత",
         "not_tracked": "పాఠశాల స్వంత ఫైళ్లు",
         "wellbeing": "Student wellbeing guidelines",
-        "committees": "కమిటీల రిజిస్టర్"
+        "committees": "కమిటీల రిజిస్టర్",
+        "check": "భద్రతా తనిఖీలు",
+        "policies": "విధానాలు",
+        "staff_register": "సిబ్బంది రిజిస్టర్",
+        "staff_checks": "సిబ్బంది భద్రతా తనిఖీలు"
       },
       "state": {
         "ready": "సిద్ధం",
@@ -17033,7 +17123,14 @@
         "noticeGiven": "{date} న ఇచ్చారు",
         "noNotice": "ఇంకా నోటీసు నమోదు కాలేదు",
         "dpdp": "{applicable} లో {done} పూర్తయ్యాయి",
-        "notTracked": "ప్రస్తుతానికి పాఠశాల స్వంత ఫైళ్లలో ఉంచండి ({feature})"
+        "notTracked": "పాఠశాల సొంత ఫైళ్లలో సిద్ధంగా ఉంచండి",
+        "wholeSchool": "మొత్తం పాఠశాల",
+        "expiredOn": "{date} న ముగిసింది",
+        "checks": "{applicable} లో {done} సకాలంలో ఉన్నాయి · చివరి నమోదు {date}",
+        "checksNever": "ఇంకా ఏదీ నమోదు కాలేదు",
+        "policies": "{count, plural, =0 {No policy added yet} one {# policy} other {# policies}}{count, plural, =0 {} other { · {reviewed} reviewed in time}}",
+        "staff": "{count, plural, =0 {The staff register is not kept in SchoolOS yet} one {# person on the register} other {# people on the register}}",
+        "staffChecks": "{done} of {applicable} people who work with children have clear checks"
       },
       "counts": {
         "ready": "సిద్ధం",
@@ -17079,7 +17176,45 @@
         "expired": "PDF తొలగించబడింది.",
         "again": "మళ్ళీ తయారు చేయండి"
       }
-    }
+    },
+    "tabsLabel": "సర్టిఫికెట్లు లేదా అన్ని తేదీలు",
+    "tabCertificates": "సర్టిఫికెట్లు",
+    "tabDates": "అన్ని తేదీలు",
+    "applyBy": "{date} లోపు పునరుద్ధరణకు దరఖాస్తు చేయండి",
+    "coversLine": "వర్తించేది: {covers}",
+    "history": {
+      "title": "పాత సర్టిఫికెట్లు",
+      "empty": "పాతది ఏదీ నమోదు కాలేదు. ఈ సర్టిఫికెట్ పునరుద్ధరిస్తే ఇది ఇక్కడ ఉంటుంది.",
+      "period": "{from} నుండి {to} వరకు",
+      "until": "{date} వరకు చెల్లుతుంది",
+      "noDates": "తేదీలు నమోదు కాలేదు",
+      "removed": "పొరపాటుగా తొలగించారు"
+    },
+    "dates": {
+      "caption": "అన్ని తేదీలు",
+      "colWhen": "తేదీ",
+      "colWhat": "ఏమిటి",
+      "colDo": "ఏమి జరుగుతుంది",
+      "colOwner": "ఎవరు",
+      "late": "{days, plural, one {# day late} other {# days late}}",
+      "left": "{days, plural, =0 {today} one {in # day} other {in # days}}",
+      "summary": "{overdue, plural, =0 {Nothing is overdue} one {# is overdue} other {# are overdue}} and {soon, plural, =0 {nothing falls} one {# falls} other {# fall}} due in the next {days} days.",
+      "print": "ఆఫీసు గోడ కోసం ముద్రించండి",
+      "emptyTitle": "ఇంకా తేదీలు లేవు",
+      "emptyBody": "Record certificates with their dates, log safety checks and set up committees. What falls due then shows here.",
+      "undated": "No date is known for {certificates, plural, one {# certificate} other {# certificates}} not recorded yet and {checks, plural, one {# safety check} other {# safety checks}} never logged.",
+      "source": {
+        "certificate": "సర్టిఫికెట్ ముగుస్తుంది",
+        "certificate_apply": "పునరుద్ధరణకు దరఖాస్తు",
+        "check": "తనిఖీ లేదా రిటర్న్ గడువు",
+        "policy": "విధాన సమీక్ష",
+        "committee_term": "కమిటీ పదవీకాలం ముగుస్తుంది",
+        "committee_meeting": "కమిటీ సమావేశం గడువు",
+        "portal": "పోర్టల్ గడువు ముగుస్తుంది"
+      }
+    },
+    "noDate": "ముగింపు తేదీ రాయలేదు",
+    "noDateHint": "ఈ రకం సాధారణంగా ముగుస్తుంది. గుర్తు చేయడానికి తేదీ రాయండి."
   },
   "enrolmentStats": {
     "nav": "నమోదు గణాంకాలు",
@@ -17332,7 +17467,10 @@
         "title": "ఈ నమోదు ఇప్పటికే తొలగించబడింది",
         "body": "తాజా జాబితా చూడటానికి పేజీని మళ్లీ లోడ్ చేయండి."
       }
-    }
+    },
+    "yearlyOn": "ప్రతి సంవత్సరం {date} లోపు",
+    "printRegister": "రిజిస్టర్ ముద్రించండి",
+    "newTab": "కొత్త ట్యాబ్‌లో తెరుచుకుంటుంది"
   },
   "committees": {
     "nav": "కమిటీలు",
@@ -17575,7 +17713,12 @@
         "title": "ఈ సమావేశం తీసివేయబడింది",
         "body": "తాజా సమావేశాల కోసం పేజీని మళ్ళీ లోడ్ చేయండి."
       }
-    }
+    },
+    "returnTitle": "వార్షిక రిటర్న్: {name}",
+    "returnDue": "{date} లోపు పంపాలి.",
+    "returnLast": "చివరిగా {date} న పంపారు.",
+    "returnNever": "ఇంకా నమోదు కాలేదు.",
+    "returnLog": "పంపిన తర్వాత భద్రతా తనిఖీల్లో నమోదు చేయండి"
   },
   "compliancePolicies": {
     "nav": "విధానాలు",
@@ -18433,13 +18576,13 @@
         "title": "ప్రస్తుత విద్యా సంవత్సరం లేదు",
         "body": "ముందు ప్రస్తుత విద్యా సంవత్సరం సెట్ చేయండి."
       },
-      "families_invited": {
-        "title": "ఈ సెక్షన్ కుటుంబాలను ఆహ్వానించారు",
-        "body": "వారి సమయం లేదని వారికి తెలియదు. సెక్షన్‌ను ఉంచండి, లేదా సమావేశాన్ని రద్దు చేసి ఆహ్వానించిన కుటుంబాలకు చెప్పండి."
-      },
       "attendance_recorded": {
         "title": "హాజరు ఇప్పటికే గుర్తించారు",
         "body": "ఈ సెక్షన్‌కు హాజరు ఇప్పటికే గుర్తించారు, కాబట్టి సమయాలు మారవు."
+      },
+      "families_invited": {
+        "title": "ఈ సెక్షన్ కుటుంబాలను ఆహ్వానించారు",
+        "body": "వారి సమయం లేదని వారికి తెలియదు. సెక్షన్‌ను ఉంచండి, లేదా సమావేశాన్ని రద్దు చేసి ఆహ్వానించిన కుటుంబాలకు చెప్పండి."
       },
       "ptm_cancelled": {
         "title": "సమావేశం రద్దు",

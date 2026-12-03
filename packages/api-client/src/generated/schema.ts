@@ -2783,9 +2783,10 @@ export interface paths {
         put?: never;
         /**
          * Add Default Classes
-         * @description Add any missing classes from Nursery to XII with English and Telugu names (the Telugu
-         *     names are stored but ``display_te`` is empty while Telugu is hidden, ADR-0036); existing
-         *     classes are kept (permission ``tenant.structure.manage``).
+         * @description Add any missing classes from Nursery to XII, or only the range and in the way of writing
+         *     them sent (Class X, Class 10, 10th Class), with English and Telugu names (the Telugu names
+         *     are stored but ``display_te`` is empty while Telugu is hidden, ADR-0036); existing classes
+         *     are kept (permission ``tenant.structure.manage``). Errors (422): ``unknown_class``.
          */
         post: operations["add_default_classes_api_v1_classes_defaults_post"];
         delete?: never;
@@ -2881,8 +2882,10 @@ export interface paths {
         /**
          * Record Certificate
          * @description Record a certificate; for a kind the school already holds this is its renewal (the old
-         *     one is kept as history). Permission ``compliance.manage``. Errors (422): ``unknown_kind``,
-         *     ``label_required``, ``label_not_allowed``, ``renews_not_allowed``, ``renews_not_found``,
+         *     one is kept as history), or with ``another`` a further one beside it (``covers`` says which
+         *     building or lift). Permission ``compliance.manage``. Errors (422): ``unknown_kind``,
+         *     ``label_required``, ``label_not_allowed``, ``renews_not_allowed``, ``renews_required``,
+         *     ``renews_not_found``, ``covers_required``, ``covers_taken``,
          *     ``document_not_found``, ``owner_not_active``, ``aadhaar_full_number_rejected``; 409 when
          *     another renewal won the race. Accepts ``Idempotency-Key``.
          */
@@ -3008,6 +3011,27 @@ export interface paths {
          *     ``If-Match``). Errors: 409 ``check_removed``, 412 stale ``If-Match``.
          */
         post: operations["remove_check_api_v1_compliance_checks_entries__check_id__remove_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/checks/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Checks
+         * @description The register of safety drills and checks as an A4 page, oldest first, for a period or
+         *     everything logged (FR-FIT-106). Permission ``compliance.read``.
+         */
+        get: operations["print_checks_api_v1_compliance_checks_print_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3226,6 +3250,48 @@ export interface paths {
          *     ``already_on_committee``. Accepts ``Idempotency-Key``.
          */
         post: operations["add_committee_member_api_v1_compliance_committees__committee_id__members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Dates
+         * @description What lapses or falls due in the next year, soonest first, over the certificates, safety
+         *     checks and returns, policies, committees (with ``committees.read``) and portal windows (with
+         *     ``dq.readiness.read``). Permission ``compliance.read``.
+         */
+        get: operations["get_dates_api_v1_compliance_dates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/compliance/dates/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Print Dates
+         * @description The same list as an A4 page, month by month (permission ``compliance.read``).
+         */
+        get: operations["print_dates_api_v1_compliance_dates_print_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -17734,6 +17800,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sections/several": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Sections
+         * @description Add many sections to an academic year at once: the same names in each chosen class, or the
+         *     sections another year has (without its class teachers). Sections that exist are left as they
+         *     are (permission ``tenant.structure.manage``). An archived year or class answers 409
+         *     ``structure_archived``. Accepts ``Idempotency-Key``.
+         */
+        post: operations["create_sections_api_v1_sections_several_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/senior-secondary/catalogue": {
         parameters: {
             query?: never;
@@ -25025,11 +25114,24 @@ export interface components {
         };
         /**
          * CertificateCreate
-         * @description Record a certificate. When the school already has a current one of the same catalogue
-         *     kind, this is its renewal: the old one is kept as history (``superseded``). For ``other``,
+         * @description Record a certificate. When the school already has one current certificate of the same
+         *     catalogue kind, this is its renewal: the old one is kept as history (``superseded``). With
+         *     ``another`` it is a further one held beside it (a second building or lift; ``covers`` says
+         *     which). When several are current, ``renews_id`` says which one is renewed. For ``other``,
          *     send ``label`` and, to renew one, ``renews_id``.
          */
         CertificateCreate: {
+            /**
+             * Another
+             * @description A further paper of the kind beside the current ones, not a renewal (FR-FIT-100). Not for 'other' (always separate).
+             * @default false
+             */
+            another: boolean;
+            /**
+             * Covers
+             * @description What the paper covers, as printed (building, floors, rooms, which lift). Needed to hold two papers of one kind side by side (FR-FIT-100).
+             */
+            covers?: string | null;
             /**
              * Document Id
              * @description A copy in Documents (a clean PDF or scan you can see). Upload it as an 'other' document of type certificate to also publish it on the CBSE disclosure.
@@ -25061,7 +25163,7 @@ export interface components {
             reference_no?: string | null;
             /**
              * Renews Id
-             * @description Only for kind 'other': the current certificate it renews.
+             * @description The current certificate of this kind it renews; needed for 'other' and when the school holds several of the kind.
              */
             renews_id?: string | null;
             /** Valid From */
@@ -25074,6 +25176,13 @@ export interface components {
         };
         /** CertificateDetailOut */
         CertificateDetailOut: {
+            /**
+             * Apply By
+             * @description The last day to apply for the renewal, for papers that must be renewed months early (FR-FIT-103).
+             */
+            apply_by?: string | null;
+            /** Covers */
+            covers?: string | null;
             /**
              * Created At
              * Format: date-time
@@ -25462,6 +25571,11 @@ export interface components {
          */
         CertificateUpdate: {
             /**
+             * Covers
+             * @description What the paper covers, as printed (building, floors, rooms, which lift). Needed to hold two papers of one kind side by side (FR-FIT-100).
+             */
+            covers?: string | null;
+            /**
              * Document Id
              * @description A copy in Documents (a clean PDF or scan you can see). Upload it as an 'other' document of type certificate to also publish it on the CBSE disclosure.
              */
@@ -25722,6 +25836,11 @@ export interface components {
             label: string;
             /** Note */
             note: string;
+            /**
+             * Yearly On
+             * @description MM-DD: due on this date every year (a return).
+             */
+            yearly_on?: string | null;
         };
         /** CheckRow */
         CheckRow: {
@@ -25810,13 +25929,21 @@ export interface components {
             last_done_on: string | null;
             /** Last Entry Id */
             last_entry_id: string | null;
-            /** Next Due */
+            /**
+             * Next Due
+             * @description For a return never logged: its next fixed date. null: nothing logged yet.
+             */
             next_due: string | null;
             /**
              * State
              * @enum {string}
              */
             state: "ok" | "due_soon" | "overdue" | "never" | "logged";
+            /**
+             * Yearly On
+             * @description MM-DD: due on this date every year (a return).
+             */
+            yearly_on?: string | null;
         };
         /**
          * ChequeDepositIn
@@ -26895,6 +27022,8 @@ export interface components {
             name: string | null;
             /** Next Meeting Due */
             next_meeting_due: string | null;
+            /** Returns */
+            returns?: components["schemas"]["CommitteeReturnOut"][];
             /**
              * Status
              * @enum {string}
@@ -27236,6 +27365,30 @@ export interface components {
             /** Role */
             role: string;
         };
+        /**
+         * CommitteeReturnOut
+         * @description A yearly return the committee prepares, logged under Safety checks (FR-FIT-104).
+         */
+        CommitteeReturnOut: {
+            /**
+             * Kind
+             * @description The check kind to log when it was sent.
+             */
+            kind: string;
+            /** Label */
+            label: string;
+            /** Last Done On */
+            last_done_on: string | null;
+            /** Next Due */
+            next_due: string | null;
+            /** Note */
+            note: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ok" | "due_soon" | "overdue" | "never" | "logged";
+        };
         /** CommitteeRoleOut */
         CommitteeRoleOut: {
             /** Key */
@@ -27418,6 +27571,13 @@ export interface components {
         /** ComplianceCertificateOut */
         ComplianceCertificateOut: {
             /**
+             * Apply By
+             * @description The last day to apply for the renewal, for papers that must be renewed months early (FR-FIT-103).
+             */
+            apply_by?: string | null;
+            /** Covers */
+            covers?: string | null;
+            /**
              * Created At
              * Format: date-time
              */
@@ -27520,6 +27680,89 @@ export interface components {
             status: "recorded" | "removed";
             /** Version */
             version: number;
+        };
+        /** ComplianceDateOut */
+        ComplianceDateOut: {
+            /**
+             * Days Left
+             * @description Negative once it is overdue.
+             */
+            days_left: number;
+            /**
+             * Detail
+             * @description What a certificate covers.
+             */
+            detail?: string | null;
+            /**
+             * Due On
+             * Format: date
+             */
+            due_on: string;
+            /**
+             * Id
+             * @description Unique in the list (source and record id or catalogue code).
+             */
+            id: string;
+            /**
+             * Owner Name
+             * @description Who renews the certificate, when someone was chosen.
+             */
+            owner_name?: string | null;
+            /**
+             * Record Id
+             * @description The certificate, policy or committee; null for a check or window.
+             */
+            record_id?: string | null;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "certificate" | "certificate_apply" | "check" | "policy" | "committee_term" | "committee_meeting" | "portal";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "overdue" | "due_soon" | "later";
+            /**
+             * Title
+             * @description The certificate, check, policy, committee or window.
+             */
+            title: string;
+        };
+        /** ComplianceDatesOut */
+        ComplianceDatesOut: {
+            /**
+             * Certificates Missing
+             * @description Expected certificates not recorded yet: no date is known for them.
+             */
+            certificates_missing: number;
+            /**
+             * Checks Never
+             * @description Checks never logged: no date is known for them.
+             */
+            checks_never: number;
+            /** Due Soon */
+            due_soon: number;
+            /** Due Soon Days */
+            due_soon_days: number;
+            /**
+             * Items
+             * @description Soonest first; overdue ones lead.
+             */
+            items: components["schemas"]["ComplianceDateOut"][];
+            /** Overdue */
+            overdue: number;
+            /**
+             * Today
+             * Format: date
+             */
+            today: string;
+            /**
+             * Until
+             * Format: date
+             * @description Dates up to this day are listed.
+             */
+            until: string;
         };
         /** ComplianceOwnerOut */
         ComplianceOwnerOut: {
@@ -28884,6 +29127,29 @@ export interface components {
         DecisionIn: {
             /** Note */
             note?: string | null;
+        };
+        /**
+         * DefaultClassesIn
+         * @description Which standard classes to add and how the school writes them (FR-FIT-110).
+         */
+        DefaultClassesIn: {
+            /**
+             * First
+             * @description Code of the lowest class (NUR).
+             */
+            first?: string | null;
+            /**
+             * Last
+             * @description Code of the highest class (X).
+             */
+            last?: string | null;
+            /**
+             * Names
+             * @description Class X, Class 10 or 10th Class (Nursery to UKG stay).
+             * @default roman
+             * @enum {string}
+             */
+            names: "roman" | "number" | "ordinal";
         };
         /** DeletionCertificateOut */
         DeletionCertificateOut: {
@@ -35794,10 +36060,20 @@ export interface components {
             kind?: string | null;
             /** Label */
             label: string;
+            /**
+             * Last Done On
+             * @description check: the latest entry of the item's checks.
+             */
+            last_done_on?: string | null;
             /** Note */
             note?: string | null;
             /** Notice Id */
             notice_id?: string | null;
+            /**
+             * Papers
+             * @description certificate: every current paper of the kind; the item shows the worst one.
+             */
+            papers?: components["schemas"]["InspectionPackPaperOut"][];
             /** Published At */
             published_at?: string | null;
             /** Register View */
@@ -35808,7 +36084,7 @@ export interface components {
              * Source
              * @enum {string}
              */
-            source: "certificate" | "register" | "disclosure" | "privacy_notice" | "dpdp_readiness" | "wellbeing" | "committees" | "not_tracked";
+            source: "certificate" | "register" | "disclosure" | "privacy_notice" | "dpdp_readiness" | "wellbeing" | "committees" | "check" | "policies" | "staff_register" | "staff_checks" | "not_tracked";
             /**
              * State
              * @enum {string}
@@ -35850,6 +36126,30 @@ export interface components {
             verified: boolean;
             /** Visit On */
             visit_on: string | null;
+        };
+        /**
+         * InspectionPackPaperOut
+         * @description One current certificate behind an item (a school may hold several; FR-FIT-100).
+         */
+        InspectionPackPaperOut: {
+            /**
+             * Certificate Id
+             * Format: uuid
+             */
+            certificate_id: string;
+            /** Covers */
+            covers: string | null;
+            /** Has Copy */
+            has_copy: boolean;
+            /** Reference No */
+            reference_no: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "ready" | "expiring" | "no_copy" | "incomplete" | "expired" | "missing" | "left_out" | "not_tracked";
+            /** Valid Until */
+            valid_until: string | null;
         };
         /** InspectionPackReadinessOut */
         InspectionPackReadinessOut: {
@@ -36573,9 +36873,11 @@ export interface components {
         KindOut: {
             /**
              * Applies
-             * @description It applies to this school's boards (expected).
+             * @description Every school with these boards should hold it.
              */
             applies: boolean;
+            /** Apply Before Days */
+            apply_before_days?: number | null;
             /** Authority */
             authority: string;
             /**
@@ -36589,6 +36891,17 @@ export interface components {
             label: string;
             /** Note */
             note: string;
+            /**
+             * Offered
+             * @description It can be recorded here: expected, or needed by some schools.
+             * @default true
+             */
+            offered: boolean;
+            /**
+             * Only If
+             * @description Needed only by some schools ('the school has a lift'): never missing.
+             */
+            only_if?: string | null;
             /** Typical Validity Months */
             typical_validity_months: number | null;
         };
@@ -47612,6 +47925,34 @@ export interface components {
              * @description Papers of these exams stored under free text (not in the results until mapped to the catalogue)
              */
             unlinked_papers: number;
+        };
+        /**
+         * SectionsCreate
+         * @description Add many sections to a year at once (FR-FIT-109): the same names in each chosen class, or
+         *     the sections another year has. What already exists is left as it is.
+         */
+        SectionsCreate: {
+            /**
+             * Academic Year Id
+             * Format: uuid
+             */
+            academic_year_id: string;
+            /** Class Ids */
+            class_ids?: string[];
+            /** Copy From Year Id */
+            copy_from_year_id?: string | null;
+            /** Names */
+            names?: string[];
+        };
+        /** SectionsCreated */
+        SectionsCreated: {
+            /** Created */
+            created: components["schemas"]["SectionOut"][];
+            /**
+             * Existing
+             * @description Sections that were there already (left as they are).
+             */
+            existing: number;
         };
         /** SectionSummaryOut */
         SectionSummaryOut: {
@@ -60950,7 +61291,11 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["DefaultClassesIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -60959,6 +61304,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Page_ClassOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
@@ -61470,6 +61824,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ComplianceCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    print_checks_api_v1_compliance_checks_print_get: {
+        parameters: {
+            query?: {
+                from?: string | null;
+                to?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Print-ready A4 page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
                 };
             };
             /** @description Validation Error */
@@ -62022,6 +62421,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_dates_api_v1_compliance_dates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ComplianceDatesOut"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    print_dates_api_v1_compliance_dates_print_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Print-ready A4 page */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
                 };
             };
             /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
@@ -95727,6 +96192,52 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["YearResultsWriteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    create_sections_api_v1_sections_several_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SectionsCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SectionsCreated"];
                 };
             };
             /** @description Validation Error */

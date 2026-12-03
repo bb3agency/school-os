@@ -658,6 +658,25 @@ export function CommitteeDetailScreen({ committeeId }: { committeeId: string }) 
           </ul>
         </Alert>
       ) : null}
+      {(c.returns ?? []).map((item) => (
+        <div key={item.kind} data-print="hide">
+          <Alert
+            tone={item.state === "overdue" || item.state === "due_soon" ? "warning" : "info"}
+            title={t("returnTitle", { name: item.label })}
+          >
+            <p>
+              {item.next_due ? t("returnDue", { date: formatDate(item.next_due) ?? "" }) : null}{" "}
+              {item.last_done_on
+                ? t("returnLast", { date: formatDate(item.last_done_on) ?? "" })
+                : t("returnNever")}
+            </p>
+            <p>{item.note}</p>
+            <Link href="/compliance/checks" className="underline underline-offset-4">
+              {t("returnLog")}
+            </Link>
+          </Alert>
+        </div>
+      ))}
       <details className="rounded-lg border border-border bg-surface p-4 text-sm" data-print="hide">
         <summary className="cursor-pointer font-semibold text-ink">{t("aboutKind")}</summary>
         <div className="mt-2 space-y-1 text-ink-muted">

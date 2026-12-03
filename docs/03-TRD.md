@@ -3925,6 +3925,29 @@ A class teacher takes attendance standing in the room with a cheap Android phone
 | FR-FIT-071 | A name with a title MUST be a format problem for CBSE and UDISE+ (DQ-006, `no_titles`). | T |
 | FR-FIT-072 | The category column of the AP SSC sheet MUST take the BC group from the student's recorded community (`community`: BC-A to BC-E). Without one, or when community and social category contradict each other, the cell stays empty and is listed (EXP-001, EXP-002); the group is never guessed from "OBC". | T |
 
+### 3.131 The school's papers, the first day and an inspection (FR-FIT-100..119) (wave N1-6; lead decision D114)
+
+An inspector comes tomorrow; or the school opens SchoolOS for the first time. The same two people, the principal and the office admin, do both. Sources of the facts are marked in the catalogues: *official paper* (CBSE SARAS manual, chapters 6 and 11, read 2026-12-03), *reported* (an online copy of the AP 1993 private school rules of unknown amendment date, news, practitioner pages) or our judgement. Every list stays `verified: false`. Ids 114 to 119 are free.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-FIT-100 | A school MUST be able to hold several current certificates of one kind side by side (two buildings, two lifts), each saying what it covers. A second one MUST say it and MUST NOT cover what another current one covers (capitals do not matter; partial unique index). With one held, recording the kind again is its renewal as before; with several, the renewal MUST name the one it replaces. An inspection item is as good as its worst paper and lists each. *(Lead decision D114, PO to confirm.)* | T |
+| FR-FIT-101 | A renewal MUST start with the earlier certificate's office, cover and (while active) renewal owner filled in. The earlier certificates of one MUST be shown on the screen. A scan uploaded in another tab while the form is open MUST be there to choose on coming back. | T |
+| FR-FIT-102 | The catalogue MUST offer papers only some schools need (lift, generator, food, insurance, trade licence, property tax, labour and tax registrations, hostel, police (traffic) NOC, endowment deposit) with the condition in words, and MUST NOT count them as missing. Vehicles are not in it (owner decision: no transport). *(Lead decision D114, PO to confirm.)* | T |
+| FR-FIT-103 | A certificate whose renewal must be applied for months before it lapses (CBSE extension, income tax registration) MUST show the last day to apply, count as expiring from 30 days before that day and remind then. | T |
+| FR-FIT-104 | A yearly return with a fixed date (POSH report 31 January, DEO affidavit 30 April, annual report with audited accounts 30 September; all unverified) MUST be a kind of the existing checks register with its next date shown before the first entry. One entry covers the date that follows it within six months. The return a committee prepares MUST show on that committee's page. Counts and dates only, never the content of a complaint. *(Lead decision D114, PO to confirm: AP State Board schools only for the two DEO returns.)* | T |
+| FR-FIT-105 | What lapses or falls due in the next year over certificates, checks and returns, policies, committees and portal windows MUST be in one list on the certificates page, soonest first, with an A4 print month by month. It only reads the registers; each part keeps its own permission; how many things have no date yet MUST be said. | T |
+| FR-FIT-106 | The drills and checks logged MUST print as an A4 register, oldest first, with people, minutes, who led, result and remarks, for a period or everything. | T |
+| FR-FIT-107 | An inspection pack MUST read drills, equipment checks, policies, the staff register and staff safety checks (counts only, FR-STF-031) from the registers that hold them, and list the papers the school keeps itself as its own files, never as a gap. The one PDF includes the drills register. Packs made before MUST open and print as they were. | T |
+| FR-FIT-108 | A committee private unaided schools do not need (RTE section 21) MUST NOT count as missing or keep the pack's committees item incomplete. The Governing Body of the AP 1993 rules MAY be set up and counts once it exists. *(Lead decision D114, PO to confirm.)* | T |
+| FR-FIT-109 | The same sections MUST be addable to many classes in one step, and a new year MUST be able to take the sections of an earlier one (without its class teachers). What exists is left as it is; sending it again adds nothing. | T |
+| FR-FIT-110 | Adding the standard classes MUST ask for the lowest and highest class and how the school writes them (Class X, Class 10, 10th Class). Codes do not change, and classes already there keep their names. | T |
+| FR-FIT-111 | Adding an academic year MUST start with the year after the newest one, one year later by dates; the school's first year is proposed as the current one. | T |
+| FR-FIT-112 | The audit log MUST show every action, record and detail in words, with a list of everyday actions to filter by and a link to a record that has a screen. Codes and whole ids stay in the CSV. | T |
+| FR-FIT-113 | Every built-in role MUST say in one sentence what job it is for, wherever a role is chosen or listed. | T |
+
+*As built (2026-12-03):* `app/compliance/{catalogue,checks,committees,packs_catalogue}.yaml` version 2, `dates.py`, `safety_page.py`; migration `0155_n1_comply` (`covers` and its index, expand-only); `POST /sections/several`, body on `POST /classes/defaults`, `GET /compliance/dates`, `GET /compliance/dates/print`, `GET /compliance/checks/print`. Web: `features/compliance/{ComplianceScreen,DatesPanel,HistoryDrawer}`, `features/academic-structure`, `features/school/audit-words.ts`, `features/users`. The privacy checklist says what DPDP is and names its items in plain words (text only).
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

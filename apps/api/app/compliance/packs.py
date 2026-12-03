@@ -49,11 +49,12 @@ from sqlalchemy.orm import Session
 from app.audit import service as audit
 from app.authz.context import UserContext
 from app.certificates import service as certificates
-from app.compliance import committees, wellbeing
+from app.compliance import checks, committees, wellbeing
 from app.compliance import config as cfg
 from app.compliance import packs_page as page
 from app.compliance import packs_repository as packs_repo
 from app.compliance import repository as repo
+from app.compliance import safety_repository as safety_repo
 from app.compliance.models import ComplianceCertificate
 from app.compliance.packs_config import Pack, PackItem, pack_catalogue
 from app.compliance.packs_models import InspectionPack
@@ -65,10 +66,12 @@ from app.compliance.packs_schemas import (
     InspectionPackFileOut,
     InspectionPackItemOut,
     InspectionPackOut,
+    InspectionPackPaperOut,
     InspectionPackReadinessOut,
     InspectionReadinessOut,
     ItemState,
 )
+from app.compliance.safety_schemas import CheckStatusOut
 from app.core.errors import DomainError, Forbidden, NotFound, StepUpRequired, ValidationFailed
 from app.core.ids import new_id
 from app.core.logging import get_context, get_logger
@@ -79,6 +82,8 @@ from app.identity import service as identity
 from app.identity.principal import STEP_UP_MAX_AGE
 from app.privacy import readiness_service as dpdp
 from app.privacy import service as privacy
+from app.staff import service as staff
+from app.staff.schemas import StaffCounts
 from app.tenancy import service as tenancy
 
 READ: Final = "compliance.read"
@@ -118,9 +123,10 @@ class _Sources:
         self.session = session
         self.ctx = ctx
         self.today = repo.now(session).astimezone(IST).date()
-        self.certificates: dict[str, ComplianceCertificate] = {
-            r.kind: r for r in repo.current_rows(session) if r.kind != cfg.OTHER
-        }
+        self.certificates: dict[str, list[ComplianceCertificate]] = {}
+        for row in repo.current_rows(session):
+            if row.kind != cfg.OTHER:
+                self.certificates.setdefault(row.kind, []).append(row)
 
     @cached_property
     def disclosure(self) -> tuple[uuid.UUID, dt.datetime] | None:
@@ -147,14 +153,27 @@ class _Sources:
         out = committees.readiness(self.session)
         return out.ready, out.applicable
 
+    @cached_property
+    def checks(self) -> list[CheckStatusOut]:
+        return checks.statuses(self.session, self.today)
 
-def _certificate_item(item: PackItem, src: _Sources) -> InspectionPackItemOut:
-    kind = item.kind or ""
-    row = src.certificates.get(kind)
-    base = _base(item)
-    if row is None:
-        return base.model_copy(update={"state": "missing", "kind": item.kind})
-    cert_state = cfg.state(row.valid_until, src.today, expiring_days=cfg.catalogue().expiring_days)
+    @cached_property
+    def policies(self) -> tuple[int, int]:
+        rows = safety_repo.policies(self.session, active_only=True)
+        return sum(1 for r in rows if r.review_due >= self.today), len(rows)
+
+    @cached_property
+    def staff(self) -> StaffCounts:
+        """Counts only, made for this (FR-STF-031); zeros while the register is off."""
+        return staff.staff_counts(self.session)
+
+
+_WORST: Final = {"expired": 0, "no_copy": 1, "expiring": 2, "ready": 3}
+
+
+def _paper(row: ComplianceCertificate, src: _Sources) -> InspectionPackPaperOut:
+    soon = cfg.catalogue().soon_days(row.kind)
+    cert_state = cfg.state(row.valid_until, src.today, expiring_days=soon)
     state: ItemState
     if cert_state == "expired":
         state = "expired"
@@ -164,15 +183,54 @@ def _certificate_item(item: PackItem, src: _Sources) -> InspectionPackItemOut:
         state = "expiring"
     else:
         state = "ready"
+    return InspectionPackPaperOut(
+        certificate_id=row.id,
+        covers=row.covers,
+        reference_no=row.reference_no,
+        valid_until=row.valid_until,
+        has_copy=row.document_id is not None,
+        state=state,
+    )
+
+
+def _certificate_item(item: PackItem, src: _Sources) -> InspectionPackItemOut:
+    """The kind's current papers; the item is as good as the worst of them (FR-FIT-100)."""
+    base = _base(item)
+    papers = [_paper(r, src) for r in src.certificates.get(item.kind or "", [])]
+    if not papers:
+        return base.model_copy(update={"state": "missing", "kind": item.kind})
+    worst = min(papers, key=lambda p: (_WORST[p.state], p.valid_until or dt.date.max))
     return base.model_copy(
         update={
-            "state": state,
+            "state": worst.state,
             "kind": item.kind,
-            "certificate_id": row.id,
-            "valid_until": row.valid_until,
-            "has_copy": row.document_id is not None,
+            "papers": papers,
+            "certificate_id": worst.certificate_id,
+            "valid_until": worst.valid_until,
+            "has_copy": worst.has_copy,
         }
     )
+
+
+def _progress(
+    base: InspectionPackItemOut, done: int, applicable: int, **extra: object
+) -> InspectionPackItemOut:
+    """Done of applicable: ``missing`` while nothing is there, ``ready`` when all is."""
+    state = "missing" if applicable == 0 or done == 0 else "incomplete"
+    if applicable and done >= applicable:
+        state = "ready"
+    return base.model_copy(update={"state": state, "done": done, "applicable": applicable, **extra})
+
+
+def _check_item(item: PackItem, src: _Sources) -> InspectionPackItemOut:
+    """FR-FIT-107: the safety checks that prove the item, by their due dates."""
+    found = [s for s in src.checks if s.kind in item.checks]
+    last = max((s.last_done_on for s in found if s.last_done_on), default=None)
+    good = sum(1 for s in found if s.state in ("ok", "due_soon", "logged"))
+    out = _progress(_base(item), good, len(found), last_done_on=last)
+    if last is not None and out.state == "missing":
+        return out.model_copy(update={"state": "incomplete"})  # logged before, overdue now
+    return out
 
 
 def _base(item: PackItem) -> InspectionPackItemOut:
@@ -187,7 +245,7 @@ def _base(item: PackItem) -> InspectionPackItemOut:
     )
 
 
-def _item(  # noqa: PLR0911 - one answer per source reads best
+def _item(  # noqa: PLR0911, PLR0912 - one answer per source reads best
     item: PackItem, src: _Sources, chosen: frozenset[str] | None
 ) -> InspectionPackItemOut:
     """One item's state now (FR-COMP-026..FR-COMP-031). ``chosen``: the registers picked when
@@ -225,6 +283,16 @@ def _item(  # noqa: PLR0911 - one answer per source reads best
         done, applicable = src.committees
         state = "ready" if done >= applicable else "incomplete"
         return base.model_copy(update={"state": state, "done": done, "applicable": applicable})
+    if item.source == "check":
+        return _check_item(item, src)
+    if item.source == "policies":
+        return _progress(base, *src.policies)
+    if item.source == "staff_register":
+        working = src.staff.working
+        return _progress(base, working, working)
+    if item.source == "staff_checks":
+        with_children = src.staff.working_with_children
+        return _progress(base, with_children - src.staff.without_clear_checks, with_children)
     return base.model_copy(update={"state": "not_tracked"})
 
 
@@ -242,7 +310,11 @@ def counts(items: Sequence[InspectionPackItemOut]) -> InspectionPackCountsOut:
 def _pack_items(
     pack: Pack, boards: Sequence[str], src: _Sources, chosen: frozenset[str] | None
 ) -> list[InspectionPackItemOut]:
-    return [_item(i, src, chosen) for i in pack.items_for(boards)]
+    return [
+        _item(i, src, chosen)
+        for i in pack.items_for(boards)
+        if not i.only_if_held or i.kind in src.certificates
+    ]
 
 
 def readiness(session: Session, ctx: UserContext) -> InspectionReadinessOut:
@@ -505,6 +577,16 @@ def _register_page(session: Session, ctx: UserContext, view: str, year_id: uuid.
     return certificates.register_page(session, ctx, kind=kind, academic_year_id=year_id)
 
 
+def _checks_page(session: Session, ctx: UserContext, year_id: uuid.UUID | None) -> str:
+    year = tenancy.get_academic_year(session, year_id) if year_id is not None else None
+    return checks.register_page(
+        session,
+        ctx,
+        since=year.starts_on if year else None,
+        until=year.ends_on if year else None,
+    )
+
+
 def _pack_document(
     session: Session, ctx: UserContext, scope: Mapping[str, Any]
 ) -> exports.ModuleDocument:
@@ -528,6 +610,9 @@ def _pack_document(
             elif item.source == "wellbeing":
                 # FR-WEL-023: the checklist as it stands now (school-level, no student data).
                 parts.append(PrintDocument(html=wellbeing.checklist_page(session, ctx)))
+        if any(i.source == "check" for i in detail.items):
+            # FR-FIT-107: the drills and checks register once, for the pack's academic year.
+            parts.append(PrintDocument(html=_checks_page(session, ctx, row.academic_year_id)))
     except exports.ModuleDocumentStop:
         raise
     except NotFound:
