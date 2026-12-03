@@ -268,6 +268,8 @@ def merge_pdfs(blobs: Sequence[bytes]) -> bytes:
     PDFium build of ADR-0027). Only Chromium output reaches this, never an uploaded file."""
     if len(blobs) == 1:
         return blobs[0]
+    # The rule keeps PDFium away from uploads outside the ingestion limits; none reaches this.
+    # nosemgrep: sos-pdfium-outside-ingestion
     import pypdfium2 as pdfium  # noqa: PLC0415 - loaded only by the workers that join PDFs
 
     out = pdfium.PdfDocument.new()

@@ -1605,6 +1605,7 @@ def guardian_references(
         )
         out.extend(
             GuardianReference(ref.schema_name, ref.table_name, r.guardian_id, r.student_id)
+            # nosemgrep: sos-sql-text-string-building -- names quoted by the catalog query above
             for r in session.execute(text(stmt), {"ids": list(guardian_ids)})
         )
     return out
