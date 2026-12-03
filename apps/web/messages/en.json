@@ -138,12 +138,27 @@
       "provisionSchool": "Set up a new school",
       "groupRecent": "Recent",
       "groupStudents": "Students",
-      "placeholderStudents": "Type a page, an action or a student's name…",
-      "studentsLoading": "Searching students…",
-      "studentsEmpty": "No students match. Try part of the name or the admission number.",
-      "studentsError": "Could not search students. Try again in a moment.",
-      "studentsOffline": "You are offline. Student search needs a connection; pages still open.",
-      "studentNoName": "Name not recorded"
+      "placeholderStudents": "A name, a number or a page…",
+      "studentsLoading": "Searching the records…",
+      "studentsEmpty": "No record matches. Try part of the name, the father’s name, the admission number or the whole mobile number.",
+      "studentsError": "Could not search the records. Try again in a moment.",
+      "studentsOffline": "You are offline. Finding records needs a connection; pages still open.",
+      "studentNoName": "Name not recorded",
+      "groupReceipts": "Receipts",
+      "groupCertificates": "Certificates",
+      "groupDocuments": "Documents",
+      "receiptRow": "{number} · {name}",
+      "addCircular": "Add a circular",
+      "pages": {
+        "holidays": "Holidays and working days",
+        "tcRequests": "TC requests",
+        "dcb": "DCB report (demand, collection, balance)",
+        "ageing": "How old the dues are",
+        "feeRegisters": "Fee registers",
+        "staffList": "Add a list of staff",
+        "searchInside": "Search inside documents",
+        "myAccount": "Your account and password"
+      }
     },
     "shell": {
       "breadcrumb": "Where you are",
@@ -237,6 +252,10 @@
       "waiting": "Waiting to start",
       "done": "Finished",
       "working": "Working"
+    },
+    "menu": {
+      "whole": "Show the whole menu",
+      "fold": "Show less"
     }
   },
   "formKit": {
@@ -434,6 +453,7 @@
       "support": "Support",
       "promotions": "Promotions",
       "sections": {
+        "daily": "Every day",
         "overview": "Overview",
         "records": "Records",
         "checks": "Checks and submissions",
@@ -485,9 +505,9 @@
         "feeApprovalsNote": "Concessions, cancellations and refunds you can decide",
         "readiness": "Portal readiness",
         "readinessNote": "{profile}: {ready} of {students} students ready",
-        "dpdp": "DPDP readiness",
+        "dpdp": "Data privacy (DPDP)",
         "dpdpValue": "{done} of {applicable}",
-        "dpdpNote": "Recorded in SchoolOS. Not legal advice."
+        "dpdpNote": "Steps of the data protection law recorded. Not legal advice."
       },
       "work": {
         "title": "Work waiting",
@@ -518,7 +538,11 @@
         "complianceAction": "Open certificates",
         "complianceNone": "Every certificate the school needs is recorded and valid.",
         "complianceBody": "{expired, plural, one {1 certificate has expired} other {# certificates have expired}}, {expiring} expire soon and {missing} are not recorded yet.",
-        "wellbeingOpen": "{count, plural, one {1 student wellbeing duty needs attention} other {# student wellbeing duties need attention}}."
+        "wellbeingOpen": "{count, plural, one {1 student wellbeing duty needs attention} other {# student wellbeing duties need attention}}.",
+        "tasksTitle": "Your tasks",
+        "tasksAction": "Open tasks",
+        "taskDue": "by {date}",
+        "taskLate": "late, was due {date}"
       },
       "steps": {
         "label": "Steps to get started",
@@ -548,6 +572,37 @@
         "collectFees": "Collect fees",
         "reviewApprovals": "Review approvals",
         "addStudent": "Add a student"
+      },
+      "today": {
+        "title": "The school today",
+        "loadError": "Today could not be loaded. Reload the page to try again.",
+        "came": "Children in school",
+        "cameValue": "{present} of {marked}",
+        "cameNone": "Not marked yet",
+        "cameFew": "Fewer than {min}",
+        "noSchool": "No school today",
+        "allMarked": "{count, plural, one {The class has marked attendance} other {All # classes have marked attendance}}",
+        "notMarked": "{count, plural, one {# class not marked yet} other {# classes not marked yet}}: {named}",
+        "notMarkedMore": "{count} classes not marked yet: {named} and {more} more",
+        "cameIn": "Fees collected today",
+        "noReceipts": "No receipt yet",
+        "receipts": "{count, plural, one {# receipt} other {# receipts}}",
+        "receiptsModes": "{count, plural, one {# receipt} other {# receipts}}: {modes}",
+        "mode": "{mode} {total}",
+        "overdue": "Fees overdue",
+        "owing": "{count, plural, =0 {No student owes this year’s fees} one {# student still has fees to pay this year} other {# students still have fees to pay this year}}",
+        "waiting": "Waiting for your decision",
+        "nothing": "Nothing",
+        "corrections": "{count, plural, one {# correction} other {# corrections}}",
+        "certificates": "{count, plural, one {# certificate} other {# certificates}}",
+        "feeRequests": "{count, plural, one {# fee request} other {# fee requests}}",
+        "late": "Late or due",
+        "lateValue": "{count, plural, one {# task late} other {# tasks late}}",
+        "dueToday": "{count, plural, one {# due today} other {# due today}}",
+        "deadline": "{label} closes on {date}",
+        "dayBook": "Day book",
+        "openDays": "{count, plural, one {# day not closed} other {# days not closed}}",
+        "openDaysNote": "Cash of those days was not counted and closed"
       }
     },
     "structure": {
@@ -4233,7 +4288,9 @@
     "passwordsDiffer": "The two passwords are different. Type the same one in both boxes.",
     "sixDigits": "Type all six digits.",
     "tickToGoOn": "Tick this only when it is done.",
-    "invalidSignInName": "Use small letters, digits, dots and dashes, starting with a letter or digit."
+    "invalidSignInName": "Use small letters, digits, dots and dashes, starting with a letter or digit.",
+    "lastDay": "Enter the last day, for example 15/12/2026.",
+    "choosePerson": "Choose who will act on it, or empty the last day."
   },
   "support": {
     "piiWarningTitle": "Do not include student personal data",
@@ -6124,7 +6181,10 @@
       "support": "SchoolOS support",
       "other": "General"
     },
-    "yesterday": "Yesterday · {date}"
+    "yesterday": "Yesterday · {date}",
+    "sameKind": "{title}: {count}",
+    "sameKindUnread": "{count, plural, one {# unread} other {# unread}}",
+    "sameKindRead": "Mark these {count} as read"
   },
   "breakGlass": {
     "nav": "Support access",
@@ -7043,7 +7103,14 @@
       "libraryTitle": "Library",
       "colFile": "File",
       "otherKind": "Other",
-      "versionShort": "v{version}"
+      "versionShort": "v{version}",
+      "search": "Find a document",
+      "searchHint": "Title, who sent it, or type",
+      "searchClear": "Show all documents",
+      "searchEmptyTitle": "No document has these words",
+      "searchEmptyBody": "Try fewer words, or the office that sent it. To look inside the files, use Search documents under Ask the school.",
+      "ownPapers": "The school’s papers",
+      "everyFile": "Every file"
     },
     "detail": {
       "title": "Document",
@@ -7249,6 +7316,21 @@
       "unTitle": "Unarchive this document?",
       "unDescription": "It is listed with the documents in use again, and its details can be changed.",
       "unConfirm": "Unarchive"
+    },
+    "give": {
+      "title": "Add a circular",
+      "description": "A PDF or a photo from WhatsApp is fine. Say who will act on it and by when, and both will see it in Tasks.",
+      "titleHint": "What it is about, for example “SSC nominal rolls: DEO circular”. No student’s personal details.",
+      "machineName": "This is the name the scanner or phone gave. Write what the paper is about, so that others can find it.",
+      "giveTitle": "Who will act on it",
+      "giveBody": "They are told in SchoolOS today and reminded before the last day. You can also do this later.",
+      "owner": "Give it to",
+      "nobody": "Nobody yet",
+      "due": "Last day",
+      "dueHint": "Use {format}, for example {example}.",
+      "foldBody": "The whole school’s staff, no personal details. Open to change.",
+      "submit": "Add the circular",
+      "list": "Circulars"
     }
   },
   "touch": {
@@ -9520,24 +9602,24 @@
     "nav": "Circulars",
     "title": "Circulars",
     "detailTitle": "Circular",
-    "description": "Circulars you can see, read with AI into a short summary and suggested deadlines. Nothing becomes a task until you confirm it.",
-    "upload": "Upload a circular",
+    "description": "Letters and orders from the department, the board and others: what they say, who acts on them and by when.",
+    "upload": "Add a circular",
     "noAccessTitle": "You can't see documents",
     "noAccessBody": "Ask your school's office admin if you need to see circulars.",
     "inboxTitle": "Circulars inbox",
     "showLabel": "Show",
-    "showOpen": "To review",
+    "showOpen": "Not dealt with",
     "showAll": "All",
     "emptyTitle": "No circulars yet",
-    "emptyOpenTitle": "Nothing to review",
-    "emptyBody": "Upload a circular as a document of type Circular; it is read with AI and appears here.",
-    "reviewed": "Reviewed",
+    "emptyOpenTitle": "Every circular is dealt with",
+    "emptyBody": "Add the first one: a PDF or a photo of the paper.",
+    "reviewed": "Dealt with",
     "columns": {
       "circular": "Circular",
       "issuedOn": "Date",
-      "reading": "Reading",
+      "reading": "Read",
       "toDecide": "To decide",
-      "tasks": "Tasks"
+      "givenTo": "Who acts on it"
     },
     "status": {
       "not_read": "Not read",
@@ -9556,17 +9638,18 @@
       "no_text": "The file has no readable text (for example a photo or scan).",
       "document_gone": "The file was removed.",
       "worker_error": "Reading stopped because of an error.",
-      "other": "The circular could not be read."
+      "other": "The circular could not be read.",
+      "read_by_hand": "A person read this circular; AI did not."
     },
     "aiBadge": "AI suggestion",
     "aiNote": "Read by AI from this circular only. Check it against the circular before you act.",
     "openDocument": "Open the circular",
     "notReadTitle": "Not read yet",
-    "notReadBody": "This circular has not been read with AI yet. It is read when its file has been checked and indexed.",
+    "notReadBody": "AI has not read this circular. It reads files with typed text once they are checked; photos and scans it cannot read. Open the circular, read it yourself, and give it to someone below.",
     "busyTitle": "Reading the circular",
     "busyBody": "This takes a few seconds. The page updates by itself.",
     "needsReviewTitle": "Read this circular yourself",
-    "needsReviewBody": "Add its deadlines on the Tasks page, or try again later.",
+    "needsReviewBody": "Open the circular, read it yourself, and give it to someone below.",
     "readNow": "Read with AI",
     "tryAgain": "Try again",
     "readingTitle": "What the circular says",
@@ -9603,15 +9686,15 @@
         "dismissed": "Dismissed"
       }
     },
-    "reviewTitle": "Review",
+    "reviewTitle": "Done with this circular",
     "reviewPending": "{count, plural, one {Decide # more suggestion first.} other {Decide # more suggestions first.}}",
-    "reviewReady": "Every suggestion is decided. Mark the circular reviewed.",
-    "markReviewed": "Mark reviewed",
-    "markReviewedTitle": "Mark this circular reviewed?",
+    "reviewReady": "Every suggestion is decided. Mark the circular as dealt with.",
+    "markReviewed": "Mark as dealt with",
+    "markReviewedTitle": "Mark this circular as dealt with?",
     "markReviewedBody": "Do this when every suggested deadline is confirmed or dismissed.",
-    "markReviewedConsequence": "The circular leaves the To review list. Tasks already confirmed stay as they are.",
-    "reviewedBy": "Reviewed by {name} on {when}.",
-    "notReviewed": "Not reviewed yet.",
+    "markReviewedConsequence": "The circular leaves the Not dealt with list. Tasks already given stay as they are.",
+    "reviewedBy": "Dealt with by {name} on {when}.",
+    "notReviewed": "Not dealt with yet.",
     "formerStaff": "a former staff member",
     "noticeTitle": "Notice for parents",
     "noticeDescription": "Draft a short notice in English and Telugu from this circular. Only the circular's text is used, never student records.",
@@ -9650,7 +9733,18 @@
         "title": "Not read yet",
         "body": "This circular has not been read yet. Wait until reading finishes, then try again."
       }
-    }
+    },
+    "givenBy": "by {date}",
+    "givenLate": "late, was due {date}",
+    "givenNobody": "Nobody yet",
+    "giveTitle": "Who acts on it",
+    "giveBody": "Give it to someone with the last day. They are told in SchoolOS and reminded before it.",
+    "giveAdd": "Give it to someone",
+    "giveFailed": "The circular was added, but nobody was told: the task could not be made. Give it to someone again below.",
+    "giveSaved": "Given. They see it in Tasks and in the bell.",
+    "readByHand": "I have read it, nothing more to do",
+    "readByHandTitle": "Is there nothing to do for this circular?",
+    "readByHandBody": "Do this for a circular that is only for information."
   },
   "tasks": {
     "nav": "Tasks",

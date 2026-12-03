@@ -6,7 +6,14 @@ import { SwipeActions } from "@/components/ui/SwipeActions";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { formatDateTime } from "@/lib/format";
-import { groupByDay, notificationHref, recentDays, topicOf, type Notification } from "./data";
+import {
+  groupByDay,
+  notificationHref,
+  recentDays,
+  sameKindTogether,
+  topicOf,
+  type Notification,
+} from "./data";
 
 /**
  * One notification: what it is about (topic and icon), its title and text, the time, an unread
@@ -34,7 +41,10 @@ export function NotificationItem({
         {unread ? <span className="sr-only">{t("unread")}: </span> : null}
         {item.title}
       </span>
-      <span className="block text-sm text-ink-muted">{item.body}</span>
+      {/* Which task or circular: more use than the words that go with every one of them. */}
+      <span className={cn("block text-sm", item.about ? "text-ink" : "text-ink-muted")}>
+        {item.about ?? item.body}
+      </span>
       <span className="block text-xs text-ink-subtle">
         {t(`topic.${topic.id}`)} · <span className="num">{when}</span>
       </span>
@@ -80,6 +90,72 @@ export function NotificationItem({
   );
 }
 
+/** Many notices of one kind on a day: one line with how many and what about, that opens. */
+function SameKind({
+  items,
+  onOpen,
+  onRead,
+}: {
+  items: readonly Notification[];
+  onOpen: (item: Notification) => void;
+  onRead: (item: Notification) => void;
+}) {
+  const t = useTranslations("notifications");
+  const first = items[0];
+  if (!first) return null;
+  const unread = items.filter((item) => item.read_at === null);
+  const topic = topicOf(first);
+  const about = items
+    .map((item) => item.about)
+    .filter(Boolean)
+    .join(", ");
+  return (
+    <details className="group/kind">
+      <summary className="flex min-h-11 cursor-pointer list-none items-start gap-2 rounded-md hover:bg-surface-muted [&::-webkit-details-marker]:hidden">
+        <span
+          className={cn(
+            "mt-1 flex size-8 shrink-0 items-center justify-center rounded-lg",
+            unread.length > 0 ? "bg-accent-soft text-accent" : "bg-surface-muted text-ink-muted",
+          )}
+        >
+          <Icon name={topic.icon} className="size-4" />
+        </span>
+        <span className="min-w-0 flex-1 p-1 break-anywhere" lang={first.language}>
+          <span className={cn("block", unread.length > 0 && "font-semibold")}>
+            {t("sameKind", { title: first.title, count: items.length })}
+          </span>
+          {about ? <span className="line-clamp-2 text-sm text-ink-muted">{about}</span> : null}
+          {unread.length > 0 ? (
+            <span className="num block text-xs text-ink-subtle">
+              {t("sameKindUnread", { count: unread.length })}
+            </span>
+          ) : null}
+        </span>
+        <Icon
+          name="chevronDown"
+          className="mt-3 size-4 shrink-0 text-ink-muted group-open/kind:rotate-180"
+        />
+      </summary>
+      {unread.length > 1 ? (
+        <button
+          type="button"
+          onClick={() => unread.forEach(onRead)}
+          className="ms-10 min-h-8 rounded-md px-1 text-sm font-semibold text-primary hover:underline pointer-coarse:min-h-11"
+        >
+          {t("sameKindRead", { count: unread.length })}
+        </button>
+      ) : null}
+      <ul className="ms-4 divide-y divide-border border-s border-border ps-3">
+        {items.map((item) => (
+          <li key={item.id} className="py-2">
+            <NotificationItem item={item} onOpen={onOpen} onRead={onRead} />
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
 /** Newest first, under a heading for each day (today and yesterday by name). */
 export function NotificationDays({
   rows,
@@ -109,11 +185,19 @@ export function NotificationDays({
               : group.day}
         </Heading>
         <ul className="divide-y divide-border">
-          {group.items.map((item) => (
-            <li key={item.id} className="py-2">
-              <NotificationItem item={item} onOpen={onOpen} onRead={onRead} />
-            </li>
-          ))}
+          {sameKindTogether(group.items).map((items) =>
+            items.length > 1 ? (
+              <li key={items[0]?.id} className="py-2">
+                <SameKind items={items} onOpen={onOpen} onRead={onRead} />
+              </li>
+            ) : (
+              items.map((item) => (
+                <li key={item.id} className="py-2">
+                  <NotificationItem item={item} onOpen={onOpen} onRead={onRead} />
+                </li>
+              ))
+            ),
+          )}
         </ul>
       </section>
     );

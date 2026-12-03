@@ -16,7 +16,7 @@ import {
 } from "@/lib/bff/query";
 import { StepUpCancelledError } from "@/lib/bff/step-up";
 import type { Loadable } from "@/lib/loadable";
-import type { DocumentListFilters } from "./filters";
+import { EVERY_FILE, type DocumentListFilters } from "./filters";
 import {
   isVersionBusy,
   type DocumentDetail,
@@ -29,8 +29,8 @@ import { checkedFileUrl } from "@/lib/open-file-url";
 /** Query-key roots; uploads, ACL changes and deletes invalidate `all`. */
 export const DOCUMENT_KEYS = {
   all: ["staff", "documents"],
-  list: (filters: DocumentListFilters, cursor: string | undefined) =>
-    ["staff", "documents", "list", filters, cursor ?? null] as const,
+  list: (filters: DocumentListFilters, cursor: string | undefined, query = "") =>
+    ["staff", "documents", "list", filters, cursor ?? null, query] as const,
   one: (id: string) => ["staff", "documents", "one", id] as const,
   roles: ["staff", "documents", "roles"],
   members: ["staff", "documents", "members"],
@@ -89,30 +89,45 @@ export interface DocumentPage {
 /** Documents per page of the list (cursor paging, docs/09 §2). */
 export const DOCUMENT_PAGE_SIZE = 25;
 
-/** GET /documents (filtered by ACL and scopes in the API), newest first. */
+/**
+ * GET /documents (filtered by ACL and scopes in the API), newest first. With `words` typed, POST
+ * /documents/search: a title can name a child, so the words travel in the body (SEC-008).
+ */
 export function useDocumentList(
   filters: DocumentListFilters,
   cursor: string | undefined,
   enabled: boolean,
+  words = "",
 ): Loadable<DocumentPage> {
   const api = useBffClient("staff");
   const query = useQuery({
-    queryKey: DOCUMENT_KEYS.list(filters, cursor),
-    queryFn: (context) =>
-      unwrap(
-        api.GET("/api/v1/documents", {
-          headers: pollHeaders(context),
-          params: {
-            query: {
-              limit: DOCUMENT_PAGE_SIZE,
-              ...(cursor ? { cursor } : {}),
-              ...(filters.purpose ? { purpose: filters.purpose } : {}),
-              ...(filters.docType ? { doc_type: filters.docType } : {}),
-              ...(filters.status ? { status: filters.status } : {}),
-            },
-          },
-        }),
-      ),
+    queryKey: DOCUMENT_KEYS.list(filters, cursor, words),
+    queryFn: (context) => {
+      const wanted = {
+        limit: DOCUMENT_PAGE_SIZE,
+        ...(cursor ? { cursor } : {}),
+        ...(filters.purpose === null
+          ? { library: true }
+          : filters.purpose === EVERY_FILE
+            ? {}
+            : { purpose: filters.purpose }),
+        ...(filters.docType ? { doc_type: filters.docType } : {}),
+        ...(filters.status ? { status: filters.status } : {}),
+      };
+      return words
+        ? unwrap(
+            api.POST("/api/v1/documents/search", {
+              headers: pollHeaders(context),
+              body: { query: words, library: false, ...wanted },
+            }),
+          )
+        : unwrap(
+            api.GET("/api/v1/documents", {
+              headers: pollHeaders(context),
+              params: { query: wanted },
+            }),
+          );
+    },
     enabled,
     refetchInterval: interval<DocumentPage>((page) => page.data),
     refetchIntervalInBackground: false,
@@ -141,7 +156,7 @@ const GENERAL_PURPOSES = ["circular", "policy", "other"] as const satisfies read
  * linked document. `problem` says that the list could not be read, instead of "no document".
  */
 export function useDocumentOptions(
-  filters: DocumentListFilters,
+  filters: Omit<DocumentListFilters, "purpose"> & { purpose: Purpose | null },
   linked: LinkedDocument | null | undefined,
   linkedFallback: string,
 ): {

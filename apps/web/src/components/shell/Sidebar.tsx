@@ -16,6 +16,8 @@ export interface SidebarProps {
   /** Accessible name of the navigation ("Main", "Platform"). */
   navLabel: string;
   sections: readonly NavSection[];
+  /** A long menu: its groups open and close (FR-FIT-132). */
+  foldable?: boolean;
   /** Under the wordmark: the school and "Switch school", or the platform badge. */
   context?: ReactNode;
   /** Bottom of the sidebar: who is signed in and "Lock now" / "Sign out". */
@@ -36,6 +38,7 @@ export function Sidebar({
   homeHref,
   navLabel,
   sections,
+  foldable = false,
   context,
   account,
   control,
@@ -67,6 +70,7 @@ export function Sidebar({
       <SidebarNav
         label={navLabel}
         sections={sections}
+        foldable={foldable}
         theme={theme}
         className={cn(
           "scrollbar-quiet min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1",

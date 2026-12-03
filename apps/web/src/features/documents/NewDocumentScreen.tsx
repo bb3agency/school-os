@@ -6,23 +6,29 @@ import { progressClasses } from "@/components/ui/progress-classes";
 import { ChoiceCards } from "@/components/form/ChoiceCards";
 import { DateField } from "@/components/form/DateField";
 import { FileField } from "@/components/form/FileField";
+import { PickField } from "@/components/form/PickField";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import { FoldCard } from "@/components/ui/FoldCard";
 import { ErrorSummary } from "@/components/ui/ErrorSummary";
 import { TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
+import { KEYS as TASK_KEYS, TASK_MANAGE, todayIst, useAssignees } from "@/features/circulars/data";
+import { useSchoolDays } from "@/features/school-calendar/days";
 import { useTeluguEnabled } from "@/i18n/LanguagesProvider";
 import { Link, useRouter } from "@/i18n/navigation";
-import { newIdempotencyKey, useBffClient } from "@/lib/bff/query";
+import { newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
+import { useDateInput } from "@/lib/date-format";
 import { useApiForm } from "@/lib/forms";
 import { useMountedRef } from "@/lib/use-mounted";
 import { DOCUMENT_KEYS } from "./data";
-import { chosenFile, newDocumentSchema, storageFailure } from "./forms";
+import { chosenFile, newCircularSchema, newDocumentSchema, storageFailure } from "./forms";
+import { isMachineName, titleFromFile } from "./names";
 import { aclBody, aclExtra, AclFields, documentFieldMap, summaryErrors } from "./parts";
 import {
   acceptFor,
@@ -35,6 +41,11 @@ import {
   SENSITIVITIES,
 } from "./types";
 import { createUploadKeys, StorageUploadError, uploadDocument } from "./upload";
+
+interface Give {
+  owner_membership_id: string;
+  due_on: string;
+}
 
 /**
  * Upload a document (US-701 AC1..AC2, FR-DOC-001..005): the file goes straight to storage
@@ -52,9 +63,20 @@ const FIELD_IDS = {
   sensitivity: "document-sensitivity",
   visibility: "document-visibility",
   acl: "document-visibility",
+  owner_membership_id: "document-owner",
+  due_on: "document-due",
 } as const;
 
-export function NewDocumentScreen() {
+/** The path of a circular whose task could not be made: its page says so and offers it again. */
+export const TASK_FAILED = "task=failed";
+
+/**
+ * `circular`: opened from Circulars (FR-FIT-128). The type is set, a title comes from the file's
+ * name when it says something, what hardly ever changes is folded, and the person who will act on
+ * it and the last day are asked in the same form.
+ */
+export function NewDocumentScreen({ circular = false }: { circular?: boolean }) {
+  const tg = useTranslations("documents.give");
   const t = useTranslations("documents.new");
   const td = useTranslations("documents");
   const ttype = useTranslations("documents.docType");
@@ -62,10 +84,12 @@ export function NewDocumentScreen() {
   const tlang = useTranslations("documents.language");
   const tc = useTranslations("common");
   const tn = useTranslations("school.nav");
+  const listHref = circular ? "/circulars" : "/documents";
+  const title = circular ? tg("title") : t("title");
   const crumbs = [
     { label: tn("home"), href: "/" },
-    { label: td("title"), href: "/documents" },
-    { label: t("title") },
+    { label: circular ? tg("list") : td("title"), href: listHref },
+    { label: title },
   ];
   const me = useStaffMeQuery();
   const can = useStaffCan();
@@ -79,8 +103,25 @@ export function NewDocumentScreen() {
   // Share of the file sent to storage (null before the file starts to go).
   const [progress, setProgress] = useState<number | null>(null);
 
+  const giving = circular && can(TASK_MANAGE);
+  const assignees = useAssignees(giving);
+  const schoolDays = useSchoolDays();
+  const dates = useDateInput();
+  const titleInput = useRef<HTMLInputElement>(null);
+  const proposed = useRef("");
+  const [machineName, setMachineName] = useState(false);
+  const taskKey = useRef(newIdempotencyKey());
+
+  function propose(files: readonly File[]) {
+    const input = titleInput.current;
+    // Only into an empty box, or over what this proposed before: never over what was typed.
+    if (!input || (input.value.trim() !== "" && input.value !== proposed.current)) return;
+    proposed.current = files[0] ? titleFromFile(files[0].name, MAX_TITLE) : "";
+    input.value = proposed.current;
+  }
+
   const form = useApiForm({
-    schema: newDocumentSchema,
+    schema: circular ? newCircularSchema : newDocumentSchema,
     extra: (element) => ({
       ...chosenFile(element),
       ...aclExtra(element),
@@ -89,12 +130,12 @@ export function NewDocumentScreen() {
     }),
     fieldMap: documentFieldMap,
     onInvalid: () => setAttempt((count) => count + 1),
-    invalidate: [DOCUMENT_KEYS.all],
+    invalidate: [DOCUMENT_KEYS.all, TASK_KEYS.circulars, TASK_KEYS.tasks],
     submit: async (data, key) => {
       const purpose = purposeFor(data.doc_type);
       setProgress(null);
       try {
-        return await uploadDocument(
+        const document = await uploadDocument(
           api,
           data.file,
           purpose,
@@ -110,14 +151,29 @@ export function NewDocumentScreen() {
           keys.current.for(key),
           setProgress,
         );
+        const give = "give" in data ? (data.give as Give | null) : null;
+        if (!give) return { document, taskFailed: false };
+        // The circular is safe whatever happens now; its page offers the task again.
+        const taskFailed = await unwrap(
+          api.POST("/api/v1/tasks", {
+            headers: { "Idempotency-Key": taskKey.current },
+            body: { ...give, title: data.title, document_id: document.id },
+          }),
+        ).then(
+          () => false,
+          () => true,
+        );
+        return { document, taskFailed };
       } catch (failure) {
         if (failure instanceof StorageUploadError) keys.current.storageFailed();
         throw storageFailure(failure);
       }
     },
-    onSuccess: (document) => {
+    onSuccess: ({ document, taskFailed }) => {
       // A long upload ends after the person opened another page: never pull them back.
-      if (mounted.current) router.push(`/documents/${document.id}`);
+      if (!mounted.current) return;
+      const page = circular ? `/circulars/${document.id}` : `/documents/${document.id}`;
+      router.push(taskFailed ? `${page}?${TASK_FAILED}` : page);
     },
   });
 
@@ -125,7 +181,7 @@ export function NewDocumentScreen() {
   if (!can(DOCUMENT_PERM.upload)) {
     return (
       <div className="space-y-5">
-        <PageHeader title={t("title")} breadcrumb={crumbs} />
+        <PageHeader title={title} breadcrumb={crumbs} />
         <Alert tone="warning" title={t("noPermissionTitle")}>
           {t("noPermissionBody")}
         </Alert>
@@ -137,9 +193,30 @@ export function NewDocumentScreen() {
   }
 
   const errors = form.errors;
+  const staff = assignees.status === "ready" ? assignees.data : [];
+  const sensitivity = (
+    <ChoiceCards
+      id={FIELD_IDS.sensitivity}
+      name="sensitivity"
+      legend={t("sensitivity")}
+      hint={t("sensitivityHint")}
+      error={errors.sensitivity}
+      defaultValue="C1"
+      options={SENSITIVITIES.map((value) => ({
+        value,
+        label: tsens(`${value}.short`),
+        description: tsens(`${value}.hint`),
+      }))}
+      className={circular ? undefined : "mt-6"}
+    />
+  );
   return (
     <div className="space-y-5">
-      <PageHeader title={t("title")} description={t("description")} breadcrumb={crumbs} />
+      <PageHeader
+        title={title}
+        description={circular ? tg("description") : t("description")}
+        breadcrumb={crumbs}
+      />
       <form noValidate onSubmit={form.onSubmit} className="space-y-5">
         <ErrorSummary errors={summaryErrors(errors, FIELD_IDS)} attempt={attempt} />
         <Card title={t("fileTitle")}>
@@ -151,6 +228,7 @@ export function NewDocumentScreen() {
             error={errors.file}
             title={t("dropTitle")}
             accept={acceptFor("other")}
+            onFiles={propose}
           />
         </Card>
         <Card title={t("detailsTitle")}>
@@ -159,7 +237,9 @@ export function NewDocumentScreen() {
               id={FIELD_IDS.title}
               name="title"
               label={t("titleField")}
-              hint={t("titleHint")}
+              hint={machineName ? tg("machineName") : circular ? tg("titleHint") : t("titleHint")}
+              ref={titleInput}
+              onBlur={(event) => setMachineName(isMachineName(event.currentTarget.value))}
               maxLength={MAX_TITLE}
               autoComplete="off"
               required
@@ -173,6 +253,7 @@ export function NewDocumentScreen() {
               placeholder={tc("chooseOne")}
               options={GENERAL_DOC_TYPES.map((value) => ({ value, label: ttype(value) }))}
               required
+              defaultValue={circular ? "circular" : ""}
               error={errors.doc_type}
             />
             {telugu ? (
@@ -203,24 +284,42 @@ export function NewDocumentScreen() {
               error={errors.issued_on}
             />
           </div>
-          <ChoiceCards
-            id={FIELD_IDS.sensitivity}
-            name="sensitivity"
-            legend={t("sensitivity")}
-            hint={t("sensitivityHint")}
-            error={errors.sensitivity}
-            defaultValue="C1"
-            options={SENSITIVITIES.map((value) => ({
-              value,
-              label: tsens(`${value}.short`),
-              description: tsens(`${value}.hint`),
-            }))}
-            className="mt-6"
-          />
+          {circular ? null : sensitivity}
         </Card>
-        <Card title={t("aclTitle")}>
-          <AclFields errors={errors} firstId={FIELD_IDS.visibility} />
-        </Card>
+        {giving ? (
+          <Card title={tg("giveTitle")} description={tg("giveBody")}>
+            <div className="grid gap-4 md:grid-cols-2">
+              <PickField
+                id={FIELD_IDS.owner_membership_id}
+                name="owner_membership_id"
+                label={tg("owner")}
+                empty={tg("nobody")}
+                error={errors.owner_membership_id}
+                options={staff.map((a) => ({ value: a.membership_id, label: a.display_name }))}
+              />
+              <DateField
+                id={FIELD_IDS.due_on}
+                name="due_on"
+                label={tg("due")}
+                hint={tg("dueHint", dates.hint(todayIst()))}
+                error={errors.due_on}
+                {...schoolDays}
+              />
+            </div>
+          </Card>
+        ) : null}
+        {circular ? (
+          <FoldCard title={t("aclTitle")} description={tg("foldBody")}>
+            <div className="space-y-6">
+              {sensitivity}
+              <AclFields errors={errors} firstId={FIELD_IDS.visibility} />
+            </div>
+          </FoldCard>
+        ) : (
+          <Card title={t("aclTitle")}>
+            <AclFields errors={errors} firstId={FIELD_IDS.visibility} />
+          </Card>
+        )}
         <ApiErrorAlert error={form.error} namespace="documents" />
         <div role="status" aria-live="polite" className="space-y-1">
           {form.pending && progress !== null ? (
@@ -244,11 +343,11 @@ export function NewDocumentScreen() {
         </div>
         <div className="flex flex-wrap items-center justify-end gap-3">
           <p className="mr-auto max-w-prose text-sm text-ink-muted">{t("scanNote")}</p>
-          <Link href="/documents" className={buttonClasses("ghost", "md")}>
+          <Link href={listHref} className={buttonClasses("ghost", "md")}>
             {tc("cancel")}
           </Link>
           <Button type="submit" disabled={form.pending} aria-disabled={form.pending || undefined}>
-            {form.pending ? t("uploading") : td("upload")}
+            {form.pending ? t("uploading") : circular ? tg("submit") : td("upload")}
           </Button>
         </div>
       </form>

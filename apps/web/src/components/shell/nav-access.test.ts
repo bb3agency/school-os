@@ -221,6 +221,7 @@ const ACTION_LANDING: Record<string, Landing> = {
   ],
   "new-change-request": [["POST /api/v1/change-requests"]],
   "upload-document": [["POST /api/v1/documents"]],
+  "add-circular": [["POST /api/v1/documents"]],
   ask: SCHOOL_LANDING["/ask"]!,
   "student-list": [["POST /api/v1/exports/student-list"]],
   "invite-user": [["POST /api/v1/users"]],

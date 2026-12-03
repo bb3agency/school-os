@@ -46,8 +46,10 @@ export interface CommandItem {
 
 /** A server search shown as its own group after the static groups (D72). */
 export interface PaletteSearch {
-  /** Group heading ("Students"). */
+  /** Group heading ("Students") of rows that name no other group. */
   group: string;
+  /** The search's groups in display order, when it has more than one (FR-FIT-133). */
+  groups?: readonly string[];
   /** Rows for `query` (trimmed, at least SEARCH_MIN_CHARS long); must honour `signal`. */
   run: (query: string, signal: AbortSignal) => Promise<readonly CommandItem[]>;
   /** Polite status lines for the search (shown and announced). */
@@ -58,7 +60,7 @@ export interface PaletteSearch {
 export const SEARCH_DEBOUNCE_MS = 250;
 /** Shortest query sent to the server. */
 export const SEARCH_MIN_CHARS = 2;
-/** Most server rows shown. */
+/** Most server rows shown in a group. */
 export const SEARCH_MAX_RESULTS = 8;
 /** Most recent pages and actions kept. */
 const RECENT_MAX = 5;
@@ -217,7 +219,7 @@ function PaletteBody({
       runSearch(text, controller.signal)
         .then((rows) => {
           if (controller.signal.aborted) return;
-          setRemote({ status: "ready", query: text, items: rows.slice(0, SEARCH_MAX_RESULTS) });
+          setRemote({ status: "ready", query: text, items: rows });
         })
         .catch(() => {
           if (controller.signal.aborted) return;
@@ -245,6 +247,7 @@ function PaletteBody({
 
   const recentGroup = t("groupRecent");
   const searchGroup = search?.group;
+  const searchGroups = search?.groups;
   const sections = useMemo(() => {
     const ranked = rankItems(items, query);
     const fixed = groups
@@ -261,17 +264,18 @@ function PaletteBody({
     const head = recent.length > 0 ? [{ group: recentGroup, items: recent }] : [];
     // The search rows come after the static groups, so the row under Enter does not jump
     // when they arrive.
-    const tail =
-      searchGroup !== undefined && remoteItems.length > 0
-        ? [
-            {
-              group: searchGroup,
-              items: remoteItems.map((item) => ({ ...item, group: searchGroup })),
-            },
-          ]
-        : [];
+    const named = searchGroups ?? (searchGroup === undefined ? [] : [searchGroup]);
+    const tail = named
+      .map((group) => ({
+        group,
+        items: remoteItems
+          .filter((item) => (searchGroups ? item.group === group : true))
+          .slice(0, SEARCH_MAX_RESULTS)
+          .map((item) => ({ ...item, group })),
+      }))
+      .filter((section) => section.items.length > 0);
     return [...head, ...fixed, ...tail];
-  }, [items, groups, query, recents, recentGroup, searchGroup, remoteItems]);
+  }, [items, groups, query, recents, recentGroup, searchGroup, searchGroups, remoteItems]);
   const flat = useMemo(() => sections.flatMap((section) => section.items), [sections]);
   const activeId = flat.some((item) => item.id === pinned) ? pinned : (flat[0]?.id ?? null);
   const activeIndex = flat.findIndex((item) => item.id === activeId);

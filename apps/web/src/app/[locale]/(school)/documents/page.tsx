@@ -1,6 +1,5 @@
 import { DocumentsScreen } from "@/features/documents/DocumentsScreen";
 import {
-  filtersKey,
   parseDeletedNotice,
   parseDocumentListFilters,
   type SearchParams,
@@ -15,11 +14,5 @@ type Props = { searchParams: Promise<SearchParams> };
 export default async function DocumentsPage({ searchParams }: Props) {
   const params = await searchParams;
   const filters = parseDocumentListFilters(params);
-  return (
-    <DocumentsScreen
-      key={filtersKey(filters)}
-      filters={filters}
-      deleted={parseDeletedNotice(params)}
-    />
-  );
+  return <DocumentsScreen filters={filters} deleted={parseDeletedNotice(params)} />;
 }

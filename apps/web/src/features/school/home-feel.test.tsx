@@ -121,6 +121,7 @@ describe("rows and shortcuts", () => {
     const links = within(screen.getByRole("region", { name: t.shortcuts })).getAllByRole("link");
     expect(links.map((link) => link.getAttribute("href"))).toEqual([
       "/documents/new",
+      "/documents/new?type=circular",
       "/exports/new/student-list",
       "/settings/users/new",
     ]);

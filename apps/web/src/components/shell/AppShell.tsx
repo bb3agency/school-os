@@ -23,7 +23,6 @@ import {
 import { LinkPending } from "@/components/ui/LinkPending";
 import { ToastProvider } from "@/components/ui/Toaster";
 import { Link, usePathname } from "@/i18n/navigation";
-import type { SessionKind } from "@/lib/bff/session-client";
 import { cn } from "@/lib/cn";
 import { useDialogClose } from "@/lib/dialog-motion";
 import { useSwapFade } from "@/lib/use-feel";
@@ -36,7 +35,8 @@ import { Sidebar } from "./Sidebar";
 import { sidebarControlClasses, sidebarThemes } from "./sidebar-theme";
 import { useSidebarCollapsed } from "./sidebar-state";
 import { SkipLink } from "./SkipLink";
-import { useStudentPaletteSearch } from "./student-search";
+import { dailyFirst, type DailyMenu } from "./daily-menu";
+import { useRecordPaletteSearch, type RecordSearch } from "./record-search";
 
 const topbars: Record<
   SidebarTheme,
@@ -66,6 +66,13 @@ export interface ShellAction {
   label: string;
   href: string;
   icon?: IconName;
+  /** Other words people type for it ("holidays", "day book"). */
+  words?: string;
+}
+
+/** A page the palette finds although the menu does not list it (a tab of another page). */
+export interface ShellPage extends Omit<ShellAction, "id"> {
+  hint?: string;
 }
 
 export interface AppShellProps {
@@ -76,13 +83,17 @@ export interface AppShellProps {
   navLabel: string;
   /** Permission-filtered navigation groups (empty groups are dropped). */
   sections: readonly NavSection[];
+  /** The pages this person opens every day, at the top of a long menu (FR-FIT-132). */
+  daily?: DailyMenu | null;
+  /** Pages the palette also finds (permission-filtered by the console that passes them). */
+  pages?: readonly ShellPage[];
   /** Palette "Actions" (permission-filtered by the console that passes them). */
   actions?: readonly ShellAction[];
   /**
-   * Palette "Students" group (D72): the session kind to search with, only for people who can
-   * read students (the school console decides); null or absent: no student search.
+   * Records in the palette (D72, FR-FIT-133): the session kind to search with and which records
+   * this person may look for (the school console decides); null or absent: no record search.
    */
-  studentSearch?: SessionKind | null;
+  recordSearch?: RecordSearch | null;
   /**
    * Phone bottom bar (below md) for roles with a phone-first job: teachers, principals.
    * At most four items, each an existing page from `sections`.
@@ -163,8 +174,10 @@ export function AppShell({
   homeHref,
   navLabel,
   sections,
+  daily = null,
+  pages = [],
   actions = [],
-  studentSearch = null,
+  recordSearch = null,
   bottomBar = [],
   context,
   account,
@@ -181,7 +194,7 @@ export function AppShell({
   const pathname = usePathname() ?? "";
   const [open, setOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const paletteSearch = useStudentPaletteSearch(studentSearch);
+  const paletteSearch = useRecordPaletteSearch(recordSearch);
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
   const [density, setDensity] = useDensity();
   const [tip, setTip] = useState<Tip | null>(null);
@@ -201,6 +214,8 @@ export function AppShell({
   const topbar = topbars[theme];
   const surface = canvas ?? canvasFor(theme, pathname);
   const visible = sections.filter((section) => section.items.length > 0);
+  const menu = dailyFirst(visible, daily);
+  const foldable = menu !== visible;
 
   // Where you are: the section and the nav item that is the current page (the same
   // most-specific match the sidebar marks).
@@ -337,16 +352,26 @@ export function AppShell({
         group: groups[0],
         href: item.href,
         hint: section.label,
-        keywords: section.label,
+        keywords: [section.label, item.words].filter(Boolean).join(" "),
         ...(item.icon ? { icon: item.icon } : {}),
       })),
     ),
+    ...pages.map((page): CommandItem => ({
+      id: `go:${page.href}`,
+      label: page.label,
+      group: groups[0],
+      href: page.href,
+      icon: page.icon ?? "file",
+      ...(page.hint ? { hint: page.hint } : {}),
+      ...(page.words ? { keywords: page.words } : {}),
+    })),
     ...actions.map((action): CommandItem => ({
       id: `do:${action.id}`,
       label: action.label,
       group: groups[1],
       href: action.href,
       icon: action.icon ?? "plus",
+      ...(action.words ? { keywords: action.words } : {}),
     })),
     {
       id: "pref:density",
@@ -391,7 +416,8 @@ export function AppShell({
               theme={theme}
               homeHref={homeHref}
               navLabel={navLabel}
-              sections={visible}
+              sections={menu}
+              foldable={foldable}
               context={context}
               account={account}
               control={
@@ -589,7 +615,8 @@ export function AppShell({
                   theme={theme}
                   homeHref={homeHref}
                   navLabel={navLabel}
-                  sections={visible}
+                  sections={menu}
+                  foldable={foldable}
                   context={context}
                   account={account}
                   control={
