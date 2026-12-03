@@ -227,8 +227,9 @@ def test_FR_ACC_092_two_operators_give_a_locked_out_owner_a_new_password(
 
     auth_delivery.deliver_pending()
     tenant_audit.deliver_pending(tenant_id=school.tenant_id)
-    issued = [s for a, s in school.audit("auth.password.one_time_issued")]
-    assert [s["by"] for s in issued] == ["operator"]
+    # The first owner of a new school got a one-time password too (FR-ACC-072): not this person.
+    issued = [s for _, s in school.audit("auth.password.one_time_issued")]
+    assert [s["by"] for s in issued if s.get("membership_id") == str(owner_m)] == ["operator"]
     assert "tenant.owner_recovery_done" in [a for a, _ in school.audit("tenant.owner_recovery")]
     assert ("auth.owner_recovery", {"stage": "done", "what": "password"}) in school.notices(
         principal_m
@@ -355,7 +356,7 @@ def test_FR_ACC_094_a_school_on_its_own_server_is_helped_there(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     person = account()
-    school.member("owner", person)
+    owner_m = school.member("owner", person)
     other = account()
     school.member("principal", other)
     with platform_session() as s:
@@ -389,7 +390,8 @@ def test_FR_ACC_094_a_school_on_its_own_server_is_helped_there(
     assert after is not None
     assert (after.has_password, after.two_step, after.open_sessions) == (False, False, 0)
     auth_delivery.deliver_pending()
-    done = [a for a, _ in school.audit("auth.") if a != "auth.account.created"]
+    theirs = [a for a, s in school.audit("auth.") if s.get("membership_id") == str(owner_m)]
+    done = [a for a in theirs if a != "auth.account.created"]
     assert done == ["auth.password.one_time_issued", "auth.two_step.reset"]
 
 
