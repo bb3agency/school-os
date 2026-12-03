@@ -147,7 +147,7 @@ def test_FR_FIT_005_one_refused_parent_saves_nothing(
     assert refused.status_code == 422
     assert refused.json()["errors"][0]["field"] == "guardians.1.phone"
     with admin_engine.connect() as c:
-        found = c.execute(
+        found: int = c.execute(
             text("SELECT count(*) FROM sis.students WHERE admission_no = :n"), {"n": number}
         ).scalar_one()
     assert found == 0

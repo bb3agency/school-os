@@ -1047,56 +1047,59 @@ def _admission_match(spec: SearchSpec) -> tuple[ColumnElement[bool], ColumnEleme
     return or_(exact, tail, starts), score
 
 
-def _parts_match(spec: SearchSpec, p: Any) -> tuple[ColumnElement[bool], ColumnElement[Any]]:
-    """Every typed word on the student's name, a parent's name or the village (FR-FIT-004)."""
-    best = [
-        func.greatest(
-            _ws(key, p.full_name_norm),
-            _ws(phonetic, p.full_name_translit),
-            _ws(key, p.father_name_norm),
-            _ws(key, p.mother_name_norm),
-            _ws(key, p.village_norm),
-        )
-        for key, phonetic in spec.name_parts
-    ]
-    total: ColumnElement[Any] = best[0]
-    for item in best[1:]:
-        total = total + item
-    return and_(*[b >= spec.part_threshold for b in best]), spec.part_weight * total / len(best)
-
-
 def _ws(query: str, column: Any) -> ColumnElement[float]:
     return func.word_similarity(literal(query), func.coalesce(column, ""))
 
 
+def _likeness(spec: SearchSpec, p: Any) -> Any:
+    """One row a student with how alike the typed words are to each name (``LATERAL``). ``OFFSET 0``
+    keeps the planner from writing every ``word_similarity`` again into the condition, the score,
+    the order and the matched field: that is most of what a search costs (FR-STU-011)."""
+    others = func.concat_ws(
+        " ", p.full_name_norm, p.father_name_norm, p.mother_name_norm, p.village_norm
+    )
+    columns = [
+        func.greatest(
+            _ws(spec.name_key, p.full_name_norm), _ws(spec.name_phonetic, p.full_name_translit)
+        ).label("name"),
+        _ws(spec.name_key, p.father_name_norm).label("father"),
+        _ws(spec.name_key, p.mother_name_norm).label("mother"),
+        _ws(spec.name_key, p.village_norm).label("village"),
+        # FR-FIT-004: each typed word on any of them.
+        *[
+            func.greatest(_ws(key, others), _ws(phonetic, p.full_name_translit)).label(f"word_{i}")
+            for i, (key, phonetic) in enumerate(spec.name_parts)
+        ],
+    ]
+    return select(*columns).correlate(p).offset(0).lateral("alike")
+
+
 def _name_match(
-    spec: SearchSpec, p: Any
+    spec: SearchSpec, alike: Any
 ) -> tuple[ColumnElement[bool], ColumnElement[Any], ColumnElement[Any]]:
     """Condition, score and matched field of typed words: the whole text on the student's name, a
     parent's name or the village, or every word on one of them."""
-    s_name = func.greatest(
-        _ws(spec.name_key, p.full_name_norm), _ws(spec.name_phonetic, p.full_name_translit)
-    )
-    s_father = _ws(spec.name_key, p.father_name_norm)
-    s_mother = _ws(spec.name_key, p.mother_name_norm)
-    s_village = _ws(spec.name_key, p.village_norm)
-    t = spec.threshold
-    ways = [s_name >= t, s_father >= t, s_mother >= t, s_village >= t]
+    a, t = alike.c, spec.threshold
+    ways = [a.name >= t, a.father >= t, a.mother >= t, a.village >= t]
     scores = [
-        s_name,
-        spec.parent_weight * s_father,
-        spec.parent_weight * s_mother,
-        spec.parent_weight * s_village,
+        a.name,
+        spec.parent_weight * a.father,
+        spec.parent_weight * a.mother,
+        spec.parent_weight * a.village,
     ]
-    if spec.name_parts:
-        every_word, parts_score = _parts_match(spec, p)
+    words = [a[f"word_{i}"] for i in range(len(spec.name_parts))]
+    if words:
+        every_word = and_(*[w >= spec.part_threshold for w in words])
+        total: ColumnElement[Any] = words[0]
+        for word in words[1:]:
+            total = total + word
         ways.append(every_word)
-        scores.append(case((every_word, parts_score), else_=0.0))
+        scores.append(case((every_word, spec.part_weight * total / len(words)), else_=0.0))
     match_field = case(
-        (s_name >= t, "full_name"),
-        (s_father >= t, "father_name"),
-        (s_mother >= t, "mother_name"),
-        (s_village >= t, "village"),
+        (a.name >= t, "full_name"),
+        (a.father >= t, "father_name"),
+        (a.mother >= t, "mother_name"),
+        (a.village >= t, "village"),
         else_="full_name",
     )
     return or_(*ways), func.greatest(*scores), match_field
@@ -1114,6 +1117,7 @@ def search(session: Session, spec: SearchSpec) -> list[Row[Any]]:
     conditions: list[ColumnElement[bool]] = []
     score: ColumnElement[Any] = literal(0.0)
     match_field: ColumnElement[Any] = literal(None)
+    alike: Any = None
     if spec.allowed_sections is not None:
         conditions.append(e.section_id.in_(list(spec.allowed_sections)))
     if spec.reach_sections is not None:
@@ -1160,7 +1164,8 @@ def search(session: Session, spec: SearchSpec) -> list[Row[Any]]:
         score = score + rank
         match_field = literal("admission_no")
     if spec.name_key:
-        matches, rank, match_field = _name_match(spec, p)
+        alike = _likeness(spec, p)
+        matches, rank, match_field = _name_match(spec, alike)
         conditions.append(matches)
         score = score + rank
     ranked = bool(spec.name_key or spec.admission_terms or spec.lone_number)
@@ -1196,6 +1201,8 @@ def search(session: Session, spec: SearchSpec) -> list[Row[Any]]:
         .offset(spec.offset)
         .limit(spec.limit + 1)
     )
+    if alike is not None:
+        stmt = stmt.join(alike, true())
     return list(session.execute(stmt).all())
 
 
