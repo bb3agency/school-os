@@ -50,6 +50,7 @@ function line(no: number, due: string, extra: Partial<DueLine> = {}): DueLine {
     due,
     overdue: no === 1,
     sponsored: "0.00",
+    refunded: "0.00",
     ...extra,
   };
 }

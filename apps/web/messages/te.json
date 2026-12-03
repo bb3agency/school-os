@@ -3660,7 +3660,8 @@
       "difference_needs_note": "లెక్కించిన నగదు రసీదులతో సరిపోలేదు. కారణం రాయండి, లేదా మళ్లీ లెక్కించండి.",
       "invalid_approval_code": "కార్డ్ మెషిన్ స్లిప్‌లోని అప్రూవల్ కోడ్ ఇవ్వండి: 4 నుండి 12 అక్షరాలు లేదా అంకెలు. కార్డు నంబరు ఎప్పుడూ వద్దు.",
       "unknown_denomination": "500, 200, 100, 50, 20, 10 రూపాయల నోట్లు లెక్కించండి. మిగతా డబ్బును నాణేలకు కలపండి.",
-      "notice_has_blanks": "[date] వంటి చదరపు బ్రాకెట్లలోని ఖాళీలను నింపండి లేదా తొలగించండి."
+      "notice_has_blanks": "[date] వంటి చదరపు బ్రాకెట్లలోని ఖాళీలను నింపండి లేదా తొలగించండి.",
+      "before_deposit": "This is before the day the cheque was taken to the bank. Choose a later date."
     },
     "api": {
       "year_result_changed": {
@@ -12836,7 +12837,9 @@
         "lateFee": "ఆలస్య రుసుము",
         "adjustment": "సర్దుబాటు",
         "paid": "చెల్లించినది",
-        "due": "బకాయి"
+        "due": "బకాయి",
+        "refunded": "Returned",
+        "sponsored": "From a sponsor"
       },
       "lateFee": "ఆలస్య రుసుము",
       "taxable": "పన్ను వర్తిస్తుంది: Tallyలో ఇన్వాయిస్ చేయండి",
@@ -13090,7 +13093,10 @@
       "bankSeen": "{date}న బ్యాంకు స్టేట్‌మెంట్‌లో కనిపించింది",
       "bankNotSeen": "ఇంకా బ్యాంకు స్టేట్‌మెంట్‌లో కనిపించలేదు",
       "previewLabel": "రసీదు ముందుచూపు",
-      "refundUpTo": "ఈ రసీదుపై గరిష్టంగా {amount} మిగిలి ఉంది."
+      "refundUpTo": "ఈ రసీదుపై గరిష్టంగా {amount} మిగిలి ఉంది.",
+      "refundCheque": "Number of the school's cheque",
+      "refundReference": "Bank reference (if you have it)",
+      "refundReferenceHint": "Printed on the refund voucher. Leave it empty when the transfer is made after approval."
     },
     "account": {
       "title": "ఫీజు ఖాతా",
@@ -14342,7 +14348,9 @@
       "selectAll": "పాఠశాలలో ఉన్న {count} చెక్కులన్నీ ఎంచుకోండి",
       "statusCount": "{status} ({count})",
       "chosenTotal": "{count, plural, one {# చెక్కు ఎంచుకున్నారు} other {# చెక్కులు ఎంచుకున్నారు}}, {amount}",
-      "overdueUntil": "ఇంకా జమ చేయలేదు. {date} వరకు బ్యాంకు తీసుకుంటుంది"
+      "overdueUntil": "ఇంకా జమ చేయలేదు. {date} వరకు బ్యాంకు తీసుకుంటుంది",
+      "shared": "One cheque for {count} receipts",
+      "returnShared": "This one cheque paid {count} receipts: each of them is asked to be cancelled."
     },
     "beforeExams": {
       "title": "పరీక్షలకు ముందు ఫీజులు",

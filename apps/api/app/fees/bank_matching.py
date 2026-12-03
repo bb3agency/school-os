@@ -36,6 +36,7 @@ from app.core.logging import get_logger
 from app.fees import _common as c
 from app.fees import approvals, cheque_templates, receipts, upi
 from app.fees import bank_matching_repository as repo
+from app.fees import repository as fees_repo
 from app.fees.bank_matching_config import BankMatchingConfig, load_bank_matching_config
 from app.fees.bank_matching_schemas import (
     ChequeDepositIn,
@@ -50,7 +51,7 @@ from app.fees.bank_matching_schemas import (
 from app.fees.cheque_models import ChequeStatusEvent
 from app.fees.models import Receipt
 from app.fees.money import group_indian
-from app.fees.schemas import CancellationRequest
+from app.fees.schemas import CancellationOut, CancellationRequest
 from app.fees.templates import format_date
 from app.fees.upi_models import BankStatementLine
 from app.tenancy import service as tenancy
@@ -235,7 +236,11 @@ def returned_ids(session: Session, receipt_ids: Sequence[uuid.UUID]) -> set[uuid
 
 
 def _cheque_out(
-    receipt: Receipt, events: Sequence[ChequeStatusEvent], today: dt.date, due_days: int
+    receipt: Receipt,
+    events: Sequence[ChequeStatusEvent],
+    today: dt.date,
+    due_days: int,
+    together: Sequence[Receipt] = (),
 ) -> ChequeOut:
     state = _state(events)
     details = receipt.mode_details or {}
@@ -268,6 +273,7 @@ def _cheque_out(
         ),
         post_dated=cheque_date is not None and cheque_date > today,
         good_until=receipts.cheque_good_until(cheque_date) if cheque_date else None,
+        shared_with=[r.id for r in together if r.id != receipt.id],
     )
 
 
@@ -306,12 +312,31 @@ def list_cheques(
     truncated = len(rows) > spec.max_rows
     rows = rows[: spec.max_rows]
     events = repo.events_of(session, [r.id for r in rows])
-    items = [_cheque_out(r, events.get(r.id, []), today, spec.deposit_due_days) for r in rows]
+    together = repo.receipts_of_cheques(session, rows)
+    items = [
+        _cheque_out(
+            r,
+            events.get(r.id, []),
+            today,
+            spec.deposit_due_days,
+            together[repo.cheque_key(r)],
+        )
+        for r in rows
+    ]
+
+    def at(item: ChequeOut) -> str | None:
+        """A cheque whose receipt was cancelled before it went to the bank is nowhere: it is not
+        waiting at the school (FR-QA5-046)."""
+        gone = item.cheque_status == "received" and item.receipt_status != "issued"
+        return None if gone else item.cheque_status
+
     counts = dict.fromkeys(("received", "deposited", "cleared", "returned"), 0)
     for item in items:
-        counts[item.cheque_status] += 1
+        where = at(item)
+        if where is not None:
+            counts[where] += 1
     if status is not None:
-        items = [x for x in items if x.cheque_status == status]
+        items = [x for x in items if at(x) == status]
     return ChequeListOut(
         as_of=today,
         date_from=first,
@@ -328,7 +353,8 @@ def mark_deposited(session: Session, ctx: UserContext, data: ChequeDepositIn) ->
     ``fee.reconcile``; FR-FEE-132). Each receipt is checked under lock; others are listed in
     ``skipped`` (``not_a_cheque``, ``receipt_cancelled``, ``before_receipt``, ``post_dated``: the
     cheque's own date is later, ``not_found``).
-    Marking again is harmless (``already_deposited``)."""
+    Marking again is harmless (``already_deposited``). One cheque for several children goes to
+    the bank once: its other receipts are marked with it (FR-QA5-046)."""
     c.require_on(session, ctx)
     c.require_school_wide(ctx, c.COLLECT, c.RECONCILE)
     if len(data.receipt_ids) > _cfg().cheques_list.deposit_batch_max:
@@ -337,18 +363,23 @@ def mark_deposited(session: Session, ctx: UserContext, data: ChequeDepositIn) ->
     if data.deposited_on > today:
         raise ValidationFailed([c.error("deposited_on", "in_future")])
     wanted = list(dict.fromkeys(data.receipt_ids))
-    rows = repo.receipts_for_update(session, wanted)
+    asked = fees_repo.receipts_by_id(session, wanted)
+    whole = repo.receipts_of_cheques(session, list(asked.values()))
+    rows = repo.receipts_for_update(
+        session, {*wanted, *(r.id for together in whole.values() for r in together)}
+    )
     found = {r.id: r for r in rows}
     events = repo.events_of(session, list(found))
     skipped = [ChequeSkipped(receipt_id=i, code="not_found") for i in wanted if i not in found]
-    done = already = 0
+    done: set[repo.ChequeKey] = set()
+    already: set[repo.ChequeKey] = set()
     for receipt in rows:
         have = {e.status for e in events.get(receipt.id, [])}
         code = None
         if receipt.mode != "cheque":
             code = "not_a_cheque"
         elif have:
-            already += 1
+            already.add(repo.cheque_key(receipt))
             continue
         elif receipt.status != "issued":
             code = "receipt_cancelled"
@@ -371,21 +402,22 @@ def mark_deposited(session: Session, ctx: UserContext, data: ChequeDepositIn) ->
                     "recorded_by": ctx.membership_id,
                 },
             )
-        done += 1
+        done.add(repo.cheque_key(receipt))
+    already -= done
     c.record(
         session,
         action="fee.cheque.deposited",
         resource_type="fee_cheques",
         resource_id=None,
         summary={
-            "deposited": done,
-            "already": already,
+            "deposited": len(done),
+            "already": len(already),
             "skipped": len(skipped),
             "deposited_on": data.deposited_on.isoformat(),
         },
     )
-    log.info("fees.cheques_deposited", count=done)
-    return ChequeDepositOut(deposited=done, already_deposited=already, skipped=skipped)
+    log.info("fees.cheques_deposited", count=len(done))
+    return ChequeDepositOut(deposited=len(done), already_deposited=len(already), skipped=skipped)
 
 
 def mark_returned(
@@ -394,11 +426,13 @@ def mark_returned(
     """The bank returned a deposited cheque (``fee.reconcile``; FR-FEE-134): a
     ``cheque_dishonoured`` cancellation request is raised through the existing maker-checker
     (``fee.collect`` or ``fee.manage`` asks; another holder of ``fee.receipt.cancel`` decides)
-    and the cheque is marked returned, in one transaction. The ledger is never edited here.
+    and the cheque is marked returned, in one transaction. The ledger is never edited here. A
+    cheque that paid several receipts came back for all of them: each gets its request
+    (FR-QA5-046), and the bank's charge is asked once.
     409 ``cheque_not_deposited``, ``cheque_already_returned``; 404 for a non-cheque receipt."""
     c.require_on(session, ctx)
     c.require_school_wide(ctx, c.RECONCILE)
-    receipt = _load_cheque(session, receipt_id)
+    receipt, others = _load_cheque(session, receipt_id)
     today = c.today(session)
     if data.returned_on > today:
         raise ValidationFailed([c.error("returned_on", "in_future")])
@@ -414,8 +448,35 @@ def mark_returned(
             "bank.",
             code="cheque_not_deposited",
         )
+    if data.returned_on < min(e.event_date for e in events):
+        raise ValidationFailed([c.error("returned_on", "before_deposit")])
     if data.charge is not None and data.charge > _cfg().cheques_list.return_charge_max:
         raise ValidationFailed([c.error("charge", "too_large")])
+    cancellation = _returned(session, ctx, receipt, data)
+    other_cancellations = [_returned(session, ctx, r, data) for r in others]
+    charge_id = None
+    if data.charge is not None:
+        charge_id = approvals.request_cheque_return_charge(
+            session,
+            ctx,
+            receipt.account_id,
+            instalment_no=min(int(x["instalment_no"]) for x in receipt.content["lines"]),
+            amount=data.charge,
+            reason=f"Bank charge: cheque of receipt {receipt.receipt_number} was returned",
+        )
+    spec = _cfg().cheques_list
+    fresh = repo.events_of(session, [receipt.id]).get(receipt.id, [])
+    return ChequeReturnOut(
+        cheque=_cheque_out(receipt, fresh, today, spec.deposit_due_days),
+        cancellation=cancellation,
+        charge_adjustment_id=charge_id,
+        other_cancellations=other_cancellations,
+    )
+
+
+def _returned(
+    session: Session, ctx: UserContext, receipt: Receipt, data: ChequeReturnIn
+) -> CancellationOut:
     cancellation = approvals.request_cancellation(
         session,
         ctx,
@@ -445,30 +506,36 @@ def mark_returned(
             "returned_on": data.returned_on.isoformat(),
         },
     )
-    charge_id = None
-    if data.charge is not None:
-        charge_id = approvals.request_cheque_return_charge(
-            session,
-            ctx,
-            receipt.account_id,
-            instalment_no=min(int(x["instalment_no"]) for x in receipt.content["lines"]),
-            amount=data.charge,
-            reason=f"Bank charge: cheque of receipt {receipt.receipt_number} was returned",
-        )
-    spec = _cfg().cheques_list
-    fresh = repo.events_of(session, [receipt.id]).get(receipt.id, [])
-    return ChequeReturnOut(
-        cheque=_cheque_out(receipt, fresh, today, spec.deposit_due_days),
-        cancellation=cancellation,
-        charge_adjustment_id=charge_id,
-    )
+    return cancellation
 
 
-def _load_cheque(session: Session, receipt_id: uuid.UUID) -> Receipt:
-    rows = repo.receipts_for_update(session, [receipt_id])
-    if not rows or rows[0].mode != "cheque":
+def _load_cheque(session: Session, receipt_id: uuid.UUID) -> tuple[Receipt, list[Receipt]]:
+    """The cheque receipt, and the other receipts the same cheque paid that can still be asked to
+    be cancelled (not returned, no request and no refund yet), all locked by id."""
+    found = fees_repo.receipts_by_id(session, [receipt_id]).get(receipt_id)
+    if found is None or found.mode != "cheque":
         raise NotFound("Cheque receipt not found")
-    return rows[0]
+    together = repo.receipts_of_cheques(session, [found])[repo.cheque_key(found)]
+    rows = repo.receipts_for_update(session, {receipt_id, *(r.id for r in together)})
+    ids = [r.id for r in rows]
+    events = repo.events_of(session, ids)
+    asked = {
+        x.receipt_id
+        for x in fees_repo.cancellations_of(session, ids)
+        if x.status in ("pending", "approved")
+    }
+    refunds = fees_repo.refunds_of(session, ids)
+    others = [
+        r
+        for r in rows
+        if r.id != receipt_id
+        and r.status == "issued"
+        and r.id not in asked
+        and events.get(r.id)
+        and all(e.status != "returned" for e in events[r.id])
+        and receipts.committed_refunds([x for x in refunds if x.receipt_id == r.id]) == 0
+    ]
+    return next(r for r in rows if r.id == receipt_id), others
 
 
 def deposit_slip_page(session: Session, ctx: UserContext, day: dt.date | None) -> str:
@@ -480,29 +547,33 @@ def deposit_slip_page(session: Session, ctx: UserContext, day: dt.date | None) -
     when = day or c.today(session)
     rows = repo.deposited_on(session, when, _cfg().cheques_list.max_rows)
     total = sum((r.amount for r in rows), start=Decimal("0.00"))
+    # The bank takes one cheque of its whole amount, also when it paid several receipts.
+    cheques: dict[repo.ChequeKey, list[Receipt]] = {}
+    for r in rows:
+        cheques.setdefault(repo.cheque_key(r), []).append(r)
     page = cheque_templates.render_deposit_slip(
         school_name=tenancy.get_tenant(session).name,
         day=format_date(when),
         rows=[
             (
                 str(n),
-                str(r.mode_details.get("cheque_number", "")),
-                str(r.mode_details.get("bank_name", "")),
-                format_date(r.mode_details.get("cheque_date")),
-                r.receipt_number,
-                group_indian(r.amount),
+                str(paid[0].mode_details.get("cheque_number", "")),
+                str(paid[0].mode_details.get("bank_name", "")),
+                format_date(paid[0].mode_details.get("cheque_date")),
+                ", ".join(r.receipt_number for r in paid),
+                group_indian(sum((r.amount for r in paid), start=Decimal("0.00"))),
             )
-            for n, r in enumerate(rows, start=1)
+            for n, paid in enumerate(cheques.values(), start=1)
         ],
         total=group_indian(total),
-        count=len(rows),
+        count=len(cheques),
     )
     c.record(
         session,
         action="fee.cheque.deposit_slip_viewed",
         resource_type="fee_cheques",
         resource_id=None,
-        summary={"day": when.isoformat(), "cheques": len(rows)},
+        summary={"day": when.isoformat(), "cheques": len(cheques)},
     )
     return page
 

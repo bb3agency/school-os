@@ -346,7 +346,11 @@ def write_receipt(
                 "label": label,
                 "head_id": str(head_id) if head_id else None,
                 "head_code": head.code if head else None,
-                "head_name": head.name if head else ledger.LATE_FEE_NAME,
+                "head_name": (
+                    head.name
+                    if head
+                    else (found[1].head_name if found else None) or ledger.LATE_FEE_NAME
+                ),
                 "amount": f"{part:.2f}",
                 "amount_text": _amount_text(part),
             }
@@ -393,6 +397,8 @@ def write_receipt(
         left = max(dues.collectable - amount, ZERO)
         content["balance_after"] = f"{left:.2f}"
         content["balance_after_text"] = _amount_text(left)
+        if any(o.sponsored > 0 or (o.due > 0 and not o.collectable) for _, o in dues.lines):
+            content["other_left"] = True
     if payer is not None:
         # FM-11 (FR-FEE-212): a sponsor's receipt names the sponsor as the payer; a counter receipt
         # the relative or friend who brought the money.

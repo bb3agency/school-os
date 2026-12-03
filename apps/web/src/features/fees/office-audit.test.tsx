@@ -54,6 +54,7 @@ const STATUS = {
 
 const LINE: DueLine = {
   sponsored: "0.00",
+  refunded: "0.00",
   instalment_no: 1,
   label: "Term 1",
   due_on: "2026-09-17",

@@ -14760,6 +14760,7 @@
         "type": "object"
       },
       "ChequeDepositOut": {
+        "description": "``deposited`` counts cheques, not receipts.",
         "properties": {
           "already_deposited": {
             "title": "Already Deposited",
@@ -14970,6 +14971,15 @@
             ],
             "title": "Returned On"
           },
+          "shared_with": {
+            "description": "Other issued receipts of the same cheque (one cheque for several children): they are deposited and returned together.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Shared With",
+            "type": "array"
+          },
           "student_name": {
             "title": "Student Name",
             "type": "string"
@@ -15054,6 +15064,14 @@
           },
           "cheque": {
             "$ref": "#/components/schemas/ChequeOut"
+          },
+          "other_cancellations": {
+            "description": "Those of the other receipts the cheque paid.",
+            "items": {
+              "$ref": "#/components/schemas/CancellationOut"
+            },
+            "title": "Other Cancellations",
+            "type": "array"
           }
         },
         "required": [
@@ -25418,6 +25436,13 @@
           "paid": {
             "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
             "title": "Paid",
+            "type": "string"
+          },
+          "refunded": {
+            "default": "0.00",
+            "description": "Money given back from this line, so due again unless the fee was lowered",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Refunded",
             "type": "string"
           },
           "sponsored": {

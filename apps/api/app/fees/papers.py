@@ -241,6 +241,7 @@ def statement_page(session: Session, ctx: UserContext, account_id: uuid.UUID) ->
                 group_indian(line.charged + line.late_fee + line.adjustment),
                 group_indian(line.concession),
                 group_indian(line.paid),
+                *([group_indian(line.refunded)] if t.refunded else []),
                 group_indian(line.due + line.sponsored),
             )
             for line in account.lines
@@ -249,9 +250,10 @@ def statement_page(session: Session, ctx: UserContext, account_id: uuid.UUID) ->
             group_indian(t.charged + t.late_fees + t.adjustments),
             group_indian(t.concessions),
             group_indian(t.paid),
+            *([group_indian(t.refunded)] if t.refunded else []),
             group_indian(t.balance),
         ),
-        refunded=group_indian(t.refunded) if t.refunded else "",
+        returned=bool(t.refunded),
         receipts=[
             (
                 templates.format_date(r.receipt_date),

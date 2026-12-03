@@ -101,6 +101,15 @@ function lineKey(line: Pick<DueLine, "instalment_no" | "head_id">): string {
   return `${line.instalment_no}:${line.head_id ?? "late"}`;
 }
 
+/**
+ * What a line came to: the fee, or on the line without a fee head the late fee with what was
+ * waived and the bank's charge of a returned cheque (FR-QA5-043).
+ */
+function chargedOnLine(line: DueLine): string {
+  if (line.head_id) return line.charged;
+  return fromPaise((toPaise(line.late_fee) ?? 0) + (toPaise(line.adjustment) ?? 0));
+}
+
 /** The counter's keys, always on screen (docs/17 §5.8; report §2 "shown on screen"). */
 function ShortcutHints() {
   const t = useTranslations("fees.counter");
@@ -244,7 +253,7 @@ function DuesTable({ account }: { account: Account }) {
               </Td>
               {/* A late fee is a line of its own: one column, so that "Due" is never cut off. */}
               <Td numeric className="max-sm:hidden">
-                {formatInr(line.head_id ? line.charged : line.late_fee, locale)}
+                {formatInr(chargedOnLine(line), locale)}
               </Td>
               <Td numeric className="max-sm:hidden">
                 {formatInr(line.paid, locale)}
@@ -502,8 +511,11 @@ function PaymentForm({
   const amountRef = useRef<HTMLInputElement | null>(null);
   const formRef = useRef<HTMLFormElement | null>(null);
   const collectable = toPaise(account.totals.collectable) ?? 0;
-  const [form, setForm] = useState<Form>({
-    amount: initialAmount ?? fromPaise(startAmount(account.lines, collectable)),
+  // Until the clerk types or chooses an amount it follows the dues: another counter may have
+  // taken this money since the account was last on the screen (FR-QA5-047).
+  const suggested = fromPaise(startAmount(account.lines, collectable));
+  const [typed, setForm] = useState<Omit<Form, "amount"> & { amount: string | null }>({
+    amount: initialAmount ?? null,
     mode: "cash",
     chequeNumber: "",
     bankName: "",
@@ -515,6 +527,10 @@ function PaymentForm({
     paidByName: "",
     note: "",
   });
+  const form = useMemo<Form>(
+    () => ({ ...typed, amount: typed.amount ?? suggested }),
+    [typed, suggested],
+  );
   const [custom, setCustom] = useState<Map<string, string> | null>(null);
   /** The field to go to once the chosen mode has drawn it. */
   const nextField = useRef<string | null>(null);
@@ -615,6 +631,8 @@ function PaymentForm({
         return;
       }
       busyRef.current = true;
+      // Sent is sent: a second try after a lost answer asks for the same amount.
+      setForm((current) => ({ ...current, amount: form.amount }));
       setSaving(true);
       setFailure(undefined);
       const mode_details =
@@ -1116,7 +1134,7 @@ export function CounterScreen({ initialAccountId = null }: { initialAccountId?: 
   const searchRef = useRef<HTMLInputElement | null>(null);
   const printRef = useRef<HTMLAnchorElement | null>(null);
   const [accountId, setAccountId] = useState<string | null>(initialAccountId);
-  const account = useAccount(accountId);
+  const account = useAccount(accountId, true);
   const [saved, setSaved] = useState<Receipt | null>(null);
   /** The receipt before this student: printed again without looking for it (a paper jam). */
   const [last, setLast] = useState<Receipt | null>(null);

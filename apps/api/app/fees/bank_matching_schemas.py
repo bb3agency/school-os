@@ -41,6 +41,11 @@ class ChequeOut(_Out):
     # last day the bank takes it.
     post_dated: bool = False
     good_until: dt.date | None = None
+    shared_with: list[uuid.UUID] = Field(
+        default_factory=list,
+        description="Other issued receipts of the same cheque (one cheque for several children): "
+        "they are deposited and returned together.",
+    )
 
 
 class ChequeListOut(_Out):
@@ -67,6 +72,8 @@ class ChequeSkipped(_Out):
 
 
 class ChequeDepositOut(_Out):
+    """``deposited`` counts cheques, not receipts."""
+
     deposited: int
     already_deposited: int
     skipped: list[ChequeSkipped]
@@ -86,6 +93,9 @@ class ChequeReturnOut(_Out):
     cheque: ChequeOut
     cancellation: CancellationOut
     charge_adjustment_id: uuid.UUID | None = None
+    other_cancellations: list[CancellationOut] = Field(
+        default_factory=list, description="Those of the other receipts the cheque paid."
+    )
 
 
 __all__ = [

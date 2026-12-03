@@ -293,22 +293,44 @@ function Statement({ accountId }: { accountId: string }) {
   );
 }
 
-const DUE_COLUMNS = ["charged", "concession", "late_fee", "adjustment", "paid", "due"] as const;
-const DUE_HEADERS: Record<(typeof DUE_COLUMNS)[number], string> = {
+const ALL_DUE_COLUMNS = [
+  "charged",
+  "concession",
+  "late_fee",
+  "adjustment",
+  "paid",
+  "refunded",
+  "sponsored",
+  "due",
+] as const;
+type DueColumn = (typeof ALL_DUE_COLUMNS)[number];
+const DUE_HEADERS: Record<DueColumn, string> = {
   charged: "columns.charged",
   concession: "columns.concession",
   late_fee: "columns.lateFee",
   adjustment: "columns.adjustment",
   paid: "columns.paid",
+  refunded: "columns.refunded",
+  sponsored: "columns.sponsored",
   due: "columns.due",
 };
 
 /** Column totals added as whole paise (never floating-point rupees, FR-FEE-028). */
-function sumLines(lines: readonly DueLine[], key: (typeof DUE_COLUMNS)[number]): string {
-  return fromPaise(lines.reduce((sum, line) => sum + (toPaise(line[key]) ?? 0), 0));
+function sumLines(lines: readonly DueLine[], key: DueColumn): string {
+  return fromPaise(lines.reduce((sum, line) => sum + (toPaise(line[key] ?? "0") ?? 0), 0));
 }
 
-function Dues({ account }: { account: Account }) {
+/** Money given back and a sponsor's part have a column only when there is any: rows add up. */
+function dueColumns(lines: readonly DueLine[]): readonly DueColumn[] {
+  return ALL_DUE_COLUMNS.filter(
+    (key) =>
+      (key !== "refunded" && key !== "sponsored") ||
+      lines.some((line) => (toPaise(line[key] ?? "0") ?? 0) !== 0),
+  );
+}
+
+export function Dues({ account }: { account: Pick<Account, "lines"> }) {
+  const DUE_COLUMNS = dueColumns(account.lines);
   const t = useTranslations("fees.counter");
   const tf = useTranslations("fees");
   const locale = useLocale() as Locale;
