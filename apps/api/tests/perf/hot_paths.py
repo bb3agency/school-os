@@ -179,7 +179,8 @@ HOT_PATHS: tuple[HotPath, ...] = (
         "office_admin",
         "GET",
         lambda s: "/api/v1/dq/findings?limit=50",
-        budget=10,
+        # FR-FIT-064: each student's class: year, sections, classes, enrolments, once per page.
+        budget=11,
     ),
     HotPath(
         "home_dq_summary",

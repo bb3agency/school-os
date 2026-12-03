@@ -3249,6 +3249,7 @@
       },
       "dq": {
         "unknown_profile": "This format no longer exists. Reload the page and choose again.",
+        "bulk_blocker": "A blocker needs its own look: open it and decide there. Take it out of your selection and try again.",
         "no_profile_classes": "Your school has none of the classes this check is for, so there is nothing to check."
       },
       "upload_failed": "The file could not be uploaded. Check your internet connection and upload it again.",
@@ -5588,7 +5589,13 @@
       "blockerNeedsWaive": "This problem stops certificates and submissions. It closes when the correction request that fixes the record is approved, or the office admin or principal can resolve or accept it.",
       "needsConfirmationTitle": "Check this correction before it counts",
       "needsConfirmationBody": "The values now agree, but they were changed without evidence. Certificates and submissions stay blocked until the office admin or principal checks the paper record and confirms the correction with Resolve. If the values disagree again, the problem comes back.",
-      "openStudent": "Open the student's record"
+      "openStudent": "Open the student's record",
+      "navLabel": "Problems of this list",
+      "previousProblem": "Previous problem",
+      "nextProblem": "Next problem",
+      "position": "{position} of {total}",
+      "keysHint": "Press P for the previous problem and N for the next. After Resolve or Accept the next one opens.",
+      "closedNext": "Closed. This is the next problem of your list."
     },
     "rules": {
       "title": "What SchoolOS checks",
@@ -5660,7 +5667,45 @@
     "chipSection": "Chosen section",
     "chipOneStudent": "One student",
     "moreFilters": "More filters: status",
-    "unnamedStudent": "Name not recorded"
+    "unnamedStudent": "Name not recorded",
+    "classSection": "Class {section}",
+    "filterNameKind": "Name difference",
+    "nameKind": {
+      "any": "Any",
+      "ORDER": "Words in another order",
+      "SPACING": "Spaces only",
+      "INITIALS": "Initial instead of the full word",
+      "VARIANT": "Another spelling (Lakshmi, Laxmi)",
+      "PARTIAL": "Surname or another part left out",
+      "TYPO": "Likely typing mistake",
+      "DIFFERENT": "Different names"
+    },
+    "order": {
+      "legend": "Order",
+      "severity": "Most serious first",
+      "student": "One student at a time"
+    },
+    "byStudentTitle": "{count, plural, one {# problem} other {# problems}}, student by student",
+    "together": {
+      "select": "Select {student}, {rule}",
+      "accept": "Accept as they are",
+      "acceptTitle": "{count, plural, one {Accept # problem as it is} other {Accept # problems as they are}}",
+      "acceptBody": "One reason for all of them. Use this only when the values are right as they are. You will be asked to confirm it's you.",
+      "usual": "Usual reasons",
+      "usualHint": "Choosing one fills in the box below; you can change it.",
+      "usualNone": "Write my own",
+      "reasons": {
+        "surname": "Same child: Aadhaar leaves out the surname. Checked with the admission register.",
+        "spelling": "Same child: the parents keep both spellings. Checked with the admission register.",
+        "initials": "Same child: one record has the initial only. Checked with the admission register.",
+        "age": "Checked: the child is repeating the class or joined late. The date of birth is right."
+      },
+      "resolve": "Resolve",
+      "resolveTitle": "{count, plural, one {Resolve # problem} other {Resolve # problems}}",
+      "resolveBody": "One note for all of them. A problem that is still there at the next check opens again.",
+      "done": "{count, plural, one {# problem closed.} other {# problems closed.}}",
+      "skipped": "{count, plural, one {# was left as it is, because someone else changed it meanwhile.} other {# were left as they are, because someone else changed them meanwhile.}}"
+    }
   },
   "fixLetters": {
     "nav": "Letters to fix owners",
@@ -5815,7 +5860,8 @@
     "openSensitiveSlips": "Open slips with Aadhaar details",
     "sensitiveSlipsNote": "These slips show the names and dates as printed on Aadhaar. Opening them is recorded in the audit log. Keep the printouts safe.",
     "newTab": "opens in a new tab",
-    "shareLabel": "Students ready for {profile}"
+    "shareLabel": "Students ready for {profile}",
+    "printClassList": "Print list for the class teacher"
   },
   "changeRequests": {
     "nav": "Correction requests",
@@ -16701,7 +16747,7 @@
       "apaar": "APAAR ID"
     },
     "unverifiedTitle": "Format not yet confirmed",
-    "unverifiedBody": "This request follows the public guidance we could find. Show it to your MEO office once and tell us if they want another format.",
+    "unverifiedBody": "This request follows the public guidance we could find. Guides name form S03 (Student Basic Details Correction) for these changes: ask your MEO office whether to attach it. For the 2026 SSC roll UDISE+ was corrected only where the new value matched Aadhaar, so where a line says it does not match, the parent corrects Aadhaar first.",
     "noneTitle": "Nothing to ask for",
     "noneBody": "UDISE+ agrees with the school's records for every student this check covers.",
     "summary": "{lines, plural, one {# correction} other {# corrections}} for {students, plural, one {# student} other {# students}}; {requested, plural, =0 {none requested yet} one {# already requested} other {# already requested}}.",

@@ -1,10 +1,11 @@
 "use client";
 
 import type { AcademicYear, SchoolClass, Section } from "@schoolos/api-client";
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { useLocale } from "next-intl";
 import { useMemo } from "react";
 import { listAll, unwrap, useBffClient } from "@/lib/bff/query";
+import { findingsQuery, type FindingFilters } from "./filters";
 import type { AttributeDef, DqProfile, DqRule } from "./types";
 
 /** Query-key roots; mutations invalidate by these prefixes. */
@@ -34,6 +35,32 @@ export const DQ_WRITE_INVALIDATES = [
   ["staff", "dq", "readiness"],
   ["staff", "certificates", "preview"],
 ] as const;
+
+const PAGE_SIZE = 100;
+
+/**
+ * The findings of these filters, page by page. The list and the problem opened from it read the
+ * same cache, so "next problem" needs no second request (FR-FIT-066). `null`: not asked for.
+ */
+export function useFindingPages(filters: FindingFilters | null) {
+  const api = useBffClient("staff");
+  const query = filters ? findingsQuery(filters) : null;
+  return useInfiniteQuery({
+    queryKey: [...DQ_KEYS.findings, "list", query],
+    queryFn: ({ pageParam }) =>
+      unwrap(
+        api.GET("/api/v1/dq/findings", {
+          params: {
+            query: { ...query, limit: PAGE_SIZE, ...(pageParam ? { cursor: pageParam } : {}) },
+          },
+        }),
+      ),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.next_cursor,
+    enabled: query !== null,
+    retry: false,
+  });
+}
 
 const CATALOG_STALE_MS = 10 * 60_000;
 

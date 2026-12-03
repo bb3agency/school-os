@@ -2,6 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
+import { useState } from "react";
 import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
@@ -13,12 +14,14 @@ import { Icon } from "@/components/ui/Icon";
 import { TextAreaField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
 import { PageHeader } from "@/components/ui/PageHeader";
+import { RecordNav, recordNeighbours, type RecordNeighbours } from "@/components/ui/RecordNav";
 import { SelectField } from "@/components/ui/Select";
+import { useToast } from "@/components/ui/Toaster";
 import { Timeline } from "@/components/ui/Timeline";
 import { Value } from "@/components/ui/Value";
 import { CR_APPROVE, CR_REQUEST, ifMatch } from "@/features/change-requests/types";
 import { useTeluguEnabled } from "@/i18n/LanguagesProvider";
-import { Link } from "@/i18n/navigation";
+import { Link, useRouter } from "@/i18n/navigation";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { RetryFailed } from "@/lib/bff/retry-failed";
 import { useStaffCan } from "@/lib/bff/staff-me";
@@ -30,8 +33,10 @@ import {
   DQ_WRITE_INVALIDATES,
   profileLabel,
   useAttributes,
+  useFindingPages,
   useProfiles,
 } from "./data";
+import { findingHref, findingsHref, type FindingFilters } from "./filters";
 import { FindingStatusBadge, SeverityBadge, SourceChip, useFindingValue } from "./parts";
 import {
   isUnresolved,
@@ -163,7 +168,14 @@ function correctionHref(finding: Finding): string {
  * history, and resolve (note or change request) or waive (reason; step-up MFA, the API
  * answers 428 and the app re-authenticates).
  */
-export function FindingDetailScreen({ findingId }: { findingId: string }) {
+export function FindingDetailScreen({
+  findingId,
+  from = null,
+}: {
+  findingId: string;
+  /** The list it was opened from: previous / next, and the next one after a decision. */
+  from?: FindingFilters | null;
+}) {
   const t = useTranslations("findings");
   const td = useTranslations("findings.detail");
   const tc = useTranslations("common");
@@ -180,6 +192,22 @@ export function FindingDetailScreen({ findingId }: { findingId: string }) {
       }),
     ),
   );
+  const router = useRouter();
+  const list = useFindingPages(from);
+  const ids = list.data?.pages.flatMap((page) => page.data.map((row) => row.id)) ?? [];
+  const found = recordNeighbours(ids, findingId);
+  // A decided problem leaves the list; where it stood is kept, so "next" still works.
+  const [place, setPlace] = useState<{ id: string; at: RecordNeighbours } | null>(null);
+  if (found && (place?.id !== findingId || place.at.next !== found.next)) {
+    setPlace({ id: findingId, at: found });
+  }
+  const neighbours = found ?? (place?.id === findingId ? place.at : null);
+  const toast = useToast();
+  const afterDecision = () => {
+    if (!neighbours?.next) return;
+    toast.show({ title: td("closedNext"), tone: "success" });
+    router.push(findingHref(neighbours.next, from));
+  };
   const studentId = finding.status === "ready" ? finding.data.student.id : null;
   const canSeeRequests = can([CR_REQUEST, CR_APPROVE]);
   const requests = useQuery({
@@ -229,10 +257,24 @@ export function FindingDetailScreen({ findingId }: { findingId: string }) {
     (item) => item.status === "pending" || item.status === "approved",
   );
 
+  const listHref = from ? findingsHref(from) : "/findings";
   return (
     <div className="space-y-5">
+      {neighbours ? (
+        <RecordNav
+          neighbours={neighbours}
+          href={(id) => findingHref(id, from)}
+          labels={{
+            nav: td("navLabel"),
+            previous: td("previousProblem"),
+            next: td("nextProblem"),
+            position: td("position", { position: neighbours.position, total: neighbours.total }),
+            keys: td("keysHint"),
+          }}
+        />
+      ) : null}
       <PageHeader
-        breadcrumb={[{ label: t("title"), href: "/findings" }, { label: data.rule_id }]}
+        breadcrumb={[{ label: t("title"), href: listHref }, { label: data.rule_id }]}
         // Whose record and which field: the two things the clerk has to look up.
         title={
           <span className="inline-flex items-center gap-3">
@@ -248,6 +290,11 @@ export function FindingDetailScreen({ findingId }: { findingId: string }) {
         description={
           <span className="flex flex-wrap items-baseline gap-x-5 gap-y-1 text-sm">
             <span>{td("title", { rule: data.rule_id })}</span>
+            {data.student.class_section ? (
+              <span className="font-semibold text-ink">
+                {t("classSection", { section: data.student.class_section })}
+              </span>
+            ) : null}
             {data.student.admission_no ? (
               <span className="font-mono break-all">
                 {t("admissionNo", { number: data.student.admission_no })}
@@ -292,6 +339,7 @@ export function FindingDetailScreen({ findingId }: { findingId: string }) {
                   title={td("resolveTitle")}
                   description={blocker ? td("blockerResolveBody") : td("resolveBody")}
                   confirmLabel={td("resolve")}
+                  onSuccess={afterDecision}
                   consequence={td("resolveConsequence")}
                   stepUp={blocker}
                   schema={resolveSchema}
@@ -343,6 +391,7 @@ export function FindingDetailScreen({ findingId }: { findingId: string }) {
                   title={td("waiveTitle")}
                   description={td("waiveBody")}
                   confirmLabel={td("waive")}
+                  onSuccess={afterDecision}
                   consequence={td("waiveConsequence")}
                   confirmVariant="danger"
                   stepUp
@@ -525,7 +574,7 @@ export function FindingDetailScreen({ findingId }: { findingId: string }) {
         <ButtonLink href={`/findings?student_id=${data.student.id}`} variant="secondary" size="sm">
           {td("allForStudent")}
         </ButtonLink>
-        <ButtonLink href="/findings" variant="ghost" size="sm">
+        <ButtonLink href={listHref} variant="ghost" size="sm">
           {td("backToList")}
         </ButtonLink>
       </nav>

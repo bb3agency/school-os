@@ -58,6 +58,11 @@ export type SlipTarget = { studentId: string } | { sectionId: string };
  * Aadhaar-as-printed values are masked unless `includeSensitive` (SEC-045: the API then needs
  * student.read_sensitive and a recent MFA sign-in).
  */
+/** FR-FIT-068: the A4 list of one section for its class teacher (no values on it). */
+export function classListHref(profileKey: string, sectionId: string): string {
+  return `/bff/api/v1/dq/readiness/${encodeURIComponent(profileKey)}/class-list?section_id=${encodeURIComponent(sectionId)}`;
+}
+
 export function slipHref(
   profileKey: string,
   target: SlipTarget,

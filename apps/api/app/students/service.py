@@ -2344,6 +2344,23 @@ def _sensitive_reach(
 documents.set_student_reach(_sensitive_reach)
 
 
+def class_labels(
+    session: Session, student_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, tuple[str, str | None]]:
+    """Student -> (class and section "IX-A", roll number) in the current academic year, for lists
+    whose students the caller already authorised (findings, the class teacher's list; FR-FIT-064).
+    Students without a current class are absent."""
+    structure = _structure(session)
+    if structure.year_id is None or not student_ids:
+        return {}
+    out: dict[uuid.UUID, tuple[str, str | None]] = {}
+    for row in repo.active_enrollments_of(session, list(student_ids)):
+        label = structure.label(row.section_id)
+        if row.academic_year_id == structure.year_id and label is not None:
+            out[row.student_id] = (label, row.roll_no)
+    return out
+
+
 def current_placements(
     session: Session, student_ids: Collection[uuid.UUID] | None = None
 ) -> dict[uuid.UUID, uuid.UUID]:

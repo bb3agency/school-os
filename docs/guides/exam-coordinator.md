@@ -124,7 +124,7 @@ Work through these in order, starting at least a month before the window.
    portal. Open each problem and fix it (section 3).
 3. **Board readiness**: choose the board or portal. Select **Start the check**. Open each section to
    see who is not ready and why. Use **Print slips for this section** to send parent slips home to
-   correct details.
+   correct details, and **Print list for the class teacher** for who must bring what.
 4. **Exports**: when readiness is high, open **Exports**, choose **Pre-check before you submit**
    (**New pre-check**), choose the **Format** (the board or portal), then **Make the pre-check**.
    Confirm it's you, then download the file. Its "ready to enter" sheet lists the fields in the

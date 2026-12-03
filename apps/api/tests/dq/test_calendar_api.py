@@ -479,7 +479,8 @@ def test_US_3104_AC1_readiness_shows_the_next_window(admin_engine: Engine, api: 
     assert confirm(api, s.people["principal"], s, SSC_EVENT).status_code == 200
     overview = api.call(office, "GET", "/api/v1/dq/readiness", params={"profile_keys": ["apaar"]})
     apaar = overview.json()["summaries"][0]["next_window"]
-    assert apaar["event_key"] == "udise_plus_2026_freeze"  # closes before the APAAR drive
+    # UDISE+ closed on 30 September (FR-FIT-070), so the APAAR drive is next.
+    assert apaar["event_key"] == "apaar_2026_generation_drive"
     ssc = api.call(office, "GET", "/api/v1/dq/readiness/bseap-ssc-2027").json()["next_window"]
     assert ssc["event_key"] == SSC_EVENT  # the fee windows closed (confirmed in the past)
     assert ssc["confirmed"] is True

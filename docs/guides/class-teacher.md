@@ -127,6 +127,8 @@ decision.
 ## 5. Problems in your section's records
 
 **Check before submitting** and **Board readiness** show the problems and readiness of your sections.
+On **Board readiness**, open your section and select **Print list for the class teacher**: by roll
+number, which child must bring which paper, with a box to tick.
 You cannot fix records yourself: print the list (**Print**) or the parent slips and give them to the
 office, or ask parents to bring the right documents.
 

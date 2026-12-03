@@ -213,7 +213,7 @@ test.describe
       "Enter",
       "open finding link",
     );
-    await expect(page).toHaveURL(new RegExp(`:\\d+/findings/${IDS.findingFather}$`));
+    await expect(page).toHaveURL(new RegExp(`:\\d+/findings/${IDS.findingFather}\\?from=list$`));
     await checkScreen(page, "finding detail", [
       "Problem DQ-004",
       "Synthetica Venkata Rao",
@@ -233,6 +233,9 @@ test.describe
       "confirm resolve",
     );
     await expect(resolveDialog).toBeHidden();
+    // FR-FIT-066: the next problem of the list opens; the resolved one says what was done.
+    await expect(page).toHaveURL(new RegExp(`:\\d+/findings/${IDS.findingGender}\\?from=list$`));
+    await page.goto(`/findings/${IDS.findingFather}`);
     await expect(page.getByText("Resolved on")).toBeVisible();
     await checkScreen(
       page,

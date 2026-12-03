@@ -11,10 +11,12 @@
 # change (documents accepted, fees, how often a date of birth may be updated); the board letter
 # follows the school-to-board practice described in secondary sources. Confirm with a pilot
 # school, then set `verified: true` and bump `version`. Lead decision D86, PO to confirm.
-version: 1
+version: 2
 verified: false
 source:
-  - UIDAI public guidance on demographic updates at an Aadhaar centre (uidai.gov.in; page not checked, unverified wording)
+  - https://uidai.gov.in//images/SOP_for_DOB_update.pdf (UIDAI, 24 Dec 2025 with corrigendum; read on 3 Dec 2026)
+  - https://www.freepressjournal.in/business/new-aadhaar-name-update-rules-explained-what-documents-you-need-for-minor-major-changes (UIDAI name SOP of 18 Sep 2026, as reported; the SOP itself was not found)
+  - https://www.thehansindia.com/tech/uidai-revises-aadhaar-name-update-rules-sets-new-document-requirements-1129483 (the same SOP, as reported)
   - docs/research/2026-11-features/ai-platform.md (FA-08)
   - docs/18 R1.1 (each readiness difference names who must fix it)
 
@@ -40,19 +42,52 @@ letters:
     title: Please update your child's Aadhaar details
     salutation: Dear parent or guardian,
     intro: >-
-      Before the school sends your child's details for the check named below, we compare the
-      school's records with the details printed on your child's Aadhaar card. For the details
-      listed here, the Aadhaar card does not match the school's record. The board and the
-      government portals check a child's details against Aadhaar, so they must be the same.
+      Before the school sends your child's details to the board or portal named above, we compare
+      our records with your child's Aadhaar card. The details listed here do not match. Boards and
+      government portals check a child's details against Aadhaar, so both must be the same.
     steps:
-      - Visit an Aadhaar enrolment or update centre with your child.
-      - Ask for an update of the details listed above, so that they match the school's record.
       - >-
-        Take your child's proof documents, for example the birth certificate or a certificate
-        from the school. The centre will tell you which documents it accepts and any fee.
+        Go to an Aadhaar enrolment or update centre with your child and ask for the details above
+        to be corrected, so that they match the school's record.
+      - >-
+        Take the papers named under "What to take". The centre decides which papers it accepts
+        and tells you the fee.
       - >-
         After the update, bring a copy of the updated Aadhaar card, or the update acknowledgement
         slip, to the school office.
+    # FR-FIT-067: what to take, by the kind of difference (docs/03 §3.129). `verified: true` only
+    # where the official paper was read. `name_small`: what UIDAI calls a minor change (spaces,
+    # an initial written out, a surname or middle name added, the order, a spelling that sounds
+    # the same); `name_marks`: capital letters and dots only; `name_other`: another name.
+    take_heading: What to take
+    take:
+      name_marks:
+        text: Only capital letters or dots differ. The centre can correct this without papers.
+        verified: false
+      name_small:
+        text: >-
+          A small correction (a surname, an initial, a space or the spelling). Take a proof of
+          identity in the child's name with the name written as in the school's record, or the
+          proof of relationship if a parent applies as the head of the family.
+        verified: false
+      name_other:
+        text: >-
+          The two names are very different. Come to the school office first with the child's birth
+          certificate: for a full change of name the Aadhaar rules ask for a Gazette notification.
+        verified: false
+      dob:
+        text: >-
+          The child's birth certificate. Below 18 years it is the only paper the Aadhaar rules
+          accept for a date of birth; a school certificate is not enough. If the birth certificate
+          itself is wrong, it must be corrected first by the office that issued it.
+        verified: true
+      gender:
+        text: The child's birth certificate, or a proof of identity that shows the gender.
+        verified: false
+    # Kinds of difference (readiness.yaml) that make a name correction `name_marks` or `name_other`;
+    # every other kind is `name_small`.
+    name_marks_kinds: [case, punctuation]
+    name_other_kinds: [different, script]
     reply_by: Please bring the updated copy to the school office by
     privacy_note: >-
       Please do not write the Aadhaar number on this letter. The school does not need it and

@@ -4657,6 +4657,52 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dq/findings/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Resolve Findings
+         * @description Resolve up to 200 findings with one note (permission ``dq.findings.resolve``). Blockers,
+         *     findings outside your scope and changed findings as in ``POST /dq/findings/waive``. A problem
+         *     that is still there comes back at the next check.
+         */
+        post: operations["resolve_findings_api_v1_dq_findings_resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dq/findings/waive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Waive Findings
+         * @description Accept up to 200 findings with one reason (permission ``dq.findings.waive`` with a fresh
+         *     MFA sign-in, else 428 ``step_up_required``), for example every child whose Aadhaar leaves out
+         *     the surname. A blocker in the list: 422, nothing is changed (open each one). One finding
+         *     outside your scope: 404, nothing is changed. Findings someone changed since ``version``, or
+         *     already closed, are skipped and counted.
+         */
+        post: operations["waive_findings_api_v1_dq_findings_waive_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dq/profiles": {
         parameters: {
             query?: never;
@@ -4743,6 +4789,29 @@ export interface paths {
          *     ``nothing_to_print``.
          */
         get: operations["board_letter_api_v1_dq_readiness__profile_key__board_letter_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dq/readiness/{profile_key}/class-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Readiness Class List
+         * @description One section's list for the class teacher (FR-FIT-068): in roll number order, each student
+         *     whose parent has something to do, what the child should bring, and a box to tick. No value
+         *     of any record, only what to ask for (permission ``dq.readiness.read``; a section outside your
+         *     scope: 404). Printing is audited.
+         */
+        get: operations["readiness_class_list_api_v1_dq_readiness__profile_key__class_list_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -24245,6 +24314,36 @@ export interface components {
             /** Sections */
             sections: components["schemas"]["SectionCountsOut"][];
         };
+        /** BulkFindingsOut */
+        BulkFindingsOut: {
+            /** Done */
+            done: number;
+            /**
+             * Skipped
+             * @description Findings someone else changed or closed meanwhile; they are as they were.
+             */
+            skipped: number;
+        };
+        /**
+         * BulkResolveIn
+         * @description Resolve several findings with one note (FR-FIT-065). Never blockers.
+         */
+        BulkResolveIn: {
+            /** Items */
+            items: components["schemas"]["FindingItemIn"][];
+            /** Note */
+            note: string;
+        };
+        /**
+         * BulkWaiveIn
+         * @description Accept several findings with one reason (FR-FIT-065). Never blockers.
+         */
+        BulkWaiveIn: {
+            /** Items */
+            items: components["schemas"]["FindingItemIn"][];
+            /** Reason */
+            reason: string;
+        };
         /**
          * CalendarAssigneeOut
          * @description An active member who can own a portal window (names and role keys only).
@@ -32661,6 +32760,19 @@ export interface components {
             /** Updated At */
             updated_at: string | null;
             /** Version */
+            version: number;
+        };
+        /** FindingItemIn */
+        FindingItemIn: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Version
+             * @description The version you saw; a newer one is skipped.
+             */
             version: number;
         };
         /** FindingOut */
@@ -50717,6 +50829,11 @@ export interface components {
         StudentRef: {
             /** Admission No */
             admission_no: string | null;
+            /**
+             * Class Section
+             * @description Current class and section, e.g. "IX-A" (findings list).
+             */
+            class_section?: string | null;
             /** Display Name */
             display_name: string | null;
             /**
@@ -64821,6 +64938,10 @@ export interface operations {
                 cursor?: string | null;
                 /** @description Page size (max 200). */
                 limit?: number;
+                /** @description Only these kinds of name difference, e.g. PARTIAL (no surname) */
+                match_class?: ("ORDER" | "SPACING" | "INITIALS" | "VARIANT" | "PARTIAL" | "TYPO" | "DIFFERENT")[] | null;
+                /** @description student: the findings of one student together, most serious first */
+                order?: "severity" | "student";
                 profile_key?: string | null;
                 rule_id?: ("DQ-001" | "DQ-002" | "DQ-003" | "DQ-004" | "DQ-005" | "DQ-006" | "DQ-007" | "DQ-008" | "DQ-009" | "DQ-010" | "DQ-011" | "DQ-012" | "DQ-021" | "DQ-022" | "DQ-030" | "DQ-031" | "DQ-032" | "DQ-033" | "DQ-034")[] | null;
                 section_id?: string | null;
@@ -64981,6 +65102,98 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FindingOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    resolve_findings_api_v1_dq_findings_resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkResolveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkFindingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    waive_findings_api_v1_dq_findings_waive_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkWaiveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkFindingsOut"];
                 };
             };
             /** @description Validation Error */
@@ -65178,6 +65391,53 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Too many requests (`rate_limited`, docs/09 §2.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`. */
+            429: {
+                headers: {
+                    /** @description Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers). */
+                    RateLimit?: string;
+                    /** @description Policies that applied (draft-ietf-httpapi-ratelimit-headers). */
+                    "RateLimit-Policy"?: string;
+                    /** @description Seconds to wait before retrying (RFC 9110 §10.2.3). */
+                    "Retry-After"?: number;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    readiness_class_list_api_v1_dq_readiness__profile_key__class_list_get: {
+        parameters: {
+            query: {
+                section_id: string;
+            };
+            header?: never;
+            path: {
+                /** @description Readiness profile, e.g. bseap-ssc-2027, apaar */
+                profile_key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Print-ready A4 list */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": string;
+                };
             };
             /** @description Validation Error */
             422: {

@@ -72,6 +72,9 @@ from app.dq.rules import Severity, load_rules
 from app.dq.schemas import (
     Bilingual,
     BoardFieldOut,
+    BulkFindingsOut,
+    BulkResolveIn,
+    BulkWaiveIn,
     FindingFilters,
     FindingOut,
     FindingValue,
@@ -269,6 +272,7 @@ class _Display:
 
     values: Mapping[uuid.UUID, str | None]
     names: Mapping[uuid.UUID, tuple[str | None, str | None]]
+    classes: Mapping[uuid.UUID, tuple[str, str | None]]
 
 
 def _display(session: Session, rows: Sequence[RowMapping], labels: _Labels) -> _Display:
@@ -294,7 +298,9 @@ def _display(session: Session, rows: Sequence[RowMapping], labels: _Labels) -> _
         )
         for sid, per in canon.items()
     }
-    return _Display(values=current, names=names)
+    return _Display(
+        values=current, names=names, classes=students.class_labels(session, list(student_ids))
+    )
 
 
 def _uuid_or_none(value: object) -> uuid.UUID | None:
@@ -333,9 +339,15 @@ def _finding_out(
             )
         )
     name, admission_no = display.names.get(row["student_id"], (None, None))
+    class_section, _roll = display.classes.get(row["student_id"], (None, None))
     return FindingOut(
         id=row["id"],
-        student=StudentRef(id=row["student_id"], display_name=name, admission_no=admission_no),
+        student=StudentRef(
+            id=row["student_id"],
+            display_name=name,
+            admission_no=admission_no,
+            class_section=class_section,
+        ),
         related_student_id=related,
         rule_id=row["rule_id"],
         rule_version=row["rule_version"],
@@ -840,9 +852,11 @@ def list_findings(
             rule_ids=filters.rule_id,
             profile_key=filters.profile_key,
             attribute_key=filters.attribute_key,
+            match_classes=filters.match_class,
         ),
         offset=offset,
         limit=limit + 1,
+        by_student=filters.order == "student",
     )
     more = len(rows) > limit
     return Page[FindingOut](
@@ -1086,6 +1100,105 @@ def waive_finding(
         },
     )
     return _render(session, [updated], reach)[0]
+
+
+# --- findings: many at once (FR-FIT-065) ----------------------------------------------------------
+
+
+def _bulk_rows(
+    session: Session, ctx: UserContext, permission: str, data: BulkWaiveIn | BulkResolveIn
+) -> tuple[list[RowMapping], int]:
+    """The findings a bulk action may change, locked, and how many are skipped because someone
+    changed or closed them meanwhile. One finding outside the caller's reach: 404 for all. A
+    blocker: 422, each needs its own look (lead decision D114)."""
+    versions = {item.id: item.version for item in data.items}
+    rows = repo.lock_findings(session, versions)
+    reach = _reach(session, ctx)
+    if len(rows) != len(versions) or not all(_visible(reach, r["student_id"]) for r in rows):
+        raise NotFound("Finding not found")
+    for row in rows:
+        _require_action_scope(session, ctx, permission, row)
+    if any(r["severity"] == Severity.BLOCKER.value for r in rows):
+        raise ValidationFailed(
+            [{"field": "items", "code": "blocker", "message_key": "errors.dq.bulk_blocker"}],
+            detail="Blockers are decided one at a time: open each one.",
+        )
+    fresh = [
+        r for r in rows if r["status"] in ACTIVE_STATUSES and r["version"] == versions[r["id"]]
+    ]
+    return fresh, len(rows) - len(fresh)
+
+
+def _bulk_update(
+    session: Session,
+    rows: Sequence[RowMapping],
+    values: Mapping[str, Any],
+    *,
+    action: str,
+    summary: Mapping[str, Any],
+) -> None:
+    for row in rows:
+        if repo.update_finding(session, row["id"], values, expected_version=row["version"]) is None:
+            raise PreconditionFailed(  # pragma: no cover - the rows are locked
+                "The finding was changed by someone else. Reload and try again."
+            )
+        _audit(
+            session,
+            action=action,
+            resource_type="dq_finding",
+            resource_id=row["id"],
+            summary={
+                "student_id": row["student_id"],
+                "rule_id": row["rule_id"],
+                "severity": row["severity"],
+                "together": len(rows),
+                **summary,
+            },
+        )
+
+
+def waive_findings(session: Session, ctx: UserContext, data: BulkWaiveIn) -> BulkFindingsOut:
+    """Accept several findings with one reason (US-502, FR-FIT-065), e.g. every child whose
+    Aadhaar leaves out the surname. Permission ``dq.findings.waive``; each finding keeps its own
+    waiver and its own audit event ``dq.finding.waived``."""
+    _reject_aadhaar("reason", data.reason)
+    rows, skipped = _bulk_rows(session, ctx, WAIVE, data)
+    _bulk_update(
+        session,
+        rows,
+        {
+            "status": "waived",
+            "waived_by": ctx.user_id,
+            "waived_at": repo.now(session),
+            "waived_reason": data.reason.strip(),
+        },
+        action="dq.finding.waived",
+        summary={"step_up": False},
+    )
+    log.info("dq.findings.waived_together", count=len(rows))
+    return BulkFindingsOut(done=len(rows), skipped=skipped)
+
+
+def resolve_findings(session: Session, ctx: UserContext, data: BulkResolveIn) -> BulkFindingsOut:
+    """Resolve several findings with one note (FR-FIT-065). Permission ``dq.findings.resolve``; a
+    conflict that is still there comes back at the next check, like a single resolve."""
+    _reject_aadhaar("note", data.note)
+    rows, skipped = _bulk_rows(session, ctx, RESOLVE, data)
+    _bulk_update(
+        session,
+        rows,
+        {
+            "status": "resolved",
+            "resolution": "note",
+            "resolution_note": data.note.strip(),
+            "resolved_by": ctx.user_id,
+            "resolved_at": repo.now(session),
+        },
+        action="dq.finding.resolved",
+        summary={"resolution": "note", "has_note": True, "step_up": False},
+    )
+    log.info("dq.findings.resolved_together", count=len(rows))
+    return BulkFindingsOut(done=len(rows), skipped=skipped)
 
 
 # --- catalog and summary --------------------------------------------------------------------------

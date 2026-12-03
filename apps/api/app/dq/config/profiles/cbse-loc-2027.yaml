@@ -8,13 +8,15 @@
 # published PDF is a scan); field names and code lists are best guesses. Confirm with a CBSE
 # school's LOC screen, then set `verified: true` and bump `version`.
 key: cbse-loc-2027
-version: 1
+version: 2
 label_en: CBSE list of candidates (Class X and XII) 2027
 label_te: CBSE అభ్యర్థుల జాబితా (X, XII తరగతులు) 2027
 board: CBSE
 classes: [X, XII]
 verified: false
 source:
+  - https://images.assettype.com/edexlive/2026-09-12/e78jxwyu/LOC_Prior_Information_10092026.pdf  # CBSE notice of 10 Sep 2026, read
+  - https://news.careers360.com/cbse-board-exams-2027-loc-submission-for-classes-10-12-begins-tomorrow-check-dates-and-fees
   - https://www.cbse.gov.in/cbsenew/cbse.html
   - https://news.careers360.com/cbse-board-exams-apaar-id-class-9-11-loc-registration-2026-27-two-level-10-maths-social-science-2028/amp
   - https://righttoinformation.wiki/cbse-apaar-id-board-exam-registration-mandatory-2026-27
@@ -31,6 +33,7 @@ name_format:
   max_length: 100
   latin_only: true
   allowed_punctuation: " .'"
+  no_titles: true             # FR-FIT-071: no Smt., Mr., Late (reported; CBSE prints them as typed)
 
 # APAAR ID is mandatory in the LOC from 2026-27 (reported); REFUSED / NOGEN as in registration.
 needs_apaar: true
@@ -50,7 +53,7 @@ board_fields:
   - {name: "Registration number (from Class IX/XI)", attribute: null,
      note: "Printed on the registration slip; SchoolOS does not hold it yet."}
   - {name: "Candidate's name", attribute: full_name,
-     note: "Must match the Class IX/XI registration; no titles."}
+     note: "Full name as in the admission register (CBSE notice of 10 Sep 2026), the same as in the Class IX/XI registration; no titles."}
   - {name: "Mother's name", attribute: mother_name}
   - {name: "Father's name", attribute: father_name}
   - {name: "Date of birth", attribute: dob}

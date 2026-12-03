@@ -3,15 +3,17 @@
 :func:`classify` compares two name values (e.g. admission register vs Aadhaar-as-printed) and
 returns the first match class that applies, in the specification's order::
 
-    EXACT  ORDER  SPACING  INITIALS  VARIANT  TYPO  DIFFERENT     (+ MISSING for empty input)
+    EXACT  ORDER  SPACING  INITIALS  VARIANT  PARTIAL  TYPO  DIFFERENT   (+ MISSING for empty)
 
 Pipeline (normalisation is :mod:`app.core.textnorm`; this module adds the matching rules):
 
 1. Tokens: NFC, zero-width characters dropped, split on spaces, dots, hyphens, underscores,
    commas and slashes (the textnorm separators); each piece becomes one
-   :func:`~app.core.textnorm.comparison_key` token. A single letter is an initial; a two-letter
-   digraph from the policy (``CH.``) and a single Telugu syllable (``కె.``) are initials when
-   followed by a dot.
+   :func:`~app.core.textnorm.comparison_key` token. A single letter is an initial; so are a
+   two-letter digraph from the policy (``CH``, ``CH.``), a single Telugu syllable followed by a
+   dot (``కె.``) and the letters of a short word without a vowel (``KVS`` is ``K. V. S.``;
+   FR-FIT-061), except the register's short forms ``SK``, ``MD``, ``SD``. Titles (``SMT``,
+   ``LATE``, ``MR.``) are not part of a name and are dropped.
 2. Telugu script: before transliteration, vowel length is folded (long ii, ee, uu, oo, aa become
    short; vocalic r becomes "ri") because Latin school spellings write short vowels
    ("KOMMINENI" for కొమ్మినేని, not "KOMMINEENI"). When
@@ -20,7 +22,9 @@ Pipeline (normalisation is :mod:`app.core.textnorm`; this module adds the matchi
 3. Classes are decided by a token alignment: every token on each side is paired once. Pairs
    can be equal tokens, adjacent tokens joined on one side (SPACING), an initial with a word
    that starts with it (INITIALS), tokens equal after the variant dictionary and phonetic key
-   (VARIANT), or tokens whose Jaro-Winkler or trigram similarity reaches the threshold (TYPO).
+   (VARIANT), or tokens whose Jaro-Winkler or trigram similarity reaches the threshold, or which
+   differ by one slip of the keyboard (TYPO). PARTIAL (FR-FIT-060): every token of one side pairs
+   as for VARIANT and the other side has more ("SAI CHARAN", "POTHULA SAI CHARAN").
    Each stage allows the kinds of the stages before it, and order is free from ORDER on, so a
    name with several differences gets the most severe class among them ("VENKATASAI K" vs
    "KOMMINENI VENKATA SAI" is INITIALS). From INITIALS on, at least one full word must pair.
@@ -33,11 +37,12 @@ never raises for any string input.
 
 from __future__ import annotations
 
+import dataclasses
 import functools
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import StrEnum
 from importlib import resources
@@ -58,6 +63,7 @@ class MatchClass(StrEnum):
     SPACING = "SPACING"
     INITIALS = "INITIALS"
     VARIANT = "VARIANT"
+    PARTIAL = "PARTIAL"
     TYPO = "TYPO"
     DIFFERENT = "DIFFERENT"
     MISSING = "MISSING"
@@ -74,6 +80,7 @@ MATCH_CLASS_ORDER: Final[tuple[MatchClass, ...]] = (
     MatchClass.SPACING,
     MatchClass.INITIALS,
     MatchClass.VARIANT,
+    MatchClass.PARTIAL,
     MatchClass.TYPO,
     MatchClass.DIFFERENT,
 )
@@ -94,6 +101,33 @@ class Thresholds(BaseModel):
     max_join_tokens: int = Field(default=3, ge=2, le=6)
     digraph_initials: tuple[str, ...] = ("CH", "SH", "TH", "KH", "GH", "BH", "PH", "DH")
     require_full_word: bool = True
+    # FR-FIT-061: a word of 2 to this many letters without a vowel is a run of initials ("KVS");
+    # 0 switches it off. `abbreviations` are words in their own right (SK = SHAIK).
+    max_joined_initials: int = Field(default=4, ge=0, le=6)
+    abbreviations: tuple[str, ...] = ("MD", "MOHD", "SD", "SK")
+    # Titles, never part of a name; the dotted ones only count with the dot ("MS DHONI" is M.S.).
+    titles: tuple[str, ...] = (
+        "KUM",
+        "LATE",
+        "MASTER",
+        "MISS",
+        "MRS",
+        "SHRIMATHI",
+        "SMT",
+        "SRIMATHI",
+    )
+    dotted_titles: tuple[str, ...] = ("DR", "MR", "MS")
+    # FR-FIT-062: two swapped letters, or one letter hit on the neighbouring key, in a word of at
+    # least this many letters is a typing mistake; 0 switches it off.
+    slip_min_length: int = Field(default=5, ge=0, le=20)
+
+    @field_validator("abbreviations", "titles", "dotted_titles")
+    @classmethod
+    def _words(cls, value: tuple[str, ...]) -> tuple[str, ...]:
+        for item in value:
+            if not re.fullmatch(r"[A-Z]{2,12}", item):
+                raise ValueError("abbreviations and titles are upper-case Latin words")
+        return tuple(sorted(set(value)))
 
     @field_validator("digraph_initials")
     @classmethod
@@ -182,6 +216,8 @@ class VariantGroup:
     members: tuple[str, ...]
 
 
+_CACHE_LIMIT: Final = 32768
+
 _phonetic: Final = functools.lru_cache(maxsize=65536)(phonetic_key)
 
 
@@ -206,7 +242,9 @@ def _normalise_groups(groups: Iterable[VariantGroup | Sequence[str]]) -> list[Va
     return ordered
 
 
-def _join_groups(ordered: list[VariantGroup]) -> tuple[VariantGroup, ...]:
+def _join_groups(
+    ordered: list[VariantGroup], phonetic: Callable[[str], str]
+) -> tuple[VariantGroup, ...]:
     """Union of groups that share a phonetic key; the earliest group names the result."""
     parent = list(range(len(ordered)))
 
@@ -219,7 +257,7 @@ def _join_groups(ordered: list[VariantGroup]) -> tuple[VariantGroup, ...]:
     owner: dict[str, int] = {}
     for i, group in enumerate(ordered):
         for member in group.members:
-            key = _phonetic(member)
+            key = phonetic(member)
             if key in owner:
                 a, b = find(owner[key]), find(i)
                 parent[max(a, b)] = min(a, b)
@@ -241,6 +279,12 @@ class VariantDictionary:
     adds ``[LAKSHMI, LACHMI]`` extends the built-in Lakshmi group. ``distinct`` pairs are never
     equivalent: a group may not contain both members, and :func:`classify` never accepts one
     as a variant or typo of the other.
+
+    ``folds`` (FR-FIT-062) are letter patterns that Telugu names written in English use for one
+    sound ("KRUTHIKA", "KRITHIKA"; "GOPINADH", "GOPINATH"), applied to a token before its
+    phonetic key, so a name nobody listed matches too. ``feminine_endings`` are word endings
+    where a final A makes another name, usually a girl's ("HARSHITH", "HARSHITHA"); a final I
+    after a consonant always does ("KALYAN", "KALYANI"). Such a pair is distinct.
     """
 
     def __init__(
@@ -249,12 +293,17 @@ class VariantDictionary:
         distinct: Iterable[Sequence[str]] = (),
         *,
         version: str = "1",
+        folds: Iterable[Sequence[str]] = (),
+        feminine_endings: Iterable[str] = (),
     ) -> None:
         self.version = version
-        self._groups = _join_groups(_normalise_groups(groups))
+        self._folds = tuple((re.compile(pattern), to) for pattern, to in folds)
+        self._feminine = tuple(sorted(set(feminine_endings)))
+        self._phon_cache: dict[str, str] = {}
+        self._groups = _join_groups(_normalise_groups(groups), self.phonetic)
 
         self._distinct: frozenset[frozenset[str]] = frozenset(
-            frozenset(_phonetic(_token_form(m)) for m in pair) for pair in distinct
+            frozenset(self.phonetic(_token_form(m)) for m in pair) for pair in distinct
         )
         self._distinct_pairs = tuple(tuple(_token_form(m) for m in pair) for pair in distinct)
         if any(len(pair) != 2 for pair in self._distinct_pairs):
@@ -262,7 +311,7 @@ class VariantDictionary:
 
         self._index: dict[str, str] = {}
         for group in self._groups:
-            keys = {_phonetic(m) for m in group.members}
+            keys = {self.phonetic(m) for m in group.members}
             for pair in self._distinct:
                 if len(pair) == 2 and pair <= keys:
                     raise ValueError(f"variant group {group.id!r} joins a distinct pair")
@@ -281,7 +330,13 @@ class VariantDictionary:
             for g in raw.get("groups", [])
         ]
         distinct = [tuple(str(m) for m in pair) for pair in raw.get("distinct", [])]
-        return cls(groups, distinct, version=str(raw.get("version", "1")))
+        return cls(
+            groups,
+            distinct,
+            version=str(raw.get("version", "1")),
+            folds=[(str(f["from"]), str(f["to"])) for f in raw.get("folds", [])],
+            feminine_endings=[str(e) for e in raw.get("feminine_endings", [])],
+        )
 
     def merged(
         self,
@@ -293,6 +348,8 @@ class VariantDictionary:
             (*self._groups, *groups),
             (*self._distinct_pairs, *distinct),
             version=f"{self.version}+ext",
+            folds=[(pattern.pattern, to) for pattern, to in self._folds],
+            feminine_endings=self._feminine,
         )
 
     # -- lookups --------------------------------------------------------------------------
@@ -304,23 +361,36 @@ class VariantDictionary:
     def __len__(self) -> int:
         return len(self._groups)
 
+    def phonetic(self, token_text: str) -> str:
+        """Phonetic key of a normalised token after the ``folds``."""
+        cached = self._phon_cache.get(token_text)
+        if cached is None:
+            text = token_text
+            for pattern, to in self._folds:
+                text = pattern.sub(to, text)
+            cached = _phonetic(text)
+            if len(self._phon_cache) >= _CACHE_LIMIT:
+                self._phon_cache.clear()
+            self._phon_cache[token_text] = cached
+        return cached
+
     def representative(self, token: str) -> str | None:
         """The group representative for ``token`` (any spelling), or ``None``."""
         key = comparison_key(token)
-        return self._index.get(_phonetic(key)) if key else None
+        return self._index.get(self.phonetic(key)) if key else None
 
     def variant_key(self, token_text: str) -> str:
         """Phonetic key of the token's representative (the token itself when not listed)."""
         cached = self._vkey_cache.get(token_text)
         if cached is None:
-            rep = self._index.get(_phonetic(token_text), token_text)
-            cached = _phonetic(rep)
+            rep = self._index.get(self.phonetic(token_text), token_text)
+            cached = self.phonetic(rep)
             self._vkey_cache[token_text] = cached
         return cached
 
     def spelling(self, token_text: str) -> str:
         """The representative spelling of an already-normalised token."""
-        return self._index.get(_phonetic(token_text), token_text)
+        return self._index.get(self.phonetic(token_text), token_text)
 
     def are_variants(self, a: str, b: str) -> bool:
         ka, kb = comparison_key(a), comparison_key(b)
@@ -329,7 +399,21 @@ class VariantDictionary:
         return self.variant_key(ka) == self.variant_key(kb)
 
     def is_distinct(self, a: str, b: str) -> bool:
-        return frozenset((_phonetic(a), _phonetic(b))) in self._distinct
+        pair = frozenset((self.phonetic(a), self.phonetic(b)))
+        return pair in self._distinct or self._other_gender(a, b)
+
+    def _other_gender(self, a: str, b: str) -> bool:
+        """HARSHITH / HARSHITHA, KALYAN / KALYANI: one letter more, another person."""
+        short, long = sorted((a, b), key=len)
+        if not self._feminine or len(short) < 3 or not long.startswith(short):
+            return False
+        if long == short + "MMA":  # RAMANA / RAMANAMMA
+            return True
+        if len(long) != len(short) + 1:
+            return False
+        if long.endswith("I"):
+            return short[-1] not in "AEIOUY"
+        return long.endswith("A") and short.endswith(self._feminine)
 
 
 @functools.cache
@@ -365,13 +449,49 @@ def jaro_winkler(a: str, b: str) -> float:
     return float(JaroWinkler.similarity(a, b))
 
 
+# Neighbouring keys of an English keyboard (the office computer), for one wrong key.
+_KEY_ROWS: Final = ("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
+
+
+def _neighbours() -> frozenset[tuple[str, str]]:
+    pairs: set[tuple[str, str]] = set()
+    for r, row in enumerate(_KEY_ROWS):
+        below = _KEY_ROWS[r + 1] if r + 1 < len(_KEY_ROWS) else ""
+        for c, key in enumerate(row):
+            near = row[c + 1 : c + 2] + below[max(c - 1, 0) : c + 1]
+            for other in near:
+                pairs |= {(key, other), (other, key)}
+    return frozenset(pairs)
+
+
+_NEIGHBOURS: Final = _neighbours()
+
+
+def letter_slip(a: str, b: str) -> bool:
+    """``a`` and ``b`` differ by one slip of the fingers: two letters next to each other swapped,
+    or one letter (not the first, and not one vowel for another: ANUSHA / ANISHA) hit on the
+    next key."""
+    if len(a) != len(b):
+        return False
+    at = [i for i, (x, y) in enumerate(zip(a, b, strict=True)) if x != y]
+    if len(at) == 2 and at[1] == at[0] + 1:
+        return a[at[0]] == b[at[1]] and a[at[1]] == b[at[0]]
+    if len(at) != 1 or at[0] == 0:
+        return False
+    x, y = a[at[0]], b[at[0]]
+    return (x, y) in _NEIGHBOURS and not (x in "AEIOU" and y in "AEIOU")
+
+
 # --- tokenisation -----------------------------------------------------------------------------
 
 # Same separators as textnorm.comparison_key; kept per piece so a trailing dot is visible.
-_PIECE_RE: Final = re.compile(r"([^\s.\-_,/]+)(\.?)")
+_PIECE_RE: Final = re.compile(r"([^\s.\-_,/()]+)(\.?)")
 _SPLIT_AFTER_UPPER: Final = re.compile(r"[\s.\-_,/]+")
 # Zero-width space/joiners, word joiner, soft hyphen, BOM: invisible, dropped before matching.
-_ZERO_WIDTH: Final = dict.fromkeys((0x200B, 0x200C, 0x200D, 0x2060, 0x00AD, 0xFEFF))
+# Apostrophes are dropped too: "D'SOUZA" is "DSOUZA".
+_ZERO_WIDTH: Final = dict.fromkeys(
+    (0x200B, 0x200C, 0x200D, 0x2060, 0x00AD, 0xFEFF, 0x0027, 0x2018, 0x2019)
+)
 # Vowel length folded before transliteration (module docstring, step 2). Code points, as the
 # combining signs are unreadable on their own: long vowel sign / letter -> short one.
 _TELUGU_FOLD: Final = str.maketrans(
@@ -416,54 +536,98 @@ class _Name:
     tokens: tuple[_Token, ...]
     telugu: bool
     key: str  # match_key form: tokens joined by spaces, initials as "K."
+    glued: tuple[int, ...] = ()  # positions of initials written onto the one before (KVS: 1, 2)
 
     @classmethod
-    def of(cls, tokens: Sequence[_Token], telugu: bool) -> _Name:
+    def of(cls, tokens: Sequence[_Token], telugu: bool, glued: Sequence[int] = ()) -> _Name:
         key = " ".join(f"{t.text}." if t.initial else t.text for t in tokens)
-        return cls(tuple(tokens), telugu, key)
+        return cls(tuple(tokens), telugu, key, tuple(glued))
 
 
 _EMPTY: Final = _Name((), False, "")
+_NO_VOWEL_RE: Final = re.compile(r"[BCDFGHJKLMNPQRSTVWXYZ]+")
+
+
+@dataclass(frozen=True, slots=True)
+class _TokenRules:
+    """The parts of :class:`Thresholds` that decide what a token is."""
+
+    digraphs: frozenset[str]
+    abbreviations: frozenset[str]
+    titles: frozenset[str]
+    dotted_titles: frozenset[str]
+    max_joined: int
+
+    def is_title(self, piece: str, dotted: bool) -> bool:
+        return piece in self.titles or (dotted and piece in self.dotted_titles)
+
+    def is_initials(self, piece: str) -> bool:
+        """``KVS``, ``PV``: several initials written as one word."""
+        return (
+            2 <= len(piece) <= self.max_joined
+            and piece not in self.abbreviations
+            and piece not in self.digraphs
+            and _NO_VOWEL_RE.fullmatch(piece) is not None
+        )
 
 
 def _make_token(text: str, *, initial: bool) -> _Token:
     return _Token(text, initial, _phonetic(text))
 
 
+@functools.lru_cache(maxsize=64)
+def _token_rules(th: Thresholds) -> _TokenRules:
+    return _TokenRules(
+        digraphs=frozenset(th.digraph_initials),
+        abbreviations=frozenset(th.abbreviations),
+        titles=frozenset(th.titles),
+        dotted_titles=frozenset(th.dotted_titles),
+        max_joined=th.max_joined_initials,
+    )
+
+
+def _without_titles(pieces: list[tuple[str, bool]], rules: _TokenRules) -> list[tuple[str, bool]]:
+    """``pieces`` (text, followed by a dot) without titles, unless no word would be left."""
+    kept = [p for p in pieces if not rules.is_title(p[0].upper(), p[1])]
+    return kept if any(len(text) > 1 for text, _ in kept) else pieces
+
+
+def _telugu_initial(piece: str, dotted: bool) -> str | None:
+    """The letters of one Telugu syllable followed by a dot, or ``None``."""
+    if not dotted or not _is_telugu_consonant(piece[0]) or len(piece) > 2:
+        return None
+    if len(piece) == 2 and not _is_telugu_vowel_sign(piece[1]):
+        return None
+    letters = transliterate_telugu(piece[0] + _VIRAMA).upper()
+    return letters if letters.isascii() and letters.isalpha() else None
+
+
 @functools.lru_cache(maxsize=32768)
-def _analyse(text: str, digraphs: frozenset[str]) -> _Name:
+def _analyse(text: str, rules: _TokenRules) -> _Name:
     text = unicodedata.normalize("NFC", text).translate(_ZERO_WIDTH)
     telugu = has_telugu(text)
     tokens: list[_Token] = []
-    for match in _PIECE_RE.finditer(text):
-        piece, dotted = match.group(1), bool(match.group(2))
+    glued: list[int] = []
+    pieces = [(m.group(1), bool(m.group(2))) for m in _PIECE_RE.finditer(text)]
+    for piece, dotted in _without_titles(pieces, rules):
         if telugu and has_telugu(piece):
-            if (
-                dotted
-                and _is_telugu_consonant(piece[0])
-                and (len(piece) == 1 or (len(piece) == 2 and _is_telugu_vowel_sign(piece[1])))
-            ):
-                letters = transliterate_telugu(piece[0] + _VIRAMA).upper()
-                if letters.isascii() and letters.isalpha():
-                    tokens.append(_make_token(letters, initial=True))
-                    continue
-            piece = piece.translate(_TELUGU_FOLD)
-            keys = comparison_key(piece).split(" ")
+            letters = _telugu_initial(piece, dotted)
+            if letters is not None:
+                tokens.append(_make_token(letters, initial=True))
+                continue
+            keys = comparison_key(piece.translate(_TELUGU_FOLD)).split(" ")
         else:
             # comparison_key without Telugu is upper-case + split on its separators; the piece
             # has none, and the text is NFC already.
             keys = _SPLIT_AFTER_UPPER.split(piece.upper())
-        for key in keys:
-            if not key:
+            if len(keys) == 1 and rules.is_initials(keys[0]):
+                glued.extend(range(len(tokens) + 1, len(tokens) + len(keys[0])))
+                tokens.extend(_make_token(letter, initial=True) for letter in keys[0])
                 continue
-            initial = len(key) == 1 or (dotted and key in digraphs)
-            tokens.append(_make_token(key, initial=initial))
-    return _Name.of(tokens, telugu)
-
-
-@functools.lru_cache(maxsize=64)
-def _digraph_set(digraphs: tuple[str, ...]) -> frozenset[str]:
-    return frozenset(digraphs)
+        tokens.extend(
+            _make_token(key, initial=len(key) == 1 or key in rules.digraphs) for key in keys if key
+        )
+    return _Name.of(tokens, telugu, glued)
 
 
 def match_key(text: str, *, thresholds: Thresholds | None = None) -> str:
@@ -472,7 +636,14 @@ def match_key(text: str, *, thresholds: Thresholds | None = None) -> str:
     Idempotent: ``match_key(match_key(x)) == match_key(x)``. For matching only, not display.
     """
     th = thresholds or load_match_policy().thresholds
-    return _analyse(text, _digraph_set(th.digraph_initials)).key
+    return _analyse(text, _token_rules(th)).key
+
+
+def has_title(text: str, *, thresholds: Thresholds | None = None) -> bool:
+    """Does the name carry a title ("SMT. P LAKSHMI", "K RAMANA (LATE)")? DQ-006."""
+    rules = _token_rules(thresholds or load_match_policy().thresholds)
+    pieces = [(m.group(1), bool(m.group(2))) for m in _PIECE_RE.finditer(text)]
+    return len(_without_titles(pieces, rules)) < len(pieces)
 
 
 # --- result -----------------------------------------------------------------------------------
@@ -571,7 +742,8 @@ class _SideIndex:
             self._variant = {}
             for span, run in self.runs.items():
                 spelled = "".join(self.variants.spelling(t.text) for t in run)
-                key = _phonetic(spelled)
+                # A joined run may be listed itself ("VEERA RAJU" for VEERRAJU).
+                key = self.variants.variant_key(spelled)
                 self._variant[span] = key
                 self._by_variant.setdefault(key, []).append(span)
         return self._variant
@@ -586,7 +758,8 @@ class _Aligner:
     """Pairs every token of ``a`` and ``b`` exactly once, using the kinds a stage allows.
 
     Depth-first over ``a``'s tokens in order (``b``'s in any order), cheapest pair kinds
-    first, with failed states memoised; names are short, so the search stays small.
+    first, with failed states memoised; names are short, so the search stays small. For PARTIAL,
+    tokens of ``b`` may be left over.
     """
 
     def __init__(
@@ -602,6 +775,7 @@ class _Aligner:
         self.a, self.b = a.tokens, b.tokens
         self.cross = a.telugu != b.telugu
         rank = _STAGE_RANK[stage]
+        self.leftover_ok = stage is MatchClass.PARTIAL
         self.allow_initials = rank >= _STAGE_RANK[MatchClass.INITIALS]
         self.allow_variant = rank >= _STAGE_RANK[MatchClass.VARIANT]
         self.allow_typo = rank >= _STAGE_RANK[MatchClass.TYPO]
@@ -610,6 +784,7 @@ class _Aligner:
         self.jw_min = thresholds.jaro_winkler_min
         self.tri_min = thresholds.trigram_min
         self.max_join = thresholds.max_join_tokens
+        self.slip_min = thresholds.slip_min_length
         self.full_b = (1 << len(self.b)) - 1
         self.failed: set[tuple[int, int, bool]] = set()
         self.ia, self.ib = index
@@ -657,7 +832,8 @@ class _Aligner:
 
     def _step(self, ia: int, used: int, has_word: bool) -> list[_Pair] | None:
         if ia == len(self.a):
-            if used == self.full_b and (has_word or not self.need_word):
+            complete = used == self.full_b or self.leftover_ok
+            if complete and (has_word or not self.need_word):
                 return []
             return None
         state = (ia, used, has_word)
@@ -753,6 +929,13 @@ class _Aligner:
         )
         return _Pair(a_idx, tuple(range(j, j + lb)), "variant", True, via=via)
 
+    def _slip(self, a_idx: tuple[int, ...], j: int, lb: int) -> bool:
+        if not self.slip_min or self.cross:
+            return False
+        a = "".join(self.a[i].text for i in a_idx)
+        b = "".join(t.text for t in self.b[j : j + lb])
+        return len(a) >= self.slip_min and letter_slip(a, b)
+
     def _typo_pair(
         self, a_idx: tuple[int, ...], j: int, lb: int, var_a: str, var_b: str
     ) -> _Pair | None:
@@ -765,10 +948,15 @@ class _Aligner:
         if jw_ok or (shorter + 1) >= self.tri_min * (longer + 1):
             tri = trigram_similarity(var_a, var_b)
         tri_ok = tri >= self.tri_min
-        if not (jw_ok or tri_ok) or self._distinct(a_idx, j, lb):
+        slip = not (jw_ok or tri_ok) and self._slip(a_idx, j, lb)
+        if not (jw_ok or tri_ok or slip) or self._distinct(a_idx, j, lb):
             return None
-        metric = "both" if jw_ok and tri_ok else ("jaro_winkler" if jw_ok else "trigram")
-        score = round(max(jw if jw_ok else 0.0, tri if tri_ok else 0.0), 4)
+        if slip:
+            metric = "letter_slip"
+            score = round(jaro_winkler(var_a, var_b), 4)
+        else:
+            metric = "both" if jw_ok and tri_ok else ("jaro_winkler" if jw_ok else "trigram")
+            score = round(max(jw if jw_ok else 0.0, tri if tri_ok else 0.0), 4)
         return _Pair(a_idx, tuple(range(j, j + lb)), "typo", True, metric=metric, score=score)
 
 
@@ -818,15 +1006,12 @@ class _Prepared:
         return index
 
 
-_PREPARED_CACHE_LIMIT: Final = 32768
-
-
 def _prepare(name: _Name, variants: VariantDictionary, max_join: int) -> _Prepared:
     cache = variants._prepared
     key = (name.key, name.telugu, max_join)
     prepared = cache.get(key)
     if prepared is None:
-        if len(cache) >= _PREPARED_CACHE_LIMIT:
+        if len(cache) >= _CACHE_LIMIT:
             cache.clear()
         texts = [t.text for t in name.tokens]
         phons = [t.phon for t in name.tokens]
@@ -887,7 +1072,10 @@ def _classify(
         "tokens": {"a": len(a.tokens), "b": len(b.tokens)},
     }
     if not cross and a.key == b.key:
-        return _result(MatchClass.EXACT, 1.0, details)
+        # "KVS PRASAD" and "K. V. S. PRASAD" differ by their spaces only.
+        written_alike = a.glued == b.glued
+        same = MatchClass.EXACT if written_alike else MatchClass.SPACING
+        return _result(same, 1.0, details if written_alike else {**details, "reordered": False})
     join = thresholds.max_join_tokens
     pa, pb = _prepare(a, variants, join), _prepare(b, variants, join)
     whole = _whole_name_class(pa, pb, cross, details)
@@ -927,6 +1115,43 @@ def _whole_name_class(
     return None
 
 
+def _align(
+    pa: _Prepared,
+    pb: _Prepared,
+    stage: MatchClass,
+    variants: VariantDictionary,
+    thresholds: Thresholds,
+) -> tuple[list[_Pair] | None, dict[str, Any] | None]:
+    """One stage's pairs and, for PARTIAL, the words only one side has.
+
+    ``left_out`` says which side has the extra words (``side``), where they are (``positions``)
+    and whether they come first or last (``where``: in AP registers the first word is usually the
+    surname)."""
+    join, cross = thresholds.max_join_tokens, pa.name.telugu != pb.name.telugu
+    index = (pa.index_for(cross, variants, join), pb.index_for(cross, variants, join))
+    if stage is not MatchClass.PARTIAL:
+        aligner = _Aligner(
+            pa.name, pb.name, stage, variants=variants, thresholds=thresholds, index=index
+        )
+        return aligner.run(), None
+    for short, long, side in ((pa, pb, "b"), (pb, pa, "a")):
+        sides = index if side == "b" else (index[1], index[0])
+        aligner = _Aligner(
+            short.name, long.name, stage, variants=variants, thresholds=thresholds, index=sides
+        )
+        pairs = aligner.run()
+        if pairs is None:
+            continue
+        used = {j for p in pairs for j in p.b}
+        extra = [j for j in range(len(long.name.tokens)) if j not in used]
+        last = len(long.name.tokens) - 1
+        where = "first" if extra[0] == 0 else ("last" if extra[-1] == last else "middle")
+        if side == "a":
+            pairs = [dataclasses.replace(p, a=p.b, b=p.a) for p in pairs]
+        return pairs, {"side": side, "positions": extra, "where": where}
+    return None, None
+
+
 def _aligned_class(
     pa: _Prepared,
     pb: _Prepared,
@@ -935,8 +1160,6 @@ def _aligned_class(
     thresholds: Thresholds,
 ) -> tuple[MatchClass, dict[str, Any]] | None:
     """The first stage (SPACING..TYPO) whose token alignment succeeds, with pair details."""
-    join = thresholds.max_join_tokens
-    index = (pa.index_for(cross, variants, join), pb.index_for(cross, variants, join))
     # Stages that cannot succeed are skipped (same result, less work): SPACING pairs equal
     # words or joined runs only, so both sides hold the same letters; without any initial,
     # the INITIALS stage allows exactly what SPACING allows.
@@ -948,10 +1171,7 @@ def _aligned_class(
     for stage in MATCH_CLASS_ORDER[2:-1]:
         if stage in skip:
             continue
-        aligner = _Aligner(
-            pa.name, pb.name, stage, variants=variants, thresholds=thresholds, index=index
-        )
-        pairs = aligner.run()
+        pairs, left_out = _align(pa, pb, stage, variants, thresholds)
         if pairs is None:
             continue
         pairs.sort(key=lambda p: p.a[0])
@@ -960,6 +1180,8 @@ def _aligned_class(
             "reordered": b_order != sorted(b_order),
             "pairs": [p.as_detail() for p in pairs],
         }
+        if left_out is not None:
+            details["left_out"] = left_out
         metrics = {p.metric for p in pairs if p.metric is not None}
         if "both" in metrics or metrics >= {"jaro_winkler", "trigram"}:
             details["typo_metric"] = "both"
@@ -973,6 +1195,9 @@ def _swap_sides(details: Mapping[str, Any]) -> dict[str, Any]:
     out = dict(details)
     if "missing" in out and out["missing"] in ("a", "b"):
         out["missing"] = "b" if out["missing"] == "a" else "a"
+    if "left_out" in out:
+        left_out = out["left_out"]
+        out["left_out"] = {**left_out, "side": "a" if left_out["side"] == "b" else "b"}
     if "tokens" in out:
         out["tokens"] = {"a": out["tokens"]["b"], "b": out["tokens"]["a"]}
     if "pairs" in out:
@@ -999,9 +1224,9 @@ def classify(
     """
     th = thresholds if thresholds is not None else load_match_policy().thresholds
     vd = variants if variants is not None else load_variant_dictionary()
-    digraphs = _digraph_set(th.digraph_initials)
-    na = _analyse(a, digraphs) if a else _EMPTY
-    nb = _analyse(b, digraphs) if b else _EMPTY
+    rules = _token_rules(th)
+    na = _analyse(a, rules) if a else _EMPTY
+    nb = _analyse(b, rules) if b else _EMPTY
     # Symmetry by construction: always classify in a canonical side order, then map back.
     if (na.key, na.telugu) > (nb.key, nb.telugu):
         result = _classify(nb, na, vd, th)

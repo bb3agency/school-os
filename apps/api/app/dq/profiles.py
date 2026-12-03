@@ -32,7 +32,14 @@ BOARD_CODES: Final = ("BSEAP", "CBSE", "CISCE")  # FR-TEN-020 (ADR-0041)
 CLASS_CODE_RE: Final = re.compile(r"^[A-Z0-9][A-Z0-9_-]{0,15}$")
 _URL_RE: Final = re.compile(r"^https://\S{4,500}$")
 _ATTRIBUTE_RE: Final = re.compile(r"^[a-z][a-z0-9_]*$")
-FORMAT_ISSUES: Final = ("too_long", "too_short", "not_latin", "digits", "symbols")
+FORMAT_ISSUES: Final = (
+    "too_long",
+    "too_short",
+    "not_latin",
+    "digits",
+    "title",
+    "symbols",
+)
 
 
 class Label(BaseModel):
@@ -110,6 +117,8 @@ class NameFormat(BaseModel):
     max_length: int = Field(ge=1)
     latin_only: bool = True
     allowed_punctuation: str = " "
+    # FR-FIT-071: a title in the name ("SMT. P LAKSHMI", "K RAMANA (LATE)") is an issue.
+    no_titles: bool = False
 
     @model_validator(mode="after")
     def _lengths(self) -> NameFormat:

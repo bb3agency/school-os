@@ -232,7 +232,7 @@ groups:
   - id: hussain
     members: [HUSSAIN, HUSAIN, HUSSEIN, HUSEN, HUSSAN]
   - id: rahaman
-    members: [RAHAMAN, RAHMAN, REHMAN, RAHEMAN]
+    members: [RAHAMAN, RAHMAN, REHMAN, RAHEMAN, RAHIMAN]
   - id: begum
     members: [BEGUM, BEGAM, BEGUMM, BEGAUM]
   - id: fathima
@@ -241,6 +241,86 @@ groups:
     members: [DAVID, DAVIDU, DAVEED]
   - id: joseph
     members: [JOSEPH, JOSEF, YOSEPU]
+
+  - id: syed                # Syed, Sayyad, Sayed, Sd (register abbreviation)
+    members: [SYED, SAYYAD, SAYED, SAIYAD, SAYYED, SD]
+  - id: khadar
+    members: [KHADAR, KHADER, KHADIR]
+  - id: ayesha
+    members: [AYESHA, AISHA, AYISHA]
+  - id: hyder
+    members: [HYDER, HAIDAR, HAIDER, HYDAR]
+  - id: ibrahim
+    members: [IBRAHIM, EBRAHIM, IBRAHEEM, IBRAHIMU]
+  - id: yusuf
+    members: [YUSUF, YOUSUF, YOUSEF, YUSUPH]
+  - id: samuel
+    members: [SAMUEL, SAMYUEL, SAMUYEL, SAMUELU]
+  - id: elizabeth
+    members: [ELIZABETH, ELISABETH, ELIZEBETH]
+  - id: yohan
+    members: [YOHAN, YOHANU]
+  - id: john
+    members: [JOHN, JHON]
+  - id: daniel
+    members: [DANIEL, DANIYEL, DANIELU, DANIYELU]
+  - id: mary
+    members: [MARY, MERY, MARIE]
+  - id: paul
+    members: [PAUL, PAULU]
+
+  # --- FR-FIT-062: more AP given names that one family writes in two ways ----------------------
+  - id: aishwarya
+    members: [AISHWARYA, AISWARYA, ISHWARYA, ISWARYA, AISHVARYA]
+  - id: dhanunjaya
+    members: [DHANUNJAYA, DHANANJAYA, DHANUNJAY, DHANANJAY]
+  - id: jahnavi
+    members: [JAHNAVI, JANHAVI, JAHNVI, JAHANAVI]
+  - id: rambabu
+    members: [RAMBABU, RAMABABU]
+  - id: veerraju
+    members: [VEERRAJU, VEERARAJU]
+  - id: prudhvi
+    members: [PRUDHVI, PRITHVI, PRUTHVI, PRUDHVEE]
+  - id: tulasi
+    members: [TULASI, THULASI, TULSI, THULSI]
+  - id: rukmini
+    members: [RUKMINI, RUKMANI, RUKHMINI]
+  - id: jaswanth
+    members: [JASWANTH, JESWANTH, JASHWANTH]
+  - id: vamsi
+    members: [VAMSI, VAMSHI, VAMSY, VANSHI, VAMSEE]
+  - id: himabindu
+    members: [HIMABINDU, HEMABINDU]
+  - id: gopichand
+    members: [GOPICHAND, GOPICHANDU]
+  - id: brahmam
+    members: [BRAHMAM, BRAHMAMU, BRAMHAM]
+
+# FR-FIT-062: letters Telugu names use for one sound when they are written in English. `from` is a
+# regular expression on one upper-case name word; they run in this order before the word's
+# phonetic key (which already folds th/t, dh/d, sh/s, w/v, ee/i, oo/u, doubled letters and a last
+# "a").
+folds:
+  - {from: "LAXM", to: "LAKSHM"}                                    # NAGALAXMI, NAGALAKSHMI
+  - {from: "(?<=[BCDGHJKMPSTV])RU(?=[BCDGHJKLMNPRSTV])", to: "RI"}  # KRUTHIKA, AMRUTHA, SRUJANA
+  - {from: "^RU(?=SH|T)", to: "RI"}                                 # RUTHVIK, RUSHITHA
+  - {from: "NADH", to: "NATH"}                                      # GOPINADH, VISWANADHAM
+  - {from: "OW(?![AEIOU])", to: "OU"}                               # KOWSHIK, KOUSHIK
+  - {from: "AU", to: "OU"}                                          # KAUSHIK, SAUJANYA
+  - {from: "^Y(?=E)", to: ""}                                       # YERRA, ERRA
+  - {from: "^(JN|GY|DNY)", to: "GN"}                                # JNANESWAR, GYANA
+  - {from: "(AYYA|AIYA|AIAH)$", to: "AIAH"}                         # SUBBAIAH, SUBBAYYA
+  - {from: "MAY(I|EE)$", to: "MAI"}                                 # KIRANMAYI, KIRANMAI
+  - {from: "BRAMH", to: "BRAHM"}                                    # BRAMHAIAH, BRAHMAIAH
+  - {from: "(?<=[A-Z]{2})RAJU$", to: "RAJ"}                         # YUVARAJU, YUVARAJ
+  - {from: "F", to: "PH"}                                           # FARHANA, PARHANA
+  - {from: "CHH", to: "CH"}                                         # CHHAYA, CHAYA
+
+# A last "a" usually means nothing (VENKAT, VENKATA), but after these endings it is another name,
+# most often a girl's: HARSHITH and HARSHITHA, KRUTHIK and KRUTHIKA. Such a pair is never a
+# variant or a typo.
+feminine_endings: [ITH, IT, IK, OOP, EEL]
 
 # Never equivalent: gender markers and different name forms. A tenant extension that would put
 # both members of a pair in one group is rejected, and the matcher never accepts one as a typo
