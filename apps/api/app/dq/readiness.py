@@ -82,6 +82,19 @@ class Owners(BaseModel):
     missing: dict[str, Owner]
 
 
+class ClassListWords(BaseModel):
+    """The class teacher's list (FR-FIT-068); English only (ADR-0036)."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    title: str = Field(min_length=1, max_length=80)
+    intro: str
+    missing: str
+    mismatch: str
+    nothing: str
+    office: str
+
+
 class ReadinessConfig(BaseModel):
     """``config/readiness.yaml`` (validated once)."""
 
@@ -96,10 +109,13 @@ class ReadinessConfig(BaseModel):
     severity: dict[Literal["mismatch", "undecided", "missing", "advisory"], Severity]
     explanations: dict[str, str]
     routes: dict[Owner, tuple[str, ...]]
+    # Routes for a required record that is not there at all (FR-FIT-069), by source.
+    missing_routes: dict[str, tuple[str, ...]] = {}
     sources: dict[str, Label]
     kinds: dict[str, Label]
     owner_labels: dict[Owner, Label]
     changes: dict[str, Label]
+    class_list: ClassListWords
 
     @model_validator(mode="after")
     def _owners(self) -> ReadinessConfig:
@@ -116,6 +132,9 @@ class ReadinessConfig(BaseModel):
         for owner, routes in self.routes.items():
             if not routes or not set(routes) <= set(ROUTE_CODES):
                 raise ValueError(f"{owner}: unknown or no correction routes")
+        for source, routes in self.missing_routes.items():
+            if source not in READINESS_SOURCES or not routes or not set(routes) <= set(ROUTE_CODES):
+                raise ValueError(f"{source}: unknown source or correction routes")
         return self
 
     @model_validator(mode="after")
@@ -198,6 +217,7 @@ _KIND_OF_CLASS: Final[dict[MatchClass, str]] = {
     MatchClass.SPACING: "spacing",
     MatchClass.INITIALS: "initials",
     MatchClass.VARIANT: "variant",
+    MatchClass.PARTIAL: "word_missing",
     MatchClass.TYPO: "spelling",
 }
 
@@ -547,6 +567,8 @@ def item_explanation(item: Item, cfg: ReadinessConfig) -> str:
 
 
 def item_routes(item: Item, cfg: ReadinessConfig) -> tuple[str, ...]:
+    if item.reason == "missing" and item.source in cfg.missing_routes:
+        return cfg.missing_routes[item.source]
     return cfg.routes[item.owner]
 
 

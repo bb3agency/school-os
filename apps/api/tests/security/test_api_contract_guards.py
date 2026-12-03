@@ -339,6 +339,7 @@ NON_UUID_PATH_PARAMS = {
     # is a closed Literal enum.
     ("GET", "/api/v1/dq/readiness/{profile_key}/fix-letters", "profile_key"),
     ("GET", "/api/v1/dq/readiness/{profile_key}/parent-letters", "profile_key"),
+    ("GET", "/api/v1/dq/readiness/{profile_key}/class-list", "profile_key"),
     ("GET", "/api/v1/dq/readiness/{profile_key}/board-letter", "profile_key"),
     ("POST", "/api/v1/dq/readiness/{profile_key}/fix-letters/{letter_key}/sent", "profile_key"),
     ("POST", "/api/v1/dq/readiness/{profile_key}/fix-letters/{letter_key}/sent", "letter_key"),

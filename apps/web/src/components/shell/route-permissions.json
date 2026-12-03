@@ -1308,6 +1308,12 @@
       ],
       "school_wide": false
     },
+    "GET /api/v1/dq/readiness/{profile_key}/class-list": {
+      "any_of": [
+        "dq.readiness.read"
+      ],
+      "school_wide": false
+    },
     "GET /api/v1/dq/readiness/{profile_key}/fix-letters": {
       "any_of": [
         "dq.readiness.manage"
@@ -4395,6 +4401,18 @@
         "readiness.calendar.manage"
       ],
       "school_wide": true
+    },
+    "POST /api/v1/dq/findings/resolve": {
+      "any_of": [
+        "dq.findings.resolve"
+      ],
+      "school_wide": false
+    },
+    "POST /api/v1/dq/findings/waive": {
+      "any_of": [
+        "dq.findings.waive"
+      ],
+      "school_wide": false
     },
     "POST /api/v1/dq/findings/{finding_id}/resolve": {
       "any_of": [

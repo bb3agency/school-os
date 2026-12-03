@@ -1843,6 +1843,23 @@ SPECS: dict[tuple[str, str], Builder] = {
         {"reason": "Synthetic matrix reason"},
         {},
     ),
+    # FR-FIT-065: several findings at once (ids in the body; tests/dq/test_fit_portals.py).
+    ("POST", "/api/v1/dq/findings/resolve"): lambda w, r, a: (
+        "/api/v1/dq/findings/resolve",
+        {"items": [{"id": str(_dq_fresh(w, r, a)), "version": 1}], "note": "Synthetic note"},
+        {},
+    ),
+    ("POST", "/api/v1/dq/findings/waive"): lambda w, r, a: (
+        "/api/v1/dq/findings/waive",
+        {"items": [{"id": str(_dq_fresh(w, r, a)), "version": 1}], "reason": "Synthetic reason"},
+        {},
+    ),
+    # FR-FIT-068: the class teacher's list of one section.
+    ("GET", "/api/v1/dq/readiness/{profile_key}/class-list"): lambda w, r, a: (
+        f"/api/v1/dq/readiness/bseap-ssc-2027/class-list?section_id={w.a.ids['section_9a']}",
+        None,
+        {},
+    ),
     ("GET", "/api/v1/dq/rules"): lambda w, r, a: ("/api/v1/dq/rules", None, {}),
     ("GET", "/api/v1/dq/profiles"): lambda w, r, a: ("/api/v1/dq/profiles", None, {}),
     ("GET", "/api/v1/dq/summary"): lambda w, r, a: (

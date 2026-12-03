@@ -37,6 +37,7 @@ from app.core.languages import telugu_enabled, telugu_text
 from app.core.logging import get_logger
 from app.core.pdf import PrintDocument
 from app.dq import calendar_service, checks, engine
+from app.dq import class_list_page as list_page
 from app.dq import readiness as rd
 from app.dq import repository as repo
 from app.dq import service as dq
@@ -214,8 +215,7 @@ def _assess(
             row = by_fp.get(fp)
             waived = False
             if row is not None and row["status"] == "waived":
-                details, params, _, _ = engine.split_details(finding)
-                waived = row["conflict_hash"] == engine.conflict_hash(finding, details, params)
+                waived = engine.waiver_covers(row, engine.finding_columns(finding))
             student.lines.append(_Line(item, finding, row, waived))
         student.confirmations = [
             r
@@ -980,6 +980,76 @@ def slips_document(
     return PrintDocument(page, telugu_font=telugu), len(ordered)
 
 
+def class_list(session: Session, ctx: UserContext, profile_key: str, section_id: uuid.UUID) -> str:
+    """The class teacher's list of one section (FR-FIT-068): who must bring what, by roll number.
+    Labels and kinds of difference only, never a value (C1/C2 names). Audit
+    ``dq.readiness.class_list_printed`` with counts."""
+    profile = readiness_profile(profile_key)
+    _section(session, ctx, section_id)
+    ids = dq.board_students(session, profile.key, _in_reach(session, ctx, [section_id]))
+    assessed = _assess(session, profile, ids)
+    refs = students.summaries(session, ctx, ids)
+    rolls = {sid: roll for sid, (_, roll) in students.class_labels(session, ids).items()}
+    rcfg = rd.load_readiness_config()
+    labels = dq._Labels.load(session)
+    rows: list[list_page.ListRow] = []
+    office = 0
+    for sid in ids:
+        student = assessed[sid]
+        counted = [line.item for line in student.lines if line.counts()]
+        asks = _asks([i for i in counted if i.owner == "parent_aadhaar"], labels, rcfg)
+        if not asks:
+            office += 1 if student.status != "ready" else 0
+            continue
+        ref = refs.get(sid)
+        rows.append(
+            list_page.ListRow(
+                roll_no=rolls.get(sid) or "",
+                admission_no=(ref.admission_no if ref else None) or NOT_RECORDED,
+                name=(ref.display_name if ref else None) or NOT_RECORDED,
+                asks=asks,
+            )
+        )
+    rows.sort(key=lambda r: (list_page.roll_key(r.roll_no), r.name))
+    words = rcfg.class_list
+    label = next((r.class_section for r in refs.values() if r.class_section), "") or ""
+    page = list_page.render(
+        list_page.ListData(
+            school_name=tenancy.get_tenant(session).name,
+            title=words.title,
+            profile=profile.label_en,
+            class_section=label,
+            intro=words.intro,
+            nothing=words.nothing,
+            office=words.office.format(count=office) if office else "",
+            rows=rows,
+            printed_at=dt.datetime.now(dt.UTC),
+        )
+    )
+    dq._audit(
+        session,
+        action="dq.readiness.class_list_printed",
+        resource_type="section",
+        resource_id=section_id,
+        summary={"profile_key": profile.key, "students": len(rows), "office": office},
+    )
+    log.info("dq.readiness.class_list_printed", count=len(rows))
+    return page
+
+
+def _asks(items: Sequence[rd.Item], labels: Any, rcfg: rd.ReadinessConfig) -> tuple[str, ...]:
+    """What the child should bring: the Aadhaar copy once, then each detail to correct."""
+    words = rcfg.class_list
+    asks = [words.missing] if any(i.reason == "missing" for i in items) else []
+    for item in items:
+        if item.reason == "missing":
+            continue
+        field = labels.attributes.get(item.attribute, (item.attribute, ""))[0]
+        diff = rd.kinds_text(rd.kinds_param(item.kinds), rcfg, "en")
+        asks.append(words.mismatch.format(field=field, diff=diff))
+    return tuple(asks)
+
+
 @dataclass(frozen=True, slots=True)
 class OpenFix:
     """A student of the profile with who must still act (FO-01 follow-ups; no values)."""
@@ -1031,6 +1101,7 @@ __all__ = [
     "MAX_SLIPS",
     "READ",
     "OpenFix",
+    "class_list",
     "open_fixes",
     "readiness_profile",
     "request_run",

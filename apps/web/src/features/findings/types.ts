@@ -48,6 +48,22 @@ export const FINDING_STATUSES: Exhaustive<FindingStatus, typeof statuses> = stat
 /** Unresolved findings: the API's default when no status is given. */
 export const UNRESOLVED: readonly FindingStatus[] = ["open", "reopened", "needs_confirmation"];
 
+/** Kinds of name difference, least serious first (docs/02 §6). */
+export type MatchClass = NonNullable<FindingsQuery["match_class"]>[number];
+const matchClasses = [
+  "ORDER",
+  "SPACING",
+  "INITIALS",
+  "VARIANT",
+  "PARTIAL",
+  "TYPO",
+  "DIFFERENT",
+] as const satisfies readonly MatchClass[];
+export const MATCH_CLASSES: Exhaustive<MatchClass, typeof matchClasses> = matchClasses;
+
+/** The most findings one bulk action takes (API: MAX_BULK_FINDINGS). */
+export const MAX_TOGETHER = 200;
+
 const ruleIds = [
   "DQ-001",
   "DQ-002",

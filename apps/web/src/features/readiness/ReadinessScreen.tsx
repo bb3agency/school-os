@@ -33,7 +33,13 @@ import { useReadinessProfiles, useReadinessSummary, useSectionReadiness } from "
 import { OwnerBadge, ReadinessBadge, ReadyBar } from "./parts";
 import { ReadinessOverview } from "./ReadinessOverview";
 import { SensitiveSlipLink } from "./SensitiveSlipLink";
-import { readyShare, slipHref, type ReadinessSection, type ReadinessStudent } from "./types";
+import {
+  classListHref,
+  readyShare,
+  slipHref,
+  type ReadinessSection,
+  type ReadinessStudent,
+} from "./types";
 
 const runSchema = z.object({});
 
@@ -440,6 +446,14 @@ export function ReadinessScreen({
           hint={t("studentsHint")}
           actions={
             <span className="flex flex-wrap items-center gap-x-4 gap-y-2 print:hidden">
+              <a
+                href={classListHref(profileKey, sectionId)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-8 items-center text-sm font-semibold text-primary underline underline-offset-4 pointer-coarse:min-h-11"
+              >
+                {t("printClassList")}
+              </a>
               <a
                 href={slipHref(profileKey, { sectionId })}
                 target="_blank"

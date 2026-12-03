@@ -639,6 +639,13 @@ def match_key(text: str, *, thresholds: Thresholds | None = None) -> str:
     return _analyse(text, _token_rules(th)).key
 
 
+def has_title(text: str, *, thresholds: Thresholds | None = None) -> bool:
+    """Does the name carry a title ("SMT. P LAKSHMI", "K RAMANA (LATE)")? DQ-006."""
+    rules = _token_rules(thresholds or load_match_policy().thresholds)
+    pieces = [(m.group(1), bool(m.group(2))) for m in _PIECE_RE.finditer(text)]
+    return len(_without_titles(pieces, rules)) < len(pieces)
+
+
 # --- result -----------------------------------------------------------------------------------
 
 
@@ -1065,9 +1072,10 @@ def _classify(
         "tokens": {"a": len(a.tokens), "b": len(b.tokens)},
     }
     if not cross and a.key == b.key:
-        if a.glued != b.glued:  # "KVS PRASAD" and "K. V. S. PRASAD"
-            return _result(MatchClass.SPACING, 1.0, {**details, "reordered": False})
-        return _result(MatchClass.EXACT, 1.0, details)
+        # "KVS PRASAD" and "K. V. S. PRASAD" differ by their spaces only.
+        written_alike = a.glued == b.glued
+        same = MatchClass.EXACT if written_alike else MatchClass.SPACING
+        return _result(same, 1.0, details if written_alike else {**details, "reordered": False})
     join = thresholds.max_join_tokens
     pa, pb = _prepare(a, variants, join), _prepare(b, variants, join)
     whole = _whole_name_class(pa, pb, cross, details)
@@ -1113,13 +1121,14 @@ def _align(
     stage: MatchClass,
     variants: VariantDictionary,
     thresholds: Thresholds,
-    index: tuple[_SideIndex, _SideIndex],
 ) -> tuple[list[_Pair] | None, dict[str, Any] | None]:
     """One stage's pairs and, for PARTIAL, the words only one side has.
 
     ``left_out`` says which side has the extra words (``side``), where they are (``positions``)
     and whether they come first or last (``where``: in AP registers the first word is usually the
     surname)."""
+    join, cross = thresholds.max_join_tokens, pa.name.telugu != pb.name.telugu
+    index = (pa.index_for(cross, variants, join), pb.index_for(cross, variants, join))
     if stage is not MatchClass.PARTIAL:
         aligner = _Aligner(
             pa.name, pb.name, stage, variants=variants, thresholds=thresholds, index=index
@@ -1151,8 +1160,6 @@ def _aligned_class(
     thresholds: Thresholds,
 ) -> tuple[MatchClass, dict[str, Any]] | None:
     """The first stage (SPACING..TYPO) whose token alignment succeeds, with pair details."""
-    join = thresholds.max_join_tokens
-    index = (pa.index_for(cross, variants, join), pb.index_for(cross, variants, join))
     # Stages that cannot succeed are skipped (same result, less work): SPACING pairs equal
     # words or joined runs only, so both sides hold the same letters; without any initial,
     # the INITIALS stage allows exactly what SPACING allows.
@@ -1164,7 +1171,7 @@ def _aligned_class(
     for stage in MATCH_CLASS_ORDER[2:-1]:
         if stage in skip:
             continue
-        pairs, left_out = _align(pa, pb, stage, variants, thresholds, index)
+        pairs, left_out = _align(pa, pb, stage, variants, thresholds)
         if pairs is None:
             continue
         pairs.sort(key=lambda p: p.a[0])

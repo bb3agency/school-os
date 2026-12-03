@@ -53,6 +53,10 @@ routes:
   ROUTE-UIDAI:
     en: "Parent should correct Aadhaar with UIDAI."
     te: "తల్లిదండ్రులు UIDAI ద్వారా ఆధార్‌లో సవరణ చేయించుకోవాలి."
+  # FR-FIT-069: DQ-031 when the Aadhaar details are not recorded. No Aadhaar number is asked for.
+  ROUTE-AADHAAR-COPY:
+    en: "Ask the parent for a copy of the child's Aadhaar card and record the name, date of birth and gender as printed. If the child has no Aadhaar yet, the parent enrols the child at an Aadhaar centre first."
+    te: "పిల్లవాడి ఆధార్ కార్డు కాపీని తల్లిదండ్రులను అడిగి, ముద్రించినట్లుగా పేరు, పుట్టిన తేదీ, లింగం నమోదు చేయండి. పిల్లవాడికి ఇంకా ఆధార్ లేకపోతే, ముందుగా తల్లిదండ్రులు ఆధార్ కేంద్రంలో నమోదు చేయించాలి."
   ROUTE-UDISE:
     en: "Update UDISE+ after correcting the school record."
     te: "పాఠశాల రికార్డును సరిచేసిన తర్వాత UDISE+ లో కూడా నవీకరించండి."

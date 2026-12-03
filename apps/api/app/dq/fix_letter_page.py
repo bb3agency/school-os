@@ -55,8 +55,8 @@ tr { page-break-inside: avoid; }
 th, td { border: 1px solid #555; padding: 1.4mm 1.8mm; text-align: left; vertical-align: top;
   overflow-wrap: anywhere; }
 th { background: #f1f1f1; font-weight: 600; }
-ol.steps { margin: 1mm 0 3mm 5mm; padding: 0; }
-ol.steps li { margin: 0 0 1.2mm; }
+.steps { margin: 1mm 0 3mm 5mm; padding: 0; }
+.steps li { margin: 0 0 1.2mm; }
 .note { font-size: 9.5pt; }
 .reply { font-weight: 700; }
 .signatures { display: flex; gap: 10mm; margin-top: 12mm; page-break-inside: avoid; }
@@ -102,6 +102,7 @@ class ParentLine:
     correct_value: str
     source: str
     differs: str
+    take: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -124,6 +125,7 @@ class ParentWords:
     wrong_record_note: str
     signature: str
     acknowledgement: str
+    take_heading: str = ""
 
 
 @dataclass(frozen=True, slots=True)
@@ -175,6 +177,7 @@ ${unverified}
 <th>What differs on Aadhaar</th></tr></thead><tbody>
 ${rows}
 </tbody></table>
+${take}
 <ol class="steps">
 ${steps}
 </ol>
@@ -209,6 +212,21 @@ def _head(head: Letterhead) -> str:
     return '<div class="head">' + "".join(parts) + "</div>"
 
 
+def _take(words: ParentWords, letter: ParentLetter) -> str:
+    """What to take to the centre, per detail; details with the same papers share a line."""
+    fields: dict[str, list[str]] = {}
+    for line in letter.lines:
+        if line.take:
+            fields.setdefault(line.take, []).append(line.field)
+    if not fields:
+        return ""
+    items = "\n".join(
+        f"<li><strong>{_e(', '.join(names))}:</strong> {_e(text)}</li>"
+        for text, names in fields.items()
+    )
+    return f'<h2>{_e(words.take_heading)}</h2>\n<ul class="steps">\n{items}\n</ul>'
+
+
 def _parent(data: ParentData, letter: ParentLetter) -> str:
     words = data.words
     rows = "\n".join(
@@ -233,6 +251,7 @@ def _parent(data: ParentData, letter: ParentLetter) -> str:
         salutation=_e(words.salutation),
         intro=_e(words.intro),
         rows=rows,
+        take=_take(words, letter),
         steps="\n".join(f"<li>{_e(step)}</li>" for step in words.steps),
         reply_by=_e(words.reply_by),
         reply_on=_e(_date(data.reply_on)),

@@ -10501,6 +10501,79 @@
         "title": "BroadcastReportOut",
         "type": "object"
       },
+      "BulkFindingsOut": {
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "skipped": {
+            "description": "Findings someone else changed or closed meanwhile; they are as they were.",
+            "title": "Skipped",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "done",
+          "skipped"
+        ],
+        "title": "BulkFindingsOut",
+        "type": "object"
+      },
+      "BulkResolveIn": {
+        "additionalProperties": false,
+        "description": "Resolve several findings with one note (FR-FIT-065). Never blockers.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FindingItemIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "note"
+        ],
+        "title": "BulkResolveIn",
+        "type": "object"
+      },
+      "BulkWaiveIn": {
+        "additionalProperties": false,
+        "description": "Accept several findings with one reason (FR-FIT-065). Never blockers.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/FindingItemIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "reason"
+        ],
+        "title": "BulkWaiveIn",
+        "type": "object"
+      },
       "CalendarAssigneeOut": {
         "description": "An active member who can own a portal window (names and role keys only).",
         "properties": {
@@ -31770,6 +31843,28 @@
           "updated_at"
         ],
         "title": "FinancingSettingsOut",
+        "type": "object"
+      },
+      "FindingItemIn": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "version": {
+            "description": "The version you saw; a newer one is skipped.",
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "version"
+        ],
+        "title": "FindingItemIn",
         "type": "object"
       },
       "FindingOut": {
@@ -78595,6 +78690,18 @@
             ],
             "title": "Admission No"
           },
+          "class_section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Current class and section, e.g. \"IX-A\" (findings list).",
+            "title": "Class Section"
+          },
           "display_name": {
             "anyOf": [
               {
@@ -105703,6 +105810,53 @@
             }
           },
           {
+            "description": "Only these kinds of name difference, e.g. PARTIAL (no surname)",
+            "in": "query",
+            "name": "match_class",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "enum": [
+                      "ORDER",
+                      "SPACING",
+                      "INITIALS",
+                      "VARIANT",
+                      "PARTIAL",
+                      "TYPO",
+                      "DIFFERENT"
+                    ],
+                    "type": "string"
+                  },
+                  "maxItems": 10,
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only these kinds of name difference, e.g. PARTIAL (no surname)",
+              "title": "Match Class"
+            }
+          },
+          {
+            "description": "student: the findings of one student together, most serious first",
+            "in": "query",
+            "name": "order",
+            "required": false,
+            "schema": {
+              "default": "severity",
+              "description": "student: the findings of one student together, most serious first",
+              "enum": [
+                "severity",
+                "student"
+              ],
+              "title": "Order",
+              "type": "string"
+            }
+          },
+          {
             "description": "Page size (max 200).",
             "in": "query",
             "name": "limit",
@@ -105783,6 +105937,138 @@
           }
         },
         "summary": "List Findings",
+        "tags": [
+          "data-quality"
+        ]
+      }
+    },
+    "/api/v1/dq/findings/resolve": {
+      "post": {
+        "description": "Resolve up to 200 findings with one note (permission ``dq.findings.resolve``). Blockers,\nfindings outside your scope and changed findings as in ``POST /dq/findings/waive``. A problem\nthat is still there comes back at the next check.",
+        "operationId": "resolve_findings_api_v1_dq_findings_resolve_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkResolveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkFindingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Resolve Findings",
+        "tags": [
+          "data-quality"
+        ]
+      }
+    },
+    "/api/v1/dq/findings/waive": {
+      "post": {
+        "description": "Accept up to 200 findings with one reason (permission ``dq.findings.waive`` with a fresh\nMFA sign-in, else 428 ``step_up_required``), for example every child whose Aadhaar leaves out\nthe surname. A blocker in the list: 422, nothing is changed (open each one). One finding\noutside your scope: 404, nothing is changed. Findings someone changed since ``version``, or\nalready closed, are skipped and counted.",
+        "operationId": "waive_findings_api_v1_dq_findings_waive_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkWaiveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkFindingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1.0,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Waive Findings",
         "tags": [
           "data-quality"
         ]
@@ -106398,6 +106684,87 @@
           }
         },
         "summary": "Board Letter",
+        "tags": [
+          "data-quality"
+        ]
+      }
+    },
+    "/api/v1/dq/readiness/{profile_key}/class-list": {
+      "get": {
+        "description": "One section's list for the class teacher (FR-FIT-068): in roll number order, each student\nwhose parent has something to do, what the child should bring, and a box to tick. No value\nof any record, only what to ask for (permission ``dq.readiness.read``; a section outside your\nscope: 404). Printing is audited.",
+        "operationId": "readiness_class_list_api_v1_dq_readiness__profile_key__class_list_get",
+        "parameters": [
+          {
+            "description": "Readiness profile, e.g. bseap-ssc-2027, apaar",
+            "in": "path",
+            "name": "profile_key",
+            "required": true,
+            "schema": {
+              "description": "Readiness profile, e.g. bseap-ssc-2027, apaar",
+              "maxLength": 64,
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+              "title": "Profile Key",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "section_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Section Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Print-ready A4 list"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Readiness Class List",
         "tags": [
           "data-quality"
         ]

@@ -56,9 +56,7 @@ def test_FR_FIT_060_061_062_serious_results_are_real_problems() -> None:
     assert recall == 1.0  # another person, or a typing mistake, is never called harmless
 
 
-@pytest.mark.parametrize(
-    ("kind", "minimum"), [("tune", 0.90), ("hold", 0.95), ("fresh", 0.70)]
-)
+@pytest.mark.parametrize(("kind", "minimum"), [("tune", 0.90), ("hold", 0.95), ("fresh", 0.70)])
 def test_FR_FIT_060_061_062_precision_per_set(kind: str, minimum: float) -> None:
     precision, recall = _precision_recall([r for r in PAIRS if r["set"] == kind])
     assert precision >= minimum, precision

@@ -29,7 +29,9 @@ owners:
   # A required source with no value: who must record it.
   missing:
     admission_register: school_register
-    aadhaar_as_printed: unknown            # collect a copy of the Aadhaar card first
+    # FR-FIT-069 (lead decision D114, PO to confirm): nothing to decide yet, the parent brings a
+    # copy of the Aadhaar card (or enrols the child); "waiting for parents", not "needs a decision".
+    aadhaar_as_printed: parent_aadhaar
     udise_plus: school_udise               # check the UDISE+ Student Module
     board_registration: school_udise
 
@@ -62,6 +64,8 @@ routes:
   school_udise: [ROUTE-UDISE]
   school_register: [ROUTE-SCHOOL-CR]
   unknown: [ROUTE-SCHOOL-CR, ROUTE-UIDAI, ROUTE-UDISE]
+missing_routes:
+  aadhaar_as_printed: [ROUTE-AADHAAR-COPY]
 
 # Words for the sources and the kinds of difference, shown in explanations, on the readiness
 # screen and on the parent verification slip.
@@ -92,10 +96,24 @@ kinds:
   unreadable: {en: "the date cannot be read", te: "తేదీని చదవలేకపోతున్నాం"}
   missing: {en: "not recorded", te: "నమోదు కాలేదు"}
 
+# FR-FIT-068: the class teacher's list, what to ask the child for (no value of any record).
+# `bring` goes by the record that is missing or wrong and the field; `field` is the field's label.
+class_list:
+  title: "List for the class teacher"
+  intro: >-
+    Please ask these children to bring the papers named here to the office, and tick them off.
+    The letters and verification slips from the office say what differs; nothing else need be
+    written here. Do not collect or write down Aadhaar numbers.
+  missing: "A copy of the child's Aadhaar card. If there is no Aadhaar yet: tell the parent to enrol the child at an Aadhaar centre."
+  mismatch: "{field} on Aadhaar must be corrected ({diff}): give the parent the office's letter; bring the new Aadhaar copy or the update slip."
+  nothing: "No child of this section has anything to bring for this check."
+  office: "The office is correcting the school's own records or UDISE+ for other children ({count}); nothing to ask them."
+
 # Who fixes it, in the words of the readiness screen and the slip.
 owner_labels:
   parent_aadhaar: {en: "Parent: correct Aadhaar at an Aadhaar centre",
                    te: "తల్లిదండ్రులు: ఆధార్ కేంద్రంలో ఆధార్‌ను సరిచేయించాలి"}
+  # FR-FIT-069: the same owner when the Aadhaar details are not recorded at all.
   school_udise: {en: "School: ask the MEO / MIS coordinator to correct UDISE+",
                  te: "పాఠశాల: UDISE+ సవరణ కోసం MEO / MIS సమన్వయకర్తను కోరాలి"}
   school_register: {en: "School: correct the admission register through a change request with evidence",

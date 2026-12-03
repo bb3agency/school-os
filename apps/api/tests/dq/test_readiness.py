@@ -199,8 +199,8 @@ def test_FR_DQ_041_missing_values_name_who_must_record_them() -> None:
     assert reasons == [("missing", "school_register", REG), ("undecided", "unknown", None)]
     missing_aadhaar = assess({REG: "VENKATA SAI", AAD: None, UDISE: "VENKATA SAI"})
     (item,) = missing_aadhaar.items
-    assert (item.reason, item.owner) == ("missing", "unknown")
-    assert rd.student_status(missing_aadhaar.items, CFG) == "blocked"
+    assert (item.reason, item.owner) == ("missing", "parent_aadhaar")  # FR-FIT-069
+    assert rd.student_status(missing_aadhaar.items, CFG) == "needs_parent"
 
 
 def test_FR_DQ_041_capital_letters_only_are_advisory() -> None:

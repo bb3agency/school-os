@@ -412,6 +412,30 @@ def conflict_hash(finding: Finding, details: Mapping[str, Any], params: Mapping[
     ).hexdigest()
 
 
+def _value_ids(details: Mapping[str, Any]) -> list[str]:
+    return sorted(str(v.get("value_id")) for v in details.get("values", []) or [])
+
+
+def waiver_covers(row: RowMapping, cols: Mapping[str, Any]) -> bool:
+    """Does the waiver on ``row`` still cover the finding ``cols`` (``_columns``) found now?
+
+    Yes for the same conflict, and also when the same recorded values are only described in
+    other words by a newer SchoolOS (a better match class, say) and the problem is not more
+    serious than what the person accepted (FR-FIT-063): an update never brings accepted problems
+    back. A changed value is a new value id, so it is a new conflict."""
+    if row["conflict_hash"] == cols["conflict_hash"]:
+        return True
+    before, now = _value_ids(row["details"] or {}), _value_ids(cols["details"])
+    if not before or before != now:
+        return False
+    return Severity(cols["severity"]).rank <= Severity(row["severity"]).rank
+
+
+def finding_columns(finding: Finding) -> dict[str, Any]:
+    """The stored columns of ``finding`` (the readiness overlay compares waivers with them)."""
+    return _columns(finding)
+
+
 def _columns(finding: Finding) -> dict[str, Any]:
     details, params, profile, related = split_details(finding)
     return {
@@ -562,7 +586,7 @@ def reconcile(
         else:
             status = row["status"]
             reopened = status in ("resolved", NEEDS_CONFIRMATION) or (
-                status == "waived" and row["conflict_hash"] != cols["conflict_hash"]
+                status == "waived" and not waiver_covers(row, cols)
             )
             changed = any(_differs(row[c], cols[c]) for c in _DATA_COLUMNS)
             if reopened:

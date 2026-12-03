@@ -293,6 +293,7 @@ class FindingFilter:
     rule_ids: Collection[str] | None = None
     profile_key: str | None = None
     attribute_key: str | None = None
+    match_classes: Collection[str] | None = None
 
 
 def _where(flt: FindingFilter) -> list[ColumnElement[bool]]:
@@ -309,6 +310,8 @@ def _where(flt: FindingFilter) -> list[ColumnElement[bool]]:
         out.append(or_(F.c.profile_key.is_(None), F.c.profile_key == flt.profile_key))
     if flt.attribute_key is not None:
         out.append(F.c.attribute_key == flt.attribute_key)
+    if flt.match_classes:
+        out.append(F.c.match_class.in_(list(flt.match_classes)))
     return out
 
 
@@ -320,16 +323,29 @@ _RANK = case(
 
 
 def list_findings(
-    session: Session, flt: FindingFilter, *, offset: int, limit: int
+    session: Session,
+    flt: FindingFilter,
+    *,
+    offset: int,
+    limit: int,
+    by_student: bool = False,
 ) -> list[RowMapping]:
-    """Most severe first, then rule, student and id (stable pages)."""
-    stmt = (
-        select(F)
-        .where(and_(*_where(flt)))
-        .order_by(_RANK.desc(), F.c.rule_id, F.c.student_id, F.c.id)
-        .offset(offset)
-        .limit(limit)
-    )
+    """Most severe first, then rule, student and id (stable pages). ``by_student``: one child's
+    findings together, children with the most serious finding first (FR-FIT-064)."""
+    order: list[ColumnElement[Any]] = [_RANK.desc(), F.c.rule_id, F.c.student_id, F.c.id]
+    if by_student:
+        worst = func.max(_RANK).over(partition_by=F.c.student_id)
+        order = [worst.desc(), F.c.student_id, _RANK.desc(), F.c.rule_id, F.c.id]
+    stmt = select(F).where(and_(*_where(flt))).order_by(*order).offset(offset).limit(limit)
+    return list(session.execute(stmt).mappings())
+
+
+def lock_findings(session: Session, finding_ids: Collection[uuid.UUID]) -> list[RowMapping]:
+    """These findings, locked in id order (like :func:`findings_to_reconcile`)."""
+    ids = list(finding_ids)
+    if not ids:
+        return []
+    stmt = select(F).where(F.c.id.in_(ids)).order_by(F.c.id).with_for_update()
     return list(session.execute(stmt).mappings())
 
 
