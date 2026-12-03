@@ -239,6 +239,15 @@ current school, like `core.user_membership_count`, without the schools the perso
 longer join. It decides whether a school may change how somebody signs in. Same shape: owner
 `sos_definer`, `sos_app` only, `NULL` for strangers, an integer and nothing else.
 
+**A15 · An unanswered invitation is no hold on a person (ADR-0080, FR-ACC-074, migration 0149).** The
+count of A14 no longer includes invitations. `core.withdraw_other_invitations(uuid)` lets a school that
+changes how its own member signs in end that person's unanswered invitations to other schools: it
+writes only the status of those rows, only for an active or suspended member of the current school, and
+returns which rows, so that the caller writes the audit event in each inviting school's chain.
+`core.reopen_invitation(...)` opens such a row of the current school again. Both: owner `sos_definer`,
+`sos_app` only. A school still learns nothing about another one: a withdrawn invitation says neither
+where nor why.
+
 **A13 · Definer allowlist after ADR-0023 and ADR-0028.** Decided by those ADRs; recorded here as facts. Migration `0027_identity_issuer` replaced `core.resolve_login(text)`, `core.find_user_id_by_subject(text)` and `core.create_user_for_invite(text, text, citext, text)` by `core.resolve_login(text, text DEFAULT NULL, boolean DEFAULT false)`, `core.find_user_id_by_subject(text, text DEFAULT NULL)` and `core.create_user_for_invite(text, text, citext, text, text)` (the issuer; NULL defaults only for API images older than 0027), kept `core.create_user_for_invite(text, text, citext, text)` as an expand-phase wrapper calling the new function with the staff issuer (dropped by the contract migration) and granted `sos_definer` `SELECT` on `core.membership_roles` (already a `definer_access` table). Migration `0028_profile_scope` added `core.user_membership_count(uuid)` (EXECUTE `sos_app`). Pinned by `tests/security/test_definer_functions.py` and `tests/security/rls_allowlist.yaml`.
 
 ## Amendments (2026-09-29)
