@@ -53,6 +53,15 @@ export function quickAmounts(lines: readonly Line[], collectable: number): Quick
 }
 
 /**
+ * What the amount starts with (FR-FIT-053): what is overdue, else the next instalment. Most
+ * parents pay exactly that, and Enter pressed too soon never takes a whole year's fee.
+ */
+export function startAmount(lines: readonly Line[], collectable: number): number {
+  const first = overduePaise(lines) || instalmentTotals(lines)[0]?.paise || collectable;
+  return Math.min(first, collectable);
+}
+
+/**
  * Up and Down in the amount: one instalment more or less, never above what is due nor below
  * the first instalment. The same amount when there is nothing further that way.
  */
@@ -95,6 +104,7 @@ export const FIRST_FIELD: Partial<Record<CounterMode, string>> = {
   cheque: "fee-cheque-number",
   bank_transfer: "fee-reference",
   upi_qr: "fee-utr",
+  card: "fee-approval-code",
 };
 
 /**

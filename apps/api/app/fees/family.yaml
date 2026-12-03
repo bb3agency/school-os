@@ -10,4 +10,5 @@ max_accounts: 8
 # Counter modes a family payment may use. A UPI payment carries one UTR, and a UTR belongs to
 # exactly one receipt (FR-FEE-014; unique index receipts_utr_unique), so UPI stays one receipt
 # per child: take each child's UPI payment with its own UTR.
-modes: [cash, cheque, bank_transfer]
+# One swipe of the card machine pays for all children, as one cheque does (FR-FIT-040).
+modes: [cash, cheque, bank_transfer, card]

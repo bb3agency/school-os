@@ -10,7 +10,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from app.fees.schemas import CancellationOut, Money, Note, _In, _Out
+from app.fees.schemas import CancellationOut, Money, Note, PositiveMoney, _In, _Out
 
 ChequeStatus = Literal["received", "deposited", "cleared", "returned"]
 
@@ -37,6 +37,10 @@ class ChequeOut(_Out):
     returned_on: dt.date | None
     cancellation_id: uuid.UUID | None
     deposit_overdue: bool
+    # FR-FIT-044: the date on the cheque is still ahead (the bank takes it from that day), and the
+    # last day the bank takes it.
+    post_dated: bool = False
+    good_until: dt.date | None = None
 
 
 class ChequeListOut(_Out):
@@ -70,15 +74,18 @@ class ChequeDepositOut(_Out):
 
 class ChequeReturnIn(_In):
     """The bank returned the cheque (FR-FEE-134): a ``cheque_dishonoured`` cancellation request is
-    raised for the receipt (a different holder of ``fee.receipt.cancel`` decides)."""
+    raised for the receipt (a different holder of ``fee.receipt.cancel`` decides). ``charge``: what
+    the bank took from the school, asked of the family (FR-FIT-045; ``fee.manage``)."""
 
     returned_on: dt.date
     reason: Note
+    charge: PositiveMoney | None = None
 
 
 class ChequeReturnOut(_Out):
     cheque: ChequeOut
     cancellation: CancellationOut
+    charge_adjustment_id: uuid.UUID | None = None
 
 
 __all__ = [

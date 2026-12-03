@@ -104,6 +104,7 @@ MODE_LABELS: Final = {
     "cheque": "Cheque",
     "bank_transfer": "Bank transfer",
     "upi_qr": "UPI (school QR)",
+    "card": "Card machine",
     "razorpay": "Online payment",
     "financing": "Financing partner (settlement)",
     "financing_cost": "Fee financing cost (partner's fee or subvention)",

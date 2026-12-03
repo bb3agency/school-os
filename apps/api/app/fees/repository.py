@@ -855,13 +855,6 @@ def list_receipts(
     limit: int = 50,
 ) -> list[Receipt]:
     stmt = select(Receipt)
-    if number is not None:
-        # "123" is receipt 123 of every year (newest first); anything else is the whole number.
-        stmt = stmt.where(
-            Receipt.receipt_no == int(number)
-            if number.isascii() and number.isdigit()
-            else func.upper(Receipt.receipt_number) == number.upper()
-        )
     if receipt_date is not None:
         stmt = stmt.where(Receipt.receipt_date == receipt_date)
     if mode is not None:
@@ -874,6 +867,12 @@ def list_receipts(
         stmt = stmt.where(Receipt.account_id == account_id)
     if amount is not None:
         stmt = stmt.where(Receipt.amount == amount)
+    if number is not None:
+        # The digits a clerk reads off the paper, or the whole number (FR-FIT-049, FR-FIT-121).
+        if number.isascii() and number.isdigit() and len(number) <= 9:
+            stmt = stmt.where(Receipt.receipt_no == int(number))
+        else:
+            stmt = stmt.where(Receipt.receipt_number == number.upper())
     if after is not None:
         at, last = after
         stmt = stmt.where(

@@ -33,6 +33,11 @@ export function slipHref(receiptIds: readonly string[]): string {
   return `/bff/api/v1/fees/family-payments/slip?${query}`;
 }
 
+/** Every child's receipt of one payment in one print (FR-FIT-057). */
+export function receiptsHref(receiptIds: readonly string[]): string {
+  return slipHref(receiptIds).replace("/slip?", "/receipts?");
+}
+
 export function noticePrintHref(yearId: string, classId?: string): string {
   const query = new URLSearchParams({ academic_year_id: yearId });
   if (classId) query.set("class_id", classId);

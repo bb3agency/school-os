@@ -175,13 +175,17 @@ function SettingsForm({
           <SelectField
             id={id("paper")}
             name="paper_size"
-            className="max-w-60"
+            className="max-w-md"
             label={t("paperSize")}
+            hint={t("paperHint")}
             value={paper}
             onChange={(event) => setPaper(event.target.value as FeeSettings["paper_size"])}
             options={[
               { value: "A5", label: t("paperA5") },
+              { value: "A5_2", label: t("paperA5x2") },
+              { value: "A4_2", label: t("paperA4x2") },
               { value: "A4", label: t("paperA4") },
+              { value: "ROLL80", label: t("paperRoll80") },
             ]}
           />
           <TextAreaField

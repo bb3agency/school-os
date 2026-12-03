@@ -183,8 +183,12 @@ describe("write-off in the adjustment form (FR-FEE-041)", () => {
   it("is not in the menu without fee.manage", async () => {
     signedIn(["finance.read"]);
     renderWithIntl(<AccountScreen accountId={ACCOUNT} />);
-    await screen.findByRole("heading", { name: "Synthetica Write Off" });
-    expect(screen.queryByRole("button", { name: messages.en.ui.more })).toBeNull();
+    // "More" holds the papers for the parent (FR-FIT-051); nothing that changes the fees.
+    await userEvent.setup().click(await screen.findByRole("button", { name: messages.en.ui.more }));
+    expect(
+      await screen.findByRole("menuitem", { name: en.account.printStatement }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: en.account.requestAdjustment })).toBeNull();
   });
 
   it("is checked like the API: negative, on a fee head, at most what is due", () => {

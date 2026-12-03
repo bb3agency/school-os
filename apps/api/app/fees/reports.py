@@ -15,6 +15,7 @@ from collections import defaultdict
 from collections.abc import Sequence
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any, Final
 
 from sqlalchemy.orm import Session
 
@@ -24,14 +25,18 @@ from app.core.ids import new_id
 from app.core.spreadsheet import safe_cell
 from app.fees import _common as c
 from app.fees import arrears, followups, ledger, sponsors, templates
+from app.fees import period_repository as prepo
 from app.fees import repository as repo
 from app.fees.models import DayClose, StudentFeeAccount
 from app.fees.money import ZERO, group_indian, total
 from app.fees.schemas import (
+    CashCountOut,
     CollectorTotal,
     DailyReportOut,
     DayCancellation,
+    DayCloseIn,
     DayCloseOut,
+    DayHeadTotal,
     DayReceipt,
     DayRefund,
     DuesOut,
@@ -42,7 +47,7 @@ from app.identity import service as identity
 from app.students import service as students
 from app.tenancy import service as tenancy
 
-MODES = ("cash", "cheque", "bank_transfer", "upi_qr", "razorpay", "financing")
+MODES = ("cash", "cheque", "bank_transfer", "upi_qr", "card", "razorpay", "financing")
 
 
 def _check_day(session: Session, day: dt.date) -> None:
@@ -54,6 +59,7 @@ def _close_out(session: Session, row: DayClose | None) -> DayCloseOut | None:
     if row is None:
         return None
     names = identity.member_display_names(session, [row.closed_by])
+    count = row.totals.get("cash_count")
     return DayCloseOut(
         close_date=row.close_date,
         receipt_count=row.receipt_count,
@@ -61,7 +67,42 @@ def _close_out(session: Session, row: DayClose | None) -> DayCloseOut | None:
         closed_by=row.closed_by,
         closed_by_name=names.get(row.closed_by),
         closed_at=row.closed_at,
+        cash_count=(
+            CashCountOut(
+                notes={int(k): int(v) for k, v in count["notes"].items()},
+                coins=Decimal(count["coins"]),
+            )
+            if count
+            else None
+        ),
+        cash_counted=_kept_money(row, "cash_counted"),
+        cash_difference=_kept_money(row, "cash_difference"),
+        handed_to=row.totals.get("handed_to"),
+        note=row.totals.get("note"),
     )
+
+
+def _kept_money(row: DayClose, key: str) -> Decimal | None:
+    value = row.totals.get(key)
+    return Decimal(str(value)) if value is not None else None
+
+
+def _by_head(session: Session, day: dt.date) -> list[DayHeadTotal]:
+    """What the receipts dated ``day`` were for (FR-FIT-047): the same receipts as ``by_mode``,
+    so both columns add up to the day's receipts."""
+    sums = prepo.allocated_by_head(session, first=day, last=day)
+    heads = repo.heads_by_id(session)
+    order = sorted(
+        sums, key=lambda h: (h is None, heads[h].sort_order if h in heads else 0, str(h))
+    )
+    return [
+        DayHeadTotal(
+            head_id=h,
+            head_name=heads[h].name if h in heads else ledger.LATE_FEE_NAME,
+            total=sums[h],
+        )
+        for h in order
+    ]
 
 
 def _report(session: Session, day: dt.date) -> DailyReportOut:
@@ -149,6 +190,10 @@ def _report(session: Session, day: dt.date) -> DailyReportOut:
             )
             for who, amounts in sorted(by_collector.items(), key=lambda kv: str(kv[0]))
         ],
+        by_head=_by_head(session, day),
+        first_receipt_number=rows[0].receipt_number if rows else None,
+        last_receipt_number=rows[-1].receipt_number if rows else None,
+        denominations=list(c.settings().day_close.denominations),
         receipts=receipts,
         cancellations=day_cancellations,
         refunds=day_refunds,
@@ -195,6 +240,11 @@ def daily_print(session: Session, ctx: UserContext, day: dt.date | None) -> str:
             f"Day closed by {report.closed.closed_by_name or '—'}: "
             f"{report.closed.receipt_count} receipts, ₹{group_indian(report.closed.receipt_total)}"
         )
+    number_range = (
+        [("Receipt numbers", f"{report.first_receipt_number} to {report.last_receipt_number}")]
+        if report.first_receipt_number
+        else []
+    )
     page = templates.render_daily_report(
         school_name=tenant.name,
         day=report.date,
@@ -202,6 +252,8 @@ def daily_print(session: Session, ctx: UserContext, day: dt.date | None) -> str:
         by_collector=[
             (x.name or "Online", x.count, group_indian(x.total)) for x in report.by_collector
         ],
+        by_head=[(h.head_name, group_indian(h.total)) for h in report.by_head],
+        cash_count=_cash_count_rows(report),
         receipts=[
             (
                 r.receipt_number,
@@ -228,6 +280,7 @@ def daily_print(session: Session, ctx: UserContext, day: dt.date | None) -> str:
             for x in report.refunds
         ],
         totals=[
+            *number_range,
             ("Receipts", group_indian(report.receipts_total)),
             ("Cancelled", group_indian(report.cancelled_total)),
             ("Refunded", group_indian(report.refunded_total)),
@@ -245,6 +298,39 @@ def daily_print(session: Session, ctx: UserContext, day: dt.date | None) -> str:
         summary={"report": "daily", "date": report.date.isoformat()},
     )
     return page
+
+
+HANDED_TO_LABELS: Final = {
+    "bank": "Paid in at the bank",
+    "management": "Given to the management",
+    "safe": "Kept in the school's safe",
+}
+
+
+def _cash_count_rows(report: DailyReportOut) -> list[tuple[str, str]]:
+    """The counted drawer for the print: each note, the coins, the total and the difference."""
+    closed = report.closed
+    if closed is None:
+        return []
+    out: list[tuple[str, str]] = []
+    if closed.cash_count is not None:
+        out += [
+            (f"₹{value} x {count}", group_indian(Decimal(value * count)))
+            for value, count in sorted(closed.cash_count.notes.items(), reverse=True)
+            if count
+        ]
+        if closed.cash_count.coins:
+            out.append(("Coins", group_indian(closed.cash_count.coins)))
+    if closed.cash_counted is not None:
+        out.append(("Cash counted", group_indian(closed.cash_counted)))
+    if closed.cash_difference:
+        word = "More than the receipts by" if closed.cash_difference > 0 else "Short by"
+        out.append((word, group_indian(abs(closed.cash_difference))))
+    if closed.handed_to is not None:
+        out.append(("Where the cash went", HANDED_TO_LABELS[closed.handed_to]))
+    if closed.note:
+        out.append(("Note", closed.note))
+    return out
 
 
 def _csv(header: list[str], rows: list[list[object]]) -> str:
@@ -299,7 +385,42 @@ def daily_csv(session: Session, ctx: UserContext, day: dt.date | None) -> tuple[
     return f"day-book-{when.isoformat()}.csv", text
 
 
-def close_day(session: Session, ctx: UserContext, day: dt.date) -> DailyReportOut:
+def _counted(data: DayCloseIn, expected: Decimal) -> dict[str, Any]:
+    """The counted drawer, what it differs by and where the cash went, for the day's totals
+    (FR-FIT-046). SchoolOS keeps no cash book: this is the hand-over of one day's fees."""
+    rule = c.settings().day_close
+    note = (data.note or "").strip()
+    c.refuse_aadhaar("note", note)
+    if len(note) > rule.note_max_length:
+        raise ValidationFailed([c.error("note", "too_long")])
+    out: dict[str, Any] = {}
+    if data.cash_count is not None:
+        notes = {k: v for k, v in data.cash_count.notes.items() if v}
+        if set(notes) - set(rule.denominations):
+            raise ValidationFailed([c.error("cash_count.notes", "unknown_denomination")])
+        counted = data.cash_count.coins + sum(k * v for k, v in notes.items())
+        if counted != expected and not note:
+            raise ValidationFailed(
+                [c.error("note", "difference_needs_note")],
+                detail="The counted cash differs from the receipts. Say why in the note, or count "
+                "again.",
+            )
+        out["cash_count"] = {
+            "notes": {str(k): v for k, v in notes.items()},
+            "coins": f"{data.cash_count.coins:.2f}",
+        }
+        out["cash_counted"] = f"{counted:.2f}"
+        out["cash_difference"] = f"{counted - expected:.2f}"
+    if data.handed_to is not None:
+        out["handed_to"] = data.handed_to
+    if note:
+        out["note"] = note
+    return out
+
+
+def close_day(
+    session: Session, ctx: UserContext, day: dt.date, data: DayCloseIn | None = None
+) -> DailyReportOut:
     """Close a day (``fee.manage``): records its totals and refuses later receipts,
     cancellations and refunds dated that day (409 ``day_closed``). Today or up to
     ``day_close.max_days_back`` days back. Audit ``fee.day.closed``."""
@@ -314,13 +435,15 @@ def close_day(session: Session, ctx: UserContext, day: dt.date) -> DailyReportOu
     if repo.get_day_close(session, day) is not None:
         raise c.DayClosed()
     report = _report(session, day)
-    totals = {
+    counted = _counted(data, report.cash_to_hand_over) if data is not None else {}
+    totals: dict[str, Any] = {
         "by_mode": {m.mode: {"count": m.count, "total": f"{m.total:.2f}"} for m in report.by_mode},
         "cancelled_total": f"{report.cancelled_total:.2f}",
         "refunded_total": f"{report.refunded_total:.2f}",
         "net_total": f"{report.net_total:.2f}",
         "cash_to_hand_over": f"{report.cash_to_hand_over:.2f}",
         "cheque_to_hand_over": f"{report.cheque_to_hand_over:.2f}",
+        **counted,
     }
     if report.sponsor_count:
         # FM-11 (FR-FEE-218): what sponsors paid that day (already inside the mode totals).
@@ -348,6 +471,7 @@ def close_day(session: Session, ctx: UserContext, day: dt.date) -> DailyReportOu
             "date": day.isoformat(),
             "receipts": len(report.receipts),
             "net_total": c.money_text(report.net_total),
+            **{k: counted[k] for k in ("cash_difference", "handed_to") if k in counted},
         },
     )
     return _report(session, day)

@@ -1097,6 +1097,8 @@ function cheque(n: number, status: Schemas["ChequeOut"]["cheque_status"]): Schem
     cheque_date: daysAgo(n + 1),
     cheque_status: status,
     deposited_on: status === "received" ? null : daysAgo(n),
+    post_dated: false,
+    good_until: null,
     deposit_overdue: n === 2,
     cleared_on: status === "cleared" ? daysAgo(0) : null,
     cleared_from_statement: status === "cleared",

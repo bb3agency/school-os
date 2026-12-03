@@ -211,6 +211,7 @@ function summary(account: Schemas["AccountOut"]): Schemas["AccountSummary"] {
     overdue: account.totals.overdue,
     earlier_years_due: "0.00",
     earlier_year: false,
+    parent_name: "Synthetica Venkata Rao",
     status: account.status,
   };
 }
@@ -908,7 +909,27 @@ function feeScreenAnswer(path: string, url: URL): unknown {
         unconfirmed_receipts: [],
       } satisfies Schemas["UpiExceptionsOut"];
     case "/api/v1/fees/addons":
-      return { amounts_shown: true, gst_note: "", items: [] } satisfies Schemas["AddonsOut"];
+      return {
+        amounts_shown: true,
+        gst_note: "",
+        items: [
+          {
+            // FR-FIT-056: what a parent asks for at the counter.
+            id: "0192f3a4-0000-7000-8000-0000000fa601",
+            academic_year_id: state.account.academic_year_id,
+            head_id: "0192f3a4-0000-7000-8000-0000000fa602",
+            head_code: "IDC",
+            head_name: "ID card",
+            head_kind: "other",
+            label: "ID card and tag",
+            active: true,
+            assigned: 12,
+            amounts: { "2": "150.00" },
+            total: "150.00",
+            version: 1,
+          },
+        ],
+      } satisfies Schemas["AddonsOut"];
     case "/api/v1/fees/autopay/settings":
       return {
         enabled: false,

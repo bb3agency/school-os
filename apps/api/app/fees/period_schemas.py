@@ -13,7 +13,7 @@ from decimal import Decimal
 from typing import Literal
 
 from app.fees.schemas import (
-    AdjustmentReason,
+    AdjustmentReasonOut,
     CancelReason,
     ConcessionBasis,
     ConcessionType,
@@ -214,7 +214,7 @@ class AdjustmentEntry(_Out):
     admission_no: str | None
     class_section: str | None
     academic_year_label: str | None
-    reason_code: AdjustmentReason
+    reason_code: AdjustmentReasonOut
     reason_label: str
     head_name: str | None
     instalment_no: int

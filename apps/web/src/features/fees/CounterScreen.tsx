@@ -34,15 +34,18 @@ import { cn } from "@/lib/cn";
 import { ApiError, newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate, formatInr } from "@/lib/format";
+import { onPrintClick } from "@/lib/print-page";
 import {
   BANK_NAMES,
   cashChange,
   FIRST_FIELD,
   quickAmounts,
+  startAmount,
   stepAmount,
   type QuickAmount,
 } from "./counter-amounts";
 import {
+  APPROVAL_CODE,
   BANK_REFERENCE,
   CHEQUE_NUMBER,
   COLLECT,
@@ -50,6 +53,7 @@ import {
   fromPaise,
   KEYS,
   MODE_KEYS,
+  PAY_IN_SLIP,
   printHref,
   toPaise,
   useAccount,
@@ -62,17 +66,19 @@ import {
   type Receipt,
 } from "./data";
 import { ReceiptWhatsApp } from "@/features/messaging/ReceiptWhatsApp";
+import { AddFeeButton } from "./CounterAddFee";
 import { EarlierYearsPanel, type PlannedPart, type SplitPlan } from "./CounterYears";
 import { FamilyPanel } from "./FamilyCounter";
 import { Amount, CreditNote, FeesGate, NoAccess } from "./parts";
 import { UpiCounterHelp } from "./UpiCounter";
 
-const MODES: readonly CounterMode[] = ["cash", "cheque", "bank_transfer", "upi_qr"];
+const MODES: readonly CounterMode[] = ["cash", "cheque", "bank_transfer", "upi_qr", "card"];
 const MNEMONIC: Record<CounterMode, string> = {
   cash: "C",
   cheque: "Q",
   bank_transfer: "B",
   upi_qr: "U",
+  card: "D",
 };
 
 /** Keys are named only where there is a keyboard: never on a phone or a tablet. */
@@ -86,6 +92,8 @@ const FIELD_ID = {
   chequeDate: "fee-cheque-date",
   reference: "fee-reference",
   utr: "fee-utr",
+  paidInOn: "fee-paid-in-on",
+  approvalCode: "fee-approval-code",
   allocation: "fee-allocation",
 } as const;
 
@@ -154,6 +162,8 @@ function StudentSearch({
       description: [
         m.admission_no,
         m.class_section,
+        // FR-FIT-048: two children of one name are told apart by the parent.
+        m.parent_name ? t("parentOf", { name: m.parent_name }) : null,
         // FR-FYR-005: no account this year, dues of an earlier one.
         m.earlier_year ? t("onlyEarlierYear", { year: m.academic_year_label ?? "" }) : null,
       ]
@@ -205,9 +215,6 @@ function DuesTable({ account }: { account: Account }) {
               {t("columns.charged")}
             </Th>
             <Th numeric className="max-sm:hidden">
-              {t("columns.lateFee")}
-            </Th>
-            <Th numeric className="max-sm:hidden">
               {t("columns.paid")}
             </Th>
             <Th numeric>{t("columns.due")}</Th>
@@ -235,11 +242,9 @@ function DuesTable({ account }: { account: Account }) {
                   <span className="block text-xs font-semibold text-danger">{t("overdue")}</span>
                 ) : null}
               </Td>
+              {/* A late fee is a line of its own: one column, so that "Due" is never cut off. */}
               <Td numeric className="max-sm:hidden">
-                {formatInr(line.charged, locale)}
-              </Td>
-              <Td numeric className="max-sm:hidden">
-                {formatInr(line.late_fee, locale)}
+                {formatInr(line.head_id ? line.charged : line.late_fee, locale)}
               </Td>
               <Td numeric className="max-sm:hidden">
                 {formatInr(line.paid, locale)}
@@ -256,7 +261,7 @@ function DuesTable({ account }: { account: Account }) {
 }
 
 /** The chosen student, what is due and the total, left of (or above) the payment. */
-function DuesPanel({ account }: { account: Account }) {
+function DuesPanel({ account, today }: { account: Account; today: string }) {
   const t = useTranslations("fees.counter");
   return (
     <Card
@@ -286,12 +291,15 @@ function DuesPanel({ account }: { account: Account }) {
               <Amount value={account.totals.overdue} className="num font-semibold text-ink" />
             </span>
           </p>
-          <Link
-            href={`/fees/accounts/${account.id}`}
-            className="text-sm font-semibold text-primary underline underline-offset-4"
-          >
-            {t("openAccount")}
-          </Link>
+          <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <AddFeeButton account={account} today={today} />
+            <Link
+              href={`/fees/accounts/${account.id}`}
+              className="text-sm font-semibold text-primary underline underline-offset-4"
+            >
+              {t("openAccount")}
+            </Link>
+          </span>
         </div>
       </div>
     </Card>
@@ -306,6 +314,12 @@ interface Form {
   chequeDate: string;
   reference: string;
   utr: string;
+  /** Cash the parent paid in at the school's bank: the day on the slip, else empty (FR-FIT-043). */
+  paidInOn: string;
+  approvalCode: string;
+  /** Who brought the money, when not the parent, and a line for the receipt (FR-FIT-042). */
+  paidByName: string;
+  note: string;
 }
 
 type Errors = Partial<Record<keyof Form | "allocation", string>>;
@@ -327,8 +341,15 @@ function check(
     if (!form.bankName.trim()) errors.bankName = t("errors.required");
     if (!form.chequeDate) errors.chequeDate = t("errors.required");
   }
-  if (form.mode === "bank_transfer" && !BANK_REFERENCE.test(form.reference.trim())) {
-    errors.reference = t("errors.reference");
+  if (form.mode === "bank_transfer") {
+    if (form.paidInOn) {
+      if (!PAY_IN_SLIP.test(form.reference.trim())) errors.reference = t("errors.slip");
+    } else if (!BANK_REFERENCE.test(form.reference.trim())) {
+      errors.reference = t("errors.reference");
+    }
+  }
+  if (form.mode === "card" && !APPROVAL_CODE.test(form.approvalCode.trim())) {
+    errors.approvalCode = t("errors.approvalCode");
   }
   if (form.mode === "upi_qr" && !UTR.test(form.utr.trim())) errors.utr = t("errors.utr");
   if (custom && paise !== null) {
@@ -482,13 +503,17 @@ function PaymentForm({
   const formRef = useRef<HTMLFormElement | null>(null);
   const collectable = toPaise(account.totals.collectable) ?? 0;
   const [form, setForm] = useState<Form>({
-    amount: initialAmount ?? account.totals.collectable,
+    amount: initialAmount ?? fromPaise(startAmount(account.lines, collectable)),
     mode: "cash",
     chequeNumber: "",
     bankName: "",
     chequeDate: today,
     reference: "",
     utr: "",
+    paidInOn: "",
+    approvalCode: "",
+    paidByName: "",
+    note: "",
   });
   const [custom, setCustom] = useState<Map<string, string> | null>(null);
   /** The field to go to once the chosen mode has drawn it. */
@@ -600,8 +625,13 @@ function PaymentForm({
               cheque_date: form.chequeDate,
             }
           : form.mode === "bank_transfer"
-            ? { reference: form.reference.trim() }
-            : {};
+            ? {
+                reference: form.reference.trim(),
+                ...(form.paidInOn ? { paid_in_on: form.paidInOn } : {}),
+              }
+            : form.mode === "card"
+              ? { approval_code: form.approvalCode.trim() }
+              : {};
       const allocations = custom
         ? account.lines
             .filter((line) => (toPaise(custom.get(lineKey(line)) || "0") ?? 0) > 0)
@@ -622,6 +652,8 @@ function PaymentForm({
               mode_details,
               utr: form.mode === "upi_qr" ? form.utr.trim() : null,
               allocations,
+              ...(form.paidByName.trim() ? { paid_by_name: form.paidByName.trim() } : {}),
+              ...(form.note.trim() ? { note: form.note.trim() } : {}),
             },
           }),
         );
@@ -711,12 +743,12 @@ function PaymentForm({
         <p id="fee-mode-hint" className="sr-only">
           {t("modeHint")}
         </p>
-        <div className="grid w-full grid-cols-2 gap-1 rounded-lg bg-surface-sunken p-1 sm:grid-cols-4">
+        <div className="grid w-full grid-cols-2 gap-1 rounded-lg bg-surface-sunken p-1 sm:grid-cols-5">
           {MODES.map((mode) => (
             <label
               key={mode}
               className={cn(
-                "relative inline-flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1.5 rounded-md border border-transparent px-1.5 text-sm font-semibold whitespace-nowrap text-ink-muted transition-colors",
+                "relative inline-flex min-h-9 min-w-0 cursor-pointer items-center justify-center gap-1 rounded-md border border-transparent px-1 text-sm font-semibold whitespace-nowrap text-ink-muted transition-colors",
                 "hover:text-ink",
                 "has-checked:border-border has-checked:bg-surface has-checked:text-ink has-checked:shadow-raised",
                 "has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
@@ -785,16 +817,55 @@ function PaymentForm({
         </div>
       ) : null}
       {form.mode === "bank_transfer" ? (
+        <div className="space-y-3">
+          <TextField
+            id={FIELD_ID.reference}
+            name="reference"
+            label={form.paidInOn ? t("slipNumber") : t("reference")}
+            hint={form.paidInOn ? t("slipHint") : t("referenceHint")}
+            error={errors.reference}
+            maxLength={22}
+            className="[&_input]:num"
+            value={form.reference}
+            onChange={(event) => update("reference", event.target.value)}
+          />
+          <label className="flex items-center gap-2 text-sm pointer-coarse:min-h-11">
+            <input
+              type="checkbox"
+              className="size-5"
+              checked={form.paidInOn !== ""}
+              onChange={(event) => update("paidInOn", event.target.checked ? today : "")}
+            />
+            {t("paidIn")}
+          </label>
+          {form.paidInOn ? (
+            <DateField
+              id={FIELD_ID.paidInOn}
+              name="paid_in_on"
+              label={t("paidInOn")}
+              max={today}
+              className="max-w-48"
+              value={form.paidInOn}
+              // A half-typed day keeps the one on the screen.
+              onValueChange={(day) => {
+                if (day) update("paidInOn", day);
+              }}
+            />
+          ) : null}
+        </div>
+      ) : null}
+      {form.mode === "card" ? (
         <TextField
-          id={FIELD_ID.reference}
-          name="reference"
-          label={t("reference")}
-          hint={t("referenceHint")}
-          error={errors.reference}
-          maxLength={22}
+          id={FIELD_ID.approvalCode}
+          name="approval_code"
+          label={t("approvalCode")}
+          hint={t("approvalCodeHint")}
+          error={errors.approvalCode}
+          maxLength={12}
+          autoComplete="off"
           className="[&_input]:num"
-          value={form.reference}
-          onChange={(event) => update("reference", event.target.value)}
+          value={form.approvalCode}
+          onChange={(event) => update("approvalCode", event.target.value)}
         />
       ) : null}
       {form.mode === "upi_qr" ? (
@@ -834,6 +905,34 @@ function PaymentForm({
           })}
         </p>
       </div>
+      {/* Rare: an uncle brought the money, or a line the parent asks for. */}
+      <details className="group border-t border-border pt-3">
+        <summary className="inline-flex min-h-8 cursor-pointer items-center gap-1.5 rounded-md text-sm font-semibold text-accent pointer-coarse:min-h-11">
+          <Icon name="chevronRight" className="size-4 group-open:rotate-90" />
+          {t("moreFields")}
+        </summary>
+        <div className="mt-2 grid gap-3 sm:grid-cols-2">
+          <TextField
+            name="paid_by_name"
+            label={t("paidByName")}
+            maxLength={80}
+            autoComplete="off"
+            className="min-w-0"
+            value={form.paidByName}
+            onChange={(event) => update("paidByName", event.target.value)}
+          />
+          <TextField
+            name="note"
+            label={t("note")}
+            maxLength={120}
+            autoComplete="off"
+            className="min-w-0"
+            value={form.note}
+            onChange={(event) => update("note", event.target.value)}
+          />
+          <p className="text-sm text-ink-muted sm:col-span-2">{t("moreFieldsHint")}</p>
+        </div>
+      </details>
       <section
         aria-labelledby="fee-allocation-title"
         className="space-y-2 border-t border-border pt-3"
@@ -935,6 +1034,7 @@ function SavedPanel({
           href={printHref(`/api/v1/fees/receipts/${saved.id}/print`)}
           target="_blank"
           rel="noopener noreferrer"
+          onClick={onPrintClick({ close: true })}
           className={buttonClasses("primary", "lg")}
           aria-keyshortcuts="P"
         >
@@ -986,6 +1086,7 @@ function LastReceipt({ receipt }: { receipt: Receipt | null }) {
         href={printHref(`/api/v1/fees/receipts/${receipt.id}/print`)}
         target="_blank"
         rel="noopener noreferrer"
+        onClick={onPrintClick({ close: true })}
         className={buttonClasses("secondary", "sm")}
       >
         {t("printAgain")}
@@ -998,9 +1099,9 @@ function LastReceipt({ receipt }: { receipt: Receipt | null }) {
 /**
  * The fee counter (US-2102; FR-FEE-010, FR-FEE-022; docs/17 §5.8): keyboard-only at 1366×768.
  * Focus starts in the search box (`/` or `F2` brings it back); Enter picks a student; the
- * amount is pre-filled with what is due and selected; C/Q/B/U choose the mode, in the amount or
- * on the mode itself; Enter or Ctrl+Enter saves; after saving P prints and N starts the next
- * student. Receipts are dated today (IST) by the server: there is no date field (no backdating).
+ * amount is pre-filled with what is overdue (else the next instalment, FR-FIT-053) and selected;
+ * C/Q/B/U/D choose the mode, in the amount or on the mode itself; Enter or Ctrl+Enter saves; after
+ * saving P opens the print dialog (FR-FIT-054) and N starts the next student. Receipts are dated today (IST) by the server: there is no date field (no backdating).
  * From `lg` the dues sit left of the payment so a typical student fits without scrolling; the
  * order is search → dues → amount → mode → mode fields → save → where the money goes → earlier
  * years → family.
@@ -1123,7 +1224,7 @@ export function CounterScreen({ initialAccountId = null }: { initialAccountId?: 
           ) : (
             // The payment comes right after the dues, on a phone too; earlier years and the
             // family follow it. From lg it stands beside them, its Save button on the screen.
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:grid-rows-[auto_1fr] lg:items-start">
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,27rem)] lg:grid-rows-[auto_1fr] lg:items-start">
               <div className="min-w-0 space-y-4">
                 <Card padding="sm">
                   <StudentSearch
@@ -1141,7 +1242,7 @@ export function CounterScreen({ initialAccountId = null }: { initialAccountId?: 
                 ) : account.status === "loading" ? (
                   <LoadingState label={tc("loading")} />
                 ) : loaded ? (
-                  <DuesPanel account={loaded} />
+                  <DuesPanel account={loaded} today={info.today} />
                 ) : (
                   <FeesGate data={account}>{() => null}</FeesGate>
                 )}

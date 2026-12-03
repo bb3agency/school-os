@@ -12,6 +12,7 @@ import type { Locale } from "@/i18n/routing";
 import { RetryFailed } from "@/lib/bff/retry-failed";
 import { formatInr } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
+import { onPrintClick } from "@/lib/print-page";
 import { creditPaise, fromPaise, isFeesOff, printHref, type DueLine } from "./data";
 
 /** Loading, "fees are not switched on" (404 module_hidden), an error, or the content. */
@@ -131,7 +132,7 @@ export function ModeText({ mode }: { mode: string }) {
   return <>{t(mode as "cash")}</>;
 }
 
-/** Opens an API print page (strict CSP, no scripts) in a new tab through the BFF. */
+/** Opens an API print page (strict CSP, no scripts) in a new tab and its print dialog with it. */
 export function PrintLink({ path, label }: { path: string; label: string }) {
   const t = useTranslations("fees");
   return (
@@ -139,6 +140,7 @@ export function PrintLink({ path, label }: { path: string; label: string }) {
       href={printHref(path)}
       target="_blank"
       rel="noopener noreferrer"
+      onClick={onPrintClick()}
       className={buttonClasses("secondary", "md")}
     >
       <Icon name="file" className="size-4" />

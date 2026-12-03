@@ -350,10 +350,12 @@ Only if your school uses SchoolOS for fees.
 1. Open **Collect fees**. Press **/** or **F2** to jump to the search box.
 2. Type at least two letters of the name or the admission number (for example SYN-0042). Use the
    arrow keys and **Enter**.
-3. Check **What is due**. The amount is filled with **Total due now**; type less for a part payment.
-4. Choose **Paid by**: **C** cash, **Q** cheque, **B** bank transfer, **U** UPI. For UPI, type the
+3. Check **What is due**. The amount starts with what is overdue, or the next instalment; choose
+   **Everything** or type what the parent pays.
+4. Choose **Paid by**: **C** cash, **Q** cheque, **B** bank transfer, **U** UPI, **D** card machine. For UPI, type the
    12-digit **UPI reference (UTR)** from the parent's phone.
-5. Select **Save and print**. Hand over the receipt, then **Next student**.
+5. Select **Save and print**, then **P** to print. Hand over the receipt, then **N** for the next
+   student.
 
 A wrong receipt is never edited. Open it on **Receipts** and select **Request cancellation**; the
 principal or accountant approves. If "Today's collection is closed" appears, the accountant has
@@ -361,10 +363,10 @@ closed the day; receipts start again tomorrow.
 
 **Brothers and sisters paying together.** If the student shares a parent or guardian with other
 children on their student records, a **Family** box lists them with what each owes now. Type the
-amount paid for each child (or **Fill in everything due**), choose cash, cheque or bank transfer
-and select **Save receipts**: one receipt is saved for each child, all together. Then print each
-receipt or the **hand-over slip** that lists them all. UPI is not offered there: take each child's
-UPI payment on its own receipt with its own UTR. A child who is missing from the box is not linked
+amount paid for each child (or **Fill in everything due**), choose cash, cheque, bank transfer or
+card machine and select **Save receipts**: one receipt is saved for each child, all together. Then
+**Print all receipts** prints them in one go, and the **hand-over slip** lists them all. One UPI
+payment for all the children: choose bank transfer and type its 12-digit UPI reference. A child who is missing from the box is not linked
 to the same guardian; add the guardian on that child's record.
 
 Office admins can also **Request concession** on a student's fee account; a second person approves.
@@ -484,7 +486,7 @@ without it. A refusal needs no check.
 | See portal readiness | **Board readiness** | **Start the check**, **Print parent slip** |
 | Set portal dates | **Portal calendar** | **Confirm the dates** → **Who owns the work** |
 | Issue a certificate | student page | **Issue a certificate** → **Send for approval** (TC) / **Issue certificate** |
-| Take a fee | **Collect fees** | **/** search → **C/Q/B/U** → **Save and print** |
+| Take a fee | **Collect fees** | **/** search → **C/Q/B/U/D** → **Save and print** |
 | Fix a wrong receipt | **Receipts** | **Request cancellation** |
 | Notice to parents | **Parent notices** | **Start a notice** → **Save draft** → (approved) **Send on WhatsApp** |
 | Record a parent's WhatsApp yes/no | student page | **Record a decision** |

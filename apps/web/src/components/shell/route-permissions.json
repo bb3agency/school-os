@@ -1643,6 +1643,13 @@
       ],
       "school_wide": false
     },
+    "GET /api/v1/fees/accounts/{account_id}/statement/print": {
+      "any_of": [
+        "fee.collect",
+        "finance.read"
+      ],
+      "school_wide": false
+    },
     "GET /api/v1/fees/addons": {
       "any_of": [
         "fee.addon.read",
@@ -1763,6 +1770,19 @@
         "fee.report"
       ],
       "school_wide": true
+    },
+    "GET /api/v1/fees/dues/slips/print": {
+      "any_of": [
+        "finance.read"
+      ],
+      "school_wide": true
+    },
+    "GET /api/v1/fees/family-payments/receipts": {
+      "any_of": [
+        "fee.collect",
+        "finance.read"
+      ],
+      "school_wide": false
     },
     "GET /api/v1/fees/family-payments/slip": {
       "any_of": [

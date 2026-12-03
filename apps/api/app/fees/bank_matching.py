@@ -34,7 +34,7 @@ from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.ids import new_id
 from app.core.logging import get_logger
 from app.fees import _common as c
-from app.fees import approvals, cheque_templates, upi
+from app.fees import approvals, cheque_templates, receipts, upi
 from app.fees import bank_matching_repository as repo
 from app.fees.bank_matching_config import BankMatchingConfig, load_bank_matching_config
 from app.fees.bank_matching_schemas import (
@@ -241,6 +241,7 @@ def _cheque_out(
     details = receipt.mode_details or {}
     student = receipt.content.get("student") or {}
     raw_date = details.get("cheque_date")
+    cheque_date = dt.date.fromisoformat(raw_date) if raw_date else None
     return ChequeOut(
         receipt_id=receipt.id,
         receipt_number=receipt.receipt_number,
@@ -249,7 +250,7 @@ def _cheque_out(
         amount=receipt.amount,
         cheque_number=str(details.get("cheque_number", "")),
         bank_name=str(details.get("bank_name", "")),
-        cheque_date=dt.date.fromisoformat(raw_date) if raw_date else None,
+        cheque_date=cheque_date,
         student_name=str(student.get("name", "")),
         class_section=str(student.get("class_section", "")),
         cheque_status=state.status,
@@ -261,8 +262,12 @@ def _cheque_out(
         deposit_overdue=(
             state.status == "received"
             and receipt.status == "issued"
-            and receipt.receipt_date + dt.timedelta(days=due_days) < today
+            and max(receipt.receipt_date, cheque_date or receipt.receipt_date)
+            + dt.timedelta(days=due_days)
+            < today
         ),
+        post_dated=cheque_date is not None and cheque_date > today,
+        good_until=receipts.cheque_good_until(cheque_date) if cheque_date else None,
     )
 
 
@@ -295,6 +300,9 @@ def list_cheques(
     first, last = _range(session, date_from, date_to)
     today = c.today(session)
     rows = repo.cheque_receipts(session, date_from=first, date_to=last, limit=spec.max_rows + 1)
+    if date_from is None:
+        # FR-FIT-044: a cheque taken in June and dated October is still in the school's hands.
+        rows = repo.cheques_in_hand(session, before=first, limit=spec.max_rows) + rows
     truncated = len(rows) > spec.max_rows
     rows = rows[: spec.max_rows]
     events = repo.events_of(session, [r.id for r in rows])
@@ -318,7 +326,8 @@ def list_cheques(
 def mark_deposited(session: Session, ctx: UserContext, data: ChequeDepositIn) -> ChequeDepositOut:
     """Mark cheques as taken to the bank on ``deposited_on`` (``fee.collect`` or
     ``fee.reconcile``; FR-FEE-132). Each receipt is checked under lock; others are listed in
-    ``skipped`` (``not_a_cheque``, ``receipt_cancelled``, ``before_receipt``, ``not_found``).
+    ``skipped`` (``not_a_cheque``, ``receipt_cancelled``, ``before_receipt``, ``post_dated``: the
+    cheque's own date is later, ``not_found``).
     Marking again is harmless (``already_deposited``)."""
     c.require_on(session, ctx)
     c.require_school_wide(ctx, c.COLLECT, c.RECONCILE)
@@ -345,6 +354,8 @@ def mark_deposited(session: Session, ctx: UserContext, data: ChequeDepositIn) ->
             code = "receipt_cancelled"
         elif data.deposited_on < receipt.receipt_date:
             code = "before_receipt"
+        elif data.deposited_on.isoformat() < str(receipt.mode_details.get("cheque_date") or ""):
+            code = "post_dated"
         if code is not None:
             skipped.append(ChequeSkipped(receipt_id=receipt.id, code=code))
             continue
@@ -403,6 +414,8 @@ def mark_returned(
             "bank.",
             code="cheque_not_deposited",
         )
+    if data.charge is not None and data.charge > _cfg().cheques_list.return_charge_max:
+        raise ValidationFailed([c.error("charge", "too_large")])
     cancellation = approvals.request_cancellation(
         session,
         ctx,
@@ -432,11 +445,22 @@ def mark_returned(
             "returned_on": data.returned_on.isoformat(),
         },
     )
+    charge_id = None
+    if data.charge is not None:
+        charge_id = approvals.request_cheque_return_charge(
+            session,
+            ctx,
+            receipt.account_id,
+            instalment_no=min(int(x["instalment_no"]) for x in receipt.content["lines"]),
+            amount=data.charge,
+            reason=f"Bank charge: cheque of receipt {receipt.receipt_number} was returned",
+        )
     spec = _cfg().cheques_list
     fresh = repo.events_of(session, [receipt.id]).get(receipt.id, [])
     return ChequeReturnOut(
         cheque=_cheque_out(receipt, fresh, today, spec.deposit_due_days),
         cancellation=cancellation,
+        charge_adjustment_id=charge_id,
     )
 
 
