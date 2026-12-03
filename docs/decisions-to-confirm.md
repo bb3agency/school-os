@@ -243,6 +243,35 @@ not repeated here.
 
 Before the first real school: an outside security test of the sign-in module (ADR-0080). Who does it, and when?
 
+## Wave N1 (D114, 2026-12-03)
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D114 | Village or town is ordinary personal data, so it can be searched; the full address stays restricted | docs/03 §3.126 |
+| D114 | A two-digit year in an imported date is read as this century, with a warning on the row | docs/03 §3.126 |
+| D114 | Nationality starts as "Indian" on the new-student form | docs/03 §3.126 |
+| D114 | The CBSE transfer certificate leaves out the two lines on dues and fee concession (D16); a receiving school may ask for them | docs/03 §3.127 |
+| D114 | Community (SC, ST, BC) prints only when the school turned on printing religion and caste | docs/03 §3.127 |
+| D114 | Bonafide, study and conduct certificates print both parents and the gender, so a blocking problem in those values stops them | docs/03 §3.127 |
+| D114 | A school's first certificate number can't change once a certificate of that type was issued in the year | docs/03 §3.127 |
+| D114 | Notes beside a purpose say what other offices ask for; they are never printed | docs/03 §3.127 |
+| D114 | The fee counter starts with what is overdue, not the whole year | docs/03 §3.128 |
+| D114 | A receipt names the father, else the main guardian, and shows what is left to pay | docs/03 §3.128 |
+| D114 | The charge for a returned cheque is at most ₹1,000, needs a second person and is never on tuition | docs/03 §3.128 |
+| D114 | A family whose reminders are paused gets no due slip in a class run | docs/03 §3.128 |
+| D114 | The day close records the notes counted and where the cash went | docs/03 §3.128 |
+| D114 | A surname missing on Aadhaar is a warning, not a blocker; board readiness still holds the child back | docs/03 §3.129 |
+| D114 | Blocking problems can't be decided many at a time | docs/03 §3.129 |
+| D114 | A child without Aadhaar details counts as "the parent must act" | docs/03 §3.129 |
+| D114 | Two half days count as one day, and one left over counts as a full day on papers with whole days | docs/03 §3.130 |
+| D114 | A closure message also makes the days holidays in the school calendar, unless unticked | docs/03 §3.130 |
+| D114 | The office phone number is on every parent page | docs/03 §3.130, ADR-0046 |
+| D114 | A school may hold several current papers of one kind (two buildings) | docs/03 §3.131 |
+| D114 | Papers only some schools need are offered with "only if" and never count as missing; vehicle papers are left out | docs/03 §3.131 |
+| D114 | The DEO affidavit and the yearly report are shown to AP State Board schools only | docs/03 §3.131 |
+| D114 | The Governing Body is offered and never counts as missing | docs/03 §3.131 |
+| D114 | The owner sees the whole-school attendance count although the role has no attendance permission (no class, no child, hidden below 5) | docs/03 §3.132 |
+
 ## Open product questions (no default built)
 
 Wave F14 listed these and the lead built nothing for them, because each needs your decision.
@@ -274,6 +303,12 @@ For each, say which way to go; until then SchoolOS stays as described.
 | How are roll numbers given after a promotion (by name, by admission number, girls first)? | They are empty and typed one by one | docs/03 §3.110 |
 | Does a school that comes back pay the one-time fee again? | It is on the draft; the operator can take the line off (ADR-0038 says once per subscription) | docs/03 §3.113 |
 | How is a part-paid invoice written off? | It cannot be voided and stays overdue | docs/03 §3.113 |
+| May one UPI or bank reference be on several receipts of one family payment? | No (ADR-0042): the clerk records one bank transfer; matching one bank credit to several family receipts stays by hand | docs/03 §3.128 |
+| Should office clerks find a child by a caller's phone number? | No: it needs `student.read_sensitive`, which clerks do not have, though they take the calls | docs/03 §3.132 |
+| Should SchoolOS keep a child's photograph (certificates, hall tickets)? | No photo is stored; certificates leave a box to paste one | docs/03 §3.126, §3.127 |
+| How should a school with two boards or two mediums in one class be set up? | Two mediums are section names; two boards side by side would mix in promotions | docs/03 §3.131 |
+| Is the land certificate an item of the CBSE disclosure? | Not in our format v2; CBSE's 2021 manual lists it. The newer circular has to be read first | docs/03 §3.131 |
+| May Google's Gemini models be used pay-per-use in Mumbai? | Assumed (ADR-0033). Google's pages list the 3.5 Flash models there only as reserved capacity: ask Google for a written answer before promising AI to a paying school | docs/research/2026-12-digital-office |
 
 ## Older proposals without a D-number
 
