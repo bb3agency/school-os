@@ -64,3 +64,23 @@ def test_api_is_the_default_target() -> None:
     """Builds without --target (local compose) keep getting the api image."""
     froms = re.findall(r"(?m)^FROM \S+ AS (\w+)$", DOCKERFILE.read_text(encoding="utf-8"))
     assert froms[-1] == "api"
+
+
+def test_FR_QA5_004_shipped_images_take_the_security_fixes_of_debian() -> None:
+    """The image scan refuses a HIGH finding that has a fix, and a pinned base image gets older
+    every day: the stages that ship upgrade the base packages, on by default."""
+    base = _stage("base")
+    assert re.search(r"(?m)^ARG INSTALL_PSQL=true$", base)
+    upgrade = r"apt-get update && apt-get upgrade -y"
+    assert re.search(upgrade, base)
+    web = (REPO / "apps" / "web" / "Dockerfile").read_text(encoding="utf-8")
+    runtime = web[web.index(" AS runtime\n") :]
+    assert re.search(r"(?m)^ARG INSTALL_UPDATES=true$", runtime)
+    assert re.search(upgrade, runtime)
+    # Started with `node` alone, so npm and the packages it bundles do not ship.
+    assert "rm -rf /usr/local/lib/node_modules" in runtime
+    assert re.search(r'(?m)^CMD \["node", ', runtime)
+    for workflow in ("ci.yml", "deploy-staging.yml", "release.yml"):
+        text = (REPO / ".github" / "workflows" / workflow).read_text(encoding="utf-8")
+        assert "INSTALL_UPDATES" not in text
+        assert "INSTALL_PSQL" not in text
