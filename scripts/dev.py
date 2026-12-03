@@ -461,6 +461,7 @@ def docker_running(env: Mapping[str, str]) -> bool:
 
 KEEP_VAR = "SOS_DEV_KEEP_CONTAINERS"
 KEEP_FLAG = "--keep-containers"
+KEEP_TRIES = 10
 
 
 def keeps_containers(env: Mapping[str, str]) -> bool:
@@ -470,10 +471,13 @@ def keeps_containers(env: Mapping[str, str]) -> bool:
 def running_backing(env: dict[str, str]) -> bool:
     """``--keep-containers``: every store answers on its port, whoever started it. Nothing is
     started, made again or downloaded; a stopped one is named with the command that starts it."""
-    missing = [name for name, port in store_ports(env).items() if not listening(port)]
-    if not missing:
-        return True
     ports = store_ports(env)
+    for attempt in range(KEEP_TRIES):  # a busy computer answers late
+        missing = [name for name, port in ports.items() if not listening(port)]
+        if not missing:
+            return True
+        if attempt + 1 < KEEP_TRIES:
+            time.sleep(1)
     where = ", ".join(f"{name} :{ports[name]}" for name in missing)
     print(paint(f"  not running: {where}", "1;31"))
     stopped = [name for store in missing if (name := container_of(STORE_SERVICES[store], env))]
@@ -482,12 +486,16 @@ def running_backing(env: dict[str, str]) -> bool:
     else:
         print(
             paint(
-                f"  There is no container to start yet: run make dev-host once without {KEEP_FLAG} "
-                f"and without {KEEP_VAR} (it downloads what is missing).",
+                "  There is no stopped container to start. If Docker has just started, wait a "
+                f"minute, {AGAIN}. Otherwise run make dev-host once without {KEEP_FLAG} and "
+                f"without {KEEP_VAR} (it downloads what is missing).",
                 "1;31",
             )
         )
     return False
+
+
+STOPPED = ("--filter", "status=exited", "--filter", "status=created")
 
 
 def _docker_names(filters: list[str], env: Mapping[str, str]) -> list[str]:
@@ -497,10 +505,14 @@ def _docker_names(filters: list[str], env: Mapping[str, str]) -> list[str]:
 
 
 def container_of(service: str, env: Mapping[str, str]) -> str | None:
-    """This project's container of a compose service, running or not."""
+    """This project's stopped container of a compose service."""
     labels = ("project=schoolos", f"service={service}")
     found = _docker_names(
-        ["-a", *(x for label in labels for x in ("--filter", f"label=com.docker.compose.{label}"))],
+        [
+            "-a",
+            *STOPPED,
+            *(x for label in labels for x in ("--filter", f"label=com.docker.compose.{label}")),
+        ],
         env,
     )
     return found[0] if found else None

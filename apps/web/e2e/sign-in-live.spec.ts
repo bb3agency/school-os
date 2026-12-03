@@ -30,6 +30,8 @@ import { fillSignIn } from "./support/sign-in";
  */
 
 const LIVE = process.env.DEMO_LIVE === "1";
+/** A control that is not there fails its step, not the whole test after many minutes. */
+test.use({ actionTimeout: 90_000 });
 const OTHER = "seven-paper-lanterns";
 const OUTBOX =
   process.env.DEMO_OUTBOX ?? path.resolve(process.cwd(), "..", "..", ".data", "e-mails");
@@ -297,8 +299,10 @@ test.describe("signing in on the real stack (FR-DEMO-051)", () => {
     await office.getByRole("button", { name: "End the wait" }).click();
     const dialog = office.getByRole("dialog", { name: /^End the wait for / });
     await dialog.getByRole("button", { name: "End the wait" }).click();
-    await confirmIfAsked(office, office.getByText("The wait has ended"));
-    await expect(office.getByText("The wait has ended")).toBeVisible({ timeout: 30_000 });
+    // The first pauses are seconds long: it may be over before the office gets here.
+    const ended = office.getByText(/^(The wait has ended|There was no wait)$/);
+    await confirmIfAsked(office, ended);
+    await expect(ended).toBeVisible({ timeout: 30_000 });
     await office.context().close();
     await fillSignIn(page, "clerk2.demo", PASSWORD);
     await page.waitForURL((url) => url.pathname !== "/sign-in", { timeout: 60_000 });
@@ -526,5 +530,122 @@ test.describe.serial("two-step sign-in on the real stack (FR-DEMO-051)", () => {
     await fillSignIn(page, slip.name, OTHER);
     await heading(page, "Set up two-step sign-in");
     await owner.context().close();
+  });
+});
+
+/* ------------------------------------------------------------------------------------------
+ * SchoolOS's own people (FR-ACC-081..093): support opens a school with its approval, and two
+ * owners of SchoolOS help a school's owner who is locked out.
+ * ---------------------------------------------------------------------------------------- */
+
+async function asOperator(browser: Browser, name: string): Promise<Page> {
+  const page = await (
+    await browser.newContext({ baseURL: test.info().project.use.baseURL ?? "" })
+  ).newPage();
+  await signIn(page, name, PASSWORD, "/platform/sign-in");
+  return page;
+}
+
+test.describe("SchoolOS's own people on the real stack (FR-DEMO-051)", () => {
+  test.skip(!LIVE, "opt-in: DEMO_LIVE=1 against the real local stack after make demo-reset");
+  test.setTimeout(8 * 60_000);
+
+  test("support opens the school after its approval, read only, until the school ends it", async ({
+    page,
+    browser,
+  }) => {
+    const support = await asOperator(browser, "operator.support@example.invalid");
+    await support.goto("/platform/break-glass");
+    await support.getByRole("button", { name: "Request access" }).click();
+    const ask = support.getByRole("dialog", { name: "Request temporary access" });
+    const school = ask.getByLabel("School", { exact: true });
+    const demo = school.locator("option").filter({ hasText: /\((demo-g\d+-a|synth-a)\)/ });
+    await expect(demo.first()).toBeAttached({ timeout: 30_000 });
+    const options = await demo.evaluateAll((all) =>
+      all.map((o) => ({ value: o.getAttribute("value") ?? "", text: o.textContent ?? "" })),
+    );
+    const chosen = options.find((o) => o.text.includes("(demo-")) ?? options[0];
+    await school.selectOption(chosen?.value ?? "");
+    const reason = `Live walk ${RUN}: the office asked why a finding stays open.`;
+    await ask.getByLabel("Reason", { exact: true }).fill(reason);
+    await ask.getByRole("button", { name: "Request access" }).click();
+    await expect(ask).toBeHidden({ timeout: 60_000 });
+
+    await signIn(page, chosen?.text.includes("(demo-") ? "principal.demo" : "principal.synth-a");
+    await page.goto("/break-glass");
+    await page
+      .getByRole("link", { name: /^Decide/ })
+      .first()
+      .click({ timeout: 90_000 });
+    await expect(page.getByText(reason)).toBeVisible({ timeout: 30_000 });
+    await page.getByRole("main").getByRole("button", { name: "Approve" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Approve" }).click();
+    const end = page.getByRole("main").getByRole("button", { name: /^End/ }).first();
+    await confirmIfAsked(page, end);
+
+    const row = support.getByRole("row").filter({ hasText: reason });
+    const link = row.getByRole("link", { name: "Open the school" });
+    await expect(async () => {
+      await support.goto("/platform/break-glass");
+      await expect(link).toBeVisible({ timeout: 10_000 });
+    }).toPass({ timeout: 120_000 });
+    await link.click();
+    const banner = support.getByText("SchoolOS support access (read only)");
+    await confirmIfAsked(support, banner);
+    await expect(banner).toBeVisible({ timeout: 90_000 });
+    expect(await status(support, "/students?limit=1")).toBe(200);
+    expect(await status(support, "/users?limit=1")).toBe(403);
+
+    await end.click();
+    const ending = page.getByRole("dialog");
+    await ending.getByRole("button", { name: /^End/ }).click();
+    await expect(ending).toBeHidden({ timeout: 60_000 });
+    await expect
+      .poll(() => status(support, "/students?limit=1"), { timeout: 90_000 })
+      .toBeGreaterThanOrEqual(401);
+    await support.context().close();
+  });
+
+  test("two owners of SchoolOS give a locked-out school owner a new password", async ({
+    page,
+    browser,
+  }) => {
+    // The second one must have been an owner for a week (docs/16 §5.19), so no seed can make them.
+    const second = process.env.DEMO_SECOND_OWNER;
+    test.skip(!second, "set DEMO_SECOND_OWNER to another operator who is a platform owner");
+    const first = await asOperator(browser, "operator.owner@example.invalid");
+    const list = await first.request.get("/bff/api/v1/platform/tenants?limit=100&q=synth-b");
+    const { data } = (await list.json()) as { data: { tenant_id: string; code: string }[] };
+    const school = data.find((item) => item.code === "synth-b")?.tenant_id;
+    expect(school, "the synthetic school synth-b is there").toBeTruthy();
+    const tab = `/platform/schools/${school}?tab=owners`;
+    await first.goto(tab);
+    await first
+      .getByRole("button", { name: /^Help this owner/ })
+      .first()
+      .click({ timeout: 60_000 });
+    const ask = first.getByRole("dialog");
+    await ask.getByLabel(/^The password, and they can't reset it/).check();
+    await ask.getByLabel(/^The school asked in writing/).check();
+    await ask.getByLabel(/^I called the number on the contract/).check();
+    await ask.getByRole("button", { name: "Ask a second operator" }).click();
+    await expect(ask).toBeHidden({ timeout: 60_000 });
+
+    const other = await asOperator(browser, second ?? "");
+    await other.goto(tab);
+    await other
+      .getByRole("button", { name: /^Confirm/ })
+      .first()
+      .click({ timeout: 60_000 });
+    await other.getByRole("dialog").getByRole("button", { name: "Confirm" }).click();
+    const told = other.getByRole("region", { name: "One-time password" });
+    await expect(told).toContainText("owner.synth-b", { timeout: 60_000 });
+    const shown = `${await told.innerText()} ${(await told.locator("input").count()) ? await told.locator("input").first().inputValue() : ""}`;
+    const password = /[a-z0-9]{4}(?:-[a-z0-9]{4}){3}/.exec(shown)?.[0] ?? "";
+    expect(password, "the password is shown once").not.toBe("");
+    await firstSignIn(page, { name: "owner.synth-b", password });
+    await page.waitForURL((url) => !url.pathname.startsWith("/sign-in"), { timeout: 60_000 });
+    await first.context().close();
+    await other.context().close();
   });
 });

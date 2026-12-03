@@ -804,6 +804,7 @@ def test_FR_DEMO_050_a_stopped_container_is_named_not_started(
 ) -> None:
     dev = _dev()
     monkeypatch.setattr(dev, "listening", lambda port: port == 5432)
+    monkeypatch.setattr(dev.time, "sleep", lambda seconds: None)
     monkeypatch.setattr(
         dev, "container_of", lambda service, env: {"valkey": "schoolos-valkey-1"}.get(service)
     )
@@ -814,6 +815,11 @@ def test_FR_DEMO_050_a_stopped_container_is_named_not_started(
     monkeypatch.setattr(dev, "container_of", lambda service, env: None)
     assert dev.running_backing({}) is False
     assert "run make dev-host once without --keep-containers" in capsys.readouterr().out
+    # A busy computer answers late: asked again before anything is said.
+    answers = iter([False, True, True, True, True, True, True])
+    monkeypatch.setattr(dev, "listening", lambda port: next(answers))
+    assert dev.running_backing({}) is True
+    assert capsys.readouterr().out == ""
 
 
 def test_FR_DEMO_050_the_flag_is_dev_pys_own_and_env_works_for_the_seeders() -> None:

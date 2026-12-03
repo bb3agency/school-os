@@ -78,10 +78,13 @@ many wrong passwords), the names and the password printed here work again after 
 `make dev-host`, or after `make seed-demo`. A demo school from an older version of SchoolOS needs no
 reset: the next start gives its people these names.
 
-**Show a new person, a forgotten password or two-step sign-in.**
+**Show how signing in works in a school.**
 
 | To show | Do this |
 |---|---|
+| A new colleague | As the office admin open **Users and roles → Add a person**, type a name, choose what they do and select **Add this person**. You get a slip with their sign-in name (it ends in `.demo` here) and a one-time password. Sign in with it in another browser window: they choose their own password and are in. |
+| Somebody forgot their password and has no e-mail | Open the person under **Users and roles**, and in the card **Signing in** select **New password**: a new slip, and they are signed out everywhere at once. |
+| SchoolOS support looks at a problem | As `operator.support@example.invalid` open **Break-glass requests → Request access** and choose the demo school. As the principal open **Support access → Decide → Approve**. The operator's list now has **Open the school**: read only, with a banner, until the principal ends it. |
 | A forgotten password | On the sign-in page select **Forgot your password?** and type `principal.demo`. Nothing is sent from a laptop: every e-mail is a text file in the folder `.data/e-mails` of the project, the newest at the bottom. It is there within about ten seconds. Open it and follow the link. Use a password of your own; the printed one comes back with the next start. |
 | Two-step sign-in | Put `SOS_AUTH_LOCAL_MFA=required` in `.env` and restart `make dev-host`. The owner, the principal, the office admin and every operator then set up an authenticator app on their first sign-in, as in a real school. Remove the line to go back. |
 
@@ -272,6 +275,9 @@ notification, the certificate's PDF). Every name it types carries a stamp, so it
 but run `make demo-reset` first for a clean walk (a second walk skips the exam lock). Set
 `DEMO_PDFS=0` when the worker cannot print PDFs (the warning in "If something goes wrong"): only
 the PDF checks are skipped.
+`apps/web/e2e/sign-in-live.spec.ts` walks everything about signing in on the same stack, the rows of
+"Show how signing in works" included (FR-DEMO-051); its first lines say how to run it, and how to run
+the part that needs `SOS_AUTH_LOCAL_MFA=required`.
 With moved ports, point `E2E_BASE_URL` at `SOS_WEB_PORT`. With a password of your own, set
 `DEMO_PASSWORD`.
 

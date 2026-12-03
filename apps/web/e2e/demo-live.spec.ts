@@ -28,6 +28,8 @@ import {
  */
 
 const LIVE = process.env.DEMO_LIVE === "1";
+/** A control that is not there fails its step, not the whole test after many minutes. */
+test.use({ actionTimeout: 90_000 });
 /** Who is who in the demo school (`sign_in_name_for` in app/devtools/plan.py). */
 const PEOPLE = {
   owner: "owner.demo",
@@ -864,7 +866,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
 
     // FR-IMP-052: the import points to the join slips; nobody was signed up by it.
     await ready(page, "/imports");
-    await page.getByRole("main").getByRole("link", { name: /^Open/ }).first().click();
+    await page.getByRole("main").getByRole("link", { name: /open this import$/ }).first().click();
     await page.waitForURL(/\/imports\/[0-9a-f-]{36}$/);
     await expect(page.getByText(/no parent gets WhatsApp messages yet/)).toBeVisible();
     await page.getByRole("link", { name: "Print join slips" }).click();
