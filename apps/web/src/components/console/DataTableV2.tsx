@@ -96,6 +96,9 @@ export interface DataTableV2Props<T> {
 }
 
 const NUMERIC = "num text-end tabular-nums whitespace-nowrap";
+/** Around a row's tick box: 24px to press beside the row's other controls (WCAG 2.5.8). */
+const TICK =
+  "relative z-[1] inline-flex size-6 cursor-pointer items-center justify-center align-middle";
 
 /** Preferences change only through this table's own controls (state above), so nothing to
     subscribe to: the snapshot is read once after hydration. */
@@ -377,14 +380,16 @@ export function DataTableV2<T>({
                   scope="col"
                   className="sticky top-0 z-[2] w-10 border-b border-border bg-surface-muted ps-4 pe-1"
                 >
-                  <input
-                    ref={headerCheckbox}
-                    type="checkbox"
-                    className="size-4 align-middle"
-                    aria-label={t("selectAll")}
-                    checked={allSelected}
-                    onChange={() => setSelected(allSelected ? new Set() : new Set(rowKeys))}
-                  />
+                  <label className={TICK}>
+                    <input
+                      ref={headerCheckbox}
+                      type="checkbox"
+                      className="size-4 align-middle"
+                      aria-label={t("selectAll")}
+                      checked={allSelected}
+                      onChange={() => setSelected(allSelected ? new Set() : new Set(rowKeys))}
+                    />
+                  </label>
                 </th>
               ) : null}
               {shown.map((column) => (
@@ -420,13 +425,15 @@ export function DataTableV2<T>({
                 >
                   {selection ? (
                     <td className="w-10 ps-4 pe-1 align-middle">
-                      <input
-                        type="checkbox"
-                        className="relative z-[1] size-4 align-middle"
-                        aria-label={selection.rowLabel(row)}
-                        checked={isSelected}
-                        onChange={() => toggleRow(key)}
-                      />
+                      <label className={TICK}>
+                        <input
+                          type="checkbox"
+                          className="size-4 align-middle"
+                          aria-label={selection.rowLabel(row)}
+                          checked={isSelected}
+                          onChange={() => toggleRow(key)}
+                        />
+                      </label>
                     </td>
                   ) : null}
                   {shown.map((column) => (
@@ -475,13 +482,21 @@ export function DataTableV2<T>({
         <div
           className={cn(
             "flex flex-wrap items-end gap-2 border-b border-border px-3 sm:px-4",
-            toolbar ? "py-2.5" : "py-1.5",
+            toolbar ? "justify-end py-2.5" : "py-1.5",
             // Cards on a phone have no columns to speak of: the chooser alone is not worth a band.
             stacked && !toolbar && !captionInStrip && "max-sm:hidden",
           )}
           data-print="hide"
         >
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <div
+            className={cn(
+              "flex min-w-0 flex-1 flex-wrap items-center gap-2",
+              // On a phone the filters get the whole width; the chooser stands under them.
+              Boolean(toolbar) &&
+                !captionInStrip &&
+                "max-sm:basis-full! [&>*]:min-w-0 max-sm:[&>form]:w-full",
+            )}
+          >
             {captionInStrip ? (
               // The table's own <caption> names it and prints.
               <p aria-hidden="true" className="px-1 text-sm font-semibold text-ink">
@@ -491,7 +506,10 @@ export function DataTableV2<T>({
               toolbar
             )}
           </div>
-          {ready ? columnChooser : null}
+          {ready ? (
+            // Cards have no columns: on a phone the chooser would only cost a line above them.
+            <div className={cn(stacked && "max-sm:hidden")}>{columnChooser}</div>
+          ) : null}
         </div>
       ) : null}
       {chips.length > 0 && onRemoveChip ? (

@@ -264,7 +264,7 @@ export function SponsorshipsTable({
               <Td>
                 <span className="text-sm">
                   {r.basis === "percent"
-                    ? t("percentOf", { value: r.value })
+                    ? t("percentOf", { value: String(Number(r.value)) })
                     : t("amountOf", { amount: formatInr(r.value, locale) ?? "" })}
                   {r.cap ? ` · ${t("capOf", { amount: formatInr(r.cap, locale) ?? "" })}` : ""}
                 </span>

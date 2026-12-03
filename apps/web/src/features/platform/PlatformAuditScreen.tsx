@@ -47,9 +47,19 @@ function dayBound(value: string | undefined, end: boolean): string | undefined {
   return `${date.toISOString().slice(0, 10)}T00:00:00+05:30`;
 }
 
+/** One value of an event's details in words; a value inside a value stands in brackets. */
+function valueText(value: unknown): string {
+  if (Array.isArray(value)) return value.map(valueText).join(", ");
+  if (value !== null && typeof value === "object")
+    return `(${summaryText(value as Record<string, unknown>)})`;
+  return String(value);
+}
+
+/** What has no value (a filter that was not set) is left out. */
 function summaryText(summary: Record<string, unknown>): string {
   return Object.entries(summary)
-    .map(([key, value]) => `${key}: ${Array.isArray(value) ? value.join(", ") : String(value)}`)
+    .filter(([, value]) => value !== null && value !== undefined && value !== "")
+    .map(([key, value]) => `${key}: ${valueText(value)}`)
     .join("; ");
 }
 
@@ -192,7 +202,9 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
     {
       key: "summary",
       header: t("colSummary"),
-      cell: (row) => <span className="block max-w-md break-words">{summaryText(row.summary)}</span>,
+      cell: (row) => (
+        <span className="block max-w-md min-w-56 break-words">{summaryText(row.summary)}</span>
+      ),
     },
   ];
 

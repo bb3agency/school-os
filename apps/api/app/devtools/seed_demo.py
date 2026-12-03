@@ -155,6 +155,7 @@ def reset(
     # name so that devtools takes no static dependency on the leaf modules behind it.
     importlib.import_module("app.main")
     from app.core.db import platform_session  # noqa: PLC0415
+    from app.platform import synthetic as platform_synthetic  # noqa: PLC0415
     from app.tenancy import service as tenancy  # noqa: PLC0415
 
     done: list[dict[str, Any]] = []
@@ -172,6 +173,7 @@ def reset(
         left = tenancy.verify_tenant_purged(t.tenant_id)
         if left.rows or left.objects:
             raise RuntimeError(f"demo school {t.code}: data remains after the purge")
+        platform_synthetic.retire_school(t.tenant_id)
         done.append(
             {
                 "tenant_id": str(t.tenant_id),
@@ -219,6 +221,11 @@ def _plus(total: dict[str, int], more: dict[str, int]) -> dict[str, int]:
     return {k: total.get(k, 0) + v for k, v in more.items()}
 
 
+def _made(total: dict[str, int], more: dict[str, int]) -> dict[str, int]:
+    """Everything this run created, by name."""
+    return {k: v for k, v in sorted((total | _plus(total, more)).items()) if v}
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -248,6 +255,7 @@ def main(
         demo_seeder,
         finance_seeder,
         manifest,
+        platform_seeder,
         records_seeder,
         seeder,
         student_seeder,
@@ -300,12 +308,13 @@ def main(
                 ),
             )
         )
-        scenario = {k: v for k, v in sorted(scenario.items()) if v}
+        scenario = _made(scenario, dict(platform_seeder.seed_demo_school(school)))
     except (
         seeder.SeedError,
         demo_seeder.DemoSeedError,
         demo_modules.DemoModulesError,
         demo.DemoPlanError,
+        platform_seeder.ControlPlaneSeedError,
         RuntimeError,
         DomainError,
         SQLAlchemyError,

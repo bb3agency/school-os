@@ -531,7 +531,7 @@ export const SCHOOL_AREAS = {
     "ui",
     "validation",
   ],
-  "settings/upi": ["common", "errors", "fees", "formKit.number", "school.nav", "ui"],
+  "settings/upi": ["common", "errors", "fees", "formKit.number", "school.nav", "ui", "validation"],
   "settings/users": [
     "common",
     "errors",

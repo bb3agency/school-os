@@ -93,7 +93,7 @@ export function DrillReportCard({ incidentId, manage }: { incidentId: string; ma
             {t("contactNoneBody")}
           </Alert>
         )}
-        <table className="w-full text-sm">
+        <table className="w-full text-start text-sm [&_:is(th,td)]:px-2 [&_:is(th,td)]:py-1.5 [&_:is(th,td):first-child]:ps-0 [&_th[scope=row]]:text-start">
           <caption className="sr-only">{t("targetsCaption")}</caption>
           <thead>
             <tr className="text-left">

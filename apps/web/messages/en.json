@@ -185,7 +185,8 @@
       "next": "Next"
     },
     "errorSummary": {
-      "title": "There is a problem"
+      "title": "There is a problem",
+      "ofField": "{field}: {message}"
     },
     "steps": {
       "done": "Done",
@@ -2335,6 +2336,7 @@
       "colStarts": "Starts",
       "colEnds": "Ends",
       "cancelAnnouncement": "Cancel",
+      "cancelConfirm": "Cancel announcement",
       "cancelTitle": "Cancel this announcement?",
       "cancelBody": "Schools stop seeing it straight away.",
       "edit": "Edit",
@@ -3669,7 +3671,7 @@
       },
       "generic": {
         "title": "Something went wrong",
-        "body": "Try again. If it keeps happening, contact support and give them the reference below."
+        "body": "Try again. If it keeps happening, contact support."
       },
       "same_operator": {
         "title": "A different operator must do this step",
@@ -20555,7 +20557,7 @@
       "titleXii": "Class XII list of candidates: subjects",
       "counts": "{ready} of {total} ready · {noStream} without a stream",
       "print": "Print",
-      "findingsHint": "To list these as data-quality findings, run the checks for {profile} on the findings screen. Nothing is corrected automatically.",
+      "findingsHint": "To list these as data-quality findings, run the CBSE check under Check before submitting. Nothing is corrected automatically.",
       "tableLabel": "Students with their stream and subjects",
       "colStream": "Stream",
       "colSubjects": "Subjects (in order)",

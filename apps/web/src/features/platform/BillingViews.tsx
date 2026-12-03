@@ -24,6 +24,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { DataTableV2 } from "@/components/console/DataTableV2";
 import type { Column } from "@/components/ui/Table";
+import type { ColumnV2 } from "@/components/console/DataTableV2";
 import { Value } from "@/components/ui/Value";
 import { planTone, subscriptionTone } from "@/features/status";
 import { CursorPagination, usePagedList } from "@/features/students/paging";
@@ -456,12 +457,13 @@ export function PlansScreen({ status = "" }: { status?: string }) {
     </ActionDialog>
   );
 
-  const columns: Column<Plan>[] = [
+  const columns: ColumnV2<Plan>[] = [
     {
       key: "name",
       header: t("colName"),
       cell: (row) => (
-        <span className="flex flex-col">
+        // The other columns keep to one line: without a width of its own this one became a ribbon.
+        <span className="flex min-w-52 flex-col">
           <span>{row.name}</span>
           {row.description ? (
             <span className="max-w-xs text-xs text-ink-muted">{row.description}</span>
@@ -472,6 +474,7 @@ export function PlansScreen({ status = "" }: { status?: string }) {
     {
       key: "code",
       header: t("code"),
+      defaultHidden: true,
       cell: (row) => <code className="font-mono text-xs">{row.code}</code>,
     },
     {

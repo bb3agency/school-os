@@ -357,7 +357,9 @@ describe("Class XI and XII pre-check", () => {
     const table = await screen.findByRole("table", { name: sm.precheck.tableLabel });
     expect(within(table).getAllByText(sm.main)).toHaveLength(5);
     expect(within(table).getAllByText(sm.additional)).toHaveLength(1);
-    expect(screen.getByText(/cbse-registration-2027/)).toBeInTheDocument();
+    // A code of ours ("cbse-registration-2027") told the office nothing.
+    expect(screen.queryByText(/cbse-registration-2027/)).toBeNull();
+    expect(screen.getByText(/run the CBSE check/)).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: sm.precheck.classXii }));
     expect(await screen.findAllByText(/theory 80, practical 20, internal 0/)).not.toHaveLength(0);
     expect(screen.getByText(/cbse-loc-2027/)).toBeInTheDocument();

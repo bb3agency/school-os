@@ -159,7 +159,7 @@ function AnnouncementFields({
       ) : (
         languagePanel("en")
       )}
-      <div className="grid gap-4 md:grid-cols-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(14rem,100%),1fr))] gap-4">
         <SelectField
           name="severity"
           label={t("severity")}

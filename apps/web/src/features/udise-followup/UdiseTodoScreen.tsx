@@ -139,7 +139,7 @@ export function UdiseTodoScreen() {
               <>
                 <Button
                   size="sm"
-                  variant="primary"
+                  variant="secondary"
                   disabled={change.isPending}
                   onClick={() => change.mutate({ item: row, to: "done" })}
                   aria-label={t("doneAria", { what: t(`action.${row.action}`) })}

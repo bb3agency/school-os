@@ -261,6 +261,32 @@ describe("ErrorSummary (GOV.UK pattern)", () => {
     }
   });
 
+  it("FR-QA5-079: a message that does not name its field gets the field's label", () => {
+    // Four lines of "Fill in this field." said nothing about where to go.
+    renderWithIntl(
+      <form>
+        <ErrorSummary
+          errors={[
+            { fieldId: "title", message: "Fill in this field." },
+            { fieldId: "kind", message: "Choose one of the options." },
+            { fieldId: "day", message: "Enter the date of birth" },
+          ]}
+        />
+        <label htmlFor="title">Title</label>
+        <input id="title" />
+        <span id="kind-name">Kind</span>
+        <button id="kind" type="button" aria-labelledby="kind-name" />
+        <label htmlFor="day">Date of birth</label>
+        <input id="day" />
+      </form>,
+    );
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual([
+      "Title: Fill in this field.",
+      "Kind: Choose one of the options.",
+      "Enter the date of birth",
+    ]);
+  });
+
   it("renders nothing without errors", () => {
     const { container } = renderWithIntl(<ErrorSummary errors={[]} />);
     expect(container).toBeEmptyDOMElement();

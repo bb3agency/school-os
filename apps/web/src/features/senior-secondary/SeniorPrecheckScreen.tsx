@@ -56,9 +56,7 @@ function Sheet({ data, scheme }: { data: Precheck; scheme: BoardScheme | null })
       }
     >
       <div className="space-y-4">
-        <p className="text-sm text-ink-muted">
-          {t("precheck.findingsHint", { profile: data.profile_key })}
-        </p>
+        <p className="text-sm text-ink-muted">{t("precheck.findingsHint")}</p>
         {data.rows.length === 0 ? (
           <EmptyState title={t("precheck.emptyTitle")} body={t("precheck.emptyBody")} />
         ) : (

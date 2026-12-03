@@ -94,17 +94,19 @@ def build_corpus(school_name: str) -> list[CorpusDocument]:
             purpose="circular",
             doc_type="circular",
             language="en",
-            issued_on=dt.date(2026, 9, 1),
+            # The same first day as the exam schedule of academics_seeder (FR-QA5-080): Ask and the
+            # exam screens are shown side by side.
+            issued_on=dt.date(2026, 11, 10),
             paragraphs=(
                 school_name,
                 "Circular No. 14/2026-27 (synthetic)",
-                "Half-yearly examinations for classes I to XII will be held from 5 October 2026 "
-                "to 16 October 2026. Classes Nursery to UKG have activity-based assessment in the "
+                "Half-yearly examinations for classes I to XII will be held from 8 December 2026 "
+                "to 18 December 2026. Classes Nursery to UKG have activity-based assessment in the "
                 "same week.",
-                "Hall tickets will be issued by the class teacher on 1 October 2026. Students "
+                "Hall tickets will be issued by the class teacher on 4 December 2026. Students "
                 "with fee dues must clear them before collecting the hall ticket.",
                 "Answer scripts will be shown to parents at the parent-teacher meeting on "
-                "31 October 2026.",
+                "9 January 2027.",
                 "Principal",
             ),
         ),
@@ -114,7 +116,7 @@ def build_corpus(school_name: str) -> list[CorpusDocument]:
             purpose="circular",
             doc_type="circular",
             language="te",
-            issued_on=dt.date(2026, 12, 20),
+            issued_on=dt.date(2026, 12, 1),
             paragraphs=(
                 school_name,
                 "సర్క్యులర్ సంఖ్య 31/2026-27 (సింథటిక్)",

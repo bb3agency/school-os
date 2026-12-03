@@ -122,6 +122,8 @@ export function Card({
           actions={actions}
           headingLevel={headingLevel}
           headingId={headingId}
+          // A card whose content goes to its edges (a table): the title still stands off them.
+          {...(padding === "none" ? { className: "mb-0 px-4 py-3 sm:px-5" } : {})}
         />
       ) : null}
       {children}
