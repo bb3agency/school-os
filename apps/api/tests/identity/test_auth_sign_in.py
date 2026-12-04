@@ -601,7 +601,7 @@ def test_FR_ACC_013_forgot_password_answers_alike_and_mails_only_a_confirmed_add
     ):  # fmt: skip
         res = bff.post("/auth/password/forgot", {"realm": "staff", "identifier": name})
         answers.append((res.status_code, res.json()))
-    assert answers == [(202, {"status": "accepted"})] * 6
+    assert answers == [(202, {"status": "accepted", "email_enabled": False})] * 6
 
     def links(account: Any) -> list[dict[str, Any]]:
         found: list[dict[str, Any]] = A.rows(
@@ -623,6 +623,27 @@ def test_FR_ACC_013_forgot_password_answers_alike_and_mails_only_a_confirmed_add
         res = bff.post("/auth/password/forgot", {"realm": "staff", "identifier": good.email})
         assert res.status_code == 202
     assert len(links(good)) == 4
+
+
+def test_FR_QA5_015_forgot_password_says_when_no_link_is_ever_sent_here(
+    bff: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    from app.core.config import EmailProviderKind
+    from app.identity import auth_api
+
+    known, unknown = A.person(email=f"k{uuid.uuid4().hex[:8]}@example.test", confirmed=True), "x.y"
+
+    def asked(name: str) -> bool:
+        res = bff.post("/auth/password/forgot", {"realm": "staff", "identifier": name})
+        assert res.status_code == 202
+        enabled: bool = res.json()["email_enabled"]
+        return enabled
+
+    assert [asked(known.sign_in_name), asked(unknown)] == [False, False]
+    on = get_settings().model_copy(update={"email_provider": EmailProviderKind.FAKE})
+    monkeypatch.setattr(auth_api, "get_settings", lambda: on)
+    # It is about this deployment, never about the name.
+    assert [asked(known.sign_in_name), asked(unknown)] == [True, True]
 
 
 # --- local convenience ----------------------------------------------------------------------------

@@ -82,7 +82,11 @@ function NewPassword({
                 options={(["one_time_password", "email_link"] as const).map((value) => ({
                   value,
                   label: t(`option.${value}`),
-                  description: t(`hint.${value}`, { email: user.email ?? "" }),
+                  // They may have confirmed another address than the one the school sees.
+                  description:
+                    value === "email_link" && !status.email_shown
+                      ? t("hint.email_link_own")
+                      : t(`hint.${value}`, { email: user.email ?? "" }),
                 }))}
               />
             ),
@@ -181,7 +185,7 @@ export function SignInCard({
             </>
           ) : (
             <Alert tone="success" live focusOnMount title={t("password.sentTitle")}>
-              {t("password.sentBody", {
+              {t(status?.email_shown === false ? "password.sentBodyOwn" : "password.sentBody", {
                 email: user.email ?? "",
                 date: formatDate(given.expires_at) ?? given.expires_at,
               })}

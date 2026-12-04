@@ -56,13 +56,44 @@ export function clientIp(headers: Headers, trustedHops: number): string {
   return candidate && isIP(candidate) ? candidate : "unknown";
 }
 
+/** The eight groups of an IPv6 address, as the URL parser writes them; null when it cannot. */
+function ipv6Groups(ip: string): string[] | null {
+  const host = URL.parse(`http://[${ip}]/`)?.hostname.slice(1, -1);
+  if (!host) return null;
+  const [left = [], right] = host
+    .split("::")
+    .map((part) => part.split(":").filter((group) => group !== ""));
+  if (!right) return left;
+  return [...left, ...Array<string>(8 - left.length - right.length).fill("0"), ...right];
+}
+
+/**
+ * The address as limits count it (FR-ACC-027, FR-QA5-020; `_one_network` in app/core/ratelimit.py):
+ * IPv4 as it is, IPv6 without its last 64 bits. One connection has all 2^64 of them, so a guesser
+ * would never wait here.
+ */
+function oneNetwork(ip: string): string {
+  const groups = isIP(ip) === 6 ? ipv6Groups(ip) : null;
+  if (!groups) return ip;
+  if (groups.slice(0, 6).join(":") === "0:0:0:0:0:ffff") {
+    return groups
+      .slice(6)
+      .flatMap((group) => [Number.parseInt(group, 16) >> 8, Number.parseInt(group, 16) & 255])
+      .join(".");
+  }
+  const network = URL.parse(`http://[${groups.slice(0, 4).join(":")}::]/`);
+  return `${network?.hostname.slice(1, -1) ?? ip}/64`;
+}
+
 /**
  * HMAC-SHA256 of the address, 16 letters a-p (hex written so that it never reads as a number);
  * the same value as the API's (`hex_as_letters`), so one address can be followed in both logs.
  */
 export function ipHash(serviceTokenKey: Uint8Array, ip: string): string {
   const derived = createHmac("sha256", serviceTokenKey).update("sos-rate-limit-ip-hash").digest();
-  const hex = createHmac("sha256", derived).update(`sos-ip-hash-v1|${ip}`).digest("hex");
+  const hex = createHmac("sha256", derived)
+    .update(`sos-ip-hash-v1|${oneNetwork(ip)}`)
+    .digest("hex");
   return hex
     .slice(0, 16)
     .replace(/./g, (digit) => String.fromCharCode(97 + Number.parseInt(digit, 16)));

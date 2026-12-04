@@ -216,6 +216,17 @@ export function SessionControls({
 }
 
 /**
+ * Open the question with the cursor on "Stay signed in". It comes up while people type, and typing
+ * alone is no activity: the browser would put the cursor on the first button, so the next space or
+ * Enter signed them out and what they had typed was gone (FR-QA5-012).
+ */
+function ask(dialog: HTMLDialogElement | null, stay: HTMLButtonElement | null): void {
+  if (!dialog || dialog.open) return;
+  dialog.showModal();
+  stay?.focus();
+}
+
+/**
  * Native <dialog> shown 2 minutes before the idle timeout. "Stay signed in" slides the
  * server-side timeout; doing nothing signs the user out.
  * Every successful BFF call counts as activity (the server slides the timeout too).
@@ -231,6 +242,7 @@ export function IdleWarning({
 }) {
   const t = useTranslations("auth.idle");
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const stayRef = useRef<HTMLButtonElement>(null);
   // The session's own idle timeout (the school's setting) arrives with the session info; the
   // server enforces it on every request, this only times the warning.
   const idleTimeoutRef = useRef(15 * 60_000);
@@ -359,8 +371,7 @@ export function IdleWarning({
 
   useEffect(() => {
     if (!unreachable) return;
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    ask(dialogRef.current, stayRef.current);
     const timer = setInterval(() => void retry(), RETRY_MS);
     const onOnline = () => void retry();
     window.addEventListener("online", onOnline);
@@ -382,7 +393,7 @@ export function IdleWarning({
           if (stale) return;
           if (later === "ended") void expire();
           else if (typeof later === "number") setDeadline(later);
-          else if (dialog && !dialog.open) dialog.showModal();
+          else ask(dialog, stayRef.current);
         }),
       Math.max(0, untilWarning),
     );
@@ -433,7 +444,9 @@ export function IdleWarning({
         <Button variant="secondary" onClick={() => void expire()}>
           {t("signOut")}
         </Button>
-        <Button onClick={() => void stay()}>{t("stay")}</Button>
+        <Button ref={stayRef} onClick={() => void stay()}>
+          {t("stay")}
+        </Button>
       </div>
     </dialog>
   );

@@ -97,6 +97,7 @@ def suggest_sign_in_name(session: Session, display_name: str) -> SignInNameOut:
         sign_in_name=accounts.suggest_sign_in_name(display_name, code),
         suffix=accounts.school_suffix(code),
         same_name=repo.name_in_use(session, display_name),
+        email_enabled=get_settings().email_enabled,
     )
 
 
@@ -418,6 +419,8 @@ def sign_in_status(session: Session, ctx: UserContext, user_id: uuid.UUID) -> Si
             email_link=False,
         )
     waiting = account.one_time_until
+    user = repo.get_user(session, user_id)
+    shown = (user.email if user is not None else None) or ""
     return SignInStatusOut(
         password="own" if account.has_password else "one_time" if waiting else "none",
         one_time_until=waiting,
@@ -425,6 +428,7 @@ def sign_in_status(session: Session, ctx: UserContext, user_id: uuid.UUID) -> Si
         can_change=True,
         reason=None,
         email_link=account.email is not None and get_settings().email_enabled,
+        email_shown=(account.email or "").casefold() == shown.casefold(),
     )
 
 

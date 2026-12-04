@@ -167,7 +167,7 @@ describe("SessionControls (docs/07 §5.2 shared-PC mode)", () => {
     expect(screen.getByRole("button", { name: messages.en.auth.signOut })).toBeInTheDocument();
   });
 
-  it("warns 2 minutes before the idle timeout and signs out when nobody answers", async () => {
+  it("FR-QA5-012: warns 2 minutes before the idle timeout and signs out when nobody answers", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
     expiresInMs = 5 * MINUTE;
     const navigate = vi.fn();
@@ -185,6 +185,9 @@ describe("SessionControls (docs/07 §5.2 shared-PC mode)", () => {
     });
     expect(dialog).toHaveAttribute("open");
     expect(screen.getByText(messages.en.auth.idle.title)).toBeInTheDocument();
+    // FR-QA5-012: it opens while somebody types. The next space or Enter keeps them signed in; on
+    // "Sign out now" it would sign them out and lose what they typed.
+    expect(screen.getByRole("button", { name: messages.en.auth.idle.stay })).toHaveFocus();
 
     await act(async () => {
       await vi.advanceTimersByTimeAsync(IDLE_WARNING_MS);

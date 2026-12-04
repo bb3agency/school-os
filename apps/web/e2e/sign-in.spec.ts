@@ -85,7 +85,7 @@ test.describe("signing in (FR-ACC-044)", () => {
         await check(page, "set up two-step");
         // The sixth digit sends the code by itself.
         await page.getByLabel("Type the six-digit code the app shows").fill("000000");
-        await expect(page.getByText(/Wait for the app to show a new one/)).toBeVisible();
+        await expect(page.getByText(/check that your phone sets its time/)).toBeVisible();
         await page.getByLabel("Type the six-digit code the app shows").fill(E2E_CODE);
 
         await heading(page, "Save your recovery codes");
@@ -198,7 +198,7 @@ test.describe("signing in (FR-ACC-044)", () => {
         await page.getByLabel("Six-digit code from your app").fill(E2E_CODE);
         await heading(page, "Your account");
 
-        await page.getByRole("button", { name: "Send the link again" }).click();
+        await page.getByRole("button", { name: "Confirm this e-mail" }).click();
         const form = page.getByRole("dialog", { name: "Confirm your e-mail" });
         await form.getByLabel("E-mail").fill("principal@home.example");
         expect((await request.post(`${API}/__e2e/auth/stale`)).status()).toBe(204);

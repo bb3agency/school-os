@@ -314,12 +314,28 @@ function SaveRow({
   );
 }
 
+/**
+ * The version of the person whose ticks a form shows (A-17, FR-QA5-014). The boxes stay as they were
+ * drawn when a colleague changes the same list meanwhile; saving them with the newest version would
+ * give back a role that was just taken away. Other changes of the person do not matter here.
+ */
+function useShown(version: number, list: readonly string[]) {
+  const key = [...list].sort().join(",");
+  const [shown, setShown] = useState({ version, key });
+  return {
+    version: shown.key === key ? version : shown.version,
+    saved: (next: number, saved: readonly string[]) =>
+      setShown({ version: next, key: [...saved].sort().join(",") }),
+  };
+}
+
 /** Replace the person's roles (PUT /users/{id}/roles; `role.assign`, step-up; FR-IAM-014). */
 function RolesForm({ user, isSelf }: { user: StaffUser; isSelf: boolean }) {
   const t = useTranslations("school.users.detail");
   const api = useBffClient("staff");
   const roles = useRoles(true);
   const [saved, setSaved] = useState(false);
+  const shown = useShown(user.version, user.roles);
   const form = useApiForm({
     schema: rolesSchema,
     extra: (element) => ({ roles: formList(element, "roles") }),
@@ -329,10 +345,14 @@ function RolesForm({ user, isSelf }: { user: StaffUser; isSelf: boolean }) {
       unwrap(
         api.PUT("/api/v1/users/{user_id}/roles", {
           params: { path: { user_id: user.id } },
+          headers: { "If-Match": ifMatch(shown.version) },
           body: { roles: [...new Set(data.roles)] },
         }),
       ),
-    onSuccess: () => setSaved(true),
+    onSuccess: (saved) => {
+      shown.saved(saved.version, saved.roles);
+      setSaved(true);
+    },
   });
   if (roles.isPending) return <p className="text-sm">{t("loadingRoles")}</p>;
   if (!roles.data) return <ApiErrorAlert error={roles.error} namespace="school.users" />;
@@ -358,6 +378,10 @@ function ScopesForm({ user, isSelf }: { user: StaffUser; isSelf: boolean }) {
   const t = useTranslations("school.users.detail");
   const api = useBffClient("staff");
   const [saved, setSaved] = useState(false);
+  const shown = useShown(
+    user.version,
+    user.scopes.map((scope) => `${scope.type}:${scope.ref}`),
+  );
   const form = useApiForm({
     schema: scopesSchema,
     extra: scopeExtra,
@@ -367,10 +391,17 @@ function ScopesForm({ user, isSelf }: { user: StaffUser; isSelf: boolean }) {
       unwrap(
         api.PUT("/api/v1/users/{user_id}/scopes", {
           params: { path: { user_id: user.id } },
+          headers: { "If-Match": ifMatch(shown.version) },
           body: { scopes: scopesBody(data) },
         }),
       ),
-    onSuccess: () => setSaved(true),
+    onSuccess: (saved) => {
+      shown.saved(
+        saved.version,
+        saved.scopes.map((scope) => `${scope.type}:${scope.ref}`),
+      );
+      setSaved(true);
+    },
   });
   const onSubmit = (event: FormEvent<HTMLFormElement>) => {
     setSaved(false);

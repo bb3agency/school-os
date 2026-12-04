@@ -37,6 +37,21 @@ describe("ipHash", () => {
     const key = new TextEncoder().encode("synthetic-service-token-key-for-tests-0123");
     expect(ipHash(key, "198.51.100.7")).toBe("jaokdjnbigiblkkm");
   });
+
+  it("FR-QA5-020: counts an IPv6 address as its /64 network, as the API does", () => {
+    const key = new TextEncoder().encode("k".repeat(32));
+    // The values of app.core.ratelimit for the same key.
+    const expected = {
+      "203.0.113.7": "jeaacjaefphenean",
+      "::ffff:203.0.113.7": "jeaacjaefphenean",
+      "2001:DB8:1:2::9": "bhceimgnmhjjejij",
+      "2001:db8:1:2:aaaa:bbbb:cccc:dddd": "bhceimgnmhjjejij",
+      "2001:db8::1": "mkilhclnnkjdnlcm",
+      "2001:0:0:1::5": "biljfbldbeognjml",
+      "::1": "akabnjjeihaaffhm",
+    };
+    for (const [ip, hash] of Object.entries(expected)) expect(ipHash(key, ip), ip).toBe(hash);
+  });
 });
 
 describe("AuthLimiter", () => {

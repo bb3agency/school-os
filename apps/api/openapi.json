@@ -34704,6 +34704,27 @@
         "title": "ForgotPasswordIn",
         "type": "object"
       },
+      "ForgotPasswordOut": {
+        "additionalProperties": false,
+        "properties": {
+          "email_enabled": {
+            "description": "Whether e-mail is switched on here at all. It says nothing about the name.",
+            "title": "Email Enabled",
+            "type": "boolean"
+          },
+          "status": {
+            "const": "accepted",
+            "default": "accepted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email_enabled"
+        ],
+        "title": "ForgotPasswordOut",
+        "type": "object"
+      },
       "FormatChoiceOut": {
         "description": "A row or column of a ``count_table`` item.",
         "properties": {
@@ -75536,6 +75557,11 @@
       },
       "SignInNameOut": {
         "properties": {
+          "email_enabled": {
+            "description": "Whether SchoolOS can send a link by e-mail here.",
+            "title": "Email Enabled",
+            "type": "boolean"
+          },
           "same_name": {
             "description": "Somebody with this name already has access to this school.",
             "title": "Same Name",
@@ -75554,7 +75580,8 @@
         "required": [
           "sign_in_name",
           "suffix",
-          "same_name"
+          "same_name",
+          "email_enabled"
         ],
         "title": "SignInNameOut",
         "type": "object"
@@ -75612,6 +75639,12 @@
           "email_link": {
             "description": "A link by e-mail is possible (address known, e-mail on).",
             "title": "Email Link",
+            "type": "boolean"
+          },
+          "email_shown": {
+            "default": true,
+            "description": "Such a link goes to the e-mail on the person's page. False: they confirmed another one for signing in themselves, which the school does not see.",
+            "title": "Email Shown",
             "type": "boolean"
           },
           "one_time_until": {
@@ -97660,7 +97693,7 @@
     },
     "/api/v1/auth/password/forgot": {
       "post": {
-        "description": "Ask for a reset link (30 minutes) by e-mail. Always the same answer: whether there is such an\naccount with a confirmed address is looked up after it was sent.",
+        "description": "Ask for a reset link (30 minutes) by e-mail. Always the same answer: whether there is such an\naccount with a confirmed address is looked up after it was sent. `email_enabled: false`: no\nlink is ever sent here, so the page must not promise one (FR-QA5-015).",
         "operationId": "post_forgot_password_api_v1_auth_password_forgot_post",
         "requestBody": {
           "content": {
@@ -97677,7 +97710,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AcceptedOut"
+                  "$ref": "#/components/schemas/ForgotPasswordOut"
                 }
               }
             },

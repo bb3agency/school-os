@@ -186,9 +186,11 @@ describe("AccountScreen", () => {
     await waitFor(() => expect(called("DELETE", "account/mfa")).toBeDefined());
   });
 
-  it("FR-ACC-043: sends a link to confirm an e-mail, and says when e-mail is off", async () => {
+  it("FR-ACC-043, FR-QA5-017: sends a link to confirm an e-mail, and says when e-mail is off", async () => {
     await open();
-    await click("Send the link again");
+    // FR-QA5-017: the office may have typed this address; no link was ever sent to it.
+    expect(screen.queryByText(/the link we sent you/)).toBeNull();
+    await click("Confirm this e-mail");
     const dialog = screen.getByRole("dialog", { name: "Confirm your e-mail" });
     const field = within(dialog).getByLabelText("E-mail");
     expect(field).toHaveValue("lakshmi@school.example");

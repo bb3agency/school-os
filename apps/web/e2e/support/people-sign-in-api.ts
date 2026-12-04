@@ -63,6 +63,7 @@ export function peopleSignInAnswer(
       sign_in_name: signInNameOf(name),
       suffix: SUFFIX,
       same_name: name === "Synthetic Teacher",
+      email_enabled: true,
     };
     return [200, out];
   }
@@ -94,6 +95,7 @@ export function peopleSignInAnswer(
       can_change: true,
       reason: null,
       email_link: true,
+      email_shown: true,
     };
     return [200, out];
   }

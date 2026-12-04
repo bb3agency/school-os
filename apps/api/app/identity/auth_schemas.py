@@ -160,6 +160,12 @@ class AcceptedOut(_Out):
     status: Literal["accepted"] = "accepted"
 
 
+class ForgotPasswordOut(AcceptedOut):
+    email_enabled: bool = Field(
+        description="Whether e-mail is switched on here at all. It says nothing about the name."
+    )
+
+
 class SecurityOut(_Out):
     realm: Realm
     sign_in_name: str | None
