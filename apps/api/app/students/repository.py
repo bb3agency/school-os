@@ -11,7 +11,7 @@ import datetime as dt
 import uuid
 from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Final
 
 from sqlalchemy import (
     ColumnElement,
@@ -415,12 +415,22 @@ def active_enrollment(
     return session.scalars(stmt, execution_options={"populate_existing": True}).one_or_none()
 
 
+# Last year's class typed in after this year's is older all the same (FR-QA5-038).
+_LATEST: Final = (
+    Enrollment.started_on.desc().nulls_last(),
+    Enrollment.created_at.desc(),
+    Enrollment.id.desc(),
+)
+
+
 def latest_active_section(session: Session, student_id: uuid.UUID) -> uuid.UUID | None:
-    """Section of the most recently created active enrolment (profile projection)."""
+    """Section of the active enrolment that began last (profile projection). Which class a child
+    is in is read from the current year's enrolment (:func:`summary_rows`), never from here: this
+    stays as it was when the school turns to the next year."""
     value: uuid.UUID | None = session.scalars(
         select(Enrollment.section_id)
         .where(Enrollment.student_id == student_id, Enrollment.status == "active")
-        .order_by(Enrollment.created_at.desc(), Enrollment.id.desc())
+        .order_by(*_LATEST)
         .limit(1)
     ).first()
     return value
@@ -662,7 +672,7 @@ def refresh_placements(session: Session, student_ids: Collection[uuid.UUID]) -> 
             Enrollment.student_id == StudentProfile.student_id,
             Enrollment.status == "active",
         )
-        .order_by(Enrollment.created_at.desc(), Enrollment.id.desc())
+        .order_by(*_LATEST)
         .limit(1)
         .scalar_subquery()
     )
@@ -967,9 +977,12 @@ def get_profile(session: Session, student_id: uuid.UUID) -> StudentProfile | Non
     ).one_or_none()
 
 
-def summary_rows(session: Session, student_ids: Collection[uuid.UUID]) -> list[Row[Any]]:
-    """Id, admission number, status, display name and current section of ``student_ids`` (the
-    C2 list projection; one query). The caller has already limited the ids to its scope."""
+def summary_rows(
+    session: Session, student_ids: Collection[uuid.UUID], year_id: uuid.UUID | None = None
+) -> list[Row[Any]]:
+    """Id, admission number, status, display name and the section in the academic year ``year_id``
+    of ``student_ids`` (the C2 list projection; one query; at most one active enrolment a year,
+    ``one_active_enrollment``). The caller has already limited the ids to its scope."""
     if not student_ids:
         return []
     stmt = (
@@ -978,13 +991,22 @@ def summary_rows(session: Session, student_ids: Collection[uuid.UUID]) -> list[R
             Student.admission_no,
             Student.status,
             StudentProfile.full_name,
-            StudentProfile.current_section_id,
+            Enrollment.section_id,
         )
         .outerjoin(
             StudentProfile,
             and_(
                 StudentProfile.tenant_id == Student.tenant_id,
                 StudentProfile.student_id == Student.id,
+            ),
+        )
+        .outerjoin(
+            Enrollment,
+            and_(
+                Enrollment.tenant_id == Student.tenant_id,
+                Enrollment.student_id == Student.id,
+                Enrollment.status == "active",
+                Enrollment.academic_year_id == year_id if year_id is not None else false(),
             ),
         )
         .where(Student.id.in_(list(student_ids)))
@@ -1031,21 +1053,36 @@ class SearchSpec:
     # only in these sections of the current year (None = the whole school).
     guardian_ids: tuple[uuid.UUID, ...] | None = None
     guardian_sections: frozenset[uuid.UUID] | None = None
+    # FR-QA5-039: the year shown is not the current one, so the classes finished in it count.
+    finished: bool = False
 
 
-def _digit_tail(column: Any) -> ColumnElement[str]:
-    """The last run of digits of an admission number without leading zeros: what a clerk calls
-    "number 457" of ``2019/0457``."""
-    return func.ltrim(func.substring(column, "([0-9]+)[^0-9]*$"), "0")
+def _shown_enrolment(spec: SearchSpec) -> Any:
+    """The enrolment a row shows: the active one of the year, or in another than the current year
+    the one it ended with (a promotion closes them all)."""
+    stmt = select(Enrollment).where(
+        Enrollment.tenant_id == Student.tenant_id,
+        Enrollment.student_id == Student.id,
+        Enrollment.academic_year_id == spec.academic_year_id,
+        Enrollment.status.in_(("active", "completed")),
+    )
+    stmt = stmt.order_by(Enrollment.status, *_LATEST).limit(1).correlate(Student)
+    return aliased(Enrollment, stmt.lateral("shown"))
+
+
+def _has_number(column: Any, digits: str) -> ColumnElement[bool]:
+    """One of the digit groups of an admission number is ``digits``, whatever zeros stand before
+    it: what a clerk calls "number 457" of ``2019/0457`` and of ``0457/2019`` (FR-QA5-035)."""
+    return column.op("~")(literal(f"(^|[^0-9])0*{digits}([^0-9]|$)"))  # type: ignore[no-any-return]
 
 
 def _admission_match(spec: SearchSpec) -> tuple[ColumnElement[bool], ColumnElement[Any]]:
-    """Condition and score of typed admission numbers: the exact number first, then its last part,
-    then numbers that start with it."""
+    """Condition and score of typed admission numbers: the exact number first, then one of its
+    parts, then numbers that start with it."""
     adm = func.upper(func.coalesce(Student.admission_no, ""))
     exact = or_(*[adm == t for t in spec.admission_terms])
     tails = [t.lstrip("0") for t in spec.admission_terms if t.isdecimal() and t.strip("0")]
-    tail = or_(false(), *[_digit_tail(adm) == t for t in tails])
+    tail = or_(false(), *[_has_number(adm, t) for t in tails])
     starts = or_(*[func.starts_with(adm, t) for t in spec.admission_terms])
     score = case((exact, spec.admission_bonus), (tail, 0.75 * spec.admission_bonus), else_=0.5)
     return or_(exact, tail, starts), score
@@ -1128,11 +1165,14 @@ def _family_conditions(spec: SearchSpec, enrollment: Any) -> list[ColumnElement[
 def search(session: Session, spec: SearchSpec) -> list[Row[Any]]:
     """Ranked, scoped student search (FR-STU-010/011). Returns ``limit + 1`` rows at most."""
     p = StudentProfile
-    e = aliased(Enrollment)
-    year_match: ColumnElement[bool] = (
+    e = _shown_enrolment(spec) if spec.finished else aliased(Enrollment)
+    in_year: ColumnElement[bool] = and_(
+        e.tenant_id == Student.tenant_id,
+        e.student_id == Student.id,
+        e.status == "active",
         e.academic_year_id == spec.academic_year_id
         if spec.academic_year_id is not None
-        else false()
+        else false(),
     )
     conditions: list[ColumnElement[bool]] = []
     score: ColumnElement[Any] = literal(0.0)
@@ -1208,15 +1248,7 @@ def search(session: Session, spec: SearchSpec) -> list[Row[Any]]:
         )
         .select_from(Student)
         .join(p, and_(p.tenant_id == Student.tenant_id, p.student_id == Student.id))
-        .outerjoin(
-            e,
-            and_(
-                e.tenant_id == Student.tenant_id,
-                e.student_id == Student.id,
-                e.status == "active",
-                year_match,
-            ),
-        )
+        .outerjoin(e, true() if spec.finished else in_year)
         .where(and_(true(), *conditions))
         .order_by(*order)
         .offset(spec.offset)

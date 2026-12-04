@@ -8,13 +8,14 @@ import datetime as dt
 import uuid
 from collections.abc import Collection, Sequence
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import and_, delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.ids import new_id
 from app.core.record_tables import dump_table
 from app.core.records import RecordTable
-from app.students.models import SeniorStream, SeniorStreamSubject, SeniorStudentStream
+from app.students.models import SeniorStream, SeniorStreamSubject, SeniorStudentStream, Student
+from app.students.repository import LIVE_STATUSES
 
 
 def streams(session: Session, *, include_retired: bool = True) -> list[SeniorStream]:
@@ -112,9 +113,19 @@ def student_streams(
 
 
 def stream_counts(session: Session) -> dict[uuid.UUID, int]:
-    """Students recorded per stream (the school's, under RLS)."""
+    """Students at the school per stream (under RLS). Those who left or finished keep their stream
+    on record and are not counted: the number only grew from year to year (FR-QA5-037)."""
     rows = session.execute(
-        select(SeniorStudentStream.stream_id, func.count()).group_by(SeniorStudentStream.stream_id)
+        select(SeniorStudentStream.stream_id, func.count())
+        .join(
+            Student,
+            and_(
+                Student.tenant_id == SeniorStudentStream.tenant_id,
+                Student.id == SeniorStudentStream.student_id,
+            ),
+        )
+        .where(Student.status.in_(LIVE_STATUSES))
+        .group_by(SeniorStudentStream.stream_id)
     )
     return {r[0]: int(r[1]) for r in rows}
 

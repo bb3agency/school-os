@@ -239,6 +239,41 @@ def test_FR_SNR_018_save_and_read_the_subject_grid(
     assert one.json()["scheme"]["key"] == "cbse-senior-secondary"
 
 
+def test_FR_QA5_037_a_stream_counts_the_students_who_are_here(
+    world: Any, api: Any, admin_engine: Engine
+) -> None:
+    section_id, _ = SW.senior_section(world, admin_engine)
+    stream = _stream(api, world, _unique("Commerce"), [])
+    admin = world.person("office_admin")
+    values = [
+        {"attribute_key": "full_name", "source": "admission_register", "value": "Synthetica Leaver"}
+    ]
+    made = api.call(
+        admin, "POST", "/api/v1/students", json={"values": values, "section_id": str(section_id)}
+    ).json()
+    body = {
+        "source": "parent_form",
+        "rows": [{"student_id": made["id"], "stream_id": stream["id"]}],
+    }
+    assert api.call(admin, "PUT", _grid(section_id), json=body).status_code == 200
+
+    def students_in() -> int:
+        found = api.call(admin, "GET", "/api/v1/senior-secondary/streams").json()["streams"]
+        return int(next(s["students"] for s in found if s["id"] == stream["id"]))
+
+    assert students_in() == 1
+    now = api.call(admin, "GET", f"/api/v1/students/{made['id']}").json()["version"]
+    left = api.call(
+        admin,
+        "PATCH",
+        f"/api/v1/students/{made['id']}",
+        json={"status": "left"},
+        headers={"If-Match": f'W/"{now}"'},
+    )
+    assert left.status_code == 200, left.text
+    assert students_in() == 0
+
+
 def test_FR_STU_037_the_last_subject_can_be_cleared_and_chosen_again(
     world: Any, api: Any, admin_engine: Engine
 ) -> None:

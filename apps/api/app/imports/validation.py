@@ -77,8 +77,10 @@ from app.imports.values import (
     clean_text,
     day_first_proven,
     enum_lookup,
+    enum_value,
     has_control_chars,
     parse_date,
+    swapped_by_excel,
 )
 
 AADHAAR_CODE: Final = "aadhaar_full_number_rejected"
@@ -165,6 +167,7 @@ class ExistingStudent:
     id: str
     section_id: str | None
     anchor_values: Mapping[str, str]  # identity attribute -> current admission-register value
+    roll_no: str | None = None  # in the current year
     # The admission number recorded from the import's own source, as it was written.
     recorded_admission_no: str | None = None
 
@@ -197,6 +200,8 @@ class ValidationContext:
     # holds only those in reach): such a row is ``student_out_of_scope``, never a new student
     # (the admission number is unique per school, so its commit would fail).
     unreachable_admission_keys: frozenset[str] = frozenset()
+    # FR-QA5-029: numbers of the school that are digits only, without the zeros at the front.
+    digit_numbers: frozenset[str] = frozenset()
     # FO-04 (FR-UDI-011): match rows without an admission number (``pen_match_sources``).
     match_by_pen: bool = False
     # Students in the importer's reach by id (for PEN, name + DOB + class and picked matches).
@@ -354,6 +359,10 @@ class _RowValidator:
             for key, index in self.by_target.items()
             if key in ctx.specs and ctx.specs[key].data_type == "date"
         }
+        self.swapped: dict[str, bool] = {
+            key: swapped_by_excel(row.cell(self.by_target[key]).value for row in sheet.rows)
+            for key in self.day_first
+        }
         self.enums: dict[str, dict[str, str]] = {
             key: enum_lookup(spec.allowed_values or (), self.cfg.enum_synonyms.get(key))
             for key, spec in ctx.specs.items()
@@ -388,7 +397,17 @@ class _RowValidator:
         if index is None or index in poisoned:
             return None
         cell = row.cell(index)
-        return None if cell.empty else cell
+        return None if cell.empty or self._nothing(target, cell) else cell
+
+    def _nothing(self, target: str, cell: Cell) -> bool:
+        """What an office writes for "nothing" ("-", "NA", "Nil"; FR-QA5-025)."""
+        text = cell_text(cell.value)
+        if text is None:
+            return True
+        key = re.sub(r"[\s.]", "", text).casefold()
+        if not key.strip("-\u2010\u2011\u2012\u2013\u2014\u2015_"):
+            return True
+        return key in self.cfg.blank_words and target not in self.cfg.blank_name_targets
 
     # -- values -------------------------------------------------------------------------------
 
@@ -417,6 +436,7 @@ class _RowValidator:
                 cell.value,
                 day_first_proven=self.day_first.get(key, False),
                 today=self.ctx.today,
+                maybe_swapped=self.swapped.get(key, False),
             )
             if parsed.value is None:
                 result.errors.append(issue(key, parsed.error or "invalid_date"))
@@ -429,6 +449,8 @@ class _RowValidator:
                 return None
             if parsed.ambiguous:
                 result.warnings.append(issue(key, "ambiguous_date"))
+            if parsed.swapped:
+                result.warnings.append(issue(key, "date_maybe_swapped"))
             if parsed.short_year:
                 result.warnings.append(issue(key, "short_year"))
             return parsed.value.isoformat()
@@ -436,7 +458,7 @@ class _RowValidator:
         if text is None:
             return None
         if spec.data_type == "enum":
-            value = self.enums.get(key, {}).get(text.casefold())
+            value = enum_value(self.enums.get(key, {}), text)
             if value is None:
                 result.errors.append(issue(key, "not_allowed"))
             return value
@@ -499,7 +521,7 @@ class _RowValidator:
             return
         cell = self._cell(row, "category", poisoned)
         text = cell_text(cell.value) if cell is not None else None
-        value = self.enums.get("community", {}).get(text.casefold()) if text else None
+        value = enum_value(self.enums.get("community", {}), text) if text else None
         if value is not None and "category" in result.values:
             result.values["community"] = value
 
@@ -516,30 +538,37 @@ class _RowValidator:
         if not self.ctx.has_current_year:
             result.errors.append(issue("class", "no_current_academic_year"))
             return
-        class_id: str | None
-        section_name: str | None
+        class_text = cell_text((combined or class_cell or Cell(None)).value)
         field_name = "class_section" if combined is not None else "class"
-        if combined is not None:
-            pair = self.ctx.classes.resolve_class_section(cell_text(combined.value) or "")
-            if pair is None:
-                result.errors.append(issue("class_section", "class_not_found"))
+        if class_text is None:
+            result.errors.append(issue("class", "missing"))
+            return
+        section_text = cell_text(section_cell.value) if section_cell is not None else None
+        # A column headed "Class" often holds "9-A", and one for both just "IX" (FR-QA5-026).
+        class_id = self.ctx.classes.resolve_class(class_text)
+        if class_id is None:
+            pair = self.ctx.classes.resolve_class_section(class_text)
+            own = self.ctx.classes.section_name(section_text) if section_text else None
+            if pair is None or (own and own != pair[1].casefold()):
+                result.errors.append(issue(field_name, "class_not_found"))
                 return
-            class_id, section_name = pair
-        else:
-            if class_cell is None:
-                result.errors.append(issue("class", "missing"))
+            class_id, section_text = pair
+            if section_text.casefold() not in self.sections_by_class.get(class_id, {}) and (
+                re.fullmatch(r"[IVXivx]+", class_text.strip())
+            ):
+                # "VII" in a school without it is no section I of Class VI.
+                result.errors.append(issue(field_name, "class_not_found"))
                 return
-            class_id = self.ctx.classes.resolve_class(cell_text(class_cell.value) or "")
-            if class_id is None:
-                result.errors.append(issue("class", "class_not_found"))
-                return
-            only = [s.name for s in self.sections_by_class.get(class_id, {}).values()]
-            if section_cell is None and len(only) != 1:
-                result.errors.append(issue("section", "missing"))
-                return
-            # FR-FIT-014: a class with one section is written without it.
-            section_name = only[0] if section_cell is None else cell_text(section_cell.value)
-        section = self.sections_by_class.get(class_id, {}).get((section_name or "").casefold())
+        sections = self.sections_by_class.get(class_id, {})
+        if section_text is None and len(sections) != 1:
+            result.errors.append(issue("section" if combined is None else field_name, "missing"))
+            return
+        # FR-FIT-014: a class with one section is written without it.
+        section = next(iter(sections.values())) if section_text is None else None
+        if section_text is not None:
+            section = sections.get(section_text.casefold()) or sections.get(
+                self.ctx.classes.section_name(section_text)
+            )
         if section is None:
             result.errors.append(
                 issue("section" if combined is None else field_name, "section_not_found")
@@ -698,6 +727,9 @@ class _RowValidator:
             self._update_row(existing, result)
         elif admission_key(admission) in ctx.unreachable_admission_keys:
             result.errors.append(issue("admission_no", "student_out_of_scope"))
+        elif admission.isdecimal() and admission.lstrip("0") in ctx.digit_numbers:
+            # Excel dropped the zeros (0457 -> 457): a second record of the same child otherwise.
+            result.errors.append(issue("admission_no", "admission_no_zeros"))
         else:
             self._create_row(result)
 
@@ -812,6 +844,8 @@ class _RowValidator:
                     result.errors.append(issue(key, "identity_change_required"))
         if result.section_id is not None and result.section_id != existing.section_id:
             result.warnings.append(issue("section", "enrolment_unchanged"))
+        elif result.roll_no is not None and result.roll_no != existing.roll_no:
+            result.warnings.append(issue("roll_no", "roll_no_unchanged"))
         if self.ctx.allowed_sections is not None and (
             existing.section_id is None or existing.section_id not in self.ctx.allowed_sections
         ):

@@ -65,11 +65,24 @@ export function columnSchema(key: string, dataType?: string) {
     .default("");
 }
 
+/** What this school gives the child. A transfer certificate has these too, but the previous
+ * school's: saved from it, the child had no admission number here (FR-QA5-031). */
+const OWN_SCHOOL: ReadonlySet<string> = new Set([
+  "admission_no",
+  "admission_date",
+  "admission_class",
+]);
+
 /**
  * The source to record a column from: the paper in hand, or, when that paper can't be the source
  * of this field, the office itself (or the first source that can).
  */
-export function sourceFor(attribute: Attribute | undefined, chosen: ValueSource): ValueSource {
+export function sourceFor(
+  attribute: Attribute | undefined,
+  chosen: ValueSource,
+  key = attribute?.key ?? "",
+): ValueSource {
+  if (chosen === "tc_incoming" && OWN_SCHOOL.has(key)) return "manual_entry";
   const allowed = attribute?.allowed_sources;
   if (!allowed || allowed.includes(chosen)) return chosen;
   if (allowed.includes("manual_entry")) return "manual_entry";

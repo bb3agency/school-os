@@ -576,7 +576,7 @@ function HeldBackPicker({
   const searchId = useId();
   const headingId = useId();
   const [query, setQuery] = useState("");
-  const search = useApiMutation((text: string) => searchStudents(api, text));
+  const search = useApiMutation((text: string) => searchStudents(api, text, from.id));
   const inYear = new Set(sections.status === "ready" ? sections.data.map((row) => row.id) : []);
   const results = (search.data ?? []).filter(
     (row) => row.section_id !== null && inYear.has(row.section_id),
@@ -959,7 +959,7 @@ function StudentOutcomes({
   );
   const [chosen, setChosen] = useState<string | null>(null);
   const sectionId = chosen && sectionIds.includes(chosen) ? chosen : (sectionIds[0] ?? null);
-  const names = useSectionStudents(sectionId, canRead);
+  const names = useSectionStudents(preview.from_academic_year_id, sectionId, canRead);
   const byId = new Map(
     names.status === "ready" ? names.data.map((row) => [row.id, row] as const) : [],
   );

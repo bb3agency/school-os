@@ -108,7 +108,16 @@ def _families(session: Session, ctx: UserContext, data: EntryCheckIn) -> list[Fa
             )
         )
     wanted = (children | by_names) - {data.student_id}
-    return _group(session, ctx, wanted, by_phone)
+    families = _group(session, ctx, wanted, by_phone)
+    if data.student_id is None:
+        return families
+    # Parents this child has already are nothing to link: the first one refused the whole press.
+    own = {g.id for g, _ in repo.guardian_links_of(session, [data.student_id])}
+    left = [
+        f.model_copy(update={"parents": [p for p in f.parents if p.guardian_id not in own]})
+        for f in families
+    ]
+    return [f for f in left if f.parents]
 
 
 def _group(
