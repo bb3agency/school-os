@@ -348,9 +348,10 @@ def log_request(session: Session, ctx: UserContext, data: TcRequestIn) -> TcRequ
 
 
 def _live_tc(session: Session, student_id: uuid.UUID) -> Certificate | None:
-    """The student's original TC waiting for approval or issued, if any."""
+    """The student's original TC waiting for approval or issued, if any; not the one of an earlier
+    stay when the pupil came back (FR-QA5-061)."""
     issued = cert_repo.transfer_certificates_of(session, [student_id]).get(student_id)
-    if issued is not None:
+    if issued is not None and issued.tc_stay == certificates.transfer_stay(session, student_id):
         return issued
     pending = cert_repo.list_certificates(
         session,

@@ -481,8 +481,8 @@
       "budget": 282582
     },
     "/[locale]/marks/second-exam": {
-      "measured": 259063,
-      "budget": 284970
+      "measured": 285082,
+      "budget": 290783
     },
     "/[locale]/messages": {
       "measured": 319579,
@@ -925,8 +925,8 @@
       "budget": 330313
     },
     "/[locale]/students/board-candidates": {
-      "measured": 256043,
-      "budget": 281648
+      "measured": 282112,
+      "budget": 287754
     },
     "/[locale]/students/new": {
       "measured": 340532,
@@ -941,8 +941,8 @@
       "budget": 278249
     },
     "/[locale]/students/senior-subjects": {
-      "measured": 256470,
-      "budget": 282117
+      "measured": 282522,
+      "budget": 288172
     },
     "/[locale]/support": {
       "measured": 296191,

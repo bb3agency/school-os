@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
+import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
 import { registerDays, REGISTER_CODE, useAttendanceMonth, type AttendanceMonth } from "./data";
 import { LoadGate } from "./parts";
@@ -54,6 +55,18 @@ export function dayTotals(rows: readonly Row[], day: string): { came: number; aw
 }
 
 /**
+ * Days that were marked and are a day off in the school calendar now: the marks stay on the sheet
+ * and count in no total (FR-QA5-060).
+ */
+export function daysOff(
+  register: Pick<AttendanceMonth, "calendar_set" | "working_days" | "school_days">,
+): Set<string> {
+  if (!register.calendar_set) return new Set();
+  const working = new Set(register.working_days);
+  return new Set(register.school_days.filter((day) => !working.has(day)));
+}
+
+/**
  * The month register (students × school days), printable on A4 landscape (FR-ATT-003), with what
  * the teacher adds up by hand at the end of every month (FR-FIT-083): days present and absent per
  * child, the year's total up to this month with its percentage, and the children present and
@@ -83,10 +96,17 @@ export function MonthRegister({ section, month }: { section: string; month: stri
                 <span className="hidden font-semibold text-ink print:inline">
                   {register.school_name}
                 </span>
-                <span>{t("schoolDays", { count: register.school_days.length })}</span>
+                <span>
+                  {t("schoolDays", {
+                    count: register.school_days.length - daysOff(register).size,
+                  })}
+                </span>
               </p>
               <Register register={register} monthName={monthName} />
-              <p className="text-xs text-ink-subtle">{t("legend")}</p>
+              <p className="text-xs text-ink-subtle">
+                {t("legend")}
+                {daysOff(register).size > 0 ? ` ${t("dayOffLegend")}` : null}
+              </p>
               <div className="hidden justify-between gap-8 break-inside-avoid pt-8 text-sm print:flex">
                 <span>{t("signTeacher")}</span>
                 <span>{t("signHead")}</span>
@@ -102,6 +122,7 @@ export function MonthRegister({ section, month }: { section: string; month: stri
 function Register({ register, monthName }: { register: AttendanceMonth; monthName: string }) {
   const t = useTranslations("attendance");
   const days = register.school_days;
+  const off = daysOff(register);
   // Without a school calendar nobody knows the year's working days: the total is days present.
   const toDate = register.students.some((row) => row.to_date);
   const withCalendar = register.students.some((row) => row.to_date?.working_days);
@@ -116,6 +137,12 @@ function Register({ register, monthName }: { register: AttendanceMonth; monthNam
             {days.map((day) => (
               <Th key={day}>
                 <span className="font-mono text-xs">{day.slice(8, 10)}</span>
+                {off.has(day) ? (
+                  <span className="block font-mono text-xs">
+                    <span aria-hidden="true">H</span>
+                    <span className="sr-only">{t("dayOff")}</span>
+                  </span>
+                ) : null}
               </Th>
             ))}
             <Th numeric>{t("columns.present")}</Th>
@@ -145,7 +172,10 @@ function Register({ register, monthName }: { register: AttendanceMonth; monthNam
                   const status = row.days[day];
                   return (
                     <Td key={day}>
-                      <span className="font-mono text-xs" aria-hidden="true">
+                      <span
+                        className={cn("font-mono text-xs", off.has(day) && "line-through")}
+                        aria-hidden="true"
+                      >
                         {status ? REGISTER_CODE[status] : ""}
                       </span>
                       {status ? <span className="sr-only">{t(`status.${status}`)}</span> : null}
@@ -186,7 +216,7 @@ function Register({ register, monthName }: { register: AttendanceMonth; monthNam
               {totals.map((total, index) => (
                 <Td key={days[index]}>
                   <span className="num text-xs">
-                    {total.came + total.away === 0 ? "" : total[key]}
+                    {total.came + total.away === 0 || off.has(days[index] ?? "") ? "" : total[key]}
                   </span>
                 </Td>
               ))}

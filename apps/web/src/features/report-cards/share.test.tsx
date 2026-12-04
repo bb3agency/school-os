@@ -28,6 +28,7 @@ const BATCH: Batch = {
   approved_at: "2026-10-02T05:00:00Z",
   cards: 30,
   pdfs_ready: 30,
+  outdated: false,
   version: 2,
   items: [],
 };

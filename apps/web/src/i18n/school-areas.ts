@@ -552,6 +552,7 @@ export const SCHOOL_AREAS = {
     "certificates",
     "common",
     "consents",
+    "entryRecovery",
     "errors",
     "exports",
     "extraction.errors",

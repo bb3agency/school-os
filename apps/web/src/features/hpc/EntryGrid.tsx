@@ -137,6 +137,8 @@ export function EntryGrid({
       void queryClient.invalidateQueries({
         queryKey: HPC_KEYS.progress(grid.section.id, grid.term),
       });
+      // Cards that wait for approval are older than this entry now (FR-QA5-059).
+      void queryClient.invalidateQueries({ queryKey: HPC_KEYS.batches });
     } catch (failure) {
       // FR-HPC-045: the school was not reached; the edits stay and Retry keeps the key.
       if (isUnreachedSave(failure)) setUnreached(true);

@@ -55,6 +55,7 @@ export const HPC_KEYS = {
     ["staff", "hpc", "grid", sectionId, term, part, domain] as const,
   progress: (sectionId: string, term: string) =>
     ["staff", "hpc", "progress", sectionId, term] as const,
+  batches: ["staff", "hpc", "batch"] as const,
   batch: (batchId: string) => ["staff", "hpc", "batch", batchId] as const,
 };
 

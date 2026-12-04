@@ -142,6 +142,18 @@ export function choiceProblem(choice: Choice): ChoiceProblem | null {
  * The entries to send: students with a choice that differs from what is confirmed (new, or
  * a changed result or reason), each with the version read so a concurrent change is refused.
  */
+/** Marks or days corrected since the result was confirmed: the stored figures, which the UDISE+
+ * sheet shows, are older than the ones in this table (FR-QA5-066). */
+export function figuresMoved(row: YearResultStudent): boolean {
+  const { confirmed, proposal } = row;
+  return (
+    confirmed !== null &&
+    (confirmed.percent !== proposal.percent ||
+      confirmed.days_attended !== proposal.days_attended ||
+      confirmed.working_days !== proposal.working_days)
+  );
+}
+
 export function changedEntries(
   rows: readonly YearResultStudent[],
   choices: Readonly<Record<string, Choice>>,
@@ -152,7 +164,12 @@ export function changedEntries(
     if (!choice || choice.result === "") continue;
     const reason = choice.reason.trim() === "" ? null : choice.reason.trim();
     const confirmed = row.confirmed;
-    if (confirmed && confirmed.result === choice.result && (confirmed.reason ?? null) === reason) {
+    if (
+      confirmed &&
+      confirmed.result === choice.result &&
+      (confirmed.reason ?? null) === reason &&
+      !figuresMoved(row)
+    ) {
       continue;
     }
     out.push({

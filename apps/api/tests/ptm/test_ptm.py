@@ -668,8 +668,8 @@ def test_FR_PTM_015_attendance_summary_over_the_window(school: Any, api: Any) ->
         )
     working = (days[-1] - days[0]).days + 1
     page = _pack(school, created["id"]).parts[0].html
-    a1_pct = f"{2 * 100 / working:.0f}%"
-    a2_pct = f"{4 * 100 / working:.0f}%"
+    a1_pct = f"{2 * 100 / working:.1f}%"  # one decimal, as the register (FR-QA5-060)
+    a2_pct = f"{4 * 100 / working:.1f}%"
     assert (
         f'<td class="num">{working}</td><td class="num">2</td><td class="num">1</td>'
         f'<td class="num">1</td><td class="num">{a1_pct}</td>'

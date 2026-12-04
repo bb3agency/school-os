@@ -37474,6 +37474,12 @@
             "title": "Items",
             "type": "array"
           },
+          "outdated": {
+            "default": false,
+            "description": "Something was entered since these cards were made: make them again before the approval (FR-QA5-059).",
+            "title": "Outdated",
+            "type": "boolean"
+          },
           "pdfs_ready": {
             "title": "Pdfs Ready",
             "type": "integer"
@@ -67084,6 +67090,12 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "outdated": {
+            "default": false,
+            "description": "A mark, a weight or a remark changed since these cards were made: make them again (FR-QA5-056).",
+            "title": "Outdated",
+            "type": "boolean"
           },
           "pdfs_ready": {
             "title": "Pdfs Ready",

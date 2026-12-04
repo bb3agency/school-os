@@ -104,6 +104,49 @@ def year_calendar(session: Session, year: AcademicYearOut) -> Calendar | None:
     return _build(year, row, repo.calendar_entries(session, year.id))
 
 
+class DaysOff:
+    """Whether a day a section marked is a day off in its class's calendar (FR-QA5-060). A holiday
+    declared after the registers were marked leaves marks behind; they count in no total
+    (FR-CAL-008). Nothing is a day off in a year without a calendar."""
+
+    def __init__(self, session: Session) -> None:
+        self._session = session
+        self._years = tenancy.list_academic_years(session)
+        self._classes = {s.id: s.class_id for s in tenancy.list_sections(session)}
+        self._calendars: dict[uuid.UUID, Calendar | None] = {}
+        self._off: dict[tuple[uuid.UUID, uuid.UUID | None], frozenset[dt.date]] = {}
+
+    def covers(self, section_id: uuid.UUID, day: dt.date) -> bool:
+        year = next((y for y in self._years if y.starts_on <= day <= y.ends_on), None)
+        if year is None:
+            return False
+        if year.id not in self._calendars:
+            self._calendars[year.id] = year_calendar(self._session, year)
+        cal = self._calendars[year.id]
+        if cal is None:
+            return False
+        class_id = self._classes.get(section_id)
+        key = (year.id, class_id)
+        if key not in self._off:
+            self._off[key] = frozenset(
+                d.on_date for d in cal.days(year.starts_on, year.ends_on, class_id) if not d.working
+            )
+        return day in self._off[key]
+
+
+def working_marks(
+    session: Session, student_ids: Collection[uuid.UUID], *, since: dt.date | None = None
+) -> list[tuple[uuid.UUID, dt.date, str]]:
+    """(student, date, status) of many students, oldest first, without the marks on days off."""
+    rows = repo.student_marks_in_sections(session, student_ids, since=since)
+    if not rows:
+        return []
+    off = DaysOff(session)
+    return [
+        (sid, day, status) for sid, day, status, section in rows if not off.covers(section, day)
+    ]
+
+
 def _entry_out(entry: CalendarEntry) -> CalendarEntryOut:
     return CalendarEntryOut(
         id=entry.id,
@@ -563,6 +606,7 @@ __all__ = [
     "CALENDAR_READ",
     "HOLIDAY_CODE",
     "AttendanceSummary",
+    "DaysOff",
     "Stay",
     "add_entry",
     "attendance_summary",
@@ -575,5 +619,6 @@ __all__ = [
     "set_pattern",
     "stays_in_year",
     "suggestions",
+    "working_marks",
     "year_calendar",
 ]

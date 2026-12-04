@@ -18,6 +18,7 @@ import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Ta
 import { IssueList } from "@/features/board-candidates/IssueList";
 import type { BoardScheme } from "@/features/board-candidates/data";
 import { useSectionOptions } from "@/features/findings/data";
+import { useReportDirty, useSectionDraft } from "@/features/sheets/section-draft";
 import type { Locale } from "@/i18n/routing";
 import { useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -40,7 +41,15 @@ import {
 } from "./data";
 
 /** The section's Class XI or XII students: stream, ordered subjects, photo tick, what to fix. */
-function Grid({ grid, canEdit }: { grid: SeniorGrid; canEdit: boolean }) {
+function Grid({
+  grid,
+  canEdit,
+  onDirty,
+}: {
+  grid: SeniorGrid;
+  canEdit: boolean;
+  onDirty: (dirty: boolean) => void;
+}) {
   const t = useTranslations("seniorSecondary");
   const locale = useLocale() as Locale;
   const api = useBffClient("staff");
@@ -85,6 +94,7 @@ function Grid({ grid, canEdit }: { grid: SeniorGrid; canEdit: boolean }) {
     })
     .filter((entry): entry is SeniorEntry => entry !== null);
   const dirty = entries.length > 0;
+  useReportDirty(canEdit && dirty, onDirty);
   const save = useApiMutation(
     () => saveSectionGrid(api, grid.section_id, { source, rows: entries }),
     {
@@ -367,6 +377,7 @@ export function SeniorSubjectsScreen() {
   const canEdit = can(SUBJECTS_EDIT);
   const { sections, loading } = useSectionOptions();
   const [sectionId, setSectionId] = useState("");
+  const { onDirty, leave } = useSectionDraft();
   const grid = useQuery({
     queryKey: SENIOR_KEYS.section(sectionId),
     queryFn: () => fetchSectionGrid(api, sectionId),
@@ -409,7 +420,10 @@ export function SeniorSubjectsScreen() {
         disabled={loading}
         placeholder={t("chooseSection")}
         options={sections.map((s) => ({ value: s.id, label: s.label }))}
-        onChange={(event) => setSectionId(event.target.value)}
+        onChange={(event) => {
+          const next = event.target.value;
+          leave(() => setSectionId(next));
+        }}
       />
       {sectionId === "" ? (
         <EmptyState title={t("grid.pickTitle")} body={t("grid.pickBody")} />
@@ -420,7 +434,7 @@ export function SeniorSubjectsScreen() {
       ) : !data.applies || data.scheme === null ? (
         <EmptyState title={t("grid.notSeniorTitle")} body={t("grid.notSeniorBody")} />
       ) : (
-        <Grid key={data.section_id} grid={data} canEdit={canEdit} />
+        <Grid key={data.section_id} grid={data} canEdit={canEdit} onDirty={onDirty} />
       )}
     </div>
   );

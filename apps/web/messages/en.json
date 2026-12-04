@@ -4214,6 +4214,10 @@
       "tasks_not_all": {
         "title": "Only your tasks",
         "body": "You can see only the tasks given to you."
+      },
+      "report_cards_outdated": {
+        "title": "These cards are older than the marks",
+        "body": "A mark or a remark changed after the cards were made. Make the report cards again, check them, then approve the new ones."
       }
     },
     "stepUp": {
@@ -10601,7 +10605,9 @@
       "total": "Total",
       "notTaken": "Not marked yet",
       "dayOff": "No school"
-    }
+    },
+    "dayOff": "Day off",
+    "dayOffLegend": "H: a day off now. Its marks stay here and count in no total."
   },
   "marks": {
     "nav": "Marks",
@@ -17298,7 +17304,8 @@
     "show": "Show",
     "showAll": "All ({count, number})",
     "showLook": "To look at ({count, number})",
-    "tally": "{count, number} {result}"
+    "tally": "{count, number} {result}",
+    "figuresMoved": "The marks or days changed since. Save again to keep the new ones."
   },
   "udise": {
     "nav": "UDISE+ corrections",
@@ -17811,7 +17818,8 @@
       "make": "Download as one PDF"
     },
     "period": "Attendance from and to",
-    "printAll": "{count, plural, one {Print the certificate} other {Print all # certificates}}"
+    "printAll": "{count, plural, one {Print the certificate} other {Print all # certificates}}",
+    "printPart": "Print {from} to {to}"
   },
   "completeness": {
     "nav": "Entry progress",
@@ -19318,7 +19326,10 @@
         "failed": "Failed"
       },
       "pdfsMaking": "Making the PDFs",
-      "pdfsLeave": "You can leave this page. Cards that are ready can be printed now."
+      "pdfsLeave": "You can leave this page. Cards that are ready can be printed now.",
+      "outdatedTitle": "A mark or a remark changed after these cards were made",
+      "outdatedDraft": "Make the cards again, then approve the new ones.",
+      "outdatedApproved": "The printed cards and the parents' links still show the old marks. Make the cards again and approve them, then print them and give the new ones out."
     },
     "schemes": {
       "title": "Assessment schemes",
@@ -20181,7 +20192,9 @@
         "ready": "Ready",
         "failed": "Failed"
       },
-      "pdfsMaking": "Making the PDFs"
+      "pdfsMaking": "Making the PDFs",
+      "outdatedTitle": "Something was entered after these cards were made",
+      "outdatedBody": "Make the cards again, then approve the new ones."
     },
     "settings": {
       "title": "Progress card setup",
@@ -20238,6 +20251,10 @@
       "pdf_not_ready": {
         "title": "The PDF is not ready yet",
         "body": "Try again in a moment."
+      },
+      "hpc_cards_outdated": {
+        "title": "Something was entered after these cards were made",
+        "body": "Make the progress cards again, check them, then approve the new ones."
       }
     }
   },

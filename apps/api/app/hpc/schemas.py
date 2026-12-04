@@ -253,6 +253,11 @@ class HpcBatchOut(_Out):
 
 class HpcBatchDetailOut(HpcBatchOut):
     items: list[HpcCardOut]
+    outdated: bool = Field(
+        default=False,
+        description="Something was entered since these cards were made: make them again before "
+        "the approval (FR-QA5-059).",
+    )
 
 
 class HpcBatchesOut(_Out):

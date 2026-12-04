@@ -341,6 +341,63 @@ def test_FR_CAL_012_summary_without_a_calendar_counts_marks_only(own: Any) -> No
     assert (a1.working_days, a1.not_marked, a1.marks_on_days_off) == (None, None, 0)
 
 
+def test_FR_QA5_060_a_holiday_declared_after_the_registers_counts_nowhere(
+    own: Any, set_up: Any
+) -> None:
+    """Marked in the morning, closed by a bandh at ten: the day was an absence for the early
+    warning, the scheme list and the month's total, and not for the report card."""
+    from app.academics import absentees
+
+    monday, tuesday, wednesday = (dt.date(2026, 8, d) for d in (3, 4, 5))
+    for day in (monday, tuesday, wednesday):
+        _mark(own, "section_10a", "x1", day, "absent")
+    actor, x1 = S.principal_ctx(own), own.ids["x1"]
+
+    def read() -> tuple[list[dt.date], int, int, int, int]:
+        with tenant_session(own.tenant_id, actor.user_id) as db:
+            history = academics.attendance_history(db, [x1], since=monday)[x1]
+            month = academics.attendance_month(db, actor, own.ids["section_10a"], "2026-08")
+            period = academics.attendance_period(
+                db, actor, own.ids["section_10a"], monday, wednesday
+            )
+            day = absentees.day_attendance(db, actor, wednesday)
+            asked = academics.attendance_rates_for_ask(db, actor, start=monday, end=wednesday)
+        row = next(s for s in month.students if s.student.student_id == x1)
+        assert tuesday.isoformat() in row.days  # never silently dropped from the sheet
+        return (
+            [m.on_date for m in history if m.on_date <= wednesday],
+            row.counts["absent"],
+            next(s.absent for s in period.students if s.student.student_id == x1),
+            next(p.days_in_a_row for p in day.away if p.student.student_id == x1),
+            next(s.absent for s in asked.sections if s.section_id == own.ids["section_10a"]),
+        )
+
+    assert read() == ([monday, tuesday, wednesday], 3, 3, 3, 3)
+    entry = _add(own, kind="holiday", starts_on=tuesday, ends_on=tuesday, name="Synthetic bandh")
+    try:
+        assert read() == ([monday, wednesday], 2, 2, 2, 2)
+    finally:
+        _remove(own, entry.id)
+
+
+def test_FR_QA5_060_a_scheme_list_counts_the_days_in_the_other_section(
+    own: Any, set_up: Any, admin_engine: Engine
+) -> None:
+    first, second = dt.date(2026, 8, 10), dt.date(2026, 8, 11)
+    _mark(own, "section_9a", "a2", first)
+    _mark(own, "section_9a", "a2", second)
+    update = text(
+        "UPDATE sis.attendance_marks SET section_id = :s WHERE student_id = :i AND on_date = :d"
+    )
+    with admin_engine.begin() as c:
+        c.execute(update, {"s": own.ids["section_9c"], "i": own.ids["a2"], "d": first})
+    actor = S.principal_ctx(own)
+    with tenant_session(own.tenant_id, actor.user_id) as db:
+        out = academics.attendance_period(db, actor, own.ids["section_9a"], first, second)
+    row = next(s for s in out.students if s.student.student_id == own.ids["a2"])
+    assert row.present == 2
+
+
 def test_invariant_1_calendar_tables_force_rls_and_app_cannot_update_entries(
     own: Any, set_up: Any, admin_engine: Engine, app_engine: Engine
 ) -> None:

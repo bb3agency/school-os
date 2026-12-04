@@ -164,6 +164,7 @@ const BATCH: Batch = {
   approved_at: null,
   cards: 2,
   pdfs_ready: 0,
+  outdated: false,
   version: 1,
   items: [
     {
@@ -456,6 +457,19 @@ describe("progress cards screen (ADR-0066)", () => {
     await user.keyboard("4");
     expect(cell).toHaveTextContent("Not entered");
     expect(stub.callsTo(`PUT /bff/api/v1/sections/${SECTION.id}/hpc/entries`)).toHaveLength(0);
+  });
+
+  it("FR-QA5-059: cards older than the entries say so and cannot be approved", async () => {
+    school(["hpc.read", "hpc.approve", "hpc.generate"], { ...PROGRESS, batch_id: BATCH.id });
+    stub.routes[`GET /bff/api/v1/hpc-batches/${BATCH.id}`] = () =>
+      Response.json({ ...BATCH, outdated: true });
+    renderWithIntl(<HpcScreen />);
+    const user = await pickSection();
+    await user.click(await screen.findByRole("tab", { name: "Cards" }));
+    expect(
+      await screen.findByText("Something was entered after these cards were made"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Approve 2 cards" })).toBeDisabled();
   });
 
   it("the principal approves a draft batch; print views open the API pages", async () => {

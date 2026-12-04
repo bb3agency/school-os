@@ -171,13 +171,18 @@ def _students(
         return {}
     section_of = {r.student_id: r.section_id for r in rows}
     values = students.canonical_values(session, ids, ["full_name", "admission_no"])
-    enrolments = students.active_enrolments(session, ids)
+    # The number in the section of the letter, also after the student moved on (FR-QA5-068).
+    enrolments = students.enrolment_histories(session, ids)
     out: dict[uuid.UUID, RosterStudentOut] = {}
     for sid in ids:
         vals = values.get(sid, {})
         name, adm = vals.get("full_name"), vals.get("admission_no")
         roll = next(
-            (e.roll_no for e in enrolments.get(sid, []) if e.section_id == section_of.get(sid)),
+            (
+                e.roll_no
+                for e in reversed(enrolments.get(sid, []))
+                if e.section_id == section_of.get(sid)
+            ),
             None,
         )
         out[sid] = RosterStudentOut(

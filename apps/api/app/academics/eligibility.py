@@ -389,21 +389,18 @@ def _roll_key(roll: str | None, name: str | None) -> tuple[int, int, str, str]:
 
 
 def _roster_of(
-    session: Session, ids: Sequence[uuid.UUID], section_id: uuid.UUID | None
+    session: Session, ids: Sequence[uuid.UUID], section_id: uuid.UUID
 ) -> list[RosterStudentOut]:
-    """Students (names and admission numbers) the caller already reached, in roll order."""
+    """Students (names and admission numbers) the caller already reached, in roll order; the roll
+    number is the one in ``section_id``, also when they moved on since (FR-QA5-068)."""
     if not ids:
         return []
-    enrolments = students.active_enrolments(session, ids)
+    enrolments = students.enrolment_histories(session, ids)
     values = students.canonical_values(session, ids, ["full_name", "admission_no"])
     out: list[RosterStudentOut] = []
     for sid in ids:
         roll = next(
-            (
-                e.roll_no
-                for e in enrolments.get(sid, [])
-                if section_id is None or e.section_id == section_id
-            ),
+            (e.roll_no for e in reversed(enrolments.get(sid, [])) if e.section_id == section_id),
             None,
         )
         vals = values.get(sid, {})
@@ -761,7 +758,7 @@ def _condonation_out(
         return []
     sections = {s.id: s for s in tenancy.list_sections(session, include_archived=True)}
     codes = {c.id: c.code for c in tenancy.list_classes(session)}
-    by_section: dict[uuid.UUID | None, list[uuid.UUID]] = {}
+    by_section: dict[uuid.UUID, list[uuid.UUID]] = {}
     for r in rows:
         by_section.setdefault(r.section_id, []).append(r.student_id)
     roster: dict[uuid.UUID, RosterStudentOut] = {}

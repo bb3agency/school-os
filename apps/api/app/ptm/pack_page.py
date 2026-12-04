@@ -13,6 +13,7 @@ import datetime as dt
 import html
 from collections.abc import Sequence
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from string import Template
 from typing import Final
 
@@ -167,8 +168,10 @@ def sheet_page(head: PackHeader, rows: Sequence[SheetRow], contents: Sequence[st
 def _pct(row: AttendanceRow) -> str:
     if not row.working_days:
         return DASH
-    value = (row.present + row.late + row.half_day / 2) * 100 / row.working_days
-    return f"{value:.0f}%"
+    # One decimal, half up, as the register and the board's list say it (FR-QA5-060).
+    days = Decimal(2 * (row.present + row.late) + row.half_day) / 2
+    share = (days * 100 / row.working_days).quantize(Decimal("0.1"), rounding=ROUND_HALF_UP)
+    return f"{share}%"
 
 
 def _days_present(row: AttendanceRow) -> str:

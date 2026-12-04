@@ -442,6 +442,26 @@ def test_FR_STU_037_the_last_second_exam_subject_can_be_cleared(school: Any, api
     assert save("manual_entry", ["041"])["subjects"] == ["041"]
 
 
+def test_FR_QA5_055_a_parent_who_withdraws_is_no_longer_registered(school: Any, api: Any) -> None:
+    """Typed by staff first, taken back on the parent's form later: the child stayed on the list
+    of the second exam, with its fee."""
+    path = _second_path(school.ids["section_10a"])
+    office = school.people["office_admin"]
+    x1 = str(school.ids["x1"])
+
+    def save(source: str, registered: bool, subjects: list[str]) -> dict[str, Any]:
+        entry = {"student_id": x1, "registered": registered, "subjects": subjects}
+        res = api.call(office, "PUT", path, json={"source": source, "rows": [entry]})
+        assert res.status_code == 200, res.text
+        row: dict[str, Any] = next(r for r in res.json()["grid"]["rows"] if r["student_id"] == x1)
+        return row
+
+    save("manual_entry", True, ["041"])
+    assert save("parent_form", True, ["086"])["subjects"] == ["086"]
+    assert save("parent_form", False, ["086"])["registered"] is False
+    assert save("manual_entry", True, ["041"])["registered"] is True
+
+
 def test_FR_EXP_047_second_exam_sheet_and_best_of_two(school: Any, api: Any) -> None:
     api.call(
         school.people["office_admin"],

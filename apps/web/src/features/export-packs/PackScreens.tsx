@@ -15,7 +15,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { useStructureLists } from "@/features/academic-structure/data";
-import { printHref } from "@/features/certificates/types";
+import { PRINT_MAX, printHref, printParts } from "@/features/certificates/types";
 import { LoadGate } from "@/features/insights/parts";
 import { downloadSheet } from "@/features/sheets/download";
 import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
@@ -673,16 +673,25 @@ function BulkCertificates({
             <Alert tone={result.refused > 0 ? "warning" : "success"} title={t("resultTitle")} live>
               {t("resultBody", { issued: result.issued, refused: result.refused })}
             </Alert>
-            {issuedIds.length > 0 ? (
-              <a
-                href={printHref(issuedIds)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={buttonClasses("primary", "md")}
-              >
-                {t("printAll", { count: issuedIds.length })}
-              </a>
-            ) : null}
+            <div className="flex flex-wrap gap-2">
+              {/* A large class is more than one print page holds (FR-FIT-029): page by page. */}
+              {printParts(issuedIds).map((ids, part, all) => (
+                <a
+                  key={ids[0]}
+                  href={printHref(ids)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={buttonClasses(part === 0 ? "primary" : "secondary", "md")}
+                >
+                  {all.length === 1
+                    ? t("printAll", { count: issuedIds.length })
+                    : t("printPart", {
+                        from: part * PRINT_MAX + 1,
+                        to: part * PRINT_MAX + ids.length,
+                      })}
+                </a>
+              ))}
+            </div>
             <ul className="space-y-1 text-sm">
               {result.results.map((r) => (
                 <li key={r.student_id} className="flex flex-wrap gap-2">

@@ -4214,6 +4214,10 @@
       "tasks_not_all": {
         "title": "మీ పనులు మాత్రమే",
         "body": "మీకు ఇచ్చిన పనులను మాత్రమే మీరు చూడగలరు."
+      },
+      "report_cards_outdated": {
+        "title": "ఈ కార్డులు మార్కుల కంటే పాతవి",
+        "body": "కార్డులు తయారు చేసిన తర్వాత ఒక మార్కు లేదా వ్యాఖ్య మారింది. రిపోర్ట్ కార్డులను మళ్లీ తయారు చేసి, చూసి, కొత్త వాటిని ఆమోదించండి."
       }
     },
     "stepUp": {
@@ -10601,7 +10605,9 @@
       "total": "మొత్తం",
       "notTaken": "ఇంకా నమోదు కాలేదు",
       "dayOff": "పాఠశాల లేదు"
-    }
+    },
+    "dayOff": "సెలవు",
+    "dayOffLegend": "H: ఇప్పుడు సెలవు దినం. దాని హాజరు ఇక్కడ ఉంటుంది, మొత్తాల్లో లెక్కించబడదు."
   },
   "marks": {
     "nav": "మార్కులు",
@@ -17298,7 +17304,8 @@
     "show": "చూపించు",
     "showAll": "అందరూ ({count, number})",
     "showLook": "చూడవలసినవి ({count, number})",
-    "tally": "{count, number} {result}"
+    "tally": "{count, number} {result}",
+    "figuresMoved": "ఆ తర్వాత మార్కులు లేదా హాజరు మారాయి. కొత్తవి ఉంచడానికి మళ్లీ సేవ్ చేయండి."
   },
   "udise": {
     "nav": "UDISE+ సవరణలు",
@@ -17811,7 +17818,8 @@
       "make": "ఒకే PDF గా డౌన్‌లోడ్ చేయండి"
     },
     "period": "హాజరు కాలం",
-    "printAll": "{count, plural, one {ధృవీకరణ పత్రం ముద్రించండి} other {# ధృవీకరణ పత్రాలన్నీ ముద్రించండి}}"
+    "printAll": "{count, plural, one {ధృవీకరణ పత్రం ముద్రించండి} other {# ధృవీకరణ పత్రాలన్నీ ముద్రించండి}}",
+    "printPart": "{from} నుండి {to} వరకు ముద్రించండి"
   },
   "completeness": {
     "nav": "నమోదు పురోగతి",
@@ -19318,7 +19326,10 @@
         "failed": "Failed"
       },
       "pdfsMaking": "PDFలు తయారవుతున్నాయి",
-      "pdfsLeave": "మీరు ఈ పేజీ నుండి వెళ్లవచ్చు. సిద్ధమైన కార్డులను ఇప్పుడే ముద్రించవచ్చు."
+      "pdfsLeave": "మీరు ఈ పేజీ నుండి వెళ్లవచ్చు. సిద్ధమైన కార్డులను ఇప్పుడే ముద్రించవచ్చు.",
+      "outdatedTitle": "A mark or a remark changed after these cards were made",
+      "outdatedDraft": "Make the cards again, then approve the new ones.",
+      "outdatedApproved": "The printed cards and the parents' links still show the old marks. Make the cards again and approve them, then print them and give the new ones out."
     },
     "schemes": {
       "title": "మూల్యాంకన పద్ధతులు",
@@ -20181,7 +20192,9 @@
         "ready": "సిద్ధం",
         "failed": "విఫలమైంది"
       },
-      "pdfsMaking": "PDFలు తయారవుతున్నాయి"
+      "pdfsMaking": "PDFలు తయారవుతున్నాయి",
+      "outdatedTitle": "ఈ కార్డులు తయారు చేసిన తర్వాత కొత్త నమోదు జరిగింది",
+      "outdatedBody": "కార్డులను మళ్లీ తయారు చేసి, కొత్త వాటిని ఆమోదించండి."
     },
     "settings": {
       "title": "ప్రగతి కార్డుల సెట్టింగ్‌లు",
@@ -20238,6 +20251,10 @@
       "pdf_not_ready": {
         "title": "PDF ఇంకా సిద్ధం కాలేదు",
         "body": "కొద్దిసేపట్లో మళ్లీ ప్రయత్నించండి."
+      },
+      "hpc_cards_outdated": {
+        "title": "ఈ కార్డులు తయారు చేసిన తర్వాత కొత్త నమోదు జరిగింది",
+        "body": "ప్రోగ్రెస్ కార్డులను మళ్లీ తయారు చేసి, చూసి, కొత్త వాటిని ఆమోదించండి."
       }
     }
   },
