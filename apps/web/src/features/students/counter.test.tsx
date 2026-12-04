@@ -14,7 +14,7 @@ import {
   summary,
 } from "@/test/records-fixtures";
 import { messages, renderWithIntl } from "@/test/render";
-import { CreateStudentForm, createStudentSchema, guardiansOf } from "./CreateStudent";
+import { CreateStudentForm, createBody, createStudentSchema, guardiansOf } from "./CreateStudent";
 import { ageOn, dateInWords } from "./date-words";
 import { entryQuestion, wholeMobile, type Family } from "./EntryCheck";
 import { FillDetailsDialog, emptyColumns } from "./FillDetails";
@@ -387,5 +387,96 @@ describe("FR-FIT-004: which Lakshmi?", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("wave Q5: a saved value lands where the person thinks it does", () => {
+  const form = (extra: Record<string, string>) =>
+    createStudentSchema.parse({
+      source: "admission_register",
+      admission_no: "SYN-0143",
+      admission_date: "2026-06-12",
+      admission_class: "IX",
+      full_name: "Synthetica Sunil",
+      dob: "",
+      gender: "",
+      father_name: "Synthetic Rao",
+      mother_name: "",
+      section_id: "",
+      roll_no: "",
+      status: "active",
+      ...extra,
+    });
+  const sources = (source: string) => {
+    const allowed: Record<string, string[]> = {
+      admission_no: ["admission_register", "tc_incoming", "manual_entry"],
+      admission_date: ["admission_register", "tc_incoming", "manual_entry"],
+      admission_class: ["admission_register", "tc_incoming", "manual_entry"],
+    };
+    const made = createBody(form({ source }), {
+      attribute: (key) =>
+        allowed[key]
+          ? ({ key, allowed_sources: allowed[key] } as unknown as (typeof CATALOGUE)[number])
+          : undefined,
+    });
+    return Object.fromEntries(made.values.map((item) => [item.attribute_key, item.source]));
+  };
+
+  it("FR-QA5-031: the school's own number is never saved as another school's, nor refused", () => {
+    // From a transfer certificate it was the previous school's number: none here.
+    expect(sources("tc_incoming")).toEqual({
+      admission_no: "manual_entry",
+      admission_date: "manual_entry",
+      admission_class: "manual_entry",
+      full_name: "tc_incoming",
+      father_name: "tc_incoming",
+    });
+    // A parent's form can't be its source: the number filled in by itself refused the save.
+    expect(sources("parent_form")).toMatchObject({
+      admission_no: "manual_entry",
+      admission_date: "manual_entry",
+      full_name: "parent_form",
+    });
+    expect(sources("admission_register").admission_no).toBe("admission_register");
+  });
+
+  it("FR-QA5-031: someone who may add students but not edit them can write the father's name", () => {
+    const made = createBody(form({}), { withParents: false });
+    expect(made.guardians).toBeUndefined();
+    expect(made.values.map((item) => item.attribute_key)).toContain("father_name");
+  });
+
+  it("FR-QA5-032: linking a brother's parents keeps who is called first", async () => {
+    stub.routes["POST /bff/api/v1/students/entry-check"] = () =>
+      Response.json({ same_child: [], families: [FAMILY] });
+    const route = `POST /bff/api/v1/students/${ID.student}/guardians`;
+    stub.routes[route] = () => Response.json({}, { status: 201 });
+    const user = userEvent.setup();
+    renderWithIntl(
+      <GuardianDialog
+        studentId={ID.student}
+        hasMainContact
+        parents={{ father_name: "Synthetic Rao", mother_name: "Synthetic Devi" }}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: sm.guardians.add }));
+    await user.click(await screen.findByRole("button", { name: sm.entry.useFamily }));
+    await waitFor(() => expect(stub.callsTo(route)).toHaveLength(2));
+    expect([body(route, 0).is_primary, body(route, 1).is_primary]).toEqual([false, false]);
+  });
+
+  it("FR-IMP-042: a register value withdrawn with its import can be typed again", () => {
+    const byKey = new Map(CATALOGUE.map((item) => [item.key, item] as const));
+    const record = student();
+    const offered = (verification_status: "rejected" | "unverified") => {
+      const dob = (record.values.full_name ?? [])
+        .slice(0, 1)
+        .map((value) => ({ ...value, attribute_key: "dob", verification_status }));
+      return emptyColumns({ ...record, values: { ...record.values, dob } }, byKey).flatMap(
+        (group) => group.attributes.map((item) => item.key),
+      );
+    };
+    expect(offered("rejected")).toContain("dob");
+    expect(offered("unverified")).not.toContain("dob");
   });
 });

@@ -471,11 +471,38 @@ function RecordValueDialog({
   const api = useBffClient("staff");
   const [key, setKey] = useState(initialKey);
   const [raw, setRaw] = useState("");
+  const usedFor = (name: string) => {
+    const used = student.canonical[name]?.source;
+    return used && isValueSource(used) ? used : null;
+  };
+  // "Change" on a value of the register or the office replaces that value (FR-QA5-033).
+  const startSource = (name: string): string => {
+    const used = attributes.find((item) => item.key === name)?.is_identity ? null : usedFor(name);
+    return used === "admission_register" || used === "manual_entry" ? used : "";
+  };
+  const [source, setSource] = useState(startSource(initialKey));
   const format = useValueFormatter();
   const attribute = attributes.find((item) => item.key === key);
   const sources: readonly ValueSource[] = attribute?.allowed_sources
     ? VALUE_SOURCES.filter((source) => attribute.allowed_sources?.includes(source))
     : VALUE_SOURCES;
+
+  const used = usedFor(key);
+  const rank = (name: string) => {
+    const position = attribute?.precedence.indexOf(name) ?? -1;
+    return position < 0 ? Number.MAX_SAFE_INTEGER : position;
+  };
+  // Identity fields, the PEN and the APAAR ID go by what was checked, not by the order alone.
+  const keptSource =
+    attribute &&
+    !attribute.is_identity &&
+    attribute.data_type !== "digits12" &&
+    attribute.key !== "udise_pen" &&
+    used &&
+    source &&
+    rank(used) < rank(source)
+      ? used
+      : null;
 
   const valueError = (error: string | undefined) => {
     if (!error) return undefined;
@@ -512,9 +539,11 @@ function RecordValueDialog({
       schema={recordSchema(attribute)}
       onOpen={() => {
         setKey(initialKey);
+        setSource(startSource(initialKey));
         setRaw("");
       }}
-      invalidate={[studentKey(student.id)]}
+      // The lists show the village, the father and the number too.
+      invalidate={[["staff", "students"]]}
       submit={(data, idempotencyKey) =>
         unwrap(
           api.POST("/api/v1/students/{student_id}/values", {
@@ -536,6 +565,7 @@ function RecordValueDialog({
             value={key}
             onChange={(event) => {
               setKey(event.currentTarget.value);
+              setSource(startSource(event.currentTarget.value));
               setRaw("");
             }}
             options={attributes.map((item) => ({
@@ -548,11 +578,16 @@ function RecordValueDialog({
             label={t("source")}
             hint={t("sourceHint")}
             error={errors.source}
-            defaultValue=""
+            value={source}
+            onChange={(event) => setSource(event.currentTarget.value)}
             placeholder={tc("chooseOne")}
             options={sources.map((value) => ({ value, label: ts(`sources.${value}`) }))}
-            key={`source-${key}`}
           />
+          {keptSource ? (
+            <p role="status" className="text-sm text-ink">
+              {t("otherStaysInUse", { source: ts(`sources.${keptSource}`) })}
+            </p>
+          ) : null}
           {attribute?.data_type === "enum" && attribute.allowed_values ? (
             <SelectField
               name="value"
@@ -714,6 +749,9 @@ function GuardiansCard({
         canEdit ? (
           <GuardianDialog
             studentId={student.id}
+            hasMainContact={
+              guardians.status === "ready" && guardians.data.some((row) => row.is_primary)
+            }
             parents={{
               father_name: student.canonical.father_name?.value ?? undefined,
               mother_name: student.canonical.mother_name?.value ?? undefined,
@@ -1053,7 +1091,14 @@ export function StudentDetailView({
           {
             id: "history",
             label: t("tabHistory"),
-            panel: <ValuesHistory studentId={data.id} index={index} canReveal={canReveal} />,
+            panel: (
+              <ValuesHistory
+                studentId={data.id}
+                index={index}
+                canReveal={canReveal}
+                canonical={data.canonical}
+              />
+            ),
           },
           // R3-1B (US-2604, ADR-0049): the one consent view and recording a family's decision.
           ...(permissions.has("consent.read") || permissions.has("consent.record")

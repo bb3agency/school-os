@@ -42,7 +42,11 @@ export function emptyColumns(
     if (!attribute) return [];
     if (attribute.is_identity) {
       const inRegister = (student.values[key] ?? []).some(
-        (value) => value.current && value.source === "admission_register",
+        // One withdrawn with its import is no register value: it is typed again here (FR-IMP-042).
+        (value) =>
+          value.current &&
+          value.source === "admission_register" &&
+          value.verification_status !== "rejected",
       );
       return inRegister ? [] : [attribute];
     }

@@ -4807,7 +4807,7 @@
       "matches": "Matches the register"
     },
     "enrolments": {
-      "description": "Every year the student was in a section, newest first. Correct a roll number here, or move the student to another section of the same class.",
+      "description": "Every year the student was in a section, newest first. Correct a roll number here, or a section that was saved wrong.",
       "table": "Enrolments by year",
       "colYear": "Academic year",
       "colSection": "Class and section",
@@ -4830,7 +4830,7 @@
       },
       "edit": "Correct",
       "editTitle": "Correct this enrolment",
-      "editDescription": "Correct the roll number, or move the student to another section of the same class this year. To change the class, use “Change class or section”.",
+      "editDescription": "Correct the roll number, or the section if it was saved wrong: the student then counts as in the right one from the start. For a move during the year use “Change class or section”, which keeps the days in the old section.",
       "editDescriptionClosed": "Correct the roll number of this enrolment. The class and section can't be changed.",
       "section": "Section",
       "sectionHint": "Sections of the same class and academic year.",

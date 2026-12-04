@@ -216,29 +216,35 @@ export function guardiansOf(data: CreateStudentInput, family: Family | null): Gu
   ];
 }
 
-/** Form values → POST /students body: one value per filled field, all from the chosen source (the
- * PEN from its own: the TC, UDISE+ or the office), and the parents. */
+/** Form values → POST /students body: one value per filled field, from the chosen source where that
+ * paper can be one (the PEN from its own: the TC, UDISE+ or the office), and the parents. */
 export function createBody(
   data: CreateStudentInput,
   {
     family = null,
     attribute = () => undefined,
-  }: { family?: Family | null; attribute?: (key: string) => Attribute | undefined } = {},
+    withParents = true,
+  }: {
+    family?: Family | null;
+    attribute?: (key: string) => Attribute | undefined;
+    /** Adding parents needs the permission to edit students; their names are recorded anyway. */
+    withParents?: boolean;
+  } = {},
 ): StudentCreate {
   const values: ValueInput[] = CREATE_FIELDS.filter((key) => data[key] !== "").map((key) => ({
     attribute_key: key,
-    source: data.source,
+    source: sourceFor(attribute(key), data.source, key),
     value: data[key],
   }));
   for (const key of COLUMNS) {
     if (data[key] === "") continue;
-    const source = sourceFor(attribute(key), data.source);
+    const source = sourceFor(attribute(key), data.source, key);
     values.push({ attribute_key: key, source, value: data[key] });
   }
   if (data.udise_pen) {
     values.push({ attribute_key: "udise_pen", source: data.pen_source, value: data.udise_pen });
   }
-  const guardians = guardiansOf(data, family);
+  const guardians = withParents ? guardiansOf(data, family) : [];
   return {
     values,
     status: data.status,
@@ -434,6 +440,7 @@ function EntryForm({
       const body = createBody(data, {
         family: sameParents,
         attribute: (name) => index.byKey.get(name),
+        withParents: canAddParents,
       });
       sent.current = {
         values: body.values.map((value) => value.attribute_key),

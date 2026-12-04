@@ -829,3 +829,85 @@ describe("US-301: the History tab lists every recorded value, newest first", () 
     expect(within(list).queryByText(/\d{4} \d{4}/)).toBeNull();
   });
 });
+
+describe("wave Q5: the record says which value it uses", () => {
+  const tongue = {
+    ...(ATTRIBUTES[5] as Schemas["AttributeOut"]),
+    key: "mother_tongue",
+    label_en: "Mother tongue",
+    precedence: ["admission_register", "parent_form", "manual_entry"],
+  };
+  const record = () => {
+    const base = student();
+    const value = base.values.full_name?.[0] as Schemas["ValueOut"];
+    return student({
+      canonical: {
+        ...base.canonical,
+        mother_tongue: {
+          value: "Telugu",
+          source: "admission_register",
+          verified: false,
+          provisional: false,
+          masked: false,
+          conflicts: [],
+        },
+      },
+      values: {
+        ...base.values,
+        mother_tongue: [{ ...value, attribute_key: "mother_tongue", value: "Telugu" }],
+      },
+    });
+  };
+  const show = () =>
+    renderWithIntl(
+      <StudentDetailView
+        student={ready(record())}
+        attributes={ready([...ATTRIBUTES, tongue])}
+        guardians={ready([guardian()])}
+        permissions={permissionsFrom(ALL_RECORD_PERMISSIONS)}
+      />,
+    );
+
+  it("FR-QA5-033: Change replaces the value in use, and says when another stays", async () => {
+    const user = userEvent.setup();
+    show();
+    await user.click(screen.getByRole("button", { name: `${sm.edit.change}: Mother tongue` }));
+    const dialog = screen.getByRole("dialog");
+    const source = within(dialog).getByLabelText(sm.record.source);
+    expect(source).toHaveValue("admission_register");
+    expect(within(dialog).queryByText(/stays in use/)).toBeNull();
+    await user.selectOptions(source, "manual_entry");
+    // Saved from here, the record went on showing the register's value without a word.
+    expect(
+      within(dialog).getByText(
+        sm.record.otherStaysInUse.replace("{source}", sm.sources.admission_register),
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("FR-QA5-034: only the value the record uses is shown as in use", async () => {
+    const wrong = {
+      ...(history()[0] as Schemas["ValueOut"]),
+      id: "0192f3a4-0000-7000-8000-00000000c209",
+      attribute_key: "mother_tongue",
+      verification_status: "rejected" as const,
+      source: "parent_form" as const,
+      value: "Urdu",
+    };
+    stub.routes[`GET /bff/api/v1/students/${ID.student}/values`] = () =>
+      Response.json([...history(), ...(record().values.mother_tongue ?? []), wrong]);
+    show();
+    openTab(sm.detail.tabHistory);
+    const list = await screen.findByRole("list", { name: sm.detail.historyTimeline });
+    const state = (text: string) => {
+      const item = within(list).getByText(text).closest("li");
+      return {
+        used: within(item as HTMLElement).queryAllByText(sm.detail.historyInUse).length > 0,
+        other: within(item as HTMLElement).queryAllByText(sm.detail.historyNotUsed).length > 0,
+      };
+    };
+    expect(state("Telugu")).toEqual({ used: true, other: false });
+    expect(state("Venkatasai Kumar")).toEqual({ used: false, other: true });
+    expect(state("Urdu")).toEqual({ used: false, other: true });
+  });
+});
