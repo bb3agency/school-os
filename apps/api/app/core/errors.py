@@ -16,7 +16,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.core.crypto import KeyServiceUnavailable
 from app.core.logging import get_logger
-from app.core.redaction import redact
+from app.core.redaction import mask_aadhaar, redact
 
 PROBLEM_JSON = "application/problem+json"
 ERROR_TYPE_BASE = "https://docs.schoolos.example/errors/"
@@ -146,6 +146,14 @@ def problem(
         body["detail"] = detail
     if extra:
         body.update(extra)
+    if isinstance(body.get("errors"), list):
+        # The name of a field the caller made up is the caller's text too (invariant 4).
+        body["errors"] = [
+            {**e, "field": mask_aadhaar(e["field"])}
+            if isinstance(e, dict) and isinstance(e.get("field"), str)
+            else e
+            for e in body["errors"]
+        ]
     return JSONResponse(body, status_code=status, media_type=PROBLEM_JSON, headers=headers)
 
 

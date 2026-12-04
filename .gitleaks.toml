@@ -1,6 +1,6 @@
 # gitleaks configuration (SEC-009). Used by `make security` locally and in CI.
 #
-# We extend gitleaks' built-in rule set and add exactly one narrow allowlist: placeholder
+# We extend gitleaks' built-in rule set and add two narrow allowlists. The first: placeholder
 # values in `.env.example` files. A finding is ignored only when ALL of these hold:
 #   - it comes from the keyword-based `generic-api-key` rule (placeholders cannot match the
 #     provider-specific rules, which require real key prefixes such as AKIA / ghp_ / sk-ant-),
@@ -8,6 +8,10 @@
 #   - the detected secret is an obvious placeholder: `change-me-...` or `dev-only-...`.
 # Anything else in .env.example (including a real token pasted after a placeholder prefix)
 # is still reported.
+#
+# The second: the `key: <name>` lines of the portal calendar and the board profiles, where a name is
+# words joined by `_` or `-` with the year in it (`cbse_internal_marks_2027`). A new school year adds
+# a dozen of them (FR-QA5-006).
 #
 # `targetRules` is deliberate: in gitleaks 8.30 a *global* allowlist that has `paths`
 # skips the whole file before rules run, even with condition = "AND". A rule-scoped
@@ -29,3 +33,11 @@ condition = "AND"
 paths = ['''(^|/)\.env\.example$''']
 regexTarget = "secret"
 regexes = ['''^["']?(change-me|dev-only)-[A-Za-z0-9._~+/=-]*["']?$''']
+
+[[allowlists]]
+description = "Names of portal calendar entries and board profiles (data, with the year in the name)"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^apps/api/app/dq/config/(?:portal_calendar|profiles/[a-z0-9-]+)\.yaml$''']
+regexTarget = "secret"
+regexes = ['''^[a-z]+(?:[_-][a-z]+)*[_-]20[0-9]{2}(?:[_-](?:[a-z]+|[0-9]))*$''']

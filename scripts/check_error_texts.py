@@ -127,7 +127,7 @@ _ROWS = "a row of the file that was read: shown in its list of rows, not as an e
 _MACHINE = "a dedicated host's own request; no person sees the answer"
 
 # Places whose code is worked out at run time: the codes they can give, or why no screen shows
-# them as an error.
+# them as an error. Keys have single quotes only (api_error_codes.py).
 RUN_TIME: dict[str, list[str] | str] = {
     "app.ptm.service:_removable (code)": ["problem:families_invited"],
     "app.academics.scheme_service:set_class_scheme (c)": [
@@ -145,7 +145,7 @@ RUN_TIME: dict[str, list[str] | str] = {
         "field:too_long",
     ],
     "app.circulars.service:ai_draft_notice (exc.code)": ["field:no_text"],
-    "app.core.errors:install_error_handlers (f\"errors.{err.get('type', 'invalid')}\")": _PYDANTIC,
+    "app.core.errors:install_error_handlers (f'errors.{err.get('type', 'invalid')}')": _PYDANTIC,
     "app.documents.service:_delete (code)": [
         "problem:document_published",
         "problem:import_file_retained",
@@ -185,8 +185,8 @@ RUN_TIME: dict[str, list[str] | str] = {
     "app.imports.validation:_RowValidator._parent_phone (problem)": _ROWS,
     "app.imports.validation:_RowValidator._value (parsed.error or 'invalid_date')": _ROWS,
     "app.imports.validation:_RowValidator._value (spec.format_code)": _ROWS,
-    "app.platform.fleet:verify_heartbeat (f\"errors.{err['type']}\")": _MACHINE,
-    "app.platform.whatsapp_relay:verify_pull (f\"errors.{err['type']}\")": _MACHINE,
+    "app.platform.fleet:verify_heartbeat (f'errors.{err['type']}')": _MACHINE,
+    "app.platform.whatsapp_relay:verify_pull (f'errors.{err['type']}')": _MACHINE,
     "app.students.definitions:validate_value (definition.format_code)": [
         "field:board_code_required",
         "field:board_codes_required",
@@ -196,7 +196,7 @@ RUN_TIME: dict[str, list[str] | str] = {
         "field:apaar_id_in_use",
         "field:udise_pen_in_use",
     ],
-    "app.tenancy.service:_validation_failed (f\"errors.{err['type']}\")": "as the request's own",
+    "app.tenancy.service:_validation_failed (f'errors.{err['type']}')": "as the request's own",
 }
 
 # Tables a feature shows its own 422 codes from, besides errors.field.

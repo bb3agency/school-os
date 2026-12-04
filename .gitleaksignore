@@ -18,3 +18,46 @@
 # Two reason comments in this file's own first commit quote the corpus and DQ false positives above; not secrets.
 7a9dd32bf37facff5d2d924e05d464cfb99342c8:.gitleaksignore:generic-api-key:8
 7a9dd32bf37facff5d2d924e05d464cfb99342c8:.gitleaksignore:generic-api-key:12
+# FR-QA5-006, the 45 findings of the first complete CI scan (2026-12-03), each read. Names of data, not
+# secrets: student attribute, portal calendar and board profile names quoted in tests.
+90d680bc8ad5d7451235ea316affb7f0345f4529:apps/web/e2e/counter.spec.ts:generic-api-key:365
+1d1059cc11ac929f1b616af5c3079633f1852e21:apps/web/src/features/board-marks/board-marks.test.tsx:generic-api-key:50
+1d1059cc11ac929f1b616af5c3079633f1852e21:apps/web/src/features/board-marks/board-marks.test.tsx:generic-api-key:65
+02f4282ca9f5d86aa353fcba4356d2e5e8e61dee:apps/api/tests/brief/test_suppression_and_config.py:generic-api-key:54
+3652925d62e31b44ed39c8ab2f7b03e9a1b7f433:apps/web/src/features/portal-calendar/calendar.test.tsx:generic-api-key:166
+3652925d62e31b44ed39c8ab2f7b03e9a1b7f433:apps/web/src/features/portal-calendar/calendar.test.tsx:generic-api-key:175
+c0f0145490ecaf57fd087668ac6f991cd238a5d0:apps/api/tests/platform/test_board_sync.py:generic-api-key:79
+cc5c6aa8a0c3b83b3d1b0296cc09454495a111b5:apps/api/tests/security/test_bola.py:generic-api-key:188
+a50b9a42931d28c6708e9dddca01022fd3ae6060:apps/web/src/features/certificates/verification.test.tsx:generic-api-key:224
+a50b9a42931d28c6708e9dddca01022fd3ae6060:apps/web/src/features/certificates/verification.test.tsx:generic-api-key:269
+# Made-up one-time passwords shown by screen tests and the stand-in server; no account ever had them.
+baffd5635fb5a32e1a0ad4d86af5ef3987f3bb56:apps/web/e2e/support/people-sign-in-api.ts:generic-api-key:9
+baffd5635fb5a32e1a0ad4d86af5ef3987f3bb56:apps/web/src/features/platform/actions.test.tsx:generic-api-key:586
+baffd5635fb5a32e1a0ad4d86af5ef3987f3bb56:apps/web/src/features/platform/provision.test.tsx:generic-api-key:226
+baffd5635fb5a32e1a0ad4d86af5ef3987f3bb56:apps/web/src/features/users/users.test.tsx:generic-api-key:119
+222d0af1cf878b2794426e8b2c67aac0b9ed3972:apps/web/e2e/support/support-access-api.ts:generic-api-key:19
+# A weak keyboard-row password that the test expects to be refused and never logged.
+e84c0fc7817f20e1a1f5134919021f56794a6ca0:apps/api/tests/identity/test_auth_redaction.py:generic-api-key:38
+# Made-up settings that let the production start-up checks run in a test (prod_support.py says so).
+44a95519e3e2db9c253dc89274997fccff2d6fc3:apps/api/tests/prod_support.py:generic-api-key:100
+# Counting hex digits as the webhook signing value of a fake messaging provider.
+2f2b235f8ee06f8a17d614233ec028b187320c09:apps/api/tests/messaging/test_meta_cloud_provider.py:generic-api-key:34
+# A fingerprint of a made-up host, as a screen test shows it; fingerprints are public.
+9678ed728afd712ef393a46b42d46abdd796fc27:apps/web/src/features/platform/relay/relay.test.tsx:generic-api-key:62
+# Made-up order numbers given to a fake payment provider.
+0ead3edbf42b14312b168e04bca216dbd8a3ef2b:apps/api/tests/fees/test_autopay_providers.py:generic-api-key:227
+0ead3edbf42b14312b168e04bca216dbd8a3ef2b:apps/api/tests/fees/test_autopay_providers.py:generic-api-key:248
+# A Python argument list (args.profile_key, then the limit); not a value.
+71452c326de5a8f362b46536deede6ed7d7d2805:apps/api/app/knowledge/tools/readiness.py:generic-api-key:106
+# Values that say synthetic or bad, for a fake payment provider.
+f205f84e4c7dd580b5635e7abecd242ef9b2dd5a:apps/api/tests/fees/online_support.py:generic-api-key:69
+f205f84e4c7dd580b5635e7abecd242ef9b2dd5a:apps/api/tests/fees/test_online_api.py:generic-api-key:25
+f205f84e4c7dd580b5635e7abecd242ef9b2dd5a:apps/api/tests/fees/test_online_connection.py:generic-api-key:45
+f205f84e4c7dd580b5635e7abecd242ef9b2dd5a:apps/api/tests/fees/test_online_connection.py:generic-api-key:87
+# Public handles chosen by tests (letters and digits in order), looked up in a throwaway database.
+4c05ac3de9c7e4d8ba5d075b5e1abf1c5de4bb3b:apps/api/tests/public/test_api.py:generic-api-key:150
+147ee45852626f31965d91701576438270e8ed70:apps/api/tests/public/test_handles.py:generic-api-key:176
+147ee45852626f31965d91701576438270e8ed70:apps/api/tests/public/test_handles.py:generic-api-key:181
+147ee45852626f31965d91701576438270e8ed70:apps/api/tests/public/test_handles.py:generic-api-key:249
+# A made-up Valkey line of a .env file that a release test writes to a temporary folder.
+6d6b95a0481b5a627ca042fb92bbb3b47ae9fe46:apps/api/tests/deploy/test_release_pins.py:generic-api-key:47

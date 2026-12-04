@@ -43,14 +43,17 @@ ORDER_BUCKET ?= module
 # test-clock: CLOCK (default 180 days ahead) and CLOCK_PATHS (default: every Python test).
 CLOCK       ?=
 CLOCK_PATHS ?=
-# e2e: extra Playwright flags (CI shards with E2E_ARGS="--shard=1/2").
+# test-api-shard: which part of the Python suite, e.g. SHARD=2/6 (scripts/test_shards.py).
+SHARD ?=
+# e2e: extra Playwright flags (CI shards with E2E_ARGS="--shard=1/4").
 E2E_ARGS ?=
 # e2e-audit: report and screenshot directory, relative to apps/web.
 AUDIT_OUT ?= audit-out
 
-.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset restore-drill release-check release-apply sync-system-roles telugu-review test test-api test-web test-security test-perf test-fuzz web-budgets eval-live eval-embeddings eval-embeddings-live \
+.PHONY: help install dev dev-host dev-stop down logs migrate db-bootstrap seed-synthetic seed-demo demo-reset restore-drill release-check release-apply sync-system-roles telugu-review test test-api test-api-shard test-coverage test-web test-security test-perf test-fuzz web-budgets eval-live eval-embeddings eval-embeddings-live \
         migration-check e2e e2e-audit lint format typecheck security eval check db-shell openapi route-permissions tf-validate \
-        test-order test-clock test-edge-agent eval-live-preflight synthetic-check
+        test-order test-clock test-edge-agent eval-live-preflight synthetic-check \
+        lint-python lint-web security-secrets security-sast security-deps security-trivy
 
 help: ## List targets
 	@grep -hE '^[a-zA-Z0-9_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN{FS=":.*?## "}{printf "  %-21s %s\n",$$1,$$2}'
@@ -136,6 +139,20 @@ test: test-api test-web ## Run all unit/integration tests
 test-api: ## Python tests (real Postgres via testcontainers) with coverage; without the perf and fuzz tiers
 	$(UV) run pytest -m "not perf and not fuzz" --cov --cov-report=term-missing:skip-covered --cov-report=xml
 
+# CI runs test-api in parts, side by side, because one GitHub runner needs over an hour and a half
+# (FR-QA5-007). Every folder is in exactly one part; test-coverage joins the parts' coverage and
+# applies the same gate as test-api.
+test-api-shard: ## One part of test-api: SHARD=2/6 (scripts/test_shards.py 6 lists the parts)
+	paths="$$($(UV) run python scripts/test_shards.py "$(SHARD)")"; \
+	  echo "part $(SHARD): $$paths"; \
+	  COVERAGE_FILE="coverage-data/part-$(firstword $(subst /, ,$(SHARD)))" $(UV) run pytest $$paths \
+	    -m "not perf and not fuzz" --cov --cov-report= --cov-fail-under=0 --durations=25
+
+test-coverage: ## Coverage gate over all parts of test-api-shard (coverage-data/part-*)
+	$(UV) run coverage combine --keep coverage-data/part-*
+	$(UV) run coverage xml
+	$(UV) run coverage report --skip-covered
+
 test-perf: ## Large-school statement budgets and query plans (marker perf); SOS_PERF_REPORT=1 adds the latency report
 	$(UV) run pytest -m perf apps/api/tests/perf -q
 
@@ -182,10 +199,17 @@ else
 	@echo "web workspace not present"
 endif
 
+# lint and security go on after a failure and fail at the end, so one run shows every problem and not
+# only the first one (FR-QA5-001).
 lint: ## ruff + format check + import-linter + eslint + prettier
+	@$(MAKE) --no-print-directory --keep-going lint-python lint-web
+
+lint-python: ## ruff, ruff format check, import-linter
 	$(UV) run ruff check .
 	$(UV) run ruff format --check .
 	$(UV) run lint-imports --config .importlinter
+
+lint-web: ## eslint and prettier
 ifneq ($(HAS_WEB),)
 	npm run lint
 endif
@@ -200,23 +224,36 @@ endif
 typecheck: ## mypy --strict + tsc
 	$(UV) run mypy apps/api apps/worker evals
 	# The edge agent separately: its tests/conftest.py would clash with apps/api's as `tests.conftest`.
-	$(UV) run mypy apps/edge-agent
+	# Twice, because it runs on the school's Windows PC and CI checks it on Linux: each platform hides
+	# the other's errors (FR-QA5-002).
+	$(UV) run mypy --platform linux apps/edge-agent
+	$(UV) run mypy --platform win32 apps/edge-agent
 ifneq ($(HAS_WEB),)
 	npm run typecheck
 endif
 
 security: ## gitleaks, semgrep, pip-audit, npm audit, trivy (fs + config)
-	$(GITLEAKS) git --no-banner --redact --config .gitleaks.toml .
+	@$(MAKE) --no-print-directory --keep-going security-secrets security-sast security-deps security-trivy
+
+security-secrets: ## gitleaks over the whole git history
+	# --verbose names each finding (commit, file, line); --redact hides its value.
+	$(GITLEAKS) git --no-banner --redact --verbose --config .gitleaks.toml .
+
+security-sast: ## semgrep (our rules and the registry packs)
 	$(UV) run --with-requirements $(SEMGREP_REQUIREMENTS) --no-project semgrep scan --error --metrics=off $(SEMGREP_ARGS) \
 	  --config .semgrep --config p/python --config p/typescript --config p/owasp-top-ten \
 	  --exclude .venv --exclude node_modules --exclude docs --exclude .claude \
 	  --exclude .semgrep $(SEMGREP_EXCLUDE_RULES) .
+
+security-deps: ## pip-audit and npm audit
 	$(UV) export --locked --all-packages --no-dev --no-emit-workspace --format requirements-txt > /tmp/sos-requirements.txt
 	$(UV) run pip-audit --strict --disable-pip -r /tmp/sos-requirements.txt
 ifneq ($(HAS_WEB),)
 	npm audit --omit=dev --audit-level=high
 	node scripts/npm-audit-check.mjs
 endif
+
+security-trivy: ## trivy: lock files, secrets and configuration
 	$(TRIVY) fs --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs node_modules --skip-dirs .venv --skip-dirs .claude .
 	$(TRIVY) config --severity HIGH,CRITICAL --exit-code 1 --skip-dirs node_modules --skip-dirs .claude .
 

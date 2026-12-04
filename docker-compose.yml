@@ -147,6 +147,8 @@ services:
     build:
       context: .
       dockerfile: apps/web/Dockerfile
+      args:
+        INSTALL_UPDATES: "false" # release images take Debian's updates; this one stays offline-friendly
     image: schoolos-web:dev
     env_file: .env
     environment:

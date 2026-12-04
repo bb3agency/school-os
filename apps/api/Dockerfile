@@ -4,7 +4,7 @@
 #   docker build -f apps/api/Dockerfile --target worker -t schoolos-worker .  (worker and beat: + Chromium)
 # The default target (no --target) is `api`.
 # python:3.12-slim-bookworm, pinned by digest (multi-arch index; update via the weekly dependency PR).
-ARG PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:34386ef0cb081344d7ec1c103ba398e6e9f64e9ab3a1509accc92a4e24a07258
+ARG PYTHON_IMAGE=python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64
 # uv 0.12.19 (pyproject required-version), Astral's official image pinned by digest: no unhashed
 # installer for uv (Scorecard Pinned-Dependencies).
 ARG UV_IMAGE=ghcr.io/astral-sh/uv:0.12.19@sha256:04d046b13e60d6bcec73cbc5e1cad25d680dea90c8573340950a0ac2d1aef424
@@ -34,9 +34,12 @@ FROM ${PYTHON_IMAGE} AS base
 # postgresql-client provides psql for the db-bootstrap one-off task (infra/db/bootstrap.sql on RDS).
 # Release images (CI) always install it. INSTALL_PSQL=false exists only for sandboxes without
 # Debian mirror access; local compose never needs it (the db container runs bootstrap.sql).
+# `upgrade` takes Debian's own security fixes published after the base image was built: the image scan
+# refuses a HIGH finding that has a fix, and the digest above can be weeks old (FR-QA5-004).
 ARG INSTALL_PSQL=true
 RUN if [ "$INSTALL_PSQL" = "true" ]; then \
-      apt-get update && apt-get install -y --no-install-recommends postgresql-client \
+      apt-get update && apt-get upgrade -y --no-install-recommends \
+      && apt-get install -y --no-install-recommends postgresql-client \
       && rm -rf /var/lib/apt/lists/*; \
     fi \
     && groupadd --system --gid 10001 sos && useradd --system --uid 10001 --gid sos --no-create-home sos

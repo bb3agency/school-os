@@ -269,6 +269,7 @@ def snapshot(admin: Engine) -> dict[str, Any]:
             }
             if t["relkind"] == "r":  # leaf tables only: a partitioned parent repeats its children
                 count: object = conn.execute(
+                    # nosemgrep: sos-sql-text-string-building -- names from the catalog, quoted
                     text(f"SELECT count(*) FROM {_qualified(t['schema'], t['name'])}")  # noqa: S608 - catalog names
                 ).scalar_one()
                 rows[fq] = int(str(count))

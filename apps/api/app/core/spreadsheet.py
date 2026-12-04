@@ -254,7 +254,7 @@ def xlsx_sheet_count(data: bytes, limits: ReadLimits) -> int:
 # --- CSV ----------------------------------------------------------------------------------------
 
 
-def _check_csv_row_widths(text: str, dialect: type[csv.Dialect] | csv.Dialect) -> None:
+def _check_csv_row_widths(text: str, dialect: type[csv.Dialect]) -> None:
     """Refuse a record with more than :data:`MAX_ROW_CELLS` fields before the ``csv`` module
     builds it (it materialises a whole row as a list first: a 10 MB row of commas cost ~150 MB;
     audit 2026-10-04 api-auth hardening note).
@@ -296,6 +296,22 @@ def _check_csv_row_widths(text: str, dialect: type[csv.Dialect] | csv.Dialect) -
         pos = closing + 1
 
 
+def _csv_dialect(text: str) -> type[csv.Dialect]:
+    """The delimiter is sniffed; quoting is the standard one (RFC 4180, as Excel and Sheets write).
+
+    The sniffer only says "doubled quotes" when it meets one in its sample (and, on older Python
+    3.12 releases, not always then). Without it ``"Ravi ""Bunny"", K"`` further down was cut at its
+    comma and every later column of that row moved one place (FR-QA5-003)."""
+    try:
+        dialect = csv.Sniffer().sniff(text[:65536], delimiters=_CSV_DELIMITERS)
+    except csv.Error:
+        return csv.excel
+    dialect.doublequote = True
+    if '"' in text:
+        dialect.quotechar = '"'
+    return dialect
+
+
 def csv_rows(data: bytes, limits: ReadLimits) -> Iterator[tuple[int, list[Cell]]]:
     """``(row number, cells)`` of a UTF-8 CSV (BOM accepted, delimiter sniffed)."""
     try:
@@ -304,13 +320,7 @@ def csv_rows(data: bytes, limits: ReadLimits) -> Iterator[tuple[int, list[Cell]]
         raise SpreadsheetError("not_utf8") from exc
     if "\x00" in text:
         raise SpreadsheetError("file_unreadable")
-    sample = text[:65536]
-    try:
-        dialect: type[csv.Dialect] | csv.Dialect = csv.Sniffer().sniff(
-            sample, delimiters=_CSV_DELIMITERS
-        )
-    except csv.Error:
-        dialect = csv.excel
+    dialect = _csv_dialect(text)
     _check_csv_row_widths(text, dialect)
     reader = csv.reader(io.StringIO(text, newline=""), dialect)
     try:

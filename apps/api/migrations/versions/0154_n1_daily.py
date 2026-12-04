@@ -39,6 +39,7 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    # nosemgrep: sos-migration-rls-bypass -- owner maps back every school; FORCE is restored below
     op.execute(f"ALTER TABLE {TABLE} NO FORCE ROW LEVEL SECURITY")
     op.execute(f"UPDATE {TABLE} SET status = 'present' WHERE status = 'half_day'")  # noqa: S608
     op.execute(f"ALTER TABLE {TABLE} FORCE ROW LEVEL SECURITY")

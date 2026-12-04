@@ -85,7 +85,9 @@ export function FilterToolbar({
       >
         <div className="grid grid-cols-2 items-end gap-3 xl:flex">
           {search ? (
-            <div className="col-span-2 min-w-0 md:col-span-1 xl:min-w-68 xl:flex-[2_1_0%]">{search}</div>
+            <div className="col-span-2 min-w-0 md:col-span-1 xl:min-w-68 xl:flex-[2_1_0%]">
+              {search}
+            </div>
           ) : null}
           {filters ? (
             <Button

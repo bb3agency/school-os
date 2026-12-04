@@ -379,7 +379,10 @@ class Reader:
         for literal in literals:
             self._note(unit, kind, front + literal)
         if unread:
-            self.dynamic.add(f"{unit.key} ({ast.unparse(node)})")
+            # Python 3.12 patch releases quote f-strings differently here: one kind of quotes, so
+            # the same source gives the same key on every machine (FR-QA5-003).
+            code = ast.unparse(node).replace('"', "'")
+            self.dynamic.add(f"{unit.key} ({code})")
         new = False
         for named in params:
             before, _, param = named.rpartition("\0")
