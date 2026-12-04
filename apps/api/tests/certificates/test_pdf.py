@@ -189,7 +189,7 @@ def test_FR_QA5_064_nothing_is_cut_off_a_small_certificate(renderer: ChromiumRen
                             html = paper.render(
                                 [_small(kind, long=long, years=years, duplicate=dup)],
                                 paper.PaperOptions(
-                                    paper=size,  # type: ignore[arg-type]
+                                    paper=size,
                                     photo=extra,
                                     countersign=extra,
                                     office_copy=extra,
@@ -213,7 +213,7 @@ def test_FR_QA5_064_nothing_is_cut_off_a_small_certificate(renderer: ChromiumRen
 
 def test_FR_QA5_064_ten_years_of_study_fit_one_sheet(renderer: ChromiumRenderer) -> None:
     for letterhead in ("plain", "preprinted"):
-        options = paper.PaperOptions(letterhead=letterhead, countersign=True)  # type: ignore[arg-type]
+        options = paper.PaperOptions(letterhead=letterhead, countersign=True)
         page = paper.render([_small("study", long=True, years=10)], options)
         assert _text(renderer.render(page))[0] == 1
 
