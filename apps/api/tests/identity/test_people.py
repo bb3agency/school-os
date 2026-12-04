@@ -465,6 +465,7 @@ def test_FR_ACC_067_a_new_one_time_password_ends_the_old_one_and_every_session(
         "can_change": True,
         "reason": None,
         "email_link": False,
+        "email_shown": True,
     }
     res = change(office, "password-reset", person["id"])
     assert res.status_code == 200, res.text
@@ -610,6 +611,7 @@ def test_FR_ACC_070_every_way_around_the_rule_is_refused(
         "can_change": False,
         "reason": "works_elsewhere",
         "email_link": False,
+        "email_shown": True,
     }
     # A school that only invited them may not either, and learns no more.
     with admin_engine.begin() as c:

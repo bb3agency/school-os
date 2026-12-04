@@ -107,14 +107,8 @@ function twoStepNeeded(): Response {
 
 /** Whether the cookie still names this page's own session; nothing is kept from before. */
 async function stillSignedIn(kind: SessionKind): Promise<boolean> {
-  if (isSigningOut()) return false;
-  forgetSessionInfo(kind);
-  try {
-    const info = await loadSessionInfo(kind);
-    return info.authenticated && pageSession(kind, info) === "mine";
-  } catch {
-    return false;
-  }
+  const info = await loadSessionInfo(kind, { fresh: true }).catch(() => null);
+  return !isSigningOut() && info !== null && pageSession(kind, info) === "mine";
 }
 
 /** Where the BFF sends a SchoolOS support session that has ended (ADR-0023). */
