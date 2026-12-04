@@ -113,6 +113,44 @@ def insert_event(session: Session, values: Mapping[str, Any]) -> ChequeStatusEve
     return row
 
 
+ChequeKey = tuple[dt.datetime, str, str]
+
+
+def cheque_key(receipt: Receipt) -> ChequeKey:
+    """Receipts of one cheque: a family's or a sponsor's payment is several receipts written in
+    one transaction (one ``issued_at``) with the same cheque on each (FR-FEE-103)."""
+    details = receipt.mode_details or {}
+    return (
+        receipt.issued_at,
+        str(details.get("cheque_number", "")),
+        str(details.get("bank_name", "")),
+    )
+
+
+def receipts_of_cheques(
+    session: Session, receipts: Collection[Receipt]
+) -> dict[ChequeKey, list[Receipt]]:
+    """The issued receipts of each cheque among ``receipts``, also those not in it, by number."""
+    keys = {cheque_key(r) for r in receipts if r.mode == "cheque"}
+    out: dict[ChequeKey, list[Receipt]] = {k: [] for k in keys}
+    if not keys:
+        return out
+    stmt = (
+        select(Receipt)
+        .where(
+            Receipt.mode == "cheque",
+            Receipt.status == "issued",
+            Receipt.issued_at.in_({k[0] for k in keys}),
+            CHEQUE_NUMBER.in_({k[1] for k in keys}),
+        )
+        .order_by(Receipt.receipt_no)
+    )
+    for row in session.scalars(stmt):
+        if cheque_key(row) in out:
+            out[cheque_key(row)].append(row)
+    return out
+
+
 def cheque_receipts(
     session: Session,
     *,
@@ -196,6 +234,7 @@ def export_tables(session: Session) -> list[RecordTable]:
 
 
 __all__ = [
+    "cheque_key",
     "cheque_receipts",
     "cheque_status_of",
     "cheques_in_hand",
@@ -206,5 +245,6 @@ __all__ = [
     "open_cheque_receipts",
     "open_transfer_receipts",
     "receipts_for_update",
+    "receipts_of_cheques",
     "returned_receipt_ids",
 ]

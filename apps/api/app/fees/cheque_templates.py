@@ -44,9 +44,10 @@ def render_deposit_slip(
         + "</tr>"
         for r in rows
     )
+    noun = "cheque" if count == 1 else "cheques"
     table = (
         f"<table><thead><tr>{th}</tr></thead><tbody>{body_rows}"
-        f'<tr class="totals"><td colspan="5">Total of {count} cheques</td>'
+        f'<tr class="totals"><td colspan="5">Total of {count} {noun}</td>'
         f'<td class="num">{_e(total)}</td></tr></tbody></table>'
         if rows
         else "<p>No cheques were marked as deposited on this day.</p>"

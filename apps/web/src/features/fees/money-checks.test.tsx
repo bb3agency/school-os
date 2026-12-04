@@ -273,6 +273,7 @@ describe("own allocation at the counter stays within each line (XF-04, FR-FEE-01
   function line(overrides: Partial<DueLine>): DueLine {
     return {
       sponsored: "0.00",
+      refunded: "0.00",
       instalment_no: 1,
       label: "Term 1",
       due_on: "2026-09-17",

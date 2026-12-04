@@ -136,6 +136,8 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
   const [pending, setPending] = useState(false);
   const [done, setDone] = useState<FamilyPayment | null>(null);
   const [key, setKey] = useState(() => newIdempotencyKey());
+  /** React state is too late for a second Enter in the same frame (WD-06). */
+  const busyRef = useRef(false);
   // As after one child's receipt: Enter prints.
   useEffect(() => {
     if (done) printRef.current?.focus();
@@ -176,7 +178,7 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
 
   async function save(event: FormEvent) {
     event.preventDefault();
-    if (pending) return;
+    if (busyRef.current) return;
     setFailure(undefined);
     setCodeMessage(null);
     const errors = check();
@@ -194,6 +196,7 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
           : mode === "card"
             ? { approval_code: reference.trim() }
             : {};
+    busyRef.current = true;
     setPending(true);
     try {
       const out = await postFamilyPayment(
@@ -220,9 +223,14 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
       const code = familyErrorCode(error);
       if (code) setCodeMessage(t(`errors.${code}` as "errors.missing"));
       else setFailure(error);
-      // A refused payment can be corrected and sent again as a new intent.
-      if (error instanceof ApiError && error.status < 500) setKey(newIdempotencyKey());
+      // A refused payment can be corrected and sent again as a new intent. While the first try
+      // still runs the key stays: a new one would take the money twice (docs/09 §2).
+      const running = error instanceof ApiError && error.code === "idempotency_in_progress";
+      if (error instanceof ApiError && error.status < 500 && !running) {
+        setKey(newIdempotencyKey());
+      }
     } finally {
+      busyRef.current = false;
       setPending(false);
     }
   }

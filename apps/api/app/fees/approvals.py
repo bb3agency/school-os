@@ -474,7 +474,10 @@ def request_adjustment(
             raise ValidationFailed([c.error("amount", "above_late_fee")])
         # YF-04: a paid late fee goes back only with a refund, never by a waiver credit.
         _check_within_due(session, account, data.instalment_no, None, data.amount)
-    elif data.head_id is None or data.head_id not in _plan_heads(session, account.plan_id):
+    elif data.head_id is None or not (
+        data.head_id in _plan_heads(session, account.plan_id)
+        or _has_line(session, account, data.instalment_no, data.head_id)
+    ):
         raise ValidationFailed([c.error("head_id", "invalid")])
     # FM-01 (FR-FEE-041, D84): a write-off only lowers what is due, never below zero (checked
     # with every negative adjustment below); approved like any adjustment (principal or
@@ -574,6 +577,13 @@ def _plan_heads(session: Session, plan_id: uuid.UUID) -> set[uuid.UUID]:
         plan = repo.get_plan(session, current)
         current = plan.previous_plan_id if plan is not None else None
     return {line.head_id for line in repo.plan_lines(session, chain)}
+
+
+def _has_line(session: Session, account: Any, instalment_no: int, head_id: uuid.UUID) -> bool:
+    """A fee of an add-on (bus, books) is on the account without being in its plan: it is
+    corrected and written off like the others (FR-QA5-045)."""
+    dues = ledger.dues_for(session, account, c.today(session))
+    return dues.line(instalment_no, head_id) is not None
 
 
 def _check_within_due(

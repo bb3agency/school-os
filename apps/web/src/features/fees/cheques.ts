@@ -75,6 +75,16 @@ export function depositable(items: readonly Cheque[]): Cheque[] {
   );
 }
 
+/** The receipts the cheque of `cheque` paid: one cheque for several children goes as one. */
+export function wholeCheque(cheque: Pick<Cheque, "receipt_id" | "shared_with">): string[] {
+  return [cheque.receipt_id, ...(cheque.shared_with ?? [])];
+}
+
+/** How many cheques these receipts are, not how many receipts. */
+export function chequeCount(items: readonly Pick<Cheque, "receipt_id" | "shared_with">[]): number {
+  return new Set(items.map((c) => wholeCheque(c).sort()[0])).size;
+}
+
 /** Cheques the bank may have returned: deposited or cleared, receipt not cancelled. */
 export function returnable(cheque: Cheque): boolean {
   return (

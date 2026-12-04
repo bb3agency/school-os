@@ -110,6 +110,7 @@ function line(
 ): Schemas["DueLine"] {
   return {
     sponsored: "0.00",
+    refunded: "0.00",
     instalment_no: instalment,
     label,
     due_on: dueOn,

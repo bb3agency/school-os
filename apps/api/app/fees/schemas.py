@@ -401,6 +401,10 @@ class DueLine(_Out):
         default=Decimal("0.00"),
         description="FM-11: expected from a sponsor on this line (not the family's)",
     )
+    refunded: Money = Field(
+        default=Decimal("0.00"),
+        description="Money given back from this line, so due again unless the fee was lowered",
+    )
 
 
 class AccountTotals(_Out):

@@ -34,6 +34,7 @@ const RECEIPTS = "POST /bff/api/v1/fees/receipts";
 function line(no: number, label: string, due: string, over: Partial<DueLine> = {}): DueLine {
   return {
     sponsored: "0.00",
+    refunded: "0.00",
     instalment_no: no,
     label,
     due_on: `2026-0${5 + no}-15`,

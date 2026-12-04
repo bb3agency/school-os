@@ -26364,7 +26364,10 @@ export interface components {
             /** Receipt Ids */
             receipt_ids: string[];
         };
-        /** ChequeDepositOut */
+        /**
+         * ChequeDepositOut
+         * @description ``deposited`` counts cheques, not receipts.
+         */
         ChequeDepositOut: {
             /** Already Deposited */
             already_deposited: number;
@@ -26456,6 +26459,11 @@ export interface components {
             receipt_status: string;
             /** Returned On */
             returned_on: string | null;
+            /**
+             * Shared With
+             * @description Other issued receipts of the same cheque (one cheque for several children): they are deposited and returned together.
+             */
+            shared_with?: string[];
             /** Student Name */
             student_name: string;
         };
@@ -26482,6 +26490,11 @@ export interface components {
             /** Charge Adjustment Id */
             charge_adjustment_id?: string | null;
             cheque: components["schemas"]["ChequeOut"];
+            /**
+             * Other Cancellations
+             * @description Those of the other receipts the cheque paid.
+             */
+            other_cancellations?: components["schemas"]["CancellationOut"][];
         };
         /** ChequeSkipped */
         ChequeSkipped: {
@@ -30508,6 +30521,12 @@ export interface components {
             overdue: boolean;
             /** Paid */
             paid: string;
+            /**
+             * Refunded
+             * @description Money given back from this line, so due again unless the fee was lowered
+             * @default 0.00
+             */
+            refunded: string;
             /**
              * Sponsored
              * @description FM-11: expected from a sponsor on this line (not the family's)
