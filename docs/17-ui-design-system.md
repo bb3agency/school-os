@@ -301,7 +301,8 @@ marked (client).
   and 1-3 filter controls in `toolbar`; the **Columns** button (popover: show/hide columns, the
   first stays; this table's row density) on the right.
 - **No empty band**: without `toolbar` the caption stands on the Columns button's line; without rows there
-  is neither; a pager with nothing to page takes no room.
+  is neither; a pager with nothing to page takes no room. Below 640px the
+  toolbar has the whole width, and a table that shows cards has no Columns button (FR-QA5-084).
 - **Filters that apply at once** (`lib/use-instant-filters.ts`): up to three short lists (a status
   as `SegmentedControl`, a type as `SelectField`) change the address and the list when chosen, with
   nothing to press after them. More boxes than that stay a form with one button, so a person who
