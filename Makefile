@@ -204,12 +204,12 @@ endif
 lint: ## ruff + format check + import-linter + eslint + prettier
 	@$(MAKE) --no-print-directory --keep-going lint-python lint-web
 
-lint-python:
+lint-python: ## ruff, ruff format check, import-linter
 	$(UV) run ruff check .
 	$(UV) run ruff format --check .
 	$(UV) run lint-imports --config .importlinter
 
-lint-web:
+lint-web: ## eslint and prettier
 ifneq ($(HAS_WEB),)
 	npm run lint
 endif
@@ -235,17 +235,17 @@ endif
 security: ## gitleaks, semgrep, pip-audit, npm audit, trivy (fs + config)
 	@$(MAKE) --no-print-directory --keep-going security-secrets security-sast security-deps security-trivy
 
-security-secrets:
+security-secrets: ## gitleaks over the whole git history
 	# --verbose names each finding (commit, file, line); --redact hides its value.
 	$(GITLEAKS) git --no-banner --redact --verbose --config .gitleaks.toml .
 
-security-sast:
+security-sast: ## semgrep (our rules and the registry packs)
 	$(UV) run --with-requirements $(SEMGREP_REQUIREMENTS) --no-project semgrep scan --error --metrics=off $(SEMGREP_ARGS) \
 	  --config .semgrep --config p/python --config p/typescript --config p/owasp-top-ten \
 	  --exclude .venv --exclude node_modules --exclude docs --exclude .claude \
 	  --exclude .semgrep $(SEMGREP_EXCLUDE_RULES) .
 
-security-deps:
+security-deps: ## pip-audit and npm audit
 	$(UV) export --locked --all-packages --no-dev --no-emit-workspace --format requirements-txt > /tmp/sos-requirements.txt
 	$(UV) run pip-audit --strict --disable-pip -r /tmp/sos-requirements.txt
 ifneq ($(HAS_WEB),)
@@ -253,7 +253,7 @@ ifneq ($(HAS_WEB),)
 	node scripts/npm-audit-check.mjs
 endif
 
-security-trivy:
+security-trivy: ## trivy: lock files, secrets and configuration
 	$(TRIVY) fs --scanners vuln,secret --severity HIGH,CRITICAL --exit-code 1 --skip-dirs node_modules --skip-dirs .venv --skip-dirs .claude .
 	$(TRIVY) config --severity HIGH,CRITICAL --exit-code 1 --skip-dirs node_modules --skip-dirs .claude .
 
