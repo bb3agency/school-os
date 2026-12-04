@@ -7175,6 +7175,7 @@
       "classBoardsHint": "Your school runs more than one board. Say which board each class follows for registration.",
       "classLabel": "Class {code}",
       "classFollows": "Class {code}: {board}",
+      "classesFollow": "Classes {from} to {to}: {board}",
       "notSet": "Not set",
       "modeField": "How you use SchoolOS",
       "modes": {
@@ -14794,7 +14795,7 @@
       "percentOf": "{value}% of each fee line",
       "amountOf": "{amount} a year",
       "suggestionsTitle": "Children who qualify",
-      "qualify": "{count, plural, one {# student qualifies under your rule} other {# students qualify under your rule}}",
+      "qualify": "{count, plural, =0 {No new concession to ask for} one {# student qualifies under your rule} other {# students qualify under your rule}}",
       "choose": "Choose",
       "chooseStudent": "Choose {name}",
       "chooseAll": "Choose all",

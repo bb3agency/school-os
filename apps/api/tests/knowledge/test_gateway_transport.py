@@ -115,13 +115,52 @@ def test_FR_KB_005_fake_searches_then_answers_with_citations_from_the_given_sour
     assert first.tool_calls[0].name == "search_documents"
     assert first.tool_calls[0].arguments == {"query": "When do exams start?"}
     assert answer.stop_reason == "end_turn"
-    assert len(answer.segments) == 2
-    for segment, block in zip(answer.segments, blocks(), strict=True):
+    # The passage about the venue says nothing about the question (FR-QA5-082).
+    assert [s.text for s in answer.segments] == ["Circular · Exam timings: Exams start at 09:30."]
+    for segment, block in zip(answer.segments, blocks()[:1], strict=True):
         (citation,) = segment.citations
         assert citation.source == block.source
         assert citation.cited_text in block.text  # docs/06 §9 rule 2 holds
     assert answer.usage.input_tokens > 0
     assert answer.usage.output_tokens > 0
+
+
+def test_FR_QA5_082_fake_says_the_sentence_that_answers_and_not_found_otherwise() -> None:
+    # A demo asks these two questions. The stand-in repeated the first sentence of three passages
+    # ("Sunrise Synthetic Demo School Circular No.") whatever was asked, and never "not found".
+    circular = Block(
+        f"sos://doc/{DOC}/v1#p1",
+        "Circular · Half-yearly examinations",
+        "Synthetic School Circular No. 14/2026-27 (synthetic) Half-yearly examinations for classes "
+        "I to XII will be held from 8 December 2026. Hall tickets will be issued on 4 December.",
+    )
+    fees = Block(f"sos://doc/{DOC}/v1#p2", "Policy · Fee policy", "Synthetic School Fee policy.")
+    _, found = run_fake_ask("When are the half-yearly exams?", (fees, circular))
+    (segment,) = found.segments
+    assert "8 December 2026" in segment.text
+    assert segment.citations[0].source == circular.source
+    _, missing = run_fake_ask("What is the bus fare to Guntur?", (fees, circular))
+    assert [s.text for s in missing.segments] == [NOT_FOUND_EN]
+
+
+@pytest.mark.parametrize(
+    ("question", "tool", "arguments"),
+    [
+        ("How many students are in Class 6?", "count_students", {"group_by": "class"}),
+        ("When does our fire NOC expire?", "list_compliance_status", {}),
+        ("What is due this week?", "list_due_tasks", {}),
+        ("Which sections had attendance below 75% this week?", "get_attendance_summary", {}),
+    ],
+)
+def test_FR_QA5_082_fake_uses_the_records_tool_the_question_names(
+    question: str, tool: str, arguments: dict[str, Any]
+) -> None:
+    """The four questions the Ask page itself suggests."""
+    offered = [SEARCH, ToolSpec(tool, tool, {"type": "object", "properties": {}}, "x.read")]
+    turn = gateway_with(FakeTransport()).run_turn(
+        Metering(TENANT, "ask"), "answer", "system", [UserMessage(question)], offered
+    )
+    assert [(c.name, c.arguments) for c in turn.tool_calls] == [(tool, arguments)]
 
 
 def test_FR_KB_005_fake_is_deterministic() -> None:

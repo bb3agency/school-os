@@ -396,7 +396,7 @@ describe("add a person (US-102, FR-ACC-060..063)", () => {
     await open();
     await press();
     const summary = await screen.findByRole("alert", { name: "There is a problem" });
-    expect(within(summary).getByText("Fill in this field.")).toBeInTheDocument();
+    expect(within(summary).getByText(/: Fill in this field.$/)).toBeInTheDocument();
     expect(within(summary).getByText("Choose at least one role.")).toBeInTheDocument();
     expect(stub.callsTo(ADD)).toHaveLength(0);
   });
@@ -483,7 +483,8 @@ describe("add a person (US-102, FR-ACC-060..063)", () => {
     expect(screen.queryByLabelText(addCopy.email)).toBeNull();
     await userEvent.click(screen.getByLabelText("Office staff"));
     await press();
-    expect((await screen.findAllByText("Fill in this field.")).length).toBe(2);
+    // Under the field, and with the field's name in the summary (FR-QA5-079).
+    expect((await screen.findAllByText(/Fill in this field\.$/)).length).toBe(2);
     await userEvent.type(screen.getByLabelText(addCopy.existing), "Lakshmi.Sunrise");
     await press();
     expect(

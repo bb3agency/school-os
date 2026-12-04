@@ -362,7 +362,7 @@ describe("Class XI and XII pre-check", () => {
     expect(screen.getByText(/run the CBSE check/)).toBeInTheDocument();
     await user.click(screen.getByRole("radio", { name: sm.precheck.classXii }));
     expect(await screen.findAllByText(/theory 80, practical 20, internal 0/)).not.toHaveLength(0);
-    expect(screen.getByText(/cbse-loc-2027/)).toBeInTheDocument();
+    expect(screen.queryByText(/cbse-loc-2027/)).toBeNull();
   });
 });
 

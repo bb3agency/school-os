@@ -4,11 +4,16 @@ Refused in staging/prod (``Settings`` guard and :func:`app.knowledge.gateway.bui
 It speaks the Messages API shape, so the gateway's redaction, parsing, metering, budgets and
 breaker run exactly as in live mode, and the same inputs always give the same outputs:
 
-- A question with tools offered (and ``tool_choice`` not ``none``): calls ``search_documents``
-  with the question as ``query`` when that tool is offered; otherwise answers "not found".
+- A question with tools offered (and ``tool_choice`` not ``none``): the one tool a phrase of the
+  question names (``routing.single_tool_intents`` of ``models.yaml``: "how many students", "fire
+  noc"), without arguments; else ``search_documents`` with the question as ``query`` when that
+  tool is offered; otherwise answers "not found".
 - After tool results: a grounded answer, one text block per ``search_result`` (at most three,
   in order), each citing its source with the block's full text as ``cited_text``
-  (``search_result_location``, docs/06 §7, §9). No results: an honest "not found" in the
+  (``search_result_location``, docs/06 §7, §9) and saying the sentence of it that has most of the
+  question's words. A search always finds something: a passage with less than
+  :data:`_ENOUGH` of the question's words is no answer (FR-QA5-082; the demo school's "bus fare"
+  question). No results, or none that fits: an honest "not found" in the
   question's script (Telugu or English). With the English-first prompt (ADR-0036,
   :mod:`.fake_language`) everything it writes is English: "not found" in English, and a cited
   Telugu sentence is described in English instead of copied.
@@ -29,6 +34,7 @@ import re
 from collections.abc import Iterator, Mapping, Sequence
 from typing import Any
 
+from app.knowledge.config.llm import load_llm_config
 from app.knowledge.contextual.rules import SCHEMA_TAG as CONTEXT_SCHEMA_TAG
 from app.knowledge.gateway.fake_circulars import structured_reply
 from app.knowledge.gateway.fake_contextual import contextual_reply
@@ -87,9 +93,59 @@ def _system(body: Mapping[str, Any]) -> str:
     return ""
 
 
-def _first_sentence(text: str) -> str:
-    head = re.split(r"(?<=[.!?।])\s", text.strip(), maxsplit=1)[0]
-    return head[:200]
+_SENTENCE = re.compile(r"(?<=[.!?।])\s+(?=\S)|\n+")
+_WORD = re.compile(r"[a-z0-9]+")
+_ENOUGH = 0.6
+# Words of a question that say nothing about what is asked for.
+_SMALL = frozenset(
+    _WORD.findall(
+        "a about after all an and any are at be before by can could did do does for from had "
+        "has have he her his how i in is it its me my no not of on or our please say says she "
+        "so tell than that the their them there they this to us was we were what when where "
+        "which who whom why will with would you your"
+    )
+)
+
+
+def _stems(text: str) -> set[str]:
+    """The words of ``text`` by their first letters, so that "exams" is in "examinations"."""
+    return {w[:4] for w in _WORD.findall(text.lower()) if w not in _SMALL}
+
+
+def _sentences(text: str) -> list[str]:
+    return [s.strip() for s in _SENTENCE.split(text.strip()) if s.strip()] or [text.strip()]
+
+
+def _fits(asked: set[str], passage: str) -> bool:
+    """Telugu is not compared: every passage found for it fits."""
+    return (
+        not asked
+        or has_telugu(passage)
+        or len(asked & _stems(passage)) >= math.ceil(len(asked) * _ENOUGH)
+    )
+
+
+def _best_sentence(asked: set[str], text: str) -> str:
+    """The first of the sentences with most of the question's words (the first one of all for a
+    question without any, such as one in Telugu). A question in the passage (a verified answer
+    repeats its own) says nothing."""
+    said = [s for s in _sentences(text) if not s.endswith("?")] or _sentences(text)
+    return max(said, key=lambda s: len(asked & _stems(s)))[:300]
+
+
+def _tool_call(question: str, tools: set[Any]) -> tuple[str, dict[str, Any]] | None:
+    """The tool a model would call first, and its arguments."""
+    words = " ".join(question.lower().replace("\u2019", "'").split())
+    for name, phrases in load_llm_config().routing.single_tool_intents.items():
+        if name in tools and any(phrase in words for phrase in phrases):
+            by_class = name == "count_students" and "class" in words
+            return name, {"group_by": "class"} if by_class else {}
+    return ("search_documents", {"query": question}) if "search_documents" in tools else None
+
+
+def _last_tool(messages: Sequence[Mapping[str, Any]]) -> str:
+    names = [b.get("name") for m in messages for b in _blocks(m) if b.get("type") == "tool_use"]
+    return str(names[-1]) if names else ""
 
 
 class FakeTransport:
@@ -151,27 +207,30 @@ class FakeTransport:
         answered_tools = any(b.get("type") == "tool_result" for m in messages for b in _blocks(m))
         tools = {t.get("name") for t in body.get("tools") or () if isinstance(t, Mapping)}
         forbidden = (body.get("tool_choice") or {}).get("type") == "none"
-        if not answered_tools and "search_documents" in tools and not forbidden:
+        wanted = None if answered_tools or forbidden else _tool_call(question, tools)
+        if wanted:
             rounds = sum(1 for m in messages if m.get("role") == "assistant")
             call = {
                 "type": "tool_use",
                 "id": f"toolu_fake_{rounds + 1:02d}",
-                "name": "search_documents",
-                "input": {"query": question},
+                "name": wanted[0],
+                "input": wanted[1],
             }
             return [call], "tool_use"
         english = english_only(_system(body))
-        if not results:
-            telugu = _TELUGU.search(question) and not english
-            text = NOT_FOUND_TE if telugu else NOT_FOUND_EN
-            return [{"type": "text", "text": text}], "end_turn"
+        asked = set() if has_telugu(question) else _stems(question)
+        searched = _last_tool(messages) in ("", "search_documents")
         content: list[dict[str, Any]] = []
-        for index, result in enumerate(results[:_MAX_CITED]):
+        for index, result in enumerate(results):
             text = "".join(
                 str(b.get("text", ""))
                 for b in result.get("content") or ()
                 if isinstance(b, Mapping)
             )
+            if len(content) == _MAX_CITED:
+                break
+            if searched and not _fits(asked, f"{result.get('title')} {text}"):
+                continue
             citation = {
                 "type": "search_result_location",
                 "source": result.get("source"),
@@ -181,7 +240,7 @@ class FakeTransport:
                 "start_block_index": 0,
                 "end_block_index": 1,
             }
-            said = f"{result.get('title')}: {_first_sentence(text)}"
+            said = f"{result.get('title')}: {_best_sentence(asked, text)}"
             content.append(
                 {
                     "type": "text",
@@ -189,6 +248,10 @@ class FakeTransport:
                     "citations": [citation],
                 }
             )
+        if not content:
+            telugu = _TELUGU.search(question) and not english
+            text = NOT_FOUND_TE if telugu else NOT_FOUND_EN
+            return [{"type": "text", "text": text}], "end_turn"
         return content, "end_turn"
 
 

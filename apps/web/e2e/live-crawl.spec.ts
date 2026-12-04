@@ -114,8 +114,21 @@ class Crawl {
     page.on("response", (response: Response) => {
       const url = new URL(response.url());
       // 418: refused here. 428: the question "Confirm it's you".
-      if (response.status() >= 400 && ![418, 428].includes(response.status()))
-        this.note(`${response.status()} ${url.pathname.replace(UUID, "ID")}${url.search}`);
+      if (response.status() < 400 || [418, 428].includes(response.status())) return;
+      const { screen, from, size } = this.now;
+      void response
+        .json()
+        .catch(() => ({}))
+        .then((problem: { code?: string }) => {
+          // "Is this part of SchoolOS offered here?" is asked this way on a student's page.
+          if (problem.code === "module_unavailable") return;
+          const before = this.now;
+          this.now = { screen, from, size };
+          this.note(
+            `${response.status()} ${problem.code ?? ""} ${url.pathname.replace(UUID, "ID")}${url.search}`,
+          );
+          this.now = before;
+        });
     });
   }
 
@@ -320,7 +333,10 @@ test.describe("every screen on the real stack (FR-QA5-075)", () => {
       };
       const drain = async () => {
         for (let next = queue.shift(); next; next = queue.shift()) {
-          const links = await crawl.visit(next.target, next.from);
+          const links = await crawl.visit(next.target, next.from).catch((error: Error) => {
+            crawl.note(`the walk broke off: ${error.message.slice(0, 200)}`);
+            return [];
+          });
           for (const link of links) add(link, next.target);
           writeFileSync(
             path.join(OUT, `${who}.json`),

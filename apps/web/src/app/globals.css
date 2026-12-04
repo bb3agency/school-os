@@ -596,6 +596,11 @@
     flex-shrink: 0;
   }
 
+  /* A fieldset is as wide as its widest table unless told otherwise, and took the page with it. */
+  fieldset {
+    min-width: 0;
+  }
+
   /* "Where this comes from" and the like: at least 24px to press (WCAG 2.5.8). */
   summary {
     min-height: 1.5rem;

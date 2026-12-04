@@ -178,7 +178,7 @@ export function DateField({
           ref={root}
           role="presentation"
           // Never narrower than a date and its calendar button.
-          className="relative min-w-38"
+          className="relative min-w-42"
           onKeyDown={(event) => {
             if (event.key !== "Escape" || !open) return;
             // Only the calendar: the dialog around it stays open.
