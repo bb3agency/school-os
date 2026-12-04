@@ -57,7 +57,7 @@ function UnsavedStatus({ formRef }: { formRef: RefObject<HTMLFormElement | null>
     <p
       role="status"
       data-dirty={dirty ? "" : undefined}
-      className="me-auto flex min-w-0 items-center gap-2 self-center text-sm max-sm:w-full"
+      className="me-auto flex min-w-0 items-center gap-2 self-center text-sm max-sm:basis-full!"
     >
       {dirty ? (
         <>

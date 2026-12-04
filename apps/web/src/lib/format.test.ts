@@ -31,6 +31,8 @@ describe("Indian formatting conventions (PRD §8)", () => {
   it("formats counts, sizes and lists", () => {
     expect(formatCount(1500000, "en")).toBe("15,00,000");
     expect(formatBytes(1536, "en")).toBe("1.5 kB");
+    expect(formatBytes(831, "en")).toBe("0.8 kB");
+    expect(formatBytes(0, "en")).toBe("0 kB");
     expect(formatList(["Owner", "Principal"], "en")).toBe("Owner and Principal");
   });
 });

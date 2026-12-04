@@ -142,7 +142,7 @@ export function Field({ label, hint, error, id, className, children }: FieldProp
   const errorId = error ? `${controlId}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(" ") || undefined;
   return (
-    <div className={cn("space-y-1", className)}>
+    <div className={cn("field space-y-1", className)}>
       <Label htmlFor={controlId}>{label}</Label>
       {hint ? (
         <p id={hintId} className="text-sm text-ink-muted">

@@ -6,6 +6,7 @@ import {
   pressOn,
   settleAnimations,
 } from "./support/a11y-helpers";
+import { ribbonText } from "./support/crawl";
 import { installFixtures } from "./support/layout-fixtures";
 import {
   LOCALES,
@@ -59,6 +60,8 @@ async function checkScreens(page: Page, locale: UiLocale, pages: string[]): Prom
     await settle(page);
     await expect(page.locator("main#main, main").first(), url).toBeVisible();
     for (const problem of problems(await measure(page))) failures.push(`${url}: ${problem}`);
+    // FR-QA5-084: a label beside a wide badge was written one letter per line (Board readiness).
+    for (const words of await page.evaluate(ribbonText)) failures.push(`${url}: ribbon ${words}`);
   }
   return failures;
 }

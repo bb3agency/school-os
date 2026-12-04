@@ -287,7 +287,11 @@ describe("school settings (FR-TEN-012)", () => {
       within(summary).getByRole("link", { name: messages.en.validation.invalidNumber }),
     ).toHaveAttribute("href", `#${idle.id}`);
     expect(screen.getAllByText(messages.en.validation.invalidNumber)).toHaveLength(2);
-    expect(screen.getAllByText(messages.en.validation.chooseOption)).toHaveLength(2);
+    // Under the field, and with the field's name in the summary (FR-QA5-079).
+    expect(screen.getAllByText(messages.en.validation.chooseOption)).toHaveLength(1);
+    expect(
+      within(summary).getByRole("link", { name: /: Choose one of the options\.$/ }),
+    ).toBeInTheDocument();
     expect(idle).toHaveAttribute("aria-invalid", "true");
     expect(stub.callsTo("PATCH /bff/api/v1/tenant")).toHaveLength(0);
   });

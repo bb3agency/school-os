@@ -4147,6 +4147,26 @@ The fee module was walked again after wave N1 as the clerk, the accountant and t
 | FR-QA5-050 | The cheques page MUST show "Returned by bank" only to a person who may also ask for a cancellation, "Mark deposited" to everyone the API allows, and ask for a reason of at least 10 characters before sending. Amends FR-FEE-134. | T |
 | FR-QA5-051..054 | Reserved. | |
 
+### 3.138 Every screen on a running demo school, and starting it (FR-QA5-075..089) (wave Q5-6; lead decision D115)
+
+No test opened the product as each person sees it: on the real stack, with the demo school's 400 students. A crawler now does, and the presentation guide was walked on the same stack. The rows below are the classes of fault found there.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-QA5-075 | An opt-in browser run MUST sign in on the real local stack as every demo person and every operator role, follow every link, open the tabs, menus and dialogs of each screen at 1366×768 and 375×812, change nothing, and fail on a console or page error, a refused call, unreadable text, text cut off, squeezed into a ribbon or on top of other text, a missing or second main heading, an empty or failed screen, a link that ends at "no access" or "not found", a serious accessibility finding or a slow page (`e2e/live-crawl.spec.ts`, `LIVE_CRAWL=1`). | D |
+| FR-QA5-076 | `make dev-host` MUST run once per folder. A second start MUST say where the first one is and change nothing (it used to move to other ports, save them in `.env` and then stop). A web app left over from an earlier start MUST be named with the command that ends it. On Windows, whatever ends the script MUST end the services it started. | T |
+| FR-QA5-077 | A start with web packages older than `package-lock.json`, or with a database of a newer version than the folder, MUST end with one sentence that says so and what to do. | T |
+| FR-QA5-078 | The demo school MUST be a school for the operators too: in their lists, on the published shared plan, with last month's invoice paid and this month's issued and not overdue. `make demo-reset` MUST mark the generation it replaces as deleted and decommissioned, end its subscription and void its unpaid invoices. Local and CI only, like the rest of the seed. | T |
+| FR-QA5-079 | A line of an error summary whose message does not name its field ("Fill in this field.", "Choose one of the options.") MUST start with the field's label. | T |
+| FR-QA5-080 | The demo circular about the half-yearly examinations and the demo exam schedule MUST name the same first day. | T |
+| FR-QA5-081 | Saving the school's boards MUST keep the boards of the classes the form does not ask about (Nursery to VIII): they were dropped. Everybody else MUST read the boards as ranges of classes in school order. | T |
+| FR-QA5-082 | The offline stand-in of Ask MUST answer with the sentence of a passage that has most of the question's words, MUST say "not found" when no passage has enough of them, and MUST use the records tool that the configured phrases name, so that the questions the Ask page suggests are answered. Development and CI only; the real provider is not touched. | T |
+| FR-QA5-083 | The presentation guide and the demo guide MUST name pages and buttons as the screens do. | D |
+| FR-QA5-084 | Side by side fields of a form MUST have their boxes on one line whether or not one of them has a hint; a tile MUST NOT break its label letter by letter beside a badge; a filter MUST keep room for a choice when the row fills up; a fieldset with a wide table MUST NOT widen the page on a phone (`e2e/responsive.spec.ts`, and FR-QA5-075 on the real data). | T |
+| FR-QA5-085 | `make dev-host` MUST print PDFs with another browser of the computer (a headless shell of another Playwright version, Edge or Chrome) when Playwright's own build is missing, through `SOS_PDF_BROWSER`; staging and prod MUST refuse that setting. | T |
+
+*As built (2026-12-04):* no migration, no contract change. `scripts/dev.py` (`only_copy`, `left_behind`, `end_together`, `web_packages_current`), `app/platform/synthetic.py` (`retire_school`), `app/devtools/platform_seeder.py` (`seed_demo_school`), `app/knowledge/gateway/fake.py`; web: `globals.css`, `components/ui/{StatCard,ErrorSummary,ActionDialog,Card,SegmentedControl}.tsx`, `components/form/{FilterToolbar,DateField,Combobox}.tsx`, `components/console/DataTableV2.tsx`, `features/settings/BoardsCard.tsx`.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

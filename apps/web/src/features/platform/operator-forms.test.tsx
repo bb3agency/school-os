@@ -165,7 +165,9 @@ describe("plan dialogs (FR-PLT-010, D75)", () => {
     const summary = await dialog.findByRole("alert", { name: summaryTitle });
     await waitFor(() => expect(summary).toHaveFocus());
     expect(
-      within(summary).getByRole("link", { name: messages.en.validation.required }),
+      within(summary).getByRole("link", {
+        name: `${pm.plans.colName}: ${messages.en.validation.required}`,
+      }),
     ).toHaveAttribute("href", `#${name.id}`);
     expect(stub.callsTo(`PATCH /bff/api/v1/platform/plans/${DRAFT_ID}`)).toHaveLength(0);
   });

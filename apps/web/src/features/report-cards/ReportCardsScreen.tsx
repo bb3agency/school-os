@@ -101,7 +101,7 @@ export function ReportCardsScreen() {
         </Alert>
       ) : (
         <>
-          <div className="grid max-w-2xl grid-cols-2 items-end gap-3 sm:gap-4">
+          <div className="grid max-w-2xl items-end gap-3 sm:grid-cols-2 sm:gap-4">
             <YearPicker
               value={year}
               wholeSchool={can([RC_PERM.generate, RC_PERM.structure])}

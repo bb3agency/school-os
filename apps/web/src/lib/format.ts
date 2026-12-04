@@ -82,8 +82,9 @@ const BYTE_UNITS = ["byte", "kilobyte", "megabyte", "gigabyte", "terabyte"] as c
 
 export function formatBytes(value: number | null | undefined, locale: Locale): string | null {
   if (value === null || value === undefined || !Number.isFinite(value) || value < 0) return null;
-  let unitIndex = 0;
-  let amount = value;
+  // From a kilobyte up: "831 byte" is no size anybody compares.
+  let unitIndex = 1;
+  let amount = value === 0 ? 0 : Math.max(0.1, value / 1024);
   while (amount >= 1024 && unitIndex < BYTE_UNITS.length - 1) {
     amount /= 1024;
     unitIndex += 1;

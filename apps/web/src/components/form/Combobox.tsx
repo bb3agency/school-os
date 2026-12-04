@@ -449,10 +449,11 @@ export function Combobox<T extends ChoiceOption>({
                 </p>
               ) : null}
             </div>
+            {/* Inside the box: after it, it would push this field 4px above its neighbours. */}
+            <span role="status" className="sr-only">
+              {listOpen ? t("results", { count: rows.length }) : ""}
+            </span>
           </div>
-          <span role="status" className="sr-only">
-            {listOpen ? t("results", { count: rows.length }) : ""}
-          </span>
           {failed && renderError ? renderError(failed.error) : null}
         </>
       )}

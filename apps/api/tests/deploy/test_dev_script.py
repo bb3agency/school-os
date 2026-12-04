@@ -588,11 +588,41 @@ def test_FR_DEMO_042_missing_browser_prints_the_command_and_downloads_nothing(
         return Done()
 
     monkeypatch.setattr(dev.subprocess, "run", fake_run)
+    monkeypatch.setattr(dev, "other_pdf_browser", lambda playwright: None)
     assert dev.check_pdf_browser({}) is False
     out = capsys.readouterr().out
     assert "uv run python -m playwright install chromium" in out
     assert len(calls) == 1
     assert "install" not in " ".join(calls[0])  # it only asks Playwright where the browser is
+
+
+def test_FR_QA5_085_another_installed_browser_prints_the_pdfs(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    # The laptop had two newer headless shells, Edge and Chrome, and no certificate, receipt or
+    # letter could be printed: the project's Python wanted its own build.
+    dev = _dev()
+    edge = tmp_path / "msedge.exe"
+    assert dev.other_pdf_browser(tmp_path, (str(edge),)) is None
+    edge.write_bytes(b"")
+    assert dev.other_pdf_browser(tmp_path, (str(edge),)) == edge
+    for build in ("999", "1234", "1243"):
+        shell = (
+            tmp_path / f"chromium_headless_shell-{build}" / "win64" / "chrome-headless-shell.exe"
+        )
+        shell.parent.mkdir(parents=True)
+        shell.write_bytes(b"")
+    assert dev.other_pdf_browser(tmp_path, (str(edge),)) == shell
+
+    class Done:
+        returncode = 0
+        stdout = str(tmp_path / "chromium-1194" / "chrome-win" / "chrome.exe")
+
+    monkeypatch.setattr(dev.subprocess, "run", lambda *_, **__: Done())
+    env: dict[str, str] = {}
+    assert dev.check_pdf_browser(env) is True
+    assert env == {"SOS_PDF_BROWSER": str(shell)}
+    assert "WARNING" not in capsys.readouterr().out
 
 
 def test_FR_DEMO_043_docker_not_running_says_start_it(
@@ -879,3 +909,77 @@ def test_FR_DEMO_046_the_names_are_printed_once_the_app_answers(
     assert len(waits) == 2
     assert "owner.demo" in out
     assert "e-mails" in out
+
+
+# --- starting again (FR-QA5-076, FR-QA5-077) ----------------------------------------------
+
+
+def test_FR_QA5_076_a_second_copy_is_told_where_the_first_one_is(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Two copies of one folder: the second moved to the next ports and saved them in .env, then its
+    # web app stopped ("another next dev server is already running") and with it everything else.
+    dev = _dev()
+    monkeypatch.setattr(dev, "ROOT", tmp_path)
+    (tmp_path / ".env").write_text("SOS_ENV=local\nSOS_WEB_PORT=3017\n", encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["dev.py"])
+    monkeypatch.setattr(dev, "preflight", lambda **_: pytest.fail("nothing is chosen or saved"))
+    first = dev.only_copy()
+    assert first is not None
+    assert dev.main() == 2
+    said = capsys.readouterr().out
+    assert "already running" in said
+    assert "http://localhost:3017" in said
+    first.close()
+    again = dev.only_copy()  # however the first copy ended, its lock went with it
+    assert again is not None
+    again.close()
+
+
+def test_FR_QA5_076_a_web_app_left_running_is_named_with_the_command_that_ends_it(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    dev = _dev()
+    lock = tmp_path / "lock"
+    assert dev.left_behind(lock) is None
+    lock.write_text('{"pid": 4711, "port": 3000}', encoding="utf-8")
+    monkeypatch.setattr(dev, "_node_reads", lambda path: path.read_text(encoding="utf-8"))
+    monkeypatch.setattr(dev, "listening", lambda port: False)
+    assert dev.left_behind(lock) is None  # an old file, nothing runs
+    monkeypatch.setattr(dev, "listening", lambda port: port == 3000)
+    said = dev.left_behind(lock)
+    assert "port 3000" in said
+    assert "4711" in said
+    assert "kill" in said
+
+
+def test_FR_QA5_077_web_packages_behind_the_lock_file_are_one_sentence(tmp_path: Path) -> None:
+    dev = _dev()
+    wanted = {
+        "apps/web": {"version": "0.0.0"},
+        "node_modules/next": {"version": "16.4.5"},
+        "node_modules/shared": {"link": True},
+        "node_modules/only-elsewhere": {"version": "1.0.0", "optional": True},
+    }
+    (tmp_path / "package-lock.json").write_text(json.dumps({"packages": wanted}), encoding="utf-8")
+    assert not dev.web_packages_current(tmp_path)  # never installed
+    hidden = tmp_path / "node_modules" / ".package-lock.json"
+    hidden.parent.mkdir()
+    for version, current in (("16.4.4", False), ("16.4.5", True)):
+        here = {"packages": {"node_modules/next": {"version": version}}}
+        hidden.write_text(json.dumps(here), encoding="utf-8")
+        assert dev.web_packages_current(tmp_path) is current
+    assert "npm ci" in dev.WEB_HINT
+
+
+def test_FR_QA5_077_a_database_of_a_newer_version_is_said_in_words(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # "Check that Docker Desktop is running" sent people the wrong way.
+    dev = _dev()
+    said = "print(\"Can't locate revision identified by '0199_later'\"); raise SystemExit(1)"
+    assert not dev.step("alembic upgrade head", [sys.executable, "-c", said], dict(os.environ))
+    out = capsys.readouterr().out
+    assert "newer version of SchoolOS" in out
+    assert "git pull" in out
+    assert "Docker Desktop" not in out

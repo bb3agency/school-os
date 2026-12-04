@@ -45,7 +45,7 @@ export function AuditExportButton({ filters }: { filters: AuditFilters }) {
   }
 
   return (
-    <span className="flex flex-col items-start gap-2">
+    <span className="flex flex-col items-start">
       <Button
         variant="secondary"
         onClick={() => void download()}
@@ -58,10 +58,10 @@ export function AuditExportButton({ filters }: { filters: AuditFilters }) {
       <span id="audit-export-note" className="sr-only">
         {t("exportNote")}
       </span>
-      <span role="status" aria-live="polite" className="text-xs text-ink-muted">
+      <span role="status" aria-live="polite" className="mt-2 text-xs text-ink-muted empty:mt-0">
         {saved ? t("exported", { name: saved }) : ""}
       </span>
-      <ApiErrorAlert error={error} namespace="school.audit" className="max-w-sm" />
+      <ApiErrorAlert error={error} namespace="school.audit" className="mt-2 max-w-sm" />
     </span>
   );
 }

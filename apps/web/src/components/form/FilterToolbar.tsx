@@ -83,7 +83,9 @@ export function FilterToolbar({
         onSubmit={onSubmit}
         className="min-w-0 flex-1 basis-full space-y-3 xl:basis-0"
       >
-        <div className="grid grid-cols-2 items-end gap-3 xl:flex">
+        {/* Each filter keeps room for a choice ("This year"): when "Clear" joins "Search" and the
+            row is full, the buttons go to a line of their own instead of cutting every box. */}
+        <div className="grid grid-cols-2 items-end gap-3 xl:flex xl:flex-wrap">
           {search ? (
             <div className="col-span-2 min-w-0 md:col-span-1 xl:min-w-68 xl:flex-[2_1_0%]">
               {search}
@@ -105,7 +107,7 @@ export function FilterToolbar({
             <div
               id={foldId}
               className={cn(
-                "grid min-w-0 items-end gap-3 col-span-2 sm:auto-cols-fr sm:grid-flow-col xl:flex-[3_1_0%]",
+                "grid min-w-0 items-end gap-3 col-span-2 sm:auto-cols-[minmax(7.5rem,1fr)] sm:grid-flow-col xl:min-w-min xl:flex-[3_1_0%]",
                 !open && "max-sm:hidden",
               )}
             >

@@ -193,9 +193,11 @@ describe("edit an announcement (FR-PLT-026)", () => {
     const summary = await d.findByRole("alert", { name: messages.en.ui.errorSummary.title });
     expect(summary).toHaveFocus();
     expect(
-      within(summary).getByRole("link", { name: messages.en.validation.required }),
+      within(summary).getByRole("link", {
+        name: `${a.titleLabel}: ${messages.en.validation.required}`,
+      }),
     ).toHaveAttribute("href", `#${d.getByLabelText(a.titleLabel).id}`);
-    expect(d.getAllByText(messages.en.validation.required)).toHaveLength(2);
+    expect(d.getAllByText(messages.en.validation.required)).toHaveLength(1);
     expect(d.getAllByText(messages.en.validation.endAfterStart)).toHaveLength(2);
     expect(d.getByLabelText(a.titleLabel)).toHaveAttribute("maxLength", "120");
     expect(stub.callsTo(PATCH_A1)).toHaveLength(0);
@@ -304,12 +306,8 @@ describe("edit an announcement (FR-PLT-026)", () => {
     vi.setSystemTime(new Date("2026-10-11T02:00:00Z"));
     stub.routes[CANCEL_A1] = () => problem(409, "invalid_state");
     const before = stub.callsTo("GET /bff/api/v1/platform/announcements").length;
-    // The confirm button (the dialog's own close button is also labelled "Cancel").
-    const confirm = within(dialog)
-      .getAllByRole("button", { name: a.cancelAnnouncement })
-      .find((button) => button.getAttribute("type") === "submit");
-    expect(confirm).toBeDefined();
-    await user.click(confirm as HTMLElement);
+    // "Cancel" closes the dialog, so the button that cancels the announcement says so.
+    await user.click(within(dialog).getByRole("button", { name: a.cancelConfirm }));
     expect(await within(dialog).findByText(a.errors.invalid_state.title)).toBeInTheDocument();
     expect(within(dialog).getByText(a.errors.invalid_state.body)).toBeInTheDocument();
     await waitFor(() =>

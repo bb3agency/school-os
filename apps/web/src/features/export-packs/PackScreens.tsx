@@ -368,7 +368,7 @@ function SchemeForm({
       </Alert>
       {canRead ? (
         <form
-          className="grid max-w-4xl gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          className="grid max-w-4xl gap-4 sm:grid-cols-2"
           onSubmit={(event) => {
             event.preventDefault();
             if (sectionId && schemeKey && fromDate && toDate && fromDate <= toDate)
@@ -389,7 +389,7 @@ function SchemeForm({
             options={[{ value: "", label: t("chooseSection") }, ...sections]}
           />
           <PeriodField
-            className="sm:col-span-2 lg:col-span-4"
+            className="sm:col-span-2"
             legend={t("period")}
             today={today}
             value={{ from: fromDate, to: toDate }}
@@ -398,7 +398,7 @@ function SchemeForm({
               setToDate(period.to);
             }}
           />
-          <div className="sm:col-span-2 lg:col-span-4">
+          <div className="sm:col-span-2">
             <Button
               type="submit"
               variant="secondary"

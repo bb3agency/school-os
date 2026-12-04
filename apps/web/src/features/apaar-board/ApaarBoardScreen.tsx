@@ -58,7 +58,8 @@ export function BoardStatusBadge({ status }: { status: ApaarBoardStatus }) {
   );
 }
 
-const linkClass = "font-semibold text-primary underline-offset-4 hover:underline";
+const linkClass =
+  "inline-flex min-h-6 items-center font-semibold text-primary underline-offset-4 hover:underline";
 
 type Translate = ReturnType<typeof useTranslations<"apaarBoard">>;
 const ATTRIBUTES = ["full_name", "dob", "gender", "apaar_id"] as const;

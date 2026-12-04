@@ -391,6 +391,9 @@ class Settings(BaseSettings):
     # The one password of every made-up person the seeders create (FR-DEMO-046). Local and CI only:
     # staging/prod refuse to start when it is set, and the seeders refuse to run there.
     demo_password: SecretStr | None = None
+    # The browser that prints PDFs, when Playwright's own build is not on this computer (local and
+    # CI only; make dev-host finds one by itself).
+    pdf_browser: Path | None = None
     # Break-glass hand-over (ADR-0080 decision 11): the control plane's JWK Set with private
     # keys; on a dedicated host the public keys only (empty: break-glass is off there).
     support_assertion_keys: SecretStr | None = None
@@ -613,6 +616,8 @@ class Settings(BaseSettings):
             raise ValueError(f"SOS_AUTH_LOCAL_MFA must be required in {self.env}")
         if self.demo_password is not None:
             raise ValueError(f"SOS_DEMO_PASSWORD must not be set in {self.env}")
+        if self.pdf_browser is not None:
+            raise ValueError(f"SOS_PDF_BROWSER must not be set in {self.env}")
         for name, value in (
             ("SOS_AUTH_STAFF_ISSUER", self.auth_staff_issuer),
             ("SOS_AUTH_OPERATOR_ISSUER", self.auth_operator_issuer),

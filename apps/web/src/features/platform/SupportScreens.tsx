@@ -228,7 +228,7 @@ export function PlatformSupportScreen({ filters = {} }: { filters?: TicketFilter
                     error={errors.tenant_id}
                     schools={schools}
                   />
-                  <div className="grid gap-4 md:grid-cols-3">
+                  <div className="grid gap-4 sm:grid-cols-2">
                     <SelectField
                       name="channel"
                       label={t("channel")}

@@ -81,6 +81,7 @@ the children's environment only; nothing here prints them.
 from __future__ import annotations
 
 import contextlib
+import ctypes
 import http.client
 import io
 import json
@@ -99,6 +100,11 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
 from typing import IO
+
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
 
 ROOT = Path(__file__).resolve().parent.parent
 API_DIR = ROOT / "apps" / "api"
@@ -183,6 +189,14 @@ STEP_HINTS = {
 }
 
 
+# What a failed step printed, and the sentence that fits it better than the step's own hint.
+NEWER_DATABASE = (
+    "This database was last used with a newer version of SchoolOS than the one in this folder. "
+    "Nothing was changed. Update this folder (git pull, or git checkout main), " + AGAIN + "."
+)
+OUTPUT_HINTS = (("Can't locate revision", NEWER_DATABASE),)
+
+
 def step(
     label: str,
     command: list[str],
@@ -210,7 +224,7 @@ def step(
     output = (done.stdout + done.stderr).strip()
     for line in output.splitlines()[-20:]:
         print(f"      {line}")
-    hint = STEP_HINTS.get(label)
+    hint = next((h for said, h in OUTPUT_HINTS if said in output), STEP_HINTS.get(label))
     if hint and hint not in output:
         print(paint(f"  {hint}", "1;31"))
     return False
@@ -621,6 +635,29 @@ IMPORTS = "import app.main, sos_worker.celery_app"
 SYNC_HINT = "  Python packages are out of date: run `uv sync --locked --all-packages`, then retry."
 
 
+WEB_HINT = "  The web app's packages are out of date: run `npm ci` in this folder, " + AGAIN + "."
+
+
+def web_packages_current(root: Path = ROOT) -> bool:
+    """``node_modules`` holds the versions of package-lock.json (a pull can change them, and
+    ``next dev`` then stops with a page of "Cannot find module"; FR-QA5-077). npm keeps what it
+    installed in ``node_modules/.package-lock.json``."""
+    try:
+        wanted = json.loads((root / "package-lock.json").read_text(encoding="utf-8"))["packages"]
+        hidden = root / "node_modules" / ".package-lock.json"
+        here = json.loads(hidden.read_text(encoding="utf-8"))["packages"]
+    except (OSError, ValueError, KeyError):
+        return False
+    return all(
+        here.get(name, {}).get("version") == package.get("version")
+        for name, package in wanted.items()
+        if name.startswith("node_modules/")
+        and not package.get("link")
+        # A package for another operating system is never installed here.
+        and not (package.get("optional") and name not in here)
+    )
+
+
 def prepare(env: dict[str, str], *, seed: bool, people: bool = False) -> bool:
     if not step("python packages", [PY, "-c", IMPORTS], env):
         print(paint(SYNC_HINT, "1;31"))
@@ -678,6 +715,100 @@ def print_sign_in(env: dict[str, str]) -> None:
     print(f"    {'':<18} {OPERATORS}")
     given = env.get("SOS_DEMO_PASSWORD")
     print(f"  Password of all of them: {given or DEMO_PASSWORD}")
+
+
+# --- one copy at a time (FR-QA5-076) ------------------------------------------------------
+
+RUNNING = Path(".data") / "dev-host.lock"
+WEB_LOCK = Path("apps") / "web" / ".next" / "dev" / "lock"  # written by `next dev`
+
+
+def only_copy(path: Path | None = None) -> IO[str] | None:
+    """Hold a lock for as long as this program lives; None when another copy holds it. The
+    operating system lets go of it however that copy ended, so it is never left behind."""
+    path = path or ROOT / RUNNING
+    path.parent.mkdir(parents=True, exist_ok=True)
+    handle = path.open("a+", encoding="utf-8")
+    try:
+        if sys.platform == "win32":
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        return None
+    return handle
+
+
+def already_running() -> str:
+    saved = read_env_file(ROOT / ".env") if (ROOT / ".env").exists() else {}
+    port = (saved.get("SOS_WEB_PORT") or "").strip() or PORT_VARS["web"][1]
+    return (
+        "  SchoolOS is already running from this folder, in another window: use it at "
+        f"http://localhost:{port}, or press Ctrl-C there, {AGAIN}."
+    )
+
+
+def _node_reads(path: Path) -> str:
+    """Windows: while ``next dev`` runs, only a program that lets it delete the file may open it.
+    Node does; Python's ``open`` is refused."""
+    node = shutil.which("node")
+    if node is None or not path.exists():
+        return ""
+    command = [node, "-p", "require('fs').readFileSync(process.argv[1], 'utf8')", str(path)]
+    return subprocess.run(command, capture_output=True, text=True, check=False).stdout
+
+
+def left_behind(path: Path | None = None) -> str | None:
+    """A web app of this folder that still runs although nothing looks after it: a second one would
+    stop at once, after the api had already moved to another port. Says how to end it."""
+    path = path or ROOT / WEB_LOCK
+    try:
+        said = json.loads(path.read_text(encoding="utf-8") if not WINDOWS else _node_reads(path))
+        pid, port = int(said["pid"]), int(said["port"])
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+    if not listening(port):
+        return None
+    end = f"taskkill /PID {pid} /T /F" if WINDOWS else f"kill {pid}"
+    return (
+        f"  The web app of an earlier start still runs on port {port}: close its window, or run "
+        f"`{end}`, {AGAIN}."
+    )
+
+
+def end_together() -> None:
+    """Windows: whatever ends this program (Ctrl-C, a closed window, a crash) ends the services too.
+
+    ``uvicorn --reload`` and ``next dev`` start processes of their own; ending only the parent left
+    those on their ports, and the next start had to move to others. A job object with
+    KILL_ON_JOB_CLOSE ends them all. Elsewhere the terminal's hang-up signal does this.
+    """
+    if sys.platform != "win32":
+        return
+
+    class Limits(ctypes.Structure):  # JOBOBJECT_EXTENDED_LIMIT_INFORMATION
+        _fields_ = (
+            ("times", ctypes.c_int64 * 2),
+            ("flags", ctypes.c_uint32),
+            ("sets", ctypes.c_size_t * 2),
+            ("active", ctypes.c_uint32),
+            ("affinity", ctypes.c_size_t),
+            ("priority", ctypes.c_uint32 * 2),
+            ("io", ctypes.c_uint64 * 6),
+            ("memory", ctypes.c_size_t * 4),
+        )
+
+    kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel.CreateJobObjectW.restype = ctypes.c_void_p
+    kernel.GetCurrentProcess.restype = ctypes.c_void_p
+    job = ctypes.c_void_p(kernel.CreateJobObjectW(None, None))
+    limits = Limits(flags=0x2000)  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    kernel.SetInformationJobObject(job, 9, ctypes.byref(limits), ctypes.sizeof(limits))
+    # Best effort: refused only inside some other program's job; stop() still runs on Ctrl-C.
+    # The handle is never closed here: Windows closes it when this process ends.
+    kernel.AssignProcessToJobObject(job, ctypes.c_void_p(kernel.GetCurrentProcess()))
 
 
 # --- services ----------------------------------------------------------------------------
@@ -1058,12 +1189,50 @@ def pdf_browser_missing(executable: str) -> bool:
     return not (build.parent / f"chromium_headless_shell-{revision}").is_dir()
 
 
+PDF_VAR = "SOS_PDF_BROWSER"
+SHELL_NAMES = ("chrome-headless-shell.exe", "headless_shell.exe", "chrome-headless-shell")
+INSTALLED_BROWSERS = (
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+)
+
+
+def other_pdf_browser(
+    playwright: Path, installed: tuple[str, ...] = INSTALLED_BROWSERS
+) -> Path | None:
+    """A browser on this computer that prints as well (FR-QA5-085): the newest headless shell of
+    another Playwright (the web tests install one), else Edge or Chrome."""
+
+    def revision(folder: Path) -> int:
+        number = folder.name.rpartition("-")[2]
+        return int(number) if number.isdigit() else 0
+
+    for build in sorted(playwright.glob("chromium_headless_shell-*"), key=revision, reverse=True):
+        for name in SHELL_NAMES:
+            for found in build.glob(f"*/{name}"):
+                return found
+    return next((Path(path) for path in installed if Path(path).is_file()), None)
+
+
 def check_pdf_browser(env: dict[str, str]) -> bool:
-    """Warn (never stop, never download) when the host worker cannot print PDFs (FR-DEMO-042)."""
+    """Find another browser, or warn (never stop, never download), when Playwright's own build that
+    prints PDFs is missing (FR-DEMO-042, FR-QA5-085)."""
+    if (env.get(PDF_VAR) or "").strip():
+        return True
     done = subprocess.run(
         [PY, "-c", PDF_BROWSER], cwd=API_DIR, env=env, capture_output=True, text=True, check=False
     )
     if done.returncode == 0 and not pdf_browser_missing(done.stdout):
+        return True
+    wanted = Path(done.stdout.strip() or ".")  # .../ms-playwright/chromium-<rev>/<os>/chrome.exe
+    other = other_pdf_browser(wanted.parent.parent.parent) if done.returncode == 0 else None
+    if other is not None:
+        env[PDF_VAR] = str(other)
+        print(f"  PDFs are printed with {other}")
         return True
     print(
         paint(
@@ -1112,6 +1281,16 @@ def main() -> int:
         # UTF-8 whatever the console code page (cp1252 cannot print Next's banner), and a
         # character the terminal cannot show becomes "?" instead of killing a reader thread.
         sys.stdout.reconfigure(line_buffering=True, encoding="utf-8", errors="replace")
+    held = only_copy()  # kept until this program ends
+    problem = (
+        already_running()
+        if held is None
+        else left_behind() or (not web_packages_current() and WEB_HINT)
+    )
+    if problem:
+        print(paint(problem, "1;31"))
+        return 2
+    end_together()
     env = preflight()
     if env is None:
         return 2

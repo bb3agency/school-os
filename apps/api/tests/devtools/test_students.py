@@ -27,7 +27,7 @@ from pydantic import SecretStr
 from app.core.config import Environment, KeyWrapperKind, Settings
 from app.core.languages import contains_telugu
 from app.core.redaction import contains_full_aadhaar, verhoeff_valid
-from app.devtools import dq_eval
+from app.devtools import academics_seeder, dq_eval
 from app.devtools import seed_synthetic as cli
 from app.devtools import students as st
 from app.devtools.corpus import build_corpus
@@ -391,6 +391,18 @@ def test_docs12_s3_corpus_documents_are_valid_docx_in_en_and_te() -> None:
         assert not _digit_runs(text)
         if doc.language == "te":
             assert re.search(r"[ఀ-౿]", text)  # Telugu block
+
+
+def test_FR_QA5_080_the_exam_circular_and_the_exam_schedule_name_the_same_day() -> None:
+    # "When are the half-yearly exams?" is the question every demo asks: Ask answered 5 October
+    # from the circular while the exam schedule on the next screen began on 8 December.
+    year = build_plan().tenants[0].current_year
+    first_day = year.starts_on + dt.timedelta(days=academics_seeder.EXAM_DAYS_AFTER_YEAR_START)
+    circular = next(
+        d for d in build_corpus("Synthetic School") if d.key == "circular-half-yearly-exams"
+    )
+    assert f"{first_day.day} {first_day:%B %Y}" in " ".join(circular.paragraphs)
+    assert circular.issued_on < first_day
 
 
 def test_student_specs_are_frozen() -> None:

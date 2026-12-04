@@ -197,7 +197,7 @@ function SubscriptionDetail({ sub }: { sub: Subscription }) {
               <>
                 <dt className="text-ink-muted">{t("colTrialEnds")}</dt>
                 <dd className="num">
-                  <Value>{formatDateTime(sub.trial_ends_at)}</Value>
+                  <Value>{formatDate(sub.trial_ends_at)}</Value>
                 </dd>
               </>
             ) : null}

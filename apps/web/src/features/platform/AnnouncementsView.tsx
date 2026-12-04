@@ -191,7 +191,7 @@ export function AnnouncementsScreen() {
               triggerDescription={row.title_en}
               title={t("cancelTitle")}
               description={t("cancelBody")}
-              confirmLabel={t("cancelAnnouncement")}
+              confirmLabel={t("cancelConfirm")}
               confirmVariant="danger"
               schema={z.object({})}
               invalidate={[PK.announcements]}

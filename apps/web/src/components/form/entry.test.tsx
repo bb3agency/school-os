@@ -385,7 +385,7 @@ describe("FR-UI-008 FileField: choose or drop", () => {
     expect(input).toHaveAccessibleDescription("Excel or CSV Choose a CSV file.");
     await user.upload(input, new File(["a,b"], `${"very-long-name-".repeat(8)}.csv`));
     expect(input).toHaveAccessibleDescription("Excel or CSV");
-    expect(screen.getByRole("list", { name: "Files chosen" })).toHaveTextContent("3 byte");
+    expect(screen.getByRole("list", { name: "Files chosen" })).toHaveTextContent("0.1 kB");
     act(() => form().reset());
     expect(screen.queryByRole("listitem")).toBeNull();
     expect(intlErrors).toEqual([]);

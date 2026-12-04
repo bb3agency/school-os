@@ -185,7 +185,8 @@
       "next": "Next"
     },
     "errorSummary": {
-      "title": "There is a problem"
+      "title": "There is a problem",
+      "ofField": "{field}: {message}"
     },
     "steps": {
       "done": "Done",
@@ -2338,6 +2339,7 @@
       "colStarts": "Starts",
       "colEnds": "Ends",
       "cancelAnnouncement": "Cancel",
+      "cancelConfirm": "Cancel announcement",
       "cancelTitle": "Cancel this announcement?",
       "cancelBody": "Schools stop seeing it straight away.",
       "edit": "Edit",
@@ -3673,7 +3675,7 @@
       },
       "generic": {
         "title": "Something went wrong",
-        "body": "Try again. If it keeps happening, contact support and give them the reference below."
+        "body": "Try again. If it keeps happening, contact support."
       },
       "same_operator": {
         "title": "A different operator must do this step",
@@ -7182,6 +7184,7 @@
       "classBoardsHint": "Your school runs more than one board. Say which board each class follows for registration.",
       "classLabel": "Class {code}",
       "classFollows": "Class {code}: {board}",
+      "classesFollow": "Classes {from} to {to}: {board}",
       "notSet": "Not set",
       "modeField": "How you use SchoolOS",
       "modes": {
@@ -14808,7 +14811,7 @@
       "percentOf": "{value}% of each fee line",
       "amountOf": "{amount} a year",
       "suggestionsTitle": "Children who qualify",
-      "qualify": "{count, plural, one {# student qualifies under your rule} other {# students qualify under your rule}}",
+      "qualify": "{count, plural, =0 {No new concession to ask for} one {# student qualifies under your rule} other {# students qualify under your rule}}",
       "choose": "Choose",
       "chooseStudent": "Choose {name}",
       "chooseAll": "Choose all",
@@ -20571,7 +20574,7 @@
       "titleXii": "Class XII list of candidates: subjects",
       "counts": "{ready} of {total} ready · {noStream} without a stream",
       "print": "Print",
-      "findingsHint": "To list these as data-quality findings, run the checks for {profile} on the findings screen. Nothing is corrected automatically.",
+      "findingsHint": "To list these as data-quality findings, run the CBSE check under Check before submitting. Nothing is corrected automatically.",
       "tableLabel": "Students with their stream and subjects",
       "colStream": "Stream",
       "colSubjects": "Subjects (in order)",

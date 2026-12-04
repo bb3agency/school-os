@@ -76,6 +76,7 @@ PAGE: Final = 200
 OWNER_ROLE: Final = "platform_owner"
 PUBLISHED_PLAN: Final = "synth-standard"
 DRAFT_PLAN: Final = "synth-growth"
+DEMO_PLAN: Final = "shared"  # the plan of the public pricing page
 ACTIVE_SINCE_MONTHS: Final = 2
 TRIAL_SINCE_DAYS: Final = 10
 PAID_AFTER_DAYS: Final = 5
@@ -338,10 +339,16 @@ def _ensure_invoices(
         summary.created["invoices_issued"] += 1
 
 
-def _ensure_school(school: TenantPlan, plan_id: uuid.UUID, summary: ControlPlaneSummary) -> None:
+def _ensure_school(
+    school: TenantPlan,
+    plan_id: uuid.UUID,
+    summary: ControlPlaneSummary,
+    *,
+    started_on: dt.date | None = None,
+) -> None:
     today = today_ist()
-    active = _is_active_school(school)
-    started_on = (
+    active = started_on is not None or _is_active_school(school)
+    started_on = started_on or (
         add_months(today, -ACTIVE_SINCE_MONTHS)
         if active
         else today - dt.timedelta(days=TRIAL_SINCE_DAYS)
@@ -502,6 +509,18 @@ def _subscriptions() -> list[Any]:
 
 
 # --- entry point ---------------------------------------------------------------------------------
+
+
+def seed_demo_school(school: TenantPlan) -> Counter[str]:
+    """The demo school as the operators see it (FR-QA5-078; idempotent): the operators, its fleet
+    row, and a subscription to the published shared plan since a month ago, with the first month
+    paid and this month's invoice issued and not yet due."""
+    summary = ControlPlaneSummary()
+    _ensure_operators(operator_plan(), summary)
+    fallback = _ensure_plans(summary)
+    plan = next((p for p in billing.list_plans("published") if p.code == DEMO_PLAN), fallback)
+    _ensure_school(school, plan.id, summary, started_on=add_months(today_ist(), -1))
+    return summary.created
 
 
 def seed_control_plane(

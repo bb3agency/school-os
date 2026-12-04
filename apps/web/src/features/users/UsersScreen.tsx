@@ -132,6 +132,7 @@ export function UsersScreen() {
     {
       key: "key",
       header: t("colRoleKey"),
+      defaultHidden: true,
       cell: (role) => <code className="font-mono text-xs">{role.key}</code>,
     },
   ];

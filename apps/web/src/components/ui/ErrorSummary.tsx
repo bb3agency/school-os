@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, type MouseEvent } from "react";
+import { useEffect, useId, useRef, useSyncExternalStore, type MouseEvent } from "react";
 import { cn } from "@/lib/cn";
 
 export interface SummaryError {
@@ -11,11 +11,41 @@ export interface SummaryError {
   message: string;
 }
 
+/** Messages that only make sense beside their field: "Fill in this field." */
+const GENERIC = ["required", "chooseOption", "tooLong", "tooShort", "invalid"] as const;
+
+/** What the field is called on the screen: its label, or the element it is labelled by. */
+function nameOfField(fieldId: string): string {
+  const field = document.getElementById(fieldId);
+  if (!field) return "";
+  const group = field.closest("fieldset")?.querySelector("legend");
+  const type = field.getAttribute("type");
+  const label =
+    (type === "checkbox" || type === "radio" ? group : null) ??
+    ("labels" in field ? (field as HTMLInputElement).labels?.[0] : null) ??
+    document.getElementById(field.getAttribute("aria-labelledby")?.split(" ")[0] ?? "");
+  return (label?.textContent ?? field.getAttribute("aria-label") ?? "").trim();
+}
+
+const never = () => () => undefined;
+
+/** "Title: Fill in this field." The form is on the page before its summary is. */
+function NamedError({ fieldId, message }: SummaryError) {
+  const t = useTranslations("ui.errorSummary");
+  const field = useSyncExternalStore(
+    never,
+    () => nameOfField(fieldId),
+    () => "",
+  );
+  return field ? t("ofField", { field, message }) : message;
+}
+
 /**
  * GOV.UK-style error summary (docs/17 §4.4): shown at the top of a form after a submit that
  * failed validation, it takes focus (so screen readers read it and the page scrolls to it)
  * and lists every problem as a link that moves focus to that field. Each field still shows
- * its own message under it (`Field`). Render it only when there are errors, and re-render it
+ * its own message under it (`Field`). A message that does not say which field it is about
+ * ("Fill in this field.") gets the field's label in front. Render it only when there are errors, and re-render it
  * with a new `attempt` on every failed submit so focus moves again.
  */
 export function ErrorSummary({
@@ -34,6 +64,8 @@ export function ErrorSummary({
   const t = useTranslations("ui.errorSummary");
   const ref = useRef<HTMLDivElement>(null);
   const titleId = useId();
+  const tv = useTranslations("validation");
+  const generic: readonly string[] = GENERIC.map((key) => tv(key));
 
   useEffect(() => {
     if (errors.length > 0) ref.current?.focus();
@@ -74,7 +106,7 @@ export function ErrorSummary({
               onClick={(event) => jump(event, error.fieldId)}
               className="font-semibold text-danger underline underline-offset-4 hover:no-underline"
             >
-              {error.message}
+              {generic.includes(error.message) ? <NamedError {...error} /> : error.message}
             </a>
           </li>
         ))}
