@@ -342,6 +342,16 @@ save** for official records, fees, settings and structure: a `SaveBar` as the fo
 child; never autosave official records or maker-checker changes (drafts such as notices may
 autosave with a "Saved 10:42" line). Multi-step jobs show `Steps`. One primary button per
 view.
+
+**Boxes on one line** (FR-QA5-084): in a grid that holds only `Field`s (`Field` carries the class
+`field`) each field stands at the end of its row, so a hint in one does not push its box below the
+next one's. With an error under a box, a `textarea` or anything else in the grid, the fields stand at
+the top as before. Nothing to add per form; do not add `items-end` for it.
+
+**Names in the summary** (FR-QA5-079): `ErrorSummary` puts the field's label in front of a message
+that does not say which field it means ("Title: Fill in this field."). Pass the same message as under
+the field.
+
   `summary` says what is about to be saved, beside the button ("47 present, 3 absent", "31 of 50 typed").
 
 Form dialogs follow the same rules (D75, 2026-11-08): `ActionDialog errorSummary` puts an
