@@ -238,6 +238,56 @@ def test_FR_FIT_003_short_numbers_and_the_last_part_of_a_number(s: SearchSchool)
     assert {(i.match.field, i.match.score) for i in nine} == {(None, None)}
 
 
+def test_FR_QA5_035_the_number_may_stand_before_the_year(s: SearchSchool) -> None:
+    """ "0142/2026" is how many registers write number 142 of 2026. 142 found nobody, and the next
+    number offered was 0142 of 2027."""
+    ids = _more(s)
+    if "n142" not in ids:
+        for key, adm in (("n142", "0142/2026"), ("n143", "0143/2026"), ("n77", "A-77/26-27")):
+            ids[key] = _student(
+                s.school, s.admin, f"Nimmala {key}", section="section_9a", father="N Rao", adm=adm
+            )
+    assert ids_of(find(s, "142")) == [ids["n142"]]
+    assert ids_of(find(s, "0143")) == [ids["n143"]]
+    assert ids_of(find(s, "77")) == [ids["n77"]]
+    assert ids_of(find(s, "457"))[0] == ids["adm_9c"]
+    assert ids["n142"] not in ids_of(find(s, "42")), "a part is the whole part"
+    assert set(ids_of(find(s, "9 b"))) == set(ids_of(find(s, "9b"))) == set(ids_of(find(s, "IX B")))
+
+
+def test_FR_QA5_035_the_next_number_counts_the_number_and_not_the_year(s: SearchSchool) -> None:
+    def after(*numbers: str) -> str | None:
+        with (
+            tenant_session(s.school.tenant_id, s.admin.user_id) as db,
+            pytest.MonkeyPatch.context() as patch,
+        ):
+            patch.setattr(students.repo, "newest_admission_number", lambda _: numbers[-1])
+            patch.setattr(
+                students.repo, "admission_numbers", lambda _: {uuid.uuid4(): n for n in numbers}
+            )
+            return students.suggest_admission_number(db)
+
+    assert after("0142/2026", "0143/2026") == "0144/2026"
+    assert after("142/2026") == "143/2026"
+    assert after("A-77/26-27") == "A-78/26-27"
+    assert after("142/2026-27") == "143/2026-27"
+    assert after("2001/2026", "2002/2026") == "2003/2026"  # both look like years
+    assert after("2026/2019", "2026/2020") == "2026/2021"
+    # As before: the last part counts, in its own series, with its zeros.
+    assert after("ADM/2025/0009", "ADM/2026/0142") == "ADM/2026/0143"
+    assert after("2024/1", "2025/1", "2026/1") == "2026/2"
+    assert after("45", "46") == "47"
+    assert after("adm/0099") == "adm/0100"
+    assert after("SVN") is None
+
+
+def test_FR_QA5_036_a_parent_message_names_the_child_and_not_an_initial(s: SearchSchool) -> None:
+    kid = _student(s.school, s.admin, "K. VENKATA SAI", section="section_9a", father="K Rao")
+    only = _student(s.school, s.admin, "K. V.", section="section_9a", father="K Rao")
+    with tenant_session(s.school.tenant_id, s.admin.user_id) as db:
+        assert students.first_names(db, [kid, only]) == {kid: "Venkata", only: "K."}
+
+
 def test_FR_FIT_004_child_and_father_or_village_typed_together(s: SearchSchool) -> None:
     ids = _more(s)
     assert ids_of(find(s, "gita rao"))[0] == ids["adm2_9c"]
