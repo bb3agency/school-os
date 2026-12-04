@@ -14,6 +14,7 @@ import pytest
 from sqlalchemy import Engine
 
 from app.core.db import tenant_session
+from app.students import repository as repo
 from app.students import service as students
 from app.students.schemas import SearchFilters, StudentCreate, ValueIn
 from app.tenancy import service as tenancy
@@ -261,10 +262,8 @@ def test_FR_QA5_035_the_next_number_counts_the_number_and_not_the_year(s: Search
             tenant_session(s.school.tenant_id, s.admin.user_id) as db,
             pytest.MonkeyPatch.context() as patch,
         ):
-            patch.setattr(students.repo, "newest_admission_number", lambda _: numbers[-1])
-            patch.setattr(
-                students.repo, "admission_numbers", lambda _: {uuid.uuid4(): n for n in numbers}
-            )
+            patch.setattr(repo, "newest_admission_number", lambda _: numbers[-1])
+            patch.setattr(repo, "admission_numbers", lambda _: {uuid.uuid4(): n for n in numbers})
             return students.suggest_admission_number(db)
 
     assert after("0142/2026", "0143/2026") == "0144/2026"
