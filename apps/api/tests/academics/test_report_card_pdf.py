@@ -23,8 +23,6 @@ from app.academics.report_card_schemas import (
 from app.academics.scheme_service import grade_bands
 from app.core.pdf import ChromiumRenderer
 
-pytestmark = pytest.mark.chromium
-
 
 def _card(subjects: int) -> ReportCardContent:
     scheme = get_scheme("bseap-cce")
