@@ -39,6 +39,20 @@ def test_ADR_0025_sandbox_is_required_in_staging_and_prod(monkeypatch: pytest.Mo
         assert renderer.sandbox is expected
 
 
+def test_FR_QA5_085_another_browser_only_outside_staging_and_prod(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    path = tmp_path / "msedge.exe"
+    local = Settings(env=Environment.LOCAL, pdf_browser=path)
+    monkeypatch.setattr(core_pdf, "get_settings", lambda: local)
+    renderer = core_pdf.default_renderer()
+    assert isinstance(renderer, core_pdf.ChromiumRenderer)
+    assert renderer.browser == path
+    for env in (Environment.STAGING, Environment.PROD):
+        with pytest.raises(ValueError, match="SOS_PDF_BROWSER"):
+            Settings.model_construct(env=env, pdf_browser=path)._guard_auth()
+
+
 def test_renderer_moved_to_core_exports_reuses_the_same_objects() -> None:
     """``app.exports.pdf`` is a re-export: one renderer override for every caller."""
     assert exports_pdf.set_renderer is core_pdf.set_renderer

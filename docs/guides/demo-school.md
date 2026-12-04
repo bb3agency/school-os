@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.4 · 2026-12-03 (FA-12; feature waves F3, F4 and F14; own sign-in, wave I1) |
+| Version | 0.5 · 2026-12-04 (FA-12; feature waves F3, F4 and F14; own sign-in, wave I1; walked again, wave Q5) |
 | Requirements | FR-DEMO-001..034, FR-DEMO-044..050 ([docs/03 §3.38](../03-TRD.md)); decisions D86, D87, D101 ([decisions-to-confirm](../decisions-to-confirm.md)) |
 | Audience | The SchoolOS owner (selling and testing the requirements with schools), association partners who present SchoolOS |
 | Data | **Synthetic only** (CLAUDE.md invariant 11). The demo school "Sunrise Synthetic Demo School" and every person in it are made up by the generator. Never show, type or import a real school's data in a demo. |
@@ -29,8 +29,9 @@ owner's decision on hosting money (D2), so it is not built (FR-DEMO-015).
 **Ask the school on a laptop.** `make dev-host` runs the API and the worker with
 `SOS_KB_ENABLED=true` unless `.env` sets it, and says so in one line when it starts: "Ask the
 school is on, with the offline stand-in AI". The stand-in runs on the laptop, needs no internet
-and calls no real AI model: its written answer repeats the passages it found (at most three),
-each citing its source, or says it was not found. To turn Ask off, put `SOS_KB_ENABLED=false` in `.env`.
+and calls no real AI model: its written answer repeats the sentence that has most of the question's words
+from the passages it found (at most three), each citing its source, or says it was not found. The four
+questions the page suggests are answered from the school's records. To turn Ask off, put `SOS_KB_ENABLED=false` in `.env`.
 With `make dev` (everything in containers) put `SOS_KB_ENABLED=true` in `.env` yourself. The demo
 seed turns Ask on for the demo school (its AI answers setting and the school's `kb.ask.enabled`
 switch; FR-DEMO-044) and queues its documents for indexing. The worker indexes them, so keep
@@ -121,6 +122,10 @@ Every message ends with what to do next. The common ones:
 |---|---|
 | "Docker Desktop is not running: start it ..." | Start Docker Desktop, wait until it says it is running, then run the same command again. |
 | "Docker is not installed or not on PATH" | Install Docker Desktop (a developer job), then run the same command again. |
+| "SchoolOS is already running from this folder, in another window" | It is: use the address it names, or press Ctrl-C in that window and start again. |
+| "The web app of an earlier start still runs on port ..." | Run the command it names, then start again. |
+| "The web app's packages are out of date" | A developer runs `npm ci` in the project folder once, then start again. |
+| "This database was last used with a newer version of SchoolOS" | The project folder holds an older version than the one used before. Update the folder; nothing is lost. |
 | "... is taken: set SOS_... in .env to a free port" | Another program holds that port. Set the named line in `.env` to the example value it gives, then run the same command again. |
 | "not running: Postgres ... Run `docker start ...`" | You keep your containers (see above) and one is stopped. Run the command it names, then the same command again. |
 | "The sign-in name or password is not right" for a name of this page | Check the password `make dev-host` printed. Still refused: stop it and start it again (that repairs every made-up account), or run `make demo-reset`. |
@@ -174,13 +179,13 @@ admin. Say once, at the start: "Everything you see is made-up sample data."
 |---|---|---|
 | 0-1 | **Home** as the office admin | The office enters a student once; SchoolOS checks it against the other sources before any portal deadline. 15 blocking problems, the work waiting. |
 | 1-2 | **Imports** | Schools start from the spreadsheet they already have; an import can be undone for 24 hours. (Show the screen; do not upload a real file.) |
-| 2-4 | **Findings → Board readiness** (AP SSC 2027) | Which Class X students are ready for the board portal and which are not, and why. Open one student: the register says one spelling, Aadhaar-as-printed another. |
+| 2-4 | **Checks and submissions → Board readiness** (AP SSC 2027) | Which Class X students are ready for the board portal and which are not, and why. Open one student: the register says one spelling, Aadhaar-as-printed another. |
 | 4-5 | **Follow-ups** and **UDISE+ to-do** | Who must fix it: the parent (Aadhaar update) or the MEO (UDISE+). Slips already given; the two UDISE+ requests are overdue after 14 days. Print a parent slip. |
 | 5-6 | **A change with evidence** | Correct a field only through a change request with an evidence document; another person approves it. SchoolOS never auto-corrects an official record. (Do it live with a synthetic student.) |
 | 6-7 | **Ask the school** (sign in as principal) | Ask about a circular, for example "When are the half-yearly exams?": the answer cites the passages it used, each with a source chip that opens the document, or says it was not found in school records. Ask about something that is not in the documents to show "not found". Say that on a laptop the wording comes from an offline stand-in, not the real AI model, which the school's own deployment uses. |
 | 7-8 | **Fees → Dues** (sign in as accountant) | This year's dues, earlier-year dues first at the counter, transport bands, maker-checker for cancellations, refunds and concessions. The school is always the merchant; SchoolOS never holds money. |
-| 8-9 | **Compliance** and **Settings → Disclosure** | The fire NOC expires in three weeks and the reminder goes to its owner; the expired water certificate warns before the CBSE disclosure is published; the fire drill is overdue. |
-| 9-10 | **Brief** (sign in as owner) and **Go-live checklist** | What management reads every Monday: counts only, no student names. What is left before the school runs on SchoolOS. Close with the pricing page and "a demonstration on your own sample sheet". |
+| 8-9 | **School admin → Compliance certificates** and **CBSE disclosure** | The fire NOC expires in three weeks and the reminder goes to its owner; the expired water certificate warns before the CBSE disclosure is published; the fire drill is overdue. |
+| 9-10 | **Weekly brief** (sign in as owner) and **Go-live checklist** | What management reads every Monday: counts only, no student names. What is left before the school runs on SchoolOS. Close with the pricing page and "a demonstration on your own sample sheet". |
 
 ## 3. The 30-minute full tour by role
 
@@ -189,7 +194,7 @@ the ones that do not apply to that school.
 
 | Role and minutes | Screens, in order | What to do live |
 |---|---|---|
-| Office admin (0-7) | Home → Students → Findings → Board readiness → Follow-ups → UDISE+ to-do → Admissions (list, board) → Certificates → TC requests | Move an enquiry to "visit booked"; issue a bonafide certificate; mark a TC request "in preparation". |
+| Office admin (0-7) | Home → Students → Check before submitting → Board readiness → Follow-ups → UDISE+ to-do → Admissions (list, board) → Certificates → TC requests | Move an enquiry to "visit booked"; issue a bonafide certificate; mark a TC request "in preparation". |
 | Office admin, records of people (7-10) | Staff register → Staff safety → Trainings → Compliance → Checks → Committees → Parent-teacher meetings | Log a fire drill done today (the overdue warning clears); open the PTM and show the slots and the section pack. |
 | Class teacher of VI-A (10-14) | Attendance (choose VI-A, today) → Marks → Report cards (VI-A) → Flags → Policies to read | Mark today's attendance; open the approved report cards; read and confirm the AI policy. Then sign in as VIII-A's teacher (`teacher8a.demo`) and draft remarks from the phrase bank. |
 | Exam coordinator (14-18) | Marks → Entry progress → Settings → Subjects (link IX/X free-text subjects) → Report cards → Assessment schemes → Exam schedule → Half-yearly exam → Rooms → seating plan | Generate VIII-A's report cards (lock "Unit test 1" is already done); print hall tickets and door lists from the seating plan. |
@@ -207,8 +212,8 @@ Write down the answer against the D-number; the owner confirms decisions with th
 |---|---|---|---|
 | Student record and sources | Students → a student → sources | Which sources you keep today (register, Aadhaar copy, UDISE+, board registration); who may change identity fields | §3.3 · D87 |
 | Import and onboarding | Imports; Go-live checklist | The spreadsheet you have; is 24 hours to undo an import enough | §3.4, §3.59 · D84, D93-D, D99 |
-| Data-quality checks | Findings, Findings → Rules | Which mismatches block you at the portals; initials and spelling rules | §3.5 · D86 |
-| Board readiness and follow-ups | Findings → Readiness → Follow-ups | Who fixes what (parent, MEO, school); 14 days before "overdue" | §3.30, §3.34 · D84, D85 |
+| Data-quality checks | Check before submitting, its button What SchoolOS checks | Which mismatches block you at the portals; initials and spelling rules | §3.5 · D86 |
+| Board readiness and follow-ups | Board readiness → Follow-ups | Who fixes what (parent, MEO, school); 14 days before "overdue" | §3.30, §3.34 · D84, D85 |
 | UDISE+ corrections and to-do | UDISE+ to-do, corrections | Your MEO's letter format; what you repeat in the UDISE+ Student Module | §3.34, §3.35 · D85 |
 | Change requests with evidence | Change requests | Who approves identity changes; what evidence you accept | §3.6 |
 | Ask the school | Ask (principal) | Which questions you ask most; whether AI answers on your own records are acceptable | §3.8, §3.25, §3.39 · D86 |

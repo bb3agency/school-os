@@ -1189,12 +1189,50 @@ def pdf_browser_missing(executable: str) -> bool:
     return not (build.parent / f"chromium_headless_shell-{revision}").is_dir()
 
 
+PDF_VAR = "SOS_PDF_BROWSER"
+SHELL_NAMES = ("chrome-headless-shell.exe", "headless_shell.exe", "chrome-headless-shell")
+INSTALLED_BROWSERS = (
+    r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    "/usr/bin/google-chrome",
+    "/usr/bin/chromium",
+)
+
+
+def other_pdf_browser(
+    playwright: Path, installed: tuple[str, ...] = INSTALLED_BROWSERS
+) -> Path | None:
+    """A browser on this computer that prints as well (FR-QA5-085): the newest headless shell of
+    another Playwright (the web tests install one), else Edge or Chrome."""
+
+    def revision(folder: Path) -> int:
+        number = folder.name.rpartition("-")[2]
+        return int(number) if number.isdigit() else 0
+
+    for build in sorted(playwright.glob("chromium_headless_shell-*"), key=revision, reverse=True):
+        for name in SHELL_NAMES:
+            for found in build.glob(f"*/{name}"):
+                return found
+    return next((Path(path) for path in installed if Path(path).is_file()), None)
+
+
 def check_pdf_browser(env: dict[str, str]) -> bool:
-    """Warn (never stop, never download) when the host worker cannot print PDFs (FR-DEMO-042)."""
+    """Find another browser, or warn (never stop, never download), when Playwright's own build that
+    prints PDFs is missing (FR-DEMO-042, FR-QA5-085)."""
+    if (env.get(PDF_VAR) or "").strip():
+        return True
     done = subprocess.run(
         [PY, "-c", PDF_BROWSER], cwd=API_DIR, env=env, capture_output=True, text=True, check=False
     )
     if done.returncode == 0 and not pdf_browser_missing(done.stdout):
+        return True
+    wanted = Path(done.stdout.strip() or ".")  # .../ms-playwright/chromium-<rev>/<os>/chrome.exe
+    other = other_pdf_browser(wanted.parent.parent.parent) if done.returncode == 0 else None
+    if other is not None:
+        env[PDF_VAR] = str(other)
+        print(f"  PDFs are printed with {other}")
         return True
     print(
         paint(

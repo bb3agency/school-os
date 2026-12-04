@@ -588,11 +588,41 @@ def test_FR_DEMO_042_missing_browser_prints_the_command_and_downloads_nothing(
         return Done()
 
     monkeypatch.setattr(dev.subprocess, "run", fake_run)
+    monkeypatch.setattr(dev, "other_pdf_browser", lambda playwright: None)
     assert dev.check_pdf_browser({}) is False
     out = capsys.readouterr().out
     assert "uv run python -m playwright install chromium" in out
     assert len(calls) == 1
     assert "install" not in " ".join(calls[0])  # it only asks Playwright where the browser is
+
+
+def test_FR_QA5_085_another_installed_browser_prints_the_pdfs(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    # The laptop had two newer headless shells, Edge and Chrome, and no certificate, receipt or
+    # letter could be printed: the project's Python wanted its own build.
+    dev = _dev()
+    edge = tmp_path / "msedge.exe"
+    assert dev.other_pdf_browser(tmp_path, (str(edge),)) is None
+    edge.write_bytes(b"")
+    assert dev.other_pdf_browser(tmp_path, (str(edge),)) == edge
+    for build in ("999", "1234", "1243"):
+        shell = (
+            tmp_path / f"chromium_headless_shell-{build}" / "win64" / "chrome-headless-shell.exe"
+        )
+        shell.parent.mkdir(parents=True)
+        shell.write_bytes(b"")
+    assert dev.other_pdf_browser(tmp_path, (str(edge),)) == shell
+
+    class Done:
+        returncode = 0
+        stdout = str(tmp_path / "chromium-1194" / "chrome-win" / "chrome.exe")
+
+    monkeypatch.setattr(dev.subprocess, "run", lambda *_, **__: Done())
+    env: dict[str, str] = {}
+    assert dev.check_pdf_browser(env) is True
+    assert env == {"SOS_PDF_BROWSER": str(shell)}
+    assert "WARNING" not in capsys.readouterr().out
 
 
 def test_FR_DEMO_043_docker_not_running_says_start_it(
