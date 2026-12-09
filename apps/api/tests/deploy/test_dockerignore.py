@@ -93,6 +93,9 @@ def test_FR_QA5_004_every_file_the_web_image_type_checks_comes_with_what_it_impo
     missing = []
     for path in files:
         for target in IMPORT.findall(path.read_text(encoding="utf-8")):
+            if target.startswith("./.next/"):
+                # next-env.d.ts (left by a local build) points at types `next build` writes itself.
+                continue
             base = WEB / "src" / target[2:] if target.startswith("@/") else path.parent / target
             names = [f"{base}{end}" for end in ("", ".ts", ".tsx", ".d.ts", "/index.ts")]
             there = [Path(os.path.normpath(n)) for n in [*names, f"{base}/index.tsx"]]
