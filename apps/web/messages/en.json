@@ -4246,6 +4246,7 @@
   "auth": {
     "signedInAs": "Signed in as {name}",
     "lockNow": "Lock now",
+    "lockUnsaved": "Some work on this computer is not saved yet: attendance, marks or ticks. If you lock now, it is lost. Lock anyway?",
     "lockNowHint": "Sign out at once so no one else can use this computer as you.",
     "signOut": "Sign out",
     "signingOut": "Signing out…",
