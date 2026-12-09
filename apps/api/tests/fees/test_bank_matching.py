@@ -301,7 +301,7 @@ def test_FR_QA5_105_the_access_report_says_a_cheque_was_returned(school: Any) ->
         ChequeReturnIn(returned_on=today, reason="Returned by the bank"),
     )
     with tenant_session(school.tenant_id) as s:
-        student_id = s.execute(
+        student_id: uuid.UUID = s.execute(
             text(
                 "SELECT a.student_id FROM fin.receipts r JOIN fin.student_fee_accounts a "
                 "ON a.id = r.account_id WHERE r.id = :r"
