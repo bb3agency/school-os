@@ -1949,20 +1949,31 @@ DrillsManage = Depends(require_platform("platform.drills.manage"))
 
 
 @router.get("/settings/cert-in-contact", response_model=drills.CertInContactStateOut)
-def get_cert_in_contact(*, ctx: Annotated[Ctx, IncidentsRead]) -> drills.CertInContactStateOut:
-    """SchoolOS's designated CERT-In point of contact (name and role only), or ``null``."""
-    return drills.get_cert_in_contact()
+def get_cert_in_contact(
+    *, response: Response, ctx: Annotated[Ctx, IncidentsRead]
+) -> drills.CertInContactStateOut:
+    """SchoolOS's designated CERT-In point of contact (name and role only), or ``null``; the
+    ETag is the state's ``version``."""
+    out = drills.get_cert_in_contact()
+    _etag(response, out.version)
+    return out
 
 
 @router.put("/settings/cert-in-contact", response_model=drills.CertInContactStateOut)
 def designate_cert_in_contact(
     *,
     data: drills.CertInContactIn,
+    response: Response,
     ctx: Annotated[Ctx, Depends(require_platform("platform.incidents.contact"))],
+    if_match: IfMatch = None,
 ) -> drills.CertInContactStateOut:
     """Designate or replace the CERT-In point of contact (step-up; platform owners). Name and
-    role only: a digit or an e-mail address is refused (422)."""
-    return drills.designate_cert_in_contact(_actor(ctx), data)
+    role only: a digit or an e-mail address is refused (422). ``If-Match`` with the state's
+    ``version`` is required (400 ``if_match_required``; 412 when another owner designated
+    someone since the screen was read, FR-QA5-167)."""
+    out = drills.designate_cert_in_contact(_actor(ctx), data, expected_version=_version(if_match))
+    _etag(response, out.version)
+    return out
 
 
 @router.get("/restore-drills", response_model=Page[drills.RestoreDrillOut])

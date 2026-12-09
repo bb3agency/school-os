@@ -134,7 +134,7 @@ const notFound: [number, unknown] = [
 export function opsAnswer(method: string, path: string): [number, unknown] | undefined {
   if (method !== "GET") return undefined;
   if (path === "/api/v1/platform/settings/cert-in-contact")
-    return [200, { current: null } satisfies Schemas["CertInContactStateOut"]];
+    return [200, { current: null, version: 0 } satisfies Schemas["CertInContactStateOut"]];
   if (path === "/api/v1/platform/restore-drills")
     return [200, { data: [RESTORE_DRILL], next_cursor: null }];
   if (path.startsWith("/api/v1/platform/restore-drills/"))

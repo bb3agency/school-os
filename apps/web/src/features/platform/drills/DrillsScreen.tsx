@@ -25,7 +25,7 @@ import {
   ENVIRONMENTS,
   RESTORE_CHECKS,
   RESULTS,
-  contactSchema,
+  contactDialogSchema,
   designateCertInContact,
   fetchCertInContact,
   fetchRestoreDrills,
@@ -92,13 +92,18 @@ function ContactCard({ designate }: { designate: boolean }) {
             description={t("contactDialogBody")}
             confirmLabel={t("contactDesignate")}
             stepUp
-            schema={contactSchema}
+            schema={contactDialogSchema}
             invalidate={[DRILL_KEYS.contact]}
             errorNamespace="platform.drills"
             submit={(data) => designateCertInContact(api, data)}
           >
             {(errors) => (
               <>
+                <input
+                  type="hidden"
+                  name="version"
+                  defaultValue={state.status === "ready" ? state.data.version : ""}
+                />
                 <TextField
                   name="name"
                   label={t("contactName")}

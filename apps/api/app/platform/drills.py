@@ -53,12 +53,12 @@ from pydantic import (
     field_validator,
     model_validator,
 )
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.db import platform_session
-from app.core.errors import Conflict, NotFound, ValidationFailed
+from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
 from app.core.ids import new_id
 from app.platform import models as m
 from app.platform import repository as repo
@@ -351,6 +351,10 @@ class CertInContactOut(_Out):
 
 class CertInContactStateOut(_Out):
     current: CertInContactOut | None = Field(description="None until an owner designates one.")
+    version: int = Field(
+        description="How many designations were made so far (0 before the first); sent back as "
+        "If-Match when designating (FR-QA5-167)."
+    )
 
 
 def _current_contact(s: Session) -> Any:
@@ -358,28 +362,43 @@ def _current_contact(s: Session) -> Any:
     return repo.get_by(s, t, t.c.ended_at.is_(None))
 
 
+def _contact_version(s: Session) -> int:
+    """Designations are only ever added (a new one ends the previous one), so their number grows
+    with every change: the state's version."""
+    return int(s.execute(select(func.count()).select_from(m.cert_in_contacts)).scalar_one())
+
+
+def _contact_state(s: Session, row: Any) -> CertInContactStateOut:
+    return CertInContactStateOut(
+        current=None if row is None else CertInContactOut.model_validate(dict(row)),
+        version=_contact_version(s),
+    )
+
+
 def get_cert_in_contact() -> CertInContactStateOut:
     with platform_session() as s:
-        row = _current_contact(s)
-        return CertInContactStateOut(
-            current=None if row is None else CertInContactOut.model_validate(dict(row))
-        )
+        return _contact_state(s, _current_contact(s))
 
 
-def designate_cert_in_contact(actor: Actor, data: CertInContactIn) -> CertInContactStateOut:
+def designate_cert_in_contact(
+    actor: Actor, data: CertInContactIn, *, expected_version: int | None = None
+) -> CertInContactStateOut:
     """Designate (or replace) the CERT-In point of contact. The same name and role again change
-    nothing. Audit ``incident.cert_in_contact_designated`` (whether one was replaced; never the
-    name or role)."""
+    nothing. ``expected_version``: the state the owner read (412 when another owner designated
+    someone since; FR-QA5-167). Audit ``incident.cert_in_contact_designated`` (whether one was
+    replaced; never the name or role)."""
     operator_id = must(actor.operator_id)
     t = m.cert_in_contacts
     with platform_session() as s, db_errors():
         current = repo.get_by(s, t, t.c.ended_at.is_(None), for_update=True)
+        if expected_version is not None and _contact_version(s) != expected_version:
+            raise PreconditionFailed()
         if (
             current is not None
             and current["name"] == data.name
             and current["role_title"] == data.role_title
         ):
-            return CertInContactStateOut(current=CertInContactOut.model_validate(dict(current)))
+            return _contact_state(s, current)
         at = now()
         if current is not None:
             repo.update_row(
@@ -405,7 +424,7 @@ def designate_cert_in_contact(actor: Actor, data: CertInContactIn) -> CertInCont
             row["id"],
             {"replaced": current is not None},
         )
-        return CertInContactStateOut(current=CertInContactOut.model_validate(dict(row)))
+        return _contact_state(s, row)
 
 
 # --- restore drills ---------------------------------------------------------------------------

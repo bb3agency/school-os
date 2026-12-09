@@ -12393,10 +12393,16 @@
               }
             ],
             "description": "None until an owner designates one."
+          },
+          "version": {
+            "description": "How many designations were made so far (0 before the first); sent back as If-Match when designating (FR-QA5-167).",
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
-          "current"
+          "current",
+          "version"
         ],
         "title": "CertInContactStateOut",
         "type": "object"
@@ -145066,7 +145072,7 @@
     },
     "/api/v1/platform/settings/cert-in-contact": {
       "get": {
-        "description": "SchoolOS's designated CERT-In point of contact (name and role only), or ``null``.",
+        "description": "SchoolOS's designated CERT-In point of contact (name and role only), or ``null``; the\nETag is the state's ``version``.",
         "operationId": "get_cert_in_contact_api_v1_platform_settings_cert_in_contact_get",
         "responses": {
           "200": {
@@ -145097,7 +145103,7 @@
               "Retry-After": {
                 "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
                 "schema": {
-                  "minimum": 1.0,
+                  "minimum": 1,
                   "type": "integer"
                 }
               }
@@ -145110,8 +145116,26 @@
         ]
       },
       "put": {
-        "description": "Designate or replace the CERT-In point of contact (step-up; platform owners). Name and\nrole only: a digit or an e-mail address is refused (422).",
+        "description": "Designate or replace the CERT-In point of contact (step-up; platform owners). Name and\nrole only: a digit or an e-mail address is refused (422). ``If-Match`` with the state's\n``version`` is required (400 ``if_match_required``; 412 when another owner designated\nsomeone since the screen was read, FR-QA5-167).",
         "operationId": "designate_cert_in_contact_api_v1_platform_settings_cert_in_contact_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -145161,7 +145185,7 @@
               "Retry-After": {
                 "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
                 "schema": {
-                  "minimum": 1.0,
+                  "minimum": 1,
                   "type": "integer"
                 }
               }

@@ -14083,13 +14083,16 @@ export interface paths {
         };
         /**
          * Get Cert In Contact
-         * @description SchoolOS's designated CERT-In point of contact (name and role only), or ``null``.
+         * @description SchoolOS's designated CERT-In point of contact (name and role only), or ``null``; the
+         *     ETag is the state's ``version``.
          */
         get: operations["get_cert_in_contact_api_v1_platform_settings_cert_in_contact_get"];
         /**
          * Designate Cert In Contact
          * @description Designate or replace the CERT-In point of contact (step-up; platform owners). Name and
-         *     role only: a digit or an e-mail address is refused (422).
+         *     role only: a digit or an e-mail address is refused (422). ``If-Match`` with the state's
+         *     ``version`` is required (400 ``if_match_required``; 412 when another owner designated
+         *     someone since the screen was read, FR-QA5-167).
          */
         put: operations["designate_cert_in_contact_api_v1_platform_settings_cert_in_contact_put"];
         post?: never;
@@ -26060,6 +26063,11 @@ export interface components {
         CertInContactStateOut: {
             /** @description None until an owner designates one. */
             current: components["schemas"]["CertInContactOut"] | null;
+            /**
+             * Version
+             * @description How many designations were made so far (0 before the first); sent back as If-Match when designating (FR-QA5-167).
+             */
+            version: number;
         };
         /** ChangePlanIn */
         ChangePlanIn: {
@@ -88412,7 +88420,9 @@ export interface operations {
     designate_cert_in_contact_api_v1_platform_settings_cert_in_contact_put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };

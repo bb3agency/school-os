@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -94,6 +94,27 @@ describe("Drills screen (FR-PLT-097..103)", () => {
     expect(await screen.findByText(/Synthetic Lead, Security lead/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: dm.contactReplace })).toBeInTheDocument();
     expect(stub.callsTo("GET /bff/api/v1/platform/restore-drills")).toHaveLength(0);
+  });
+
+  it("FR-QA5-167: designating sends the version the dialog was opened on as If-Match", async () => {
+    setPermissions(["platform.incidents.read", "platform.incidents.contact"]);
+    const url = "PUT /bff/api/v1/platform/settings/cert-in-contact";
+    stub.routes["GET /bff/api/v1/platform/settings/cert-in-contact"] = () =>
+      Response.json({ current: null, version: 3 });
+    stub.routes[url] = () => Response.json({ current: null, version: 4 });
+    const user = userEvent.setup();
+    renderWithIntl(<DrillsScreen />);
+    await user.click(await screen.findByRole("button", { name: dm.contactDesignate }));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText(dm.contactName), "Synthetic Lead");
+    await user.type(within(dialog).getByLabelText(dm.contactRole), "Security lead");
+    await user.click(within(dialog).getByRole("button", { name: dm.contactDesignate }));
+    await waitFor(() => expect(stub.callsTo(url)).toHaveLength(1));
+    expect(stub.callsTo(url)[0]?.headers.get("if-match")).toBe('"3"');
+    expect(JSON.parse(stub.callsTo(url)[0]?.body ?? "{}")).toEqual({
+      name: "Synthetic Lead",
+      role_title: "Security lead",
+    });
   });
 });
 
