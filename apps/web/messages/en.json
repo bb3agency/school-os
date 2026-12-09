@@ -12009,6 +12009,7 @@
         "no_optin": "The guardian has not agreed to these messages",
         "opted_out": "The guardian stopped these messages",
         "optin_for_other_number": "The number changed after the guardian agreed",
+        "same_number": "Another parent with the same mobile number gets it, so it is sent once",
         "no_mobile_number": "No mobile number on record",
         "messaging_paused": "Sending was paused",
         "messaging_not_connected": "WhatsApp was not connected",
