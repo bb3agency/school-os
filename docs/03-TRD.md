@@ -4192,6 +4192,7 @@ No test opened the product as each person sees it: on the real stack, with the d
 | FR-QA5-086 | The demo school MUST start checked and counted: one whole check of its records whatever the worker did meanwhile, and yesterday's usage counts for its Plan and billing page. A home page MUST NOT offer the first steps of a new school to a school whose records are there and checked. | T |
 | FR-QA5-087 | A go-live step MUST offer its button only to someone whose menu holds the screen it opens: the owner's students step led to Imports and "no access". | T |
 | FR-QA5-088 | School settings MUST show the certificate format, paper and numbers only to those who work with certificates; for everyone else the refused calls made the numbers card say something untrue. | T |
+| FR-QA5-089 | An operator without `platform.invoices.read` MUST NOT get a link to an invoice's page, and a refused list MUST NOT send an operator to "your school's office admin". | T |
 
 *As built (2026-12-04):* no migration, no contract change. `scripts/dev.py` (`only_copy`, `left_behind`, `end_together`, `web_packages_current`), `app/platform/synthetic.py` (`retire_school`), `app/devtools/platform_seeder.py` (`seed_demo_school`), `app/knowledge/gateway/fake.py`; web: `globals.css`, `components/ui/{StatCard,ErrorSummary,ActionDialog,Card,SegmentedControl}.tsx`, `components/form/{FilterToolbar,DateField,Combobox}.tsx`, `components/console/DataTableV2.tsx`, `features/settings/BoardsCard.tsx`.
 

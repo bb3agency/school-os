@@ -301,6 +301,12 @@ describe("school detail actions (FR-PLT-004..005, SEC-027)", () => {
     renderWithIntl(<SchoolDetailScreen schoolId={T} tab="invoices" />);
     expect((await screen.findAllByText(pm.schoolDetail.invoicesLatest)).length).toBeGreaterThan(0);
     expect(stub.callsTo("GET /bff/api/v1/platform/invoices")).toHaveLength(0);
+    // FR-QA5-089: the number is no link to a page this operator may not open.
+    expect(
+      screen
+        .queryAllByRole("link")
+        .filter((a) => a.getAttribute("href")?.startsWith("/platform/invoices/")),
+    ).toEqual([]);
   });
 
   it("a new school's Flags tab names the modules that wait for SchoolOS (FR-LIVE-004)", async () => {
