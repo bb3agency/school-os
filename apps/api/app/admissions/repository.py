@@ -179,10 +179,28 @@ def with_phone(
     return list(session.scalars(stmt.order_by(Row.created_at.desc(), Row.id).limit(200)))
 
 
-def with_sibling_guardian(session: Session, guardian_id: uuid.UUID) -> list[Row]:
-    """Enquiries staff linked to this current guardian (sibling suggestion confirmed)."""
-    stmt = select(Row).where(Row.sibling_guardian_id == guardian_id)
-    return list(session.scalars(stmt.order_by(Row.created_at, Row.id).limit(500)))
+def subject_ids(
+    session: Session,
+    *,
+    digests: Collection[bytes] = (),
+    guardian_id: uuid.UUID | None = None,
+    student_id: uuid.UUID | None = None,
+) -> list[uuid.UUID]:
+    """Every enquiry of an access report or erasure subject, oldest first: those with one of
+    the phone ``digests``, those staff linked to ``guardian_id`` (sibling suggestion confirmed)
+    and the one that led to ``student_id``'s admission. Ids only and no cap, so the report counts
+    and the erasure deletes all of them (FR-QA5-150)."""
+    wanted: list[ColumnElement[bool]] = []
+    if digests:
+        wanted.append(Row.phone_bidx.in_(list(digests)))
+    if guardian_id is not None:
+        wanted.append(Row.sibling_guardian_id == guardian_id)
+    if student_id is not None:
+        wanted.append(Row.student_id == student_id)
+    if not wanted:
+        return []
+    stmt = select(Row.id).where(or_(*wanted)).order_by(Row.created_at, Row.id)
+    return list(session.scalars(stmt))
 
 
 def same_class(
@@ -351,21 +369,16 @@ def delete_enquiries(session: Session, ids: Collection[uuid.UUID]) -> int:
     return int(result.rowcount or 0)  # type: ignore[attr-defined]
 
 
-def of_student(session: Session, student_id: uuid.UUID) -> list[Row]:
-    stmt = select(Row).where(Row.student_id == student_id).order_by(Row.created_at, Row.id)
-    return list(session.scalars(stmt))
-
-
-def events_for(session: Session, ids: Collection[uuid.UUID]) -> list[Event]:
+def event_counts(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, int]:
+    """Timeline entries per enquiry (counted in SQL, every entry)."""
     if not ids:
-        return []
+        return {}
     stmt = (
-        select(Event)
+        select(Event.enquiry_id, func.count())
         .where(Event.enquiry_id.in_(list(ids)))
-        .order_by(Event.created_at, Event.id)
-        .limit(2000)
+        .group_by(Event.enquiry_id)
     )
-    return list(session.scalars(stmt))
+    return {enquiry_id: int(n) for enquiry_id, n in session.execute(stmt)}
 
 
 def stale_ciphertexts(session: Session, version: int, limit: int) -> list[Row]:
@@ -416,7 +429,7 @@ __all__ = [
     "current_tenant_id",
     "delete_enquiries",
     "due_for_reminder",
-    "events_for",
+    "event_counts",
     "events_of",
     "expired_admitted_contacts",
     "expired_unadmitted",
@@ -428,14 +441,13 @@ __all__ = [
     "key_census",
     "mark_reminded",
     "now",
-    "of_student",
     "phone_key_versions",
     "report_rows",
     "same_class",
     "search",
     "set_values",
     "stale_ciphertexts",
+    "subject_ids",
     "update_row",
     "with_phone",
-    "with_sibling_guardian",
 ]

@@ -236,3 +236,44 @@ def test_FR_DPDP_081_a_guardians_erasure_keeps_the_held_childs_enquiry(
         (left,) = service.subject_report(db, subject)
     assert len(left.rows) == 1
     assert S.row(admin_engine, about_held)["student_id"] == student
+
+
+def test_FR_QA5_150_a_phones_access_report_and_erasure_cover_every_enquiry(
+    school: Any, admin_engine: Engine
+) -> None:
+    """A family that enquired more than 200 times (a busy phone, years of seasons): the access
+    report counts and the erasure deletes every enquiry with that phone, not the newest 200."""
+    phone = S.phone_number()
+    guardian = _guardian(school, phone)
+    first = S.enquiry(school, first_name="Nila", phone=phone)
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO sis.admission_enquiries SELECT (jsonb_populate_record("
+                "NULL::sis.admission_enquiries, to_jsonb(e) || jsonb_build_object("
+                "'id', gen_random_uuid(), 'created_at', e.created_at - make_interval(mins => n)"
+                "))).* FROM sis.admission_enquiries e, generate_series(1, 229) AS n "
+                "WHERE e.id = :i"
+            ),
+            {"i": first},
+        )
+    other = S.enquiry(school, first_name="Pari", phone=S.phone_number())
+    subject = Subject("guardian", guardian)
+    with tenant_session(school.tenant_id) as db:
+        (section,) = service.subject_report(db, subject)
+    assert len(section.rows) == 230
+    assert section.note is None
+    with tenant_session(school.tenant_id) as db:
+        (dry,) = service.erase_for_subject(db, subject, {"admission_enquiries"}, dry_run=True)
+    assert dry.count == 230
+    with tenant_session(school.tenant_id) as db:
+        (done,) = service.erase_for_subject(db, subject, {"admission_enquiries"}, dry_run=False)
+    assert done.count == 230
+    with admin_engine.connect() as c:
+        left = set(
+            c.scalars(
+                text("SELECT id FROM sis.admission_enquiries WHERE tenant_id = :t"),
+                {"t": school.tenant_id},
+            )
+        )
+    assert left == {other}

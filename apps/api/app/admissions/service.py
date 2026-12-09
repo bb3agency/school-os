@@ -38,7 +38,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections import Counter
-from collections.abc import Collection, Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any, Final
 from zoneinfo import ZoneInfo
@@ -1873,9 +1873,16 @@ tenancy.register_data_owner(
 # --- access report and erasure (ADR-0048; FR-ENQ-040) -------------------------------------------
 
 
-def _subject_rows(session: Session, subject: Subject) -> list[Row]:
+# Ids per statement when a subject's enquiries are checked or deleted (bound-parameter limit).
+_SUBJECT_CHUNK: Final = 5000
+# Enquiries the access report lists (the count above them is always complete).
+_REPORT_SHOWN: Final = 500
+
+
+def _subject_ids(session: Session, subject: Subject) -> list[uuid.UUID]:
+    """Every enquiry of the subject, oldest first (no cap; FR-QA5-150)."""
     if subject.kind == "student":
-        return repo.of_student(session, subject.id)
+        return repo.subject_ids(session, student_id=subject.id)
     if subject.kind != "guardian":
         return []
     digests = []
@@ -1883,9 +1890,12 @@ def _subject_rows(session: Session, subject: Subject) -> list[Row]:
         found = students.guardian_phone_index(session, subject.id, key_version=version)
         if found is not None:
             digests.append(found.digest)
-    rows = {r.id: r for r in repo.with_phone(session, digests)}
-    rows.update({r.id: r for r in repo.with_sibling_guardian(session, subject.id)})
-    return sorted(rows.values(), key=lambda r: (r.created_at, r.id))
+    return repo.subject_ids(session, digests=digests, guardian_id=subject.id)
+
+
+def _chunks(ids: list[uuid.UUID]) -> Iterator[list[uuid.UUID]]:
+    for start in range(0, len(ids), _SUBJECT_CHUNK):
+        yield ids[start : start + _SUBJECT_CHUNK]
 
 
 def _fmt_date(value: dt.date | dt.datetime | None) -> str:
@@ -1900,12 +1910,13 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
     """The subject's admission enquiries (a guardian: enquiries with their phone or linked to
     them as a sibling's guardian; a student: the enquiry that led to the admission). The
     family's own entries only; staff notes are summarised as present or not."""
-    rows = _subject_rows(session, subject)
-    if not rows:
+    ids = _subject_ids(session, subject)
+    if not ids:
         return []
-    names = _lookups(session, rows)
-    events = Counter(e.enquiry_id for e in repo.events_for(session, [r.id for r in rows]))
-    shown = rows[:500]
+    found = repo.get_many(session, ids[:_REPORT_SHOWN])
+    shown = [found[i] for i in ids[:_REPORT_SHOWN] if i in found]
+    names = _lookups(session, shown)
+    events = repo.event_counts(session, [r.id for r in shown])
     return [
         ReportSection(
             class_key=RECORD_CLASS,
@@ -1939,7 +1950,11 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
                 )
                 for r in shown
             ),
-            note=f"Showing the first 500 of {len(rows)} entries" if len(rows) > 500 else None,
+            note=(
+                f"Showing the first {_REPORT_SHOWN} of {len(ids)} entries"
+                if len(ids) > _REPORT_SHOWN
+                else None
+            ),
         )
     ]
 
@@ -1951,14 +1966,17 @@ def erase_for_subject(
     student record an admission created is not touched (it is an official record)."""
     if RECORD_CLASS not in class_keys or subject.kind not in ("student", "guardian"):
         return []
-    ids = [r.id for r in _subject_rows(session, subject)]
+    ids = _subject_ids(session, subject)
     # A guardian's erasure keeps the enquiries about a child under a legal hold (ADR-0059).
     held = holds.check(session, job="privacy.erasure", record_class=RECORD_CLASS)
-    kept = set(ids) if held.whole_class else repo.about_students(session, ids, held.student_ids)
+    kept: set[uuid.UUID] = set(ids) if held.whole_class else set()
+    if not held.whole_class and held.student_ids:
+        for part in _chunks(ids):
+            kept |= repo.about_students(session, part, held.student_ids)
     ids = [i for i in ids if i not in kept]
     if dry_run:
         return [ErasureOutcome(RECORD_CLASS, len(ids), held=len(kept))]
-    count = repo.delete_enquiries(session, ids)
+    count = sum(repo.delete_enquiries(session, part) for part in _chunks(ids))
     audit.record(
         session,
         action=ERASED_EVENT,

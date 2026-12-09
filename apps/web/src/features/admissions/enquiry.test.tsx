@@ -263,4 +263,16 @@ describe("the office edits and admits an enquiry (wave A2-9)", () => {
       JSON.parse(stub.callsTo("POST /bff/api/v1/admissions/enquiries/search")[0]?.body ?? "{}"),
     ).toMatchObject({ academic_year_id: THIS_YEAR, open_only: true });
   });
+
+  it("a stage whose enquiries are past the board's 200 never says None (FR-QA5-151)", async () => {
+    stub.routes["GET /bff/api/v1/admissions/overview"] = () =>
+      Response.json({ ...OVERVIEW, stage_counts: { ...OVERVIEW.stage_counts, new: 30 } });
+    stub.routes["POST /bff/api/v1/admissions/enquiries/search"] = () =>
+      Response.json({ data: [], next_cursor: null, total: 30, limit: 200 });
+    renderWithIntl(<BoardScreen />);
+    const stage = (await screen.findByRole("heading", { name: /^New/ })).closest("li");
+    expect(stage).not.toBeNull();
+    await waitFor(() => expect(stage).toHaveTextContent("30 more in the register"));
+    expect(within(stage as HTMLElement).queryByText(messages.en.admissions.board.empty)).toBeNull();
+  });
 });

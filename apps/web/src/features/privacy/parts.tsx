@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useRef, useState } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -79,18 +79,28 @@ const OUTCOME_VARIANTS: Record<ErasurePlanRow["outcome"], PillVariant> = {
 /** "Can be erased" / "Kept: school record" / "Kept: required by law" / "Kept until 31/03/2035". */
 export function OutcomePill({ row }: { row: ErasurePlanRow }) {
   const t = useTranslations("privacy.erasure.outcome");
-  const label =
-    row.outcome === "retention_running"
-      ? row.until
-        ? t("until", { date: formatDate(row.until) ?? row.until })
-        : t("retention_running")
-      : t(row.outcome);
+  let label: ReactNode = t(row.outcome);
+  if (row.outcome === "retention_running" && row.until) {
+    // The date stays in one piece: the chip may wrap in a narrow column, but never inside the
+    // date ("30/04/202" above "9", FR-QA5-162).
+    const date = formatDate(row.until) ?? row.until;
+    const [before = "", after = ""] = t("until", { date: DATE_MARK }).split(DATE_MARK);
+    label = (
+      <>
+        {before}
+        <span className="whitespace-nowrap">{date}</span>
+        {after}
+      </>
+    );
+  }
   return (
     <Pill variant={OUTCOME_VARIANTS[row.outcome]} size="sm" wrap>
       <span className="num">{label}</span>
     </Pill>
   );
 }
+
+const DATE_MARK = "⁣date⁣";
 
 /** GET /privacy/files/{id}; polls while the worker makes the PDF (not in a hidden tab). */
 function usePrivacyFile(exportId: string) {

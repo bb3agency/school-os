@@ -139,9 +139,11 @@ export function BoardScreen() {
                       </li>
                     ))}
                   </ul>
-                ) : (
+                ) : total === 0 ? (
                   <p className="mt-3 text-sm text-ink-muted">{t("empty")}</p>
-                )}
+                ) : null}
+                {/* A busy season can hold more open enquiries than the board reads: a stage
+                    whose names are all past them says how many, never "None" (FR-QA5-151). */}
                 {total > Math.min(items.length, SHOWN_PER_STAGE) ? (
                   <p className="mt-2 text-xs text-ink-muted">
                     {t("more", { count: total - Math.min(items.length, SHOWN_PER_STAGE) })}

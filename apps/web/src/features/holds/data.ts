@@ -46,11 +46,13 @@ export const placeSchema = z
   });
 export type PlaceInput = z.output<typeof placeSchema>;
 
-export type HoldAction = "approve" | "reject" | "request-lift" | "approve-lift" | "cancel-lift";
+export type HoldAction =
+  "approve" | "reject" | "withdraw" | "request-lift" | "approve-lift" | "cancel-lift";
 
 /** Which actions a row offers (the API decides again; `can_approve` is false for the asker). */
 export function actionsFor(hold: Hold): HoldAction[] {
-  if (hold.status === "pending") return hold.can_approve ? ["approve", "reject"] : ["reject"];
+  // The asker takes back their own request (the API's reject, by the asker: FR-QA5-161).
+  if (hold.status === "pending") return hold.can_approve ? ["approve", "reject"] : ["withdraw"];
   if (hold.status === "active") return ["request-lift"];
   if (hold.status === "lift_pending")
     return hold.can_approve ? ["approve-lift", "cancel-lift"] : ["cancel-lift"];
@@ -78,6 +80,7 @@ export function placeBody(input: PlaceInput): HoldCreate {
 const ACTION_PATHS = {
   approve: "/api/v1/privacy/holds/{hold_id}:approve",
   reject: "/api/v1/privacy/holds/{hold_id}:reject",
+  withdraw: "/api/v1/privacy/holds/{hold_id}:reject",
   "request-lift": "/api/v1/privacy/holds/{hold_id}:request-lift",
   "approve-lift": "/api/v1/privacy/holds/{hold_id}:approve-lift",
   "cancel-lift": "/api/v1/privacy/holds/{hold_id}:cancel-lift",
