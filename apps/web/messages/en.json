@@ -12540,6 +12540,7 @@
       "calendarName": "School closed: {reason}",
       "calendarAdded": "{marks, plural, =0 {These days are a holiday in the school calendar now.} one {These days are a holiday in the school calendar now; # attendance mark on them no longer counts.} other {These days are a holiday in the school calendar now; # attendance marks on them no longer count.}}",
       "calendarAlready": "The school calendar already has an entry on these days.",
+      "calendarPartly": "{count, plural, one {This day already had an entry: {dates}. It was left as it is.} other {These days already had an entry: {dates}. They were left as they are.}}",
       "calendarFailed": "The message is on its way, but the days could not be put in the school calendar. Add them in Settings, School calendar."
     },
     "contacts": {
@@ -13289,6 +13290,7 @@
       "class": "Class",
       "allClasses": "All classes",
       "csv": "Download dues (CSV)",
+      "csvWithoutName": "Download dues (CSV), the whole list without the name search",
       "printSlip": "Print due slip",
       "printSlips": "Print due slips to send home…",
       "slipsTitle": "Fee due slips",
@@ -15835,7 +15837,8 @@
     "ask": {
       "title": "AI answers this month",
       "used": "{answers, plural, one {# answer} other {# answers}} used",
-      "usedOf": "{answers} of {included} answers in your bundle used"
+      "usedOf": "{answers} of {included} answers in your bundle used",
+      "noneIncluded": "Your plan includes no AI answers."
     },
     "preferences": {
       "title": "How you get the brief",
@@ -20500,7 +20503,9 @@
     "filterCategory": "Group",
     "findClear": "Show everyone",
     "findNone": "Nobody matches. Check the spelling or choose another group.",
-    "find": "Find a person"
+    "find": "Find a person",
+    "cutTitle": "Not everyone is listed",
+    "cutBody": "This list shows {shown, number} of the {total, number} people in the register, those working here first. The numbers above count everybody."
   },
   "seniorSecondary": {
     "nav": {

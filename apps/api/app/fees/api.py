@@ -31,6 +31,7 @@ from app.authz.http import (
     etag,
 )
 from app.fees import service
+from app.fees.followup_schemas import DuesFollowupFilter
 from app.fees.schemas import (
     AccountOut,
     AccountSearch,
@@ -759,15 +760,23 @@ def print_fee_due_slips(
 
 @router.get("/fees/dues.csv", response_class=Response, responses=_CSV)
 def fee_dues_csv(
+    *,
     ctx: Reporter,
     db: TenantDB,
     section_id: uuid.UUID | None = None,
     class_id: uuid.UUID | None = None,
     arrears_only: bool = False,
+    followup: DuesFollowupFilter | None = None,
 ) -> Response:
     """The dues list as CSV with an academic year column (``fee.report``, step-up). Audited
-    like an export."""
+    like an export. ``followup`` (``broken``, ``due``, ``none``, ``paused``) keeps the rows the
+    dues screen's follow-up filter keeps (FR-QA5-166)."""
     filename, text = service.dues_csv(
-        db, ctx, section_id=section_id, class_id=class_id, arrears_only=arrears_only
+        db,
+        ctx,
+        section_id=section_id,
+        class_id=class_id,
+        arrears_only=arrears_only,
+        followup=followup,
     )
     return _csv(filename, text)

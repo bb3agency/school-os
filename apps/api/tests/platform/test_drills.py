@@ -130,7 +130,14 @@ def _end_contact(op: Operator) -> None:
 
 
 def _designate(api: Api, op: Operator, name: str = "Synthetic Lead", role: str = "CISO") -> Any:
-    return api.call("PUT", "/settings/cert-in-contact", op, json={"name": name, "role_title": role})
+    """With ``If-Match`` of the state just read, as the drills screen sends it (FR-QA5-167)."""
+    return api.call(
+        "PUT",
+        "/settings/cert-in-contact",
+        op,
+        json={"name": name, "role_title": role},
+        headers=api.if_match("/settings/cert-in-contact", op),
+    )
 
 
 # --- a drill never reaches a school -----------------------------------------------------------
@@ -379,7 +386,7 @@ def test_FR_PLT_097_098_cert_in_contact_is_name_and_role_only_owner_designated(
     owner_op, engineer = make_operator("platform_owner"), make_operator("platform_engineer")
     viewer, billing = make_operator("platform_viewer"), make_operator("billing_admin")
     _end_contact(owner_op)
-    assert api.call("GET", "/settings/cert-in-contact", viewer).json() == {"current": None}
+    assert api.call("GET", "/settings/cert-in-contact", viewer).json()["current"] is None
 
     for name, role in (("Lead 9876543210", "CISO"), ("lead@example.test", "CISO"), ("Ok", "R2")):
         assert _designate(api, owner_op, name, role).status_code == 422, (name, role)
@@ -416,6 +423,30 @@ def test_FR_PLT_097_098_cert_in_contact_is_name_and_role_only_owner_designated(
         fresh=False,
     )
     assert stale.status_code == 428
+
+
+def test_FR_QA5_167_cert_in_contact_designation_carries_if_match(
+    api: Api, make_operator: MakeOperator
+) -> None:
+    """Two owners with the dialog open: the second, read before the first saved, gets 412."""
+    owner_op, other = make_operator("platform_owner"), make_operator("platform_owner")
+    _end_contact(owner_op)
+    path = "/settings/cert-in-contact"
+    read = api.call("GET", path, owner_op)
+    version = read.json()["version"]
+    assert read.headers["ETag"] == f'"{version}"'
+    body = {"name": "Synthetic Lead", "role_title": "CISO"}
+    missing = api.call("PUT", path, owner_op, json=body)
+    assert missing.status_code == 400
+    assert missing.json()["code"] == "if_match_required"
+    first = api.call("PUT", path, other, json=body, headers={"If-Match": f'"{version}"'})
+    assert first.status_code == 200, first.text
+    assert first.json()["version"] == version + 1
+    assert first.headers["ETag"] == f'"{version + 1}"'
+    late = {"name": "Synthetic Deputy", "role_title": "Security engineer"}
+    stale = api.call("PUT", path, owner_op, json=late, headers={"If-Match": f'"{version}"'})
+    assert stale.status_code == 412
+    assert api.call("GET", path, owner_op).json()["current"]["name"] == "Synthetic Lead"
 
 
 def test_FR_PLT_097_db_refuses_numbers_in_the_contact(make_operator: MakeOperator) -> None:

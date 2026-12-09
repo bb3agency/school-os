@@ -158,9 +158,10 @@ function MoneyAndAsk({ brief }: { brief: WeeklyBrief }) {
         <Card className="space-y-2">
           <h2 className="text-lg font-semibold text-ink">{t("ask.title")}</h2>
           <p className="num text-ink">
-            {brief.ask.included === null
-              ? t("ask.used", { answers: brief.ask.answers })
-              : t("ask.usedOf", { answers: brief.ask.answers, included: brief.ask.included })}
+            {/* FR-QA5-170: no bundle (or none included) is said plainly, never "0 of 0". */}
+            {brief.ask.included
+              ? t("ask.usedOf", { answers: brief.ask.answers, included: brief.ask.included })
+              : `${t("ask.used", { answers: brief.ask.answers })}. ${t("ask.noneIncluded")}`}
           </p>
         </Card>
       ) : null}

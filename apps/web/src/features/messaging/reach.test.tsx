@@ -2,7 +2,8 @@ import { screen, waitFor, within, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { formatDate } from "@/lib/format";
+import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me, SECTION, structureRoutes } from "@/test/school-fixtures";
 import { ClosureScreen, firstClosedDay } from "./ClosureScreen";
@@ -306,6 +307,63 @@ describe("FP-02 urgent closure message", () => {
       starts_on: closure().closed_from,
       ends_on: closure().closed_to,
     });
+  });
+
+  it("FR-QA5-165: a closure partly in the calendar adds the free days and names the others", async () => {
+    const YEAR = "0192f3a4-0000-7000-8000-00000000ca01";
+    const ENTRIES = `POST /bff/api/v1/academic-years/${YEAR}/calendar/entries`;
+    signedIn([READ, CLOSURE_SEND, "tenant.structure.manage", "student.read_basic"], "principal");
+    stub.routes["GET /bff/api/v1/academic-years"] = () =>
+      Response.json({ data: [{ id: YEAR, is_current: true }], next_cursor: null });
+    const entry = (day: string, classId: string | null) => ({
+      id: `0192f3a4-0000-7000-8000-0000${day.replaceAll("-", "")}`,
+      kind: "holiday",
+      name: "Local holiday",
+      starts_on: day,
+      ends_on: day,
+      class_id: classId,
+      suggestion: null,
+      days: 1,
+    });
+    stub.routes[`GET /bff/api/v1/academic-years/${YEAR}/calendar`] = () =>
+      Response.json({
+        academic_year_id: YEAR,
+        set_up: true,
+        starts_on: "2020-06-01",
+        ends_on: "2099-04-30",
+        weekly_off: [6],
+        saturdays_off: [2],
+        // The 11th is a school holiday already; one class's own entry on the 12th does not count.
+        entries: [entry("2026-11-11", null), entry("2026-11-12", SECTION)],
+        version: 1,
+      });
+    const threeDays = { ...closure(), closed_from: "2026-11-10", closed_to: "2026-11-12" };
+    stub.routes["GET /bff/api/v1/messaging/closures"] = () => Response.json(closurePage());
+    stub.routes["POST /bff/api/v1/messaging/closures/preview"] = () =>
+      Response.json(closurePreview());
+    stub.routes["POST /bff/api/v1/messaging/closures"] = () =>
+      Response.json(threeDays, { status: 202 });
+    stub.routes[ENTRIES] = async (request) => {
+      const body = (await request.json()) as { starts_on: string; ends_on: string };
+      return body.starts_on <= "2026-11-11" && "2026-11-11" <= body.ends_on
+        ? problem(409, "calendar_overlap")
+        : Response.json({ attendance_marks: 2 }, { status: 201 });
+    };
+    renderWithIntl(<ClosureScreen />);
+    expect(await screen.findByRole("checkbox", { name: /school calendar/ })).toBeChecked();
+    await userEvent.click(screen.getByRole("button", { name: en.closures.check }));
+    await userEvent.click(await screen.findByRole("button", { name: "Send to 420 guardians" }));
+    expect(await screen.findByText(/4 attendance marks on them no longer count/)).toBeVisible();
+    expect(
+      screen.getByText(new RegExp(`already had an entry: ${formatDate("2026-11-11")}`)),
+    ).toBeVisible();
+    const bodies = stub
+      .callsTo(ENTRIES)
+      .map((call) => JSON.parse(call.body) as { starts_on: string; ends_on: string });
+    expect(bodies.map((b) => [b.starts_on, b.ends_on])).toEqual([
+      ["2026-11-10", "2026-11-10"],
+      ["2026-11-12", "2026-11-12"],
+    ]);
   });
 
   it("FR-FIT-086: before noon the closure is about today, later about tomorrow", () => {

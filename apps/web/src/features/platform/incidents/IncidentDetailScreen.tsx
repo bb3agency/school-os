@@ -412,7 +412,13 @@ function ReopenCard({ incident, manage }: { incident: IncidentDetail; manage: bo
                 invalidate={[INCIDENT_KEYS.all]}
                 errorNamespace="platform.incidents"
                 submit={() =>
-                  unwrap(api.POST("/api/v1/platform/incidents/{incident_id}/reopen:confirm", path))
+                  unwrap(
+                    api.POST("/api/v1/platform/incidents/{incident_id}/reopen:confirm", {
+                      ...path,
+                      // The request on screen (FR-QA5-168): one asked again meanwhile answers 409.
+                      body: { requested_at: incident.reopen_requested_at ?? "" },
+                    }),
+                  )
                 }
               />
             ) : null}

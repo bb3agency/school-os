@@ -1717,5 +1717,14 @@ class OffboardApproveIn(In):
     requested_at: dt.datetime
 
 
+class RequestSeenIn(In):
+    """The request the second operator read (its ``requested_at``: ``hold_override_requested_at``
+    of the offboarding run, ``reopen_requested_at`` of the incident): when it was withdrawn and
+    asked again meanwhile, the second step is refused with 409 ``request_changed`` instead of
+    approving a request they never saw (FR-QA5-168). The console always sends it."""
+
+    requested_at: dt.datetime
+
+
 class HoldOverrideIn(Reasoned):
     """Why the school's data may be deleted although legal holds are in force (FR-PLT-033)."""

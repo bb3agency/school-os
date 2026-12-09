@@ -7485,7 +7485,8 @@ export interface paths {
         /**
          * Fee Dues Csv
          * @description The dues list as CSV with an academic year column (``fee.report``, step-up). Audited
-         *     like an export.
+         *     like an export. ``followup`` (``broken``, ``due``, ``none``, ``paused``) keeps the rows the
+         *     dues screen's follow-up filter keeps (FR-QA5-166).
          */
         get: operations["fee_dues_csv_api_v1_fees_dues_csv_get"];
         put?: never;
@@ -13342,7 +13343,9 @@ export interface paths {
          * Confirm Incident Reopen
          * @description A second, different operator confirms the reopen (SEC-029); the status goes back to
          *     ``open``. ``409 no_reopen_request``, ``same_operator``, ``request_expired``,
-         *     ``requester_not_authorised`` or ``approver_not_eligible``.
+         *     ``requester_not_authorised`` or ``approver_not_eligible``. With ``requested_at`` (the
+         *     request on the operator's screen), a request withdrawn and asked again since answers 409
+         *     ``request_changed`` (FR-QA5-168).
          */
         post: operations["confirm_incident_reopen_api_v1_platform_incidents__incident_id__reopen_confirm_post"];
         delete?: never;
@@ -14082,13 +14085,16 @@ export interface paths {
         };
         /**
          * Get Cert In Contact
-         * @description SchoolOS's designated CERT-In point of contact (name and role only), or ``null``.
+         * @description SchoolOS's designated CERT-In point of contact (name and role only), or ``null``; the
+         *     ETag is the state's ``version``.
          */
         get: operations["get_cert_in_contact_api_v1_platform_settings_cert_in_contact_get"];
         /**
          * Designate Cert In Contact
          * @description Designate or replace the CERT-In point of contact (step-up; platform owners). Name and
-         *     role only: a digit or an e-mail address is refused (422).
+         *     role only: a digit or an e-mail address is refused (422). ``If-Match`` with the state's
+         *     ``version`` is required (400 ``if_match_required``; 412 when another owner designated
+         *     someone since the screen was read, FR-QA5-167).
          */
         put: operations["designate_cert_in_contact_api_v1_platform_settings_cert_in_contact_put"];
         post?: never;
@@ -14636,8 +14642,10 @@ export interface paths {
          * Approve Offboarding Hold Override
          * @description Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409
          *     ``same_operator``, ``request_expired``, ``requester_not_authorised``,
-         *     ``approver_not_eligible``, ``not_requested``). Audited on the control plane and in the
-         *     school's own audit chain.
+         *     ``approver_not_eligible``, ``not_requested``). With ``requested_at`` (the request on the
+         *     approver's screen), a request withdrawn and asked again since answers 409
+         *     ``request_changed`` (FR-QA5-168). Audited on the control plane and in the school's own
+         *     audit chain.
          */
         post: operations["approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post"];
         delete?: never;
@@ -26059,6 +26067,11 @@ export interface components {
         CertInContactStateOut: {
             /** @description None until an owner designates one. */
             current: components["schemas"]["CertInContactOut"] | null;
+            /**
+             * Version
+             * @description How many designations were made so far (0 before the first); sent back as If-Match when designating (FR-QA5-167).
+             */
+            version: number;
         };
         /** ChangePlanIn */
         ChangePlanIn: {
@@ -47014,6 +47027,20 @@ export interface components {
             total: number;
         };
         /**
+         * RequestSeenIn
+         * @description The request the second operator read (its ``requested_at``: ``hold_override_requested_at``
+         *     of the offboarding run, ``reopen_requested_at`` of the incident): when it was withdrawn and
+         *     asked again meanwhile, the second step is refused with 409 ``request_changed`` instead of
+         *     approving a request they never saw (FR-QA5-168). The console always sends it.
+         */
+        RequestSeenIn: {
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+        };
+        /**
          * ResolveIn
          * @description US-502 AC1: a note, a change request, or both.
          */
@@ -51112,6 +51139,7 @@ export interface components {
             /** Can Read Safety */
             can_read_safety: boolean;
             catalogue: components["schemas"]["StaffCatalogueOut"];
+            /** @description Of the whole register, never of the list. */
             counts: components["schemas"]["StaffCountsOut"];
             /** Items */
             items: components["schemas"]["StaffRecordOut"][];
@@ -51125,6 +51153,11 @@ export interface components {
              * Format: date
              */
             today: string;
+            /**
+             * Total
+             * @description People in the whole register; more than len(items) when the list is cut at the register's list limit (FR-QA5-169).
+             */
+            total: number;
         };
         /** StaffSafetyCountsOut */
         StaffSafetyCountsOut: {
@@ -72939,6 +72972,7 @@ export interface operations {
             query?: {
                 arrears_only?: boolean;
                 class_id?: string | null;
+                followup?: ("broken" | "due" | "none" | "paused") | null;
                 section_id?: string | null;
             };
             header?: never;
@@ -86392,7 +86426,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RequestSeenIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -88410,7 +88448,9 @@ export interface operations {
     designate_cert_in_contact_api_v1_platform_settings_cert_in_contact_put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -89966,7 +90006,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RequestSeenIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

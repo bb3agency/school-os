@@ -12393,10 +12393,16 @@
               }
             ],
             "description": "None until an owner designates one."
+          },
+          "version": {
+            "description": "How many designations were made so far (0 before the first); sent back as If-Match when designating (FR-QA5-167).",
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
-          "current"
+          "current",
+          "version"
         ],
         "title": "CertInContactStateOut",
         "type": "object"
@@ -67996,6 +68002,22 @@
         "title": "ReportOut",
         "type": "object"
       },
+      "RequestSeenIn": {
+        "additionalProperties": false,
+        "description": "The request the second operator read (its ``requested_at``: ``hold_override_requested_at``\nof the offboarding run, ``reopen_requested_at`` of the incident): when it was withdrawn and\nasked again meanwhile, the second step is refused with 409 ``request_changed`` instead of\napproving a request they never saw (FR-QA5-168). The console always sends it.",
+        "properties": {
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requested_at"
+        ],
+        "title": "RequestSeenIn",
+        "type": "object"
+      },
       "ResolveIn": {
         "additionalProperties": false,
         "description": "US-502 AC1: a note, a change request, or both.",
@@ -78366,7 +78388,8 @@
             "$ref": "#/components/schemas/StaffCatalogueOut"
           },
           "counts": {
-            "$ref": "#/components/schemas/StaffCountsOut"
+            "$ref": "#/components/schemas/StaffCountsOut",
+            "description": "Of the whole register, never of the list."
           },
           "items": {
             "items": {
@@ -78387,10 +78410,16 @@
             "format": "date",
             "title": "Today",
             "type": "string"
+          },
+          "total": {
+            "description": "People in the whole register; more than len(items) when the list is cut at the register's list limit (FR-QA5-169).",
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": [
           "items",
+          "total",
           "counts",
           "catalogue",
           "logins",
@@ -119540,7 +119569,7 @@
     },
     "/api/v1/fees/dues.csv": {
       "get": {
-        "description": "The dues list as CSV with an academic year column (``fee.report``, step-up). Audited\nlike an export.",
+        "description": "The dues list as CSV with an academic year column (``fee.report``, step-up). Audited\nlike an export. ``followup`` (``broken``, ``due``, ``none``, ``paused``) keeps the rows the\ndues screen's follow-up filter keeps (FR-QA5-166).",
         "operationId": "fee_dues_csv_api_v1_fees_dues_csv_get",
         "parameters": [
           {
@@ -119585,6 +119614,28 @@
               "default": false,
               "title": "Arrears Only",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "followup",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "broken",
+                    "due",
+                    "none",
+                    "paused"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Followup"
             }
           }
         ],
@@ -141718,7 +141769,7 @@
     },
     "/api/v1/platform/incidents/{incident_id}/reopen:confirm": {
       "post": {
-        "description": "A second, different operator confirms the reopen (SEC-029); the status goes back to\n``open``. ``409 no_reopen_request``, ``same_operator``, ``request_expired``,\n``requester_not_authorised`` or ``approver_not_eligible``.",
+        "description": "A second, different operator confirms the reopen (SEC-029); the status goes back to\n``open``. ``409 no_reopen_request``, ``same_operator``, ``request_expired``,\n``requester_not_authorised`` or ``approver_not_eligible``. With ``requested_at`` (the\nrequest on the operator's screen), a request withdrawn and asked again since answers 409\n``request_changed`` (FR-QA5-168).",
         "operationId": "confirm_incident_reopen_api_v1_platform_incidents__incident_id__reopen_confirm_post",
         "parameters": [
           {
@@ -141732,6 +141783,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RequestSeenIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -145044,7 +145112,7 @@
     },
     "/api/v1/platform/settings/cert-in-contact": {
       "get": {
-        "description": "SchoolOS's designated CERT-In point of contact (name and role only), or ``null``.",
+        "description": "SchoolOS's designated CERT-In point of contact (name and role only), or ``null``; the\nETag is the state's ``version``.",
         "operationId": "get_cert_in_contact_api_v1_platform_settings_cert_in_contact_get",
         "responses": {
           "200": {
@@ -145075,7 +145143,7 @@
               "Retry-After": {
                 "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
                 "schema": {
-                  "minimum": 1.0,
+                  "minimum": 1,
                   "type": "integer"
                 }
               }
@@ -145088,8 +145156,26 @@
         ]
       },
       "put": {
-        "description": "Designate or replace the CERT-In point of contact (step-up; platform owners). Name and\nrole only: a digit or an e-mail address is refused (422).",
+        "description": "Designate or replace the CERT-In point of contact (step-up; platform owners). Name and\nrole only: a digit or an e-mail address is refused (422). ``If-Match`` with the state's\n``version`` is required (400 ``if_match_required``; 412 when another owner designated\nsomeone since the screen was read, FR-QA5-167).",
         "operationId": "designate_cert_in_contact_api_v1_platform_settings_cert_in_contact_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -145139,7 +145225,7 @@
               "Retry-After": {
                 "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
                 "schema": {
-                  "minimum": 1.0,
+                  "minimum": 1,
                   "type": "integer"
                 }
               }
@@ -147929,7 +148015,7 @@
     },
     "/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:approve": {
       "post": {
-        "description": "Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409\n``same_operator``, ``request_expired``, ``requester_not_authorised``,\n``approver_not_eligible``, ``not_requested``). Audited on the control plane and in the\nschool's own audit chain.",
+        "description": "Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409\n``same_operator``, ``request_expired``, ``requester_not_authorised``,\n``approver_not_eligible``, ``not_requested``). With ``requested_at`` (the request on the\napprover's screen), a request withdrawn and asked again since answers 409\n``request_changed`` (FR-QA5-168). Audited on the control plane and in the school's own\naudit chain.",
         "operationId": "approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post",
         "parameters": [
           {
@@ -147943,6 +148029,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RequestSeenIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

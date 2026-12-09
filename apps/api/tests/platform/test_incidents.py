@@ -428,6 +428,34 @@ def test_D48_reopen_only_for_closed_and_reason_is_checked(
     assert nothing.json()["code"] == "no_reopen_request"
 
 
+def test_FR_QA5_168_a_reopen_confirmation_names_the_request_it_confirms(
+    api: Api, make_operator: MakeOperator
+) -> None:
+    """B has A's reopen request on screen; A withdraws and C asks again with another reason.
+    B's confirmation used to confirm C's request unseen: it is now 409 ``request_changed``."""
+    first, second, third = (make_operator("platform_owner") for _ in range(3))
+    iid = _closed(api, first)
+    reason = {"reason": "Need to add the CERT-In report time recorded late"}
+    asked = api.call("POST", f"/incidents/{iid}/reopen", first, json=reason)
+    assert asked.status_code == 200, asked.text
+    seen = asked.json()["reopen_requested_at"]
+    assert api.call("POST", f"/incidents/{iid}/reopen:withdraw", first).status_code == 200
+    other = {"reason": "A second school reported the same exposure after closure"}
+    again = api.call("POST", f"/incidents/{iid}/reopen", third, json=other)
+    assert again.status_code == 200, again.text
+    stale = api.call(
+        "POST", f"/incidents/{iid}/reopen:confirm", second, json={"requested_at": seen}
+    )
+    assert (stale.status_code, stale.json()["code"]) == (409, "request_changed")
+    assert api.call("GET", f"/incidents/{iid}", second).json()["status"] == "closed"
+    now_seen = again.json()["reopen_requested_at"]
+    ok = api.call(
+        "POST", f"/incidents/{iid}/reopen:confirm", second, json={"requested_at": now_seen}
+    )
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["status"] == "open"
+
+
 def test_D48_reopen_request_can_be_withdrawn(api: Api, make_operator: MakeOperator) -> None:
     first, second = make_operator("platform_owner"), make_operator("platform_owner")
     iid = _closed(api, first)

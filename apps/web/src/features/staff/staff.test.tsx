@@ -102,6 +102,7 @@ function register(overrides: Partial<Register> = {}): Register {
         login: { membership_id: id("m1"), display_name: "Sita", active: true, invited: false },
       }),
     ],
+    total: 2,
     counts: { working: 2, left: 0, teaching: 1, without_login: 1, udise_incomplete: 1 },
     catalogue: CATALOGUE,
     logins: [],
@@ -181,6 +182,13 @@ describe("staff register: find a person", () => {
     expect(screen.getByRole("link", { name: "Synthetic Driver Ramesh" })).toBeInTheDocument();
     // Nothing was asked again: the whole register was already here.
     expect(stub.callsTo("GET /bff/api/v1/staff-register")).toHaveLength(1);
+  });
+
+  it("FR-QA5-169: says when the register lists fewer people than it holds", async () => {
+    school(["staff.read"]);
+    stub.routes["GET /bff/api/v1/staff-register"] = () => Response.json(register({ total: 1200 }));
+    renderWithIntl(<RegisterScreen />);
+    expect(await screen.findByText(/This list shows 2 of the 1,200 people/)).toBeVisible();
   });
 
   it("FR-UI-086: says under the list that the code lists are not checked yet", async () => {
