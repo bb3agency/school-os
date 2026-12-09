@@ -465,12 +465,6 @@ def list_closures(session: Session, ctx: UserContext, *, limit: int) -> ClosureP
     )
 
 
-def closure_ended(session: Session, closure_id: uuid.UUID, today: dt.date) -> bool:
-    """Whether a closure's last date is before ``today`` (its messages are then too late)."""
-    row = repo.get_closure(session, closure_id)
-    return row is None or row.closed_to < today
-
-
 # --- FP-02 follow-up: "the school reopens" (FR-MSG-059..065) -------------------------------------
 
 
@@ -643,7 +637,6 @@ __all__ = [
     "REOPEN_PURPOSE",
     "SEND",
     "ReopeningExists",
-    "closure_ended",
     "list_closures",
     "preview_closure",
     "preview_reopening",

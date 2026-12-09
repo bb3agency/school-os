@@ -243,15 +243,6 @@ def awaiting_of_partner(
     return list(session.scalars(stmt))
 
 
-def financed_by_receipt(
-    session: Session, receipt_ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, FinancedPayment]:
-    if not receipt_ids:
-        return {}
-    stmt = select(FinancedPayment).where(FinancedPayment.receipt_id.in_(list(receipt_ids)))
-    return {f.receipt_id: f for f in session.scalars(stmt) if f.receipt_id is not None}
-
-
 # --- settlement imports and lines -----------------------------------------------------------------
 
 
@@ -346,13 +337,6 @@ def line_of_receipt(
     return {x.receipt_id: x for x in session.scalars(stmt) if x.receipt_id is not None}
 
 
-def lines_between(session: Session, start: dt.date, end: dt.date) -> list[SettlementLine]:
-    stmt = select(SettlementLine).where(
-        SettlementLine.settlement_date >= start, SettlementLine.settlement_date <= end
-    )
-    return list(session.scalars(stmt))
-
-
 # --- cost entries ---------------------------------------------------------------------------------
 
 
@@ -438,7 +422,6 @@ __all__ = [
     "count_partners",
     "current_tenant_id",
     "export_tables",
-    "financed_by_receipt",
     "financed_of_account",
     "financed_of_accounts",
     "financing_receipts_between",
@@ -455,7 +438,6 @@ __all__ = [
     "insert_settings",
     "known_references",
     "line_of_receipt",
-    "lines_between",
     "lines_by_status",
     "lines_of_import",
     "list_financed",

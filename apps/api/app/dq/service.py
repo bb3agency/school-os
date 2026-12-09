@@ -1041,13 +1041,6 @@ def _require_blocker_clearance(ctx: UserContext) -> None:
     _require_step_up(ctx)
 
 
-def resolve_with_change_request(
-    session: Session, ctx: UserContext, finding_id: uuid.UUID, change_request_id: uuid.UUID
-) -> FindingOut:
-    """Resolve a finding by linking the change request that corrects it (``app.changes``)."""
-    return resolve_finding(session, ctx, finding_id, ResolveIn(change_request_id=change_request_id))
-
-
 def _require_step_up(ctx: UserContext) -> None:
     """SEC-005: MFA-backed sign-in within 5 minutes (428 ``step_up_required``)."""
     if not ctx.mfa or ctx.auth_time is None:
@@ -1492,7 +1485,6 @@ __all__ = [
     "readiness_totals",
     "request_run",
     "resolve_finding",
-    "resolve_with_change_request",
     "rules_catalog",
     "run_checks",
     "run_for_event",

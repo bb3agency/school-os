@@ -12,7 +12,7 @@ from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 from typing import Any, Final
 
-from sqlalchemy import ColumnElement, Integer, and_, delete, func, not_, or_, select, text, update
+from sqlalchemy import ColumnElement, Integer, delete, func, not_, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from app.admissions.config import CLOSED
@@ -407,15 +407,6 @@ def export_tables(session: Session) -> tuple[list[Row], RecordTable]:
     return rows, events
 
 
-def open_for_member(session: Session, membership_id: uuid.UUID) -> int:
-    stmt = (
-        select(func.count())
-        .select_from(Row)
-        .where(and_(Row.assigned_membership_id == membership_id, Row.stage.not_in(CLOSED)))
-    )
-    return int(session.execute(stmt).scalar_one())
-
-
 __all__ = [
     "SearchSpec",
     "about_students",
@@ -438,7 +429,6 @@ __all__ = [
     "mark_reminded",
     "now",
     "of_student",
-    "open_for_member",
     "phone_key_versions",
     "report_rows",
     "same_class",

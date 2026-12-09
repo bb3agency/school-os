@@ -81,12 +81,6 @@ def state_entries(session: Session, account_ids: AccountIds | None = None) -> li
     return list(session.scalars(stmt.order_by(FeeFollowup.created_at, FeeFollowup.id)))
 
 
-def all_corrections(session: Session) -> set[uuid.UUID]:
-    """Every corrected entry id of the school."""
-    stmt = select(FeeFollowup.corrects_id).where(FeeFollowup.corrects_id.is_not(None))
-    return {v for v in session.scalars(stmt) if v is not None}
-
-
 def last_contacts(
     session: Session, account_ids: AccountIds | None = None
 ) -> dict[uuid.UUID, dt.date]:
@@ -214,7 +208,6 @@ def entries_of_accounts(session: Session, account_ids: Collection[uuid.UUID]) ->
 
 
 __all__ = [
-    "all_corrections",
     "all_entries",
     "corrected_ids",
     "count_of_account",
