@@ -15907,6 +15907,12 @@
         "title": "Reject this hold?",
         "consequence": "The hold is not placed. Nothing else changes."
       },
+      "withdraw": {
+        "label": "Withdraw",
+        "aria": "Withdraw your request for a hold on {subject}",
+        "title": "Withdraw your request?",
+        "consequence": "The hold is not placed. You can ask again later."
+      },
       "request-lift": {
         "label": "Ask to lift",
         "aria": "Ask to lift the hold on {subject}",
