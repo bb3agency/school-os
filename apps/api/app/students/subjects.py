@@ -184,7 +184,11 @@ def _guardian_sections(session: Session, guardian_id: uuid.UUID) -> list[ReportS
         ),
     )
     children = [
-        (humanise(link.relationship), fmt_text(admission_no), fmt_bool(link.is_primary))
+        (
+            link.relation_detail or humanise(link.relationship),
+            fmt_text(admission_no),
+            fmt_bool(link.is_primary),
+        )
         for link, admission_no in repo.children_of_guardian(session, guardian_id)
     ]
     kept, note = cap_rows(children)
