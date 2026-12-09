@@ -139,8 +139,39 @@ def test_FR_QA5_082_fake_says_the_sentence_that_answers_and_not_found_otherwise(
     (segment,) = found.segments
     assert "8 December 2026" in segment.text
     assert segment.citations[0].source == circular.source
-    _, missing = run_fake_ask("What is the bus fare to Guntur?", (fees, circular))
+    sankranti = Block(f"sos://doc/{DOC}/v1#p3", "సెలవులు", "సంక్రాంతి సెలవులు 10 జనవరి నుండి.")
+    _, missing = run_fake_ask("What is the bus fare to Guntur?", (fees, circular, sankranti))
     assert [s.text for s in missing.segments] == [NOT_FOUND_EN]
+
+
+def test_FR_QA5_082_fake_says_the_records_row_the_question_names() -> None:
+    # "When does our fire NOC expire?" cited the water test, the occupancy and the recognition
+    # certificates: the first three rows of the compliance register.
+    rows = tuple(
+        Block(f"sos://compliance/{n}", "Compliance register", text)
+        for n, text in enumerate(
+            (
+                "Drinking water test report: expired.",
+                "Occupancy certificate: missing.",
+                "Fire NOC: valid until 24/12/2026.",
+            )
+        )
+    )
+    tool = ToolSpec("list_compliance_status", "x", {"type": "object"}, "compliance.read")
+    gw = gateway_with(FakeTransport())
+    metering = Metering(TENANT, "ask")
+    question = "When does our fire NOC expire?"
+    first = gw.run_turn(metering, "answer", "s", [UserMessage(question)], [SEARCH, tool])
+    (call,) = first.tool_calls
+    conversation: list[ConversationItem] = [
+        UserMessage(question),
+        AssistantMessage(first),
+        ToolResultsMessage((ToolOutcome(call.call_id, rows),)),
+    ]
+    answer = gw.run_turn(metering, "answer", "s", conversation, [SEARCH, tool])
+    assert [s.text for s in answer.segments] == [
+        "Compliance register: Fire NOC: valid until 24/12/2026."
+    ]
 
 
 @pytest.mark.parametrize(

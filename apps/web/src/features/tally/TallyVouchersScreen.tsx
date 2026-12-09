@@ -414,7 +414,8 @@ function ExportCard({ configured }: { configured: boolean }) {
           type="submit"
           variant="secondary"
           loading={busy === "preview"}
-          disabled={busy !== null}
+          // Without a first day the API can only refuse the check (422).
+          disabled={busy !== null || !from}
         >
           {t("export.check")}
         </Button>

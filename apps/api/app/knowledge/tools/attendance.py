@@ -177,7 +177,8 @@ class GetAttendanceSummaryTool:
                 shown.append(s)
                 parts.append(
                     f"{s.label}: {_percent(s.rate)} present or late "
-                    f"({s.students} students, {s.days_marked} days marked)"
+                    f"({s.students} students, {s.days_marked} "
+                    f"{'day' if s.days_marked == 1 else 'days'} marked)"
                 )
         return (
             f"Attendance {span} in the sections you can access ({found.year_label}), as the share "

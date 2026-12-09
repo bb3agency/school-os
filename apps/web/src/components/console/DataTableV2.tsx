@@ -96,9 +96,9 @@ export interface DataTableV2Props<T> {
 }
 
 const NUMERIC = "num text-end tabular-nums whitespace-nowrap";
-/** Around a row's tick box: 24px to press beside the row's other controls (WCAG 2.5.8). */
+/** Around a row's tick box: 24px to press beside the row's other controls (WCAG 2.5.8), 44px on touch. */
 const TICK =
-  "relative z-[1] inline-flex size-6 cursor-pointer items-center justify-center align-middle";
+  "relative z-[1] inline-flex size-6 cursor-pointer items-center justify-center align-middle pointer-coarse:size-11";
 
 /** Preferences change only through this table's own controls (state above), so nothing to
     subscribe to: the snapshot is read once after hydration. */

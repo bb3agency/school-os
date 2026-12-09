@@ -113,7 +113,7 @@ function Sheet({ data, scheme }: { data: Precheck; scheme: BoardScheme | null })
                       {row.ready ? (
                         <Badge tone="success">{t("ready")}</Badge>
                       ) : (
-                        <div className="space-y-1">
+                        <div className="min-w-48 space-y-1">
                           {scheme ? <IssueList issues={row.issues} scheme={scheme} /> : null}
                           <StreamIssueList issues={row.stream_issues} names={names} />
                         </div>

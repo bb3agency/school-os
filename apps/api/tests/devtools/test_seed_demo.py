@@ -532,6 +532,27 @@ def test_FR_QA5_078_the_operators_see_the_demo_school_and_not_the_one_before(
     assert old.unpaid == 0
 
 
+def test_FR_QA5_086_the_demo_school_was_checked_once_whole_and_counted(
+    seeded: Seeded, admin_engine: Engine
+) -> None:
+    # The worker's own small runs left findings, so the seed skipped the whole check and home said
+    # "the checks have not run yet" beside 15 blocking problems; Plan and billing said "Students 0".
+    with admin_engine.connect() as c:
+        manual = c.execute(
+            text(
+                "SELECT count(*) FROM sis.dq_runs WHERE tenant_id = :t AND trigger = 'manual'"
+                " AND status = 'completed'"
+            ),
+            {"t": seeded.live_tenant_id},
+        ).scalar_one()
+        students = c.execute(
+            text("SELECT max(students_active) FROM platform.usage_daily WHERE tenant_id = :t"),
+            {"t": seeded.live_tenant_id},
+        ).scalar_one()
+    assert manual >= 1
+    assert students >= STUDENTS
+
+
 def test_FR_DEMO_004_reset_touches_only_demo_schools(seeded: Seeded) -> None:
     touched = {r["code"] for r in seeded.reset["reset"]}
     assert touched

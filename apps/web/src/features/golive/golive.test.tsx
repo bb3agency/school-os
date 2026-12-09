@@ -1,6 +1,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ShellPages } from "@/components/shell/shell-pages";
 import { HomeScreen } from "@/features/school/HomeView";
 import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { me } from "@/test/records-fixtures";
@@ -113,6 +114,34 @@ describe("go-live staff register step", () => {
     expect(
       within(item!).getByRole("link", { name: g.steps.staff_register.action }),
     ).toHaveAttribute("href", "/staff-register");
+  });
+});
+
+describe("go-live buttons only to screens the person may open (FR-QA5-087)", () => {
+  it("the owner's students step has no button to Imports, which the owner may not open", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["tenant.structure.manage"]));
+    stub.routes["GET /bff/api/v1/go-live"] = () =>
+      Response.json(
+        checklist({
+          steps: [
+            { ...step("students", "done", { students: 400 }, 1), href: "/imports" },
+            { ...step("register", "todo"), href: "/findings" },
+          ],
+          done: 1,
+          todo: 1,
+          not_applicable: 0,
+          restricted: 0,
+          complete: false,
+        }),
+      );
+    renderWithIntl(
+      <ShellPages.Provider value={[{ href: "/findings", label: "Check before submitting" }]}>
+        <GoLiveScreen />
+      </ShellPages.Provider>,
+    );
+    const [students, register] = await screen.findAllByRole("listitem");
+    expect(within(students!).queryByRole("link")).toBeNull();
+    expect(within(register!).getByRole("link")).toHaveAttribute("href", "/findings");
   });
 });
 

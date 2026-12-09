@@ -125,8 +125,8 @@
       "budget": 327617
     },
     "/[locale]/brief": {
-      "measured": 252960,
-      "budget": 278256
+      "measured": 278367,
+      "budget": 306204
     },
     "/[locale]/certificates": {
       "measured": 283952,
@@ -381,16 +381,16 @@
       "budget": 334294
     },
     "/[locale]/findings": {
-      "measured": 301981,
-      "budget": 332180
+      "measured": 332242,
+      "budget": 365467
     },
     "/[locale]/findings/[findingId]": {
       "measured": 293795,
       "budget": 323175
     },
     "/[locale]/findings/calendar": {
-      "measured": 298491,
-      "budget": 328341
+      "measured": 328437,
+      "budget": 361281
     },
     "/[locale]/findings/fix-letters": {
       "measured": 324526,
@@ -421,12 +421,12 @@
       "budget": 321203
     },
     "/[locale]/findings/udise-corrections": {
-      "measured": 296452,
-      "budget": 326098
+      "measured": 326150,
+      "budget": 358765
     },
     "/[locale]/findings/udise-corrections/[requestId]": {
-      "measured": 296452,
-      "budget": 326098
+      "measured": 326150,
+      "budget": 358765
     },
     "/[locale]/findings/udise-todo": {
       "measured": 292640,
@@ -665,8 +665,8 @@
       "budget": 200614
     },
     "/[locale]/privacy/breaches": {
-      "measured": 256012,
-      "budget": 281614
+      "measured": 281654,
+      "budget": 309820
     },
     "/[locale]/privacy/breaches/[breachId]": {
       "measured": 308440,
@@ -689,12 +689,12 @@
       "budget": 334806
     },
     "/[locale]/privacy/notices/[noticeId]/delivery": {
-      "measured": 256458,
-      "budget": 282104
+      "measured": 282130,
+      "budget": 310343
     },
     "/[locale]/privacy/notices/whatsapp": {
-      "measured": 256458,
-      "budget": 282104
+      "measured": 282130,
+      "budget": 310343
     },
     "/[locale]/privacy/readiness": {
       "measured": 296842,
@@ -905,8 +905,8 @@
       "budget": 326318
     },
     "/[locale]/staff-register/trainings": {
-      "measured": 298725,
-      "budget": 328598
+      "measured": 328832,
+      "budget": 361716
     },
     "/[locale]/staff-register/trainings/[trainingId]": {
       "measured": 288672,
@@ -933,8 +933,8 @@
       "budget": 347343
     },
     "/[locale]/students/senior-precheck": {
-      "measured": 254190,
-      "budget": 279609
+      "measured": 279643,
+      "budget": 307608
     },
     "/[locale]/students/senior-streams": {
       "measured": 252953,

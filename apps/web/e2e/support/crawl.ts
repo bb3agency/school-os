@@ -28,6 +28,8 @@ export function ribbonText(): string[] {
     const el = node.parentElement;
     if (text.length < 12 || !el || el.closest(".sr-only, [hidden], svg, script, style, option"))
       continue;
+    // What a closed <details> holds is laid out where it would open, not shown.
+    if (el.closest("details:not([open])") && !el.closest("summary")) continue;
     const s = getComputedStyle(el);
     if (s.visibility === "hidden" || s.clip.startsWith("rect(0")) continue;
     const range = document.createRange();
