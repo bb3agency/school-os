@@ -272,7 +272,13 @@ def _make_target(name: str) -> str:
         if line and not line[0].isspace() and not line.startswith(("ifneq", "ifeq", "endif")):
             break
         body.append(line)
-    return "\n".join(body)
+    text = "\n".join(body)
+    # A target that only runs its parts (make security runs them with --keep-going so one run
+    # shows every finding, FR-QA5-002) is read together with those parts.
+    called = re.search(r"\$\(MAKE\)[^\n]*--keep-going ([\w\- ]+)", text)
+    if called:
+        text += "\n" + "\n".join(_make_target(part) for part in called.group(1).split())
+    return text
 
 
 def test_SEC_009_ci_security_job_runs_gitleaks_over_the_full_history() -> None:
