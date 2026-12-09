@@ -25,15 +25,17 @@ def _idem() -> dict[str, str]:
     return {"Idempotency-Key": str(uuid.uuid4())}
 
 
-def _two_on_one_number(api: Any, school: Any) -> tuple[uuid.UUID, uuid.UUID, str]:
+def _two_on_one_number(
+    api: Any, school: Any
+) -> tuple[uuid.UUID, uuid.UUID, str, tuple[uuid.UUID, uuid.UUID]]:
     """Two families of 9A whose parents gave one mobile number (two guardian records), both
     opted in for notices."""
-    _, first, mobile = S.opted_guardian(api, school, "notices")
-    _, second, same = M.guardian(school, phone=mobile)
+    one, first, mobile = S.opted_guardian(api, school, "notices")
+    two, second, same = M.guardian(school, phone=mobile)
     assert same == mobile
     res = M.opt_in(api, school.people["office_staff"], second, "notices")
     assert res.status_code == 201, res.text
-    return first, second, mobile
+    return first, second, mobile, (one, two)
 
 
 @pytest.mark.usefixtures("fake_state")
@@ -42,7 +44,7 @@ def test_FR_QA5_091_one_notice_and_one_closure_per_mobile_number(
 ) -> None:
     """The same notice reached one phone twice and the school paid Meta twice."""
     school = send_school
-    first, second, mobile = _two_on_one_number(api, school)
+    first, second, mobile, children = _two_on_one_number(api, school)
     principal = school.people["principal"]
     notice_id = S.notice(school)
     base = f"/api/v1/notices/{notice_id}/broadcasts"
@@ -66,6 +68,15 @@ def test_FR_QA5_091_one_notice_and_one_closure_per_mobile_number(
     assert len(rows) == 1
     sends.send_due(school.tenant_id, now=S.at(NOON, days=1))
     assert len([m for m in STATE.sent if m["to"] == "91" + mobile]) == 1
+
+    # The follow-up list does not name the second family as "not sent": its phone got it.
+    follow = api.call(
+        principal, "GET", f"/api/v1/messaging/broadcasts/{res.json()['id']}/follow-up"
+    )
+    assert follow.status_code == 200, follow.text
+    listed = {i["student_id"]: i for i in follow.json()["items"]}
+    for child in children:
+        assert listed.get(str(child), {}).get("outcome") != "not_sent", listed.get(str(child))
 
     # Previewed again for the same section: the number already has it, nobody is new.
     again = api.call(principal, "POST", f"{base}/preview", json=body).json()

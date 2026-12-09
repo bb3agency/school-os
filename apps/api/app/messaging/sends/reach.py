@@ -336,12 +336,30 @@ def broadcast_follow_up(
         if m.public_handle_id is not None
     }
     viewed = public.viewed_handles(session, handles)
+    # FR-QA5-091: a number several guardians share gets the notice once; the family of each of
+    # them was reached by it (blind indexes only).
+    contacts = students.guardian_contacts(
+        session, {b.guardian_id for bs in per_student.values() for b in bs} | set(by_guardian)
+    )
+    digest = {g: c.phone.digest for g, c in contacts.items() if c.phone is not None}
+    by_number: dict[bytes, list[Message]] = defaultdict(list)
+    for guardian_id, sent in by_guardian.items():
+        if guardian_id in digest:
+            by_number[digest[guardian_id]].extend(sent)
+
+    def shared(guardian_id: uuid.UUID) -> list[Message]:
+        if by_guardian.get(guardian_id) or guardian_id not in digest:
+            return []
+        return by_number.get(digest[guardian_id], [])
+
     now = mrepo.now(session)
     outcomes: Counter[str] = Counter()
     follow: list[tuple[uuid.UUID, str, list[students.GuardianBrief], dict[uuid.UUID, str]]] = []
     for sid in student_ids:
         briefs = per_student.get(sid, [])
-        messages = [m for b in briefs for m in by_guardian.get(b.guardian_id, [])]
+        messages = [
+            m for b in briefs for m in by_guardian.get(b.guardian_id, []) or shared(b.guardian_id)
+        ]
         outcome = _outcome(messages, viewed, now, cfg.not_opened_hours)
         outcomes[outcome] += 1
         if outcome in FOLLOW_UP:
@@ -350,6 +368,8 @@ def broadcast_follow_up(
                 own = by_guardian.get(b.guardian_id, [])
                 if own:
                     why[b.guardian_id] = _message_reason(own[-1])
+                elif shared(b.guardian_id):
+                    why[b.guardian_id] = "same_number"
                 else:
                     why[b.guardian_id] = reasons.get(b.guardian_id) or "not_sent"
             follow.append((sid, outcome, briefs, why))
