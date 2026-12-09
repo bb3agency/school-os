@@ -273,6 +273,31 @@ Before the first real school: an outside security test of the sign-in module (AD
 | D114 | The Governing Body is offered and never counts as missing | docs/03 §3.131 |
 | D114 | The owner sees the whole-school attendance count although the role has no attendance permission (no class, no child, hidden below 5) | docs/03 §3.132 |
 
+## Wave Q5 (D115, 2026-12-09)
+
+A deep audit of the whole product by 17 agents (docs/03 §3.133 to §3.149, FR-QA5-001..243). The rows below changed behaviour that someone may have relied on.
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D115 | The Python tests run in six parts side by side; long nightly jobs run only after a new commit and on Sundays | docs/03 §3.133 FR-QA5-007 |
+| D115 | Removing the last time-bound role (such as Auditor) clears its end date even after it has passed, so the person gets access back; recorded in the audit log | docs/03 §3.134 FR-QA5-011 |
+| D115 | A dash, NA, Nil or None in an import is an empty cell, never a value (only dashes in names and admission numbers) | docs/03 §3.135 FR-QA5-025 |
+| D115 | Dates Excel may have turned round (03/04 read as 4 March) carry a warning; the date is kept as the file has it | docs/03 §3.135 FR-QA5-027 |
+| D115 | An admission number that differs only in zeros at the front (0457 and 457) is a row error, never a new student | docs/03 §3.135 FR-QA5-029 |
+| D115 | A receipt says "All fees of the year are paid" only when nothing is left; with a sponsor share or a Tally invoice it says nothing more is to be paid at the office | docs/03 §3.136 FR-QA5-042 |
+| D115 | A UPI reference already used for a bank transfer is refused as a UTR | docs/03 §3.136 FR-QA5-044 |
+| D115 | One cheque that paid several receipts is one cheque on the deposit list and when it bounces | docs/03 §3.136 FR-QA5-046 |
+| D115 | What the office chooses on the board lists counts from then on, whatever source held a value before | docs/03 §3.137 FR-QA5-055 |
+| D115 | A pupil who left, came back and leaves again can get a second transfer certificate; one live TC per stay (migration 0156) | docs/03 §3.137 FR-QA5-061 |
+| D115 | A certificate that does not fit half a sheet or A5 prints on a whole sheet, so nothing is cut off | docs/03 §3.137 FR-QA5-064 |
+| D115 | A notice to all families goes once to a mobile number several guardians gave | docs/03 §3.139 FR-QA5-091 |
+| D115 | The audit log viewer and its CSV do not name the student or service of a wellbeing referral; the full export keeps the ids | docs/03 §3.140 FR-QA5-108 |
+| D115 | Approving a legal-hold override is refused when the number of holds in force changed since the request | docs/03 §3.141 FR-QA5-122 |
+| D115 | A legal hold's review reminder is audited like the other reminders | docs/03 §3.143 FR-QA5-160 |
+| D115 | "Lock now" asks first when the screen holds unsaved changes or offline drafts; the idle timeout still locks without asking | docs/03 §3.146 FR-QA5-196 |
+| D115 | Portal calendar reminders run again for a new closing date when a portal extends its window | docs/03 §3.147 FR-QA5-211 |
+| D115 | Thirty web pages' size budgets raised to their measured size + 2% (and ten more by 10% earlier in the wave): the fixes added shared code | docs/03 §3.149 FR-QA5-241 |
+
 ## Open product questions (no default built)
 
 Wave F14 listed these and the lead built nothing for them, because each needs your decision.

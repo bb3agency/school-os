@@ -153,6 +153,7 @@ make test-fuzz        # API fuzz suite (marker fuzz; SOS_FUZZ_EXAMPLES, default 
 make web-budgets      # first-load JS per route vs apps/web/perf-budgets.json (after next build)
 make migration-check  # migration upgrade/downgrade round trips (fresh and populated DB)
 make test-clock       # Python tests with the clock moved (default 180 days ahead; CLOCK=, CLOCK_PATHS=)
+make test-order       # Python tests in a shuffled order; reproduce a failure with ORDER_SEED=<printed seed>
 make e2e              # playwright
 make lint typecheck   # ruff, import-linter, eslint, prettier; mypy --strict, tsc
 make security         # gitleaks, semgrep, pip-audit, npm audit, trivy fs + config
