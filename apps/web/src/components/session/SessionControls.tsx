@@ -136,13 +136,15 @@ export function SessionControls({
     );
     return (
       <section aria-label={ts("account")} data-print="hide">
-        <div className="flex items-center gap-1 collapsed:flex-col">
+        {/* A basis for the name: when the lock button's word is long (Telugu), it goes under the
+            name instead of squeezing it a few letters a line (FR-QA5-242). */}
+        <div className="flex flex-wrap items-center gap-1 collapsed:flex-col">
           {displayName && kind !== "support" ? (
             <Link
               href={kind === "operator" ? "/platform/account" : "/account"}
               data-tooltip={ts("account")}
               className={cn(
-                "flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-0.5 transition-colors",
+                "flex min-h-10 min-w-0 flex-[1_1_8rem] items-center gap-2 rounded-md px-1 py-0.5 transition-colors",
                 "collapsed:flex-none collapsed:justify-center pointer-coarse:min-h-11",
                 dark ? "hover:bg-platform-hover" : "hover:bg-surface-muted",
               )}
@@ -150,7 +152,7 @@ export function SessionControls({
               {who}
             </Link>
           ) : displayName ? (
-            <div className="flex min-w-0 flex-1 items-center gap-2 px-1 collapsed:flex-none collapsed:justify-center collapsed:px-0">
+            <div className="flex min-w-0 flex-[1_1_8rem] items-center gap-2 px-1 collapsed:flex-none collapsed:justify-center collapsed:px-0">
               {who}
             </div>
           ) : null}

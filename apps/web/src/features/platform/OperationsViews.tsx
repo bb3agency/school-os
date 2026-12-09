@@ -149,6 +149,8 @@ export function FlagsScreen() {
     {
       key: "description",
       header: t("colDescription"),
+      // Free text keeps room when the table is wider than the screen (FR-QA5-242).
+      className: "min-w-48",
       cell: (row) => <Value>{row.description}</Value>,
     },
     {
@@ -259,7 +261,12 @@ export function FlagsScreen() {
       header: t("colKey"),
       cell: (row) => <code className="font-mono text-xs">{row.key}</code>,
     },
-    { key: "school", header: t("colSchool"), cell: (row) => nameOf(row.tenant_id) },
+    {
+      key: "school",
+      header: t("colSchool"),
+      className: "min-w-48",
+      cell: (row) => nameOf(row.tenant_id),
+    },
     {
       key: "value",
       header: t("overrideValue"),
@@ -407,10 +414,16 @@ export function BreakGlassScreen() {
   );
   const requests = requestList.state;
   const columns: Column<BreakGlassRequest>[] = [
-    { key: "school", header: t("colSchool"), cell: (row) => nameOf(row.tenant_id) },
+    {
+      key: "school",
+      header: t("colSchool"),
+      className: "min-w-48",
+      cell: (row) => nameOf(row.tenant_id),
+    },
     {
       key: "reason",
       header: t("colReason"),
+      className: "min-w-64",
       cell: (row) => (
         <span>
           <span className="block font-semibold">

@@ -770,6 +770,8 @@ export function SubscriptionsScreen({ status = "" }: { status?: string }) {
     {
       key: "school",
       header: t("colSchool"),
+      // A long school name keeps room when the table is wider than the screen (FR-QA5-242).
+      className: "min-w-48",
       cell: (row) => (
         <Link
           href={`/platform/schools/${row.tenant_id}?tab=subscription`}

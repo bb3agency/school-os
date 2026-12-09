@@ -460,6 +460,9 @@ function Schools({ incident, manage }: { incident: IncidentDetail; manage: boole
       key: "school",
       stack: "title",
       header: t("colSchool"),
+      // The school's name and the notice time keep room when the table is wider than the
+      // screen, instead of a few letters a line (FR-QA5-242).
+      className: "min-w-40",
       cell: (row) => (
         <span className="flex flex-col gap-0.5">
           <span className="font-semibold break-anywhere">
@@ -510,6 +513,7 @@ function Schools({ incident, manage }: { incident: IncidentDetail; manage: boole
     {
       key: "notice",
       header: t("colNotice"),
+      className: "min-w-36",
       cell: (row) => {
         if (row.school_notified_at) {
           return (
