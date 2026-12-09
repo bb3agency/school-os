@@ -27,7 +27,6 @@ import hashlib
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
-from decimal import Decimal
 from typing import Final
 
 from sqlalchemy.orm import Session
@@ -61,7 +60,6 @@ from app.fees.financing_schemas import (
     SettlementLineOut,
     SettlementReviewOut,
 )
-from app.fees.money import ZERO, total
 from app.identity import service as identity
 from app.students import service as students
 from app.students.schemas import SearchFilters, StudentSummary
@@ -471,11 +469,6 @@ def review_queue(session: Session, ctx: UserContext) -> SettlementReviewOut:
     )
 
 
-def review_totals(session: Session) -> tuple[int, Decimal]:
-    rows = frepo.lines_by_status(session, "needs_review", 100000)
-    return len(rows), total(r.gross_amount for r in rows) if rows else ZERO
-
-
 # --- decisions ------------------------------------------------------------------------------------
 
 
@@ -584,5 +577,4 @@ __all__ = [
     "list_imports",
     "match_line",
     "review_queue",
-    "review_totals",
 ]

@@ -731,10 +731,6 @@ def tc_suggestions(
 # --- access report (FR-DPDP-009) ------------------------------------------------------------------
 
 
-def results_for_report(session: Session, student_id: uuid.UUID) -> list[YearResultRow]:
-    return yrepo.results_of_student(session, student_id)
-
-
 __all__ = [
     "CSV_MEDIA_TYPE",
     "EXPORT_PORTAL",
@@ -749,7 +745,6 @@ __all__ = [
     "progression",
     "progression_csv",
     "propose",
-    "results_for_report",
     "rules",
     "tc_suggestions",
     "year_results",

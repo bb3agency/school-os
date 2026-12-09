@@ -18,8 +18,6 @@ from sqlalchemy.orm import Session
 
 from app.certificates.models import TC_REQUEST_OPEN, TcRequest
 from app.core.errors import Conflict, DomainError
-from app.core.record_tables import dump_table
-from app.core.records import RecordTable
 
 T = TcRequest
 
@@ -125,14 +123,8 @@ def requests_of_student(session: Session, student_id: uuid.UUID, *, limit: int) 
     return list(session.execute(stmt).scalars())
 
 
-def export_table(session: Session) -> RecordTable:
-    """The request log of the current school for its full data export (FR-ADM-001)."""
-    return dump_table(session, T.__table__, name="tc_requests", order_by=("received_on", "id"))
-
-
 __all__ = [
     "count_overdue",
-    "export_table",
     "get_request",
     "insert_request",
     "list_requests",

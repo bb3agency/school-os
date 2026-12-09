@@ -172,10 +172,6 @@ def in_words(value: Decimal) -> str:
 # --- dates ---------------------------------------------------------------------------------------
 
 
-def ist_date(at: dt.datetime) -> dt.date:
-    return at.astimezone(IST).date()
-
-
 def financial_year(day: dt.date, start_month: int = 4) -> str:
     """``2026-10-17`` -> ``2026-27`` (India: April to March)."""
     first = day.year if day.month >= start_month else day.year - 1
@@ -192,7 +188,6 @@ __all__ = [
     "group_indian",
     "in_words",
     "inr",
-    "ist_date",
     "percent_of",
     "spread",
     "total",

@@ -34,7 +34,6 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
-from collections import defaultdict
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -842,20 +841,6 @@ def clawback(
 # --- reads for other parts of the module ----------------------------------------------------------
 
 
-def deductions_of_receipts(
-    session: Session, receipt_ids: Sequence[uuid.UUID]
-) -> tuple[dict[uuid.UUID, Decimal], dict[uuid.UUID, Decimal]]:
-    """``(subvention per receipt, reversal per receipt)`` (positive amounts) for the Tally feed."""
-    cost: dict[uuid.UUID, Decimal] = defaultdict(lambda: ZERO)
-    back: dict[uuid.UUID, Decimal] = defaultdict(lambda: ZERO)
-    for e in frepo.costs_of_receipts(session, receipt_ids):
-        if e.entry_kind == "subvention":
-            cost[e.receipt_id] += e.amount
-        else:
-            back[e.receipt_id] -= e.amount
-    return dict(cost), dict(back)
-
-
 __all__ = [
     "CLAWBACK_REASON",
     "MODE",
@@ -869,7 +854,6 @@ __all__ = [
     "config",
     "create_financed",
     "create_partner",
-    "deductions_of_receipts",
     "fit",
     "get_financed",
     "get_settings",

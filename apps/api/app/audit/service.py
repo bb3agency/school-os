@@ -44,7 +44,6 @@ __all__ = [
     "record_many",
     "record_platform",
     "verify_chain",
-    "verify_events",
     "verify_platform_chain",
 ]
 
@@ -298,30 +297,6 @@ def _walk(
         prev = bytes(row["hash"])
         expected += 1
     return None, expected - 1, prev
-
-
-def verify_events(
-    rows: Iterable[Mapping[Any, Any]],
-    head: tuple[int, bytes] | None,
-    to_dict: Callable[[Mapping[Any, Any]], Mapping[str, JsonValue]],
-    *,
-    check_head: bool = True,
-    start_seq: int = 1,
-    start_prev_hash: bytes = ZERO_HASH,
-) -> VerifyResult:
-    """Walk events in ``seq`` order and check contiguity, linkage, hashes and the head.
-
-    With ``check_head=False`` the head is not compared (partial ranges, e.g. one archived day).
-    """
-    problem, last_seq, last_hash = _walk(rows, to_dict, start_seq, start_prev_hash)
-    if problem is not None:
-        return problem
-    checked = last_seq - start_seq + 1
-    if check_head:
-        head_problem = _check_head(head, last_seq, last_hash)
-        if head_problem is not None:
-            return VerifyResult(False, checked, *head_problem)
-    return VerifyResult(True, checked)
 
 
 def verify_live(

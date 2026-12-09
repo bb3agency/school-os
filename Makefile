@@ -160,7 +160,10 @@ test-fuzz: ## API fuzz suite only (marker fuzz); SOS_FUZZ_EXAMPLES per operation
 	SOS_FUZZ_EXAMPLES=$${SOS_FUZZ_EXAMPLES:-6} $(UV) run pytest -m fuzz apps/api/tests/security -q
 
 test-order: ## Python tests in a shuffled order (pytest-random-order); reproduce with ORDER_SEED=<printed seed>
-	$(UV) run pytest -q -p no:cacheprovider --random-order-bucket=$(ORDER_BUCKET) $(if $(ORDER_SEED),--random-order-seed=$(ORDER_SEED),)
+	@# -q hides pytest's report header, where the plugin prints its seed: choose and print it here.
+	@seed="$(or $(ORDER_SEED),$$(( RANDOM * 32768 + RANDOM )))"; \
+	  echo "test-order: --random-order-bucket=$(ORDER_BUCKET) --random-order-seed=$$seed (reproduce: make test-order ORDER_SEED=$$seed)"; \
+	  $(UV) run pytest -q -p no:cacheprovider --random-order-bucket=$(ORDER_BUCKET) --random-order-seed=$$seed
 
 test-clock: ## Python tests on another day (tests/clock.py): CLOCK=<ISO moment>, default 180 days ahead at 00:02 IST
 	SOS_TEST_CLOCK="$(or $(CLOCK),$$($(UV) run python -c 'import datetime as d; print((d.datetime.now(d.UTC) + d.timedelta(days=180)).strftime("%Y-%m-%dT18:32:00+00:00"))'))" \
