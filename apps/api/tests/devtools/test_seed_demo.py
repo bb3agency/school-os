@@ -550,7 +550,8 @@ def test_FR_QA5_086_the_demo_school_was_checked_once_whole_and_counted(
             {"t": seeded.live_tenant_id},
         ).scalar_one()
     assert manual >= 1
-    assert students is not None and students >= STUDENTS
+    assert students is not None
+    assert students >= STUDENTS
 
 
 def test_FR_DEMO_004_reset_touches_only_demo_schools(seeded: Seeded) -> None:
