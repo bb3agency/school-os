@@ -265,6 +265,8 @@ def _ci_security_job() -> dict[str, Any]:
 
 
 def _make_target(name: str) -> str:
+    """The recipe of ``name``, with the recipes of the targets it runs through ``$(MAKE)``
+    (``security`` runs ``security-secrets``, ``security-deps``, ...; FR-QA5-194)."""
     lines = (REPO / "Makefile").read_text(encoding="utf-8").splitlines()
     start = next(i for i, line in enumerate(lines) if line.startswith(f"{name}:"))
     body = []
@@ -272,7 +274,15 @@ def _make_target(name: str) -> str:
         if line and not line[0].isspace() and not line.startswith(("ifneq", "ifeq", "endif")):
             break
         body.append(line)
-    return "\n".join(body)
+    targets = {line.split(":", 1)[0] for line in lines if re.match(r"^[\w-]+:", line)}
+    called = [
+        word
+        for line in body
+        if "$(MAKE)" in line
+        for word in line.split()
+        if word in targets and word != name
+    ]
+    return "\n".join([*body, *(_make_target(t) for t in called)])
 
 
 def test_SEC_009_ci_security_job_runs_gitleaks_over_the_full_history() -> None:
