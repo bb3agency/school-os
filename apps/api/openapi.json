@@ -49553,6 +49553,22 @@
         "title": "OAuthStartOut",
         "type": "object"
       },
+      "OffboardApproveIn": {
+        "additionalProperties": false,
+        "description": "The request the second operator read (``offboard_requested_at`` of the school they saw):\nwhen it was withdrawn and asked again meanwhile, the approval is refused with 409\n``request_changed`` instead of approving a request they never saw (FR-QA5-121). The console\nalways sends it.",
+        "properties": {
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requested_at"
+        ],
+        "title": "OffboardApproveIn",
+        "type": "object"
+      },
       "OffboardRequestIn": {
         "additionalProperties": false,
         "properties": {
@@ -147578,7 +147594,7 @@
     },
     "/api/v1/platform/tenants/{tenant_id}/offboarding:approve": {
       "post": {
-        "description": "Two-person rule step 2: a different operator (409 ``same_operator`` otherwise).",
+        "description": "Two-person rule step 2: a different operator (409 ``same_operator`` otherwise). With\n``requested_at`` (the request on the approver's screen), a request withdrawn and asked again\nsince answers 409 ``request_changed`` (FR-QA5-121).",
         "operationId": "approve_offboarding_api_v1_platform_tenants__tenant_id__offboarding_approve_post",
         "parameters": [
           {
@@ -147592,6 +147608,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/OffboardApproveIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

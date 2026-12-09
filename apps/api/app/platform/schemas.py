@@ -1708,5 +1708,14 @@ class OffboardRequestIn(Reasoned):
     pass
 
 
+class OffboardApproveIn(In):
+    """The request the second operator read (``offboard_requested_at`` of the school they saw):
+    when it was withdrawn and asked again meanwhile, the approval is refused with 409
+    ``request_changed`` instead of approving a request they never saw (FR-QA5-121). The console
+    always sends it."""
+
+    requested_at: dt.datetime
+
+
 class HoldOverrideIn(Reasoned):
     """Why the school's data may be deleted although legal holds are in force (FR-PLT-033)."""

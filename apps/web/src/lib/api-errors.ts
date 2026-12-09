@@ -136,6 +136,10 @@ const CODE_ALIASES: Readonly<Record<string, string>> = {
   autopay_settings_exist: "precondition_failed",
   financing_settings_exist: "precondition_failed",
   remarks_changed: "precondition_failed",
+  // An offboarding request withdrawn and asked again while the approver read it (FR-QA5-121).
+  request_changed: "precondition_failed",
+  // The school's legal holds changed since an override was asked for (FR-QA5-122).
+  holds_changed: "precondition_failed",
   sibling_rule_exists: "precondition_failed",
   stale: "precondition_failed",
   upi_settings_exist: "precondition_failed",

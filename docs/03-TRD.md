@@ -4199,8 +4199,10 @@ The control plane, the operator screens, the public site and the dedicated-tier 
 | ID | Requirement | V |
 |---|---|---|
 | FR-QA5-120 | Changing an operator's roles MUST carry `If-Match` with the operator's `version` (`OperatorOut.version`, bumped when the roles change): 400 `if_match_required` without it, 412 when another operator changed them since the screen was read. Two owners with the same dialog open used to undo each other's change without a word. | T |
+| FR-QA5-121 | The second operator's approval of an offboarding MUST name the request it approves (`requested_at` of the request on screen; the console always sends it): a request withdrawn and asked again since, perhaps by another operator with another reason, MUST be refused with 409 `request_changed` and change nothing. It used to be approved unseen. | T |
+| FR-QA5-122 | Approving a legal-hold override MUST be refused with 409 `holds_changed` when the number of the school's legal holds in force differs from the number the request was made for; the operator who asked withdraws and asks again. A hold placed after the request used to be overridden without either operator seeing it. *(Lead decision D115, PO to confirm.)* | T |
 
-*As built (2026-12-09):* no migration. Contract: `OperatorOut.version`, `If-Match` on `PUT /platform/operators/{operator_id}/roles` (openapi and api-client regenerated). `app/platform/operators.py` (`set_roles`); web: `features/platform/OperatorsView.tsx`.
+*As built (2026-12-09):* no migration. Contract: `OperatorOut.version`, `If-Match` on `PUT /platform/operators/{operator_id}/roles`, optional body `OffboardApproveIn` (`requested_at`) on `POST /platform/tenants/{tenant_id}/offboarding:approve`, new 409 codes `request_changed`, `holds_changed` (openapi and api-client regenerated). `app/platform/operators.py` (`set_roles`), `tenants.py` (`approve_offboarding`), `offboarding.py` (`approve_hold_override`); web: `features/platform/{OperatorsView,SchoolDetailView}.tsx`, `lib/api-errors.ts`.
 
 ## 4. Non-functional requirements
 

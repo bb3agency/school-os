@@ -256,6 +256,16 @@ def approve_hold_override(actor: Actor, tenant_id: uuid.UUID) -> OffboardingOut:
             requested_at=run["hold_override_requested_at"],
         )
         count = tenancy.tenant_active_legal_holds(tenant_id)
+        if count != run["hold_override_holds"]:
+            # FR-QA5-122: the request (and the reason given for it) was about the holds in force
+            # then. A hold the school placed or lifted since is not what either operator read:
+            # the first operator withdraws and asks again.
+            raise Conflict(
+                f"The school's legal holds changed since the override was requested "
+                f"({run['hold_override_holds']} then, {count} now). The operator who asked "
+                "withdraws it and asks again.",
+                code="holds_changed",
+            )
         at = now()
         repo.update_row(
             s,

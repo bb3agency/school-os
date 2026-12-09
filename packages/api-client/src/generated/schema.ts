@@ -14545,7 +14545,9 @@ export interface paths {
         put?: never;
         /**
          * Approve Offboarding
-         * @description Two-person rule step 2: a different operator (409 ``same_operator`` otherwise).
+         * @description Two-person rule step 2: a different operator (409 ``same_operator`` otherwise). With
+         *     ``requested_at`` (the request on the approver's screen), a request withdrawn and asked again
+         *     since answers 409 ``request_changed`` (FR-QA5-121).
          */
         post: operations["approve_offboarding_api_v1_platform_tenants__tenant_id__offboarding_approve_post"];
         delete?: never;
@@ -39935,6 +39937,20 @@ export interface components {
         OAuthStartOut: {
             /** Authorize Url */
             authorize_url: string;
+        };
+        /**
+         * OffboardApproveIn
+         * @description The request the second operator read (``offboard_requested_at`` of the school they saw):
+         *     when it was withdrawn and asked again meanwhile, the approval is refused with 409
+         *     ``request_changed`` instead of approving a request they never saw (FR-QA5-121). The console
+         *     always sends it.
+         */
+        OffboardApproveIn: {
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
         };
         /**
          * OffboardingOut
@@ -89755,7 +89771,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OffboardApproveIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

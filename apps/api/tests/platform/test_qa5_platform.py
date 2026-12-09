@@ -5,11 +5,22 @@ Synthetic operators and schools only.
 
 from __future__ import annotations
 
+import uuid
+from collections.abc import Callable
+
 import pytest
 
-from .conftest import Api, MakeOperator, Operator
+from .conftest import Api, MakeOperator, Operator, provision_payload
 
 pytestmark = pytest.mark.db
+
+
+def _live_school(api: Api, owner: Operator, plan: uuid.UUID) -> str:
+    res = api.call("POST", "/tenants", owner, json=provision_payload(plan, start_as="active"))
+    assert res.status_code == 201, res.text
+    tid = str(res.json()["tenant_id"])
+    assert api.call("POST", f"/tenants/{tid}/activate", owner).status_code == 200
+    return tid
 
 
 def test_FR_QA5_120_a_second_roles_dialog_opened_on_old_roles_cannot_undo_a_change(
@@ -55,3 +66,42 @@ def test_FR_QA5_120_a_second_roles_dialog_opened_on_old_roles_cannot_undo_a_chan
     # The same roles again change nothing and keep the version.
     same = api.set_roles(owner, colleague.id, ["billing_admin", "support_agent"])
     assert (same.status_code, same.json()["version"]) == (200, now["version"])
+
+
+def test_FR_QA5_121_an_approval_names_the_offboarding_request_it_approves(
+    api: Api,
+    owner: Operator,
+    make_operator: MakeOperator,
+    make_plan: Callable[..., uuid.UUID],
+) -> None:
+    """B opens the school with A's request on screen. A withdraws; C asks again with another
+    reason. B's approval used to approve C's request, which B never read: it is now 409
+    ``request_changed`` and the school stays as it was. Approving the request on screen works."""
+    first, second, third = (make_operator("platform_owner") for _ in range(3))
+    tid = _live_school(api, owner, make_plan())
+    reason = {"reason": "School's written request"}
+    asked = api.call("POST", f"/tenants/{tid}/offboarding", first, json=reason)
+    assert asked.status_code == 202, asked.text
+    seen = asked.json()["offboard_requested_at"]
+
+    assert api.call("POST", f"/tenants/{tid}/offboarding:withdraw", first).status_code == 200
+    again = api.call(
+        "POST", f"/tenants/{tid}/offboarding", third, json={"reason": "Another reason entirely"}
+    )
+    assert again.status_code == 202, again.text
+
+    stale = api.call(
+        "POST", f"/tenants/{tid}/offboarding:approve", second, json={"requested_at": seen}
+    )
+    assert (stale.status_code, stale.json()["code"]) == (409, "request_changed")
+    school = api.call("GET", f"/tenants/{tid}", owner).json()
+    assert (school["tenant_status"], school["offboard_requested_by"]) == ("active", str(third.id))
+
+    current = api.call(
+        "POST",
+        f"/tenants/{tid}/offboarding:approve",
+        second,
+        json={"requested_at": again.json()["offboard_requested_at"]},
+    )
+    assert current.status_code == 200, current.text
+    assert current.json()["tenant_status"] == "offboarding"

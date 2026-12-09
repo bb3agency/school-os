@@ -97,6 +97,7 @@ from app.platform.schemas import (
     JobOut,
     LegalHoldsOut,
     MeOut,
+    OffboardApproveIn,
     OffboardingOut,
     OffboardRequestIn,
     OperatorInvite,
@@ -441,9 +442,14 @@ def approve_offboarding(
     *,
     tenant_id: uuid.UUID,
     ctx: Annotated[Ctx, Depends(require_platform("platform.tenants.offboard"))],
+    data: OffboardApproveIn | None = None,
 ) -> TenantDetailOut:
-    """Two-person rule step 2: a different operator (409 ``same_operator`` otherwise)."""
-    return tenants.approve_offboarding(_actor(ctx), tenant_id)
+    """Two-person rule step 2: a different operator (409 ``same_operator`` otherwise). With
+    ``requested_at`` (the request on the approver's screen), a request withdrawn and asked again
+    since answers 409 ``request_changed`` (FR-QA5-121)."""
+    return tenants.approve_offboarding(
+        _actor(ctx), tenant_id, seen_requested_at=None if data is None else data.requested_at
+    )
 
 
 @router.post("/tenants/{tenant_id}/offboarding:withdraw", response_model=TenantDetailOut)
