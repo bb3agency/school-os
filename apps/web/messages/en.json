@@ -3188,11 +3188,14 @@
       "statuses": {
         "running": "Running",
         "succeeded": "Finished",
-        "failed": "Failed"
+        "failed": "Failed",
+        "stopped": "Stopped"
       },
       "startedAt": "Started {when}",
       "runningTitle": "This job is still running",
       "runningBody": "This page updates by itself every few seconds until the job finishes.",
+      "staleTitle": "This job stopped without finishing",
+      "staleBody": "It has been running for longer than any job may, so it was cut off. Start it again from its page: what it already did is not done twice.",
       "errorTitle": "The job stopped with an error",
       "factsTitle": "About this job",
       "colStarted": "Started",
@@ -15911,6 +15914,12 @@
         "aria": "Reject the hold on {subject}",
         "title": "Reject this hold?",
         "consequence": "The hold is not placed. Nothing else changes."
+      },
+      "withdraw": {
+        "label": "Withdraw",
+        "aria": "Withdraw your request for a hold on {subject}",
+        "title": "Withdraw your request?",
+        "consequence": "The hold is not placed. You can ask again later."
       },
       "request-lift": {
         "label": "Ask to lift",

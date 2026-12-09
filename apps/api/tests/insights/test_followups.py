@@ -93,13 +93,23 @@ def test_FR_EW_021_review_reminder_once_per_planned_date(fs: Any, admin_engine: 
     flag = S.manual_flag(fs, "a2")
     review = insights.today_ist() + dt.timedelta(days=3)
     _act(fs, flag.id, review_on=review)
+
+    def sent_for_this_flag() -> list[dict[str, Any]]:
+        # This flag's reminders only: FR-EW-023 may already have made another flag due
+        # (FR-QA5-135).
+        return [
+            n
+            for n in S.notifications(admin_engine, fs.tenant_id, "insights.flag_review_due")
+            if n["resource_id"] == flag.id
+        ]
+
     with tenant_session(fs.tenant_id) as db:
         insights.send_reminders(db, today=review - dt.timedelta(days=1))
-    assert S.notifications(admin_engine, fs.tenant_id, "insights.flag_review_due") == []
+    assert sent_for_this_flag() == []
     for _ in range(2):
         with tenant_session(fs.tenant_id) as db:
             insights.send_reminders(db, today=review)
-    sent = S.notifications(admin_engine, fs.tenant_id, "insights.flag_review_due")
+    sent = sent_for_this_flag()
     assert [n["recipient_membership_id"] for n in sent] == [fs.people["ct"].membership_id]
     assert sent[0]["params"] == {"flag_id": str(flag.id)}
     assert sent[0]["resource_id"] == flag.id
@@ -146,11 +156,31 @@ def test_FR_EW_023_review_due_filter_and_summary(fs: Any, api: Any, admin_engine
     assert summary["review_due"] == 1
 
 
-def test_FR_EW_026_management_sees_counts_only(fs: Any, api: Any) -> None:
+def _close(school: Any, flag_id: uuid.UUID, reason: str) -> None:
+    who = S.principal_ctx(school)
+    with tenant_session(school.tenant_id, who.user_id) as db:
+        version = insights.get_flag(db, who, flag_id).version
+        insights.close_flag(db, who, flag_id, CloseIn(reason=reason), version)
+
+
+def test_FR_EW_026_management_sees_counts_only(world: Any, api: Any, admin_engine: Engine) -> None:
+    # A school of its own with the flags counted here, not the ones the other tests of this
+    # module happen to have left before it (FR-QA5-135).
+    fs = S.insights_school(admin_engine)
+    _close(fs, S.manual_flag(fs, "a1").id, "improved")
+    _close(fs, S.manual_flag(fs, "c1").id, "raised_in_error")
+    due = S.manual_flag(fs, "a2")
+    _act(fs, due.id, review_on=insights.today_ist() + dt.timedelta(days=2))
+    with admin_engine.begin() as c:  # the planned day has come
+        c.execute(
+            text("UPDATE sis.insight_flags SET review_on = raised_on WHERE id = :f"),
+            {"f": due.id},
+        )
+    S.manual_flag(fs, "x1")
     got = api.call(fs.people["owner"], "GET", "/api/v1/insights/counts")
     assert got.status_code == 200, got.text
     body = got.json()
-    assert body["raised"] >= 5
+    assert body["raised"] >= 4
     assert body["open"] >= 2
     assert body["review_due"] == 1
     assert body["closed"] >= 2

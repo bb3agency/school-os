@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Collection, Mapping, Sequence
 from typing import Any
 
-from sqlalchemy import and_, delete, func, or_, select, text, update
+from sqlalchemy import and_, delete, or_, select, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -425,14 +425,9 @@ def all_actions(session: Session) -> list[FlagAction]:
     return list(session.scalars(select(FlagAction).order_by(FlagAction.created_at, FlagAction.id)))
 
 
-def count_flags(session: Session) -> int:
-    return int(session.scalar(select(func.count()).select_from(InsightFlag)) or 0)
-
-
 __all__ = [
     "actions_of",
     "concern_dates",
-    "count_flags",
     "current_tenant_id",
     "delete_flag",
     "delete_note",

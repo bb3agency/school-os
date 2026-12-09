@@ -46,7 +46,8 @@ function hold(over: Partial<Hold> = {}): Hold {
 describe("FR-DPDP-042 maker-checker actions", () => {
   it("the asker can only withdraw; another holder approves or rejects", () => {
     expect(actionsFor(hold())).toEqual(["approve", "reject"]);
-    expect(actionsFor(hold({ can_approve: false }))).toEqual(["reject"]);
+    // FR-QA5-161: the asker's button says what it does (it withdrew, but read "Reject").
+    expect(actionsFor(hold({ can_approve: false }))).toEqual(["withdraw"]);
   });
 
   it("an active hold can be asked to lift; a lift waits for another person", () => {

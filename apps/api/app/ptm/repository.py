@@ -139,11 +139,6 @@ def slot_ids_of(session: Session, ptm_id: uuid.UUID) -> list[uuid.UUID]:
     return list(session.scalars(select(PtmSlot.id).where(PtmSlot.ptm_id == ptm_id)))
 
 
-def delete_slots(session: Session, slot_ids: Collection[uuid.UUID]) -> None:
-    if slot_ids:
-        session.execute(delete(PtmSlot).where(PtmSlot.id.in_(list(slot_ids))))
-
-
 def slot_counts(
     session: Session, ptm_ids: Collection[uuid.UUID]
 ) -> dict[tuple[uuid.UUID, uuid.UUID], tuple[int, int, int]]:
@@ -184,7 +179,6 @@ def export_tables(session: Session) -> list[RecordTable]:
 
 __all__ = [
     "delete_section",
-    "delete_slots",
     "events_of_year",
     "export_tables",
     "get_event",

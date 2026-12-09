@@ -27,8 +27,9 @@ def _classes() -> set[str]:
     return set(raw["contributors"]["academics"]["classes"])
 
 
-def _fresh(school: Any, section_key: str = "section_9c") -> uuid.UUID:
-    """A new synthetic student enrolled in ``section_key`` (no records yet)."""
+def _fresh(school: Any, leave_after: Any, section_key: str = "section_9c") -> uuid.UUID:
+    """A new synthetic student enrolled in ``section_key`` (no records yet), who leaves the
+    shared school after the test (FR-QA5-135)."""
     sid: uuid.UUID = S.SW.create(
         school,
         name=f"Synthetica Report {uuid.uuid4().hex[:6]}",
@@ -39,6 +40,7 @@ def _fresh(school: Any, section_key: str = "section_9c") -> uuid.UUID:
         students.enrol(
             db, S.SW.admin_ctx(school), sid, EnrollmentIn(section_id=school.ids[section_key])
         )
+    leave_after(sid)
     return sid
 
 
@@ -47,8 +49,10 @@ def _report(school: Any, subject: Subject) -> list[ReportSection]:
         return academics.subject_report(db, subject)
 
 
-def test_FR_DPDP_009_academics_report_has_monthly_attendance_and_marks(school: Any) -> None:
-    student, other = _fresh(school), _fresh(school)
+def test_FR_DPDP_009_academics_report_has_monthly_attendance_and_marks(
+    school: Any, leave_after: Any
+) -> None:
+    student, other = _fresh(school, leave_after), _fresh(school, leave_after)
     days = S.school_days(4)
     S.record(
         school,
@@ -88,8 +92,10 @@ def test_FR_DPDP_009_academics_report_has_monthly_attendance_and_marks(school: A
     assert all(row[1].count("/") == 2 for row in marks.rows)  # DD/MM/YYYY
 
 
-def test_FR_DPDP_009_academics_report_leaves_out_other_students(school: Any) -> None:
-    student, other = _fresh(school), _fresh(school)
+def test_FR_DPDP_009_academics_report_leaves_out_other_students(
+    school: Any, leave_after: Any
+) -> None:
+    student, other = _fresh(school, leave_after), _fresh(school, leave_after)
     days = S.school_days(2)
     S.record(school, "section_9c", {other: ["absent", "absent"]}, days)
     exam_id = S.exam(school, f"Synthetic other test {uuid.uuid4().hex[:6]}", days[-1])
@@ -100,8 +106,10 @@ def test_FR_DPDP_009_academics_report_leaves_out_other_students(school: Any) -> 
     assert sum(len(s.rows) for s in mine) >= 2
 
 
-def test_FR_DPDP_009_academics_report_is_empty_for_unknown_or_other_kinds(school: Any) -> None:
-    student = _fresh(school)
+def test_FR_DPDP_009_academics_report_is_empty_for_unknown_or_other_kinds(
+    school: Any, leave_after: Any
+) -> None:
+    student = _fresh(school, leave_after)
     S.record(school, "section_9c", {student: ["present"]}, S.school_days(1))
 
     assert _report(school, Subject("student", uuid.uuid4())) == []

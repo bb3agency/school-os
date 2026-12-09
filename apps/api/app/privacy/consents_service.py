@@ -32,7 +32,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections import Counter
-from collections.abc import Collection, Iterator, Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from typing import Any, Final, Literal
 from zoneinfo import ZoneInfo
@@ -943,17 +943,6 @@ def consent_state(session: Session, student_id: uuid.UUID, purpose_key: str) -> 
     return _state(purpose, latest)
 
 
-def student_decisions(
-    session: Session, student_ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, list[PurposeConsentEntryOut]]:
-    """Every decision of the given students, newest first per purpose, without names (the
-    access report of R3-1A; ``student_ids`` from the caller's own scoped reads)."""
-    out: dict[uuid.UUID, list[PurposeConsentEntryOut]] = {}
-    for sid in student_ids:
-        out[sid] = [_entry_out(r, {}) for r in repo.history(session, sid)]
-    return out
-
-
 def given_parent_checks(session: Session) -> list[tuple[uuid.UUID, str | None]]:
     """(student, parent check) of every current ``given`` consent for an optional purpose, for
     the DPDP readiness checklist (FR-DPDP-071; counts only). ``None``: recorded before 0110
@@ -1007,7 +996,6 @@ __all__ = [
     "record_consent",
     "record_withdrawal_from_request",
     "settings",
-    "student_decisions",
     "subject_report",
     "summary",
     "tenant_data_counts",

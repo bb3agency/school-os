@@ -203,6 +203,8 @@ def test_FR_FIT_084_route_is_for_attendance_readers_and_never_shows_another_scho
 ) -> None:
     path = "/api/v1/attendance/day"
     params = {"date": "2026-09-09"}
+    # Its own record of the day, not the one the test above may have made first (FR-QA5-135).
+    S.record(own, "section_9a", {own.ids["a1"]: ["absent"]}, [dt.date(2026, 9, 9)])
     mine = api.call(own.people["office_admin"], "GET", path, params=params)
     assert mine.status_code == 200, mine.text
     ids = {p["student"]["student_id"] for p in mine.json()["away"]}

@@ -65,8 +65,7 @@ def test_FR_YRE_006_no_detention_never_proposes_detained_and_stays_unverified() 
 # --- the school -----------------------------------------------------------------------------------
 
 
-@pytest.fixture(scope="module")
-def own(world: Any, admin_engine: Engine) -> Any:
+def _school(admin_engine: Engine) -> Any:
     s = S.insights_school(admin_engine)
     days = S.school_days(4)
     S.record(
@@ -101,6 +100,19 @@ def own(world: Any, admin_engine: Engine) -> Any:
         students.enrol(db, S.SW.admin_ctx(s), sid, EnrollmentIn(section_id=sec.id, roll_no="1"))
     s.ids["e1"] = sid
     return s
+
+
+@pytest.fixture(scope="module")
+def own(world: Any, admin_engine: Engine) -> Any:
+    return _school(admin_engine)
+
+
+@pytest.fixture
+def first_time(world: Any, admin_engine: Engine) -> Any:
+    """The same school where nothing is confirmed yet, for the tests about the first look and the
+    first confirmation: the module's school may already hold results from any other test, in
+    whatever order they run (FR-QA5-135)."""
+    return _school(admin_engine)
 
 
 def _principal(school: Any) -> Any:
@@ -146,7 +158,8 @@ def _row(admin: Engine, student_id: uuid.UUID) -> dict[str, Any]:
         )
 
 
-def test_FR_YRE_002_lists_proposals_with_marks_and_days(own: Any) -> None:
+def test_FR_YRE_002_lists_proposals_with_marks_and_days(first_time: Any) -> None:
+    own = first_time
     out = _read(own)
     by_id = {r.student.student_id: r for r in out.students}
     a1, a2 = by_id[own.ids["a1"]], by_id[own.ids["a2"]]
@@ -183,8 +196,9 @@ def test_FR_YRE_005_only_students_finishing_the_year_in_the_section(own: Any) ->
 
 
 def test_FR_YRE_004_confirm_records_who_when_proposal_and_is_audited(
-    own: Any, admin_engine: Engine
+    first_time: Any, admin_engine: Engine
 ) -> None:
+    own = first_time
     out = _confirm(
         own,
         [
@@ -253,7 +267,9 @@ def test_FR_YRE_007_the_app_cannot_delete_a_result(own: Any, admin_engine: Engin
         db.execute(text("DELETE FROM sis.year_results WHERE student_id = :s"), {"s": own.ids["a1"]})
 
 
-def test_FR_YRE_006_detained_in_a_no_detention_class_only_warns(own: Any) -> None:
+def test_FR_YRE_006_detained_in_a_no_detention_class_only_warns(
+    own: Any, admin_engine: Engine
+) -> None:
     listed = _read(own, "section_8a")
     assert listed.no_detention_class is True
     out = _confirm(
@@ -261,7 +277,11 @@ def test_FR_YRE_006_detained_in_a_no_detention_class_only_warns(own: Any) -> Non
         [YearResultIn(student_id=own.ids["e1"], result="detained", reason="Synthetic decision")],
         section_key="section_8a",
     )
-    assert out.written == 1
+    # Saved (written now, or already by FR-YRE-008 in whatever order they ran; FR-QA5-135).
+    assert (out.written + out.unchanged, _row(admin_engine, own.ids["e1"])["result"]) == (
+        1,
+        "detained",
+    )
     assert [w.code for w in out.warnings] == ["no_detention_class"]
     after = {r.student.student_id: r for r in _read(own, "section_8a").students}
     assert after[own.ids["e1"]].warnings == ["no_detention_class"]
@@ -283,6 +303,7 @@ def test_FR_YRE_008_held_back_suggestions_for_the_promotion(own: Any) -> None:
 
 
 def test_FR_YRE_010_progression_sheet_lists_blanks(own: Any) -> None:
+    _confirm(own, [YearResultIn(student_id=own.ids["a1"], result="passed")])
     actor = _principal(own)
     with tenant_session(own.tenant_id, actor.user_id) as db:
         out = academics.progression(db, actor, own.ids["year"])

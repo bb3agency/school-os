@@ -118,17 +118,6 @@ def update_snapshot(
     return row
 
 
-def snapshot_documents(
-    session: Session, snapshot_id: uuid.UUID
-) -> list[DisclosureSnapshotDocument]:
-    stmt = (
-        select(DisclosureSnapshotDocument)
-        .where(DisclosureSnapshotDocument.snapshot_id == snapshot_id)
-        .order_by(DisclosureSnapshotDocument.n)
-    )
-    return list(session.scalars(stmt))
-
-
 def snapshot_document(
     session: Session, snapshot_id: uuid.UUID, n: int
 ) -> DisclosureSnapshotDocument | None:
@@ -209,7 +198,6 @@ __all__ = [
     "list_snapshots",
     "now",
     "snapshot_document",
-    "snapshot_documents",
     "update_draft",
     "update_snapshot",
 ]

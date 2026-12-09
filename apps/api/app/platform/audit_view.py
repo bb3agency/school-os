@@ -16,11 +16,17 @@ from app.audit import export as audit_export
 from app.audit import service as audit
 from app.core.db import platform_session
 from app.core.errors import NotFound, ValidationFailed
+from app.core.logging import get_logger
 from app.core.spreadsheet import safe_cell
 from app.platform import models as m
 from app.platform import repository as repo
 from app.platform.common import Actor, audit_platform, clamp_limit, now
 from app.platform.schemas import AuditVerifyOut, JobOut, PlatformAuditEventOut
+
+log = get_logger(__name__)
+
+# Shown on the job page (``JobOut.error``): what happened and what to do, no internal detail.
+JOB_STOPPED: Final = "The check stopped with an error before it finished. Start it again."
 
 CSV_COLUMNS = (
     "seq",
@@ -199,8 +205,21 @@ def verify(actor: Actor) -> AuditVerifyOut:
             idempotency_key=f"audit.verify:{uuid.uuid4()}",
             created_by=actor.operator_id,
         )
-    with platform_session() as s:
-        result = audit.verify_platform_chain(s)
+    try:
+        with platform_session() as s:
+            result = audit.verify_platform_chain(s)
+    except Exception as exc:
+        # The job page says "still running" while the row says so (FR-QA5-138): end it.
+        log.error("platform.audit_verify.failed", error_type=type(exc).__name__)
+        with platform_session() as s:
+            repo.update_row(
+                s,
+                m.job_runs,
+                job["id"],
+                {"status": "failed", "finished_at": now(), "error": JOB_STOPPED},
+                bump_version=False,
+            )
+        raise
     with platform_session() as s:
         repo.update_row(
             s,

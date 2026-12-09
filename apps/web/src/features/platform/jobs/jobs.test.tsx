@@ -82,6 +82,7 @@ describe("job page (FR-PLT-118..119)", () => {
         status: "running",
         progress: { ok: true, checked: 12, new_field: "x" },
         error: null,
+        started_at: new Date(Date.now() - 60_000).toISOString(),
         finished_at: null,
       });
     renderWithIntl(<JobDetailScreen jobId={JOB} />);
@@ -96,6 +97,23 @@ describe("job page (FR-PLT-118..119)", () => {
       "href",
       expect.stringMatching(/[/]platform[/]audit$/),
     );
+  });
+
+  it("says a job still running after the longest a job may run was cut off (FR-QA5-138)", async () => {
+    stub.routes[PATH] = () =>
+      Response.json({
+        ...INVOICE_RUN,
+        status: "running",
+        error: null,
+        started_at: new Date(Date.now() - 31 * 60_000).toISOString(),
+        finished_at: null,
+      });
+    renderWithIntl(<JobDetailScreen jobId={JOB} />);
+    expect(await screen.findByText(jm.staleTitle)).toBeInTheDocument();
+    expect(screen.getByText(jm.staleBody)).toBeInTheDocument();
+    expect(screen.getByText(jm.statuses.stopped)).toBeInTheDocument();
+    expect(screen.queryByText(jm.runningTitle)).not.toBeInTheDocument();
+    expect(screen.queryByText(jm.statuses.running)).not.toBeInTheDocument();
   });
 
   it("names a task this console does not know by its task name", async () => {

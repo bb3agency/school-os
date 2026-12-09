@@ -14,7 +14,7 @@ import { useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatCount, formatDateTime } from "@/lib/format";
 import { translateOr } from "@/lib/i18n-dynamic";
 import { MonoTime } from "../pills";
-import { JOB_KEYS, JOB_POLL_MS, PROGRESS_FIELDS, fetchJob, jobTask } from "./data";
+import { JOB_KEYS, JOB_POLL_MS, PROGRESS_FIELDS, fetchJob, jobIsStale, jobTask } from "./data";
 
 const STATUS_PILL = { running: "progress", succeeded: "done", failed: "negative" } as const;
 
@@ -36,7 +36,8 @@ export function JobDetailScreen({ jobId }: { jobId: string }) {
   // The polls of a running job are passive (XB-07): a job stuck in running never keeps an
   // unattended operator session signed in.
   const job = useApiQuery(JOB_KEYS.detail(jobId), (context) => fetchJob(api, jobId, context), {
-    refetchInterval: (data) => (data?.status === "running" ? JOB_POLL_MS : false),
+    refetchInterval: (data) =>
+      data?.status === "running" && !jobIsStale(data) ? JOB_POLL_MS : false,
   });
   const crumbs = [{ label: tn("dashboard"), href: "/platform" }, { label: t("title") }];
 
@@ -97,7 +98,9 @@ function JobDetail({ job }: { job: Job }) {
         title={title}
         description={started ? t("startedAt", { when: started }) : undefined}
         badge={
-          status in STATUS_PILL ? (
+          jobIsStale(job) ? (
+            <Pill variant="negative">{t("statuses.stopped")}</Pill>
+          ) : status in STATUS_PILL ? (
             <Pill variant={STATUS_PILL[status]}>{t(`statuses.${status}`)}</Pill>
           ) : (
             <Pill variant="tag">{job.status}</Pill>
@@ -111,7 +114,11 @@ function JobDetail({ job }: { job: Job }) {
           ) : undefined
         }
       />
-      {job.status === "running" ? (
+      {jobIsStale(job) ? (
+        <Alert tone="warning" title={t("staleTitle")}>
+          {t("staleBody")}
+        </Alert>
+      ) : job.status === "running" ? (
         <Alert tone="info" live title={t("runningTitle")}>
           {t("runningBody")}
         </Alert>

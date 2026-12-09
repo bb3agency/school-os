@@ -204,11 +204,6 @@ def plan_rooms(session: Session, plan_ids: Collection[uuid.UUID]) -> list[Seatin
     return list(session.scalars(stmt, execution_options=_FRESH))
 
 
-def plans_using_room(session: Session, room_id: uuid.UUID) -> int:
-    stmt = select(SeatingPlanRoom.id).where(SeatingPlanRoom.room_id == room_id)
-    return len(session.execute(stmt).all())
-
-
 def clear_plan(session: Session, plan_id: uuid.UUID) -> list[tuple[uuid.UUID, uuid.UUID]]:
     """Delete the plan's seats, duties and rooms; returns the duties as (room, membership)
     pairs so the caller can put back those of rooms that stay in the plan."""
@@ -386,7 +381,6 @@ __all__ = [
     "plan_of_session",
     "plan_rooms",
     "plans_of_exam",
-    "plans_using_room",
     "replace_duties",
     "room_count",
     "room_name_taken",
