@@ -423,9 +423,9 @@ export function ChatScreen({ conversationId }: { conversationId: string | null }
     <div className="chat-fade chat-canvas relative -mb-6 flex flex-col rounded-xl border border-border bg-surface">
       {/* Header: the chat's title (the page's h1), its options, and the Ask sections. */}
       <header className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border px-4 py-3 sm:px-6">
-        {/* At least 12rem: on a tablet the tabs move to their own row instead of squeezing the
-            title to a few letters a line. */}
-        <h1 className="min-w-[min(12rem,100%)] flex-1 text-base font-semibold break-anywhere text-ink">
+        {/* A basis: beside the Ask tabs on a tablet the title takes a line of its own instead of
+            one word per line (FR-QA5-242). */}
+        <h1 className="min-w-0 flex-[1_1_12rem] text-base font-semibold break-anywhere text-ink">
           {title ?? t("title")}
         </h1>
         <ConversationMenu conversation={detail.data ?? null} />

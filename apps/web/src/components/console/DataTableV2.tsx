@@ -96,7 +96,7 @@ export interface DataTableV2Props<T> {
 }
 
 const NUMERIC = "num text-end tabular-nums whitespace-nowrap";
-/** Around a row's tick box: 24px to press beside the row's other controls (WCAG 2.5.8), 44px on touch. */
+/** Around a row's tick box: 24px to press beside the row's other controls (WCAG 2.5.8), 44px on touch (FR-QA5-243). */
 const TICK =
   "relative z-[1] inline-flex size-6 cursor-pointer items-center justify-center align-middle pointer-coarse:size-11";
 

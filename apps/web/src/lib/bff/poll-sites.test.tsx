@@ -279,8 +279,9 @@ describe("platform job page poll (XB-07, FR-PLT-118)", () => {
       progress: { due: 3 },
       error: null,
       created_by: null,
-      // Started just now (FR-QA5-226): a job "running" for more than 30 minutes is shown stopped, not
-      // polled (FR-QA5-138), so a fixed date in the past stops passing with the calendar.
+      // Started just now: a job running for more than 30 minutes is shown as stopped and is no
+      // longer polled (FR-QA5-138), so a fixed date would turn stale as the calendar moves on
+      // (FR-QA5-240).
       started_at: new Date().toISOString(),
       finished_at: null,
     });

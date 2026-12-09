@@ -247,9 +247,10 @@ function Preview({
               {preview.fields.map((field) => (
                 <Tr key={field.key}>
                   <Td className="font-semibold">{localLabel(field, locale)}</Td>
-                  <Td>
-                    {/* A long name keeps a readable width on a phone; the table scrolls. */}
-                    <span className="block min-w-40 break-anywhere">
+                  {/* Room for a long name on a phone: the table scrolls sideways instead of
+                      writing it a few letters a line (FR-QA5-242). */}
+                  <Td className="min-w-40">
+                    <span className="break-anywhere">
                       <PreviewValue field={field} />
                     </span>
                   </Td>

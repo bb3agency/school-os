@@ -149,12 +149,9 @@ export function FlagsScreen() {
     {
       key: "description",
       header: t("colDescription"),
-      // A long description keeps a readable width; the table scrolls instead (FR-QA5-075).
-      cell: (row) => (
-        <span className="block min-w-60">
-          <Value>{row.description}</Value>
-        </span>
-      ),
+      // Free text keeps room when the table is wider than the screen (FR-QA5-242).
+      className: "min-w-48",
+      cell: (row) => <Value>{row.description}</Value>,
     },
     {
       key: "global",
@@ -267,7 +264,8 @@ export function FlagsScreen() {
     {
       key: "school",
       header: t("colSchool"),
-      cell: (row) => <span className="block min-w-40">{nameOf(row.tenant_id)}</span>,
+      className: "min-w-48",
+      cell: (row) => nameOf(row.tenant_id),
     },
     {
       key: "value",
@@ -419,13 +417,15 @@ export function BreakGlassScreen() {
     {
       key: "school",
       header: t("colSchool"),
-      cell: (row) => <span className="block min-w-40">{nameOf(row.tenant_id)}</span>,
+      className: "min-w-48",
+      cell: (row) => nameOf(row.tenant_id),
     },
     {
       key: "reason",
       header: t("colReason"),
+      className: "min-w-64",
       cell: (row) => (
-        <span className="block min-w-60">
+        <span>
           <span className="block font-semibold">
             {t(`reasonCodes.${row.reason_code as "support_request"}`)}
           </span>

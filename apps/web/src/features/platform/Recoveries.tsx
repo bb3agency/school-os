@@ -275,6 +275,8 @@ export function OwnerAccessTab({ schoolId, dedicated }: { schoolId: string; dedi
     {
       key: "name",
       header: t("colOwner"),
+      // The owner's name and the note under it keep room on a tablet (FR-QA5-242).
+      className: "min-w-48",
       cell: (row) => (
         <>
           <span className="font-semibold">{row.display_name}</span>
@@ -287,6 +289,7 @@ export function OwnerAccessTab({ schoolId, dedicated }: { schoolId: string; dedi
     {
       key: "password",
       header: t("colPassword"),
+      className: "min-w-36",
       cell: (row) =>
         !row.has_password
           ? t("noPassword")

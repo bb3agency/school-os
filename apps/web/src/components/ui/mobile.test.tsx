@@ -101,6 +101,8 @@ describe("SegmentedControl", () => {
     { value: "a", label: "All" },
     { value: "b", label: "Mine" },
   ];
+  // FR-QA5-084, FR-QA5-240: the options share a phone's width by their words (flex-auto), not in
+  // equal parts.
   it("fills a phone's width by default", () => {
     renderWithIntl(<SegmentedControl legend="Show" options={options} />);
     const group = screen.getByRole("group", { name: "Show" });
