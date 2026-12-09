@@ -2621,7 +2621,8 @@ def test_FR_QA5_180_scoped_reads_never_answer_a_child_outside_scope(
         url = path
         for name in in_path:
             url = url.replace("{" + name + "}", str(aimed[name]))
-        for chosen in [*in_query] or [None]:
+        choices: list[str | None] = [*in_query] or [None]
+        for chosen in choices:
             # One aimed query parameter at a time; the others left out where they may be.
             q = {
                 k: v

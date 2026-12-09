@@ -52,7 +52,7 @@ api = W.api
 HEADER = load_llm_config().conversation.memory_header
 REPLIES = load_conversations_config().memory.replies
 OWL = "The Owl reading club meets every Friday at 15:00 in the library."
-RESTRICTED = "The Heron audit findings for section 10A are due on 09/12/2026."
+RESTRICTED = "The Heron audit findings for section 10A are due on 17/03/2011."
 
 
 @pytest.fixture(scope="module")
@@ -439,7 +439,8 @@ def test_ADR_0034_memory_never_widens_what_the_user_may_see(
     events = _ask(api, who, "When are the Heron audit findings due?")
     assert _memory_block(_answer_requests(fake.sent)[0]) is not None
     assert str(docs["heron"]) not in str(events)
-    assert "09/12/2026" not in str(fake.sent)
+    # A date that is never today (FR-QA5-226): the prompt says "Today is dd/mm/yyyy".
+    assert "17/03/2011" not in str(fake.sent)
 
 
 def test_ADR_0034_the_answer_cache_is_not_used_while_memory_is_in_use(

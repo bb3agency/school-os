@@ -105,7 +105,7 @@ describe("SegmentedControl", () => {
     renderWithIntl(<SegmentedControl legend="Show" options={options} />);
     const group = screen.getByRole("group", { name: "Show" });
     expect(group.className).toContain("max-sm:w-full");
-    expect(screen.getByText("All").closest("label")?.className).toContain("max-sm:flex-1");
+    expect(screen.getByText("All").closest("label")?.className).toContain("max-sm:flex-auto");
   });
   it("keeps its width with block={false}", () => {
     renderWithIntl(<SegmentedControl legend="Show" options={options} block={false} />);

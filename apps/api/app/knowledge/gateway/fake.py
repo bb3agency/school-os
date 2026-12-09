@@ -100,26 +100,39 @@ _ENOUGH = 0.6
 _SMALL = frozenset(
     _WORD.findall(
         "a about after all an and any are at be before by can could did do does for from had "
-        "has have he her his how i in is it its me my no not of on or our please say says she "
+        "has have he her his how i in is it its me my no not of on or our please ref say says she "
         "so tell than that the their them there they this to us was we were what when where "
         "which who whom why will with would you your"
     )
 )
 
 
+def _is_code(word: str) -> bool:
+    """A reference or code ("ref 3fa9c1", "Q-20417"): longer than a year or a class and not all
+    letters. A model does not look for it in a passage, so it is no word of the question."""
+    return len(word) > 4 and not word.isalpha()
+
+
 def _stems(text: str) -> set[str]:
     """The words of ``text`` by their first letters, so that "exams" is in "examinations"."""
-    return {w[:4] for w in _WORD.findall(text.lower()) if w not in _SMALL}
+    return {w[:4] for w in _WORD.findall(text.lower()) if w not in _SMALL and not _is_code(w)}
+
+
+def _asked_parts(question: str) -> list[set[str]]:
+    """The words of each sentence of a question: "I prefer answers in Telugu. When does the club
+    meet?" asks only the second (the first is for the memory), as a model reads it."""
+    return [p for p in (_stems(s) for s in _sentences(question)) if p]
 
 
 def _sentences(text: str) -> list[str]:
     return [s.strip() for s in _SENTENCE.split(text.strip()) if s.strip()] or [text.strip()]
 
 
-def _fits(asked: set[str], passage: str) -> bool:
-    """Only the English words count: a Telugu passage fits a question asked in Telugu (``asked``
-    is then empty), never one asked in English."""
-    return not asked or len(asked & _stems(passage)) >= math.ceil(len(asked) * _ENOUGH)
+def _fits(parts: Sequence[set[str]], passage: str) -> bool:
+    """Only the English words count: a Telugu passage fits a question asked in Telugu (``parts``
+    is then empty), never one asked in English. One sentence of the question is enough."""
+    found = _stems(passage)
+    return not parts or any(len(p & found) >= math.ceil(len(p) * _ENOUGH) for p in parts)
 
 
 def _best_sentence(asked: set[str], text: str) -> str:
@@ -215,7 +228,8 @@ class FakeTransport:
             }
             return [call], "tool_use"
         english = english_only(_system(body))
-        asked = set() if has_telugu(question) else _stems(question)
+        parts = [] if has_telugu(question) else _asked_parts(question)
+        asked: set[str] = set().union(*parts)
         searched = _last_tool(messages) in ("", "search_documents")
         content: list[dict[str, Any]] = []
         texts = [
@@ -234,7 +248,7 @@ class FakeTransport:
             result, text = results[index], texts[index]
             if len(content) == _MAX_CITED:
                 break
-            if searched and not _fits(asked, f"{result.get('title')} {text}"):
+            if searched and not _fits(parts, f"{result.get('title')} {text}"):
                 continue
             citation = {
                 "type": "search_result_location",
