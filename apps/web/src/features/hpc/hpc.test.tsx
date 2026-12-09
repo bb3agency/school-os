@@ -237,13 +237,14 @@ describe("the entry grid on a phone (FR-UI-096)", () => {
     renderWithIntl(<HpcScreen />);
     const user = await pickSection();
     const asha = await screen.findByRole("group", { name: "Asha Synthetic, Works with numbers" });
-    expect(within(asha).getByRole("button", { name: "Progressing" })).toHaveAttribute(
+    expect(within(asha).getByRole("button", { name: "2 Progressing" })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
     expect(screen.queryByRole("table")).toBeNull();
     const bala = screen.getByRole("group", { name: "Bala Synthetic, Works with numbers" });
-    await user.click(within(bala).getByRole("button", { name: "Advanced" }));
+    // FR-QA5-197: the number drawn on the button is in its name.
+    await user.click(within(bala).getByRole("button", { name: "4 Advanced" }));
     expect(screen.getByLabelText("Item")).toHaveDisplayValue("Works with numbers (2 of 2)");
     await user.click(screen.getByRole("button", { name: "Save now" }));
     await waitFor(() =>
