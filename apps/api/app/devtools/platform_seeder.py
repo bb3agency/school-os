@@ -52,7 +52,7 @@ from app.devtools import sign_ins
 from app.devtools.plan import DatasetPlan, OperatorSpec, TenantPlan, operator_plan
 from app.identity.principal import Principal
 from app.identity.synthetic import SyntheticAccountError
-from app.platform import announcements, billing, operators, support
+from app.platform import announcements, billing, operators, support, usage
 from app.platform import service as control_plane
 from app.platform import synthetic as platform_synthetic
 from app.platform.auth import load_operator
@@ -365,6 +365,9 @@ def _ensure_school(
         started_on=started_on,
     )
     summary.created.update(f"school_{name}s" for name in result.created)
+    # Yesterday's counts, as the nightly job takes them: the school's Plan and billing page said
+    # "Students 0" for a demo school of 400 until the next night (FR-QA5-086).
+    usage.collect_tenant(school.tenant_id, today - dt.timedelta(days=1))
     summary.subscription_ids[school.tenant_id] = result.subscription_id
     if billing.get_subscription(result.subscription_id).status != "trial":
         _ensure_invoices(school, result.subscription_id, summary)

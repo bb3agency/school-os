@@ -183,7 +183,7 @@ export function StudentConsentScreen({ studentId }: { studentId: string }) {
             <p className="mt-3 text-sm">{t("refusedNote")}</p>
           ) : null}
           {can([APAAR_READ, APAAR_RECORD]) ? (
-            <p className="mt-4 flex flex-wrap gap-x-5 gap-y-2" data-print="hide">
+            <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2" data-print="hide">
               <a
                 href={studentFormHref(studentId)}
                 target="_blank"
@@ -208,7 +208,7 @@ export function StudentConsentScreen({ studentId }: { studentId: string }) {
                 label={t("pdfForm")}
                 request={{ kind: "apaar_consent_forms", body: { student_id: studentId } }}
               />
-            </p>
+            </div>
           ) : null}
         </Card>
 

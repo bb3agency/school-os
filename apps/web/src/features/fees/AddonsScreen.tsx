@@ -119,6 +119,8 @@ export function AddonsScreen() {
                                 size="sm"
                                 aria-pressed={selected === item.id}
                                 onClick={() => setSelected(item.id)}
+                                // On a phone the table scrolls; a button of four lines did not.
+                                className="whitespace-nowrap"
                               >
                                 {t("open", { label: item.label })}
                               </Button>

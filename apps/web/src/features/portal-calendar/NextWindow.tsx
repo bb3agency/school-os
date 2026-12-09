@@ -25,7 +25,7 @@ export function NextWindow({ window }: { window: PortalWindow }) {
       <CalendarStateBadge state={window.state} />
       <Link
         href="/findings/calendar"
-        className="font-semibold text-primary underline-offset-4 hover:underline print:hidden"
+        className="inline-flex min-h-6 items-center font-semibold text-primary underline-offset-4 hover:underline print:hidden"
       >
         {t("openCalendar")}
       </Link>

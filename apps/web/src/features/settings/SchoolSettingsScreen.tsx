@@ -24,6 +24,7 @@ import {
   SerialNumbersCard,
 } from "@/features/certificates/CertificatePaperCard";
 import { LetterheadCard } from "@/features/certificates/LetterheadCard";
+import { CERT_APPROVE, CERT_ISSUE, CERT_READ } from "@/features/certificates/types";
 import { RemarkDraftsCard } from "@/features/report-cards/RemarkDraftsCard";
 import { BoardsCard } from "./BoardsCard";
 import { FeesSwitchCard } from "./FeesSwitchCard";
@@ -150,21 +151,32 @@ export function SchoolSettingsScreen() {
             content: <LetterheadCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />,
           },
           // US-2001, FR-CERT-015, FR-CERT-018 (ADR-0045): the TC format, religion and caste.
-          {
-            id: "certificates",
-            label: tf("title"),
-            content: (
-              <div className="space-y-5">
-                <CertificateFormatCard
-                  tenant={tenant.data}
-                  manage={manage}
-                  tenantKey={TENANT_KEY}
-                />
-                <CertificatePaperCard tenant={tenant.data} manage={manage} tenantKey={TENANT_KEY} />
-                <SerialNumbersCard manage={manage} />
-              </div>
-            ),
-          },
+          // Only for those who work with certificates: the API refuses the formats and the
+          // numbers to everyone else, and the card then said numbers start "once an academic
+          // year is marked as current" in a school whose year is current (FR-QA5-088).
+          ...(can([CERT_READ, CERT_ISSUE, CERT_APPROVE])
+            ? [
+                {
+                  id: "certificates",
+                  label: tf("title"),
+                  content: (
+                    <div className="space-y-5">
+                      <CertificateFormatCard
+                        tenant={tenant.data}
+                        manage={manage}
+                        tenantKey={TENANT_KEY}
+                      />
+                      <CertificatePaperCard
+                        tenant={tenant.data}
+                        manage={manage}
+                        tenantKey={TENANT_KEY}
+                      />
+                      <SerialNumbersCard manage={manage} />
+                    </div>
+                  ),
+                },
+              ]
+            : []),
           // ADR-0065, FR-RC-031: Draft remarks on report cards (off by default).
           {
             id: "remark-drafts",

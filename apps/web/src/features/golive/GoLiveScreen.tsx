@@ -10,6 +10,7 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Milestone } from "@/components/ui/Milestone";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { ProgressRing } from "@/components/ui/ProgressRing";
+import { useShellPages } from "@/components/shell/shell-pages";
 import { useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMeQuery } from "@/lib/bff/staff-me";
 import { useJustDone } from "@/lib/use-feel";
@@ -128,6 +129,12 @@ const STATE: Record<GoLiveStatus, ChecklistState> = {
 function useItems(steps: readonly GoLiveStep[]): ChecklistItem[] {
   const t = useTranslations("goLive");
   const canAsk = useStaffCan()("support.ticket.create");
+  // A step's button opens its screen only for someone who may open it: the owner's "View" of
+  // the students step led to Imports and "no access" (FR-QA5-087). Outside the console (no menu
+  // known) every screen counts as reachable.
+  const pages = useShellPages();
+  const reachable = (href: string) =>
+    pages.length === 0 || pages.some((page) => page.href === href.split("?")[0]);
   return steps.flatMap((step) => {
     if (!isStepKey(step.key)) return [];
     const key: StepKey = step.key;
@@ -160,7 +167,7 @@ function useItems(steps: readonly GoLiveStep[]): ChecklistItem[] {
               {t("askSupport")}
               <span className="sr-only">: {title}</span>
             </ButtonLink>
-          ) : step.status === "todo" ? (
+          ) : !reachable(step.href) ? undefined : step.status === "todo" ? (
             <ButtonLink href={step.href} variant="secondary" size="sm">
               {t(`steps.${key}.action`)}
             </ButtonLink>

@@ -513,7 +513,8 @@ test.describe("demo school live mutations (wave Q4-6)", () => {
     const match = page.getByRole("option").first();
     await expect(match).toBeVisible({ timeout: 15_000 });
     await match.click();
-    await expect(page.getByText("What is due")).toBeVisible({ timeout: 15_000 });
+    // The account is open when its amount box is (the counter no longer titles a "What is due").
+    await expect(page.getByLabel("Amount (₹)")).toBeVisible({ timeout: 15_000 });
     await page.getByLabel("Amount (₹)").fill("100");
     await page.getByRole("button", { name: "Save and print" }).click();
     await expect(page.getByText("Receipt saved")).toBeVisible({ timeout: 15_000 });
@@ -750,7 +751,8 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await expect(page.getByText("Waiting for SchoolOS")).toHaveCount(0);
     await ready(page, "/settings/structure/subjects");
     await page.getByRole("button", { name: "Add the board's subjects" }).click();
-    await expect(page.getByText("Mathematics").first()).toBeVisible({ timeout: 30_000 });
+    // Each class is a closed group now: its line counts the subjects added.
+    await expect(page.getByText(/\b[1-9]\d* subjects\b/).first()).toBeVisible({ timeout: 30_000 });
 
     for (const [role, label] of [
       ["principal", "Principal"],
@@ -856,7 +858,13 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     const plan = page.getByRole("dialog");
     await plan.getByLabel("Name", { exact: true }).fill(`Term 1 meeting ${STAMP}`);
     await plan.getByLabel("Date", { exact: true }).fill(TODAY);
-    await plan.getByRole("checkbox", { name: /VI.*A$/ }).check();
+    // The sections are a picker that opens from its button.
+    await plan.getByRole("button", { name: "Sections" }).click();
+    await page
+      .getByRole("checkbox", { name: /VI.*A$/ })
+      .first()
+      .check();
+    await page.keyboard.press("Escape");
     await plan.getByRole("button", { name: "Plan meeting" }).click();
     await page.waitForURL(/\/ptm\/[0-9a-f-]{36}/, { timeout: 30_000 });
     const section = page.getByLabel("Section", { exact: true });
@@ -927,6 +935,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await ask.getByLabel("Type").selectOption({ label: "Merit" });
     await ask.getByLabel("Given as").selectOption({ label: "A percentage of the charge" });
     await ask.getByLabel("Amount or percentage").fill("10");
+    await ask.getByLabel("Fee line").selectOption({ label: "Term 1 · Tuition fee" });
     await ask.getByLabel("Reason").fill("School topper last year (synthetic)");
     await ask.getByRole("button", { name: "Request concession" }).click();
     await submitted(page);
@@ -984,6 +993,7 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     await admit.getByLabel("Admission number").fill("P/201");
     await admit.getByLabel("Date of admission").fill(TODAY);
     await admit.getByLabel("Section (optional)").selectOption({ label: "A" });
+    await admit.getByLabel("The enquiring parent is the child's").selectOption({ label: "Mother" });
     await admit.getByLabel("Take the admission fee now").check();
     await admit.getByLabel("Amount received (₹)").fill("1500");
     await admit.getByLabel("Paid by").selectOption({ label: "UPI QR" });
@@ -1080,7 +1090,12 @@ test.describe.serial("pilot school's first month (wave P1, FR-LIVE-015)", () => 
     const desk = await context.newPage();
     await signInOperator(desk);
     await ready(desk, `${pilotState.school}?tab=tickets`);
-    await desk.getByRole("main").getByRole("link", { name: /T-\d+/ }).first().click();
+    // The operator's ticket list links each ticket by its subject.
+    await desk
+      .getByRole("main")
+      .getByRole("link", { name: "Two rows of my sheet were skipped" })
+      .first()
+      .click();
     await desk.waitForURL(/\/platform\/support\//);
     await desk.locator('textarea[name="body"]').fill("Add the section under School structure.");
     await desk.getByRole("button", { name: "Send", exact: true }).click();

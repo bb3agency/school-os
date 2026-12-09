@@ -108,6 +108,8 @@ export function InvoiceTable({
   const api = useBffClient("operator");
   const can = useCan();
   const manage = can("platform.invoices.manage");
+  // A support agent sees a school's invoices on its page but may not open one (FR-QA5-089).
+  const open = can("platform.invoices.read");
   const money = (value: string) => (
     <Figure>
       <Value>{formatInr(value, locale)}</Value>
@@ -279,18 +281,21 @@ export function InvoiceTable({
     {
       key: "number",
       header: t("colNumber"),
-      cell: (row) => (
-        <Link
-          href={`/platform/invoices/${row.id}`}
-          className="text-primary underline-offset-4 hover:underline"
-          aria-label={t("openInvoice", {
-            number:
-              row.invoice_number ?? `${t("draftNumber")} ${formatDate(row.period_start) ?? ""}`,
-          })}
-        >
+      cell: (row) =>
+        !open ? (
           <InvoiceNumber invoice={row} />
-        </Link>
-      ),
+        ) : (
+          <Link
+            href={`/platform/invoices/${row.id}`}
+            className="text-primary underline-offset-4 hover:underline"
+            aria-label={t("openInvoice", {
+              number:
+                row.invoice_number ?? `${t("draftNumber")} ${formatDate(row.period_start) ?? ""}`,
+            })}
+          >
+            <InvoiceNumber invoice={row} />
+          </Link>
+        ),
     },
     {
       key: "status",

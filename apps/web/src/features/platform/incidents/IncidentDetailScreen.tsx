@@ -461,7 +461,7 @@ function Schools({ incident, manage }: { incident: IncidentDetail; manage: boole
       stack: "title",
       header: t("colSchool"),
       cell: (row) => (
-        <span className="flex flex-col gap-0.5">
+        <span className="flex min-w-40 flex-col gap-0.5">
           <span className="font-semibold break-anywhere">
             <Value>{row.school_name}</Value>
           </span>
@@ -497,7 +497,7 @@ function Schools({ incident, manage }: { incident: IncidentDetail; manage: boole
       key: "window",
       header: t("colWindow"),
       cell: (row) => (
-        <span className="num text-sm">
+        <span className="num inline-block min-w-36 text-sm">
           {row.window_from || row.window_to
             ? t("window", {
                 from: formatDateTime(row.window_from) ?? "—",
@@ -534,7 +534,7 @@ function Schools({ incident, manage }: { incident: IncidentDetail; manage: boole
       key: "pulled",
       header: t("colPulled"),
       cell: (row) => (
-        <span className="flex flex-col gap-0.5">
+        <span className="flex min-w-36 flex-col gap-0.5">
           <span className="num text-sm">
             <Value>{row.pulled_at ? formatDateTime(row.pulled_at) : null}</Value>
           </span>

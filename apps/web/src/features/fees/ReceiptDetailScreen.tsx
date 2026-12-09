@@ -321,12 +321,12 @@ function ReceiptPreview({ r, pdfNote }: { r: Receipt; pdfNote: string | null }) 
       className="relative mx-auto w-full max-w-3xl min-w-0 overflow-hidden rounded-xl border border-border bg-surface p-4 sm:p-8"
     >
       {cancelled ? (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute end-6 top-6 -rotate-12 rounded-md border-2 border-danger px-3 py-1 text-lg font-semibold tracking-widest text-danger uppercase"
-        >
-          {tf("receiptStatus.cancelled")}
-        </span>
+        // On its own line above the number and date: laid over them it hid the date.
+        <p aria-hidden="true" className="mb-3 flex justify-end">
+          <span className="pointer-events-none -rotate-6 rounded-md border-2 border-danger px-3 py-1 text-lg font-semibold tracking-widest text-danger uppercase">
+            {tf("receiptStatus.cancelled")}
+          </span>
+        </p>
       ) : null}
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-border pb-4">
         <div className="min-w-0">

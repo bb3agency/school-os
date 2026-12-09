@@ -122,7 +122,7 @@ export function ApaarScreen() {
         <span className="flex flex-col gap-0.5">
           <Link
             href={`/apaar/students/${row.student_id}`}
-            className="font-semibold text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-6 items-center font-semibold text-primary underline-offset-4 hover:underline"
           >
             <Value>{row.display_name}</Value>
           </Link>

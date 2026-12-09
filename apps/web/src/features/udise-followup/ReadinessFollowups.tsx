@@ -50,7 +50,7 @@ export function FollowupSummaryLine({ profileKey }: { profileKey: string }) {
       <span>{parts.join(" · ")}</span>
       <Link
         href={`/findings/readiness/follow-ups?profile=${profileKey}`}
-        className="font-semibold text-primary underline-offset-4 hover:underline"
+        className="inline-flex min-h-6 items-center font-semibold text-primary underline-offset-4 hover:underline"
       >
         {t("openList")}
       </Link>

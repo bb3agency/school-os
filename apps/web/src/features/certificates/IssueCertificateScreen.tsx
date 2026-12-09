@@ -248,7 +248,8 @@ function Preview({
                 <Tr key={field.key}>
                   <Td className="font-semibold">{localLabel(field, locale)}</Td>
                   <Td>
-                    <span className="break-anywhere">
+                    {/* A long name keeps a readable width on a phone; the table scrolls. */}
+                    <span className="block min-w-40 break-anywhere">
                       <PreviewValue field={field} />
                     </span>
                   </Td>
