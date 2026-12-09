@@ -495,17 +495,24 @@ def delete_calendar_row(session: Session, row_id: uuid.UUID) -> None:
     session.execute(PC.delete().where(PC.c.id == row_id))
 
 
-def sent_lead_days(session: Session, academic_year_id: uuid.UUID, event_key: str) -> set[int]:
+def sent_lead_days(
+    session: Session, academic_year_id: uuid.UUID, event_key: str, closes_on: dt.date
+) -> set[int]:
+    """The lead days already reminded for this closing date; a moved date starts again
+    (FR-QA5-211)."""
     stmt = select(PR.c.lead_day).where(
-        PR.c.academic_year_id == academic_year_id, PR.c.event_key == event_key
+        PR.c.academic_year_id == academic_year_id,
+        PR.c.event_key == event_key,
+        PR.c.closes_on == closes_on,
     )
     days: list[int] = list(session.execute(stmt).scalars())
     return set(days)
 
 
 def insert_reminder(session: Session, values: Mapping[str, Any]) -> None:
-    """Append one reminder row; a second one for the same (year, event, lead day) raises the
-    unique violation ``portal_reminders_once`` (the caller rolls its savepoint back)."""
+    """Append one reminder row; a second one for the same (year, event, lead day, closing date)
+    raises the unique violation ``portal_reminders_once`` (the caller rolls its savepoint
+    back)."""
     session.execute(PR.insert().values(**values))
 
 

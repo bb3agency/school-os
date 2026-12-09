@@ -426,10 +426,22 @@ def _students_for(
     restricted values; SEC-015: one role's school-wide read must not widen another role's
     scoped grant). 422 when there are none or too many."""
     _check_structure(session, scope)
+    section_ids: Sequence[uuid.UUID] | None = scope.section_ids
+    if not section_ids and not scope.class_ids:
+        # "Every student you can see" is the students enrolled this year, as for a chosen
+        # section: never those who left, finished or belong to an earlier year (FR-QA5-210).
+        year = tenancy.get_current_academic_year(session)
+        section_ids = (
+            [s.id for s in tenancy.list_sections(session, academic_year_id=year.id)]
+            if year is not None
+            else []
+        )
+        if not section_ids:
+            raise _invalid("scope", "no_students")
     ids = students.list_students_in_scope(
         session,
         ctx,
-        section_ids=scope.section_ids,
+        section_ids=section_ids,
         class_ids=scope.class_ids,
         permissions=permissions,
     )
