@@ -12537,6 +12537,7 @@
       "calendarName": "School closed: {reason}",
       "calendarAdded": "{marks, plural, =0 {These days are a holiday in the school calendar now.} one {These days are a holiday in the school calendar now; # attendance mark on them no longer counts.} other {These days are a holiday in the school calendar now; # attendance marks on them no longer count.}}",
       "calendarAlready": "The school calendar already has an entry on these days.",
+      "calendarPartly": "{count, plural, one {This day already had an entry: {dates}. It was left as it is.} other {These days already had an entry: {dates}. They were left as they are.}}",
       "calendarFailed": "The message is on its way, but the days could not be put in the school calendar. Add them in Settings, School calendar."
     },
     "contacts": {

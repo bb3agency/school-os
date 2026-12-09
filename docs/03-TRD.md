@@ -4229,6 +4229,14 @@ The control plane, the operator screens, the public site and the dedicated-tier 
 
 *As built (2026-12-09):* no migration. Contract: `OperatorOut.version`, `If-Match` on `PUT /platform/operators/{operator_id}/roles` and (optional) on `POST /platform/incidents/{incident_id}/confirm`, optional body `OffboardApproveIn` (`requested_at`) on `POST /platform/tenants/{tenant_id}/offboarding:approve`, new 409 codes `request_changed`, `holds_changed` (openapi and api-client regenerated). `app/platform/operators.py` (`set_roles`), `tenants.py` (`approve_offboarding`), `offboarding.py` (`approve_hold_override`), `incidents.py` (`confirm`); web: `features/platform/{OperatorsView,SchoolDetailView}.tsx`, `features/platform/incidents/IncidentDetailScreen.tsx`, `lib/api-errors.ts`.
 
+### 3.144 Leftovers of the deep audit (FR-QA5-165..179) (wave Q5-12; lead decision D115)
+
+Small faults other Q5 agents found outside their own areas, each shown by a test first and then fixed.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-QA5-165 | "Also make these days a holiday in the school calendar" on the closure message MUST add every closed day that no school-wide calendar entry covers yet (as one entry per run of free days next to each other) and name the days that already had an entry, which stay as they are; a class's own entry does not block. A two-day closure with one day already a holiday used to say only "already has an entry" and leave the other day a working day. The calendar API's no-overlap rule (FR-CAL-006) is unchanged. Test: `apps/web/src/features/messaging/reach.test.tsx` (FR-QA5-165). | T |
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

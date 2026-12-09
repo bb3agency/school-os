@@ -92,7 +92,33 @@ export function firstClosedDay(now: Date = new Date()): string {
   return hour < 12 ? today : addDays(today, 1);
 }
 
-type InCalendar = { kind: "added"; marks: number } | { kind: "already" } | { kind: "failed" };
+/**
+ * FR-QA5-165: the closure's days split into runs of days that no school-wide calendar entry
+ * covers yet (entries of one scope never overlap, FR-CAL-006) and the days that are covered.
+ * A class's own entry does not block a whole-school holiday.
+ */
+export function freeRuns(
+  first: string,
+  last: string,
+  entries: readonly { starts_on: string; ends_on: string; class_id?: string | null }[],
+): { runs: [string, string][]; taken: string[] } {
+  const school = entries.filter((entry) => !entry.class_id);
+  const runs: [string, string][] = [];
+  const taken: string[] = [];
+  for (let day = first; day <= last; day = addDays(day, 1)) {
+    if (school.some((entry) => entry.starts_on <= day && day <= entry.ends_on)) {
+      taken.push(day);
+      continue;
+    }
+    const run = runs.at(-1);
+    if (run && addDays(run[1], 1) === day) run[1] = day;
+    else runs.push([day, day]);
+  }
+  return { runs, taken };
+}
+
+type InCalendar =
+  { kind: "added"; marks: number; taken: string[] } | { kind: "already" } | { kind: "failed" };
 
 function ClosureForm() {
   const t = useTranslations("messaging.closures");
@@ -152,26 +178,44 @@ function ClosureForm() {
     calendar.starts_on <= from &&
     (to || from) <= calendar.ends_on;
 
-  /** The closure is sent: put its days in the calendar too (an overlap: they are there already). */
+  /**
+   * The closure is sent: put its days in the calendar too. Days that already have a school-wide
+   * entry stay as they are and are named; the free days are added (FR-QA5-165).
+   */
   async function addToCalendar(closure: Closure) {
     if (!calendar) return;
+    const { runs, taken } = freeRuns(closure.closed_from, closure.closed_to, calendar.entries);
+    let marks = 0;
+    let added = 0;
     try {
-      const added = await addEntry(
-        api,
-        calendar.academic_year_id,
-        {
-          kind: "holiday",
-          name: t("calendarName", { reason: t(`reasons.${closure.reason as ClosureReason}`) }),
-          starts_on: closure.closed_from,
-          ends_on: closure.closed_to,
-        },
-        newIdempotencyKey(),
-      );
-      setInCalendar({ kind: "added", marks: added.attendance_marks });
-      await queryClient.invalidateQueries({ queryKey: SCHOOL_CALENDAR_KEYS.all });
-    } catch (failure) {
-      const there = failure instanceof ApiError && failure.code === "calendar_overlap";
-      setInCalendar({ kind: there ? "already" : "failed" });
+      for (const [starts_on, ends_on] of runs) {
+        try {
+          const entry = await addEntry(
+            api,
+            calendar.academic_year_id,
+            {
+              kind: "holiday",
+              name: t("calendarName", { reason: t(`reasons.${closure.reason as ClosureReason}`) }),
+              starts_on,
+              ends_on,
+            },
+            newIdempotencyKey(),
+          );
+          marks += entry.attendance_marks;
+          added += 1;
+        } catch (failure) {
+          // The calendar changed since it was read: these days have an entry now.
+          if (!(failure instanceof ApiError && failure.code === "calendar_overlap")) throw failure;
+          for (let day = starts_on; day <= ends_on; day = addDays(day, 1)) taken.push(day);
+        }
+      }
+      taken.sort();
+      setInCalendar(added > 0 ? { kind: "added", marks, taken } : { kind: "already" });
+    } catch {
+      setInCalendar({ kind: "failed" });
+    } finally {
+      if (runs.length > 0)
+        await queryClient.invalidateQueries({ queryKey: SCHOOL_CALENDAR_KEYS.all });
     }
   }
 
@@ -372,6 +416,12 @@ function ClosureForm() {
           <Alert tone="success" live>
             {t("queued", { count: sent.queued })}{" "}
             {inCalendar?.kind === "added" ? t("calendarAdded", { marks: inCalendar.marks }) : null}
+            {inCalendar?.kind === "added" && inCalendar.taken.length > 0
+              ? ` ${t("calendarPartly", {
+                  count: inCalendar.taken.length,
+                  dates: inCalendar.taken.map((day) => formatDate(day) ?? day).join(", "),
+                })}`
+              : null}
             {inCalendar?.kind === "already" ? t("calendarAlready") : null}
           </Alert>
         ) : null}
