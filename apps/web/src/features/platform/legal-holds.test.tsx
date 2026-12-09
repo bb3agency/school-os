@@ -154,6 +154,10 @@ describe("legal holds before deletion (FR-PLT-031..034)", () => {
     expect(within(dialog).getByText(/Reason given: Court order ended/)).toBeInTheDocument();
     await user.click(within(dialog).getByRole("button", { name: lm.approveOverride }));
     await waitFor(() => expect(stub.callsTo(APPROVE)).toHaveLength(1));
+    // FR-QA5-168: the approval names the request on screen.
+    expect(JSON.parse(stub.callsTo(APPROVE)[0]?.body ?? "{}")).toEqual({
+      requested_at: "2026-11-15T04:00:00Z",
+    });
     view.unmount();
 
     stub.routes[`GET /bff/api/v1/platform/tenants/${T}`] = () =>

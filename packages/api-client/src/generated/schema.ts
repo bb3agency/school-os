@@ -13343,7 +13343,9 @@ export interface paths {
          * Confirm Incident Reopen
          * @description A second, different operator confirms the reopen (SEC-029); the status goes back to
          *     ``open``. ``409 no_reopen_request``, ``same_operator``, ``request_expired``,
-         *     ``requester_not_authorised`` or ``approver_not_eligible``.
+         *     ``requester_not_authorised`` or ``approver_not_eligible``. With ``requested_at`` (the
+         *     request on the operator's screen), a request withdrawn and asked again since answers 409
+         *     ``request_changed`` (FR-QA5-168).
          */
         post: operations["confirm_incident_reopen_api_v1_platform_incidents__incident_id__reopen_confirm_post"];
         delete?: never;
@@ -14640,8 +14642,10 @@ export interface paths {
          * Approve Offboarding Hold Override
          * @description Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409
          *     ``same_operator``, ``request_expired``, ``requester_not_authorised``,
-         *     ``approver_not_eligible``, ``not_requested``). Audited on the control plane and in the
-         *     school's own audit chain.
+         *     ``approver_not_eligible``, ``not_requested``). With ``requested_at`` (the request on the
+         *     approver's screen), a request withdrawn and asked again since answers 409
+         *     ``request_changed`` (FR-QA5-168). Audited on the control plane and in the school's own
+         *     audit chain.
          */
         post: operations["approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post"];
         delete?: never;
@@ -47021,6 +47025,20 @@ export interface components {
             overdue_list: components["schemas"]["OverdueRowOut"][];
             /** Total */
             total: number;
+        };
+        /**
+         * RequestSeenIn
+         * @description The request the second operator read (its ``requested_at``: ``hold_override_requested_at``
+         *     of the offboarding run, ``reopen_requested_at`` of the incident): when it was withdrawn and
+         *     asked again meanwhile, the second step is refused with 409 ``request_changed`` instead of
+         *     approving a request they never saw (FR-QA5-168). The console always sends it.
+         */
+        RequestSeenIn: {
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
         };
         /**
          * ResolveIn
@@ -86402,7 +86420,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RequestSeenIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -89978,7 +90000,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RequestSeenIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

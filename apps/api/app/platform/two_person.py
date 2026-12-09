@@ -43,6 +43,17 @@ def is_expired(requested_at: dt.datetime, at: dt.datetime | None = None) -> bool
     return (at or now()) >= requested_at + request_ttl()
 
 
+def check_same_request(requested_at: dt.datetime | None, seen: dt.datetime | None) -> None:
+    """409 ``request_changed`` when the request on the second operator's screen (``seen``, its
+    ``requested_at``) is not the one waiting now: withdrawn and asked again meanwhile, perhaps by
+    somebody else with another reason (FR-QA5-121, FR-QA5-168). Nothing sent: not checked."""
+    if seen is not None and requested_at != seen:
+        raise Conflict(
+            "The request changed since you opened this page. Read it again before you approve.",
+            code="request_changed",
+        )
+
+
 def _qualifying(grants: list[Any], permission: str) -> list[Any]:
     roles = catalog().roles_granting(permission)
     return [g for g in grants if g["role_key"] in roles]

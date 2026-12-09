@@ -68002,6 +68002,22 @@
         "title": "ReportOut",
         "type": "object"
       },
+      "RequestSeenIn": {
+        "additionalProperties": false,
+        "description": "The request the second operator read (its ``requested_at``: ``hold_override_requested_at``\nof the offboarding run, ``reopen_requested_at`` of the incident): when it was withdrawn and\nasked again meanwhile, the second step is refused with 409 ``request_changed`` instead of\napproving a request they never saw (FR-QA5-168). The console always sends it.",
+        "properties": {
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requested_at"
+        ],
+        "title": "RequestSeenIn",
+        "type": "object"
+      },
       "ResolveIn": {
         "additionalProperties": false,
         "description": "US-502 AC1: a note, a change request, or both.",
@@ -141746,7 +141762,7 @@
     },
     "/api/v1/platform/incidents/{incident_id}/reopen:confirm": {
       "post": {
-        "description": "A second, different operator confirms the reopen (SEC-029); the status goes back to\n``open``. ``409 no_reopen_request``, ``same_operator``, ``request_expired``,\n``requester_not_authorised`` or ``approver_not_eligible``.",
+        "description": "A second, different operator confirms the reopen (SEC-029); the status goes back to\n``open``. ``409 no_reopen_request``, ``same_operator``, ``request_expired``,\n``requester_not_authorised`` or ``approver_not_eligible``. With ``requested_at`` (the\nrequest on the operator's screen), a request withdrawn and asked again since answers 409\n``request_changed`` (FR-QA5-168).",
         "operationId": "confirm_incident_reopen_api_v1_platform_incidents__incident_id__reopen_confirm_post",
         "parameters": [
           {
@@ -141760,6 +141776,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RequestSeenIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -147975,7 +148008,7 @@
     },
     "/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:approve": {
       "post": {
-        "description": "Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409\n``same_operator``, ``request_expired``, ``requester_not_authorised``,\n``approver_not_eligible``, ``not_requested``). Audited on the control plane and in the\nschool's own audit chain.",
+        "description": "Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409\n``same_operator``, ``request_expired``, ``requester_not_authorised``,\n``approver_not_eligible``, ``not_requested``). With ``requested_at`` (the request on the\napprover's screen), a request withdrawn and asked again since answers 409\n``request_changed`` (FR-QA5-168). Audited on the control plane and in the school's own\naudit chain.",
         "operationId": "approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post",
         "parameters": [
           {
@@ -147989,6 +148022,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RequestSeenIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

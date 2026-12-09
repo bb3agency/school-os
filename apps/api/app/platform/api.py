@@ -119,6 +119,7 @@ from app.platform.schemas import (
     Reasoned,
     RecoveryDoneOut,
     RecoveryOut,
+    RequestSeenIn,
     SchoolGroupAttachIn,
     SchoolGroupDetailOut,
     SchoolGroupIn,
@@ -527,12 +528,17 @@ def approve_offboarding_hold_override(
     *,
     tenant_id: uuid.UUID,
     ctx: Annotated[Ctx, Depends(require_platform("platform.tenants.offboard"))],
+    data: RequestSeenIn | None = None,
 ) -> OffboardingOut:
     """Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409
     ``same_operator``, ``request_expired``, ``requester_not_authorised``,
-    ``approver_not_eligible``, ``not_requested``). Audited on the control plane and in the
-    school's own audit chain."""
-    return offboarding.approve_hold_override(_actor(ctx), tenant_id)
+    ``approver_not_eligible``, ``not_requested``). With ``requested_at`` (the request on the
+    approver's screen), a request withdrawn and asked again since answers 409
+    ``request_changed`` (FR-QA5-168). Audited on the control plane and in the school's own
+    audit chain."""
+    return offboarding.approve_hold_override(
+        _actor(ctx), tenant_id, seen_requested_at=None if data is None else data.requested_at
+    )
 
 
 @router.post(
@@ -1888,12 +1894,19 @@ def request_incident_reopen(
 
 @router.post("/incidents/{incident_id}/reopen:confirm", response_model=incidents.IncidentDetailOut)
 def confirm_incident_reopen(
-    *, incident_id: uuid.UUID, ctx: Annotated[Ctx, IncidentsManage]
+    *,
+    incident_id: uuid.UUID,
+    ctx: Annotated[Ctx, IncidentsManage],
+    data: RequestSeenIn | None = None,
 ) -> incidents.IncidentDetailOut:
     """A second, different operator confirms the reopen (SEC-029); the status goes back to
     ``open``. ``409 no_reopen_request``, ``same_operator``, ``request_expired``,
-    ``requester_not_authorised`` or ``approver_not_eligible``."""
-    return incidents.confirm_reopen(_actor(ctx), incident_id)
+    ``requester_not_authorised`` or ``approver_not_eligible``. With ``requested_at`` (the
+    request on the operator's screen), a request withdrawn and asked again since answers 409
+    ``request_changed`` (FR-QA5-168)."""
+    return incidents.confirm_reopen(
+        _actor(ctx), incident_id, seen_requested_at=None if data is None else data.requested_at
+    )
 
 
 @router.post("/incidents/{incident_id}/reopen:withdraw", response_model=incidents.IncidentDetailOut)

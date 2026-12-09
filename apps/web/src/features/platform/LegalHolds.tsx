@@ -133,6 +133,8 @@ export function HoldOverrideActions({
             unwrap(
               api.POST("/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:approve", {
                 params: { path },
+                // The request on screen (FR-QA5-168): one asked again meanwhile answers 409.
+                body: { requested_at: run.hold_override_requested_at ?? "" },
               }),
             )
           }
