@@ -19,7 +19,7 @@ import base64
 import datetime as dt
 import secrets
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import Any, Final
 
 from sqlalchemy import RowMapping, and_, func, or_, select
@@ -511,10 +511,24 @@ def withdraw_offboarding(actor: Actor, tenant_id: uuid.UUID) -> TenantDetailOut:
     return get_tenant(tenant_id, with_counts=False)
 
 
-def _second_operator_may_approve(actor: Actor) -> Callable[[Session, RowMapping], None]:
+def _request_changed(dep: Mapping[Any, Any], seen: dt.datetime | None) -> None:
+    """409 ``request_changed`` when the request on the approver's screen is not the one there now
+    (withdrawn and asked again, perhaps by somebody else with another reason; FR-QA5-121)."""
+    if seen is not None and dep["offboard_requested_at"] != seen:
+        raise Conflict(
+            "The offboarding request changed since you opened this page. Read it again before "
+            "you approve.",
+            code="request_changed",
+        )
+
+
+def _second_operator_may_approve(
+    actor: Actor, seen_requested_at: dt.datetime | None = None
+) -> Callable[[Session, RowMapping], None]:
     def check(s: Session, dep: RowMapping) -> None:
         if dep["offboard_requested_by"] is None:
             raise Conflict("No offboarding request to approve.", code="not_requested")
+        _request_changed(dep, seen_requested_at)
         if dep["offboard_requested_by"] == actor.operator_id:
             raise Conflict("A different operator must approve.", code="same_operator")
         two_person.check_second_step(
@@ -528,7 +542,9 @@ def _second_operator_may_approve(actor: Actor) -> Callable[[Session, RowMapping]
     return check
 
 
-def approve_offboarding(actor: Actor, tenant_id: uuid.UUID) -> TenantDetailOut:
+def approve_offboarding(
+    actor: Actor, tenant_id: uuid.UUID, *, seen_requested_at: dt.datetime | None = None
+) -> TenantDetailOut:
     """Two-person rule, step 2: a DIFFERENT operator approves (409 same_operator; DB CHECK).
 
     Under the deployment lock (audit 2026-10-05 A-13, A-14): the request must be younger than
@@ -539,6 +555,7 @@ def approve_offboarding(actor: Actor, tenant_id: uuid.UUID) -> TenantDetailOut:
     dep0 = _deployment(tenant_id)
     if dep0["offboard_requested_by"] is None:
         raise Conflict("No offboarding request to approve.", code="not_requested")
+    _request_changed(dep0, seen_requested_at)
     if dep0["offboard_requested_by"] == actor.operator_id:
         raise Conflict("A different operator must approve.", code="same_operator")
     approved_at = now()
@@ -568,7 +585,7 @@ def approve_offboarding(actor: Actor, tenant_id: uuid.UUID) -> TenantDetailOut:
         action="tenant.offboard_approved",
         reason="offboarding",
         extra={"offboard_approved_by": actor.operator_id, "offboard_approved_at": approved_at},
-        check=_second_operator_may_approve(actor),
+        check=_second_operator_may_approve(actor, seen_requested_at),
         after=after,
     )
 

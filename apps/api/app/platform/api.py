@@ -97,6 +97,7 @@ from app.platform.schemas import (
     JobOut,
     LegalHoldsOut,
     MeOut,
+    OffboardApproveIn,
     OffboardingOut,
     OffboardRequestIn,
     OperatorInvite,
@@ -441,9 +442,14 @@ def approve_offboarding(
     *,
     tenant_id: uuid.UUID,
     ctx: Annotated[Ctx, Depends(require_platform("platform.tenants.offboard"))],
+    data: OffboardApproveIn | None = None,
 ) -> TenantDetailOut:
-    """Two-person rule step 2: a different operator (409 ``same_operator`` otherwise)."""
-    return tenants.approve_offboarding(_actor(ctx), tenant_id)
+    """Two-person rule step 2: a different operator (409 ``same_operator`` otherwise). With
+    ``requested_at`` (the request on the approver's screen), a request withdrawn and asked again
+    since answers 409 ``request_changed`` (FR-QA5-121)."""
+    return tenants.approve_offboarding(
+        _actor(ctx), tenant_id, seen_requested_at=None if data is None else data.requested_at
+    )
 
 
 @router.post("/tenants/{tenant_id}/offboarding:withdraw", response_model=TenantDetailOut)
@@ -1840,14 +1846,18 @@ def add_incident_school(
 
 @router.post("/incidents/{incident_id}/confirm", response_model=incidents.IncidentDetailOut)
 def confirm_incident(
-    *, incident_id: uuid.UUID, ctx: Annotated[Ctx, IncidentsManage]
+    *,
+    incident_id: uuid.UUID,
+    ctx: Annotated[Ctx, IncidentsManage],
+    if_match: IfMatch = None,
 ) -> incidents.IncidentDetailOut:
     """Two different operators confirm the affected schools (SEC-029) before any school is
     notified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,
     ``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its
     lifetime (``confirm_by``) no longer counts: the next one is a new first confirmation
-    (FR-PLT-142)."""
-    return incidents.confirm(_actor(ctx), incident_id)
+    (FR-PLT-142). With ``If-Match`` (the incident read), a school added since answers 412
+    (FR-QA5-123)."""
+    return incidents.confirm(_actor(ctx), incident_id, expected_version=_optional_version(if_match))
 
 
 @router.post(
@@ -2054,9 +2064,20 @@ def invite_operator(
 
 @router.put("/operators/{operator_id}/roles", response_model=OperatorOut)
 def set_operator_roles(
-    *, operator_id: uuid.UUID, data: OperatorRolesIn, ctx: Annotated[Ctx, OpManage]
+    *,
+    operator_id: uuid.UUID,
+    data: OperatorRolesIn,
+    response: Response,
+    ctx: Annotated[Ctx, OpManage],
+    if_match: IfMatch = None,
 ) -> OperatorOut:
-    return operators.set_roles(_actor(ctx), operator_id, data.roles)
+    """Replace a colleague's roles. ``If-Match`` with the operator's ``version`` is required (400
+    ``if_match_required``; 412 when another operator changed them first, FR-QA5-120)."""
+    out = operators.set_roles(
+        _actor(ctx), operator_id, data.roles, expected_version=_version(if_match)
+    )
+    _etag(response, out.version)
+    return out
 
 
 @router.post("/operators/{operator_id}/deactivate", response_model=OperatorOut)

@@ -25,7 +25,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import DeploymentMode, get_settings
 from app.core.db import platform_session
-from app.core.errors import Conflict, NotFound
+from app.core.errors import Conflict, NotFound, PreconditionFailed
 from app.core.ids import new_id
 from app.identity import accounts
 from app.identity.accounts import Actor as AccountActor
@@ -161,7 +161,17 @@ def send_link(actor: Actor, operator_id: uuid.UUID) -> OperatorLinkOut:
     return OperatorLinkOut(purpose=purpose, expires_at=until)
 
 
-def set_roles(actor: Actor, operator_id: uuid.UUID, roles: Sequence[str]) -> OperatorOut:
+def set_roles(
+    actor: Actor,
+    operator_id: uuid.UUID,
+    roles: Sequence[str],
+    *,
+    expected_version: int | None = None,
+) -> OperatorOut:
+    """Replace the operator's roles. ``expected_version``: the operator row the person read (412
+    when it changed since, e.g. another owner changed the roles first; FR-QA5-120). A change of
+    roles bumps the row's version, so a second dialog opened on the old roles cannot silently
+    undo it."""
     if operator_id == actor.operator_id:
         raise Conflict("You cannot change your own roles.", code="own_roles")
     wanted = sorted(set(roles))
@@ -170,10 +180,14 @@ def set_roles(actor: Actor, operator_id: uuid.UUID, roles: Sequence[str]) -> Ope
         row = repo.get(s, m.operators, operator_id, for_update=True)
         if row is None:
             raise NotFound("Operator not found")
+        if expected_version is not None and row["version"] != expected_version:
+            raise PreconditionFailed()
         before = sorted(repo.operator_roles(s, operator_id))
         if operator_id in owners and "platform_owner" not in wanted and len(owners) <= 1:
             raise Conflict("At least one active platform owner must remain.", code="last_owner")
         repo.set_operator_roles(s, operator_id, wanted, actor.operator_id)
+        if before != wanted:
+            row = repo.update_row(s, m.operators, operator_id, {"updated_at": now()})
         audit_platform(
             s,
             actor,

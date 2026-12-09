@@ -4216,6 +4216,19 @@ The privacy desk (requests, access reports, erasure, consents, breaches, legal h
 
 *As built (2026-12-09):* no migration, no contract change (the summary of a restricted event loses keys; `students` is added). `app/audit/viewer.py` (`shown_summary`), `app/audit/export.py` (`full`), `app/admin/service.py`, `app/fees/subjects.py` (`_cheques_section`), `app/students/subjects.py`. Checked and found sound: every module in the offboarding purge order reports or is listed without personal data (N1 and Q5 fields, sibling concessions, second transfer certificates included); erasure against holds, the admission register and fee ledgers; every retention job asks the hold check and counts days in IST; the disclosure snapshot is frozen JSON with pinned document versions and publishing is off while the editor holds unsaved changes; acknowledgements are per document version; certificate renewal reminders are by date and restart with a renewal; brief and Today counts use the small-cell rule; the wellbeing register is imported only by the entry point and the full export.
 
+### 3.141 SchoolOS's own side after a deep audit (FR-QA5-120..134) (wave Q5-9; lead decision D115)
+
+The control plane, the operator screens, the public site and the dedicated-tier files, walked as two operators run a school's life from provisioning to offboarding. The rows below are the classes of fault found; tests in `apps/api/tests/platform/test_qa5_platform.py` unless named.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-QA5-120 | Changing an operator's roles MUST carry `If-Match` with the operator's `version` (`OperatorOut.version`, bumped when the roles change): 400 `if_match_required` without it, 412 when another operator changed them since the screen was read. Two owners with the same dialog open used to undo each other's change without a word. | T |
+| FR-QA5-121 | The second operator's approval of an offboarding MUST name the request it approves (`requested_at` of the request on screen; the console always sends it): a request withdrawn and asked again since, perhaps by another operator with another reason, MUST be refused with 409 `request_changed` and change nothing. It used to be approved unseen. | T |
+| FR-QA5-122 | Approving a legal-hold override MUST be refused with 409 `holds_changed` when the number of the school's legal holds in force differs from the number the request was made for; the operator who asked withdraws and asks again. A hold placed after the request used to be overridden without either operator seeing it. *(Lead decision D115, PO to confirm.)* | T |
+| FR-QA5-123 | Confirming the affected schools of an incident MUST accept `If-Match` with the incident's version (the console sends the version the dialog opened on): a school added, or a first confirmation given again, since the operator read the incident MUST answer 412 and confirm nothing. A third operator's change used to be confirmed by the second, and the schools told of a breach, unseen. | T |
+
+*As built (2026-12-09):* no migration. Contract: `OperatorOut.version`, `If-Match` on `PUT /platform/operators/{operator_id}/roles` and (optional) on `POST /platform/incidents/{incident_id}/confirm`, optional body `OffboardApproveIn` (`requested_at`) on `POST /platform/tenants/{tenant_id}/offboarding:approve`, new 409 codes `request_changed`, `holds_changed` (openapi and api-client regenerated). `app/platform/operators.py` (`set_roles`), `tenants.py` (`approve_offboarding`), `offboarding.py` (`approve_hold_override`), `incidents.py` (`confirm`); web: `features/platform/{OperatorsView,SchoolDetailView}.tsx`, `features/platform/incidents/IncidentDetailScreen.tsx`, `lib/api-errors.ts`.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

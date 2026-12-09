@@ -13230,7 +13230,8 @@ export interface paths {
          *     notified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,
          *     ``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its
          *     lifetime (``confirm_by``) no longer counts: the next one is a new first confirmation
-         *     (FR-PLT-142).
+         *     (FR-PLT-142). With ``If-Match`` (the incident read), a school added since answers 412
+         *     (FR-QA5-123).
          */
         post: operations["confirm_incident_api_v1_platform_incidents__incident_id__confirm_post"];
         delete?: never;
@@ -13764,7 +13765,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set Operator Roles */
+        /**
+         * Set Operator Roles
+         * @description Replace a colleague's roles. ``If-Match`` with the operator's ``version`` is required (400
+         *     ``if_match_required``; 412 when another operator changed them first, FR-QA5-120).
+         */
         put: operations["set_operator_roles_api_v1_platform_operators__operator_id__roles_put"];
         post?: never;
         delete?: never;
@@ -14541,7 +14546,9 @@ export interface paths {
         put?: never;
         /**
          * Approve Offboarding
-         * @description Two-person rule step 2: a different operator (409 ``same_operator`` otherwise).
+         * @description Two-person rule step 2: a different operator (409 ``same_operator`` otherwise). With
+         *     ``requested_at`` (the request on the approver's screen), a request withdrawn and asked again
+         *     since answers 409 ``request_changed`` (FR-QA5-121).
          */
         post: operations["approve_offboarding_api_v1_platform_tenants__tenant_id__offboarding_approve_post"];
         delete?: never;
@@ -39933,6 +39940,20 @@ export interface components {
             authorize_url: string;
         };
         /**
+         * OffboardApproveIn
+         * @description The request the second operator read (``offboard_requested_at`` of the school they saw):
+         *     when it was withdrawn and asked again meanwhile, the approval is refused with 409
+         *     ``request_changed`` instead of approving a request they never saw (FR-QA5-121). The console
+         *     always sends it.
+         */
+        OffboardApproveIn: {
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+        };
+        /**
          * OffboardingOut
          * @description Progress of a school's offboarding (docs/16 §5.5). Codes, counts and IDs only.
          *
@@ -40106,6 +40127,8 @@ export interface components {
              * @enum {string}
              */
             status: "invited" | "active" | "deactivated";
+            /** Version */
+            version: number;
         };
         /** OperatorRolesIn */
         OperatorRolesIn: {
@@ -86133,7 +86156,9 @@ export interface operations {
     confirm_incident_api_v1_platform_incidents__incident_id__confirm_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 incident_id: string;
             };
@@ -87533,7 +87558,9 @@ export interface operations {
     set_operator_roles_api_v1_platform_operators__operator_id__roles_put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 operator_id: string;
             };
@@ -89747,7 +89774,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OffboardApproveIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

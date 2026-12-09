@@ -142,6 +142,24 @@ describe("offboarding request (A-13)", () => {
     ).toBeVisible();
   });
 
+  it("the approval names the request on screen; one asked again meanwhile is refused (FR-QA5-121)", async () => {
+    stub.routes[`GET /bff/api/v1/platform/tenants/${T}`] = () => Response.json(DETAIL);
+    const url = `POST /bff/api/v1/platform/tenants/${T}/offboarding:approve`;
+    stub.routes[url] = () => problem(409, "request_changed");
+    const user = userEvent.setup();
+    renderWithIntl(<SchoolDetailScreen schoolId={T} tab="overview" />);
+    await user.click(await screen.findByRole("button", { name: pm.schoolDetail.approveOffboard }));
+    const dialog = screen.getByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: pm.schoolDetail.approveOffboard }));
+    await waitFor(() => expect(stub.callsTo(url)).toHaveLength(1));
+    expect(JSON.parse(stub.callsTo(url)[0]?.body ?? "{}")).toEqual({
+      requested_at: "2026-10-06T04:30:00Z",
+    });
+    expect(
+      await within(dialog).findByText(messages.en.errors.api.precondition_failed.title),
+    ).toBeVisible();
+  });
+
   it("expiry is read against the clock", () => {
     expect(offboardRequestExpired({ offboard_request_expires_at: null })).toBe(false);
     expect(offboardRequestExpired({ offboard_request_expires_at: "2026-10-07T05:59:59Z" })).toBe(

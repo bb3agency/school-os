@@ -607,6 +607,30 @@ def test_FR_PLT_142_whoever_asked_for_the_override_can_take_it_back(
     assert (done.status_code, done.json()["code"]) == (409, "override_already_approved")
 
 
+def test_FR_QA5_122_a_hold_placed_after_the_request_is_not_overridden_unseen(
+    api: Api, owners: tuple[Operator, Operator], school: uuid.UUID, admin_engine: Engine
+) -> None:
+    """The override was asked for one hold. The school then placed a second one; approving
+    used to override both, the second never read by either operator. It is now 409
+    ``holds_changed`` and nothing is approved; asked again for two holds it is approvable."""
+    first, second = owners
+    base = f"/tenants/{school}/offboarding"
+    reason = {"reason": "Court order lifted by counsel letter 2026/11/14"}
+    _offboard(api, first, second, str(school))
+    _place_active_hold(admin_engine, school)
+    asked = api.call("POST", f"{base}:hold-override", first, json=reason)
+    assert asked.status_code == 200, asked.text
+    _place_active_hold(admin_engine, school)
+    refused = api.call("POST", f"{base}:hold-override:approve", second)
+    assert (refused.status_code, refused.json()["code"]) == (409, "holds_changed")
+    run = api.call("GET", base, first).json()
+    assert run["hold_override_approved_by"] is None
+    assert api.call("POST", f"{base}:hold-override:withdraw", first).status_code == 200
+    again = api.call("POST", f"{base}:hold-override", first, json=reason)
+    assert again.json()["hold_override_holds"] == 2
+    assert api.call("POST", f"{base}:hold-override:approve", second).status_code == 200
+
+
 def test_FR_PLT_034_a_process_without_the_hold_counter_fails_closed(
     api: Api,
     owners: tuple[Operator, Operator],

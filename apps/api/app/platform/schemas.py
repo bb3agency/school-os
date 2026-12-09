@@ -147,6 +147,8 @@ class OperatorOut(Out):
     roles: list[PlatformRole]
     last_login_at: dt.datetime | None
     created_at: dt.datetime | None
+    # The row's version, sent back as ``If-Match`` when changing the roles (FR-QA5-120).
+    version: int
 
 
 class OperatorInvite(In):
@@ -1704,6 +1706,15 @@ class AuditVerifyOut(Out):
 
 class OffboardRequestIn(Reasoned):
     pass
+
+
+class OffboardApproveIn(In):
+    """The request the second operator read (``offboard_requested_at`` of the school they saw):
+    when it was withdrawn and asked again meanwhile, the approval is refused with 409
+    ``request_changed`` instead of approving a request they never saw (FR-QA5-121). The console
+    always sends it."""
+
+    requested_at: dt.datetime
 
 
 class HoldOverrideIn(Reasoned):

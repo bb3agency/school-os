@@ -43,6 +43,7 @@ const operator = (id: string, changes: object = {}) => ({
   status: "active",
   mfa_enrolled: true,
   roles: ["support_agent"],
+  version: 1,
   last_login_at: null,
   created_at: null,
   ...changes,
