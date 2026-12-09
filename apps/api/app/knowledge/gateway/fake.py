@@ -117,12 +117,9 @@ def _sentences(text: str) -> list[str]:
 
 
 def _fits(asked: set[str], passage: str) -> bool:
-    """Telugu is not compared: every passage found for it fits."""
-    return (
-        not asked
-        or has_telugu(passage)
-        or len(asked & _stems(passage)) >= math.ceil(len(asked) * _ENOUGH)
-    )
+    """Only the English words count: a Telugu passage fits a question asked in Telugu (``asked``
+    is then empty), never one asked in English."""
+    return not asked or len(asked & _stems(passage)) >= math.ceil(len(asked) * _ENOUGH)
 
 
 def _best_sentence(asked: set[str], text: str) -> str:
@@ -221,12 +218,20 @@ class FakeTransport:
         asked = set() if has_telugu(question) else _stems(question)
         searched = _last_tool(messages) in ("", "search_documents")
         content: list[dict[str, Any]] = []
-        for index, result in enumerate(results):
-            text = "".join(
-                str(b.get("text", ""))
-                for b in result.get("content") or ()
-                if isinstance(b, Mapping)
+        texts = [
+            "".join(
+                str(b.get("text", "")) for b in r.get("content") or () if isinstance(b, Mapping)
             )
+            for r in results
+        ]
+        order = list(range(len(results)))
+        if not searched:
+            # A records tool returns every row (the whole compliance register): the rows that
+            # name what was asked come first, and only they when there are any ("fire NOC").
+            hits = [len(asked & _stems(f"{results[i].get('title')} {texts[i]}")) for i in order]
+            order = [i for i in order if hits[i] == max(hits)] if max(hits, default=0) else order
+        for index in order:
+            result, text = results[index], texts[index]
             if len(content) == _MAX_CITED:
                 break
             if searched and not _fits(asked, f"{result.get('title')} {text}"):
