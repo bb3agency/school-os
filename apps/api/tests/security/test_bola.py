@@ -2513,3 +2513,156 @@ def test_SEC_001_other_school_exam_key_is_404_like_an_unknown_one(
         assert res.status_code == 404, f"{method} {path}: {res.status_code} {res.text}"
         assert fake.status_code == 404
         assert res.json()["code"] == fake.json()["code"]
+
+
+# --- FR-QA5-180: every read that takes a section, class or student id, scoped callers ------------
+
+# The ids a sweep puts in a parameter, per caller: each is outside that caller's scope (the class
+# teacher reaches section 9A only, the subject teacher class X only; tests/api/world.py).
+_SWEEP_PARAMS = ("section_id", "class_id", "student_id")
+_SWEEP_SKIP = ("/api/v1/platform/", "/api/v1/fleet/", "/api/v1/public/", "/api/v1/webhooks/")
+
+
+def _sweep_ids(world: Any, role: str) -> dict[str, uuid.UUID]:
+    ids = SW.ensure_students(world)
+    if role == "class_teacher":
+        return {
+            "section_id": world.a.ids["section_9c"],
+            "class_id": world.a.ids["class_x"],
+            "student_id": ids["s9c"],
+        }
+    return {
+        "section_id": world.a.ids["section_9a"],
+        "class_id": world.a.ids["class_ix"],
+        "student_id": ids["s9c"],
+    }
+
+
+def _sweep_value(world: Any, name: str, schema: dict[str, Any]) -> str | None:
+    """A valid value for a required parameter the sweep does not aim at, or None (skip)."""
+    today = dt.datetime.now(dt.UTC).date()
+    options = [schema, *schema.get("anyOf", [])]
+    kinds = {(o.get("type"), o.get("format")) for o in options}
+    enums = [str(o["enum"][0]) for o in options if "enum" in o]
+    by_name = {
+        "academic_year_id": str(world.a.ids["year"]),
+        "year_id": str(world.a.ids["year"]),
+        "month": today.strftime("%Y-%m"),
+    }
+    by_kind = {
+        ("string", "date"): today.isoformat(),
+        ("boolean", None): "false",
+        ("integer", None): str(schema.get("minimum", 1)),
+    }
+    if name in by_name:
+        return by_name[name]
+    if enums:
+        return enums[0]
+    return next((v for k, v in by_kind.items() if k in kinds), None)
+
+
+def _sweep_routes() -> list[tuple[str, list[str], list[str]]]:
+    """(path, aimed path params, aimed query params) of every school GET taking such an id."""
+    doc = W.shared_app().openapi()
+    out = []
+    for path, ops in doc["paths"].items():
+        op = ops.get("get")
+        if op is None or path.startswith(_SWEEP_SKIP):
+            continue
+        params = op.get("parameters", [])
+        in_path = [p["name"] for p in params if p["in"] == "path"]
+        aimed_path = [p for p in in_path if p in _SWEEP_PARAMS]
+        if set(in_path) - set(aimed_path):
+            continue  # another object in the path: test_SEC_001_other_school_ids_are_404
+        aimed_query = [
+            p["name"] for p in params if p["in"] == "query" and p["name"] in _SWEEP_PARAMS
+        ]
+        if aimed_path or aimed_query:
+            out.append((path, aimed_path, aimed_query))
+    return out
+
+
+def _required(params: list[dict[str, Any]], name: str) -> bool:
+    return any(p["name"] == name and p.get("required") for p in params)
+
+
+@pytest.mark.parametrize("role", ["class_teacher", "teacher"])
+def test_FR_QA5_180_scoped_reads_never_answer_a_child_outside_scope(
+    world: Any, api: Any, role: str
+) -> None:
+    """Every school GET that takes a section, class or student id, in its path or its query
+    string, asked by a scoped teacher with an id outside their scope: refused, or an answer that
+    names no child of that section, class or student (SEC-015, invariant 3)."""
+    SW.ensure_students(world)
+    who = world.person(role)
+    aimed = _sweep_ids(world, role)
+    hidden = ["Synthetica Lakshmi Devi"] + (
+        ["Synthetica Ravi Teja"] if role == "class_teacher" else ["Synthetica Venkata Sai"]
+    )
+    doc = W.shared_app().openapi()
+    leaks, asked = [], 0
+    for path, in_path, in_query in _sweep_routes():
+        params = doc["paths"][path]["get"].get("parameters", [])
+        query: dict[str, str] = {}
+        complete = True
+        for p in params:
+            if p["in"] != "query":
+                continue
+            if p["name"] in in_query:
+                query[p["name"]] = str(aimed[p["name"]])
+            elif p.get("required"):
+                value = _sweep_value(world, p["name"], p.get("schema", {}))
+                if value is None:
+                    complete = False
+                    break
+                query[p["name"]] = value
+        if not complete:
+            continue
+        url = path
+        for name in in_path:
+            url = url.replace("{" + name + "}", str(aimed[name]))
+        for chosen in [*in_query] or [None]:
+            # One aimed query parameter at a time; the others left out where they may be.
+            q = {
+                k: v
+                for k, v in query.items()
+                if k not in in_query or k == chosen or _required(params, k)
+            }
+            with _module_on(path, world):
+                res = api.call(who, "GET", url, params=q)
+            asked += 1
+            if res.status_code < 300 and any(name in res.text for name in hidden):
+                leaks.append(f"{path} {q} -> {res.status_code}")
+    assert asked > 50, asked
+    assert not leaks, leaks
+
+
+# Reads and prints that take the id in the body (SEC-008), with the rest of a valid body.
+_BODY_READS: tuple[tuple[str, str, dict[str, Any]], ...] = (
+    ("/api/v1/messages/search", "student_id", {}),
+    ("/api/v1/exports/consent-forms", "section_id", {}),
+    ("/api/v1/exports/consent-forms", "student_id", {}),
+    ("/api/v1/exports/apaar-consent-forms", "section_id", {}),
+    ("/api/v1/exports/apaar-consent-forms", "student_id", {}),
+    ("/api/v1/exports/readiness-slips", "section_id", {"profile_key": "bseap-ssc-2027"}),
+    ("/api/v1/exports/readiness-slips", "student_id", {"profile_key": "bseap-ssc-2027"}),
+)
+
+
+@pytest.mark.parametrize("role", ["class_teacher", "teacher"])
+def test_FR_QA5_180_body_ids_outside_scope_are_refused_like_path_ids(
+    world: Any, api: Any, role: str
+) -> None:
+    """A section or student outside the caller's scope named in a body: refused (no print job
+    queued), or an answer that names no child of it (SEC-015)."""
+    who = world.person(role)
+    aimed = _sweep_ids(world, role)
+    hidden = ["Synthetica Lakshmi Devi"] + (
+        ["Synthetica Ravi Teja"] if role == "class_teacher" else ["Synthetica Venkata Sai"]
+    )
+    for path, field_name, rest in _BODY_READS:
+        body = {**rest, field_name: str(aimed[field_name])}
+        res = api.call(who, "POST", path, json=body, headers={"Idempotency-Key": uuid.uuid4().hex})
+        assert res.status_code != 202, (path, field_name, res.text)
+        if res.status_code < 300:
+            assert not any(name in res.text for name in hidden), (path, field_name)

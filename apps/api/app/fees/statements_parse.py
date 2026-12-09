@@ -294,6 +294,9 @@ def mask_narration(text: str | None, cfg: UpiConfig) -> str | None:
         return None
     spec = cfg.statements
     clean = _CONTROL_RE.sub(" ", unicodedata.normalize("NFC", text))
+    # Invisible format characters (zero-width, text direction, soft hyphen) are dropped, not
+    # kept: inside an account number they split the digit run the mask looks for (FR-QA5-184).
+    clean = "".join(ch for ch in clean if unicodedata.category(ch) != "Cf")
     clean = " ".join(clean.split())
     if not clean:
         return None
