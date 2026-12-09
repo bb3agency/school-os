@@ -147,6 +147,8 @@ class OperatorOut(Out):
     roles: list[PlatformRole]
     last_login_at: dt.datetime | None
     created_at: dt.datetime | None
+    # The row's version, sent back as ``If-Match`` when changing the roles (FR-QA5-120).
+    version: int
 
 
 class OperatorInvite(In):

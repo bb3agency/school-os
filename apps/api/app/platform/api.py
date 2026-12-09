@@ -2054,9 +2054,20 @@ def invite_operator(
 
 @router.put("/operators/{operator_id}/roles", response_model=OperatorOut)
 def set_operator_roles(
-    *, operator_id: uuid.UUID, data: OperatorRolesIn, ctx: Annotated[Ctx, OpManage]
+    *,
+    operator_id: uuid.UUID,
+    data: OperatorRolesIn,
+    response: Response,
+    ctx: Annotated[Ctx, OpManage],
+    if_match: IfMatch = None,
 ) -> OperatorOut:
-    return operators.set_roles(_actor(ctx), operator_id, data.roles)
+    """Replace a colleague's roles. ``If-Match`` with the operator's ``version`` is required (400
+    ``if_match_required``; 412 when another operator changed them first, FR-QA5-120)."""
+    out = operators.set_roles(
+        _actor(ctx), operator_id, data.roles, expected_version=_version(if_match)
+    )
+    _etag(response, out.version)
+    return out
 
 
 @router.post("/operators/{operator_id}/deactivate", response_model=OperatorOut)

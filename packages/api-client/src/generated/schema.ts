@@ -13764,7 +13764,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set Operator Roles */
+        /**
+         * Set Operator Roles
+         * @description Replace a colleague's roles. ``If-Match`` with the operator's ``version`` is required (400
+         *     ``if_match_required``; 412 when another operator changed them first, FR-QA5-120).
+         */
         put: operations["set_operator_roles_api_v1_platform_operators__operator_id__roles_put"];
         post?: never;
         delete?: never;
@@ -40106,6 +40110,8 @@ export interface components {
              * @enum {string}
              */
             status: "invited" | "active" | "deactivated";
+            /** Version */
+            version: number;
         };
         /** OperatorRolesIn */
         OperatorRolesIn: {
@@ -87533,7 +87539,9 @@ export interface operations {
     set_operator_roles_api_v1_platform_operators__operator_id__roles_put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 operator_id: string;
             };

@@ -4192,6 +4192,16 @@ No test opened the product as each person sees it: on the real stack, with the d
 
 *As built (2026-12-04):* no migration, no contract change. `scripts/dev.py` (`only_copy`, `left_behind`, `end_together`, `web_packages_current`), `app/platform/synthetic.py` (`retire_school`), `app/devtools/platform_seeder.py` (`seed_demo_school`), `app/knowledge/gateway/fake.py`; web: `globals.css`, `components/ui/{StatCard,ErrorSummary,ActionDialog,Card,SegmentedControl}.tsx`, `components/form/{FilterToolbar,DateField,Combobox}.tsx`, `components/console/DataTableV2.tsx`, `features/settings/BoardsCard.tsx`.
 
+### 3.141 SchoolOS's own side after a deep audit (FR-QA5-120..134) (wave Q5-9; lead decision D115)
+
+The control plane, the operator screens, the public site and the dedicated-tier files, walked as two operators run a school's life from provisioning to offboarding. The rows below are the classes of fault found; tests in `apps/api/tests/platform/test_qa5_platform.py` unless named.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-QA5-120 | Changing an operator's roles MUST carry `If-Match` with the operator's `version` (`OperatorOut.version`, bumped when the roles change): 400 `if_match_required` without it, 412 when another operator changed them since the screen was read. Two owners with the same dialog open used to undo each other's change without a word. | T |
+
+*As built (2026-12-09):* no migration. Contract: `OperatorOut.version`, `If-Match` on `PUT /platform/operators/{operator_id}/roles` (openapi and api-client regenerated). `app/platform/operators.py` (`set_roles`); web: `features/platform/OperatorsView.tsx`.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

@@ -131,9 +131,7 @@ def test_A_13_offboarding_approval_rechecks_the_requester(
     third = make_operator("platform_owner")
     tid2 = _live_school(api, owner, make_plan())
     assert _request_offboarding(api, third, tid2).status_code == 202
-    demoted = api.call(
-        "PUT", f"/operators/{third.id}/roles", owner, json={"roles": ["platform_viewer"]}
-    )
+    demoted = api.set_roles(owner, third.id, ["platform_viewer"])
     assert demoted.status_code == 200, demoted.text
     res = api.call("POST", f"/tenants/{tid2}/offboarding:approve", second)
     assert (res.status_code, res.json()["code"]) == (409, "requester_not_authorised")
@@ -299,12 +297,7 @@ def test_A_14_role_changes_keep_the_original_grant(
     """Adding a role must not reset (or launder) when an existing role was granted."""
     op = make_operator("platform_owner", role_age_days=40, granted_by=owner.id)
     other = make_operator("platform_owner")
-    res = api.call(
-        "PUT",
-        f"/operators/{op.id}/roles",
-        other,
-        json={"roles": ["platform_owner", "billing_admin"]},
-    )
+    res = api.set_roles(other, op.id, ["platform_owner", "billing_admin"])
     assert res.status_code == 200, res.text
     with platform_session() as s:
         rows = {

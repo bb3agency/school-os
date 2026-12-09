@@ -1292,6 +1292,36 @@ describe("fleet, flags, audit, operators, announcements, break-glass, support", 
     expect(screen.queryByRole("button", { name: /Deactivate/ })).toBeNull();
   });
 
+  it("operators: a roles change sends the version it was opened on as If-Match (FR-QA5-120)", async () => {
+    stub.routes["GET /bff/api/v1/platform/operators"] = () =>
+      page([
+        {
+          id: "0192f3a4-0000-7000-8000-0000000000f2",
+          display_name: "Synthetic Operator",
+          email: "op@schoolos.example",
+          roles: ["support_agent"],
+          status: "active",
+          mfa_enrolled: true,
+          version: 4,
+          created_at: "2026-06-01T04:30:00Z",
+          last_login_at: null,
+        },
+      ]);
+    const url = "PUT /bff/api/v1/platform/operators/0192f3a4-0000-7000-8000-0000000000f2/roles";
+    stub.routes[url] = () => Response.json({}, { status: 200 });
+    const user = userEvent.setup();
+    renderWithIntl(<OperatorsScreen />);
+    await user.click(await screen.findByRole("button", { name: /Change roles/ }));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByLabelText(pm.operators.roles.billing_admin));
+    await user.click(within(dialog).getByRole("button", { name: cm.save }));
+    await waitFor(() => expect(stub.callsTo(url)).toHaveLength(1));
+    expect(stub.callsTo(url)[0]?.headers.get("if-match")).toBe('"4"');
+    expect(JSON.parse(stub.callsTo(url)[0]?.body ?? "{}")).toEqual({
+      roles: ["support_agent", "billing_admin"],
+    });
+  });
+
   it("announcements: both languages required; tier audience and IST times sent as UTC", async () => {
     stub.routes["GET /bff/api/v1/platform/announcements"] = () => page([]);
     stub.routes["POST /bff/api/v1/platform/announcements"] = () =>

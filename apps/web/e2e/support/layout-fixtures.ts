@@ -1500,6 +1500,7 @@ const OPERATORS: Schemas["OperatorOut"][] = [
   roles: roles as Schemas["OperatorOut"]["roles"],
   status: status as Schemas["OperatorOut"]["status"],
   mfa_enrolled: mfa as boolean,
+  version: 1,
   last_login_at: status === "invited" ? null : at(28 - i, 4),
   created_at: `2026-06-0${1 + i}T04:30:00Z`,
 }));

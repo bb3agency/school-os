@@ -244,6 +244,23 @@ class Api:
         assert res.status_code == 200, res.text
         return {"If-Match": res.headers["ETag"]}
 
+    def set_roles(
+        self, op: Operator, operator_id: uuid.UUID | str, roles: list[str]
+    ) -> httpx.Response:
+        """``PUT /operators/{id}/roles`` with ``If-Match`` of the operator's current version,
+        as the operators screen sends it from the list it read (FR-QA5-120)."""
+        with platform_session() as s:
+            version = s.execute(
+                text("SELECT version FROM platform.operators WHERE id = :i"), {"i": operator_id}
+            ).scalar_one()
+        return self.call(
+            "PUT",
+            f"/operators/{operator_id}/roles",
+            op,
+            json={"roles": roles},
+            headers={"If-Match": f'"{version}"'},
+        )
+
 
 # One app per distinct Settings for the operator-console clients (tests/api/world.py explains
 # why: a new app builds its route contexts, about 2 s, on its first request). Each test sets its
