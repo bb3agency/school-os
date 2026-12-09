@@ -177,8 +177,9 @@ export function DateField({
         <div
           ref={root}
           role="presentation"
-          // Never narrower than a date and its calendar button.
-          className="relative min-w-42"
+          // Never narrower than a date and its calendar button, nor wider than its place: two
+          // date filters side by side on a phone stood out of their card (FR-QA5-243).
+          className="relative min-w-[min(10.5rem,100%)]"
           onKeyDown={(event) => {
             if (event.key !== "Escape" || !open) return;
             // Only the calendar: the dialog around it stays open.
