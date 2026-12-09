@@ -71,6 +71,26 @@ def filtered(stmt: Select[Any], tenant_id: uuid.UUID, filters: AuditFilters) -> 
     return stmt
 
 
+#: Restricted registers whose audit events are shown without the ids that name a person
+#: (FR-QA5-108; ADR-0062 decision 6). The stored chain keeps the ids (and the school's full
+#: export, FR-WEL-035); the viewer and its CSV, read by everyone with ``audit.read`` (owner,
+#: office admin, a visiting auditor: people not on the register's list), say only that a
+#: referral was made or viewed and how many students it concerned.
+RESTRICTED_ACTIONS: tuple[str, ...] = ("wellbeing.referral.",)
+RESTRICTED_KEYS: frozenset[str] = frozenset({"student_id", "student_ids", "service_id"})
+
+
+def shown_summary(action: str, summary: dict[str, Any]) -> dict[str, Any]:
+    """The summary as the viewer and the CSV show it: restricted events lose the ids."""
+    if not action.startswith(RESTRICTED_ACTIONS):
+        return summary
+    out = {k: v for k, v in summary.items() if k not in RESTRICTED_KEYS}
+    ids = summary.get("student_ids")
+    if isinstance(ids, list):
+        out["students"] = len(ids)
+    return out
+
+
 EVENT_COLUMNS = (
     events.c.id,
     events.c.seq,
@@ -111,5 +131,10 @@ def list_events(
     if before_seq is not None:
         stmt = stmt.where(events.c.seq < before_seq)
     rows = session.execute(stmt.order_by(events.c.seq.desc()).limit(limit + 1)).mappings().all()
-    page = [AuditEventOut.model_validate(dict(r)) for r in rows[:limit]]
+    page = [
+        AuditEventOut.model_validate(
+            {**dict(r), "summary": shown_summary(r["action"], dict(r["summary"] or {}))}
+        )
+        for r in rows[:limit]
+    ]
     return page, (page[-1].seq if len(rows) > limit and page else None)

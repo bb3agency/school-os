@@ -680,6 +680,7 @@ def _write_archive(
                     user_id=snap.requested_by,
                     filters=AuditFilters(),
                     max_rows=cfg.max_audit_rows,
+                    full=True,
                 )
             except ValidationFailed as exc:
                 raise _Stop("too_many_audit_events") from exc
