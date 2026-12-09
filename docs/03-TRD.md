@@ -4192,6 +4192,17 @@ No test opened the product as each person sees it: on the real stack, with the d
 
 *As built (2026-12-04):* no migration, no contract change. `scripts/dev.py` (`only_copy`, `left_behind`, `end_together`, `web_packages_current`), `app/platform/synthetic.py` (`retire_school`), `app/devtools/platform_seeder.py` (`seed_demo_school`), `app/knowledge/gateway/fake.py`; web: `globals.css`, `components/ui/{StatCard,ErrorSummary,ActionDialog,Card,SegmentedControl}.tsx`, `components/form/{FilterToolbar,DateField,Combobox}.tsx`, `components/console/DataTableV2.tsx`, `features/settings/BoardsCard.tsx`.
 
+### 3.140 The school's duties and its sensitive registers, audited end to end (FR-QA5-105..119) (wave Q5-8; lead decision D115)
+
+The privacy desk (requests, access reports, erasure, consents, breaches, legal holds), the audit log, the compliance registers, the CBSE disclosure, the staff and wellbeing registers, the go-live checklist and the weekly brief were walked as the principal and the owner, and read against the code written since the earlier audits. The rows below are the classes of fault found.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-QA5-105 | A data principal's access report MUST hold everything the school records about them that the earlier waves added: for a student, what happened to each cheque the family paid with (taken to the bank, cleared, returned by the bank, with the dates; never the cheque number or bank), so a returned cheque no longer reads only as an "Issued" receipt; for a guardian, who they are to each child as the admission register records it ("Grandfather", FR-FIT-004), as the child's own report already says. Tests `test_FR_QA5_105_the_access_report_says_a_cheque_was_returned`, `test_FR_QA5_105_a_guardian_report_says_who_the_guardian_is_to_the_child`. | T |
+| FR-QA5-108 | The audit log viewer and its CSV, read by everyone with `audit.read` (owner, office admin, a visiting auditor), MUST NOT name the student or the service of a wellbeing referral (`wellbeing.referral.*`; ADR-0062): they say that a referral was made or viewed and how many students it concerned. The stored chain (hashes unchanged) and the school's full export keep the ids. Test `test_FR_QA5_108_the_audit_log_never_names_the_referred_student`. *(Lead decision D115, PO to confirm.)* | T |
+
+*As built (2026-12-09):* no migration, no contract change (the summary of a restricted event loses keys; `students` is added). `app/audit/viewer.py` (`shown_summary`), `app/audit/export.py` (`full`), `app/admin/service.py`, `app/fees/subjects.py` (`_cheques_section`), `app/students/subjects.py`. Checked and found sound: every module in the offboarding purge order reports or is listed without personal data (N1 and Q5 fields, sibling concessions, second transfer certificates included); erasure against holds, the admission register and fee ledgers; every retention job asks the hold check and counts days in IST; the disclosure snapshot is frozen JSON with pinned document versions and publishing is off while the editor holds unsaved changes; acknowledgements are per document version; certificate renewal reminders are by date and restart with a renewal; brief and Today counts use the small-cell rule; the wellbeing register is imported only by the entry point and the full export.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
