@@ -13230,7 +13230,8 @@ export interface paths {
          *     notified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,
          *     ``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its
          *     lifetime (``confirm_by``) no longer counts: the next one is a new first confirmation
-         *     (FR-PLT-142).
+         *     (FR-PLT-142). With ``If-Match`` (the incident read), a school added since answers 412
+         *     (FR-QA5-123).
          */
         post: operations["confirm_incident_api_v1_platform_incidents__incident_id__confirm_post"];
         delete?: never;
@@ -86155,7 +86156,9 @@ export interface operations {
     confirm_incident_api_v1_platform_incidents__incident_id__confirm_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 incident_id: string;
             };

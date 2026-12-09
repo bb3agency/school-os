@@ -307,17 +307,21 @@ function ConfirmationCard({ incident, manage }: { incident: IncidentDetail; mana
               state.state === "waiting" ? t("confirmSecondConsequence") : t("confirmConsequence")
             }
             stepUp
-            schema={z.object({})}
+            schema={z.object({ version: openedVersion })}
             invalidate={[INCIDENT_KEYS.all]}
             errorNamespace="platform.incidents"
-            submit={() =>
+            submit={(data) =>
               unwrap(
                 api.POST("/api/v1/platform/incidents/{incident_id}/confirm", {
                   params: { path: { incident_id: incident.id } },
+                  // The schools on screen (FR-QA5-123): one added since answers 412.
+                  headers: { "If-Match": ifMatch(data.version) },
                 }),
               )
             }
-          />
+          >
+            {() => <OpenedVersion version={incident.version} />}
+          </ActionDialog>
         ) : null}
       </div>
     </Card>

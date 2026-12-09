@@ -141342,7 +141342,7 @@
     },
     "/api/v1/platform/incidents/{incident_id}/confirm": {
       "post": {
-        "description": "Two different operators confirm the affected schools (SEC-029) before any school is\nnotified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,\n``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its\nlifetime (``confirm_by``) no longer counts: the next one is a new first confirmation\n(FR-PLT-142).",
+        "description": "Two different operators confirm the affected schools (SEC-029) before any school is\nnotified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,\n``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its\nlifetime (``confirm_by``) no longer counts: the next one is a new first confirmation\n(FR-PLT-142). With ``If-Match`` (the incident read), a school added since answers 412\n(FR-QA5-123).",
         "operationId": "confirm_incident_api_v1_platform_incidents__incident_id__confirm_post",
         "parameters": [
           {
@@ -141353,6 +141353,22 @@
               "format": "uuid",
               "title": "Incident Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
             }
           }
         ],

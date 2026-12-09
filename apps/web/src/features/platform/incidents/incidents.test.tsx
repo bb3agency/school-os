@@ -230,6 +230,12 @@ describe("two-person confirmation (SEC-029)", () => {
     await waitFor(() =>
       expect(stub.callsTo(`POST /bff/api/v1/platform/incidents/${INC}/confirm`)).toHaveLength(1),
     );
+    // FR-QA5-123: the confirmation names the incident (and its schools) as read.
+    expect(
+      stub
+        .callsTo(`POST /bff/api/v1/platform/incidents/${INC}/confirm`)[0]
+        ?.headers.get("if-match"),
+    ).toBe('"5"');
     expect(
       await within(dialog).findByText(messages.en.errors.api.same_operator.title),
     ).toBeInTheDocument();

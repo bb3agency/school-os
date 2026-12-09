@@ -105,3 +105,41 @@ def test_FR_QA5_121_an_approval_names_the_offboarding_request_it_approves(
     )
     assert current.status_code == 200, current.text
     assert current.json()["tenant_status"] == "offboarding"
+
+
+def test_FR_QA5_123_a_second_confirmation_confirms_the_schools_the_operator_read(
+    api: Api, make_operator: MakeOperator
+) -> None:
+    """A gives the first confirmation for one school; B opens the incident. C adds a second
+    school (clearing A's confirmation) and confirms first. B's click used to complete the
+    confirmation of two schools, one B never saw, and both would be told of a breach. With the
+    version B read it is 412; read again, B confirms."""
+    from .test_incidents import _open, _school
+
+    a, b, c = (make_operator("platform_owner") for _ in range(3))
+    iid = _open(api, a)["id"]
+    school = {"categories": ["attendance"], "approx_people": 40}
+    assert (
+        api.call(
+            "POST", f"/incidents/{iid}/schools", a, json={"tenant_id": str(_school())} | school
+        ).status_code
+        == 200
+    )
+    assert api.call("POST", f"/incidents/{iid}/confirm", a).status_code == 200
+    seen = api.call("GET", f"/incidents/{iid}", b).json()["version"]
+
+    added = api.call(
+        "POST", f"/incidents/{iid}/schools", c, json={"tenant_id": str(_school())} | school
+    )
+    assert added.status_code == 200, added.text
+    assert api.call("POST", f"/incidents/{iid}/confirm", c).status_code == 200
+
+    stale = api.call("POST", f"/incidents/{iid}/confirm", b, headers={"If-Match": f'"{seen}"'})
+    assert (stale.status_code, stale.json()["code"]) == (412, "precondition_failed")
+    read = api.call("GET", f"/incidents/{iid}", b).json()
+    assert read["confirmed_at"] is None
+    done = api.call(
+        "POST", f"/incidents/{iid}/confirm", b, headers={"If-Match": f'"{read["version"]}"'}
+    )
+    assert done.status_code == 200, done.text
+    assert done.json()["confirmed_at"] is not None

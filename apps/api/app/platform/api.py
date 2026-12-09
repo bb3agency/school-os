@@ -1846,14 +1846,18 @@ def add_incident_school(
 
 @router.post("/incidents/{incident_id}/confirm", response_model=incidents.IncidentDetailOut)
 def confirm_incident(
-    *, incident_id: uuid.UUID, ctx: Annotated[Ctx, IncidentsManage]
+    *,
+    incident_id: uuid.UUID,
+    ctx: Annotated[Ctx, IncidentsManage],
+    if_match: IfMatch = None,
 ) -> incidents.IncidentDetailOut:
     """Two different operators confirm the affected schools (SEC-029) before any school is
     notified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,
     ``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its
     lifetime (``confirm_by``) no longer counts: the next one is a new first confirmation
-    (FR-PLT-142)."""
-    return incidents.confirm(_actor(ctx), incident_id)
+    (FR-PLT-142). With ``If-Match`` (the incident read), a school added since answers 412
+    (FR-QA5-123)."""
+    return incidents.confirm(_actor(ctx), incident_id, expected_version=_optional_version(if_match))
 
 
 @router.post(
