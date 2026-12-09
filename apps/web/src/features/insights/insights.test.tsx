@@ -1084,7 +1084,11 @@ describe("marks (US-1703; FR-MRK-001..003)", () => {
       "aria-invalid",
       "true",
     );
-    expect(screen.getByText("Type a number from 0 to 100, or AB.")).toBeVisible();
+    expect(
+      screen.getByText(
+        "Type a number from 0 to 100, or AB. Leave it empty if the student does not write this subject.",
+      ),
+    ).toBeVisible();
     expect(stub.callsTo(`POST /bff/api/v1/sections/${SECTION}/exams/${EXAM}/marks`)).toHaveLength(
       0,
     );

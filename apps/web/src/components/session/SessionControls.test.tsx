@@ -1,6 +1,7 @@
 import { act, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTIVITY_EVENT, forgetSessionInfo, refreshSessionInfo } from "@/lib/bff/session-client";
+import { draftStorage } from "@/lib/device-drafts";
 import { messages, renderWithIntl } from "@/test/render";
 import { IDLE_RETRY_MS, IDLE_WARNING_MS, SessionControls } from "./SessionControls";
 
@@ -160,6 +161,35 @@ describe("SessionControls (docs/07 §5.2 shared-PC mode)", () => {
     const logout = requests.find((r) => r.url.includes("/bff/auth/logout"));
     expect(logout?.method).toBe("POST");
     expect(logout?.headers.get("x-csrf-token")).toBe(CSRF);
+  });
+
+  it("FR-QA5-196: Lock now asks first while attendance waits on this computer to be sent", async () => {
+    const navigate = vi.fn();
+    // Attendance saved with no network, waiting to be sent (FT-11; ids and statuses only).
+    draftStorage()?.setItem("sos.draft.attendance.s1.2026-12-08", "{}");
+    const confirm = vi.spyOn(window, "confirm").mockReturnValueOnce(false);
+    try {
+      renderWithIntl(
+        <SessionControls kind="staff" displayName="Class Teacher" navigate={navigate} />,
+      );
+      const lock = screen.getByRole("button", { name: messages.en.auth.lockNow });
+      await act(async () => {
+        fireEvent.click(lock);
+      });
+      expect(confirm).toHaveBeenCalledWith(messages.en.auth.lockUnsaved);
+      expect(requests.some((r) => r.url.includes("/bff/auth/logout"))).toBe(false);
+      expect(draftStorage()?.getItem("sos.draft.attendance.s1.2026-12-08")).toBe("{}");
+      // Asked again and answered OK: locked, and the kept day goes with the session.
+      confirm.mockReturnValueOnce(true);
+      await act(async () => {
+        fireEvent.click(lock);
+      });
+      await vi.waitFor(() => expect(navigate).toHaveBeenCalled());
+      expect(draftStorage()?.getItem("sos.draft.attendance.s1.2026-12-08")).toBeNull();
+    } finally {
+      confirm.mockRestore();
+      draftStorage()?.removeItem("sos.draft.attendance.s1.2026-12-08");
+    }
   });
 
   it("operators get a plain Sign out button", () => {

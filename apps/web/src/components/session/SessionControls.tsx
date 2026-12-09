@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
+import { deviceDraftKeys } from "@/lib/device-drafts";
+import { hasUnsavedChanges } from "@/features/sheets/unsaved";
 import {
   ACTIVITY_EVENT,
   defaultNavigate,
@@ -81,6 +83,14 @@ export function SessionControls({
   const hintId = useId();
 
   const lock = useCallback(async () => {
+    // FR-QA5-196: locking drops what is not saved yet (also attendance waiting on this device to
+    // be sent); a teacher who locks the office PC mid-entry is asked first, never the idle timeout.
+    if (
+      (hasUnsavedChanges() || deviceDraftKeys().length > 0) &&
+      !window.confirm(t("lockUnsaved"))
+    ) {
+      return;
+    }
     setBusy(true);
     setFailed(false);
     try {
@@ -89,7 +99,7 @@ export function SessionControls({
       setFailed(true);
       setBusy(false);
     }
-  }, [kind, navigate]);
+  }, [kind, navigate, t]);
 
   const lockLabel = busy ? t("signingOut") : kind === "staff" ? t("lockNow") : t("signOut");
   const dark = tone === "dark";

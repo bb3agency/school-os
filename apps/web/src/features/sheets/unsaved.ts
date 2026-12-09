@@ -179,6 +179,14 @@ function holdHistory(message: string): () => void {
   };
 }
 
+/**
+ * FR-QA5-196: whether a screen open now holds changes not saved yet (any active warning). "Lock
+ * now" asks first when it does, since locking drops them unasked.
+ */
+export function hasUnsavedChanges(): boolean {
+  return holders.size > 0;
+}
+
 /** Tests only: forget the guard between test cases. */
 export function resetUnsavedGuardForTesting(): void {
   holders.clear();

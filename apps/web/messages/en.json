@@ -4246,6 +4246,7 @@
   "auth": {
     "signedInAs": "Signed in as {name}",
     "lockNow": "Lock now",
+    "lockUnsaved": "Some work on this computer is not saved yet: attendance, marks or ticks. If you lock now, it is lost. Lock anyway?",
     "lockNowHint": "Sign out at once so no one else can use this computer as you.",
     "signOut": "Sign out",
     "signingOut": "Signing out…",
@@ -10669,11 +10670,11 @@
         "nothingEntered": "Type at least one student's marks.",
         "subjectChoose": "Choose the subject."
       },
-      "cellInvalid": "Type a number from 0 to {max}, or AB.",
+      "cellInvalid": "Type a number from 0 to {max}, or AB. Leave it empty if the student does not write this subject.",
       "position": "Student {current, number} of {total, number}",
       "previous": "Previous student",
       "next": "Next student",
-      "keyboardHint": "Press Enter or the down arrow to go to the next student.",
+      "keyboardHint": "Press Enter or the down arrow to go to the next student. A column of marks copied from a sheet can be pasted into the first box.",
       "discard": "Clear typed marks",
       "changedBySomeone": "Someone else saved marks for this exam while you were typing, so nothing was saved. The table now shows their marks and your typed marks are kept. Check them, then save again.",
       "lockedWhileTyping": "This exam was locked while you were typing, so nothing was saved. Ask the principal to unlock it if the marks must change.",
@@ -10686,7 +10687,12 @@
       "previousShort": "Previous",
       "nextShort": "Next",
       "goTo": "Go to a student",
-      "typedCount": "{typed, number} of {total, number} typed"
+      "typedCount": "{typed, number} of {total, number} typed",
+      "paste": {
+        "done": "Pasted {count, plural, one {# mark} other {# marks}}: from {from} to {to}. Check them against the sheet, then save.",
+        "tooMany": "Nothing was pasted: the sheet has {count, plural, one {# mark} other {# marks}} but only {left, plural, one {# student is} other {# students are}} left from this box down. Copy fewer rows, or paste into a box higher up.",
+        "columns": "Nothing was pasted: copy only the marks column from the sheet, not the roll numbers or names beside it."
+      }
     },
     "import": {
       "title": "Add marks from a sheet",
