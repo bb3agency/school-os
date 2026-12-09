@@ -74,9 +74,14 @@ def _error(field: str, code: str) -> ValidationFailed:
 
 
 def _audit(
-    session: Session, action: str, row: LegalHold, extra: Mapping[str, Any] | None = None
+    session: Session,
+    action: str,
+    row: LegalHold,
+    extra: Mapping[str, Any] | None = None,
+    *,
+    system: bool = False,
 ) -> None:
-    request_id = get_context().get("request_id")
+    request_id = None if system else get_context().get("request_id")
     audit.record(
         session,
         action=action,
@@ -89,6 +94,7 @@ def _audit(
             "reason_code": row.reason_code,
             **dict(extra or {}),
         },
+        actor_type="system" if system else "user",
         request_id=request_id if isinstance(request_id, str) else None,
     )
 
@@ -429,7 +435,8 @@ def held_classes(session: Session) -> set[str]:
 
 def send_review_reminders(tenant_id: uuid.UUID, *, today: dt.date | None = None) -> int:
     """Daily: remind the holders of ``privacy.hold.manage`` of holds whose review date is near
-    or past (in-app; ids and counts only). Returns how many holds were reminded."""
+    or past (in-app; ids and counts only), each reminder audited as a system event
+    ``privacy.hold.review_reminded``. Returns how many holds were reminded."""
     review = settings().review
     sent = 0
     with tenant_session(tenant_id) as session:
@@ -455,6 +462,14 @@ def send_review_reminders(tenant_id: uuid.UUID, *, today: dt.date | None = None)
                 dedupe_key=f"privacy.hold.review_due:{row.id}:{day.isoformat()}",
             )
             repo.mark_reminded(session, row.id, day)
+            # Audited like the certificate, check and policy reminders (FR-QA5-160).
+            _audit(
+                session,
+                "privacy.hold.review_reminded",
+                row,
+                {"days": abs(days_left), "state": "overdue" if days_left < 0 else "due"},
+                system=True,
+            )
             sent += 1
     return sent
 
