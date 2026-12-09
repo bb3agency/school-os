@@ -14,6 +14,7 @@ from sqlalchemy import Engine, text
 from app.core import holds
 from app.core.db import tenant_session
 from app.core.subjects import Subject
+from app.staff import config as staff_config
 from app.staff import service
 
 pytestmark = pytest.mark.db
@@ -652,8 +653,8 @@ def test_FR_QA5_169_counts_are_true_and_a_cut_list_says_so(
             joined_on="2015-06-01",
             left_on="2025-03-31",
         )
-    real = service.cfg.rules()
-    monkeypatch.setattr(service.cfg, "rules", lambda: real.model_copy(update={"list_limit": 1}))
+    real = staff_config.rules()
+    monkeypatch.setattr(staff_config, "rules", lambda: real.model_copy(update={"list_limit": 1}))
     res = api.call(school.people["principal"], "GET", BASE)
     assert res.status_code == 200, res.text
     body = res.json()
