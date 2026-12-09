@@ -3188,11 +3188,14 @@
       "statuses": {
         "running": "Running",
         "succeeded": "Finished",
-        "failed": "Failed"
+        "failed": "Failed",
+        "stopped": "Stopped"
       },
       "startedAt": "Started {when}",
       "runningTitle": "This job is still running",
       "runningBody": "This page updates by itself every few seconds until the job finishes.",
+      "staleTitle": "This job stopped without finishing",
+      "staleBody": "It has been running for longer than any job may, so it was cut off. Start it again from its page: what it already did is not done twice.",
       "errorTitle": "The job stopped with an error",
       "factsTitle": "About this job",
       "colStarted": "Started",

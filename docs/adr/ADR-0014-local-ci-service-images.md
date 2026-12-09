@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted · Amended by [ADR-0080](ADR-0080-own-accounts-and-sign-in.md) (no dev OIDC stub: the `mock-oauth2-server` image below is no longer used anywhere) |
 | Date | 2026-09-26 |
 | Deciders | Founder (product owner approval of build proposals B1–B25) |
 | Amends / supersedes | Amends [ADR-0004](ADR-0004-technology-stack.md) (Redis-protocol store and local S3) |
