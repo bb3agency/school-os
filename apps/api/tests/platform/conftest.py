@@ -250,7 +250,7 @@ class Api:
         """``PUT /operators/{id}/roles`` with ``If-Match`` of the operator's current version,
         as the operators screen sends it from the list it read (FR-QA5-120)."""
         with platform_session() as s:
-            version = s.execute(
+            version: int = s.execute(
                 text("SELECT version FROM platform.operators WHERE id = :i"), {"i": operator_id}
             ).scalar_one()
         return self.call(
