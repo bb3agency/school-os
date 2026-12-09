@@ -246,9 +246,12 @@ export function ForgotPasswordForm({ realm }: { realm: Realm }) {
   const operator = realm === "operator";
   const form = useApiForm({
     schema: forgotSchema,
-    submit: (data) => postSignIn<{ sent: boolean }>("password/forgot", { realm, ...data }),
+    submit: (data) =>
+      postSignIn<{ sent: boolean; email?: boolean }>("password/forgot", { realm, ...data }),
   });
   const sent = form.result !== undefined;
+  // This SchoolOS sends no e-mail at all: "look in your spam folder" would be a lie (FR-QA5-015).
+  const noMail = form.result?.email === false;
   useEffect(() => {
     if (sent) doneRef.current?.focus();
   }, [sent]);
@@ -256,9 +259,9 @@ export function ForgotPasswordForm({ realm }: { realm: Realm }) {
     return (
       <div className="space-y-4">
         <h1 ref={doneRef} tabIndex={-1} className="text-2xl font-semibold text-ink">
-          {t("sentTitle")}
+          {t(noMail ? "offTitle" : "sentTitle")}
         </h1>
-        <p>{t("sentBody")}</p>
+        <p>{t(noMail ? "offBody" : "sentBody")}</p>
         {operator ? null : (
           <Alert tone="info" title={t("noEmailTitle")}>
             {t("noEmailBody")}

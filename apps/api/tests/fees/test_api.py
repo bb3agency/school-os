@@ -294,9 +294,11 @@ def test_FR_FEE_279_dues_contract_unchanged_and_every_row_returned(school: Any, 
     from app.fees.config import load_config
 
     doc = json.loads((Path(__file__).parents[2] / "openapi.json").read_text("utf-8"))
-    for path in ("/api/v1/fees/dues", "/api/v1/fees/dues.csv"):
+    # The CSV also takes the screen's follow-up filter, so the file matches the list (FR-QA5-166).
+    wanted = {"/api/v1/fees/dues": DUES_PARAMS, "/api/v1/fees/dues.csv": DUES_PARAMS | {"followup"}}
+    for path, expected in wanted.items():
         params = {p["name"] for p in doc["paths"][path]["get"].get("parameters", [])}
-        assert params == DUES_PARAMS, path
+        assert params == expected, path
     schemas = doc["components"]["schemas"]
     assert set(schemas["DuesOut"]["properties"]) == DUES_FIELDS
     assert set(schemas["DuesRow"]["properties"]) == DUES_ROW_FIELDS

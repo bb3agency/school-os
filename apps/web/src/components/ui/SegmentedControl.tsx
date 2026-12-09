@@ -91,7 +91,8 @@ export function SegmentedControl({
               size === "sm" ? "min-h-8 px-3 text-xs" : "min-h-9 px-4 text-sm",
               "pointer-coarse:min-h-11 pointer-coarse:min-w-11",
               block === true && "flex-1",
-              block === "phone" && "max-sm:flex-1",
+              // By their words, not in equal parts: a long one gets its line instead of five.
+              block === "phone" && "max-sm:flex-auto",
             )}
           >
             <input

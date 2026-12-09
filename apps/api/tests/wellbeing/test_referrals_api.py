@@ -290,3 +290,41 @@ def test_FR_WEL_037_access_report_and_full_export(school: Any, admin_engine: Eng
     assert names == ["wellbeing_referral_settings", "wellbeing_referrals"]
     assert "note_ciphertext" not in masked[1].columns
     assert masked[1].notes == ("c3_masked",)
+
+
+def test_FR_QA5_108_the_audit_log_never_names_the_referred_student(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """Q5-8: the owner, the office admin and a visiting auditor read the audit log (audit.read)
+    but are not on the register's list: the viewer and its CSV say that a referral was made and
+    viewed, never which student or which service (the stored chain keeps the ids)."""
+    principal = school.people["principal"]
+    X.switch_on(admin_engine, school)
+    created = _create(api, principal, school)
+    assert created.status_code == 201, created.text
+    assert api.call(principal, "GET", REF).status_code == 200
+    student = str(school.ids["student"])
+    service_id = str(school.ids["service"])
+    assert student in _events(admin_engine, school.tenant_id, "wellbeing.referral.created")[0]
+    for role in ("owner", "office_admin", "auditor_readonly", "principal"):
+        who = school.people[role]
+        for action in ("wellbeing.referral.created", "wellbeing.referral.viewed"):
+            res = api.call(who, "GET", "/api/v1/audit/events", params={"action": action})
+            assert res.status_code == 200, res.text
+            assert res.json()["data"], (role, action)
+            assert student not in res.text, (role, action)
+            assert service_id not in res.text, (role, action)
+        viewed = api.call(
+            who, "GET", "/api/v1/audit/events", params={"action": "wellbeing.referral.viewed"}
+        ).json()["data"][0]["summary"]
+        assert viewed["students"] == 1
+        assert viewed["view"] == "list"
+        if role == "auditor_readonly":
+            continue  # no MFA sign-in, so no CSV (SEC-005)
+        csv_res = api.call(
+            who, "GET", "/api/v1/audit/export", params={"resource_type": "wellbeing_referral"}
+        )
+        assert csv_res.status_code == 200, csv_res.text
+        assert "wellbeing.referral.created" in csv_res.text
+        assert student not in csv_res.text, role
+        assert service_id not in csv_res.text, role

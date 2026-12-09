@@ -312,7 +312,8 @@ def test_CLAUDE_6_12_certificates_migration_reversible_with_data(populated: _Wal
         _scalar(
             admin,
             "SELECT count(*) FROM pg_indexes WHERE schemaname = 'sis' "
-            "AND indexname = 'certificates_one_live_tc'",
+            # 0156_q5_papers turned it into one live TC per stay (FR-QA5-061).
+            "AND indexname = 'certificates_one_live_tc_per_stay'",
         )
         == 1
     )

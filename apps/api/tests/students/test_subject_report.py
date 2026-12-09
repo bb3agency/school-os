@@ -10,6 +10,7 @@ from typing import Any
 
 import pytest
 import yaml
+from sqlalchemy import text
 
 from app.core.db import tenant_session
 from app.core.report_format import AADHAAR_HELD
@@ -144,6 +145,26 @@ def test_FR_DPDP_009_students_report_for_a_guardian_lists_own_details_and_childr
     for absent in (HEALTH, "Sibling note", "Synthetica Report Child", "Synthetica Report Sibling"):
         assert absent not in text
     assert OTHER_PHONE not in text
+
+
+def test_FR_QA5_105_a_guardian_report_says_who_the_guardian_is_to_the_child(
+    world: Any, family: dict[str, uuid.UUID], admin_engine: Any
+) -> None:
+    """Q5-8: the admission register records who a guardian is ("Grandmother", FR-FIT-004);
+    the guardian's own report said only "Guardian" where the child's report names it."""
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.student_guardians SET relationship = 'guardian', "
+                "relation_detail = 'Grandfather' WHERE guardian_id = :g AND student_id = :s"
+            ),
+            {"g": family["father"], "s": family["student"]},
+        )
+    child = _by_title(_report(world.a, Subject("student", family["student"])))
+    assert child["Parents and guardians on the record"].rows[0][1] == "Grandfather"
+    mine = _by_title(_report(world.a, Subject("guardian", family["father"])))
+    relations = sorted(r[0] for r in mine["Linked children"].rows)
+    assert relations == ["Father", "Grandfather"]
 
 
 def test_FR_DPDP_009_students_report_is_empty_for_unknown_or_other_kinds(

@@ -7,6 +7,7 @@ __pycache__/
 .pytest_cache/
 .hypothesis/
 .coverage
+coverage-data/
 coverage.xml
 htmlcov/
 dist/
@@ -27,6 +28,8 @@ audit-out/
 .env
 .env.*
 !.env.example
+# The dedicated host's variable list (no values that are secret; tests read it).
+!deploy/dedicated/.env.template
 *.pem
 *.key
 # Public CA bundle for TLS to RDS (docs/10 §6); certificates only, checked by tests/deploy.

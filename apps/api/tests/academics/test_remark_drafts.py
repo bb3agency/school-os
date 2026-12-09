@@ -25,7 +25,7 @@ from app.academics import scheme_service as schemes
 from app.academics import service as academics
 from app.academics import subject_catalogue as catalogue
 from app.academics.report_card_schemas import ClassSchemeWrite, RemarkIn, RemarksWrite
-from app.academics.schemas import ExamCreate, MarkIn, MarksWrite
+from app.academics.schemas import ExamCreate, ExamUnlockIn, MarkIn, MarksWrite
 from app.academics.subject_schemas import SubjectDefaultsIn
 from app.core.db import tenant_session
 from app.core.errors import Conflict, NotFound, ValidationFailed
@@ -39,6 +39,7 @@ pytestmark = pytest.mark.db
 
 S = sys.modules["sos_test_insights_support"]
 DRAFTS = "/api/v1/sections/{section}/report-card-remarks/drafts"
+AT_START: dict[str, str] = {}
 
 
 def _load(name: str, path: Path) -> ModuleType:
@@ -159,6 +160,10 @@ def own(world: Any, admin_engine: Engine) -> Any:
     for exam, mx in (("FA1", 20), ("FA2", 20), ("SA1", 80)):
         _marks(school, exam, "Mathematics", {"r1": (mx * 0.95, mx), "l1": (mx * 0.3, mx)})
         _marks(school, exam, "English", {"r1": (mx * 0.9, mx), "l1": (mx * 0.85, mx)})
+    # The school's setting as provisioned, read before any test changes it (FR-QA5-135).
+    AT_START["drafting"] = _run(
+        school, S.ct_ctx(school), report_cards.remarks, school.ids["section_9a"], "T1"
+    ).drafting
     return school
 
 
@@ -210,7 +215,10 @@ def _remark_rows(admin: Engine, school: Any) -> int:
 # --- the switch, reach and locked exams ---------------------------------------------------------
 
 
-def test_FR_RC_031_drafts_are_off_by_default(own: Any) -> None:
+def test_FR_RC_031_drafts_are_off_by_default(own: Any, admin_engine: Engine) -> None:
+    assert AT_START["drafting"] == "off"
+    # Off again, whatever an earlier test switched on (FR-QA5-135).
+    _setting(admin_engine, own, "off")
     listed = _run(own, S.ct_ctx(own), report_cards.remarks, own.ids["section_9a"], "T1")
     assert listed.drafting == "off"
     with pytest.raises(Conflict) as err:
@@ -222,9 +230,21 @@ def test_FR_RC_032_drafts_need_every_exam_of_the_period_locked(
     own: Any, admin_engine: Engine
 ) -> None:
     _setting(admin_engine, own, "phrase_bank")
-    with pytest.raises(Conflict) as err:
-        _draft(own)
-    assert err.value.code == "exams_not_locked"
+    # One exam of the period open, whatever an earlier test locked (FR-QA5-135).
+    _lock_all(own)
+    _run(
+        own,
+        S.principal_ctx(own),
+        academics.unlock_exam,
+        own.ids["exam_sa1"],
+        ExamUnlockIn(reason="Synthetic re-check of one paper"),
+    )
+    try:
+        with pytest.raises(Conflict) as err:
+            _draft(own)
+        assert err.value.code == "exams_not_locked"
+    finally:
+        _lock_all(own)
 
 
 def test_FR_RC_037_only_the_class_teacher_of_the_section_drafts(

@@ -8,6 +8,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ClipboardEvent,
   type FormEvent,
   type KeyboardEvent,
 } from "react";
@@ -160,6 +161,21 @@ export function isFinishedMark(value: string, max: string): boolean {
   return mark > 0 && mark <= maximum && mark * 10 > maximum;
 }
 
+/**
+ * FR-QA5-195: what a paste into a marks box holds. A column copied from Excel or Google Sheets
+ * comes as one value a line, and a text box drops the line breaks, so "8", "9" became 89 for one
+ * child. Several lines are one mark each, for this student and the ones below; cells side by
+ * side (a tab) are refused, since nobody can tell which column holds the marks. `null`: one
+ * value, which the box takes as typed.
+ */
+export function readPastedMarks(text: string): { values: string[] } | "columns" | null {
+  const lines = text.replace(/\r\n?/g, "\n").split("\n");
+  while (lines.length > 0 && (lines[lines.length - 1] ?? "").trim() === "") lines.pop();
+  if (lines.some((line) => line.replace(/\t+$/, "").includes("\t"))) return "columns";
+  if (lines.length < 2) return null;
+  return { values: lines.map((line) => line.trim()) };
+}
+
 /** A UI preference of this browser: go on by itself after the last digit. */
 const ADVANCE_PREF = "marks.advance";
 
@@ -227,6 +243,10 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
   const [conflict, setConflict] = useState(false);
   const [lockedNow, setLockedNow] = useState(false);
   const [goneSubject, setGoneSubject] = useState<string | null>(null);
+  // FR-QA5-195: what the last paste did (or why it did nothing), said where the teacher looks.
+  const [pasteNote, setPasteNote] = useState<{ tone: "info" | "warning"; text: string } | null>(
+    null,
+  );
   const students = grid.students;
   // YA-05: the version of the paper as read (0: no mark yet), so a save cannot overwrite a mark
   // someone else saved since. Subjects match whatever their case, as on the server.
@@ -314,6 +334,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
         }),
       );
       setSaved(out.written);
+      setPasteNote(null);
       setValues({});
       draft.clear();
       setIdempotencyKey(newIdempotencyKey());
@@ -427,6 +448,45 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
     }
   }
 
+  /** FR-QA5-195: a column pasted from a sheet fills this student's box and the ones below. */
+  function paste(position: number, event: ClipboardEvent<HTMLInputElement>) {
+    const read = readPastedMarks(event.clipboardData.getData("text"));
+    if (read === null) return;
+    event.preventDefault();
+    if (read === "columns") {
+      setPasteNote({ tone: "warning", text: t("paste.columns") });
+      return;
+    }
+    const left = students.length - position;
+    if (read.values.length > left) {
+      setPasteNote({
+        tone: "warning",
+        text: t("paste.tooMany", { count: read.values.length, left }),
+      });
+      return;
+    }
+    edited();
+    const next = { ...values };
+    const filled = ids.slice(position, position + read.values.length);
+    filled.forEach((id, i) => {
+      next[id] = read.values[i] ?? "";
+    });
+    setValues(next);
+    if (filled.some((id) => bad.has(id))) {
+      setBad(new Set([...bad].filter((id) => !filled.includes(id))));
+    }
+    const who = (row: MarksGrid["students"][number] | undefined) =>
+      row ? `${row.student.roll_no ?? "—"} ${row.student.full_name ?? t("unnamed")}` : "";
+    setPasteNote({
+      tone: "info",
+      text: t("paste.done", {
+        count: filled.length,
+        from: who(students[position]),
+        to: who(students[position + filled.length - 1]),
+      }),
+    });
+  }
+
   /** Enter or arrow down: the next student's box; arrow up: the one before (desktop grid). */
   function moveFrom(position: number, event: KeyboardEvent<HTMLInputElement>) {
     const step = event.key === "ArrowUp" ? -1 : event.key === "ArrowDown" ? 1 : 0;
@@ -486,6 +546,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
             onFocus={(event) => event.currentTarget.select()}
             onChange={(event) => change(id, event.target.value, position)}
             onKeyDown={(event) => moveFrom(position, event)}
+            onPaste={(event) => paste(position, event)}
           />
           {/* FR-PHN-001: the number keypad has no letters, so "AB" cannot be typed on a phone
               or tablet. Hidden with a mouse and keyboard, where AB is typed. */}
@@ -551,6 +612,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
                 const next = event.target.value;
                 setSubject(next);
                 edited();
+                setPasteNote(null);
                 const column = columns.find((c) => c.subject === next);
                 if (column?.max_marks != null) setMax(String(Number(column.max_marks)));
               }}
@@ -569,6 +631,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
               onChange={(event) => {
                 setSubject(event.target.value);
                 edited();
+                setPasteNote(null);
               }}
             />
           )}
@@ -672,6 +735,11 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
           </TableScroll>
         )}
         {narrow ? advanceToggle : null}
+        {pasteNote ? (
+          <Alert tone={pasteNote.tone} live>
+            {pasteNote.text}
+          </Alert>
+        ) : null}
         <p className="text-sm text-ink-muted">
           {t("description")} {t("hint")} {narrow ? null : t("keyboardHint")}
         </p>

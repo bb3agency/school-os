@@ -93,43 +93,45 @@ export function DrillReportCard({ incidentId, manage }: { incidentId: string; ma
             {t("contactNoneBody")}
           </Alert>
         )}
-        <table className="w-full text-sm">
-          <caption className="sr-only">{t("targetsCaption")}</caption>
-          <thead>
-            <tr className="text-left">
-              <th scope="col">{t("colStep")}</th>
-              <th scope="col">{t("colFrom")}</th>
-              <th scope="col" className="text-right">
-                {t("colTarget")}
-              </th>
-              <th scope="col" className="text-right">
-                {t("colAchieved")}
-              </th>
-              <th scope="col">{t("colMet")}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {data.targets.map((target) => (
-              <tr key={target.step}>
-                <th scope="row" className="font-normal">
-                  {translateOr(t, `steps.${target.step}`, "stepUnknown")}
+        <div className="overflow-x-auto">
+          <table className="w-full text-start text-sm [&_:is(th,td)]:px-2 [&_:is(th,td)]:py-1.5 [&_:is(th,td):first-child]:ps-0 [&_th[scope=row]]:text-start">
+            <caption className="sr-only">{t("targetsCaption")}</caption>
+            <thead>
+              <tr className="text-left">
+                <th scope="col">{t("colStep")}</th>
+                <th scope="col">{t("colFrom")}</th>
+                <th scope="col" className="text-right">
+                  {t("colTarget")}
                 </th>
-                <td>{t(`clocks.${target.from_clock}`)}</td>
-                <td className="num text-right">{target.target_minutes}</td>
-                <td className="num text-right">{target.achieved_minutes ?? "—"}</td>
-                <td>
-                  {target.met === null ? (
-                    t("notReached")
-                  ) : (
-                    <Pill variant={target.met ? "done" : "negative"} size="sm">
-                      {target.met ? t("met") : t("missed")}
-                    </Pill>
-                  )}
-                </td>
+                <th scope="col" className="text-right">
+                  {t("colAchieved")}
+                </th>
+                <th scope="col">{t("colMet")}</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {data.targets.map((target) => (
+                <tr key={target.step}>
+                  <th scope="row" className="font-normal">
+                    {translateOr(t, `steps.${target.step}`, "stepUnknown")}
+                  </th>
+                  <td>{t(`clocks.${target.from_clock}`)}</td>
+                  <td className="num text-right">{target.target_minutes}</td>
+                  <td className="num text-right">{target.achieved_minutes ?? "—"}</td>
+                  <td>
+                    {target.met === null ? (
+                      t("notReached")
+                    ) : (
+                      <Pill variant={target.met ? "done" : "negative"} size="sm">
+                        {target.met ? t("met") : t("missed")}
+                      </Pill>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
         <ol className="space-y-1 text-sm">
           {data.steps.map((step) => (
             <li key={step.step} className="num">

@@ -42,7 +42,7 @@ from sqlalchemy.orm import Session
 
 from app.audit import service
 from app.audit.models import events
-from app.audit.viewer import EVENT_COLUMNS, AuditFilters, filtered
+from app.audit.viewer import EVENT_COLUMNS, AuditFilters, filtered, shown_summary
 from app.core.db import tenant_session
 from app.core.errors import ValidationFailed
 from app.core.logging import get_logger
@@ -94,6 +94,9 @@ class ExportPlan:
     up_to_seq: int
     rows: int
     generated_at: dt.datetime
+    #: The school's full export (FR-ADM-001) keeps every summary as stored; the CSV of the viewer
+    #: shows restricted events without the ids that name a person (FR-QA5-108).
+    full: bool = False
 
     @property
     def filename(self) -> str:
@@ -136,13 +139,14 @@ def start(
     filters: AuditFilters,
     request_id: str | None = None,
     max_rows: int | None = None,
+    full: bool = False,
 ) -> ExportPlan:
     """Check the size, fix the snapshot and audit ``audit.exported`` in the caller's
     ``tenant_session`` (must commit before :func:`stream_csv` runs).
 
     ``max_rows`` replaces the configured limit for callers that stream to storage rather than
     to a browser (the school's full data export, FR-ADM-001, whose own limit is in
-    ``app/admin/config.yaml``)."""
+    ``app/admin/config.yaml``), which also passes ``full``: summaries exactly as stored."""
     cfg = limits()
     maximum = cfg.max_rows if max_rows is None else max_rows
     newest: int | None = session.execute(
@@ -176,6 +180,7 @@ def start(
         up_to_seq=up_to,
         rows=rows,
         generated_at=dt.datetime.now(dt.UTC),
+        full=full,
     )
 
 
@@ -187,10 +192,14 @@ def safe_cell(value: object) -> str:
     return "'" + text if starts_formula(text) else text
 
 
-def _row(event: Mapping[Any, Any]) -> list[str]:
+def _row(event: Mapping[Any, Any], *, full: bool = False) -> list[str]:
     occurred: dt.datetime = event["occurred_at"]
+    stored = dict(event["summary"] or {})
     summary = json.dumps(
-        event["summary"], ensure_ascii=False, sort_keys=True, separators=(",", ":")
+        stored if full else shown_summary(event["action"], stored),
+        ensure_ascii=False,
+        sort_keys=True,
+        separators=(",", ":"),
     )
     values: tuple[object, ...] = (
         event["seq"],
@@ -232,7 +241,7 @@ def stream_csv(plan: ExportPlan) -> Iterator[bytes]:
             page = session.execute(stmt).mappings().all()
         if not page:
             return
-        yield _encode([_row(e) for e in page])
+        yield _encode([_row(e, full=plan.full) for e in page])
         if len(page) < page_size:
             return
         after = int(page[-1]["seq"])

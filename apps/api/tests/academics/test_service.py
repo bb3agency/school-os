@@ -566,8 +566,9 @@ def test_FR_MRK_005_results_per_exam_for_the_rules(school: Any) -> None:
 # --- records made in another section (audit 2026-10-05 A-04) --------------------------------------
 
 
-def _student_in_9c(school: Any) -> uuid.UUID:
-    """A new student enrolled in 9C (the fixture's students stay where they are)."""
+def _student_in_9c(school: Any, leave_after: Any) -> uuid.UUID:
+    """A new student enrolled in 9C (the fixture's students stay where they are); the student
+    leaves the shared school after the test (FR-QA5-135)."""
     sid: uuid.UUID = S.SW.create(
         school,
         name="Synthetica Moved Kumar",
@@ -581,6 +582,7 @@ def _student_in_9c(school: Any) -> uuid.UUID:
             sid,
             S.EnrollmentIn(section_id=school.ids["section_9c"], roll_no="7"),
         )
+    leave_after(sid)
     return sid
 
 
@@ -596,9 +598,9 @@ def _move_to_9a(school: Any, admin_engine: Engine, sid: uuid.UUID) -> None:
 
 
 def test_SEC_015_a_scoped_teacher_cannot_rewrite_another_sections_attendance(
-    school: Any, admin_engine: Engine
+    school: Any, admin_engine: Engine, leave_after: Any
 ) -> None:
-    sid = _student_in_9c(school)
+    sid = _student_in_9c(school, leave_after)
     day = S.school_days(1, end=S.school_days(30)[0])[0]
     ct9c = S.ct_ctx(school, "ct9c", "section_9c")
     S.record(school, "section_9c", {sid: ["present"]}, [day], who=ct9c)
@@ -631,9 +633,9 @@ def test_SEC_015_a_scoped_teacher_cannot_rewrite_another_sections_attendance(
 
 
 def test_SEC_015_a_scoped_teacher_cannot_rewrite_another_sections_marks(
-    school: Any, admin_engine: Engine
+    school: Any, admin_engine: Engine, leave_after: Any
 ) -> None:
-    sid = _student_in_9c(school)
+    sid = _student_in_9c(school, leave_after)
     exam_id = S.exam(school, f"Synthetic moved {uuid.uuid4().hex[:5]}", S.school_days(1)[0])
     S.marks(school, "section_9c", exam_id, {sid: [("Maths", 20, 50)]})
     _move_to_9a(school, admin_engine, sid)

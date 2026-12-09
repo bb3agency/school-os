@@ -2105,6 +2105,30 @@ def _issue(
     return issued
 
 
+def transfer_stay(session: Session, student_id: uuid.UUID) -> int:
+    """Which stay in the school a transfer certificate prepared now ends (FR-QA5-061): the next one
+    when the pupil left with a TC and has been in a class here since; else the stay of the issued
+    TC, which is then the one to open. The first TC stays issued: another school holds it."""
+    issued = repo.issued_transfers(session, [student_id]).get(student_id)
+    if not issued:
+        return 1
+    last = issued[-1]
+    left = _iso_date(str((last.inputs or {}).get("leaving_date", "")))
+    enrolments = students.enrolment_histories(session, [student_id]).get(student_id, [])
+    back = any(
+        e.status == LIVE_ENROLMENT
+        # Not the class a promotion opened and the pupil never sat in (FR-YEAR-007).
+        or (
+            left is not None
+            and e.started_on is not None
+            and e.started_on > left
+            and e.ended_on != e.started_on
+        )
+        for e in enrolments
+    )
+    return last.tc_stay + int(back)
+
+
 def request_certificate(
     session: Session, ctx: UserContext, student_id: uuid.UUID, data: CertificateRequest
 ) -> CertificateOut:
@@ -2133,6 +2157,7 @@ def request_certificate(
             format_version=record.layout.format_version,
             requested_by=ctx.membership_id,
             requested_at=_now(session),
+            tc_stay=transfer_stay(session, student_id) if spec.ends_enrolment else 1,
         )
     _audit(
         session,
@@ -2259,8 +2284,12 @@ def approve(
     else:
         record = _record(session, ctx, row.student_id, row.certificate_type, _row_layout(row))
         _refuse_blocked(record)
-        # The student may have left or been re-enrolled since the request: check again.
-        _clean_inputs(session, record.layout.inputs, dict(row.inputs or {}), record)
+        # The student may have left or been re-enrolled since the request: check again. The class
+        # of admission typed then is not asked for any more once the record has it (FR-QA5-062).
+        typed = {str(k): str(v) for k, v in (row.inputs or {}).items()}
+        if not _asks_admission_class(record):
+            typed.pop(ADMISSION_CLASS, None)
+        _clean_inputs(session, record.layout.inputs, typed, record)
     # A-11: approve what the approver read. The fingerprint is taken from the same read of the
     # record that _issue freezes below, so a later edit cannot slip in between.
     expected = _draft_digest(session, row, record=record, original=original)
@@ -3085,7 +3114,8 @@ def admission_register_page(
     in_year, histories = _admission_students(session, ctx, year.id)
     _too_many(len(in_year))
     values = students.canonical_values(session, in_year, REGISTER_KEYS)
-    tcs = repo.transfer_certificates_of(session, in_year)
+    all_tcs = repo.issued_transfers(session, in_year)
+    tcs = {sid: rows[-1] for sid, rows in all_tcs.items()}
     today = _today(session)
     head = _letterhead(session)
 
@@ -3125,7 +3155,6 @@ def admission_register_page(
             if "leaving_date" in tc_inputs
             else templates.format_date(last_left.ended_on if last_left else None)
         )
-        tc_content = _content_of(tc) if tc is not None else None
         reason = _choice_en(str(tc_inputs.get("leaving_reason", ""))) if tc else ""
         if tc is not None and live and live[-1].started_on is not None:
             # A child who left with a TC and studies here again (FR-YEAR-008).
@@ -3141,7 +3170,8 @@ def admission_register_page(
                 class_of(first),
                 leaving,
                 class_of(last_left) if last_left else "",
-                tc_content.serial if tc_content is not None else "",
+                # Two for a pupil who came back and left again (FR-QA5-061).
+                ", ".join(t.serial or "" for t in all_tcs.get(sid, ())),
                 reason,
             ]
         )
@@ -3317,6 +3347,7 @@ __all__ = [
     "settings",
     "subject_report",
     "tenant_data_counts",
+    "transfer_stay",
     "types_catalog",
     "verify_base_url",
     "verify_publicly",

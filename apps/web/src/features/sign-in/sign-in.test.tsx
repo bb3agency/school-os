@@ -179,7 +179,7 @@ describe("the steps", () => {
     expect(code).toHaveFocus();
     // The last digit sends it: nobody has to find the button with a code that is running out.
     await userEvent.type(code, "123456");
-    expect(await screen.findByText(/Wait for the app to show a new one/)).toBeVisible();
+    expect(await screen.findByText(/check that your phone sets its time/)).toBeVisible();
     expect(code).toHaveValue("");
     expect(code).toHaveFocus();
     await press("Use a recovery code instead");
@@ -259,6 +259,15 @@ describe("before the scripts arrive", () => {
 });
 
 describe("forgotten passwords and links", () => {
+  it("FR-QA5-018: the texts at a refused code name the phone's clock, used codes and whom an owner asks", () => {
+    const said = messages.en.errors.field.invalid_code;
+    expect(said).toContain("your phone sets its time by itself");
+    expect(said).toContain("A recovery code works only once");
+    for (const text of [messages.en.signIn.twoStep.lost, messages.en.signIn.forgot.noEmailBody]) {
+      expect(text).toContain("An owner asks another owner, or SchoolOS support.");
+    }
+  });
+
   it("FR-ACC-037: the same answer for every name, and what to do without an e-mail", async () => {
     answers = [() => Response.json({ sent: true }, { status: 202 })];
     renderWithIntl(<ForgotPasswordForm realm="staff" />);
@@ -268,6 +277,20 @@ describe("forgotten passwords and links", () => {
     expect(done).toHaveFocus();
     expect(screen.getByText(/If this sign-in name has a confirmed e-mail/)).toBeVisible();
     expect(screen.getByText(/Ask your school office for a new password/)).toBeVisible();
+  });
+
+  it("FR-QA5-015: where no e-mail is ever sent, the page does not promise one", async () => {
+    answers = [() => Response.json({ sent: true, email: false }, { status: 202 })];
+    renderWithIntl(<ForgotPasswordForm realm="staff" />);
+    await userEvent.type(name(), "lakshmi.sunrise{Enter}");
+    const done = await screen.findByRole("heading", { name: "No e-mail is sent here" });
+    expect(done).toHaveFocus();
+    expect(screen.queryByText(/we have sent a link/)).toBeNull();
+    expect(screen.queryByText(/spam folder/)).toBeNull();
+    // Nobody in the office may give an owner a new password (FR-IAM-032).
+    expect(screen.getByText(/Ask your school office for a new password/)).toHaveTextContent(
+      "An owner asks another owner, or SchoolOS support.",
+    );
   });
 
   it("FR-ACC-038: takes the token from the fragment, cleans the address, and sets the password", async () => {

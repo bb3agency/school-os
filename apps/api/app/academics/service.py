@@ -161,6 +161,7 @@ from app.tenancy import service as tenancy
 from app.tenancy.schemas import AcademicYearOut
 from app.tenancy.schemas import SectionOut as TenancySection
 
+DAY_OFF: Final = "day_off"  # day_status: marked, then declared a day off (FR-QA5-090)
 log = get_logger(__name__)
 
 ATTENDANCE_RECORD: Final = "attendance.record"
@@ -545,9 +546,13 @@ def attendance_month(
             if dt.date.fromisoformat(d) in here
         }
 
+    worked = {d.isoformat() for d in working}
+
     def counts(student_id: uuid.UUID) -> dict[str, int]:
         days = by_student.get(student_id, {})
-        out = _counts(days.values())
+        # A day declared a holiday later keeps its marks on the sheet and counts in no total, like
+        # the year's total beside it (FR-CAL-008, FR-QA5-060).
+        out = _counts(s for d, s in days.items() if cal is None or d in worked)
         if cal is not None and student_id in past:
             here = past[student_id][2]
             out["not_marked"] = sum(1 for d in open_days if d in here and d.isoformat() not in days)
@@ -632,8 +637,9 @@ def attendance_period(
 ) -> SectionPeriodAttendance:
     """Each current student's attendance counts in a section between ``first`` and ``last``
     (inclusive), in roll-number order: the scheme verification lists of ``app.exports`` (FO-11,
-    FR-EXP-020). ``attendance.read`` in the section's scope (404 outside it) and
-    ``student.read_basic`` (the roster). 422 ``invalid_period`` when ``first`` is after
+    FR-EXP-020). Every section the student was in counts, and no day off (FR-QA5-060).
+    ``attendance.read`` in the section's scope (404 outside it) and ``student.read_basic`` (the
+    roster). 422 ``invalid_period`` when ``first`` is after
     ``last``, ``date_out_of_range`` outside the section's academic year, ``future_date`` after
     today. Counts only; the caller decides what a percentage means (no eligibility here)."""
     sec = _section(session, ctx, section_id, ATTENDANCE_READ)
@@ -650,8 +656,10 @@ def attendance_period(
         )
     roster = _roster(session, ctx, sec.section, ATTENDANCE_READ)
     found: dict[uuid.UUID, Counter[str]] = {}
-    for row in repo.section_marks(session, sec.section.id, first, last):
-        found.setdefault(row.student_id, Counter())[row.status] += 1
+    ids = [s.student_id for s in roster]
+    for student_id, on_date, status in cal_service.working_marks(session, ids, since=first):
+        if on_date <= last:
+            found.setdefault(student_id, Counter())[status] += 1
     students_out: list[PeriodAttendance] = []
     for s in roster:
         c = found.get(s.student_id, Counter())
@@ -1754,32 +1762,52 @@ class DayMark:
 def attendance_history(
     session: Session, student_ids: Collection[uuid.UUID], *, since: dt.date | None = None
 ) -> dict[uuid.UUID, list[DayMark]]:
-    """Every student's statuses, oldest first. System read: ``student_ids`` MUST be students
-    the caller already reached (``insights`` checks scope, or the rules job for the school)."""
+    """Every student's statuses on working days, oldest first: a day that was declared a holiday
+    after it was marked is no absence and breaks no run (FR-QA5-060). System read: ``student_ids``
+    MUST be students the caller already reached (``insights`` checks scope, or the rules job for
+    the school)."""
     out: dict[uuid.UUID, list[DayMark]] = {sid: [] for sid in student_ids}
-    for student_id, on_date, status in repo.student_marks(session, student_ids, since=since):
+    for student_id, on_date, status in cal_service.working_marks(session, student_ids, since=since):
         out.setdefault(student_id, []).append(DayMark(on_date, status))
     return out
 
 
+def _on_working_days(
+    session: Session, on_date: dt.date, student_ids: list[uuid.UUID]
+) -> list[uuid.UUID]:
+    """``student_ids`` without those whose mark of ``on_date`` is on a day off of their section's
+    class (a holiday declared after the registers were marked; FR-QA5-060, FR-QA5-090)."""
+    if not student_ids:
+        return []
+    sections = repo.mark_sections(session, on_date, student_ids)
+    off = cal_service.DaysOff(session)
+    return [s for s in student_ids if s not in sections or not off.covers(sections[s], on_date)]
+
+
 def absent_students(session: Session, on_date: dt.date) -> list[uuid.UUID]:
-    """Students marked ``absent`` on ``on_date`` (not ``late`` or ``leave``), as marked now.
-    System read for the WhatsApp absence alerts (R2-3G, FR-MSG-013; ADR-0043 decision 11): IDs
-    only; the caller decides who is told."""
-    return repo.students_with_status(session, on_date, "absent")
+    """Students marked ``absent`` on ``on_date`` (not ``late`` or ``leave``), as marked now, on a
+    day their class has school (FR-QA5-090: a bandh declared after the registers were marked
+    tells no parent that the child was absent). System read for the WhatsApp absence alerts
+    (R2-3G, FR-MSG-013; ADR-0043 decision 11): IDs only; the caller decides who is told."""
+    return _on_working_days(session, on_date, repo.students_with_status(session, on_date, "absent"))
 
 
 def late_students(session: Session, on_date: dt.date) -> list[uuid.UUID]:
-    """Students marked ``late`` on ``on_date``, as marked now. System read for the WhatsApp late
-    arrival alert (FP-09, FR-MSG-074): IDs only; the caller decides who is told."""
-    return repo.students_with_status(session, on_date, "late")
+    """Students marked ``late`` on ``on_date``, as marked now, on a day their class has school
+    (FR-QA5-090). System read for the WhatsApp late arrival alert (FP-09, FR-MSG-074): IDs only;
+    the caller decides who is told."""
+    return _on_working_days(session, on_date, repo.students_with_status(session, on_date, "late"))
 
 
 def day_status(session: Session, student_id: uuid.UUID, on_date: dt.date) -> str | None:
-    """One student's attendance mark of one day as it is now (``None`` without one). System read
-    for the sender of an absence or late message about that student (FR-MSG-122)."""
+    """One student's attendance mark of one day as it is now (``None`` without one), or
+    :data:`DAY_OFF` when the day became a day off of the class after it was marked (FR-QA5-090).
+    System read for the sender of an absence or late message about that student (FR-MSG-122)."""
     marks = repo.student_marks(session, [student_id], since=on_date)
-    return next((status for _, day, status in marks if day == on_date), None)
+    status = next((status for _, day, status in marks if day == on_date), None)
+    if status is not None and not _on_working_days(session, on_date, [student_id]):
+        return DAY_OFF
+    return status
 
 
 def mark_sections(
@@ -1899,6 +1927,7 @@ def attendance_rates_for_ask(
         key=lambda s: (classes[s.class_id].sort_order if s.class_id in classes else 0, s.name),
     )
     out: list[SectionAttendance] = []
+    off = cal_service.DaysOff(session)
     for section in sections:
         try:
             ensure_section_visible(ctx, ATTENDANCE_READ, section)
@@ -1912,7 +1941,9 @@ def attendance_rates_for_ask(
         if not roll:
             continue
         rows = [
-            r for r in repo.section_marks(session, section.id, start, end) if r.student_id in roll
+            r
+            for r in repo.section_marks(session, section.id, start, end)
+            if r.student_id in roll and not off.covers(section.id, r.on_date)
         ]
         counts = _counts(r.status for r in rows)
         klass = classes.get(section.class_id)
@@ -2103,6 +2134,7 @@ __all__ = [
     "CALENDAR_READ",
     "COMPLETENESS_READ",
     "COMPLETENESS_REMIND",
+    "DAY_OFF",
     "EXAM_LOCKED_CODE",
     "EXAM_MANAGE",
     "EXAM_SCHEDULE_READ",

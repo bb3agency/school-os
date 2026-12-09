@@ -156,15 +156,26 @@ def student_marks(
     session: Session, student_ids: Collection[uuid.UUID], *, since: dt.date | None = None
 ) -> list[tuple[uuid.UUID, dt.date, str]]:
     """(student, date, status) of many students, oldest first."""
+    rows = student_marks_in_sections(session, student_ids, since=since)
+    return [(sid, on_date, status) for sid, on_date, status, _ in rows]
+
+
+def student_marks_in_sections(
+    session: Session, student_ids: Collection[uuid.UUID], *, since: dt.date | None = None
+) -> list[tuple[uuid.UUID, dt.date, str, uuid.UUID]]:
+    """(student, date, status, the section it was marked in) of many students, oldest first."""
     if not student_ids:
         return []
-    stmt = select(AttendanceMark.student_id, AttendanceMark.on_date, AttendanceMark.status).where(
-        AttendanceMark.student_id.in_(list(student_ids))
-    )
+    stmt = select(
+        AttendanceMark.student_id,
+        AttendanceMark.on_date,
+        AttendanceMark.status,
+        AttendanceMark.section_id,
+    ).where(AttendanceMark.student_id.in_(list(student_ids)))
     if since is not None:
         stmt = stmt.where(AttendanceMark.on_date >= since)
     rows = session.execute(stmt.order_by(AttendanceMark.student_id, AttendanceMark.on_date))
-    return [(r.student_id, r.on_date, r.status) for r in rows]
+    return [(r.student_id, r.on_date, r.status, r.section_id) for r in rows]
 
 
 # --- exams ----------------------------------------------------------------------------------------

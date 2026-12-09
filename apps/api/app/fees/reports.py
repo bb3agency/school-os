@@ -27,6 +27,7 @@ from app.fees import _common as c
 from app.fees import arrears, followups, ledger, sponsors, templates
 from app.fees import period_repository as prepo
 from app.fees import repository as repo
+from app.fees.followup_schemas import DuesFollowupFilter
 from app.fees.models import DayClose, StudentFeeAccount
 from app.fees.money import ZERO, group_indian, total
 from app.fees.schemas import (
@@ -684,6 +685,19 @@ def _per_student(
     return out
 
 
+def _followup_rows(out: DuesOut, followup: DuesFollowupFilter | None) -> list[DuesRow]:
+    """The rows the dues screen's follow-up filter keeps (``dues-list.ts`` ``narrowDues``)."""
+    if followup is None:
+        return list(out.rows)
+    if followup == "paused":
+        return [r for r in out.rows if r.paused_until is not None]
+    if followup == "none":
+        days = out.followups.no_contact_days if out.followups is not None else 0
+        since = out.as_of - dt.timedelta(days=days)
+        return [r for r in out.rows if r.last_contact_on is None or r.last_contact_on < since]
+    return [r for r in out.rows if r.promise_status == followup]
+
+
 def dues_csv(
     session: Session,
     ctx: UserContext,
@@ -691,13 +705,16 @@ def dues_csv(
     section_id: uuid.UUID | None,
     class_id: uuid.UUID | None,
     arrears_only: bool = False,
+    followup: DuesFollowupFilter | None = None,
 ) -> tuple[str, str]:
     """The dues list as CSV (``fee.report``, step-up; audited like an export), with the
-    academic year of each account (FR-FEE-031)."""
+    academic year of each account (FR-FEE-031). ``followup`` keeps the rows the dues screen's
+    follow-up filter keeps (FR-QA5-166)."""
     c.require_on(session, ctx)
     c.require_school_wide(ctx, c.REPORT)
     c.require_recent_mfa(ctx)
     out = _dues(session, ctx, section_id=section_id, class_id=class_id, arrears_only=arrears_only)
+    rows = _followup_rows(out, followup)
     text = _csv(
         [
             "student",
@@ -720,7 +737,7 @@ def dues_csv(
                 r.balance,
                 r.last_payment_on.isoformat() if r.last_payment_on else "",
             ]
-            for r in out.rows
+            for r in rows
         ],
     )
     c.record(
@@ -730,10 +747,11 @@ def dues_csv(
         resource_id=None,
         summary={
             "report": "dues",
-            "rows": len(out.rows),
+            "rows": len(rows),
             "section_id": section_id,
             "class_id": class_id,
             "arrears_only": arrears_only,
+            "followup": followup,
         },
     )
     return f"fee-dues-{out.as_of.isoformat()}.csv", text

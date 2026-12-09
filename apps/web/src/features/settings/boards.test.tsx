@@ -8,7 +8,7 @@ import { expectOneCall, fireTwice } from "@/test/double-submit";
 import { FeesSwitchCard } from "./FeesSwitchCard";
 import { ParentLanguageCard } from "./ParentLanguageCard";
 import { messages, renderWithIntl } from "@/test/render";
-import { BoardsCard, boardsPatch } from "./BoardsCard";
+import { BoardsCard, boardRanges, boardsPatch } from "./BoardsCard";
 
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", async (importOriginal) => {
@@ -95,6 +95,36 @@ describe("FR-TEN-020..022: boards and operating mode", () => {
       current_erp_name: "Synthetic ERP",
     });
     expect(await screen.findByText(en.saved)).toBeInTheDocument();
+  });
+
+  it("FR-QA5-081: keeps the boards of the classes the form does not ask about", async () => {
+    stub.routes["PATCH /bff/api/v1/tenant"] = () => Response.json({ ...TENANT, version: 8 });
+    const user = userEvent.setup();
+    const before = { NUR: "BSEAP", VIII: "BSEAP", X: "BSEAP", XI: "CBSE", XII: "CBSE" } as const;
+    const tenant = {
+      ...TENANT,
+      boards: ["BSEAP", "CBSE"],
+      settings: { ...TENANT.settings, class_boards: before },
+    };
+    renderWithIntl(<BoardsCard tenant={tenant} manage tenantKey={KEY} />);
+    await user.click(screen.getByRole("button", { name: en.save }));
+    expect(await screen.findByText(en.unchanged)).toBeInTheDocument();
+    await user.selectOptions(screen.getByLabelText(en.classLabel.replace("{code}", "XI")), "BSEAP");
+    await user.click(screen.getByRole("button", { name: en.save }));
+    await waitFor(() => expect(stub.callsTo("PATCH /bff/api/v1/tenant")).toHaveLength(1));
+    expect(JSON.parse(stub.callsTo("PATCH /bff/api/v1/tenant")[0]?.body ?? "{}")).toEqual({
+      class_boards: { ...before, XI: "BSEAP" },
+    });
+  });
+
+  it("FR-QA5-081: says the boards of the classes as ranges, in school order", () => {
+    expect(
+      boardRanges({ X: "BSEAP", XII: "CBSE", NUR: "BSEAP", LKG: "BSEAP", XI: "CBSE", IX: "BSEAP" }),
+    ).toEqual([
+      { board: "BSEAP", from: "NUR", to: "LKG" },
+      { board: "BSEAP", from: "IX", to: "X" },
+      { board: "CBSE", from: "XI", to: "XII" },
+    ]);
   });
 
   it("says nothing changed without calling the API", async () => {

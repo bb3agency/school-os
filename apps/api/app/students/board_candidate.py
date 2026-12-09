@@ -210,7 +210,7 @@ _EMPTY: Final = _Empty()
 def _roll_key(roll: str | None) -> tuple[int, int, str]:
     if roll is None:
         return (1, 0, "")
-    return (0, int(roll), "") if roll.isdigit() else (0, 1 << 30, roll)
+    return (0, int(roll), "") if roll.isdecimal() else (0, 1 << 30, roll)
 
 
 def section_grid(
@@ -272,7 +272,9 @@ def record_planned(
 ) -> tuple[int, int]:
     """Record checked (attribute key, value) pairs per student through
     :func:`app.students.service.record_value` (``student.update_nonidentity`` with its scope;
-    one ``student.value.recorded`` event per new value). Returns (recorded, unchanged)."""
+    one ``student.value.recorded`` event per new value). What the office chooses here is what
+    counts from now on: an older value of a stronger source is withdrawn (kept in the history),
+    else it would go on hiding the new one (FR-QA5-055). Returns (recorded, unchanged)."""
     recorded = unchanged = 0
     for student_id, values in planned:
         for key, value in values:
@@ -281,6 +283,7 @@ def record_planned(
             out = svc.record_value(
                 session, ctx, student_id, key, value_source, value, permission=svc.UPDATE
             )
+            svc.withdraw_values(session, ctx, student_id, [key], hiding=value_source)
             if before is not None and out.id == before.id:
                 unchanged += 1
             else:

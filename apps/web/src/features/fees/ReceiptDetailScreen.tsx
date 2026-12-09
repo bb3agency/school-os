@@ -11,7 +11,7 @@ import { Pill } from "@/components/ui/Badge";
 import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Icon } from "@/components/ui/Icon";
-import { TextAreaField } from "@/components/ui/Input";
+import { TextAreaField, TextField } from "@/components/ui/Input";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
@@ -22,6 +22,8 @@ import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate, formatDateTime, formatInr } from "@/lib/format";
 import {
+  BANK_REFERENCE,
+  CHEQUE_NUMBER,
   COLLECT,
   FINANCE_READ,
   KEYS,
@@ -89,16 +91,32 @@ export function refundsHeld(r: Pick<Receipt, "refunds">): number {
 
 /** The refund form; `leftPaise` is what the receipt took less live refunds (409 refund_exceeds_paid). */
 export function refundSchema(leftPaise: number) {
-  return z.object({
-    amount: z
-      .string()
-      .trim()
-      .refine((v) => (toPaise(v) ?? 0) > 0, { error: "invalidAmount" })
-      .refine((v) => (toPaise(v) ?? 0) <= leftPaise, { error: "refundAboveLeft" })
-      .transform(exactAmount),
-    mode: z.enum(["original_method", "cash", "cheque", "bank_transfer"]),
-    reason,
-  });
+  return z
+    .object({
+      amount: z
+        .string()
+        .trim()
+        .refine((v) => (toPaise(v) ?? 0) > 0, { error: "invalidAmount" })
+        .refine((v) => (toPaise(v) ?? 0) <= leftPaise, { error: "refundAboveLeft" })
+        .transform(exactAmount),
+      mode: z.enum(["original_method", "cash", "cheque", "bank_transfer"]),
+      // The school's own cheque, or the transfer's reference when it is known already.
+      cheque_number: z.string().trim().default(""),
+      reference: z.string().trim().default(""),
+      reason,
+    })
+    .superRefine((data, context) => {
+      if (data.mode === "cheque" && !CHEQUE_NUMBER.test(data.cheque_number)) {
+        context.addIssue({ code: "custom", path: ["cheque_number"], message: "invalid" });
+      }
+      if (
+        data.mode === "bank_transfer" &&
+        data.reference !== "" &&
+        !BANK_REFERENCE.test(data.reference)
+      ) {
+        context.addIssue({ code: "custom", path: ["reference"], message: "invalid" });
+      }
+    });
 }
 
 /**
@@ -202,6 +220,8 @@ function RefundDialog({
   const tf = useTranslations("fees");
   const locale = useLocale() as Locale;
   const api = useBffClient("staff");
+  const tc = useTranslations("fees.counter");
+  const [mode, setMode] = useState(receipt.mode === "razorpay" ? "original_method" : "cash");
   return (
     <ActionDialog
       open={control.open}
@@ -218,7 +238,17 @@ function RefundDialog({
           api.POST("/api/v1/fees/receipts/{receipt_id}/refunds", {
             params: { path: { receipt_id: receipt.id } },
             headers: { "Idempotency-Key": key },
-            body: { amount: input.amount, mode: input.mode, reason: input.reason },
+            body: {
+              amount: input.amount,
+              mode: input.mode,
+              reason: input.reason,
+              mode_details:
+                input.mode === "cheque"
+                  ? { cheque_number: input.cheque_number }
+                  : input.mode === "bank_transfer" && input.reference
+                    ? { reference: input.reference }
+                    : {},
+            },
           }),
         )
       }
@@ -235,6 +265,8 @@ function RefundDialog({
             name="mode"
             label={t("refundMode")}
             error={errors.mode}
+            value={mode}
+            onChange={(event) => setMode(event.target.value)}
             options={(receipt.mode === "razorpay"
               ? (["original_method"] as const)
               : (["cash", "cheque", "bank_transfer"] as const)
@@ -243,6 +275,27 @@ function RefundDialog({
               label: tf(`modes.${v}`),
             }))}
           />
+          {mode === "cheque" ? (
+            <TextField
+              name="cheque_number"
+              label={t("refundCheque")}
+              inputMode="numeric"
+              maxLength={6}
+              autoComplete="off"
+              className="max-w-48"
+              error={errors.cheque_number ? tc("errors.chequeNumber") : undefined}
+            />
+          ) : null}
+          {mode === "bank_transfer" ? (
+            <TextField
+              name="reference"
+              label={t("refundReference")}
+              hint={t("refundReferenceHint")}
+              maxLength={22}
+              autoComplete="off"
+              error={errors.reference ? tc("errors.reference") : undefined}
+            />
+          ) : null}
           <TextAreaField
             name="reason"
             label={t("reason")}
@@ -268,12 +321,12 @@ function ReceiptPreview({ r, pdfNote }: { r: Receipt; pdfNote: string | null }) 
       className="relative mx-auto w-full max-w-3xl min-w-0 overflow-hidden rounded-xl border border-border bg-surface p-4 sm:p-8"
     >
       {cancelled ? (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute end-6 top-6 -rotate-12 rounded-md border-2 border-danger px-3 py-1 text-lg font-semibold tracking-widest text-danger uppercase"
-        >
-          {tf("receiptStatus.cancelled")}
-        </span>
+        // On its own line above the number and date: laid over them it hid the date.
+        <p aria-hidden="true" className="mb-3 flex justify-end">
+          <span className="pointer-events-none -rotate-6 rounded-md border-2 border-danger px-3 py-1 text-lg font-semibold tracking-widest text-danger uppercase">
+            {tf("receiptStatus.cancelled")}
+          </span>
+        </p>
       ) : null}
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 border-b border-border pb-4">
         <div className="min-w-0">

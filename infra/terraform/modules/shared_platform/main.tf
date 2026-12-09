@@ -302,9 +302,13 @@ module "secrets" {
     session_secret    = { description = "BFF session encryption secret (SESSION_SECRET)" }
   }
   operator_secrets = merge(var.operator_secrets, local.auth_operator_secrets)
-  replica = var.auth_secrets_replica == null ? null : merge(var.auth_secrets_replica, {
-    secrets = keys(local.auth_operator_secrets)
-  })
+  # Every attribute by name: with the variable's default (null), merge() gives an object without region
+  # and kms_key_arn, which tflint refuses for the module's type (FR-QA5-005).
+  replica = var.auth_secrets_replica == null ? null : {
+    region      = var.auth_secrets_replica.region
+    kms_key_arn = var.auth_secrets_replica.kms_key_arn
+    secrets     = keys(local.auth_operator_secrets)
+  }
   tags = var.tags
 }
 

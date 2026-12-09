@@ -22,6 +22,7 @@ logo as a ``data:`` URI built by the service from a checked file.
 from __future__ import annotations
 
 import html
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from typing import Final, Literal
@@ -44,8 +45,11 @@ TOP_MAX_MM: Final = 100
 BOTTOM_MAX_MM: Final = 50
 NOT_RECORDED: Final = "—"
 STUDYING: Final = ", still studying"
-# More years of study than this do not fit on half a sheet: such a certificate is a whole sheet.
-SMALL_PAPER_YEARS: Final = 4
+# A whole sheet with more years of study than this is set closer, to stay one page.
+DENSE_YEARS: Final = 4
+# The height of the frame on half a sheet or A5 (mm). A certificate that needs more is printed on a
+# whole sheet: cut off, it lost the principal's signature and the code to check it (FR-QA5-064).
+SMALL_HEIGHT_MM: Final = 135.0
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,6 +148,8 @@ td.blank {{ height: 7mm; }}
 .years th {{ width: auto; font-weight: 700; }}
 .years td {{ font-size: 11pt; }}
 .half .years td, .slip .years td {{ font-size: 9pt; padding: 0.2mm 2mm; }}
+.dense .statement {{ margin: 3mm 0 2mm; font-size: 11pt; line-height: 1.55; }}
+.dense .years th, .dense .years td {{ font-size: 9pt; padding: 0.2mm 2mm; line-height: 1.3; }}
 .te {{ display: block; font-weight: 400; line-height: 1.7; }}
 .photo {{ float: right; width: 35mm; height: 45mm; margin: 2mm 0 3mm 5mm; border: 1px solid #000;
   padding: 2mm; font-size: 8pt; text-align: center; line-height: 1.4; }}
@@ -151,6 +157,7 @@ td.blank {{ height: 7mm; }}
 .signatures {{ display: flex; justify-content: space-between; align-items: flex-start; gap: 8mm;
   margin-top: 15mm; break-inside: avoid; clear: both; }}
 .statement-page .signatures {{ margin-top: 28mm; }}
+.dense .signatures {{ margin-top: 15mm; }}
 .half .signatures, .slip .signatures {{ margin-top: 12mm; }}
 .signatures div {{ flex: 1; border-top: 1px solid #000; padding-top: 1mm; text-align: center;
   font-size: 9.5pt; }}
@@ -397,7 +404,9 @@ def _foot(item: Item, *, office: bool) -> str:
     return f'<footer class="foot">{svg}<p>{"<br>".join(lines)}</p></footer>'
 
 
-def _copy(item: Item, options: PaperOptions, *, letterhead: bool, office: bool) -> str:
+def _copy(
+    item: Item, options: PaperOptions, *, letterhead: bool, office: bool, small: bool = False
+) -> str:
     """One certificate (or its office copy). ``letterhead``: the school's name is printed."""
     c = v2.shown(item.content)
     item = replace(item, content=c)
@@ -442,6 +451,11 @@ def _copy(item: Item, options: PaperOptions, *, letterhead: bool, office: bool) 
     if letterhead:
         classes.append("framed")
     classes.append("tc" if transfer else "statement-page")
+    # Ten years of classes, a duplicate's note or a counter-signature still fit one sheet.
+    if not (transfer or small) and (
+        len(c.study_years) > DENSE_YEARS or item.duplicate is not None or options.countersign
+    ):
+        classes.append("dense")
     return (
         f'<div class="{" ".join(classes)}">{_watermark(item)}'
         + (
@@ -460,6 +474,57 @@ def _copy(item: Item, options: PaperOptions, *, letterhead: bool, office: bool) 
     )
 
 
+def _lines_of(text: str, per_line: int) -> int:
+    """How many printed lines ``text`` takes, never too few (words wrap before the edge)."""
+    return -(-len(text) // per_line) if text else 0
+
+
+def small_height(item: Item, options: PaperOptions, *, office: bool) -> float:
+    """How high (mm) the certificate, or its office copy, is at the size of the small papers, on
+    the safe side. The page has no script that could measure it, so it is worked out from the
+    length of the texts; the widths and heights are those of the style above, checked against the
+    browser by ``tests/certificates/test_pdf.py``."""
+    c = v2.shown(item.content)
+    logo = item.logo is not None and not office
+    total = 10.0  # the frame and its padding
+    total += 6.3 * _lines_of(c.school_name_en, 44 if logo else 52)
+    if not office:
+        wide = 78 if logo else 90
+        address = (c.school_address_en, c.school_affiliation, c.school_contact)
+        total += 4.8 * sum(_lines_of(text, wide) for text in address)
+        if logo:
+            total = max(total, 25.0)
+    total += 2.5 + (9.5 if office else 0)
+    total += 7.2 + 4.2 + 5.2 * (2 if len(c.serial) + len(c.admission_no) > 24 else 1)
+    if item.duplicate is not None:
+        total += 14.0
+    sentence = html.unescape(re.sub(r"<[^>]+>", "", statement(c)))
+    photo = options.photo and not office
+    text_mm = 3.0 + 5.6 * _lines_of(sentence + " " * (95 if photo else 0), 84)
+    total += max(text_mm, 37.0) if photo else text_mm
+    if c.study_years:
+        total += 9.5 + 5.1 * len(c.study_years)
+    for line in c.blanks:
+        total += 1.5 + 4.8 * _lines_of(line.value, 46) if line.value else 7.5
+    if c.blanks:
+        total += 3.0
+    total += 4.8 + 17.8  # the place and the signatures
+    if options.countersign and not office:
+        total += 21.0
+    if office:
+        total += 25.5 + 7.6
+    else:
+        code = item.verification is not None and item.mark != "draft"
+        total += 20.0 if code else 12.0
+    return total * (2 if telugu_enabled() else 1)
+
+
+def _fits_small(item: Item, options: PaperOptions, *, office: bool) -> bool:
+    return small_height(item, options, office=False) <= SMALL_HEIGHT_MM and (
+        not office or small_height(item, options, office=True) <= SMALL_HEIGHT_MM
+    )
+
+
 def _whole_sheet(item: Item, options: PaperOptions, *, office: bool) -> str:
     preprinted = options.letterhead == "preprinted"
     classes = ["sheet"]
@@ -472,7 +537,8 @@ def _whole_sheet(item: Item, options: PaperOptions, *, office: bool) -> str:
 
 def _sheets(items: Sequence[Item], options: PaperOptions) -> list[str]:
     """The sheets in print order. Small papers are for the short certificates only; they always
-    print the school's name (a printed letterhead is a whole sheet)."""
+    print the school's name (a printed letterhead is a whole sheet). One that would not fit is a
+    whole sheet, with its office copy only when that was asked for."""
     out: list[str] = []
     waiting: list[str] = []  # halves not yet on a sheet
 
@@ -483,21 +549,23 @@ def _sheets(items: Sequence[Item], options: PaperOptions) -> list[str]:
             out.append(f'<div class="sheet pair">{halves}</div>')
 
     for item in items:
+        # One certificate on half a sheet: the other half is the office copy, so nothing is cut
+        # off and thrown away.
+        spare = options.paper == "half" and len(items) == 1
+        both = options.office_copy or (spare and _fits_small(item, options, office=True))
         if (
             options.paper == "a4"
             or item.content.certificate_type == "transfer"
-            or len(item.content.study_years) > SMALL_PAPER_YEARS
+            or not _fits_small(item, options, office=both)
         ):
             flush(fill=True)
             out.append(_whole_sheet(item, options, office=False))
             if options.office_copy:
                 out.append(_whole_sheet(item, options, office=True))
             continue
-        copies = [_copy(item, options, letterhead=True, office=False)]
-        # One certificate on half a sheet: the other half is the office copy, so nothing is cut
-        # off and thrown away.
-        if options.office_copy or (options.paper == "half" and len(items) == 1):
-            copies.append(_copy(item, options, letterhead=True, office=True))
+        copies = [_copy(item, options, letterhead=True, office=False, small=True)]
+        if both:
+            copies.append(_copy(item, options, letterhead=True, office=True, small=True))
         if options.paper == "a5":
             out.extend(f'<div class="sheet slip">{c}</div>' for c in copies)
         else:
@@ -530,6 +598,7 @@ __all__ = [
     "BOTTOM_MAX_MM",
     "OLD_VERSIONS",
     "PAGE_CSP",
+    "SMALL_HEIGHT_MM",
     "SPACE_STEP_MM",
     "STYLE",
     "STYLE_TE",
@@ -540,5 +609,6 @@ __all__ = [
     "Paper",
     "PaperOptions",
     "render",
+    "small_height",
     "statement",
 ]

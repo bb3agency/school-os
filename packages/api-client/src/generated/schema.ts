@@ -1647,7 +1647,8 @@ export interface paths {
         /**
          * Post Forgot Password
          * @description Ask for a reset link (30 minutes) by e-mail. Always the same answer: whether there is such an
-         *     account with a confirmed address is looked up after it was sent.
+         *     account with a confirmed address is looked up after it was sent. `email_enabled: false`: no
+         *     link is ever sent here, so the page must not promise one (FR-QA5-015).
          */
         post: operations["post_forgot_password_api_v1_auth_password_forgot_post"];
         delete?: never;
@@ -7484,7 +7485,8 @@ export interface paths {
         /**
          * Fee Dues Csv
          * @description The dues list as CSV with an academic year column (``fee.report``, step-up). Audited
-         *     like an export.
+         *     like an export. ``followup`` (``broken``, ``due``, ``none``, ``paused``) keeps the rows the
+         *     dues screen's follow-up filter keeps (FR-QA5-166).
          */
         get: operations["fee_dues_csv_api_v1_fees_dues_csv_get"];
         put?: never;
@@ -13229,7 +13231,8 @@ export interface paths {
          *     notified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,
          *     ``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its
          *     lifetime (``confirm_by``) no longer counts: the next one is a new first confirmation
-         *     (FR-PLT-142).
+         *     (FR-PLT-142). With ``If-Match`` (the incident read), a school added since answers 412
+         *     (FR-QA5-123).
          */
         post: operations["confirm_incident_api_v1_platform_incidents__incident_id__confirm_post"];
         delete?: never;
@@ -13340,7 +13343,9 @@ export interface paths {
          * Confirm Incident Reopen
          * @description A second, different operator confirms the reopen (SEC-029); the status goes back to
          *     ``open``. ``409 no_reopen_request``, ``same_operator``, ``request_expired``,
-         *     ``requester_not_authorised`` or ``approver_not_eligible``.
+         *     ``requester_not_authorised`` or ``approver_not_eligible``. With ``requested_at`` (the
+         *     request on the operator's screen), a request withdrawn and asked again since answers 409
+         *     ``request_changed`` (FR-QA5-168).
          */
         post: operations["confirm_incident_reopen_api_v1_platform_incidents__incident_id__reopen_confirm_post"];
         delete?: never;
@@ -13763,7 +13768,11 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Set Operator Roles */
+        /**
+         * Set Operator Roles
+         * @description Replace a colleague's roles. ``If-Match`` with the operator's ``version`` is required (400
+         *     ``if_match_required``; 412 when another operator changed them first, FR-QA5-120).
+         */
         put: operations["set_operator_roles_api_v1_platform_operators__operator_id__roles_put"];
         post?: never;
         delete?: never;
@@ -14076,13 +14085,16 @@ export interface paths {
         };
         /**
          * Get Cert In Contact
-         * @description SchoolOS's designated CERT-In point of contact (name and role only), or ``null``.
+         * @description SchoolOS's designated CERT-In point of contact (name and role only), or ``null``; the
+         *     ETag is the state's ``version``.
          */
         get: operations["get_cert_in_contact_api_v1_platform_settings_cert_in_contact_get"];
         /**
          * Designate Cert In Contact
          * @description Designate or replace the CERT-In point of contact (step-up; platform owners). Name and
-         *     role only: a digit or an e-mail address is refused (422).
+         *     role only: a digit or an e-mail address is refused (422). ``If-Match`` with the state's
+         *     ``version`` is required (400 ``if_match_required``; 412 when another owner designated
+         *     someone since the screen was read, FR-QA5-167).
          */
         put: operations["designate_cert_in_contact_api_v1_platform_settings_cert_in_contact_put"];
         post?: never;
@@ -14540,7 +14552,9 @@ export interface paths {
         put?: never;
         /**
          * Approve Offboarding
-         * @description Two-person rule step 2: a different operator (409 ``same_operator`` otherwise).
+         * @description Two-person rule step 2: a different operator (409 ``same_operator`` otherwise). With
+         *     ``requested_at`` (the request on the approver's screen), a request withdrawn and asked again
+         *     since answers 409 ``request_changed`` (FR-QA5-121).
          */
         post: operations["approve_offboarding_api_v1_platform_tenants__tenant_id__offboarding_approve_post"];
         delete?: never;
@@ -14628,8 +14642,10 @@ export interface paths {
          * Approve Offboarding Hold Override
          * @description Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409
          *     ``same_operator``, ``request_expired``, ``requester_not_authorised``,
-         *     ``approver_not_eligible``, ``not_requested``). Audited on the control plane and in the
-         *     school's own audit chain.
+         *     ``approver_not_eligible``, ``not_requested``). With ``requested_at`` (the request on the
+         *     approver's screen), a request withdrawn and asked again since answers 409
+         *     ``request_changed`` (FR-QA5-168). Audited on the control plane and in the school's own
+         *     audit chain.
          */
         post: operations["approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post"];
         delete?: never;
@@ -26051,6 +26067,11 @@ export interface components {
         CertInContactStateOut: {
             /** @description None until an owner designates one. */
             current: components["schemas"]["CertInContactOut"] | null;
+            /**
+             * Version
+             * @description How many designations were made so far (0 before the first); sent back as If-Match when designating (FR-QA5-167).
+             */
+            version: number;
         };
         /** ChangePlanIn */
         ChangePlanIn: {
@@ -26363,7 +26384,10 @@ export interface components {
             /** Receipt Ids */
             receipt_ids: string[];
         };
-        /** ChequeDepositOut */
+        /**
+         * ChequeDepositOut
+         * @description ``deposited`` counts cheques, not receipts.
+         */
         ChequeDepositOut: {
             /** Already Deposited */
             already_deposited: number;
@@ -26455,6 +26479,11 @@ export interface components {
             receipt_status: string;
             /** Returned On */
             returned_on: string | null;
+            /**
+             * Shared With
+             * @description Other issued receipts of the same cheque (one cheque for several children): they are deposited and returned together.
+             */
+            shared_with?: string[];
             /** Student Name */
             student_name: string;
         };
@@ -26481,6 +26510,11 @@ export interface components {
             /** Charge Adjustment Id */
             charge_adjustment_id?: string | null;
             cheque: components["schemas"]["ChequeOut"];
+            /**
+             * Other Cancellations
+             * @description Those of the other receipts the cheque paid.
+             */
+            other_cancellations?: components["schemas"]["CancellationOut"][];
         };
         /** ChequeSkipped */
         ChequeSkipped: {
@@ -30508,6 +30542,12 @@ export interface components {
             /** Paid */
             paid: string;
             /**
+             * Refunded
+             * @description Money given back from this line, so due again unless the fee was lowered
+             * @default 0.00
+             */
+            refunded: string;
+            /**
              * Sponsored
              * @description FM-11: expected from a sponsor on this line (not the family's)
              * @default 0.00
@@ -34192,6 +34232,20 @@ export interface components {
              */
             realm: "staff" | "operator";
         };
+        /** ForgotPasswordOut */
+        ForgotPasswordOut: {
+            /**
+             * Email Enabled
+             * @description Whether e-mail is switched on here at all. It says nothing about the name.
+             */
+            email_enabled: boolean;
+            /**
+             * Status
+             * @default accepted
+             * @constant
+             */
+            status: "accepted";
+        };
         /**
          * FormatChoiceOut
          * @description A row or column of a ``count_table`` item.
@@ -35208,6 +35262,12 @@ export interface components {
             id: string;
             /** Items */
             items: components["schemas"]["HpcCardOut"][];
+            /**
+             * Outdated
+             * @description Something was entered since these cards were made: make them again before the approval (FR-QA5-059).
+             * @default false
+             */
+            outdated: boolean;
             /** Pdfs Ready */
             pdfs_ready: number;
             section: components["schemas"]["HpcSectionOut"];
@@ -39893,6 +39953,20 @@ export interface components {
             authorize_url: string;
         };
         /**
+         * OffboardApproveIn
+         * @description The request the second operator read (``offboard_requested_at`` of the school they saw):
+         *     when it was withdrawn and asked again meanwhile, the approval is refused with 409
+         *     ``request_changed`` instead of approving a request they never saw (FR-QA5-121). The console
+         *     always sends it.
+         */
+        OffboardApproveIn: {
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+        };
+        /**
          * OffboardingOut
          * @description Progress of a school's offboarding (docs/16 §5.5). Codes, counts and IDs only.
          *
@@ -40066,6 +40140,8 @@ export interface components {
              * @enum {string}
              */
             status: "invited" | "active" | "deactivated";
+            /** Version */
+            version: number;
         };
         /** OperatorRolesIn */
         OperatorRolesIn: {
@@ -46557,6 +46633,12 @@ export interface components {
             id: string;
             /** Items */
             items: components["schemas"]["ReportCardOut"][];
+            /**
+             * Outdated
+             * @description A mark, a weight or a remark changed since these cards were made: make them again (FR-QA5-056).
+             * @default false
+             */
+            outdated: boolean;
             /** Pdfs Ready */
             pdfs_ready: number;
             /** Period */
@@ -46943,6 +47025,20 @@ export interface components {
             overdue_list: components["schemas"]["OverdueRowOut"][];
             /** Total */
             total: number;
+        };
+        /**
+         * RequestSeenIn
+         * @description The request the second operator read (its ``requested_at``: ``hold_override_requested_at``
+         *     of the offboarding run, ``reopen_requested_at`` of the incident): when it was withdrawn and
+         *     asked again meanwhile, the second step is refused with 409 ``request_changed`` instead of
+         *     approving a request they never saw (FR-QA5-168). The console always sends it.
+         */
+        RequestSeenIn: {
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
         };
         /**
          * ResolveIn
@@ -49977,6 +50073,11 @@ export interface components {
         /** SignInNameOut */
         SignInNameOut: {
             /**
+             * Email Enabled
+             * @description Whether SchoolOS can send a link by e-mail here.
+             */
+            email_enabled: boolean;
+            /**
              * Same Name
              * @description Somebody with this name already has access to this school.
              */
@@ -50016,6 +50117,12 @@ export interface components {
              * @description A link by e-mail is possible (address known, e-mail on).
              */
             email_link: boolean;
+            /**
+             * Email Shown
+             * @description Such a link goes to the e-mail on the person's page. False: they confirmed another one for signing in themselves, which the school does not see.
+             * @default true
+             */
+            email_shown: boolean;
             /** One Time Until */
             one_time_until: string | null;
             /**
@@ -51032,6 +51139,7 @@ export interface components {
             /** Can Read Safety */
             can_read_safety: boolean;
             catalogue: components["schemas"]["StaffCatalogueOut"];
+            /** @description Of the whole register, never of the list. */
             counts: components["schemas"]["StaffCountsOut"];
             /** Items */
             items: components["schemas"]["StaffRecordOut"][];
@@ -51045,6 +51153,11 @@ export interface components {
              * Format: date
              */
             today: string;
+            /**
+             * Total
+             * @description People in the whole register; more than len(items) when the list is cut at the register's list limit (FR-QA5-169).
+             */
+            total: number;
         };
         /** StaffSafetyCountsOut */
         StaffSafetyCountsOut: {
@@ -59762,7 +59875,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AcceptedOut"];
+                    "application/json": components["schemas"]["ForgotPasswordOut"];
                 };
             };
             /** @description Validation Error */
@@ -72859,6 +72972,7 @@ export interface operations {
             query?: {
                 arrears_only?: boolean;
                 class_id?: string | null;
+                followup?: ("broken" | "due" | "none" | "paused") | null;
                 section_id?: string | null;
             };
             header?: never;
@@ -86076,7 +86190,9 @@ export interface operations {
     confirm_incident_api_v1_platform_incidents__incident_id__confirm_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 incident_id: string;
             };
@@ -86310,7 +86426,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RequestSeenIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -87476,7 +87596,9 @@ export interface operations {
     set_operator_roles_api_v1_platform_operators__operator_id__roles_put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path: {
                 operator_id: string;
             };
@@ -88326,7 +88448,9 @@ export interface operations {
     designate_cert_in_contact_api_v1_platform_settings_cert_in_contact_put: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "If-Match"?: string | null;
+            };
             path?: never;
             cookie?: never;
         };
@@ -89690,7 +89814,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["OffboardApproveIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {
@@ -89878,7 +90006,11 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RequestSeenIn"] | null;
+            };
+        };
         responses: {
             /** @description Successful Response */
             200: {

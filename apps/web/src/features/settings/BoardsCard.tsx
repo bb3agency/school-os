@@ -17,6 +17,7 @@ import { useRouter } from "@/i18n/navigation";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { formList, formValues } from "@/lib/forms";
 import { useQueryClient } from "@tanstack/react-query";
+import { STANDARD_CLASSES } from "@/features/academic-structure/data";
 import { ifMatch, type SettingsPatch } from "./data";
 import { useFormDirty } from "./useFormDirty";
 
@@ -40,6 +41,25 @@ const boardsSchema = z.object({
 
 function isBoard(value: string): value is Board {
   return (BOARDS as readonly string[]).includes(value);
+}
+
+/**
+ * "Nursery to Class X" for each board, in school order. One entry per class filled eight lines.
+ */
+export function boardRanges(
+  classBoards: Readonly<Record<string, string>>,
+): Array<{ board: string; from: string; to: string }> {
+  const out: Array<{ board: string; from: string; to: string }> = [];
+  let last = -2;
+  STANDARD_CLASSES.forEach((code, index) => {
+    const board = classBoards[code];
+    if (!board) return;
+    const range = out.at(-1);
+    if (range?.board === board && last === index - 1) range.to = code;
+    else out.push({ board, from: code, to: code });
+    last = index;
+  });
+  return out;
 }
 
 /** Only what changed ("send only the settings to change"). */
@@ -106,9 +126,13 @@ export function BoardsCard({
             <div className="grid gap-1 py-3 sm:grid-cols-[16rem_1fr] sm:gap-4">
               <dt className="text-sm text-ink-muted">{t("classBoardsField")}</dt>
               <dd>
-                {Object.entries(classBoards)
-                  .map(([code, board]) => t("classFollows", { code, board: boardName(board) }))
-                  .join("; ")}
+                {boardRanges(classBoards).map(({ board, from, to }) => (
+                  <p key={from}>
+                    {from === to
+                      ? t("classFollows", { code: from, board: boardName(board) })
+                      : t("classesFollow", { from, to, board: boardName(board) })}
+                  </p>
+                ))}
               </dd>
             </div>
           ) : null}
@@ -191,6 +215,12 @@ function BoardsForm({
     setNameError(undefined);
     const map: Record<string, Board> = {};
     if (parsed.data.boards.length > 1) {
+      // The boards of the classes this form does not ask about stay as they are: the whole map is
+      // sent, and saving the form used to drop Nursery to VIII (FR-QA5-081).
+      const asked: readonly string[] = BOARD_CLASSES;
+      for (const [code, board] of Object.entries(classBoards))
+        if (!asked.includes(code) && isBoard(board) && parsed.data.boards.includes(board))
+          map[code] = board;
       for (const code of BOARD_CLASSES) {
         const value = String(raw[`class-${code}`] ?? SAME_AS_SCHOOL);
         if (isBoard(value)) map[code] = value;

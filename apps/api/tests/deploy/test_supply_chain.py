@@ -138,6 +138,40 @@ def test_scorecard_codeql_runs_on_every_language() -> None:
     assert "github/codeql-action/analyze" in _uses(job)
 
 
+AVAILABLE = "vars.CODE_SCANNING_ENABLED == 'true' || github.event.repository.visibility == 'public'"
+
+
+def test_FR_QA5_009_without_code_scanning_the_workflows_say_what_did_not_run() -> None:
+    """A private repository without Code Security refuses the upload, and CodeQL may not analyse
+    private code there: CodeQL and the dependency review say that they did not run (never green
+    without a word), and semgrep still fails the required check."""
+    codeql = _wf("codeql.yml")["jobs"]
+    check = codeql["availability"]
+    assert AVAILABLE in _steps(check)[0]["env"]["AVAILABLE"]
+    assert "::warning::CodeQL did NOT run" in _run(check)
+    assert "GITHUB_STEP_SUMMARY" in _run(check)
+    assert codeql["analyze"]["needs"] == "availability"
+    assert codeql["analyze"]["if"] == "needs.availability.outputs.available == 'true'"
+    review = _wf("dependency-review.yml")["jobs"]["dependency-review"]
+    assert "::warning::Dependency review did NOT run" in _run(review)
+    step = next(s for s in _steps(review) if "dependency-review-action" in str(s.get("uses")))
+    assert step["if"] == AVAILABLE
+    security = _wf("ci.yml")["jobs"]["security"]
+    upload, keep = (
+        next(s for s in _steps(security) if action in str(s.get("uses")))
+        for action in ("upload-sarif", "upload-artifact")
+    )
+    assert f"({AVAILABLE})" in upload["if"]
+    assert f"!({AVAILABLE})" in keep["if"]
+    semgrep = (REPO / "Makefile").read_text(encoding="utf-8")
+    assert "semgrep scan --error" in semgrep
+    # A called workflow gets no permission that its caller does not have: the run would not start.
+    granted = _wf("deploy-staging.yml")["jobs"]["ci"]["permissions"]
+    for job in _wf("ci.yml")["jobs"].values():
+        for name, level in job.get("permissions", {}).items():
+            assert granted.get(name) == level, name
+
+
 def test_scorecard_dependency_review_on_pull_requests() -> None:
     wf = _wf("dependency-review.yml")
     assert set(wf["on"]) == {"pull_request"}

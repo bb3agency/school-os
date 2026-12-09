@@ -121,17 +121,6 @@ def update_account(session: Session, account_id: uuid.UUID, values: Mapping[str,
     session.flush()
 
 
-def set_account_secrets(
-    session: Session, account_id: uuid.UUID, *, token: bytes | None, pin: bytes | None
-) -> None:
-    session.execute(
-        update(Account)
-        .where(Account.id == account_id)
-        .values(token_ciphertext=token, pin_ciphertext=pin)
-        .execution_options(synchronize_session=False)
-    )
-
-
 # --- templates --------------------------------------------------------------------------------
 
 
@@ -977,7 +966,6 @@ __all__ = [
     "purge_provider_events",
     "replies_since",
     "search_messages",
-    "set_account_secrets",
     "set_event_payload",
     "spend_groups",
     "template_for",

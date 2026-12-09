@@ -97,6 +97,7 @@ from app.platform.schemas import (
     JobOut,
     LegalHoldsOut,
     MeOut,
+    OffboardApproveIn,
     OffboardingOut,
     OffboardRequestIn,
     OperatorInvite,
@@ -118,6 +119,7 @@ from app.platform.schemas import (
     Reasoned,
     RecoveryDoneOut,
     RecoveryOut,
+    RequestSeenIn,
     SchoolGroupAttachIn,
     SchoolGroupDetailOut,
     SchoolGroupIn,
@@ -441,9 +443,14 @@ def approve_offboarding(
     *,
     tenant_id: uuid.UUID,
     ctx: Annotated[Ctx, Depends(require_platform("platform.tenants.offboard"))],
+    data: OffboardApproveIn | None = None,
 ) -> TenantDetailOut:
-    """Two-person rule step 2: a different operator (409 ``same_operator`` otherwise)."""
-    return tenants.approve_offboarding(_actor(ctx), tenant_id)
+    """Two-person rule step 2: a different operator (409 ``same_operator`` otherwise). With
+    ``requested_at`` (the request on the approver's screen), a request withdrawn and asked again
+    since answers 409 ``request_changed`` (FR-QA5-121)."""
+    return tenants.approve_offboarding(
+        _actor(ctx), tenant_id, seen_requested_at=None if data is None else data.requested_at
+    )
 
 
 @router.post("/tenants/{tenant_id}/offboarding:withdraw", response_model=TenantDetailOut)
@@ -521,12 +528,17 @@ def approve_offboarding_hold_override(
     *,
     tenant_id: uuid.UUID,
     ctx: Annotated[Ctx, Depends(require_platform("platform.tenants.offboard"))],
+    data: RequestSeenIn | None = None,
 ) -> OffboardingOut:
     """Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409
     ``same_operator``, ``request_expired``, ``requester_not_authorised``,
-    ``approver_not_eligible``, ``not_requested``). Audited on the control plane and in the
-    school's own audit chain."""
-    return offboarding.approve_hold_override(_actor(ctx), tenant_id)
+    ``approver_not_eligible``, ``not_requested``). With ``requested_at`` (the request on the
+    approver's screen), a request withdrawn and asked again since answers 409
+    ``request_changed`` (FR-QA5-168). Audited on the control plane and in the school's own
+    audit chain."""
+    return offboarding.approve_hold_override(
+        _actor(ctx), tenant_id, seen_requested_at=None if data is None else data.requested_at
+    )
 
 
 @router.post(
@@ -1840,14 +1852,18 @@ def add_incident_school(
 
 @router.post("/incidents/{incident_id}/confirm", response_model=incidents.IncidentDetailOut)
 def confirm_incident(
-    *, incident_id: uuid.UUID, ctx: Annotated[Ctx, IncidentsManage]
+    *,
+    incident_id: uuid.UUID,
+    ctx: Annotated[Ctx, IncidentsManage],
+    if_match: IfMatch = None,
 ) -> incidents.IncidentDetailOut:
     """Two different operators confirm the affected schools (SEC-029) before any school is
     notified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,
     ``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its
     lifetime (``confirm_by``) no longer counts: the next one is a new first confirmation
-    (FR-PLT-142)."""
-    return incidents.confirm(_actor(ctx), incident_id)
+    (FR-PLT-142). With ``If-Match`` (the incident read), a school added since answers 412
+    (FR-QA5-123)."""
+    return incidents.confirm(_actor(ctx), incident_id, expected_version=_optional_version(if_match))
 
 
 @router.post(
@@ -1878,12 +1894,19 @@ def request_incident_reopen(
 
 @router.post("/incidents/{incident_id}/reopen:confirm", response_model=incidents.IncidentDetailOut)
 def confirm_incident_reopen(
-    *, incident_id: uuid.UUID, ctx: Annotated[Ctx, IncidentsManage]
+    *,
+    incident_id: uuid.UUID,
+    ctx: Annotated[Ctx, IncidentsManage],
+    data: RequestSeenIn | None = None,
 ) -> incidents.IncidentDetailOut:
     """A second, different operator confirms the reopen (SEC-029); the status goes back to
     ``open``. ``409 no_reopen_request``, ``same_operator``, ``request_expired``,
-    ``requester_not_authorised`` or ``approver_not_eligible``."""
-    return incidents.confirm_reopen(_actor(ctx), incident_id)
+    ``requester_not_authorised`` or ``approver_not_eligible``. With ``requested_at`` (the
+    request on the operator's screen), a request withdrawn and asked again since answers 409
+    ``request_changed`` (FR-QA5-168)."""
+    return incidents.confirm_reopen(
+        _actor(ctx), incident_id, seen_requested_at=None if data is None else data.requested_at
+    )
 
 
 @router.post("/incidents/{incident_id}/reopen:withdraw", response_model=incidents.IncidentDetailOut)
@@ -1939,20 +1962,31 @@ DrillsManage = Depends(require_platform("platform.drills.manage"))
 
 
 @router.get("/settings/cert-in-contact", response_model=drills.CertInContactStateOut)
-def get_cert_in_contact(*, ctx: Annotated[Ctx, IncidentsRead]) -> drills.CertInContactStateOut:
-    """SchoolOS's designated CERT-In point of contact (name and role only), or ``null``."""
-    return drills.get_cert_in_contact()
+def get_cert_in_contact(
+    *, response: Response, ctx: Annotated[Ctx, IncidentsRead]
+) -> drills.CertInContactStateOut:
+    """SchoolOS's designated CERT-In point of contact (name and role only), or ``null``; the
+    ETag is the state's ``version``."""
+    out = drills.get_cert_in_contact()
+    _etag(response, out.version)
+    return out
 
 
 @router.put("/settings/cert-in-contact", response_model=drills.CertInContactStateOut)
 def designate_cert_in_contact(
     *,
     data: drills.CertInContactIn,
+    response: Response,
     ctx: Annotated[Ctx, Depends(require_platform("platform.incidents.contact"))],
+    if_match: IfMatch = None,
 ) -> drills.CertInContactStateOut:
     """Designate or replace the CERT-In point of contact (step-up; platform owners). Name and
-    role only: a digit or an e-mail address is refused (422)."""
-    return drills.designate_cert_in_contact(_actor(ctx), data)
+    role only: a digit or an e-mail address is refused (422). ``If-Match`` with the state's
+    ``version`` is required (400 ``if_match_required``; 412 when another owner designated
+    someone since the screen was read, FR-QA5-167)."""
+    out = drills.designate_cert_in_contact(_actor(ctx), data, expected_version=_version(if_match))
+    _etag(response, out.version)
+    return out
 
 
 @router.get("/restore-drills", response_model=Page[drills.RestoreDrillOut])
@@ -2054,9 +2088,20 @@ def invite_operator(
 
 @router.put("/operators/{operator_id}/roles", response_model=OperatorOut)
 def set_operator_roles(
-    *, operator_id: uuid.UUID, data: OperatorRolesIn, ctx: Annotated[Ctx, OpManage]
+    *,
+    operator_id: uuid.UUID,
+    data: OperatorRolesIn,
+    response: Response,
+    ctx: Annotated[Ctx, OpManage],
+    if_match: IfMatch = None,
 ) -> OperatorOut:
-    return operators.set_roles(_actor(ctx), operator_id, data.roles)
+    """Replace a colleague's roles. ``If-Match`` with the operator's ``version`` is required (400
+    ``if_match_required``; 412 when another operator changed them first, FR-QA5-120)."""
+    out = operators.set_roles(
+        _actor(ctx), operator_id, data.roles, expected_version=_version(if_match)
+    )
+    _etag(response, out.version)
+    return out
 
 
 @router.post("/operators/{operator_id}/deactivate", response_model=OperatorOut)

@@ -446,7 +446,8 @@ def _detached(command: Sequence[str]) -> None:  # pragma: no cover - Windows onl
 
 
 def msiexec_path() -> str:
-    root = os.environ.get("SYSTEMROOT") or r"C:\Windows"
+    # Windows' own variable; the agent has no app.core.config (ADR-0032).
+    root = os.environ.get("SYSTEMROOT") or r"C:\Windows"  # nosemgrep: sos-env-outside-config
     return str(Path(root) / "System32" / "msiexec.exe")
 
 

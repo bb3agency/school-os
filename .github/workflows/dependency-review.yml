@@ -1,6 +1,10 @@
 # Dependency review on pull requests (OpenSSF Scorecard; audit 2026-10-05 hardening, docs/13
 # dependencies): a PR that adds a dependency with a known high/critical vulnerability or a licence we
 # do not accept in core (CLAUDE.md §11: no AGPL; SSPL per docs/07 §14) fails.
+#
+# The comparison needs the dependency graph, which a private repository has only with GitHub Code
+# Security (header of codeql.yml). Without it the job says so; known vulnerabilities still fail
+# `make security` (pip-audit, npm audit, trivy), licences are then checked by the reviewer alone.
 name: dependency-review
 
 on:
@@ -19,7 +23,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
+      - name: Dependency review is not available
+        if: ${{ !(vars.CODE_SCANNING_ENABLED == 'true' || github.event.repository.visibility == 'public') }}
+        run: |
+          echo "::warning::Dependency review did NOT run: this repository has no Code Security (codeql.yml). Check the licences of new dependencies by hand (CLAUDE.md section 11)."
+      - if: vars.CODE_SCANNING_ENABLED == 'true' || github.event.repository.visibility == 'public'
+        uses: actions/dependency-review-action@a1d282b36b6f3519aa1f3fc636f609c47dddb294 # v5.0.0
         with:
           fail-on-severity: high
           deny-licenses: AGPL-1.0-only, AGPL-1.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later, SSPL-1.0

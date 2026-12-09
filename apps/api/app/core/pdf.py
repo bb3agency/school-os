@@ -178,9 +178,11 @@ def _route_telugu_page(route: Route) -> None:
 class ChromiumRenderer:
     """Print HTML to an A4 PDF with headless Chromium (one browser per document)."""
 
-    def __init__(self, *, sandbox: bool, timeout_ms: int) -> None:
+    def __init__(self, *, sandbox: bool, timeout_ms: int, browser: Path | None = None) -> None:
         self.sandbox = sandbox
         self.timeout_ms = timeout_ms
+        self.browser = browser
+        """Another browser than Playwright's own build (local and CI, ``SOS_PDF_BROWSER``)."""
 
     def render(self, html: str, *, telugu_font: bool = False) -> bytes:
         """``telugu_font``: serve the bundled Telugu font to this page even while Telugu is
@@ -224,6 +226,7 @@ class ChromiumRenderer:
                     chromium_sandbox=self.sandbox,
                     timeout=self.timeout_ms,
                     args=list(CHROMIUM_ARGS),
+                    executable_path=self.browser,
                 )
                 try:
                     context = browser.new_context(
@@ -268,6 +271,8 @@ def merge_pdfs(blobs: Sequence[bytes]) -> bytes:
     PDFium build of ADR-0027). Only Chromium output reaches this, never an uploaded file."""
     if len(blobs) == 1:
         return blobs[0]
+    # The rule keeps PDFium away from uploads outside the ingestion limits; none reaches this.
+    # nosemgrep: sos-pdfium-outside-ingestion
     import pypdfium2 as pdfium  # noqa: PLC0415 - loaded only by the workers that join PDFs
 
     out = pdfium.PdfDocument.new()
@@ -302,9 +307,11 @@ def render_documents(
 
 def default_renderer() -> PdfRenderer:
     cfg = load_config()
-    env = get_settings().env
-    sandbox = cfg.chromium_sandbox and env in (Environment.STAGING, Environment.PROD)
-    return ChromiumRenderer(sandbox=sandbox, timeout_ms=cfg.timeout_ms)
+    settings = get_settings()
+    sandbox = cfg.chromium_sandbox and settings.env in (Environment.STAGING, Environment.PROD)
+    return ChromiumRenderer(
+        sandbox=sandbox, timeout_ms=cfg.timeout_ms, browser=settings.pdf_browser
+    )
 
 
 _lock = threading.Lock()

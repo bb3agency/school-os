@@ -108,7 +108,7 @@ def test_FR_KB_071_a_small_section_is_hidden_and_left_out_of_the_total() -> None
         sections=(_section("Class IX A", 40, 30, 10), _section("Class IX B", 3, 0, 3)),
     )
     text = tool._text(found, cut=False)
-    assert "Class IX A: 75.0% present or late (40 students, 1 days marked)" in text
+    assert "Class IX A: 75.0% present or late (40 students, 1 day marked)" in text
     assert "Class IX B: not shown (fewer than 5 students)" in text
     assert "Total over the 1 section(s) with a figure: 75.0%." in text
     assert "0.0%" not in text.replace("75.0%", "")

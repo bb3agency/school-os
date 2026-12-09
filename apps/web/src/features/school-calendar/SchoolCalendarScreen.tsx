@@ -396,9 +396,17 @@ function MonthGrid({
                       {Number(day.on_date.slice(8))}
                     </span>
                     {day.kind === "working" ? null : (
-                      <span className="line-clamp-2 break-words">
-                        {day.name ?? t(`dayKind.${day.kind}`)}
-                      </span>
+                      <>
+                        {/* A phone's day is too narrow for "Saturday off": a dot, and the
+                            name under the month when the day is chosen. */}
+                        <span
+                          aria-hidden="true"
+                          className="size-1.5 rounded-full bg-current sm:hidden"
+                        />
+                        <span className="line-clamp-2 break-words max-sm:hidden">
+                          {day.name ?? t(`dayKind.${day.kind}`)}
+                        </span>
+                      </>
                     )}
                   </button>
                 </div>

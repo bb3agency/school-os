@@ -561,7 +561,25 @@ def test_FR_EXM_036_duties_keep_the_newest_when_there_are_more_than_the_limit(
     teacher = xs.people["teacher"]
     by = xs.people["principal"].user_id
     old_plan, old_room, old_duty = uuid.uuid4(), uuid.uuid4(), uuid.uuid4()
+    old_day = dt.date.fromisoformat(current["sits_on"]) - dt.timedelta(days=30)
     with admin_engine.begin() as conn:
+        # A duty is listed while a paper is held in its session (FR-QA5-058).
+        conn.execute(
+            text(
+                "INSERT INTO sis.exam_schedule_entries (id, tenant_id, exam_id, class_id, "
+                "subject_id, sits_on, session, starts_at, ends_at, created_by, updated_by) "
+                "VALUES (:i, :t, :e, :c, :s, :d, 'FN', '09:30', '12:30', :u, :u)"
+            ),
+            {
+                "i": old_plan,
+                "t": xs.tenant_id,
+                "e": xs.ids["exam"],
+                "c": xs.ids["class_x"],
+                "s": xs.ids["x_mat"],
+                "d": old_day,
+                "u": by,
+            },
+        )
         conn.execute(
             text(
                 "INSERT INTO sis.seating_plans (id, tenant_id, exam_id, sits_on, session, "
@@ -571,7 +589,7 @@ def test_FR_EXM_036_duties_keep_the_newest_when_there_are_more_than_the_limit(
                 "p": old_plan,
                 "t": xs.tenant_id,
                 "e": xs.ids["exam"],
-                "d": dt.date.fromisoformat(current["sits_on"]) - dt.timedelta(days=30),
+                "d": old_day,
                 "u": by,
             },
         )
@@ -619,6 +637,9 @@ def test_FR_EXM_036_duties_keep_the_newest_when_there_are_more_than_the_limit(
             conn.execute(text("DELETE FROM sis.invigilation_duties WHERE id = :i"), {"i": old_duty})
             conn.execute(text("DELETE FROM sis.seating_plan_rooms WHERE id = :i"), {"i": old_room})
             conn.execute(text("DELETE FROM sis.seating_plans WHERE id = :i"), {"i": old_plan})
+            conn.execute(
+                text("DELETE FROM sis.exam_schedule_entries WHERE id = :i"), {"i": old_plan}
+            )
 
 
 # --- hall tickets ---------------------------------------------------------------------------------
@@ -710,3 +731,68 @@ def test_FR_EXM_041_logs_carry_no_names(
     joined = "\n".join(r.getMessage() + str(r.__dict__) for r in caplog.records)
     for name in ("Synthetica A1 Kumar", "Synthetica C1 Kumar", "SYN-A1"):
         assert name not in joined
+
+
+def test_FR_QA5_058_forenoon_comes_first_and_a_moved_paper_leaves_no_duty_behind(
+    xs: Any, api: Any
+) -> None:
+    """ "AN" sorts before "FN" as text, so a hall ticket printed the afternoon paper first. And a
+    paper moved to another day left the teacher a duty on a day nobody sits."""
+    exam = S.exam(xs, f"Synthetic Two papers {uuid.uuid4().hex[:4]}", DAY)
+    who = xs.people["principal"]
+    url = f"/api/v1/exams/{exam}/schedule"
+
+    def put(*entries: dict[str, Any]) -> Any:
+        res = api.call(who, "PUT", url, json={"entries": list(entries)})
+        assert res.status_code == 200, res.text
+        return res.json()
+
+    out = put(
+        _entry(xs, "class_ix", "ix_mat", DAY, "AN"), _entry(xs, "class_ix", "ix_eng", DAY, "FN")
+    )
+    assert [e["session"] for e in out["entries"]] == ["FN", "AN"]
+    assert [s["session"] for s in out["sessions"]] == ["FN", "AN"]
+    ticket = api.call(
+        who, "GET", f"/api/v1/exams/{exam}/sections/{xs.ids['section_9a']}/hall-tickets/print"
+    ).text
+    assert ticket.index("Forenoon") < ticket.index("Afternoon")
+
+    room = _room(api, xs)
+    plan = api.call(
+        who,
+        "POST",
+        f"/api/v1/exams/{exam}/seating-plans",
+        json={"sits_on": DAY.isoformat(), "session": "AN", "room_ids": [room["id"]]},
+    ).json()
+    teacher = xs.people["teacher"]
+    duty = {"room_id": room["id"], "membership_ids": [str(teacher.membership_id)]}
+    api.call(
+        who,
+        "PUT",
+        f"/api/v1/seating-plans/{plan['id']}/invigilators",
+        json={"rooms": [duty]},
+        headers={"If-Match": f'W/"{plan["version"]}"'},
+    )
+
+    def duties() -> list[str]:
+        mine = api.call(teacher, "GET", "/api/v1/invigilation-duties/mine").json()["items"]
+        return [d["plan_id"] for d in mine if d["exam_id"] == str(exam)]
+
+    def chart() -> str:
+        text: str = api.call(who, "GET", f"/api/v1/exams/{exam}/duty-chart/print").text
+        return text
+
+    assert duties() == [plan["id"]]
+    assert "Afternoon" in chart()
+    later = DAY + dt.timedelta(days=1)
+    english, maths = (next(e for e in out["entries"] if e["session"] == s) for s in ("FN", "AN"))
+    moved = {**_entry(xs, "class_ix", "ix_mat", later, "AN"), "id": maths["id"]}
+    put({**_entry(xs, "class_ix", "ix_eng", DAY, "FN"), "id": english["id"]}, moved)
+    assert duties() == []
+    assert "Afternoon" not in chart()
+    # Moved back, the plan and its duty are there again.
+    put(
+        {**_entry(xs, "class_ix", "ix_eng", DAY, "FN"), "id": english["id"]},
+        {**moved, "sits_on": DAY.isoformat()},
+    )
+    assert duties() == [plan["id"]]

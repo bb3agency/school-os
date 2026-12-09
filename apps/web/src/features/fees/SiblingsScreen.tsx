@@ -72,7 +72,7 @@ function useShare() {
     !basis || !value
       ? "—"
       : basis === "percent"
-        ? t("percentOf", { value })
+        ? t("percentOf", { value: String(Number(value)) })
         : t("amountOf", { amount: formatInr(value, locale) ?? value });
 }
 

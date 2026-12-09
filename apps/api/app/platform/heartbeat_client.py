@@ -121,7 +121,8 @@ def backup_state(state_dir: Path | None) -> dict[str, Any]:
 
 
 def _state_dir() -> Path | None:
-    value = os.environ.get(STATE_DIR_ENV)
+    # A mount point of the host's compose file, not a setting (pinned by test_env_contract.py).
+    value = os.environ.get(STATE_DIR_ENV)  # nosemgrep: sos-env-outside-config
     return Path(value) if value else None
 
 

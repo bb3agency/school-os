@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Version | 0.1 · 2026-12-03 |
+| Version | 0.2 · 2026-12-04 (walked on the running demo school, FR-QA5-083) |
 | Audience | The person who presents SchoolOS to a school owner (correspondent) and principal |
 | Use with | [Demo school and demo script](demo-school.md): how to start the demo, who signs in, every screen. This page is what to say, what to understand and what they will ask |
 | Data | Synthetic only. Say at the start: "Everything you see is made-up sample data" |
@@ -42,23 +42,27 @@ Do this alone, twice, before you show anybody. Start the demo as in
 [demo-school, section 1](demo-school.md#1-make-the-demo-school-laptop-only). At each stop, do the
 action, then say the last column aloud in your own words.
 
+The menu on the left starts with **Every day**: the pages that role opens all day. The others stand
+under their group (**Records**, **Checks and submissions**, **Fees**, ...): select the group's name to
+open it, or press **Ctrl K** and type a word. Where the table names a group, the page is in there.
+
 | # | Sign in as | Go to and do | The point to remember |
 |---|---|---|---|
 | 1 | `office.demo` | **Home.** Read what waits today | The day starts with the work, not with a menu |
 | 2 | | **Students.** Search a father's name, then the last digits of an admission number | A parent is standing at the counter. You find the child by whatever they tell you |
-| 3 | | Open the student. Look at the value from each source side by side | This is the heart of SchoolOS: one child, four sources |
-| 4 | | **Findings**, then **Board readiness** | Not "you have errors" but "these children are not ready, and this is who must act" |
-| 5 | | Print a parent letter or slip | The parent leaves with a paper that says exactly what to correct |
-| 6 | | Ask for a correction, with a file as evidence | The clerk can ask. The clerk can't approve |
-| 7 | `principal.demo` | Approve that correction, with "Confirm it's you" | Two people, one paper, recorded for good |
-| 8 | | **Ask.** A question from a circular, then one that is in no document | It shows its source. It says "not found" instead of guessing |
+| 3 | | Open the student. **Details** shows the value used and, beside it, what the other records say; **By source** shows every source in its own column | This is the heart of SchoolOS: one child, four sources |
+| 4 | | Checks and submissions → **Check before submitting**, then **Board readiness** | Not "you have errors" but "these children are not ready, and this is who must act" |
+| 5 | | On **Board readiness**, under **Sections**, select **Open section** for Class X · A. Below the table: **Print slips for this section** | The parent leaves with a paper that says exactly what to correct |
+| 6 | | **Correction requests** → **Request a correction**, with a file as evidence | The clerk can ask. The clerk can't approve |
+| 7 | `principal.demo` | **Correction requests**: approve it, with "Confirm it's you" | Two people, one paper, recorded for good |
+| 8 | | **Ask the school.** "When are the half-yearly exams?", then "What is the bus fare to Guntur?", which is in no document | It shows its source. It says "not found" instead of guessing |
 | 9 | `teacher6a.demo`, on your phone or in a narrow window | **Attendance.** Mark two children absent and save | Everyone starts as present. A teacher sees only their own section |
-| 10 | `accounts.demo` | **Collect.** Take a part payment, look at the receipt, then close the day | Receipt numbers never skip. The close asks for the notes counted |
+| 10 | `accounts.demo` | **Collect fees.** Take a part payment, look at the receipt, then **Daily collection**: close the day | Receipt numbers never skip. The close asks for the notes counted |
 | 11 | | Ask to cancel that receipt | It isn't deleted. It needs a second person and keeps its number |
-| 12 | `exams.demo` | **Entry progress**, then the half-yearly exam and its seating plan | Who hasn't entered marks, before the last evening |
-| 13 | `office.demo` | **Certificates**, **TC requests** | A TC comes from the checked record, and a second person approves it |
-| 14 | `owner.demo` | **Compliance**, then **Brief** | The fire NOC that ends in three weeks; one page of counts, never a child's name |
-| 15 | `operator.owner@example.invalid` at `/platform/sign-in` | Schools, plans, invoices | This is our side. There is no student to open here |
+| 12 | `exams.demo` | **Entry progress**, then **Exam schedule**: the half-yearly exam and its seating plan | Who hasn't entered marks, before the last evening |
+| 13 | `office.demo` | **Certificates**, then the button **TC requests** | A TC comes from the checked record, and a second person approves it |
+| 14 | `owner.demo` | School admin → **Compliance certificates**, then **Weekly brief** | The fire NOC that ends in three weeks; one page of counts, never a child's name |
+| 15 | `operator.owner@example.invalid` at `/platform/sign-in` | **Schools**, **Plans and pricing**, **Invoices**. The demo school is on the list, on the ₹4,999 plan | This is our side. There is no student to open here |
 
 Ready when you can answer without looking: who can approve a correction, what happens to a cancelled
 receipt, what a teacher can't see, and what our own staff can't see.
@@ -93,8 +97,9 @@ told at once.
 
 ### 4.1 Ten minutes, to an owner and a principal
 
-Screens open beforehand: the office's **Findings** in one browser, the principal in another, the
-owner's **Brief** in a third.
+Screens open beforehand: the office's **Board readiness** in one browser, the principal in another,
+the owner's **Weekly brief** in a third. Two people in the same browser sign each other out: use
+another browser, or a private window.
 
 | Minute | Show | Say |
 |---|---|---|

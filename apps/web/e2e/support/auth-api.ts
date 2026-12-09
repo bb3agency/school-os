@@ -121,7 +121,7 @@ function authRoute(path: string, body: Record<string, unknown>, bearer: string):
       return [200, next(identifier, twoStepOn.has(identifier) ? ["mfa_required"] : [])];
     }
     case "password/forgot":
-      return [202, { status: "accepted" }];
+      return [202, { status: "accepted", email_enabled: true }];
     case "mfa":
       if (!ticket) return problem(401, "ticket_invalid");
       if (!rightCode(body.code)) return problem(401, "invalid_code");

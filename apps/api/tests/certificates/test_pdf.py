@@ -122,6 +122,102 @@ def test_ADR_0036_certificate_pdf_is_english_without_the_telugu_font(
     assert b"Noto Sans Telugu" not in pdf
 
 
+def _small(kind: str, *, long: bool, years: int = 0, **extra: Any) -> paper.Item:
+    """A bonafide, conduct or study certificate as a school fills it; ``long``: long names,
+    address and purpose."""
+
+    def line(key: str, value: str) -> ContentLine:
+        return ContentLine(key=key, label_en=key, label_te="", value=value)
+
+    details = [
+        line("study_from", "Nursery Krishnaveni (2016-17)" if long else "Class I A (2020-21)"),
+        line("study_to", "Class X Krishnaveni (2026-27), still studying"),
+        line("relation", "daughter"),
+        line("dob_in_words", "Twenty-Seventh September Two Thousand Seventeen"),
+    ]
+    if kind == "bonafide":
+        details.append(line("purpose", "Scholarship at the district office" if long else "Bus"))
+    else:
+        details.append(line("conduct", "very good"))
+    content = _content(
+        certificate_type=kind,
+        title_en="Study and conduct certificate",
+        school_name_en="Synthetic Model English Medium High School" if long else "Synthetic School",
+        school_address_en="Door No. 45-12-8/3, Opposite RTC Complex, Synthetic Nagar" * (1 + long),
+        school_affiliation="Recognised by the Government, Proc. Rc. No. 1234/B2/2009"
+        if long
+        else "",
+        school_contact="Phone 0891-0000000; office@school.example",
+        student_name="Synthetica Venkata Lakshmi Durga Bhavani Prasanna" if long else "Synthetica",
+        fields=[
+            line("father_name", "Synthetic Venkata Satya Narayana Murthy" if long else "Father"),
+            line("mother_name", "Synthetic Naga Venkata Subba Lakshmi" if long else "Mother"),
+            line("dob", "27/09/2017"),
+        ],
+        details=details,
+        blanks=[line("place", "Synthetic mandal, Synthetic district")] if kind == "study" else [],
+        study_years=[
+            StudyYear(academic_year_label=f"20{20 + n}-{21 + n}", class_label="Class V Krishnaveni")
+            for n in range(years)
+        ],
+    )
+    mark = templates.VerificationMark(
+        code="ABCD-EFGH-JKMN-PQRS",
+        host="verify.schoolos.example",
+        qr_svg='<svg viewBox="0 0 9 9"><rect width="9" height="9"/></svg>',
+    )
+    return paper.Item(content=content, reference="R1", verification=mark, **extra)
+
+
+def test_FR_QA5_064_nothing_is_cut_off_a_small_certificate(renderer: ChromiumRenderer) -> None:
+    """The small sheets hide what does not fit: a study certificate of four years lost the
+    principal's signature line and the code to check it. Measured as the browser lays it out."""
+    from playwright.sync_api import sync_playwright
+
+    measure = """() => [...document.querySelectorAll('.half, .sheet.slip')].map((sheet) =>
+      (sheet.querySelector('.foot').getBoundingClientRect().bottom
+        - sheet.getBoundingClientRect().bottom) * 25.4 / 96)"""
+    seen: set[str] = set()
+    with sync_playwright() as p:
+        browser = p.chromium.launch(chromium_sandbox=False)
+        page = browser.new_page()
+        for kind, years in (("bonafide", 0), ("conduct", 0), ("study", 1), ("study", 4)):
+            for long in (False, True):
+                for dup in (None, templates.DuplicateMark(2, dt.date(2026, 12, 3))):
+                    for size in ("half", "a5"):
+                        for extra in (False, True):
+                            html = paper.render(
+                                [_small(kind, long=long, years=years, duplicate=dup)],
+                                paper.PaperOptions(
+                                    paper=size,
+                                    photo=extra,
+                                    countersign=extra,
+                                    office_copy=extra,
+                                ),
+                            )
+                            page.set_content(html)
+                            over = page.evaluate(measure)
+                            seen.add("small" if over else "whole")
+                            assert all(mm <= 0 for mm in over), (kind, years, long, size, extra)
+        browser.close()
+    assert seen == {"small", "whole"}
+    # An ordinary bonafide certificate still goes on half a sheet, with its office copy.
+    pages, text, _ = _text(
+        renderer.render(
+            paper.render([_small("bonafide", long=False)], paper.PaperOptions(paper="half"))
+        )
+    )
+    assert pages == 1
+    assert "OFFICE COPY" in text
+
+
+def test_FR_QA5_064_ten_years_of_study_fit_one_sheet(renderer: ChromiumRenderer) -> None:
+    for letterhead in ("plain", "preprinted"):
+        options = paper.PaperOptions(letterhead=letterhead, countersign=True)
+        page = paper.render([_small("study", long=True, years=10)], options)
+        assert _text(renderer.render(page))[0] == 1
+
+
 def _filled(key: str, *, long: bool = False) -> paper.Item:
     """A format TC with every line filled, as an office fills it."""
     fmt = formats.get_format(key)

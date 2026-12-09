@@ -20,6 +20,7 @@ import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { containsAadhaarNumber } from "@/lib/aadhaar";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe, useStaffMeQuery } from "@/lib/bff/staff-me";
+import { focusOnceDrawn } from "@/lib/forms";
 import { translateOr } from "@/lib/i18n-dynamic";
 import { USER_KEYS, useRoles, useSchoolName, useStaffWithoutSignIn } from "./data";
 import { useRoleLabel } from "./parts";
@@ -219,7 +220,7 @@ export function AddPeopleScreen({ fromRegister = false }: { fromRegister?: boole
     setChecked(true);
     setFailure(undefined);
     if (unfinished.length > 0) {
-      requestAnimationFrame(() => problemsRef.current?.focus());
+      focusOnceDrawn(() => problemsRef.current);
       return;
     }
     const list = [...rows];

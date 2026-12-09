@@ -1195,25 +1195,36 @@ def record_value(  # noqa: PLR0917 - signature fixed by the M1 build contract
 
 
 def withdraw_values(
-    session: Session, ctx: UserContext, student_id: uuid.UUID, attribute_keys: Collection[str]
+    session: Session,
+    ctx: UserContext,
+    student_id: uuid.UUID,
+    attribute_keys: Collection[str],
+    *,
+    hiding: str | None = None,
 ) -> int:
     """Leave NON-identity attributes without a value (FR-STU-037): every current value of them,
     whatever its source, is marked ``rejected`` (kept in history, never canonical, as when an
     import is undone), and the next value recorded replaces it. For a choice that was taken back
     (board subjects), under the same permission and scope as recording one
-    (``student.update_nonidentity``). Returns how many were withdrawn; none: nothing changes.
-    Audit: ``student.values.withdrawn`` (keys and counts)."""
+    (``student.update_nonidentity``). ``hiding``: only the values of sources that come before this
+    one, which would go on hiding the value just recorded from it (FR-QA5-055). Returns how many
+    were withdrawn; none: nothing changes. Audit: ``student.values.withdrawn`` (keys and counts)."""
     student = _visible_student(
         session, ctx, student_id, permission=UPDATE, structure=_structure(session), lock=True
     )
     defs = _definitions(session)
+    stronger: dict[str, tuple[str, ...]] = {}
     for key in attribute_keys:
-        if _definition_for(defs, key, "attribute_key").is_identity:
+        definition = _definition_for(defs, key, "attribute_key")
+        if definition.is_identity:
             raise IdentityChangeRequired()
+        order = definition.policy.precedence
+        stronger[key] = order[: order.index(hiding)] if hiding in order else ()
     current = [
         v.id
         for v in repo.current_values(session, [student_id], attribute_keys)
         if v.verification_status != "rejected"
+        and (hiding is None or v.source in stronger[v.attribute_key])
     ]
     if not current:
         return 0
@@ -1227,7 +1238,11 @@ def withdraw_values(
         action="student.values.withdrawn",
         resource_type="student",
         resource_id=student_id,
-        summary={"attribute_keys": keys, "value_count": len(gone), "reason": "choice_cleared"},
+        summary={
+            "attribute_keys": keys,
+            "value_count": len(gone),
+            "reason": "choice_cleared" if hiding is None else "choice_replaced",
+        },
     )
     return len(gone)
 
@@ -1966,7 +1981,8 @@ def search(
     FR-FIT-003, FR-FIT-004). Each row carries the father's name, the village and the roll number,
     so that two children with one name can be told apart. Scope: current-year enrolments in
     the caller's sections for scoped holders (US-302 AC2). ``filters.academic_year_id`` picks
-    another year: its enrolments give the class and section shown and filtered on, but a scoped
+    another year: its enrolments give the class and section shown and filtered on, also the ones
+    finished by a promotion (FR-QA5-039), but a scoped
     holder still reaches only the students of their CURRENT-year sections (owner decision
     2026-10-09: a former class is out of reach); school-wide holders see every student.
 
@@ -2059,6 +2075,7 @@ def search(
             part_weight=cfg.part_weight,
             guardian_ids=family.guardian_ids,
             guardian_sections=family.sections,
+            finished=structure.year_id is not None and structure.year_id != current.year_id,
         ),
     )
     ranked = bool(parsed.name_key or parsed.admission_terms or parsed.lone_number)
@@ -2159,11 +2176,11 @@ def summaries(
             display_name=r.full_name,
             admission_no=r.admission_no,
             status=r.status,
-            class_section=structure.label(r.current_section_id),
-            section_id=r.current_section_id,
+            class_section=structure.label(r.section_id),
+            section_id=r.section_id,
             match=StudentMatch(field=None, score=None),
         )
-        for r in repo.summary_rows(session, wanted)
+        for r in repo.summary_rows(session, wanted, structure.year_id)
     }
 
 
@@ -2493,31 +2510,66 @@ def admission_numbers_outside_reach(session: Session, ctx: UserContext) -> list[
     return [adm for sid, adm in repo.admission_numbers(session).items() if sid not in reach]
 
 
-_ADMISSION_SERIES: Final = re.compile(r"^(.*?)([0-9]+)$")
+def admission_digits(session: Session) -> frozenset[str]:
+    """The school's admission numbers that are digits only, without the zeros at the front. For
+    imports only: Excel turns 0457 into 457, which is the same child and no new one (FR-QA5-029)."""
+    numbers = repo.admission_numbers(session).values()
+    return frozenset(n.lstrip("0") for n in numbers if n.isdecimal())
+
+
 _ADMISSION_NO: Final = re.compile(r"^[A-Za-z0-9][A-Za-z0-9/._-]{0,31}$")
+_DIGITS: Final = re.compile(r"([0-9]+)")
+
+
+def _year_parts(numbers: Sequence[str]) -> set[int]:
+    """Which digit groups of an admission number say a year: 2026, or the 27 of 2026-27 and both
+    parts of 26-27."""
+    out: set[int] = set()
+    for i, digits in enumerate(numbers):
+        if len(digits) == 4 and 1950 <= int(digits) <= 2099:
+            out.add(i)
+        elif (
+            len(digits) == 2
+            and i
+            and len(numbers[i - 1]) in (2, 4)
+            and (int(numbers[i - 1]) + 1) % 100 == int(digits)
+        ):
+            out |= {i - 1, i}
+    return out
+
+
+def _serial_part(latest: Sequence[str], series: Collection[tuple[str, ...]]) -> int:
+    """The digit group that counts up: not a year when there is another one ("142/2026" and
+    "2026/142" are both number 142), else the one that differs most between the numbers written
+    the same way, else the last."""
+    years = _year_parts(latest)
+    candidates = [i for i in range(len(latest)) if i not in years] or list(range(len(latest)))
+    return max(candidates, key=lambda i: (len({g[i] for g in series}), i))
 
 
 def suggest_admission_number(session: Session) -> str | None:
-    """A proposal for the next admission register number (ADR-0061; FR-ENQ-027): the number
-    after the highest one in the series of the most recently created student's number (the
-    same text before the trailing digits, compared ignoring case), keeping its zero padding
-    (``ADM/2026/0142`` -> ``ADM/2026/0143``), skipping numbers already taken. ``None`` when the
-    school has no admission numbers yet or the latest has no trailing digits. Only a proposal:
-    the office checks it against the physical register (BR-01) and may type another one. System
-    read (numbers only, no student data)."""
+    """A proposal for the next admission register number (ADR-0061; FR-ENQ-027, FR-QA5-035): the
+    number after the highest one in the series of the most recently created student's number (the
+    same text and year around the digits that count up, compared ignoring case), keeping its zero
+    padding (``ADM/2026/0142`` -> ``ADM/2026/0143``, ``142/2026`` -> ``143/2026``), skipping
+    numbers already taken. ``None`` when the school has no admission numbers yet or the latest
+    has no digits. Only a proposal: the office checks it against the physical register (BR-01)
+    and may type another one. System read (numbers only, no student data)."""
     latest = repo.newest_admission_number(session)
-    found = _ADMISSION_SERIES.match(latest) if latest else None
-    if found is None:
+    pieces = _DIGITS.split(latest) if latest else []
+    if len(pieces) < 3:
         return None
-    prefix, digits = found.group(1), found.group(2)
+    around = tuple(t.upper() for t in pieces[::2])
     taken = {n.upper() for n in repo.admission_numbers(session).values()}
-    highest = 0
-    for number in taken:
-        match = _ADMISSION_SERIES.match(number)
-        if match is not None and match.group(1) == prefix.upper():
-            highest = max(highest, int(match.group(2)))
+    series = [
+        tuple(parts[1::2]) for n in taken if tuple((parts := _DIGITS.split(n))[::2]) == around
+    ]
+    own = tuple(pieces[1::2])
+    at = _serial_part(own, series)
+    highest = max(int(g[at]) for g in series if g[:at] + g[at + 1 :] == own[:at] + own[at + 1 :])
     for step in range(1, 1000):
-        candidate = f"{prefix}{highest + step:0{len(digits)}d}"
+        pieces[2 * at + 1] = f"{highest + step:0{len(own[at])}d}"
+        candidate = "".join(pieces)
         if _ADMISSION_NO.match(candidate) is None:
             return None
         if candidate.upper() not in taken:
@@ -3519,15 +3571,16 @@ def guardians_of_students(
 
 
 def first_names(session: Session, student_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, str]:
-    """Each student's first name (the first word of the display name) for a parent message
+    """Each student's first name (:func:`first_name_of`) for a parent message
     (R2-3G: absence alerts, fee reminders and receipts carry only the child's first name,
     PRV-026). System read; ``student_ids`` MUST come from a record the caller already reached
-    (an attendance mark, a fee account, a receipt). Students without a name are left out."""
+    (an attendance mark, a fee account, a receipt). Students without a name are left out.
+    Never an initial, as on the parent page: "K. VENKATA SAI" is Venkata, not "K." (FR-QA5-036)."""
     out: dict[uuid.UUID, str] = {}
     for row in repo.summary_rows(session, set(student_ids)):
-        name = (row.full_name or "").split()
-        if name:
-            out[row.id] = name[0]
+        words = (row.full_name or "").split()
+        if words:
+            out[row.id] = first_name_of(row.full_name) or words[0]
     return out
 
 
@@ -4528,12 +4581,12 @@ def first_name_of(full_name: str | None) -> str:
 def parent_page_child(session: Session, student_id: uuid.UUID) -> ParentChild | None:
     """First name and current class of a student, for a parent link whose guardian the caller
     has checked with :func:`guardian_student_ids` (system read, no scope)."""
-    rows = repo.summary_rows(session, [student_id])
+    structure = _structure(session)
+    rows = repo.summary_rows(session, [student_id], structure.year_id)
     if not rows:
         return None
     row = rows[0]
-    structure = _structure(session)
-    section = structure.sections.get(row.current_section_id) if row.current_section_id else None
+    section = structure.sections.get(row.section_id) if row.section_id else None
     klass = structure.classes.get(section.class_id) if section is not None else None
     return ParentChild(
         first_name=first_name_of(row.full_name),

@@ -48,6 +48,8 @@ from app.students.schemas import SearchFilters, StudentSummary
 from app.tenancy import service as tenancy
 
 LATE_FEE_NAME = "Late fee"
+CHEQUE_CHARGE_NAME = "Cheque return charge"
+BOTH_NAME = "Late fee and cheque return charge"
 
 
 @dataclass
@@ -84,6 +86,14 @@ class Bucket:
     @property
     def paid(self) -> Decimal:
         return -self.payment - self.reversal
+
+    @property
+    def charge_name(self) -> str | None:
+        """What the line without a fee head is when it is more than a late fee: the bank's charge
+        of a returned cheque stands on it as an adjustment above zero (FR-FIT-045, FR-QA5-043)."""
+        if self.head_id is not None or self.adjustment <= 0:
+            return None
+        return BOTH_NAME if self.late_fee > 0 else CHEQUE_CHARGE_NAME
 
     def add(self, kind: str, amount: Decimal, *, addon: bool = False) -> None:
         if addon:
@@ -229,7 +239,7 @@ def _describe(
             due_on=due_on,
             head_id=b.head_id,
             head_code=head.code if head else None,
-            head_name=head.name if head else None,
+            head_name=head.name if head else b.charge_name,
             collectable=collectable,
             charged=b.charged,
             concession=-b.concession,
@@ -239,6 +249,7 @@ def _describe(
             due=family,
             overdue=family > 0 and due_on is not None and due_on < today,
             sponsored=sponsored,
+            refunded=b.refund,
         )
         key = (
             due_on or dt.date.max,

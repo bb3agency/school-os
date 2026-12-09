@@ -1084,11 +1084,6 @@ def parent_stop(session: Session, account_id: uuid.UUID) -> str:
     return "cancelled"
 
 
-def parent_receipt_via(details: dict[str, Any] | None) -> bool:
-    """Whether a receipt's ``mode_details`` say it was paid by UPI Autopay."""
-    return bool(details) and (details or {}).get("via") == VIA
-
-
 # --- provider events (webhook inbox; FR-FEE-185, FR-FEE-188) --------------------------------------
 
 
@@ -1626,7 +1621,6 @@ __all__ = [
     "invite",
     "is_monthly",
     "list_mandates",
-    "parent_receipt_via",
     "parent_start",
     "parent_stop",
     "parent_view",

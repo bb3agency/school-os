@@ -499,6 +499,61 @@ def test_FR_DEMO_004_reset_purges_and_seeds_the_next_generation(
     assert seeded.reset["tenants"][0]["outcome"] == "created"
 
 
+def test_FR_QA5_078_the_operators_see_the_demo_school_and_not_the_one_before(
+    seeded: Seeded, admin_engine: Engine
+) -> None:
+    # Guide stop 15 ("Schools, plans, invoices") and "support looks at a problem" need it there:
+    # only make seed-synthetic's schools had a fleet row, so the demo school was in no list.
+    with admin_engine.connect() as c:
+        rows = {
+            r.tenant_id: r
+            for r in c.execute(
+                text(
+                    "SELECT d.tenant_id, d.school_name, d.tenant_status, d.status,"
+                    " (SELECT string_agg(p.code || ':' || s.status, ',')"
+                    "    FROM platform.subscriptions s JOIN platform.plans p ON p.id = s.plan_id"
+                    "   WHERE s.tenant_id = d.tenant_id) AS subscription,"
+                    " (SELECT count(*) FROM platform.invoices i WHERE i.tenant_id = d.tenant_id"
+                    "    AND i.status = 'issued') AS unpaid,"
+                    " (SELECT count(*) FROM platform.invoices i WHERE i.tenant_id = d.tenant_id"
+                    "    AND i.status = 'issued' AND i.due_date < current_date) AS overdue"
+                    " FROM platform.deployments d WHERE d.tenant_id = ANY(:t)"
+                ),
+                {"t": [seeded.tenant_id, seeded.live_tenant_id]},
+            )
+        }
+    live, old = rows[seeded.live_tenant_id], rows[seeded.tenant_id]
+    assert live.school_name == demo.DEMO_SCHOOL_NAME
+    assert (live.tenant_status, live.status) == ("active", "healthy")
+    assert live.subscription == "shared:active"
+    assert (live.unpaid, live.overdue) == (1, 0)
+    assert (old.tenant_status, old.status) == ("deleted", "decommissioned")
+    assert old.subscription == "shared:cancelled"
+    assert old.unpaid == 0
+
+
+def test_FR_QA5_086_the_demo_school_was_checked_once_whole_and_counted(
+    seeded: Seeded, admin_engine: Engine
+) -> None:
+    # The worker's own small runs left findings, so the seed skipped the whole check and home said
+    # "the checks have not run yet" beside 15 blocking problems; Plan and billing said "Students 0".
+    with admin_engine.connect() as c:
+        manual: int = c.execute(
+            text(
+                "SELECT count(*) FROM sis.dq_runs WHERE tenant_id = :t AND trigger = 'manual'"
+                " AND status = 'completed'"
+            ),
+            {"t": seeded.live_tenant_id},
+        ).scalar_one()
+        students: int | None = c.execute(
+            text("SELECT max(students_active) FROM platform.usage_daily WHERE tenant_id = :t"),
+            {"t": seeded.live_tenant_id},
+        ).scalar_one()
+    assert manual >= 1
+    assert students is not None
+    assert students >= STUDENTS
+
+
 def test_FR_DEMO_004_reset_touches_only_demo_schools(seeded: Seeded) -> None:
     touched = {r["code"] for r in seeded.reset["reset"]}
     assert touched

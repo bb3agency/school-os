@@ -15,6 +15,7 @@ import { SaveBar } from "@/components/ui/SaveBar";
 import { SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { useSectionOptions } from "@/features/findings/data";
+import { useReportDirty, useSectionDraft } from "@/features/sheets/section-draft";
 import { Link } from "@/i18n/navigation";
 import { useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
@@ -43,7 +44,15 @@ import {
 
 const PROFILE = "cbse-second-exam-2027";
 
-function Grid({ grid, canEdit }: { grid: SecondGrid; canEdit: boolean }) {
+function Grid({
+  grid,
+  canEdit,
+  onDirty,
+}: {
+  grid: SecondGrid;
+  canEdit: boolean;
+  onDirty: (dirty: boolean) => void;
+}) {
   const t = useTranslations("boardMarks.second");
   const locale = useLocale();
   const api = useBffClient("staff");
@@ -73,6 +82,7 @@ function Grid({ grid, canEdit }: { grid: SecondGrid; canEdit: boolean }) {
     })
     .filter((e): e is SecondEntry => e !== null);
   const dirty = entries.length > 0;
+  useReportDirty(canEdit && dirty, onDirty);
   const save = useApiMutation(
     () => saveSecondExam(api, grid.section_id, { source, rows: entries }),
     {
@@ -346,6 +356,7 @@ export function SecondExamScreen() {
   const allowed = can(STUDENT_READ);
   const { sections, loading } = useSectionOptions();
   const [sectionId, setSectionId] = useState("");
+  const { onDirty, leave } = useSectionDraft();
   const grid = useQuery({
     queryKey: BOARD_MARKS_KEYS.second(sectionId),
     queryFn: () => fetchSecondExam(api, sectionId),
@@ -401,7 +412,10 @@ export function SecondExamScreen() {
           disabled={loading}
           placeholder={t("chooseSection")}
           options={sections.map((s) => ({ value: s.id, label: s.label }))}
-          onChange={(event) => setSectionId(event.target.value)}
+          onChange={(event) => {
+            const next = event.target.value;
+            leave(() => setSectionId(next));
+          }}
         />
         {can(DQ_READ) ? (
           <Link href="/findings" className="pb-2 text-sm text-primary underline">
@@ -417,7 +431,7 @@ export function SecondExamScreen() {
         <LoadingState label={t("loading")} />
       ) : (
         <>
-          <Grid key={data.section_id} grid={data} canEdit={can(STUDENT_EDIT)} />
+          <Grid key={data.section_id} grid={data} canEdit={can(STUDENT_EDIT)} onDirty={onDirty} />
           {data.scheme && can(EXPORT_BOARD) ? (
             <Card title={t("sheetTitle")} description={t("sheetBody")}>
               <SheetDownload

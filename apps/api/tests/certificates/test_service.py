@@ -421,6 +421,69 @@ def test_US_1102_AC4_one_live_tc_per_student(school: Any) -> None:
     assert exc.value.code == "transfer_certificate_exists"
 
 
+def _comes_back(admin: Engine, sid: uuid.UUID) -> None:
+    with admin.begin() as c:
+        c.execute(text("UPDATE sis.students SET status = 'active' WHERE id = :i"), {"i": sid})
+        c.execute(
+            text(
+                "UPDATE sis.enrollments SET status = 'active', ended_on = NULL "
+                "WHERE student_id = :i"
+            ),
+            {"i": sid},
+        )
+
+
+def test_FR_QA5_061_a_pupil_who_came_back_gets_a_second_tc_when_leaving_again(
+    school: Any, admin_engine: Engine
+) -> None:
+    """The first TC is at another school and stays valid; the office was told to open it instead
+    and could only cancel it to give the family its certificate."""
+    from app.certificates import tc_requests
+    from app.certificates.schemas import TcRequestIn
+
+    sid = C.student(school)
+    first = C.issued_tc(school, sid)
+    with pytest.raises(Conflict):  # still one per stay
+        C.pending_tc(school, sid)
+    _comes_back(admin_engine, sid)
+    office = school.people["office_admin"]
+    asked = C.call(
+        school,
+        office,
+        "office_admin",
+        tc_requests.log_request,
+        TcRequestIn(student_id=sid, received_on=C.today(), channel="paper"),
+    )
+    assert (asked.status, asked.certificate_id) == ("received", None)  # not "ready" with the old
+    second = C.pending_tc(school, sid)
+    with pytest.raises(Conflict) as exc:
+        C.pending_tc(school, sid)
+    assert exc.value.code == "transfer_certificate_exists"
+    second = C.approve(school, second)
+    assert second.serial != first.serial
+    assert C.row(admin_engine, first.id)["status"] == "issued"
+    assert C.student_status(admin_engine, sid) == "left"
+    with pytest.raises(Conflict):
+        C.pending_tc(school, sid)
+    page = C.call(
+        school, office, "office_admin", certificates.admission_register_page, academic_year_id=None
+    )
+    assert f"{first.serial}, {second.serial}" in page
+
+
+def test_FR_QA5_062_a_class_of_admission_recorded_meanwhile_does_not_block_the_approval(
+    school: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The clerk typed the class of admission on the request; then it was written in the record.
+    The approver got "unknown field" for a box nobody could see."""
+    sid = C.student(school)
+    monkeypatch.setattr(certificates, "_asks_admission_class", lambda record: True)
+    inputs = C.tc_inputs(admission_class="Class VI")
+    tc = C.issue(school, sid, "transfer", inputs=inputs)
+    monkeypatch.setattr(certificates, "_asks_admission_class", lambda record: False)
+    assert C.approve(school, tc).status == "issued"
+
+
 def test_FR_CERT_002_blockers_checked_again_at_approval(school: Any) -> None:
     dq = _dq()
     sid = C.student(school, extra=dq.aadhaar(dob="2012-03-14"))

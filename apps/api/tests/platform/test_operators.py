@@ -34,16 +34,9 @@ def test_FR_PLT_028_invite_assign_roles_and_deactivate(
     assert invited.status_code == 201, invited.text
     op_id = invited.json()["id"]
     assert (invited.json()["status"], invited.json()["roles"]) == ("invited", ["support_agent"])
-    roles = api.call(
-        "PUT",
-        f"/operators/{op_id}/roles",
-        owner,
-        json={"roles": ["billing_admin", "platform_viewer"]},
-    )
+    roles = api.set_roles(owner, op_id, ["billing_admin", "platform_viewer"])
     assert roles.json()["roles"] == ["billing_admin", "platform_viewer"]
-    own = api.call(
-        "PUT", f"/operators/{owner.id}/roles", owner, json={"roles": ["platform_viewer"]}
-    )
+    own = api.set_roles(owner, owner.id, ["platform_viewer"])
     assert (own.status_code, own.json()["code"]) == (409, "own_roles")
     gone = api.call("POST", f"/operators/{op_id}/deactivate", owner)
     assert gone.json()["status"] == "deactivated"
@@ -162,11 +155,9 @@ def test_FR_ACC_082_changed_roles_end_sessions_and_deactivating_deletes_the_acco
         return found.open_sessions if found is not None else None
 
     _session(account_id)
-    same = api.call("PUT", f"/operators/{op_id}/roles", owner, json={"roles": ["support_agent"]})
+    same = api.set_roles(owner, op_id, ["support_agent"])
     assert (same.status_code, sessions()) == (200, 1)
-    changed = api.call(
-        "PUT", f"/operators/{op_id}/roles", owner, json={"roles": ["platform_viewer"]}
-    )
+    changed = api.set_roles(owner, op_id, ["platform_viewer"])
     assert (changed.status_code, sessions()) == (200, 0)
     _session(account_id)
     assert api.call("POST", f"/operators/{op_id}/deactivate", owner).status_code == 200

@@ -185,7 +185,8 @@
       "next": "Next"
     },
     "errorSummary": {
-      "title": "There is a problem"
+      "title": "There is a problem",
+      "ofField": "{field}: {message}"
     },
     "steps": {
       "done": "Done",
@@ -816,7 +817,7 @@
           "name": "Name",
           "nameHint": "As the staff will see it, for example \"Lakshmi K\".",
           "email": "Email (optional)",
-          "emailHint": "Leave it empty to remove the email address.",
+          "emailHint": "Leave it empty to remove the email address. A link sent to the old address stops working.",
           "language": "Language",
           "languageHint": "The language SchoolOS uses for this person.",
           "submit": "Save details"
@@ -935,7 +936,8 @@
         "ownName": "Sign-in name",
         "ownNameHint": "Small letters, digits, dots and dashes. The ending {suffix} stays: it is your school's.",
         "email": "Email (optional)",
-        "emailHint": "With an email they can get a new password themselves when they forget it.",
+        "emailHint": "Once they have confirmed it, they can get a new password themselves when they forget it.",
+        "emailHintOff": "SchoolOS can't send e-mail here yet, so the first password is on a slip.",
         "delivery": "How do they get their first password?",
         "deliveryOption": {
           "one_time_password": "On a slip from you",
@@ -1039,12 +1041,14 @@
           },
           "hint": {
             "one_time_password": "You print or write down a one-time password and hand it over.",
-            "email_link": "They get a link at {email}. Their old password works until they use it."
+            "email_link": "They get a link at {email}. Their old password works until they use it.",
+            "email_link_own": "They get a link at the e-mail they confirmed themselves. Their old password works until they use it."
           },
           "givenTitle": "New one-time password for {name}",
           "givenBody": "Hand over this slip. The password is shown only now.",
           "sentTitle": "The link is on its way",
-          "sentBody": "It goes to {email} and works once, until {date}."
+          "sentBody": "It goes to {email} and works once, until {date}.",
+          "sentBodyOwn": "It goes to the e-mail they confirmed themselves and works once, until {date}."
         },
         "phone": {
           "when": "Lost or changed the phone",
@@ -2335,6 +2339,7 @@
       "colStarts": "Starts",
       "colEnds": "Ends",
       "cancelAnnouncement": "Cancel",
+      "cancelConfirm": "Cancel announcement",
       "cancelTitle": "Cancel this announcement?",
       "cancelBody": "Schools stop seeing it straight away.",
       "edit": "Edit",
@@ -3183,11 +3188,14 @@
       "statuses": {
         "running": "Running",
         "succeeded": "Finished",
-        "failed": "Failed"
+        "failed": "Failed",
+        "stopped": "Stopped"
       },
       "startedAt": "Started {when}",
       "runningTitle": "This job is still running",
       "runningBody": "This page updates by itself every few seconds until the job finishes.",
+      "staleTitle": "This job stopped without finishing",
+      "staleBody": "It has been running for longer than any job may, so it was cut off. Start it again from its page: what it already did is not done twice.",
       "errorTitle": "The job stopped with an error",
       "factsTitle": "About this job",
       "colStarted": "Started",
@@ -3318,7 +3326,7 @@
     "crashTitle": "This page could not be shown",
     "crashBody": "Something went wrong while opening it. Try again. If it keeps happening, go to the home page and contact support.",
     "load": {
-      "forbidden": "You don't have access to this. Ask your school's office admin if you need it.",
+      "forbidden": "You don't have access to this. Ask the person who gives out roles if you need it.",
       "active_tenant_required": "You work in more than one school. Choose the school first, then open this page again.",
       "mfa_required": "Your role needs two-step sign-in. Turn it on in “Your account”, then try again.",
       "tenant_suspended": "This school's access is paused. The owner can contact SchoolOS support.",
@@ -3600,6 +3608,7 @@
       "formula_cell": "The file has formulas. Download it again and upload that copy without changing it.",
       "unsupported_file_type": "This type of file can't be used here. Choose another file.",
       "document_not_ready": "This file is still being checked. Wait a minute and try again, or choose another.",
+      "before_deposit": "This is before the day the cheque was taken to the bank. Choose a later date.",
       "before_receipt": "This is before the date of the receipt. Choose a later date.",
       "class_board_not_declared": "This is not one of the school's boards. Add it to the school's boards first.",
       "digits12_required": "Enter all 12 digits.",
@@ -3645,7 +3654,7 @@
       "password_sequence": "This is a sequence like 123456 or qwerty. Use words instead.",
       "password_refused": "This password can't be used. Choose another one, for example three or four words.",
       "wrong_password": "That is not your password. Type it again.",
-      "invalid_code": "That code is not right. Wait for the app to show a new one, then type it here.",
+      "invalid_code": "That code is not right. Type the next one from the app. If that fails too, check that your phone sets its time by itself. A recovery code works only once.",
       "code_required": "Enter the code from your app.",
       "password_same_as_before": "This is the password you have now. Choose a different one.",
       "sign_in_name_invalid": "Use small letters, digits, dots and dashes, starting and ending with a letter or digit.",
@@ -3669,7 +3678,7 @@
       },
       "generic": {
         "title": "Something went wrong",
-        "body": "Try again. If it keeps happening, contact support and give them the reference below."
+        "body": "Try again. If it keeps happening, contact support."
       },
       "same_operator": {
         "title": "A different operator must do this step",
@@ -4208,6 +4217,10 @@
       "tasks_not_all": {
         "title": "Only your tasks",
         "body": "You can see only the tasks given to you."
+      },
+      "report_cards_outdated": {
+        "title": "These cards are older than the marks",
+        "body": "A mark or a remark changed after the cards were made. Make the report cards again, check them, then approve the new ones."
       }
     },
     "stepUp": {
@@ -4233,6 +4246,7 @@
   "auth": {
     "signedInAs": "Signed in as {name}",
     "lockNow": "Lock now",
+    "lockUnsaved": "Some work on this computer is not saved yet: attendance, marks or ticks. If you lock now, it is lost. Lock anyway?",
     "lockNowHint": "Sign out at once so no one else can use this computer as you.",
     "signOut": "Sign out",
     "signingOut": "Signing out…",
@@ -4645,6 +4659,7 @@
       "historyDescription": "Every value recorded for this student, newest first. Replaced values stay in the history; nothing is deleted.",
       "historyTimeline": "Recorded values, newest first",
       "historyInUse": "In use",
+      "historyNotUsed": "Not the value used",
       "historyCorrection": "Correction request",
       "issueCertificateLink": "Issue a certificate",
       "certificatesLink": "Certificates of this student",
@@ -4670,6 +4685,7 @@
       "field": "Field",
       "source": "Source",
       "sourceHint": "Where you read this value.",
+      "otherStaysInUse": "The value from this source stays in use: {source}. To replace it, choose that source.",
       "value": "Value",
       "digits4Hint": "Only the last 4 digits of the Aadhaar number, for example 1234.",
       "digits4Invalid": "Enter exactly 4 digits: the last 4 digits of the Aadhaar number.",
@@ -4805,7 +4821,7 @@
       "matches": "Matches the register"
     },
     "enrolments": {
-      "description": "Every year the student was in a section, newest first. Correct a roll number here, or move the student to another section of the same class.",
+      "description": "Every year the student was in a section, newest first. Correct a roll number here, or a section that was saved wrong.",
       "table": "Enrolments by year",
       "colYear": "Academic year",
       "colSection": "Class and section",
@@ -4828,7 +4844,7 @@
       },
       "edit": "Correct",
       "editTitle": "Correct this enrolment",
-      "editDescription": "Correct the roll number, or move the student to another section of the same class this year. To change the class, use “Change class or section”.",
+      "editDescription": "Correct the roll number, or the section if it was saved wrong: the student then counts as in the right one from the start. For a move during the year use “Change class or section”, which keeps the days in the old section.",
       "editDescriptionClosed": "Correct the roll number of this enrolment. The class and section can't be changed.",
       "section": "Section",
       "sectionHint": "Sections of the same class and academic year.",
@@ -5116,7 +5132,10 @@
       "no_section": "no section was given. Add a section column, or add students to sections later.",
       "section_required": "the section is missing. Fill it in the file.",
       "section_out_of_scope": "this section is not one of your classes.",
-      "enrolment_unchanged": "the student is already in this section.",
+      "enrolment_unchanged": "in SchoolOS the student is in another class or section, or in none. An import doesn't move anybody: change it on the student's page.",
+      "roll_no_unchanged": "the roll number of a student who is already here is not changed by an import. Change it on the student's page.",
+      "admission_no_zeros": "a student here has this number with another count of zeros at the front (0457 and 457). Excel drops them: write the number as in SchoolOS, in a column formatted as Text.",
+      "date_maybe_swapped": "Excel may have changed the day and the month of this date. Check it with the register.",
       "no_current_academic_year": "no academic year is marked as current. Mark one under school structure first.",
       "class_section_conflict": "use either one \"class and section\" column or separate class and section columns, not both.",
       "duplicate_target": "another column already fills this field. Choose a different field, or don't import this column.",
@@ -7173,6 +7192,7 @@
       "classBoardsHint": "Your school runs more than one board. Say which board each class follows for registration.",
       "classLabel": "Class {code}",
       "classFollows": "Class {code}: {board}",
+      "classesFollow": "Classes {from} to {to}: {board}",
       "notSet": "Not set",
       "modeField": "How you use SchoolOS",
       "modes": {
@@ -10589,7 +10609,9 @@
       "total": "Total",
       "notTaken": "Not marked yet",
       "dayOff": "No school"
-    }
+    },
+    "dayOff": "Day off",
+    "dayOffLegend": "H: a day off now. Its marks stay here and count in no total."
   },
   "marks": {
     "nav": "Marks",
@@ -10648,11 +10670,11 @@
         "nothingEntered": "Type at least one student's marks.",
         "subjectChoose": "Choose the subject."
       },
-      "cellInvalid": "Type a number from 0 to {max}, or AB.",
+      "cellInvalid": "Type a number from 0 to {max}, or AB. Leave it empty if the student does not write this subject.",
       "position": "Student {current, number} of {total, number}",
       "previous": "Previous student",
       "next": "Next student",
-      "keyboardHint": "Press Enter or the down arrow to go to the next student.",
+      "keyboardHint": "Press Enter or the down arrow to go to the next student. A column of marks copied from a sheet can be pasted into the first box.",
       "discard": "Clear typed marks",
       "changedBySomeone": "Someone else saved marks for this exam while you were typing, so nothing was saved. The table now shows their marks and your typed marks are kept. Check them, then save again.",
       "lockedWhileTyping": "This exam was locked while you were typing, so nothing was saved. Ask the principal to unlock it if the marks must change.",
@@ -10665,7 +10687,12 @@
       "previousShort": "Previous",
       "nextShort": "Next",
       "goTo": "Go to a student",
-      "typedCount": "{typed, number} of {total, number} typed"
+      "typedCount": "{typed, number} of {total, number} typed",
+      "paste": {
+        "done": "Pasted {count, plural, one {# mark} other {# marks}}: from {from} to {to}. Check them against the sheet, then save.",
+        "tooMany": "Nothing was pasted: the sheet has {count, plural, one {# mark} other {# marks}} but only {left, plural, one {# student is} other {# students are}} left from this box down. Copy fewer rows, or paste into a box higher up.",
+        "columns": "Nothing was pasted: copy only the marks column from the sheet, not the roll numbers or names beside it."
+      }
     },
     "import": {
       "title": "Add marks from a sheet",
@@ -11991,6 +12018,7 @@
         "no_optin": "The guardian has not agreed to these messages",
         "opted_out": "The guardian stopped these messages",
         "optin_for_other_number": "The number changed after the guardian agreed",
+        "same_number": "Another parent with the same mobile number gets it, so it is sent once",
         "no_mobile_number": "No mobile number on record",
         "messaging_paused": "Sending was paused",
         "messaging_not_connected": "WhatsApp was not connected",
@@ -12023,6 +12051,7 @@
         "guardian_unlinked": "The guardian was removed from the student's record",
         "student_left": "The student left the school",
         "mark_changed": "The attendance mark was corrected",
+        "day_off": "The school declared that day a holiday, so the alert was not sent",
         "fee_paid": "The fee was paid before the reminder went out",
         "amount_changed": "Part of the fee was paid, so the amount in the message was out of date",
         "receipt_cancelled": "The receipt was cancelled",
@@ -12517,6 +12546,7 @@
       "calendarName": "School closed: {reason}",
       "calendarAdded": "{marks, plural, =0 {These days are a holiday in the school calendar now.} one {These days are a holiday in the school calendar now; # attendance mark on them no longer counts.} other {These days are a holiday in the school calendar now; # attendance marks on them no longer count.}}",
       "calendarAlready": "The school calendar already has an entry on these days.",
+      "calendarPartly": "{count, plural, one {This day already had an entry: {dates}. It was left as it is.} other {These days already had an entry: {dates}. They were left as they are.}}",
       "calendarFailed": "The message is on its way, but the days could not be put in the school calendar. Add them in Settings, School calendar."
     },
     "contacts": {
@@ -12836,6 +12866,8 @@
         "lateFee": "Late fee",
         "adjustment": "Adjustment",
         "paid": "Paid",
+        "refunded": "Returned",
+        "sponsored": "From a sponsor",
         "due": "Due"
       },
       "lateFee": "Late fee",
@@ -13081,6 +13113,9 @@
       "refundDueAgain": "Money returned is due again unless the fee was lowered before. If the student left or the fee is no longer owed, lower it with an adjustment on the fee account after the refund.",
       "refundAmount": "Refund amount (₹)",
       "refundMode": "Refund by",
+      "refundCheque": "Number of the school's cheque",
+      "refundReference": "Bank reference (if you have it)",
+      "refundReferenceHint": "Printed on the refund voucher. Leave it empty when the transfer is made after approval.",
       "cancellationTitle": "Cancellation",
       "requestedBy": "Requested by {name} on {when}",
       "toApprovals": "Go to fee approvals",
@@ -13261,6 +13296,7 @@
       "class": "Class",
       "allClasses": "All classes",
       "csv": "Download dues (CSV)",
+      "csvWithoutName": "Download dues (CSV), the whole list without the name search",
       "printSlip": "Print due slip",
       "printSlips": "Print due slips to send home…",
       "slipsTitle": "Fee due slips",
@@ -14326,6 +14362,8 @@
       "depositedOn": "Deposited on",
       "depositDone": "{count, plural, one {# cheque marked deposited} other {# cheques marked deposited}}{skipped, plural, =0 {.} other {; # could not be marked.}}",
       "printSlip": "Print deposit list",
+      "shared": "One cheque for {count} receipts",
+      "returnShared": "This one cheque paid {count} receipts: each of them is asked to be cancelled.",
       "markReturned": "Returned by bank",
       "returnTitle": "Cheque {number} returned by the bank",
       "returnBody": "This asks for the receipt to be cancelled with the reason \"Cheque dishonoured\". Another person with the right to cancel receipts approves it.",
@@ -14792,7 +14830,7 @@
       "percentOf": "{value}% of each fee line",
       "amountOf": "{amount} a year",
       "suggestionsTitle": "Children who qualify",
-      "qualify": "{count, plural, one {# student qualifies under your rule} other {# students qualify under your rule}}",
+      "qualify": "{count, plural, =0 {No new concession to ask for} one {# student qualifies under your rule} other {# students qualify under your rule}}",
       "choose": "Choose",
       "chooseStudent": "Choose {name}",
       "chooseAll": "Choose all",
@@ -15805,7 +15843,8 @@
     "ask": {
       "title": "AI answers this month",
       "used": "{answers, plural, one {# answer} other {# answers}} used",
-      "usedOf": "{answers} of {included} answers in your bundle used"
+      "usedOf": "{answers} of {included} answers in your bundle used",
+      "noneIncluded": "Your plan includes no AI answers."
     },
     "preferences": {
       "title": "How you get the brief",
@@ -15881,6 +15920,12 @@
         "aria": "Reject the hold on {subject}",
         "title": "Reject this hold?",
         "consequence": "The hold is not placed. Nothing else changes."
+      },
+      "withdraw": {
+        "label": "Withdraw",
+        "aria": "Withdraw your request for a hold on {subject}",
+        "title": "Withdraw your request?",
+        "consequence": "The hold is not placed. You can ask again later."
       },
       "request-lift": {
         "label": "Ask to lift",
@@ -17279,7 +17324,8 @@
     "show": "Show",
     "showAll": "All ({count, number})",
     "showLook": "To look at ({count, number})",
-    "tally": "{count, number} {result}"
+    "tally": "{count, number} {result}",
+    "figuresMoved": "The marks or days changed since. Save again to keep the new ones."
   },
   "udise": {
     "nav": "UDISE+ corrections",
@@ -17792,7 +17838,8 @@
       "make": "Download as one PDF"
     },
     "period": "Attendance from and to",
-    "printAll": "{count, plural, one {Print the certificate} other {Print all # certificates}}"
+    "printAll": "{count, plural, one {Print the certificate} other {Print all # certificates}}",
+    "printPart": "Print {from} to {to}"
   },
   "completeness": {
     "nav": "Entry progress",
@@ -19299,7 +19346,10 @@
         "failed": "Failed"
       },
       "pdfsMaking": "Making the PDFs",
-      "pdfsLeave": "You can leave this page. Cards that are ready can be printed now."
+      "pdfsLeave": "You can leave this page. Cards that are ready can be printed now.",
+      "outdatedTitle": "A mark or a remark changed after these cards were made",
+      "outdatedDraft": "Make the cards again, then approve the new ones.",
+      "outdatedApproved": "The printed cards and the parents' links still show the old marks. Make the cards again and approve them, then print them and give the new ones out."
     },
     "schemes": {
       "title": "Assessment schemes",
@@ -20162,7 +20212,9 @@
         "ready": "Ready",
         "failed": "Failed"
       },
-      "pdfsMaking": "Making the PDFs"
+      "pdfsMaking": "Making the PDFs",
+      "outdatedTitle": "Something was entered after these cards were made",
+      "outdatedBody": "Make the cards again, then approve the new ones."
     },
     "settings": {
       "title": "Progress card setup",
@@ -20219,6 +20271,10 @@
       "pdf_not_ready": {
         "title": "The PDF is not ready yet",
         "body": "Try again in a moment."
+      },
+      "hpc_cards_outdated": {
+        "title": "Something was entered after these cards were made",
+        "body": "Make the progress cards again, check them, then approve the new ones."
       }
     }
   },
@@ -20453,7 +20509,9 @@
     "filterCategory": "Group",
     "findClear": "Show everyone",
     "findNone": "Nobody matches. Check the spelling or choose another group.",
-    "find": "Find a person"
+    "find": "Find a person",
+    "cutTitle": "Not everyone is listed",
+    "cutBody": "This list shows {shown, number} of the {total, number} people in the register, those working here first. The numbers above count everybody."
   },
   "seniorSecondary": {
     "nav": {
@@ -20555,7 +20613,7 @@
       "titleXii": "Class XII list of candidates: subjects",
       "counts": "{ready} of {total} ready · {noStream} without a stream",
       "print": "Print",
-      "findingsHint": "To list these as data-quality findings, run the checks for {profile} on the findings screen. Nothing is corrected automatically.",
+      "findingsHint": "To list these as data-quality findings, run the CBSE check under Check before submitting. Nothing is corrected automatically.",
       "tableLabel": "Students with their stream and subjects",
       "colStream": "Stream",
       "colSubjects": "Subjects (in order)",
@@ -21182,7 +21240,7 @@
       "too_many_attempts": "Too many attempts. Wait a few minutes, then try again.",
       "waitSeconds": "Too many attempts. Wait {seconds, plural, one {# second} other {# seconds}}, then try again.",
       "waitMinutes": "Too many attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}. It unlocks by itself; nobody has to do anything.",
-      "signin_expired": "This took longer than 10 minutes, so we stopped for safety. Sign in again.",
+      "signin_expired": "This step is over: it took longer than 10 minutes, or it was finished or stopped somewhere else. Sign in again.",
       "signin_unavailable": "Signing in is not available right now. Your password is fine. Try again in a few minutes.",
       "link_invalid": "This link no longer works. Ask for a new one.",
       "mfa_required": "Your new role needs two-step sign-in. Sign in again and we will help you set it up.",
@@ -21195,7 +21253,7 @@
       "title": "Enter your code",
       "intro": "Open the authenticator app on your phone and type the code it shows for SchoolOS.",
       "submit": "Continue",
-      "lost": "No phone and no codes? Ask your school office to turn off your two-step sign-in.",
+      "lost": "No phone and no codes? Ask your school office to turn off your two-step sign-in. An owner asks another owner, or SchoolOS support.",
       "lostOperator": "No phone and no codes? Ask a platform owner to reset your two-step sign-in."
     },
     "setUp": {
@@ -21215,13 +21273,15 @@
     },
     "forgot": {
       "title": "Forgot your password?",
-      "intro": "We can e-mail you a link to choose a new one.",
+      "intro": "If you confirmed an e-mail for your account, we can send you a link to choose a new one.",
       "identifier": "Sign-in name or e-mail",
       "submit": "Send the link",
       "sentTitle": "Check your e-mail",
       "sentBody": "If this sign-in name has a confirmed e-mail, we have sent a link to it. The link works for 30 minutes. Look in the spam folder too.",
       "noEmailTitle": "No e-mail with SchoolOS?",
-      "noEmailBody": "Ask your school office for a new password. They can make one for you in a minute."
+      "noEmailBody": "Ask your school office for a new password. They can make one for you in a minute. An owner asks another owner, or SchoolOS support.",
+      "offTitle": "No e-mail is sent here",
+      "offBody": "SchoolOS can't send e-mail here yet, so there is no link to wait for."
     },
     "link": {
       "title": "Your SchoolOS link",
@@ -21272,11 +21332,11 @@
       "email": "E-mail",
       "noEmail": "None yet",
       "emailHint": "With a confirmed e-mail you can sign in with it, and reset your password yourself.",
-      "emailConfirmHint": "Open the link we sent you, or ask for a new one.",
+      "emailConfirmHint": "It does not work for signing in yet. We send a link there, and you open it.",
       "emailConfirmed": "Confirmed",
       "emailNotConfirmed": "Not confirmed",
       "addEmail": "Add an e-mail",
-      "confirmEmail": "Send the link again",
+      "confirmEmail": "Confirm this e-mail",
       "changeEmail": "Change e-mail",
       "emailTitle": "Confirm your e-mail",
       "emailDialog": "We send a link to this address. Use one that only you read, not the school's shared mailbox.",

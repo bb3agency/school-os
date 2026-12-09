@@ -40,7 +40,7 @@ C = Certificate.__table__
 
 
 _CONFLICTS: dict[str, tuple[str, str]] = {
-    "certificates_one_live_tc": (
+    "certificates_one_live_tc_per_stay": (
         "transfer_certificate_exists",
         "This student already has a transfer certificate that is issued or waiting for "
         "approval. Open it instead of preparing a new one.",
@@ -319,18 +319,31 @@ def get_many(session: Session, ids: Collection[uuid.UUID]) -> dict[uuid.UUID, Ce
 def transfer_certificates_of(
     session: Session, student_ids: Sequence[uuid.UUID]
 ) -> dict[uuid.UUID, Certificate]:
-    """The issued (not cancelled) original TC of each student, if any."""
+    """The issued (not cancelled) original TC of each student, if any: the last one of a pupil who
+    came back and left again."""
+    return {sid: rows[-1] for sid, rows in issued_transfers(session, student_ids).items()}
+
+
+def issued_transfers(
+    session: Session, student_ids: Sequence[uuid.UUID]
+) -> dict[uuid.UUID, list[Certificate]]:
+    """Every issued (not cancelled) original TC of each student that has one, oldest stay first."""
     if not student_ids:
         return {}
     rows = session.execute(
-        select(Certificate).where(
+        select(Certificate)
+        .where(
             Certificate.student_id.in_(list(student_ids)),
             Certificate.certificate_type == "transfer",
             Certificate.original_certificate_id.is_(None),
             Certificate.status == "issued",
         )
+        .order_by(Certificate.tc_stay, Certificate.issued_at)
     ).scalars()
-    return {r.student_id: r for r in rows}
+    out: dict[uuid.UUID, list[Certificate]] = {}
+    for row in rows:
+        out.setdefault(row.student_id, []).append(row)
+    return out
 
 
 # --- verification codes (R2, 0056; ADR-0045) ------------------------------------------------
@@ -470,6 +483,7 @@ __all__ = [
     "get_many",
     "insert_certificate",
     "insert_verification",
+    "issued_transfers",
     "list_certificates",
     "live_verifications",
     "next_duplicate_no",

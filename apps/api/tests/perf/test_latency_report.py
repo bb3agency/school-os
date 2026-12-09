@@ -23,6 +23,8 @@ from typing import Any
 
 import pytest
 
+from app.core import ratelimit
+
 pytestmark = [
     pytest.mark.db,
     pytest.mark.perf,
@@ -36,15 +38,28 @@ HP = sys.modules["sos_test_perf_hot_paths"]
 ROUNDS = 30
 
 
+def _fresh_budgets() -> None:
+    """Each call is timed with full rate-limit budgets, like a fresh minute: the warm-up and
+    ``ROUNDS`` calls of one parent link are 31 calls in a few seconds, over the handle's own
+    budget of 30 a minute (``public_token``), which answered 429 every night (FR-QA5-137). The
+    limiter itself is proven by tests/core/test_ratelimit.py; here it would only measure itself."""
+    limiter = ratelimit.get_rate_limiter()
+    if isinstance(limiter.store, ratelimit.InMemoryRateLimitStore):
+        limiter.store.reset()
+    limiter.fallback.reset()
+
+
 def test_NFR_PERF_021_latency_report(large: Any, api: Any) -> None:
     lines = [
         "| Screen | Request | Statements | p50 ms | p95 ms |",
         "|---|---|---|---|---|",
     ]
     for hp in HP.HOT_PATHS:
+        _fresh_budgets()
         HP.call(api, large, hp)
         timings = []
         for _ in range(ROUNDS):
+            _fresh_budgets()  # outside the timing
             start = time.perf_counter()
             res = HP.call(api, large, hp)
             timings.append((time.perf_counter() - start) * 1000)

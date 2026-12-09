@@ -56,9 +56,7 @@ function Sheet({ data, scheme }: { data: Precheck; scheme: BoardScheme | null })
       }
     >
       <div className="space-y-4">
-        <p className="text-sm text-ink-muted">
-          {t("precheck.findingsHint", { profile: data.profile_key })}
-        </p>
+        <p className="text-sm text-ink-muted">{t("precheck.findingsHint")}</p>
         {data.rows.length === 0 ? (
           <EmptyState title={t("precheck.emptyTitle")} body={t("precheck.emptyBody")} />
         ) : (
@@ -115,7 +113,7 @@ function Sheet({ data, scheme }: { data: Precheck; scheme: BoardScheme | null })
                       {row.ready ? (
                         <Badge tone="success">{t("ready")}</Badge>
                       ) : (
-                        <div className="space-y-1">
+                        <div className="min-w-48 space-y-1">
                           {scheme ? <IssueList issues={row.issues} scheme={scheme} /> : null}
                           <StreamIssueList issues={row.stream_issues} names={names} />
                         </div>

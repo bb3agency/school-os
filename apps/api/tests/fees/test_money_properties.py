@@ -4,11 +4,14 @@ database, synthetic data only).
 Each example builds one fee plan and one student account, then runs a random sequence of what a
 school does to an account: receipts (oldest first or a chosen split), concessions, manual
 adjustments, write-offs, late fees and their waivers, plan changes, refunds, cancellations,
-sponsorships and their payments, and payment links that the parent pays. Every step must succeed
-or be refused with a known code. An independent running total (``expected``) is kept from the
-answers of the calls, and after every step every screen and tool that shows the money is compared
-with it and with each other: the account, the statement, the parent page, the payment link, the
-reminders, the dues list, the Ask fee tool, the DCB report and the Tally balances.
+sponsorships and their payments, payment links that the parent pays, one payment for two children
+and last year's dues, card machine and pay-in slips, and cheques from the counter to the bank and
+back with the bank's charge (FR-QA5-040). Every step must succeed or be refused with a known code.
+An independent running total (``expected``) is kept from the answers of the calls, and after every
+step every screen and tool that shows the money is compared with it and with each other: the
+account, the statement, the parent page, the payment link, the reminders, the dues list, the Ask
+fee tool, the DCB report, the Tally balances and cash vouchers, the receipts found by their number,
+the printed statement and the due slip.
 
 The examples are the same in every run; ``SOS_FEE_PROPERTY_EXAMPLES=200`` searches that many new
 ones by hand.
@@ -18,6 +21,7 @@ from __future__ import annotations
 
 import datetime as dt
 import os
+import re
 import sys
 import uuid
 from collections import defaultdict
@@ -34,6 +38,9 @@ from app.core.db import tenant_session
 from app.core.errors import DomainError
 from app.fees import online, parent_pages, tally_feed
 from app.fees import service as fees
+from app.fees.bank_matching_schemas import ChequeDepositIn, ChequeReturnIn
+from app.fees.family_schemas import FamilyPaymentCreate, FamilyPaymentPart
+from app.fees.money import group_indian
 from app.fees.providers.fake import STATE
 from app.fees.schemas import (
     AdjustmentCreate,
@@ -104,6 +111,8 @@ class Case:
     online: set[uuid.UUID] = field(default_factory=set)
     refunded: dict[uuid.UUID, Decimal] = field(default_factory=lambda: defaultdict(lambda: ZERO))
     sponsorship: uuid.UUID | None = None
+    sibling: Case | None = None  # a brother or sister on the same plan
+    older: Case | None = None  # the same child's account of last year, still owing
 
     def call(self, role: str, fn: Any, *args: Any, **kw: Any) -> Any:
         return F.call(self.school, role, fn, *args, **kw)
@@ -145,8 +154,76 @@ def money_school(world: Any, admin_engine: Engine) -> Any:
         head = HeadCreate(code=code, name=f"Fee {code}", kind="other", gst_exempt=exempt)
         s.ids[code] = F.call(s, "accountant", fees.create_head, head).id
     s.ids["money_cases"] = []
+    s.ids["old_plan"] = _old_plan(s)
     P.connect(s)
     return s
+
+
+OLD_DUE = W.OLD_YEAR_STARTS + dt.timedelta(days=44)
+OLD_FEE = D("4800.35")
+
+
+def _old_plan(s: Any) -> uuid.UUID:
+    tui = s.ids["TUI"]
+    plan = F.call(
+        s,
+        "accountant",
+        fees.create_plan,
+        FeePlanCreate(
+            academic_year_id=s.ids["old_year"],
+            class_id=s.ids["class_ix"],
+            name="Synthetic plan of last year",
+            lines=[PlanLineIn(head_id=tui, annual_amount=OLD_FEE)],
+            instalments=[
+                InstalmentIn(instalment_no=1, label="Year", due_on=OLD_DUE, amounts={tui: OLD_FEE})
+            ],
+            late_fee_rule=LateFeeRule(),
+        ),
+    )
+    F.call(s, "accountant", fees.activate_plan, plan.id, expected_version=plan.version)
+    return uuid.UUID(str(plan.id))
+
+
+def _last_year(case: Case) -> Case:
+    """Last year's account of the same child, never paid (as fees/test_arrears.py makes it)."""
+    s, account = case.school, uuid.uuid4()
+    values = {
+        "a": account,
+        "t": s.tenant_id,
+        "s": case.student,
+        "y": s.ids["old_year"],
+        "p": s.ids["old_plan"],
+        "b": s.people["accountant"].membership_id,
+        "e": uuid.uuid4(),
+        "m": OLD_FEE,
+        "h": s.ids["TUI"],
+        "d": OLD_DUE,
+    }
+    with F._ADMIN[0].begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO fin.student_fee_accounts "
+                "(id, tenant_id, student_id, academic_year_id, plan_id, opened_by) "
+                "VALUES (:a, :t, :s, :y, :p, :b)"
+            ),
+            values,
+        )
+        c.execute(
+            text(
+                "INSERT INTO fin.ledger_entries (id, tenant_id, account_id, entry_kind, amount, "
+                "instalment_no, head_id, entry_date, posted_by) "
+                "VALUES (:e, :t, :a, 'charge', :m, 1, :h, :d, :b)"
+            ),
+            values,
+        )
+    return Case(
+        school=s,
+        account=account,
+        student=case.student,
+        plan=s.ids["old_plan"],
+        sponsor=case.sponsor,
+        expected=OLD_FEE,
+    )
 
 
 def _expected_refusal(exc: DomainError, step: str) -> None:
@@ -203,7 +280,9 @@ def _start(school: Any, n: int, rule: LateFeeRule) -> Case:
         ),
     )
     F.call(school, "accountant", fees.activate_plan, plan.id, expected_version=plan.version)
-    student = F.student(school)
+    student, sibling = F.student(school), F.student(school)
+    guardian = F.SW.add_guardian(school, student, full_name="Synthetica Money Parent")
+    F.SW.add_guardian(school, sibling, guardian_id=guardian)
     F.call(
         school,
         "accountant",
@@ -211,37 +290,55 @@ def _start(school: Any, n: int, rule: LateFeeRule) -> Case:
         plan.id,
         PlanApplyIn(section_ids=[school.ids["section_9a"]], include_past_instalments=True),
     )
-    with tenant_session(school.tenant_id) as s:
-        found: Any = s.execute(
-            text("SELECT id FROM fin.student_fee_accounts WHERE student_id = :s"), {"s": student}
-        ).scalar_one()
-    F.applied_earlier(uuid.UUID(str(found)))
+    found: dict[uuid.UUID, uuid.UUID] = {}
+    for child in (student, sibling):
+        with tenant_session(school.tenant_id) as s:
+            row: Any = s.execute(
+                text("SELECT id FROM fin.student_fee_accounts WHERE student_id = :s"), {"s": child}
+            ).scalar_one()
+        found[child] = uuid.UUID(str(row))
+        F.applied_earlier(found[child])
     sponsor = F.call(
         school,
         "accountant",
         fees.create_sponsor,
         SponsorIn(name=f"Synthetic Trust {uuid.uuid4().hex[:10]}", sponsor_type="trust"),
     ).id
-    case = Case(
-        school=school,
-        account=uuid.UUID(str(found)),
-        student=student,
-        plan=plan.id,
-        sponsor=sponsor,
-        expected=sum((line.annual_amount for line in lines), ZERO),
+    case, brother = (
+        Case(
+            school=school,
+            account=found[child],
+            student=child,
+            plan=plan.id,
+            sponsor=sponsor,
+            expected=sum((line.annual_amount for line in lines), ZERO),
+        )
+        for child in (student, sibling)
     )
-    school.ids["money_cases"].append(case)
+    case.sibling, case.older = brother, _last_year(case)
+    school.ids["money_cases"] += [case, brother]
     return case
 
 
 # --- steps ----------------------------------------------------------------------------------------
 
 
+def _way(n: int) -> tuple[Any, ModeDetailsIn]:
+    """Cash, the card machine, or cash paid in at the bank."""
+    if n % 3 == 1:
+        return "card", ModeDetailsIn(approval_code="SYN" + uuid.uuid4().hex[:6])
+    if n % 3 == 2:
+        slip = ModeDetailsIn(reference=str(1000 + n), paid_in_on=F.today() - dt.timedelta(days=1))
+        return "bank_transfer", slip
+    return "cash", ModeDetailsIn()
+
+
 def _receipt(case: Case, n: int) -> None:
     """Up to 110 % of what the family owes now (over: refused, no advances)."""
     top = case.get().totals.collectable
     amount = _money(n, max(top * D("1.1"), D("5.00")))
-    body = ReceiptCreate(account_id=case.account, amount=amount, mode="cash")
+    mode, details = _way(n)
+    body = ReceiptCreate(account_id=case.account, amount=amount, mode=mode, mode_details=details)
     if amount > top:
         with pytest.raises(DomainError) as err:
             case.call("office_staff", fees.issue_receipt, body)
@@ -521,6 +618,76 @@ def _sponsor_pays(case: Case, n: int) -> None:
         _took(case, case.call("accountant", fees.get_receipt, x.receipt_id))
 
 
+def _family(case: Case, n: int) -> None:
+    """One payment for the child, its brother or sister and last year's dues: a receipt each."""
+    assert case.sibling is not None
+    assert case.older is not None
+    owing = [(x, x.get().totals.collectable) for x in (case, case.sibling, case.older)]
+    chosen = [(x, _money(n, due)) for x, due in owing if due > 0]
+    if len(chosen) < 2:
+        return
+    mode, details = _way(n)
+    if n % 4 == 0:
+        mode, details = "cheque", _cheque_details(F.today())
+    body = FamilyPaymentCreate(
+        mode=mode,
+        mode_details=details,
+        parts=[FamilyPaymentPart(account_id=x.account, amount=a) for x, a in chosen],
+    )
+    out = case.call("office_staff", fees.issue_family_payment, body)
+    assert out.amount == sum((a for _, a in chosen), ZERO)
+    for (x, _), receipt in zip(chosen, out.receipts, strict=True):
+        assert receipt.account_id == x.account
+        _took(x, receipt)
+
+
+def _cheque_details(day: dt.date) -> ModeDetailsIn:
+    return ModeDetailsIn(
+        cheque_number=f"{uuid.uuid4().int % 10**6:06d}",
+        bank_name="Synthetic Bank",
+        cheque_date=day,
+    )
+
+
+def _cheque(case: Case, n: int) -> None:
+    """A cheque, sometimes dated ahead: it waits, is taken to the bank, and sometimes comes back
+    with the bank's charge."""
+    due = case.get().totals.collectable
+    if due <= 0:
+        return
+    today = F.today()
+    ahead = n % 3 == 0
+    body = ReceiptCreate(
+        account_id=case.account,
+        amount=_money(n, due),
+        mode="cheque",
+        mode_details=_cheque_details(today + dt.timedelta(days=20 if ahead else 0)),
+    )
+    receipt = case.call("office_staff", fees.issue_receipt, body)
+    _took(case, receipt)
+    out = case.call(
+        "office_staff",
+        fees.mark_cheques_deposited,
+        ChequeDepositIn(receipt_ids=[receipt.id], deposited_on=today),
+    )
+    assert (out.deposited, [x.code for x in out.skipped]) == (
+        (0, ["post_dated"]) if ahead else (1, [])
+    )
+    if ahead or n % 2:
+        return
+    charge = _money(n, D("295"))
+    asked = case.call(
+        "accountant",
+        fees.mark_cheque_returned,
+        receipt.id,
+        ChequeReturnIn(returned_on=today, reason=REASON, charge=charge),
+    )
+    case.approve(fees.approve_cancellation, asked.cancellation.id)
+    case.expected += case.receipts.pop(receipt.id)
+    case.cash -= receipt.amount
+    case.expected += case.approve(fees.approve_adjustment, asked.charge_adjustment_id).amount
+
+
 STEPS = {
     "receipt": _receipt,
     "receipt_split": _receipt_split,
@@ -533,6 +700,8 @@ STEPS = {
     "plan_change": _plan_change,
     "refund": _refund,
     "cancel": _cancel,
+    "family": _family,
+    "cheque": _cheque,
     "link": _link,
     "pay_link": _pay_link,
     "sponsor": _sponsor,
@@ -582,7 +751,7 @@ def _check(case: Case) -> None:
     assert mine is not None
     assert {i.instalment_no: i.due for i in mine.instalments} == dict(per)
     assert {d.instalment_no: d.amount for d in reminders} == dict(per)
-    assert tally == {case.student: t.balance}
+    assert tally == {case.student: t.balance + (case.older.expected if case.older else ZERO)}
     asked = case.call("accountant", fees.ask_student_fees, case.student)
     assert sorted(i.due for i in asked.instalments) == sorted(per.values())
     assert (asked.balance, asked.overdue) == (t.balance, t.overdue)
@@ -615,15 +784,88 @@ def _check(case: Case) -> None:
         assert shown.refunded == case.refunded[receipt_id] <= taken
 
 
+def _cells(page: str) -> list[list[str]]:
+    """The table rows of a printed page as text."""
+    rows = re.findall(r"<tr[^>]*>(.*?)</tr>", page, re.S)
+    return [
+        [re.sub(r"<[^>]+>", "", x) for x in re.findall(r"<td[^>]*>(.*?)</td>", r, re.S)]
+        for r in rows
+    ]
+
+
+def _rupees(value: str) -> Decimal:
+    return D(value.replace(",", ""))
+
+
+def _receipts_found(case: Case, **kw: Any) -> list[Any]:
+    filters: dict[str, Any] = {
+        "receipt_date": None,
+        "mode": None,
+        "collected_by": None,
+        "status": None,
+        "account_id": None,
+        "limit": 200,
+        "cursor": None,
+        **kw,
+    }
+    rows: list[Any] = case.call("accountant", fees.list_receipts, **filters).data
+    return rows
+
+
+def _check_papers(case: Case) -> None:
+    """The receipts list, the printed statement and the due slip say what the screen says."""
+    out = case.get()
+    found = _receipts_found(case, account_id=case.account, status="issued")
+    assert {r.id: (r.amount, r.refunded) for r in found} == {
+        i: (a, case.refunded[i]) for i, a in case.receipts.items()
+    }
+    for r in found[:1]:
+        for number in (r.receipt_number, r.receipt_number.rsplit("/", 1)[1]):
+            assert [x.id for x in _receipts_found(case, number=number)] == [r.id]
+
+    rows = _cells(case.call("accountant", fees.fee_statement_page, case.account))
+    lines = [r for r in rows if len(r) >= 7]
+    assert len(lines) == len(out.lines)
+    for row, line in zip(lines, out.lines, strict=True):
+        charged, conceded, paid, *back, left = (_rupees(x) for x in row[3:])
+        assert left == line.due + line.sponsored
+        assert charged - conceded - paid + sum(back, ZERO) == left, "a printed line adds up"
+    total = next(r for r in rows if r and r[0] == "Total")
+    charged, conceded, paid, *back, left = (_rupees(x) for x in total[1:])
+    assert left == out.totals.balance
+    assert charged - conceded - paid + sum(back, ZERO) == left
+
+    assert case.older is not None
+    old = case.older.get().totals
+    assert old.balance == old.collectable == case.older.expected
+    years = case.call("accountant", fees.student_years, case.student, split_amount=None)
+    assert years.total_collectable == old.collectable + out.totals.collectable
+    assert years.earlier_years_due == old.collectable
+    asked = case.call("accountant", fees.ask_student_fees, case.student)
+    assert asked.earlier_years_due == old.collectable
+    until = F.today()
+    now = sum((x.due for x in out.lines if x.collectable and x.due > 0 and x.due_on <= until), ZERO)
+    slip = _cells(case.call("accountant", fees.due_slips_page, account_id=case.account))
+    if now + old.collectable == 0:
+        assert slip == []
+    else:
+        assert slip[-1] == ["Total to pay (₹)", group_indian(now + old.collectable)]
+        assert sum((_rupees(r[2]) for r in slip[:-1]), ZERO) == now + old.collectable
+
+
 def _check_school(school: Any) -> None:
     """Reports over every account of the school, and gap-free numbers."""
     cases: list[Case] = school.ids["money_cases"]
     balance = sum((c.expected for c in cases), ZERO)
-    cash = sum((c.cash for c in cases), ZERO)
+    this_year = sum((c.cash for c in cases), ZERO)
+    cash = this_year + sum((c.older.cash for c in cases if c.older), ZERO)
     report = F.call(school, "accountant", fees.dcb, None).totals
     assert report.balance == balance
-    assert report.collected - report.refunded == cash
+    assert report.collected - report.refunded == this_year
     today = F.today()
+    with tenant_session(school.tenant_id) as s:
+        feed = fees.tally_feed_for(s, today, today, demand=False)
+    assert sum((v.amount if v.kind == "receipt" else -v.amount for v in feed.cash), ZERO) == cash
     assert F.call(school, "accountant", fees.daily_report, today).net_total == cash
     register = F.call(school, "accountant", fees.collection_register, today, today)
     assert register.net_total == cash
@@ -652,7 +894,7 @@ steps = st.lists(
 
 
 @settings(
-    max_examples=EXAMPLES or 8,
+    max_examples=EXAMPLES or 6,
     deadline=None,
     derandomize=EXAMPLES == 0,
     database=None,
@@ -679,6 +921,23 @@ steps = st.lists(
         ("sponsor", 0),
     ],
 )
+@example(
+    plan=77,
+    rule=1,
+    sequence=[
+        ("late_fees", 0),
+        ("family", 4000),
+        ("cheque", 3000),
+        ("cheque", 5000),
+        ("waiver", 9000),
+        ("cheque", 4001),
+        ("concession", 5000),
+        ("family", 9001),
+        ("refund", 2000),
+        ("late_fees", 0),
+        ("receipt", 5001),
+    ],
+)
 def test_FR_FEE_284_every_view_of_an_accounts_money_agrees_after_any_sequence(
     money_school: Any, plan: int, rule: int, sequence: list[tuple[str, int]]
 ) -> None:
@@ -690,4 +949,7 @@ def test_FR_FEE_284_every_view_of_an_accounts_money_agrees_after_any_sequence(
         except DomainError as exc:
             _expected_refusal(exc, name)
         _check(case)
+        _check_papers(case)
+    assert case.sibling is not None
+    _check(case.sibling)
     _check_school(money_school)

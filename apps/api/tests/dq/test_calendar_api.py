@@ -727,6 +727,54 @@ def test_US_3103_AC1_one_task_and_counts_only_notifications_per_lead_day(
     assert row["portal_event_key"] == SSC_EVENT
 
 
+def test_FR_QA5_211_an_extended_closing_date_gets_its_reminders_again(
+    admin_engine: Engine, api: Any
+) -> None:
+    """The portal extended its date after the 7- and 1-day reminders went out: the new closing
+    date gets its own reminders (the old ones said a date that no longer holds), still once per
+    lead day and date (FR-RDY-008, FR-QA5-211)."""
+    s = school(admin_engine, boards=("BSEAP",))
+    principal = s.people["principal"]
+    owner = str(s.people["exam_coordinator"].membership_id)
+    first = confirm(api, principal, s, SSC_EVENT, owner_membership_id=owner)
+    assert first.status_code == 200, first.text
+    assert remind(s, dt.date(2027, 1, 28)) > 0  # 7 days before 4 February
+    assert remind(s, dt.date(2027, 2, 3)) > 0  # 1 day before
+    sent_before = len(notifications(admin_engine, s.tenant_id))
+    extended = confirm(
+        api,
+        principal,
+        s,
+        SSC_EVENT,
+        version=first.json()["version"],
+        closes_on="2027-03-04",
+        owner_membership_id=owner,
+    )
+    assert extended.status_code == 200, extended.text
+    remind(s, dt.date(2027, 2, 25))  # 7 days before the new date
+    once = len(notifications(admin_engine, s.tenant_id))
+    assert remind(s, dt.date(2027, 2, 25)) == 0  # and once only
+    assert len(notifications(admin_engine, s.tenant_id)) == once > sent_before
+    with admin_engine.connect() as c:
+        steps = [
+            (r.lead_day, r.closes_on)
+            for r in c.execute(
+                text(
+                    "SELECT lead_day, closes_on FROM ops.portal_reminders WHERE tenant_id = :t "
+                    "AND event_key = :k ORDER BY sent_at"
+                ),
+                {"t": s.tenant_id, "k": SSC_EVENT},
+            )
+        ]
+    assert steps == [
+        (7, dt.date(2027, 2, 4)),
+        (1, dt.date(2027, 2, 4)),
+        (7, dt.date(2027, 3, 4)),
+    ]
+    tasks = portal_tasks_of(admin_engine, s.tenant_id)
+    assert [t["due_on"] for t in tasks] == [dt.date(2027, 3, 4)]
+
+
 def _messages(admin: Engine, tenant_id: uuid.UUID) -> int:
     with admin.connect() as c:
         return int(

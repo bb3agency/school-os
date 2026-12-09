@@ -176,6 +176,40 @@ def test_FR_ACC_062_a_link_needs_e_mail_to_be_switched_on(office: Office) -> Non
     assert body["code"] == "email_disabled"
 
 
+def test_FR_QA5_016_the_screens_know_whether_and_where_a_link_goes(
+    office: Office, bff: Any, admin_engine: Engine, mail_on: None
+) -> None:
+    ask = {"display_name": "Synthetic Meena"}
+    assert office.call("POST", f"{USERS}/sign-in-name-suggestion", ask).json()["email_enabled"]
+    added = office.add("Synthetic Meena", email="typed@example.test")
+    own_password(bff, added["credential"])
+
+    def status() -> tuple[bool, bool]:
+        seen = office.call("GET", f"{USERS}/{added['id']}/sign-in").json()
+        return seen["email_link"], seen["email_shown"]
+
+    assert status() == (True, True)
+    # She confirmed another mailbox under "Your account": the office does not see that one, so the
+    # screen must not say that the link goes to the address it shows.
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE auth.accounts SET email = 'her.own@example.test', "
+                "email_confirmed_at = now() WHERE id = :a"
+            ),
+            {"a": account_of(admin_engine, added["id"])},
+        )
+    assert status() == (True, False)
+    seen = office.call("GET", f"{USERS}/{added['id']}/sign-in")
+    assert "her.own" not in seen.text
+
+
+def test_FR_QA5_016_without_e_mail_no_link_is_offered(office: Office) -> None:
+    ask = {"display_name": "Synthetic Meena"}
+    asked = office.call("POST", f"{USERS}/sign-in-name-suggestion", ask).json()
+    assert asked["email_enabled"] is False
+
+
 def test_FR_ACC_063_the_one_time_password_is_nowhere_but_in_the_first_answer(
     office: Office, admin_engine: Engine, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -431,6 +465,7 @@ def test_FR_ACC_067_a_new_one_time_password_ends_the_old_one_and_every_session(
         "can_change": True,
         "reason": None,
         "email_link": False,
+        "email_shown": True,
     }
     res = change(office, "password-reset", person["id"])
     assert res.status_code == 200, res.text
@@ -576,6 +611,7 @@ def test_FR_ACC_070_every_way_around_the_rule_is_refused(
         "can_change": False,
         "reason": "works_elsewhere",
         "email_link": False,
+        "email_shown": True,
     }
     # A school that only invited them may not either, and learns no more.
     with admin_engine.begin() as c:

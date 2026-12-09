@@ -27,6 +27,7 @@ import {
   changedEntries,
   choiceProblem,
   confirmYearResults,
+  figuresMoved,
   initialChoices,
   useYearResults,
   type Choice,
@@ -295,6 +296,11 @@ function ResultsForm({
                             name: row.confirmed.confirmed_by_name ?? t("someone"),
                             date: formatDate(row.confirmed.confirmed_at) ?? "",
                           })}
+                        </span>
+                      ) : null}
+                      {figuresMoved(row) ? (
+                        <span className="mt-1 block text-xs text-warning-ink">
+                          {t("figuresMoved")}
                         </span>
                       ) : null}
                       {row.warnings.includes("no_detention_class") ||

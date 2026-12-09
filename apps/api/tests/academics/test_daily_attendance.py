@@ -97,7 +97,7 @@ def test_FR_FIT_081_the_ptm_pack_prints_half_days_as_the_register_does() -> None
         half_day=3,
     )
     assert pack_page._days_present(row) == "12½"
-    assert pack_page._pct(row) == "62%"
+    assert pack_page._pct(row) == "62.5%"  # FR-QA5-060: as the register, not rounded to 62
 
 
 def test_FR_FIT_080_the_sheet_reads_the_registers_ways_of_writing_a_half_day() -> None:
@@ -203,6 +203,8 @@ def test_FR_FIT_084_route_is_for_attendance_readers_and_never_shows_another_scho
 ) -> None:
     path = "/api/v1/attendance/day"
     params = {"date": "2026-09-09"}
+    # Its own record of the day, not the one the test above may have made first (FR-QA5-135).
+    S.record(own, "section_9a", {own.ids["a1"]: ["absent"]}, [dt.date(2026, 9, 9)])
     mine = api.call(own.people["office_admin"], "GET", path, params=params)
     assert mine.status_code == 200, mine.text
     ids = {p["student"]["student_id"] for p in mine.json()["away"]}

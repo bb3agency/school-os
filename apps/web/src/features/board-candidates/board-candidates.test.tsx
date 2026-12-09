@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { me } from "@/test/records-fixtures";
 import { messages, renderWithIntl } from "@/test/render";
@@ -206,6 +206,37 @@ describe("board candidates screen", () => {
       rows: [{ student_id: STUDENT, second_language: "089", photo_signature_ready: true }],
     });
     expect(await screen.findByText("Saved 2 values.")).toBeInTheDocument();
+  });
+
+  it("FR-QA5-063: another section asks before choices that are not saved are lost", async () => {
+    const other = "0192f3a4-0000-7000-8000-0000000000b9";
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["student.read_basic", "student.update_nonidentity"]));
+    stub.routes["GET /bff/api/v1/sections"] = () =>
+      page([
+        { id: SECTION, academic_year_id: "y1", class_id: "c10", name: "A" },
+        { id: other, academic_year_id: "y1", class_id: "c10", name: "B" },
+      ]);
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const user = userEvent.setup();
+    renderWithIntl(<BoardCandidatesScreen />);
+    const picker = await screen.findByRole("combobox", { name: bm.section });
+    await user.selectOptions(picker, await screen.findByRole("option", { name: /Class X.*A/ }));
+    const table = await screen.findByRole("table", { name: bm.tableLabel });
+    // A recorded value can be changed, not emptied: "Choose" is not offered beside it.
+    const first = within(table).getByRole("combobox", {
+      name: "First language: Synthetica Candidate",
+    });
+    expect(within(first).queryByRole("option", { name: bm.choose })).not.toBeInTheDocument();
+    await user.click(within(table).getAllByRole("checkbox")[0] as HTMLElement);
+    await user.selectOptions(picker, other);
+    expect(ask).toHaveBeenCalledTimes(1);
+    expect(picker).toHaveValue(SECTION);
+    expect(within(table).getAllByRole("checkbox")[0]).toBeChecked();
+    ask.mockReturnValue(true);
+    await user.selectOptions(picker, other);
+    expect(picker).toHaveValue(other);
+    ask.mockRestore();
   });
 
   it("is read-only without student.update_nonidentity", async () => {

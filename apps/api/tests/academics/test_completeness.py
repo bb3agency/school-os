@@ -100,9 +100,12 @@ def test_FR_ATT_016_attendance_counts_per_section_with_the_class_teacher(cs: Any
 
 def test_FR_ATT_017_complete_section_and_date_checks(cs: Any, api: Any) -> None:
     today = S.academics.today_ist()
-    S.record(cs, "section_9c", {cs.ids["c1"]: ["absent"]}, [today])
+    # An earlier school day of its own: today's 9C stays unmarked for FR-ATT-016 whatever the
+    # order the tests run in (FR-QA5-135).
+    day = S.school_days(1, end=today - dt.timedelta(days=3))[0]
+    S.record(cs, "section_9c", {cs.ids["c1"]: ["absent"]}, [day])
     with tenant_session(cs.tenant_id, cs.people["principal"].user_id) as db:
-        out = completeness.attendance_completeness(db, S.principal_ctx(cs))
+        out = completeness.attendance_completeness(db, S.principal_ctx(cs), day)
     row = next(r for r in out.rows if r.section_id == cs.ids["section_9c"])
     assert (row.students, row.marked, row.status) == (1, 1, "complete")
     future = api.call(
@@ -204,10 +207,19 @@ def test_FR_ATT_023_reminder_once_per_day_audited(
         assert completeness.send_completeness_reminder(db, who, body).sent == 1
     with tenant_session(cs.tenant_id, who.user_id) as db:
         assert completeness.send_completeness_reminder(db, who, body).sent == 0
-    sent = S.notifications(admin_engine, cs.tenant_id, "academics.completeness_reminder")
+    # Only the attendance reminders: FR-MRK-022 may have sent a marks one first (FR-QA5-135).
+    sent = [
+        n
+        for n in S.notifications(admin_engine, cs.tenant_id, "academics.completeness_reminder")
+        if n["params"]["kind"] == "attendance"
+    ]
     assert [n["recipient_membership_id"] for n in sent] == [cs.people["ct"].membership_id]
     assert sent[0]["params"] == {"kind": "attendance", "section_id": str(cs.ids["section_9a"])}
-    events = _events(admin_engine, cs.tenant_id, "completeness.reminder_sent")
+    events = [
+        e
+        for e in _events(admin_engine, cs.tenant_id, "completeness.reminder_sent")
+        if e["summary"]["kind"] == "attendance"
+    ]
     assert [e["summary"]["sent"] for e in events] == [1, 0]
     assert events[0]["resource_id"] == cs.ids["section_9a"]
 

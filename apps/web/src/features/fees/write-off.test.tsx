@@ -49,6 +49,7 @@ function account(): Account {
     lines: [
       {
         sponsored: "0.00",
+        refunded: "0.00",
         instalment_no: 1,
         label: "Term 1",
         due_on: "2025-07-15",
@@ -66,6 +67,7 @@ function account(): Account {
       },
       {
         sponsored: "0.00",
+        refunded: "0.00",
         instalment_no: 1,
         label: "Term 1",
         due_on: "2025-07-15",

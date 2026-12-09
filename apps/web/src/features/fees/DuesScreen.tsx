@@ -136,11 +136,13 @@ export function DuesScreen() {
     () => shown.slice(page * DUES_PAGE, (page + 1) * DUES_PAGE),
     [shown, page],
   );
+  // FR-QA5-166: the file holds the rows of the follow-up filter too. A typed name never goes to
+  // the API in an address (SEC-008): the menu then says the file is without it.
   const csv = useCsvDownload(async () => ({
     name: "fee-dues.csv",
     text: await unwrap(
       api.GET("/api/v1/fees/dues.csv", {
-        params: { query },
+        params: { query: { ...query, ...(followup ? { followup } : {}) } },
         parseAs: "text",
       }),
     ),
@@ -314,7 +316,7 @@ export function DuesScreen() {
   if (allowed && can(REPORT)) {
     moreEntries.push({
       id: "csv",
-      label: csv.pending ? tc("working") : t("csv"),
+      label: csv.pending ? tc("working") : text.trim() ? t("csvWithoutName") : t("csv"),
       icon: "file",
       disabled: csv.pending,
       onSelect: csv.run,

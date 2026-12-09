@@ -152,7 +152,8 @@ def main(
         if args.command == "sign":
             envelope = cmd_sign(
                 args,
-                os.environ if env is None else env,
+                # The release tool on our own machine; the agent does not ship it.
+                os.environ if env is None else env,  # nosemgrep: sos-env-outside-config
                 RELEASE_PUBLIC_KEYS if pinned is None else pinned,
             )
             args.out.write_text(json.dumps(envelope, indent=2) + "\n", encoding="utf-8")

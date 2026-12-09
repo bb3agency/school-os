@@ -278,6 +278,53 @@ def test_FR_FEE_132_deposit_then_return_raises_a_cheque_dishonoured_cancellation
     assert twice.value.code == "cheque_already_returned"
 
 
+def test_FR_QA5_105_the_access_report_says_a_cheque_was_returned(school: Any) -> None:
+    """Q5-8: the school holds when a family's cheque went to the bank and came back; the
+    access report showed the receipt as "Issued" and nothing about the cheque."""
+    from app.core.db import tenant_session
+    from app.core.subjects import Subject
+
+    number = _cheque_no()
+    receipt = _cheque(school, _amount(), number)
+    today = U.today()
+    F.call(
+        school,
+        "office_admin",
+        fees.mark_cheques_deposited,
+        ChequeDepositIn(receipt_ids=[receipt.id], deposited_on=today),
+    )
+    F.call(
+        school,
+        "accountant",
+        fees.mark_cheque_returned,
+        receipt.id,
+        ChequeReturnIn(returned_on=today, reason="Returned by the bank"),
+    )
+    with tenant_session(school.tenant_id) as s:
+        student_id: uuid.UUID = s.execute(
+            text(
+                "SELECT a.student_id FROM fin.receipts r JOIN fin.student_fee_accounts a "
+                "ON a.id = r.account_id WHERE r.id = :r"
+            ),
+            {"r": receipt.id},
+        ).scalar_one()
+        sections = {x.title: x for x in fees.subject_report(s, Subject("student", student_id))}
+    cheques = sections["Cheques"]
+    assert cheques.class_key == "financial_records"
+    assert cheques.columns == (
+        "Receipt number",
+        "Status",
+        "Deposited on",
+        "Cleared on",
+        "Returned on",
+    )
+    day = today.strftime("%d/%m/%Y")
+    assert cheques.rows == ((receipt.receipt_number, "Returned by the bank", day, "—", day),)
+    # The cheque's number and bank stay out (mode details, as before).
+    assert number not in repr(sections)
+    assert "Synthetic Co-operative Bank" not in repr(sections)
+
+
 @pytest.mark.db
 def test_FR_FEE_133_a_returned_cheque_is_not_confirmed_from_the_statement(
     school: Any, admin_engine: Engine

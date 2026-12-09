@@ -137,6 +137,8 @@ export function EntryGrid({
       void queryClient.invalidateQueries({
         queryKey: HPC_KEYS.progress(grid.section.id, grid.term),
       });
+      // Cards that wait for approval are older than this entry now (FR-QA5-059).
+      void queryClient.invalidateQueries({ queryKey: HPC_KEYS.batches });
     } catch (failure) {
       // FR-HPC-045: the school was not reached; the edits stay and Retry keeps the key.
       if (isUnreachedSave(failure)) setUnreached(true);
@@ -324,7 +326,7 @@ export function EntryGrid({
                             <span className="sr-only">
                               {t("cellLabel", { name, item: item.label })}:{" "}
                             </span>
-                            <span className="num font-mono" aria-hidden="true">
+                            <span className="num font-mono" aria-hidden={level === null}>
                               {level ?? "·"}
                             </span>
                             <span>{label}</span>
@@ -465,7 +467,9 @@ function ItemList({
                     key={level.value}
                     type="button"
                     aria-pressed={value === level.value}
-                    aria-label={level.label}
+                    // FR-QA5-197: the name holds the number drawn on the button (WCAG 2.5.3), so
+                    // "press 3" by voice works, and says what the level is.
+                    aria-label={`${level.value} ${level.label}`}
                     disabled={!editable}
                     // Pressed again it is empty, as one step too far was in the table.
                     onClick={() =>

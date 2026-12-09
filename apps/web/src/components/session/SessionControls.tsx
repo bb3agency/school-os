@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
+import { deviceDraftKeys } from "@/lib/device-drafts";
+import { hasUnsavedChanges } from "@/features/sheets/unsaved";
 import {
   ACTIVITY_EVENT,
   defaultNavigate,
@@ -81,6 +83,14 @@ export function SessionControls({
   const hintId = useId();
 
   const lock = useCallback(async () => {
+    // FR-QA5-196: locking drops what is not saved yet (also attendance waiting on this device to
+    // be sent); a teacher who locks the office PC mid-entry is asked first, never the idle timeout.
+    if (
+      (hasUnsavedChanges() || deviceDraftKeys().length > 0) &&
+      !window.confirm(t("lockUnsaved"))
+    ) {
+      return;
+    }
     setBusy(true);
     setFailed(false);
     try {
@@ -89,7 +99,7 @@ export function SessionControls({
       setFailed(true);
       setBusy(false);
     }
-  }, [kind, navigate]);
+  }, [kind, navigate, t]);
 
   const lockLabel = busy ? t("signingOut") : kind === "staff" ? t("lockNow") : t("signOut");
   const dark = tone === "dark";
@@ -126,13 +136,15 @@ export function SessionControls({
     );
     return (
       <section aria-label={ts("account")} data-print="hide">
-        <div className="flex items-center gap-1 collapsed:flex-col">
+        {/* A basis for the name: when the lock button's word is long (Telugu), it goes under the
+            name instead of squeezing it a few letters a line (FR-QA5-242). */}
+        <div className="flex flex-wrap items-center gap-1 collapsed:flex-col">
           {displayName && kind !== "support" ? (
             <Link
               href={kind === "operator" ? "/platform/account" : "/account"}
               data-tooltip={ts("account")}
               className={cn(
-                "flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-md px-1 py-0.5 transition-colors",
+                "flex min-h-10 min-w-0 flex-[1_1_8rem] items-center gap-2 rounded-md px-1 py-0.5 transition-colors",
                 "collapsed:flex-none collapsed:justify-center pointer-coarse:min-h-11",
                 dark ? "hover:bg-platform-hover" : "hover:bg-surface-muted",
               )}
@@ -140,7 +152,7 @@ export function SessionControls({
               {who}
             </Link>
           ) : displayName ? (
-            <div className="flex min-w-0 flex-1 items-center gap-2 px-1 collapsed:flex-none collapsed:justify-center collapsed:px-0">
+            <div className="flex min-w-0 flex-[1_1_8rem] items-center gap-2 px-1 collapsed:flex-none collapsed:justify-center collapsed:px-0">
               {who}
             </div>
           ) : null}
@@ -216,6 +228,17 @@ export function SessionControls({
 }
 
 /**
+ * Open the question with the cursor on "Stay signed in". It comes up while people type, and typing
+ * alone is no activity: the browser would put the cursor on the first button, so the next space or
+ * Enter signed them out and what they had typed was gone (FR-QA5-012).
+ */
+function ask(dialog: HTMLDialogElement | null, stay: HTMLButtonElement | null): void {
+  if (!dialog || dialog.open) return;
+  dialog.showModal();
+  stay?.focus();
+}
+
+/**
  * Native <dialog> shown 2 minutes before the idle timeout. "Stay signed in" slides the
  * server-side timeout; doing nothing signs the user out.
  * Every successful BFF call counts as activity (the server slides the timeout too).
@@ -231,6 +254,7 @@ export function IdleWarning({
 }) {
   const t = useTranslations("auth.idle");
   const dialogRef = useRef<HTMLDialogElement>(null);
+  const stayRef = useRef<HTMLButtonElement>(null);
   // The session's own idle timeout (the school's setting) arrives with the session info; the
   // server enforces it on every request, this only times the warning.
   const idleTimeoutRef = useRef(15 * 60_000);
@@ -359,8 +383,7 @@ export function IdleWarning({
 
   useEffect(() => {
     if (!unreachable) return;
-    const dialog = dialogRef.current;
-    if (dialog && !dialog.open) dialog.showModal();
+    ask(dialogRef.current, stayRef.current);
     const timer = setInterval(() => void retry(), RETRY_MS);
     const onOnline = () => void retry();
     window.addEventListener("online", onOnline);
@@ -382,7 +405,7 @@ export function IdleWarning({
           if (stale) return;
           if (later === "ended") void expire();
           else if (typeof later === "number") setDeadline(later);
-          else if (dialog && !dialog.open) dialog.showModal();
+          else ask(dialog, stayRef.current);
         }),
       Math.max(0, untilWarning),
     );
@@ -433,7 +456,9 @@ export function IdleWarning({
         <Button variant="secondary" onClick={() => void expire()}>
           {t("signOut")}
         </Button>
-        <Button onClick={() => void stay()}>{t("stay")}</Button>
+        <Button ref={stayRef} onClick={() => void stay()}>
+          {t("stay")}
+        </Button>
       </div>
     </dialog>
   );

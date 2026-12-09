@@ -35,7 +35,15 @@ _AROUND_SEPARATOR_RE: Final = re.compile(r"\s*([/.\-])\s*")
 _RUN_TOGETHER_RE: Final = re.compile(r"^(\d{2})(\d{2})(\d{4})$")
 _TEXT_MONTH_RE: Final = re.compile(r"^(\d{1,2})[\s\-/.]+([^\d\s\-/.,]+)[\s\-/.,]+(\d{2,4})$")
 _WS_RE: Final = re.compile(r"\s+")
-_CONTROL_RE: Final = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# Unicode Bidi_Control, the characters typed text may not carry either
+# (``core.middleware.BIDI_CONTROLS``; this module stays pure, a test keeps the two equal): a cell
+# "A-1<RLO>21" reads "A-112" in the register (FR-QA5-184).
+BIDI_CONTROLS: Final = frozenset(
+    "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
+)
+_CONTROL_RE: Final = re.compile(
+    "[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f" + "".join(sorted(BIDI_CONTROLS)) + "]"
+)
 _MONTHS: Final = {
     name: i
     for i, names in enumerate(
@@ -94,6 +102,7 @@ class DateResult:
     error: str | None = None
     ambiguous: bool = False
     short_year: bool = False  # written with two digits and read as this century
+    swapped: bool = False  # Excel may have changed day and month (FR-QA5-027)
 
 
 def _serial(number: float) -> dt.date | None:
@@ -134,6 +143,24 @@ def _named_month(text: str) -> tuple[str, int, str] | None:
     return (day, number, year) if number is not None else None
 
 
+def swapped_by_excel(values: Iterable[CellValue]) -> bool:
+    """A column where Excel may have changed the day and the month of its real date cells
+    (FR-QA5-027). Excel set to the American order turns a typed 03/04/2012 into 4 March and leaves
+    14/03/2012 as text: then the column has day-first text with days above 12, and no real date
+    with a day above 12."""
+    text_day_first = False
+    cells = 0
+    for value in values:
+        if isinstance(value, dt.date):
+            if value.day > 12:
+                return False
+            cells += 1
+        else:
+            parts = numeric_parts(value)
+            text_day_first = text_day_first or (parts is not None and parts[0] > 12 >= parts[1])
+    return text_day_first and cells > 0
+
+
 def numeric_parts(value: CellValue) -> tuple[int, int] | None:
     """(first, second) of a numeric ``a/b/yyyy`` text date, for column-level order evidence."""
     if not isinstance(value, str):
@@ -161,15 +188,20 @@ def _safe_date(year: int, month: int, day: int) -> dt.date | None:
 
 
 def parse_date(  # noqa: PLR0911, PLR0912  - one early return per input shape keeps the table-driven rules readable
-    value: CellValue, *, day_first_proven: bool = False, today: dt.date | None = None
+    value: CellValue,
+    *,
+    day_first_proven: bool = False,
+    today: dt.date | None = None,
+    maybe_swapped: bool = False,
 ) -> DateResult:
-    """``today`` settles the century of a two-digit year; without it such a year is refused."""
+    """``today`` settles the century of a two-digit year; without it such a year is refused.
+    ``maybe_swapped`` (:func:`swapped_by_excel`): a real date cell of this column is kept as it is
+    and flagged for the person who checks."""
     if value is None:
         return DateResult(None, "missing")
-    if isinstance(value, dt.datetime):
-        return DateResult(value.date())
-    if isinstance(value, dt.date):
-        return DateResult(value)
+    if isinstance(value, dt.date):  # a datetime too
+        found = value.date() if isinstance(value, dt.datetime) else value
+        return DateResult(found, swapped=maybe_swapped and found.day != found.month)
     if isinstance(value, bool):
         return DateResult(None, "invalid_date")
     if isinstance(value, int | float):
@@ -212,16 +244,34 @@ def parse_date(  # noqa: PLR0911, PLR0912  - one early return per input shape ke
 # --- enums ----------------------------------------------------------------------------------------
 
 
+_ENUM_PUNCT_RE: Final = re.compile(r"[\s.,:;()\[\]'\"`\u2018\u2019/_\-\u2010-\u2015]+")
+
+
+def _enum_key(text: str) -> str:
+    """The choice without its punctuation: "B.C.-B", "BC(B)" and "BC - B" are one. Not where a sign
+    is the whole difference ("A+", "A-", "A -ve")."""
+    folded = clean_text(text).casefold()
+    if "+" in folded or re.search(r"[-\u2010-\u2015]\s*(?:ve)?$", folded):
+        return folded
+    return _ENUM_PUNCT_RE.sub("", folded)
+
+
 def enum_lookup(
     allowed: Sequence[str], synonyms: Mapping[str, Sequence[str]] | None
 ) -> dict[str, str]:
-    """Casefolded cell text -> allowed enum value."""
-    out = {v.casefold(): v for v in allowed}
-    for value, words in (synonyms or {}).items():
-        if value in allowed:
-            for word in words:
-                out.setdefault(clean_text(word).casefold(), value)
+    """Cell text -> allowed enum value; read it with :func:`enum_value`."""
+    words = [(v, v) for v in allowed]
+    words += [(w, v) for v, ws in (synonyms or {}).items() if v in allowed for w in ws]
+    out: dict[str, str] = {}
+    for word, value in words:
+        out.setdefault(clean_text(word).casefold(), value)
+    for word, value in words:
+        out.setdefault(_enum_key(word), value)
     return out
+
+
+def enum_value(lookup: Mapping[str, str], text: str) -> str | None:
+    return lookup.get(clean_text(text).casefold()) or lookup.get(_enum_key(text))
 
 
 # --- classes and sections -------------------------------------------------------------------------
@@ -235,11 +285,14 @@ class ClassInfo:
     display_te: str
 
 
+_CLASS_ORDINAL_RE: Final = re.compile(r"\b([ivx]+|\d{1,2})\s*(?:st|nd|rd|th)\b")
+
+
 def _token(text: str) -> str:
-    """Punctuation, brackets and quotes are no part of a class ("L.K.G.", "9 'A'", "X (EM)")."""
-    return " ".join(
-        re.sub(r"[.\-_/:()\[\]'\"\u2018\u2019]+", " ", clean_text(text).casefold()).split()
-    )
+    """Punctuation, brackets and quotes are no part of a class ("L.K.G.", "9 'A'", "X (EM)"), nor
+    is the ending of "IXth"."""
+    token = re.sub(r"[.\-_/:()\[\]'\"\u2018\u2019]+", " ", clean_text(text).casefold())
+    return " ".join(_CLASS_ORDINAL_RE.sub(r"\1 ", token).split())
 
 
 class ClassResolver:
@@ -250,8 +303,10 @@ class ClassResolver:
         classes: Sequence[ClassInfo],
         aliases: Mapping[str, Sequence[str]],
         noise_words: Sequence[str],
+        section_noise_words: Sequence[str] = (),
     ) -> None:
         self._noise = {_token(w) for w in noise_words}
+        self._section_noise = {_token(w) for w in section_noise_words}
         self._lookup: dict[str, str] = {}
         for klass in classes:
             keys = {klass.code, klass.display_en, klass.display_te}
@@ -272,9 +327,15 @@ class ClassResolver:
             return None
         return self._lookup.get(token) or self._lookup.get(token.replace(" ", ""))
 
+    def section_name(self, text: str) -> str:
+        """``Sec A``, ``A Section`` and ``'A'`` are section ``a``; "" when nothing is written."""
+        words = _token(text).split()
+        return " ".join(w for w in words if w not in self._section_noise) or " ".join(words)
+
     def resolve_class_section(self, text: str) -> tuple[str, str] | None:
-        """``9-A`` / ``IX A`` / ``9A`` / ``Class 9 - A`` -> (class id, section name)."""
-        token = self._strip_noise(_token(text))
+        """``9-A`` / ``IX A`` / ``9A`` / ``Class 9 - A`` / ``IX Sec A`` -> (class id, section)."""
+        words = self._strip_noise(_token(text)).split()
+        token = " ".join(w for w in words if w not in self._section_noise)
         if not token:
             return None
         parts = token.split()
@@ -299,7 +360,9 @@ __all__ = [
     "clean_text",
     "day_first_proven",
     "enum_lookup",
+    "enum_value",
     "has_control_chars",
     "numeric_parts",
     "parse_date",
+    "swapped_by_excel",
 ]

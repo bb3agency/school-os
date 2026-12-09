@@ -484,8 +484,9 @@ export async function handleForgotPassword(request: Request, runtime: AuthRuntim
   const stopped = await attempt.guard(realm);
   if (stopped) return stopped;
   const identifier = text(body, "identifier", 254).trim();
+  let email = true;
   try {
-    if (identifier) await runtime.authApi.forgotPassword(request, realm, identifier);
+    if (identifier) email = await runtime.authApi.forgotPassword(request, realm, identifier);
   } catch (error) {
     // Only "wait" and "not available" may differ; anything else says nothing about the name.
     const refusal = refusalOf(error);
@@ -494,7 +495,8 @@ export async function handleForgotPassword(request: Request, runtime: AuthRuntim
     const impossible = error instanceof AuthApiError && error.status === 422;
     if (says && !impossible) return attempt.reply(realm, refusal);
   }
-  return jsonResponse({ sent: true }, { status: 202, requestId: attempt.requestId });
+  // `email: false`: this SchoolOS sends no e-mail at all, so the page promises none.
+  return jsonResponse({ sent: true, email }, { status: 202, requestId: attempt.requestId });
 }
 
 /**

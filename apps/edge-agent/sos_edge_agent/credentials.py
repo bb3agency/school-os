@@ -107,8 +107,10 @@ class DpapiStore:
         self._entropy: bytes = b"sos-tally-agent:" + tenant_id.bytes
 
     def _call(self, name: str, data: bytes) -> bytes:
-        # Narrows the platform for mypy too (no ``type: ignore`` needed on either platform).
-        assert sys.platform == "win32"  # noqa: S101 - __init__ refused other platforms
+        # __init__ refused already; written as a branch because mypy on Linux (CI) does not skip
+        # the rest of a function after an ``assert`` about the platform.
+        if sys.platform != "win32":
+            raise CredentialError("DPAPI is only available on Windows")
         crypt32 = ctypes.WinDLL("crypt32", use_last_error=True)
         kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
         source, _keep = _blob(data)

@@ -641,7 +641,9 @@ def add_school(actor: Actor, incident_id: uuid.UUID, data: IncidentSchoolIn) -> 
         return _detail(s, row)
 
 
-def confirm(actor: Actor, incident_id: uuid.UUID) -> IncidentDetailOut:
+def confirm(
+    actor: Actor, incident_id: uuid.UUID, *, expected_version: int | None = None
+) -> IncidentDetailOut:
     """First call records confirmer 1; a second, different operator completes the confirmation
     (FR-DPDP-031). A first confirmation past the two-person lifetime no longer counts: the next
     call, by either operator, is a new first confirmation (FR-PLT-142). 409 ``no_schools``,
@@ -649,6 +651,10 @@ def confirm(actor: Actor, incident_id: uuid.UUID) -> IncidentDetailOut:
     :mod:`app.platform.two_person`. Audit ``incident.confirmed``."""
     with platform_session() as s, db_errors():
         row = _locked(s, incident_id)
+        # FR-QA5-123: the list of schools the operator read. A school added (or the first
+        # confirmation withdrawn and given again) since then is not what they are confirming.
+        if expected_version is not None and row["version"] != expected_version:
+            raise PreconditionFailed("Someone else changed this incident. Reload it.")
         _not_closed(row)
         if row["confirmed_at"] is not None:
             raise Conflict("The affected schools are already confirmed.", code="incident_confirmed")
@@ -779,13 +785,18 @@ def _pending(row: Any) -> uuid.UUID:
     return requested_by
 
 
-def confirm_reopen(actor: Actor, incident_id: uuid.UUID) -> IncidentDetailOut:
+def confirm_reopen(
+    actor: Actor, incident_id: uuid.UUID, *, seen_requested_at: dt.datetime | None = None
+) -> IncidentDetailOut:
     """Second step (D48): a different operator holding ``platform.incidents.manage`` confirms;
     the status goes back to ``open``. 409 ``no_reopen_request``, ``same_operator`` and the
-    two-person checks of :mod:`app.platform.two_person`. Audit ``incident.reopened``."""
+    two-person checks of :mod:`app.platform.two_person`; ``seen_requested_at``: the request on
+    the operator's screen (409 ``request_changed`` when another one waits now; FR-QA5-168).
+    Audit ``incident.reopened``."""
     with platform_session() as s, db_errors():
         row = _locked(s, incident_id)
         requested_by = _pending(row)
+        two_person.check_same_request(row["reopen_requested_at"], seen_requested_at)
         if requested_by == actor.operator_id:
             raise Conflict("A different operator must confirm the reopen.", code="same_operator")
         two_person.check_second_step(

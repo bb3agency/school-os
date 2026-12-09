@@ -319,6 +319,9 @@ def _balance_text(content: Mapping[str, Any]) -> str:
         return ""
     year = _e(content.get("academic_year"))
     if content.get("balance_after") == "0.00":
+        if content.get("other_left"):
+            # FR-QA5-042: a sponsor still pays a part, or a taxable fee is invoiced in Tally.
+            return f"<p><strong>Nothing more to pay at the school office for {year}.</strong></p>"
         return f"<p><strong>All fees of {year} are paid.</strong></p>"
     return f"<p>Left to pay for {year} after this receipt: <strong>₹{_e(left)}</strong></p>"
 
@@ -594,13 +597,15 @@ def render_fee_statement(
     year: str,
     today: dt.date,
     student: tuple[str, str, str, str],
-    lines: Sequence[tuple[str, str, str, str, str, str, str]],
-    totals: tuple[str, str, str, str],
-    refunded: str,
+    lines: Sequence[Sequence[str]],
+    totals: Sequence[str],
+    returned: bool,
     receipts: Sequence[tuple[str, str, str, str, bool]],
     refunds: Sequence[tuple[str, str, str, str]],
 ) -> str:
-    """A student's fee statement of one year on A4 (FR-FIT-051). Rows arrive as display strings."""
+    """A student's fee statement of one year on A4 (FR-FIT-051). Rows arrive as display strings,
+    with a column for money given back when there was any, so that every row adds up
+    (FR-QA5-041)."""
     name, class_section, admission_no, parent = student
 
     def num(values: Sequence[str]) -> str:
@@ -608,7 +613,13 @@ def render_fee_statement(
 
     head = "".join(
         f'<th class="num">{h}</th>'
-        for h in ("Charged (₹)", "Concession (₹)", "Paid (₹)", "Left (₹)")
+        for h in (
+            "Charged (₹)",
+            "Concession (₹)",
+            "Paid (₹)",
+            *(["Returned (₹)"] if returned else []),
+            "Left (₹)",
+        )
     )
     rows = "".join(
         f"<tr><td>{_e(label)}</td><td>{_e(what)}</td><td>{_e(on)}</td>{num(rest)}</tr>"
@@ -633,7 +644,6 @@ def render_fee_statement(
         "<h2>Fees</h2><table><thead><tr><th>Instalment</th><th>Fee head</th><th>Due date</th>"
         f"{head}</tr></thead><tbody>{rows}</tbody>"
         f'<tfoot><tr class="totals"><td colspan="3">Total</td>{num(totals)}</tr></tfoot></table>'
-        + (f"<p>Money returned to the family: ₹{_e(refunded)}</p>" if refunded else "")
         + "<h2>Receipts</h2>"
         + (
             "<table><thead><tr><th>Date</th><th>Number</th><th>Paid by</th>"

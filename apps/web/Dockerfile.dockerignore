@@ -13,5 +13,7 @@
 **/*.tsbuildinfo
 **/.env*
 **/*.log
+# The end-to-end tests and their settings belong together: `next build` type-checks every *.ts here.
 apps/web/e2e
+apps/web/playwright.config.ts
 apps/web/Dockerfile*

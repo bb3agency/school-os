@@ -385,8 +385,14 @@ describe("links and forgotten passwords", () => {
         identifier,
       });
       expect(response.status).toBe(202);
-      expect(body).toEqual({ sent: true });
+      expect(body).toEqual({ sent: true, email: true });
     }
+    // FR-QA5-015: the API says when this SchoolOS sends no e-mail, whatever the name.
+    h.auth.script("password/forgot", () =>
+      Response.json({ status: "accepted", email_enabled: false }, { status: 202 }),
+    );
+    const off = await send(handleForgotPassword, "password/forgot", { identifier: "x.sample" });
+    expect(off.body).toEqual({ sent: true, email: false });
     h.auth.script("password/forgot", () => h.auth.problem(422, "validation_error"));
     const odd = await send(handleForgotPassword, "password/forgot", { identifier: "a\u0000b" });
     expect(odd.response.status).toBe(202);

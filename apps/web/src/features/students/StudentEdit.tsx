@@ -402,9 +402,12 @@ export function GuardianDialog({
   studentId,
   guardian,
   parents,
+  hasMainContact = false,
 }: {
   studentId: string;
   guardian?: Guardian | undefined;
+  /** Somebody is called first already: linking a brother's parents never changes who (FR-QA5-032). */
+  hasMainContact?: boolean;
   /** The parents' names on the record, to look for brothers and sisters by. */
   parents?: Pick<Typed, "father_name" | "mother_name"> | undefined;
 }) {
@@ -439,7 +442,7 @@ export function GuardianDialog({
                   ? parent.relationship
                   : "guardian",
               ...(parent.relation_detail ? { relation_detail: parent.relation_detail } : {}),
-              is_primary: parent.is_primary,
+              is_primary: parent.is_primary && !hasMainContact,
             },
           }),
         );

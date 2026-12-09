@@ -286,7 +286,7 @@ def test_FR_KB_071_class_teachers_get_their_own_sections_only(status: Status) ->
     assert "80.0% present or late" in teacher
     assert "Class IX C" not in teacher  # 9C is outside the teacher's section
     principal = _attendance(status, "principal")
-    assert "Class IX C: 0.0% present or late (1 students, 1 days marked)" in principal
+    assert "Class IX C: 0.0% present or late (1 students, 1 day marked)" in principal
 
 
 def test_FR_KB_072_a_range_is_cut_to_today_and_to_31_days(status: Status) -> None:

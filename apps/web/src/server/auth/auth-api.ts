@@ -64,6 +64,8 @@ const setupResult = z.object({
   otpauth_uri: z.string().min(1),
   qr_svg: z.string().min(1),
 });
+/** An answer without the fact (an older API) changes nothing: as before. */
+const forgotResult = z.object({ email_enabled: z.boolean() }).catch({ email_enabled: true });
 const confirmResult = z.object({ recovery_codes: z.array(z.string()), next: signInResult });
 const inspectResult = z.object({
   purpose: z.enum(["setup", "reset", "verify_email"]),
@@ -202,8 +204,10 @@ export class AuthApi implements TokenClient {
     return this.parsed(signInResult, "password/first", payload, browser);
   }
 
-  async forgotPassword(browser: Request, realm: Realm, identifier: string): Promise<void> {
-    await this.post("password/forgot", { realm, identifier }, browser);
+  /** Whether e-mail is switched on here at all: without it no link ever comes (FR-QA5-015). */
+  async forgotPassword(browser: Request, realm: Realm, identifier: string): Promise<boolean> {
+    const payload = { realm, identifier };
+    return (await this.parsed(forgotResult, "password/forgot", payload, browser)).email_enabled;
   }
 
   inspectLink(browser: Request, token: string) {

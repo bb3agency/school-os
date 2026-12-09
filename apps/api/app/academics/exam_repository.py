@@ -40,7 +40,7 @@ def entries_of_exam(session: Session, exam_id: uuid.UUID) -> list[ExamScheduleEn
         .where(ExamScheduleEntry.exam_id == exam_id)
         .order_by(
             ExamScheduleEntry.sits_on,
-            ExamScheduleEntry.session,
+            ExamScheduleEntry.session.desc(),  # FN before AN
             ExamScheduleEntry.starts_at,
             ExamScheduleEntry.id,
         )
@@ -146,7 +146,7 @@ def plans_of_exam(session: Session, exam_id: uuid.UUID) -> list[SeatingPlan]:
     stmt = (
         select(SeatingPlan)
         .where(SeatingPlan.exam_id == exam_id)
-        .order_by(SeatingPlan.sits_on, SeatingPlan.session)
+        .order_by(SeatingPlan.sits_on, SeatingPlan.session.desc())  # FN before AN
     )
     return list(session.scalars(stmt, execution_options=_FRESH))
 
@@ -202,11 +202,6 @@ def plan_rooms(session: Session, plan_ids: Collection[uuid.UUID]) -> list[Seatin
         .order_by(SeatingPlanRoom.plan_id, SeatingPlanRoom.position)
     )
     return list(session.scalars(stmt, execution_options=_FRESH))
-
-
-def plans_using_room(session: Session, room_id: uuid.UUID) -> int:
-    stmt = select(SeatingPlanRoom.id).where(SeatingPlanRoom.room_id == room_id)
-    return len(session.execute(stmt).all())
 
 
 def clear_plan(session: Session, plan_id: uuid.UUID) -> list[tuple[uuid.UUID, uuid.UUID]]:
@@ -315,10 +310,11 @@ def duties_of(session: Session, plan_ids: Collection[uuid.UUID]) -> list[Invigil
 
 
 def duties_of_member(
-    session: Session, membership_id: uuid.UUID
+    session: Session, membership_id: uuid.UUID, *, scheduled: bool = False
 ) -> list[tuple[InvigilationDuty, SeatingPlan, Exam]]:
     """The member's newest :data:`DUTIES_LIMIT` duties, by date (forenoon before afternoon).
-    Wave T2: the newest are kept (it used to keep the oldest, so upcoming duties vanished)."""
+    Wave T2: the newest are kept (it used to keep the oldest, so upcoming duties vanished).
+    ``scheduled``: without those of a session no paper is held in any more (FR-QA5-058)."""
     stmt = (
         select(InvigilationDuty, SeatingPlan, Exam)
         .join(SeatingPlan, SeatingPlan.id == InvigilationDuty.plan_id)
@@ -328,6 +324,16 @@ def duties_of_member(
         .order_by(SeatingPlan.sits_on.desc(), SeatingPlan.session)
         .limit(DUTIES_LIMIT)
     )
+    if scheduled:
+        stmt = stmt.where(
+            select(ExamScheduleEntry.id)
+            .where(
+                ExamScheduleEntry.exam_id == SeatingPlan.exam_id,
+                ExamScheduleEntry.sits_on == SeatingPlan.sits_on,
+                ExamScheduleEntry.session == SeatingPlan.session,
+            )
+            .exists()
+        )
     return [(r[0], r[1], r[2]) for r in reversed(session.execute(stmt).all())]
 
 
@@ -375,7 +381,6 @@ __all__ = [
     "plan_of_session",
     "plan_rooms",
     "plans_of_exam",
-    "plans_using_room",
     "replace_duties",
     "room_count",
     "room_name_taken",

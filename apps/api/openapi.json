@@ -12393,10 +12393,16 @@
               }
             ],
             "description": "None until an owner designates one."
+          },
+          "version": {
+            "description": "How many designations were made so far (0 before the first); sent back as If-Match when designating (FR-QA5-167).",
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
-          "current"
+          "current",
+          "version"
         ],
         "title": "CertInContactStateOut",
         "type": "object"
@@ -14760,6 +14766,7 @@
         "type": "object"
       },
       "ChequeDepositOut": {
+        "description": "``deposited`` counts cheques, not receipts.",
         "properties": {
           "already_deposited": {
             "title": "Already Deposited",
@@ -14970,6 +14977,15 @@
             ],
             "title": "Returned On"
           },
+          "shared_with": {
+            "description": "Other issued receipts of the same cheque (one cheque for several children): they are deposited and returned together.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Shared With",
+            "type": "array"
+          },
           "student_name": {
             "title": "Student Name",
             "type": "string"
@@ -15054,6 +15070,14 @@
           },
           "cheque": {
             "$ref": "#/components/schemas/ChequeOut"
+          },
+          "other_cancellations": {
+            "description": "Those of the other receipts the cheque paid.",
+            "items": {
+              "$ref": "#/components/schemas/CancellationOut"
+            },
+            "title": "Other Cancellations",
+            "type": "array"
           }
         },
         "required": [
@@ -25420,6 +25444,13 @@
             "title": "Paid",
             "type": "string"
           },
+          "refunded": {
+            "default": "0.00",
+            "description": "Money given back from this line, so due again unless the fee was lowered",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*(?:\\d{0,12}|(?=[\\d.]{1,15}0*$)\\d{0,12}\\.\\d{0,2}0*$)",
+            "title": "Refunded",
+            "type": "string"
+          },
           "sponsored": {
             "default": "0.00",
             "description": "FM-11: expected from a sponsor on this line (not the family's)",
@@ -34704,6 +34735,27 @@
         "title": "ForgotPasswordIn",
         "type": "object"
       },
+      "ForgotPasswordOut": {
+        "additionalProperties": false,
+        "properties": {
+          "email_enabled": {
+            "description": "Whether e-mail is switched on here at all. It says nothing about the name.",
+            "title": "Email Enabled",
+            "type": "boolean"
+          },
+          "status": {
+            "const": "accepted",
+            "default": "accepted",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email_enabled"
+        ],
+        "title": "ForgotPasswordOut",
+        "type": "object"
+      },
       "FormatChoiceOut": {
         "description": "A row or column of a ``count_table`` item.",
         "properties": {
@@ -37427,6 +37479,12 @@
             },
             "title": "Items",
             "type": "array"
+          },
+          "outdated": {
+            "default": false,
+            "description": "Something was entered since these cards were made: make them again before the approval (FR-QA5-059).",
+            "title": "Outdated",
+            "type": "boolean"
           },
           "pdfs_ready": {
             "title": "Pdfs Ready",
@@ -49501,6 +49559,22 @@
         "title": "OAuthStartOut",
         "type": "object"
       },
+      "OffboardApproveIn": {
+        "additionalProperties": false,
+        "description": "The request the second operator read (``offboard_requested_at`` of the school they saw):\nwhen it was withdrawn and asked again meanwhile, the approval is refused with 409\n``request_changed`` instead of approving a request they never saw (FR-QA5-121). The console\nalways sends it.",
+        "properties": {
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requested_at"
+        ],
+        "title": "OffboardApproveIn",
+        "type": "object"
+      },
       "OffboardRequestIn": {
         "additionalProperties": false,
         "properties": {
@@ -50093,6 +50167,10 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
           }
         },
         "required": [
@@ -50103,7 +50181,8 @@
           "mfa_enrolled",
           "roles",
           "last_login_at",
-          "created_at"
+          "created_at",
+          "version"
         ],
         "title": "OperatorOut",
         "type": "object"
@@ -67039,6 +67118,12 @@
             "title": "Items",
             "type": "array"
           },
+          "outdated": {
+            "default": false,
+            "description": "A mark, a weight or a remark changed since these cards were made: make them again (FR-QA5-056).",
+            "title": "Outdated",
+            "type": "boolean"
+          },
           "pdfs_ready": {
             "title": "Pdfs Ready",
             "type": "integer"
@@ -67915,6 +68000,22 @@
           "names_shown"
         ],
         "title": "ReportOut",
+        "type": "object"
+      },
+      "RequestSeenIn": {
+        "additionalProperties": false,
+        "description": "The request the second operator read (its ``requested_at``: ``hold_override_requested_at``\nof the offboarding run, ``reopen_requested_at`` of the incident): when it was withdrawn and\nasked again meanwhile, the second step is refused with 409 ``request_changed`` instead of\napproving a request they never saw (FR-QA5-168). The console always sends it.",
+        "properties": {
+          "requested_at": {
+            "format": "date-time",
+            "title": "Requested At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "requested_at"
+        ],
+        "title": "RequestSeenIn",
         "type": "object"
       },
       "ResolveIn": {
@@ -75536,6 +75637,11 @@
       },
       "SignInNameOut": {
         "properties": {
+          "email_enabled": {
+            "description": "Whether SchoolOS can send a link by e-mail here.",
+            "title": "Email Enabled",
+            "type": "boolean"
+          },
           "same_name": {
             "description": "Somebody with this name already has access to this school.",
             "title": "Same Name",
@@ -75554,7 +75660,8 @@
         "required": [
           "sign_in_name",
           "suffix",
-          "same_name"
+          "same_name",
+          "email_enabled"
         ],
         "title": "SignInNameOut",
         "type": "object"
@@ -75612,6 +75719,12 @@
           "email_link": {
             "description": "A link by e-mail is possible (address known, e-mail on).",
             "title": "Email Link",
+            "type": "boolean"
+          },
+          "email_shown": {
+            "default": true,
+            "description": "Such a link goes to the e-mail on the person's page. False: they confirmed another one for signing in themselves, which the school does not see.",
+            "title": "Email Shown",
             "type": "boolean"
           },
           "one_time_until": {
@@ -78275,7 +78388,8 @@
             "$ref": "#/components/schemas/StaffCatalogueOut"
           },
           "counts": {
-            "$ref": "#/components/schemas/StaffCountsOut"
+            "$ref": "#/components/schemas/StaffCountsOut",
+            "description": "Of the whole register, never of the list."
           },
           "items": {
             "items": {
@@ -78296,10 +78410,16 @@
             "format": "date",
             "title": "Today",
             "type": "string"
+          },
+          "total": {
+            "description": "People in the whole register; more than len(items) when the list is cut at the register's list limit (FR-QA5-169).",
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": [
           "items",
+          "total",
           "counts",
           "catalogue",
           "logins",
@@ -97660,7 +97780,7 @@
     },
     "/api/v1/auth/password/forgot": {
       "post": {
-        "description": "Ask for a reset link (30 minutes) by e-mail. Always the same answer: whether there is such an\naccount with a confirmed address is looked up after it was sent.",
+        "description": "Ask for a reset link (30 minutes) by e-mail. Always the same answer: whether there is such an\naccount with a confirmed address is looked up after it was sent. `email_enabled: false`: no\nlink is ever sent here, so the page must not promise one (FR-QA5-015).",
         "operationId": "post_forgot_password_api_v1_auth_password_forgot_post",
         "requestBody": {
           "content": {
@@ -97677,7 +97797,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AcceptedOut"
+                  "$ref": "#/components/schemas/ForgotPasswordOut"
                 }
               }
             },
@@ -119449,7 +119569,7 @@
     },
     "/api/v1/fees/dues.csv": {
       "get": {
-        "description": "The dues list as CSV with an academic year column (``fee.report``, step-up). Audited\nlike an export.",
+        "description": "The dues list as CSV with an academic year column (``fee.report``, step-up). Audited\nlike an export. ``followup`` (``broken``, ``due``, ``none``, ``paused``) keeps the rows the\ndues screen's follow-up filter keeps (FR-QA5-166).",
         "operationId": "fee_dues_csv_api_v1_fees_dues_csv_get",
         "parameters": [
           {
@@ -119494,6 +119614,28 @@
               "default": false,
               "title": "Arrears Only",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "followup",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "broken",
+                    "due",
+                    "none",
+                    "paused"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Followup"
             }
           }
         ],
@@ -141251,7 +141393,7 @@
     },
     "/api/v1/platform/incidents/{incident_id}/confirm": {
       "post": {
-        "description": "Two different operators confirm the affected schools (SEC-029) before any school is\nnotified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,\n``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its\nlifetime (``confirm_by``) no longer counts: the next one is a new first confirmation\n(FR-PLT-142).",
+        "description": "Two different operators confirm the affected schools (SEC-029) before any school is\nnotified. ``409 same_operator``, ``no_schools``, ``incident_confirmed``,\n``requester_not_authorised`` or ``approver_not_eligible``. A first confirmation past its\nlifetime (``confirm_by``) no longer counts: the next one is a new first confirmation\n(FR-PLT-142). With ``If-Match`` (the incident read), a school added since answers 412\n(FR-QA5-123).",
         "operationId": "confirm_incident_api_v1_platform_incidents__incident_id__confirm_post",
         "parameters": [
           {
@@ -141262,6 +141404,22 @@
               "format": "uuid",
               "title": "Incident Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
             }
           }
         ],
@@ -141611,7 +141769,7 @@
     },
     "/api/v1/platform/incidents/{incident_id}/reopen:confirm": {
       "post": {
-        "description": "A second, different operator confirms the reopen (SEC-029); the status goes back to\n``open``. ``409 no_reopen_request``, ``same_operator``, ``request_expired``,\n``requester_not_authorised`` or ``approver_not_eligible``.",
+        "description": "A second, different operator confirms the reopen (SEC-029); the status goes back to\n``open``. ``409 no_reopen_request``, ``same_operator``, ``request_expired``,\n``requester_not_authorised`` or ``approver_not_eligible``. With ``requested_at`` (the\nrequest on the operator's screen), a request withdrawn and asked again since answers 409\n``request_changed`` (FR-QA5-168).",
         "operationId": "confirm_incident_reopen_api_v1_platform_incidents__incident_id__reopen_confirm_post",
         "parameters": [
           {
@@ -141625,6 +141783,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RequestSeenIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -143568,6 +143743,7 @@
     },
     "/api/v1/platform/operators/{operator_id}/roles": {
       "put": {
+        "description": "Replace a colleague's roles. ``If-Match`` with the operator's ``version`` is required (400\n``if_match_required``; 412 when another operator changed them first, FR-QA5-120).",
         "operationId": "set_operator_roles_api_v1_platform_operators__operator_id__roles_put",
         "parameters": [
           {
@@ -143578,6 +143754,22 @@
               "format": "uuid",
               "title": "Operator Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
             }
           }
         ],
@@ -144920,7 +145112,7 @@
     },
     "/api/v1/platform/settings/cert-in-contact": {
       "get": {
-        "description": "SchoolOS's designated CERT-In point of contact (name and role only), or ``null``.",
+        "description": "SchoolOS's designated CERT-In point of contact (name and role only), or ``null``; the\nETag is the state's ``version``.",
         "operationId": "get_cert_in_contact_api_v1_platform_settings_cert_in_contact_get",
         "responses": {
           "200": {
@@ -144951,7 +145143,7 @@
               "Retry-After": {
                 "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
                 "schema": {
-                  "minimum": 1.0,
+                  "minimum": 1,
                   "type": "integer"
                 }
               }
@@ -144964,8 +145156,26 @@
         ]
       },
       "put": {
-        "description": "Designate or replace the CERT-In point of contact (step-up; platform owners). Name and\nrole only: a digit or an e-mail address is refused (422).",
+        "description": "Designate or replace the CERT-In point of contact (step-up; platform owners). Name and\nrole only: a digit or an e-mail address is refused (422). ``If-Match`` with the state's\n``version`` is required (400 ``if_match_required``; 412 when another owner designated\nsomeone since the screen was read, FR-QA5-167).",
         "operationId": "designate_cert_in_contact_api_v1_platform_settings_cert_in_contact_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-Match"
+            }
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -145015,7 +145225,7 @@
               "Retry-After": {
                 "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
                 "schema": {
-                  "minimum": 1.0,
+                  "minimum": 1,
                   "type": "integer"
                 }
               }
@@ -147486,7 +147696,7 @@
     },
     "/api/v1/platform/tenants/{tenant_id}/offboarding:approve": {
       "post": {
-        "description": "Two-person rule step 2: a different operator (409 ``same_operator`` otherwise).",
+        "description": "Two-person rule step 2: a different operator (409 ``same_operator`` otherwise). With\n``requested_at`` (the request on the approver's screen), a request withdrawn and asked again\nsince answers 409 ``request_changed`` (FR-QA5-121).",
         "operationId": "approve_offboarding_api_v1_platform_tenants__tenant_id__offboarding_approve_post",
         "parameters": [
           {
@@ -147500,6 +147710,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/OffboardApproveIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -147788,7 +148015,7 @@
     },
     "/api/v1/platform/tenants/{tenant_id}/offboarding:hold-override:approve": {
       "post": {
-        "description": "Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409\n``same_operator``, ``request_expired``, ``requester_not_authorised``,\n``approver_not_eligible``, ``not_requested``). Audited on the control plane and in the\nschool's own audit chain.",
+        "description": "Two-person rule, step 2 (FR-PLT-033): a different operator approves the override (409\n``same_operator``, ``request_expired``, ``requester_not_authorised``,\n``approver_not_eligible``, ``not_requested``). With ``requested_at`` (the request on the\napprover's screen), a request withdrawn and asked again since answers 409\n``request_changed`` (FR-QA5-168). Audited on the control plane and in the school's own\naudit chain.",
         "operationId": "approve_offboarding_hold_override_api_v1_platform_tenants__tenant_id__offboarding_hold_override_approve_post",
         "parameters": [
           {
@@ -147802,6 +148029,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/RequestSeenIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Data"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

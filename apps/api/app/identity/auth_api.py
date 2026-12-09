@@ -14,6 +14,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response
 from starlette.background import BackgroundTask
 
 from app.core import ratelimit
+from app.core.config import get_settings
 from app.core.errors import problem
 from app.identity import accounts, sign_in, support_access, throttle
 from app.identity.auth_guards import AccountPrincipal, require_own_account
@@ -23,6 +24,7 @@ from app.identity.auth_schemas import (
     EmailVerifyIn,
     FirstPasswordIn,
     ForgotPasswordIn,
+    ForgotPasswordOut,
     LinkInfoOut,
     LinkRedeemIn,
     LinkTokenIn,
@@ -168,20 +170,24 @@ def post_first_password(body: FirstPasswordIn, request: Request) -> SignInResult
 
 
 @router.post(
-    "/auth/password/forgot", response_model=AcceptedOut, status_code=202, dependencies=[Surface]
+    "/auth/password/forgot",
+    response_model=ForgotPasswordOut,
+    status_code=202,
+    dependencies=[Surface],
 )
 def post_forgot_password(
     body: ForgotPasswordIn, request: Request, background: BackgroundTasks
-) -> AcceptedOut:
+) -> ForgotPasswordOut:
     """Ask for a reset link (30 minutes) by e-mail. Always the same answer: whether there is such an
-    account with a confirmed address is looked up after it was sent."""
+    account with a confirmed address is looked up after it was sent. `email_enabled: false`: no
+    link is ever sent here, so the page must not promise one (FR-QA5-015)."""
     partition = ratelimit.ip_hash(ratelimit.client_ip_of(request))
     ratelimit.charge(request, "account_emails_address", partition)
     if throttle.may_email(accounts.identifier_partition(body.realm, body.identifier)):
         background.add_task(
             sign_in.request_reset, body.realm, body.identifier, request_id=_request_id(request)
         )
-    return AcceptedOut()
+    return ForgotPasswordOut(email_enabled=get_settings().email_enabled)
 
 
 @router.post("/auth/links/inspect", response_model=LinkInfoOut, dependencies=[Surface])

@@ -236,16 +236,21 @@ def request_hold_override(actor: Actor, tenant_id: uuid.UUID, reason: str) -> Of
     return get_offboarding(tenant_id)
 
 
-def approve_hold_override(actor: Actor, tenant_id: uuid.UUID) -> OffboardingOut:
+def approve_hold_override(
+    actor: Actor, tenant_id: uuid.UUID, *, seen_requested_at: dt.datetime | None = None
+) -> OffboardingOut:
     """FR-PLT-033, step 2: a DIFFERENT operator approves (409 ``same_operator``; DB CHECK) under
     the offboarding two-person rules (``request_expired``, ``requester_not_authorised``,
-    ``approver_not_eligible``). Audited ``tenant.legal_hold_override_approved`` on the control
-    plane and in the school's own chain (kept a year after deletion)."""
+    ``approver_not_eligible``). ``seen_requested_at``: the request on the approver's screen (409
+    ``request_changed`` when another one waits now; FR-QA5-168). Audited
+    ``tenant.legal_hold_override_approved`` on the control plane and in the school's own chain
+    (kept a year after deletion)."""
     with platform_session() as s, db_errors():
         run = _override_run(s, tenant_id)
         first = run["hold_override_requested_by"]
         if first is None:
             raise Conflict("No override was requested.", code="not_requested")
+        two_person.check_same_request(run["hold_override_requested_at"], seen_requested_at)
         if first == actor.operator_id:
             raise Conflict("A different operator must approve.", code="same_operator")
         two_person.check_second_step(
@@ -256,6 +261,16 @@ def approve_hold_override(actor: Actor, tenant_id: uuid.UUID) -> OffboardingOut:
             requested_at=run["hold_override_requested_at"],
         )
         count = tenancy.tenant_active_legal_holds(tenant_id)
+        if count != run["hold_override_holds"]:
+            # FR-QA5-122: the request (and the reason given for it) was about the holds in force
+            # then. A hold the school placed or lifted since is not what either operator read:
+            # the first operator withdraws and asks again.
+            raise Conflict(
+                f"The school's legal holds changed since the override was requested "
+                f"({run['hold_override_holds']} then, {count} now). The operator who asked "
+                "withdraws it and asks again.",
+                code="holds_changed",
+            )
         at = now()
         repo.update_row(
             s,

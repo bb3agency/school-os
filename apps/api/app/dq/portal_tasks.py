@@ -177,7 +177,9 @@ def _remind(
         "overdue": overdue,
         "todo": todo,
     }
-    dedupe = f"portal_calendar:{event.year.id}:{event.key}:{lead}"
+    # The closing date is part of the key: an extended window is reminded again (FR-QA5-211).
+    closes = event.window.closes_on.isoformat()
+    dedupe = f"portal_calendar:{event.year.id}:{event.key}:{lead}:{closes}"
     recipients: list[notifications.Recipients] = [
         notifications.PermissionSelector(READINESS_MANAGE)
     ]
@@ -272,7 +274,9 @@ def send_reminders(session: Session, *, today: dt.date | None = None) -> int:
         if left < 0 or left > max(event.lead_days, default=-1):
             continue  # closed, or before its first lead day
         lead = cal.due_lead_day(
-            event.lead_days, left, repo.sent_lead_days(session, event.year.id, event.key)
+            event.lead_days,
+            left,
+            repo.sent_lead_days(session, event.year.id, event.key, event.window.closes_on),
         )
         if lead is None:
             continue

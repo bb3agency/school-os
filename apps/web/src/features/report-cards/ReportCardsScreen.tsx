@@ -101,7 +101,7 @@ export function ReportCardsScreen() {
         </Alert>
       ) : (
         <>
-          <div className="grid max-w-2xl grid-cols-2 items-end gap-3 sm:gap-4">
+          <div className="grid max-w-2xl items-end gap-3 sm:grid-cols-2 sm:gap-4">
             <YearPicker
               value={year}
               wholeSchool={can([RC_PERM.generate, RC_PERM.structure])}
@@ -877,6 +877,11 @@ function BatchCard({ batch }: { batch: Batch }) {
             title={t("approvedOn", { date: formatDate(batch.approved_at) ?? "" })}
           />
         ) : null}
+        {batch.outdated ? (
+          <Alert tone="warning" title={t("outdatedTitle")}>
+            {approved ? t("outdatedApproved") : t("outdatedDraft")}
+          </Alert>
+        ) : null}
         {!approved ? (
           <Alert tone="info" title={t("draftTitle")}>
             {t("draftBody")}
@@ -900,7 +905,7 @@ function BatchCard({ batch }: { batch: Batch }) {
           <div className="flex flex-wrap items-center gap-3">
             <Button
               onClick={() => approve.mutate(undefined)}
-              disabled={approve.isPending}
+              disabled={approve.isPending || batch.outdated}
               loading={approve.isPending}
             >
               {t("approve", { count: batch.cards })}

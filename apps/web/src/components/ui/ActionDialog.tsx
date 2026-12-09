@@ -14,7 +14,7 @@ import {
 import type * as z from "@/lib/zod";
 import { cn } from "@/lib/cn";
 import { useDialogClose } from "@/lib/dialog-motion";
-import { useApiForm, type FieldErrors } from "@/lib/forms";
+import { focusOnceDrawn, useApiForm, type FieldErrors } from "@/lib/forms";
 import { Alert } from "./Alert";
 import { ApiErrorAlert, type ErrorNamespace } from "./ApiErrorAlert";
 import { Button, type ButtonSize, type ButtonVariant } from "./Button";
@@ -57,7 +57,7 @@ function UnsavedStatus({ formRef }: { formRef: RefObject<HTMLFormElement | null>
     <p
       role="status"
       data-dirty={dirty ? "" : undefined}
-      className="me-auto flex min-w-0 items-center gap-2 self-center text-sm max-sm:w-full"
+      className="me-auto flex min-w-0 items-center gap-2 self-center text-sm max-sm:basis-full!"
     >
       {dirty ? (
         <>
@@ -217,8 +217,8 @@ export function ActionDialog<TSchema extends z.ZodType, TResult>({
             setAttempt((value) => value + 1);
             // No field to link to (unnamed or without an id): focus the first invalid field.
             if (Object.keys(ids).length === 0) {
-              requestAnimationFrame(() =>
-                formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
+              focusOnceDrawn(() =>
+                formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']"),
               );
             }
           },

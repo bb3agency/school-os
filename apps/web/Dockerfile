@@ -5,7 +5,7 @@
 #   docker run --read-only --tmpfs /tmp -p 3000:3000 schoolos-web
 
 # node:24-bookworm-slim, pinned by digest (update via the weekly dependency PR).
-ARG NODE_IMAGE=node:24-bookworm-slim@sha256:0e0ff40c39bc087845bfb27465a0df4ea419520094bc35842ff83dd8cbe6f9b6
+ARG NODE_IMAGE=node:24-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
 
 # ---------------------------------------------------------------- deps
 FROM ${NODE_IMAGE} AS deps
@@ -47,6 +47,17 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     PORT=3000 \
     HOSTNAME=0.0.0.0
+# `upgrade` takes Debian's own security fixes published after the base image was built, as in
+# apps/api/Dockerfile (FR-QA5-004). INSTALL_UPDATES=false exists only for sandboxes without Debian
+# mirror access. npm, npx, corepack and yarn are removed: the app is started with `node` alone, and the
+# packages they bundle are scanned (and attackable) like ours.
+ARG INSTALL_UPDATES=true
+RUN if [ "$INSTALL_UPDATES" = "true" ]; then \
+      apt-get update && apt-get upgrade -y --no-install-recommends && rm -rf /var/lib/apt/lists/*; \
+    fi \
+ && rm -rf /usr/local/lib/node_modules /opt/yarn-v* /root/.npm \
+      /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+      /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 # Application files stay root-owned and read-only for the runtime user.
 COPY --from=build --chown=root:root /repo/apps/web/.next/standalone ./

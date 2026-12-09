@@ -24,7 +24,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Final, Literal
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 
 from app.core.config import Environment, get_settings
 from app.core.db import platform_session
@@ -33,10 +33,11 @@ from app.core.ids import new_id
 from app.platform import billing
 from app.platform import models as m
 from app.platform import repository as repo
-from app.platform.common import SYSTEM, Actor, audit_platform, db_errors
+from app.platform.common import SYSTEM, Actor, audit_platform, db_errors, now
 from app.platform.schemas import BillingAccountIn
 
 ALLOWED_ENVS: Final = frozenset({Environment.LOCAL, Environment.CI})
+RETIRED_REASON: Final = "The demo school was made anew (make demo-reset)."
 
 
 @dataclass(frozen=True)
@@ -80,6 +81,58 @@ class SchoolBilling:
 def _require_local() -> None:
     if get_settings().env not in ALLOWED_ENVS:
         raise Forbidden("Synthetic schools exist only in local and CI.", code="not_local")
+
+
+def retire_school(tenant_id: uuid.UUID) -> bool:
+    """The control plane's side of ``make demo-reset`` (FR-QA5-078): the reset purges the school
+    through the offboarding purge itself, not through an offboarding run, so its fleet row would
+    stay active and billed for ever. Marks it deleted and decommissioned, ends its subscription and
+    voids its unpaid invoices. False when there was nothing to do."""
+    _require_local()
+    with platform_session() as s:
+        dep = repo.get_by(s, m.deployments, m.deployments.c.tenant_id == tenant_id)
+        if dep is None or dep["tenant_status"] == "deleted":
+            return False
+        unpaid: list[uuid.UUID] = list(
+            s.execute(
+                select(m.invoices.c.id).where(
+                    m.invoices.c.tenant_id == tenant_id,
+                    m.invoices.c.status == "issued",
+                    m.invoices.c.amount_paid_inr == 0,
+                )
+            ).scalars()
+        )
+    for invoice_id in unpaid:
+        billing.void_invoice(SYSTEM, invoice_id, RETIRED_REASON)
+    with platform_session() as s, db_errors():
+        s.execute(
+            update(m.subscriptions)
+            .where(
+                m.subscriptions.c.tenant_id == tenant_id,
+                m.subscriptions.c.status != "cancelled",
+            )
+            .values(status="cancelled", cancelled_at=now(), cancel_reason=RETIRED_REASON)
+        )
+        repo.update_row(
+            s,
+            m.deployments,
+            dep["id"],
+            {
+                "tenant_status": "deleted",
+                "tenant_status_reason": "offboarding",
+                "status": "decommissioned",
+            },
+        )
+        audit_platform(
+            s,
+            SYSTEM,
+            "tenant.synthetic_retired",
+            "tenant",
+            tenant_id,
+            {"source": "demo_reset"},
+            tenant_id=tenant_id,
+        )
+    return True
 
 
 def ensure_school_billing(

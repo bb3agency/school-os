@@ -609,3 +609,31 @@ def test_FR_NOT_001_no_notice_when_the_importer_reverts_their_own_import(
     batch_id = S.imported(admin_engine, world.a, S.xlsx_bytes(rows))
     _revert(world.a, batch_id)
     assert _reverted_notices(admin_engine, batch_id) == []
+
+
+def test_FR_QA5_029_FR_QA5_030_the_same_list_from_excel_again(
+    world: Any, admin_engine: Engine
+) -> None:
+    """The list is added, then comes back from Excel without its zeros, and with other sections
+    and roll numbers: no second record, and the rows say that nobody is moved."""
+    digits = str(uuid.uuid4().int)[:9]
+    rows, _ = S.class_list(2)
+    rows[0].append("Roll No")
+    rows[1][0], rows[2][0] = f"0{digits}1", f"0{digits}2"
+    rows[1].append("7")
+    rows[2].append("8")
+    batch_id = S.imported(admin_engine, world.a, S.xlsx_bytes(rows))
+    again = [list(r) for r in rows]
+    again[1][0] = int(digits + "1")
+    again[2][0], again[2][7] = f"0{digits}2", "9"
+    second = S.start(admin_engine, world.a, S.xlsx_bytes(again))
+    first, other = S.rows(admin_engine, second)
+    assert [e["code"] for e in first["errors"]] == ["admission_no_zeros"]
+    assert (other["action"], [w["code"] for w in other["warnings"]]) == (
+        "update",
+        ["roll_no_unchanged"],
+    )
+    again[2][6] = "C"
+    moved = S.rows(admin_engine, S.start(admin_engine, world.a, S.xlsx_bytes(again)))[1]
+    assert [w["code"] for w in moved["warnings"]] == ["enrolment_unchanged"]
+    assert _revert(world.a, batch_id).status == "reverted"

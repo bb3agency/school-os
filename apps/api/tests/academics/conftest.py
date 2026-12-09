@@ -13,7 +13,7 @@ from types import ModuleType
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 
 
 def _load(name: str, path: Path) -> ModuleType:
@@ -44,3 +44,22 @@ def installed() -> Any:
 def school(world: Any, admin_engine: Engine) -> Any:
     """A separate synthetic school (see ``tests/insights/support.insights_school``)."""
     return S.insights_school(admin_engine)
+
+
+@pytest.fixture
+def leave_after(school: Any, admin_engine: Engine) -> Any:
+    """Students a test adds to the shared session ``school`` leave it again afterwards (their
+    active enrolment is closed as transferred), so the next test or module, in whatever order it
+    runs, finds the sections as the fixture made them (FR-QA5-135). Call it with the student's id.
+    """
+    added: list[Any] = []
+    yield added.append
+    if added:
+        with admin_engine.begin() as c:
+            c.execute(
+                text(
+                    "UPDATE sis.enrollments SET status = 'transferred' "
+                    "WHERE tenant_id = :t AND student_id = ANY(:s) AND status = 'active'"
+                ),
+                {"t": school.tenant_id, "s": added},
+            )

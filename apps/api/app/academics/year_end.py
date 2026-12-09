@@ -609,6 +609,10 @@ def confirm_results(
             current is not None
             and current.result == entry.result
             and (current.reason == entry.reason)
+            # A mark or a day corrected since: saving again takes the figures of now, which the
+            # UDISE+ sheet shows (FR-QA5-066).
+            and (_float(current.percent), current.days_attended, current.working_days)
+            == (fig.percent, fig.days_attended, fig.working_days)
         ):
             unchanged += 1
             continue
@@ -727,10 +731,6 @@ def tc_suggestions(
 # --- access report (FR-DPDP-009) ------------------------------------------------------------------
 
 
-def results_for_report(session: Session, student_id: uuid.UUID) -> list[YearResultRow]:
-    return yrepo.results_of_student(session, student_id)
-
-
 __all__ = [
     "CSV_MEDIA_TYPE",
     "EXPORT_PORTAL",
@@ -745,7 +745,6 @@ __all__ = [
     "progression",
     "progression_csv",
     "propose",
-    "results_for_report",
     "rules",
     "tc_suggestions",
     "year_results",

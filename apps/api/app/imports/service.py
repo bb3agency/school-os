@@ -479,6 +479,7 @@ def _structure(session: Session) -> _Structure:
             [ClassInfo(str(c.id), c.code, c.display_en, c.display_te) for c in classes],
             cfg.class_aliases,
             cfg.class_noise_words,
+            cfg.section_noise_words,
         ),
     )
 
@@ -523,15 +524,14 @@ def _existing_students(
         return {}
     identity_keys = [k for k, s in specs.items() if s.is_identity]
     recorded = students.source_values(session, list(matched.values()), identity_keys)
-    section_of: dict[uuid.UUID, str] = {}
-    if need_sections and structure.year_id is not None:
-        wanted_ids = set(matched.values())
-        for section in structure.sections:
-            for sid in students.list_students_in_scope(
-                session, ctx, section_ids=[uuid.UUID(section.id)]
-            ):
-                if sid in wanted_ids:
-                    section_of[sid] = section.id
+    placed = {
+        sid: e
+        for sid, rows in (
+            students.active_enrolments(session, list(matched.values())) if need_sections else {}
+        ).items()
+        for e in rows
+        if e.academic_year_id == structure.year_id
+    }
     out: dict[str, ExistingStudent] = {}
     withdrawn = students.withdrawn_register_values(
         session,
@@ -553,7 +553,8 @@ def _existing_students(
         same_source = recorded.get(sid, {}).get("admission_no", {}).get(source)
         out[key] = ExistingStudent(
             id=str(sid),
-            section_id=section_of.get(sid),
+            section_id=str(placed[sid].section_id) if sid in placed else None,
+            roll_no=placed[sid].roll_no if sid in placed else None,
             anchor_values={k: str(v) for k, v in anchors.items()},
             recorded_admission_no=same_source.value if same_source is not None else None,
         )
@@ -706,7 +707,8 @@ def _validation_context(
         specs,
         structure,
         source=batch.source,
-        need_sections=bool({"class", "section", "class_section"} & targets) or allowed is not None,
+        need_sections=bool({"class", "section", "class_section", "roll_no"} & targets)
+        or allowed is not None,
     )
     return ValidationContext(
         source=batch.source,
@@ -730,6 +732,7 @@ def _validation_context(
             for adm in (students.admission_numbers_outside_reach(session, ctx) if wanted else ())
             if (key := admission_key(adm)) in wanted
         ),
+        digit_numbers=students.admission_digits(session) if wanted else frozenset(),
         match_by_pen=by_pen,
         reachable=match.reachable if match else {},
         verified_pens=match.verified_pens if match else frozenset(),

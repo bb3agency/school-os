@@ -89,6 +89,7 @@ const OPERATORS: Schemas["OperatorOut"][] = [
   status: status === "invited" ? "invited" : "active",
   mfa_enrolled: status !== "invited",
   roles: ["platform_owner"],
+  version: 1,
   last_login_at: null,
   created_at: "2026-09-01T04:30:00Z",
 }));

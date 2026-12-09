@@ -591,6 +591,29 @@
 }
 
 @layer components {
+  /* A tick box in a row with long words keeps its size. */
+  :is(input[type="checkbox"], input[type="radio"]) {
+    flex-shrink: 0;
+  }
+
+  /* A fieldset is as wide as its widest table unless told otherwise, and took the page with it. */
+  fieldset {
+    min-width: 0;
+  }
+
+  /* "Where this comes from" and the like: at least 24px to press (WCAG 2.5.8). */
+  summary {
+    min-height: 1.5rem;
+  }
+
+  /* Fields side by side (docs/17 §4.4): one has a hint, its neighbour has none, and the boxes
+     still stand on one line. Only where the grid holds nothing but fields, and not while one
+     of them shows an error under its box. */
+  .grid:not(:has(> :not(.field))):not(:has(> .field :is([aria-invalid="true"], textarea)))
+    > .field {
+    align-self: end;
+  }
+
   /* Command palette (docs/17 §5.9): a native modal <dialog> near the top of the screen. */
   dialog.palette {
     margin: 10vh auto auto;

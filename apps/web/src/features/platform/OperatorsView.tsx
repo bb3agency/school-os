@@ -15,8 +15,8 @@ import { personTone } from "@/features/status";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formList } from "@/lib/forms";
 import { ready } from "@/lib/loadable";
-import { email, text } from "@/lib/validation";
-import { PK, useCan, useOperatorMe } from "./data";
+import { email, requiredInt, text } from "@/lib/validation";
+import { PK, ifMatch, useCan, useOperatorMe } from "./data";
 import { MonoTime } from "./pills";
 import { RecoveriesCard } from "./Recoveries";
 
@@ -28,7 +28,11 @@ const inviteSchema = z.object({
   roles,
 });
 
-const rolesSchema = z.object({ roles });
+/**
+ * The colleague's `version` when the dialog opened goes back as If-Match (FR-QA5-120): when another
+ * owner changed the roles meanwhile the API answers 412 instead of quietly undoing that change.
+ */
+const rolesSchema = z.object({ roles, version: requiredInt(1, 2_147_483_647) });
 const extraRoles = (form: HTMLFormElement) => ({ roles: formList(form, "roles") });
 
 function RoleCheckboxes({
@@ -166,13 +170,21 @@ export function OperatorsScreen() {
               submit={(data) =>
                 unwrap(
                   api.PUT("/api/v1/platform/operators/{operator_id}/roles", {
-                    params: { path: { operator_id: row.id } },
+                    params: {
+                      path: { operator_id: row.id },
+                      header: { "If-Match": ifMatch(data.version) },
+                    },
                     body: { roles: data.roles },
                   }),
                 )
               }
             >
-              {(errors) => <RoleCheckboxes error={errors.roles} selected={row.roles} />}
+              {(errors) => (
+                <>
+                  <input type="hidden" name="version" defaultValue={row.version} />
+                  <RoleCheckboxes error={errors.roles} selected={row.roles} />
+                </>
+              )}
             </ActionDialog>
             <ActionDialog
               triggerLabel={t(row.status === "invited" ? "sendSetUp" : "sendReset")}

@@ -307,17 +307,21 @@ function ConfirmationCard({ incident, manage }: { incident: IncidentDetail; mana
               state.state === "waiting" ? t("confirmSecondConsequence") : t("confirmConsequence")
             }
             stepUp
-            schema={z.object({})}
+            schema={z.object({ version: openedVersion })}
             invalidate={[INCIDENT_KEYS.all]}
             errorNamespace="platform.incidents"
-            submit={() =>
+            submit={(data) =>
               unwrap(
                 api.POST("/api/v1/platform/incidents/{incident_id}/confirm", {
                   params: { path: { incident_id: incident.id } },
+                  // The schools on screen (FR-QA5-123): one added since answers 412.
+                  headers: { "If-Match": ifMatch(data.version) },
                 }),
               )
             }
-          />
+          >
+            {() => <OpenedVersion version={incident.version} />}
+          </ActionDialog>
         ) : null}
       </div>
     </Card>
@@ -408,7 +412,13 @@ function ReopenCard({ incident, manage }: { incident: IncidentDetail; manage: bo
                 invalidate={[INCIDENT_KEYS.all]}
                 errorNamespace="platform.incidents"
                 submit={() =>
-                  unwrap(api.POST("/api/v1/platform/incidents/{incident_id}/reopen:confirm", path))
+                  unwrap(
+                    api.POST("/api/v1/platform/incidents/{incident_id}/reopen:confirm", {
+                      ...path,
+                      // The request on screen (FR-QA5-168): one asked again meanwhile answers 409.
+                      body: { requested_at: incident.reopen_requested_at ?? "" },
+                    }),
+                  )
                 }
               />
             ) : null}
@@ -450,8 +460,11 @@ function Schools({ incident, manage }: { incident: IncidentDetail; manage: boole
       key: "school",
       stack: "title",
       header: t("colSchool"),
+      // The school's name and the notice time keep room when the table is wider than the
+      // screen, instead of a few letters a line (FR-QA5-242).
+      className: "min-w-40",
       cell: (row) => (
-        <span className="flex flex-col gap-0.5">
+        <span className="flex min-w-40 flex-col gap-0.5">
           <span className="font-semibold break-anywhere">
             <Value>{row.school_name}</Value>
           </span>
@@ -487,7 +500,7 @@ function Schools({ incident, manage }: { incident: IncidentDetail; manage: boole
       key: "window",
       header: t("colWindow"),
       cell: (row) => (
-        <span className="num text-sm">
+        <span className="num inline-block min-w-36 text-sm">
           {row.window_from || row.window_to
             ? t("window", {
                 from: formatDateTime(row.window_from) ?? "—",
@@ -500,6 +513,7 @@ function Schools({ incident, manage }: { incident: IncidentDetail; manage: boole
     {
       key: "notice",
       header: t("colNotice"),
+      className: "min-w-36",
       cell: (row) => {
         if (row.school_notified_at) {
           return (
@@ -524,7 +538,7 @@ function Schools({ incident, manage }: { incident: IncidentDetail; manage: boole
       key: "pulled",
       header: t("colPulled"),
       cell: (row) => (
-        <span className="flex flex-col gap-0.5">
+        <span className="flex min-w-36 flex-col gap-0.5">
           <span className="num text-sm">
             <Value>{row.pulled_at ? formatDateTime(row.pulled_at) : null}</Value>
           </span>

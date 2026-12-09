@@ -33,6 +33,8 @@ from app.academics.report_card_schemas import ReportCardContent
 from app.core.redaction import mask_aadhaar
 
 TEMPLATE_VERSION: Final = "v1"
+# A card with more subjects than this is set closer, so that it stays one page (FR-QA5-065).
+MANY_SUBJECTS: Final = 8
 
 STYLE: Final = """
 @page { size: A4; margin: 12mm 12mm 14mm; }
@@ -78,6 +80,9 @@ tfoot td { font-weight: 700; }
   page-break-inside: avoid; }
 .signatures div { flex: 1; border-top: 1px solid #111; padding-top: 1.5mm; text-align: center; }
 footer { margin-top: 4mm; font-size: 8pt; color: #444; }
+article.many :is(th, td) { padding: 0.5mm 1.8mm; line-height: 1.35; }
+article.many .remark { min-height: 12mm; padding: 1mm 3mm; }
+article.many .signatures { margin-top: 12mm; }
 @media screen { body { background: #e9e9e9; } article { max-width: 190mm; margin: 6mm auto;
   background: #fff; } }
 """
@@ -140,7 +145,9 @@ def _table(content: ReportCardContent) -> str:
         f"<th>{_e(c.label)}" + (f"<br>({_e(c.max)})" if c.max else "") + "</th>"
         for c in content.columns
     )
-    total_label = "Total (%)" if content.template == "cce" else "Total (100)"
+    # With a component left out the scores are out of less than 100: the total is a percentage.
+    complete = all(cell not in ("—", "AB") for s in content.subjects for cell in s.cells)
+    total_label = "Total (%)" if content.template == "cce" or not complete else "Total (100)"
     rows = "".join(
         f'<tr><td class="subject">{_e(s.name)}</td>'
         + "".join(f"<td>{_e(cell)}</td>" for cell in s.cells)
@@ -204,8 +211,9 @@ def render_card(
         else ""
     )
     remark = content.remark or ""
+    many = ' class="many"' if len(content.subjects) > MANY_SUBJECTS else ""
     return (
-        f"<article>{watermark}{_header(content, logo)}"
+        f"<article{many}>{watermark}{_header(content, logo)}"
         f"<h1>{_e(content.title.upper())}</h1>"
         f'<p class="period">{_e(content.period_name)} · Academic year {_e(content.year_label)}</p>'
         f"<section>{_student(content)}{_table(content)}{_facts(content)}"

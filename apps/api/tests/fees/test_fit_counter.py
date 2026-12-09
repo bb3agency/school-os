@@ -240,7 +240,8 @@ def test_FR_FIT_042_the_receipt_names_the_parent_and_what_is_left(school: Any) -
         assert expected in page
     last = F.issue(school, account_id, got.balance_after)
     assert last.balance_after == D("0.00")
-    assert "are paid" in _print(school, last.id)
+    # The plan also has a taxable transport fee, invoiced in Tally (FR-QA5-042).
+    assert "Nothing more to pay at the school office" in _print(school, last.id)
 
 
 @pytest.mark.db

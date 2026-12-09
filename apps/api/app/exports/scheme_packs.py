@@ -27,6 +27,7 @@ import datetime as dt
 import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
+from decimal import ROUND_HALF_UP, Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Final, Literal
@@ -158,10 +159,12 @@ def _require_step_up(ctx: UserContext) -> None:
 
 
 def percent(present: int, counted: int) -> float | None:
-    """Present share of the counted days, one decimal; None without counted days."""
+    """Present share of the counted days, one decimal, half up like every other percentage
+    (FR-MRK-005; 5 of 16 days is 31.3, not 31.2); None without counted days."""
     if counted <= 0:
         return None
-    return round(present * 100 / counted, 1)
+    share = Decimal(present * 100) / Decimal(counted)
+    return float(share.quantize(Decimal("0.1"), rounding=ROUND_HALF_UP))
 
 
 def attendance_list(

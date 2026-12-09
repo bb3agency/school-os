@@ -380,7 +380,7 @@ export function UiReference({ telugu = false }: { telugu?: boolean }) {
               label="Code (refused)"
               name="code-refused"
               submitWhenFull={false}
-              error="That code is not right. Wait for the app to show a new one, then type it here."
+              error="That code is not right. Type the next one from the app."
             />
             <SelectField
               label="Class"

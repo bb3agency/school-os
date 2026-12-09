@@ -182,7 +182,8 @@ export function useHeads(enabled = true): Loadable<Head[]> {
   return useApiQuery(KEYS.heads, () => unwrap(api.GET("/api/v1/fees/heads")), { enabled });
 }
 
-export function useAccount(id: string | null): Loadable<Account> {
+/** `fresh`: read again each time it is opened (the counter: another one may have taken money). */
+export function useAccount(id: string | null, fresh = false): Loadable<Account> {
   const api = useBffClient("staff");
   return useApiQuery(
     KEYS.account(id ?? "none"),
@@ -192,7 +193,7 @@ export function useAccount(id: string | null): Loadable<Account> {
           params: { path: { account_id: id ?? "" } },
         }),
       ),
-    { enabled: id !== null },
+    { enabled: id !== null, alwaysFresh: fresh },
   );
 }
 

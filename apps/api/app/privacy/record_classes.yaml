@@ -59,7 +59,7 @@ classes:
     classification: C1
     docs_row: School structure, settings and keys
     retention: Life of the school
-    basis: The streams the school offers and the CBSE subjects of each; nothing about one person (ADR-0071).
+    basis: The streams the school offers and the CBSE subjects of each; nothing about one person.
     erasure: no_personal_data
     source: Set up by the school from the CBSE scheme of studies
 
@@ -70,7 +70,7 @@ classes:
     classification: C1
     docs_row: School structure, settings and keys
     retention: Life of the school
-    basis: Which days the school works and which it counts for board attendance (FT-07); nothing about one person.
+    basis: Which days the school works and which it counts for board attendance; nothing about one person.
     erasure: no_personal_data
     source: Set up by the school
 
@@ -288,7 +288,7 @@ classes:
     classification: C2
     docs_row: Attendance, exams and marks
     retention: Life of the school (school records)
-    basis: Attendance registers and marks are school records; board attendance condonation requests (FT-07; reason category only, documents under the document ACL) record what the school sent to the board, and attendance letters (0134) that it told parents in writing.
+    basis: Attendance registers and marks are school records; board attendance condonation requests (reason category only, documents under the document ACL) record what the school sent to the board, and attendance letters that it told parents in writing.
     erasure: refused_official_record
     source: Recorded by teachers
 
@@ -645,7 +645,7 @@ classes:
     classification: C3
     docs_row: Contact change requests
     retention: 13 months after the slip was printed; the new number erased when the request is decided or expires
-    basis: Evidence of a parent's request to use a new number and the office's decision (FP-06).
+    basis: Evidence of a parent's request to use a new number and the office's decision.
     erasure: allowed
     source: Printed by the school office; the new number sent by the parent on WhatsApp
   message_replies:
@@ -875,7 +875,7 @@ classes:
     classification: C3
     docs_row: Admission enquiries (prospective families)
     retention: Not admitted, deleted 12 months after the admission season closes; admitted, contact details removed then
-    basis: The family asked the school about a seat; used only to follow the enquiry up and admit the child (ADR-0061).
+    basis: The family asked the school about a seat; used only to follow the enquiry up and admit the child.
     erasure: allowed
     source: Entered by the school office from a walk-in, call, message or referral
 
@@ -897,6 +897,6 @@ classes:
     classification: C2
     docs_row: Holistic progress cards
     retention: Life of the school (school records)
-    basis: The teacher's assessment and the self, peer and parent sections keyed in by staff from paper, and the cards the principal approved, are the school's progress records (ADR-0066).
+    basis: The teacher's assessment and the self, peer and parent sections keyed in by staff from paper, and the cards the principal approved, are the school's progress records.
     erasure: refused_official_record
     source: Keyed in by staff from the teacher's, child's, class's and parent's paper sheets

@@ -38,6 +38,19 @@ export const JOB_STATUSES = ["running", "succeeded", "failed"] as const;
 /** Poll a running job every few seconds; stop once it has finished. */
 export const JOB_POLL_MS = 5_000;
 
+/**
+ * A job still "running" after this long was cut off (FR-QA5-138): the worker's hard limit is
+ * 15 minutes (`sos_worker.celery_app`) and a request ends long before. A process killed half way
+ * (a deploy, a crash) leaves the row running; the page then says so instead of "still running".
+ */
+export const JOB_STALE_MS = 30 * 60_000;
+
+export function jobIsStale(job: Pick<Job, "status" | "started_at">, now = Date.now()): boolean {
+  if (job.status !== "running" || !job.started_at) return false;
+  const started = Date.parse(job.started_at);
+  return Number.isFinite(started) && now - started > JOB_STALE_MS;
+}
+
 export function jobTask(taskName: string) {
   return (JOB_TASKS as Record<string, { key: string; href: string } | undefined>)[taskName];
 }

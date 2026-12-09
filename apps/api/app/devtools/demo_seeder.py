@@ -63,7 +63,6 @@ from app.disclosure.schemas import DisclosureDraftIn
 from app.dq import followups
 from app.dq import service as dq
 from app.dq.followup_schemas import FollowupIn
-from app.dq.schemas import FindingFilters
 from app.fees import service as fees
 from app.fees.addons_schemas import AddonAssignIn, AddonCreate
 from app.fees.schemas import (
@@ -351,7 +350,10 @@ def _ensure_calendar(plan: TenantPlan, actor: Actor, created: Counter[str]) -> N
 
 def _ensure_findings(plan: TenantPlan, actor: Actor, created: Counter[str]) -> None:
     with _session(plan.tenant_id, actor) as session:
-        if dq.list_findings(session, actor.ctx, FindingFilters(), limit=1).data:
+        # The worker's own small runs (a value changed) make findings while the seed runs, so
+        # their presence does not say the school was checked: home said "the checks have not run
+        # yet" beside 15 blocking problems (FR-QA5-086).
+        if dq.summary(session, actor.ctx).last_run is not None:
             return
         dq.run_checks(session, actor.ctx)
         created["dq_runs"] += 1

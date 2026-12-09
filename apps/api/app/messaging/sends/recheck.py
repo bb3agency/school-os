@@ -14,7 +14,7 @@ school_closure,         itself is checked by the sender
 school_reopening
 school_closure          the school has not announced an earlier reopening (``closure_changed``)
 absence_alert,          the mark of that day is still ``absent`` / ``late`` (``mark_changed``)
-late_arrival
+late_arrival            and the day was not declared a day off since (``day_off``, FR-QA5-090)
 fee_reminder,           something is still due (``fee_paid``); after a part payment the message
 exam_fee_reminder       carries the amount still due (``amount_changed`` when it cannot be told)
 fee_receipt             the receipt is not cancelled (``receipt_cancelled``)
@@ -109,6 +109,8 @@ def _mark(session: Session, message: Message) -> Verdict:
         return None
     day = dt.date.fromisoformat(message.dedupe_key)
     status = academics.day_status(session, message.student_id, day)
+    if status == academics.DAY_OFF:
+        return "day_off"
     return None if status == _MARK[message.purpose] else "mark_changed"
 
 

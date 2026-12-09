@@ -433,6 +433,7 @@ DEFAULT_IS_RIGHT: dict[str, str] = {
     "SOS_S3_PRESIGN_ENDPOINT_URL": "SeaweedFS locally and in CI only",
     "SOS_AUTH_LOCAL_MFA": "required is the default; anything else is refused outside local/ci",
     "SOS_DEMO_PASSWORD": "made-up people of the seeders; refused outside local/ci",
+    "SOS_PDF_BROWSER": "another installed browser for PDFs; refused outside local/ci",
     "SOS_EMAIL_OUTBOX_DIR": "e-mails as files for a developer; refused outside local/ci",
     "SOS_HEARTBEAT_ANSWER_UNSIGNED_OK": "one-release transition switch (ADR-0058)",
     "SOS_OTEL_EXPORTER_OTLP_ENDPOINT": "no collector is deployed yet (docs/11)",
@@ -758,7 +759,10 @@ def test_FR_ACC_050_no_deploy_file_names_an_outside_sign_in_provider() -> None:
         files += [p for p in (REPO / folder).rglob("*") if p.is_file()]
     found = []
     for path in files:
-        if {"ci_oidc", ".terraform"} & set(path.parts) or path.suffix == ".pem":
+        # __pycache__: left beside deploy/dedicated/security/derive-seccomp.py by the test loading
+        # it, unless Python is told to write no bytecode (FR-QA5-003).
+        ignored = {"ci_oidc", ".terraform", "__pycache__"}
+        if ignored & set(path.parts) or path.suffix == ".pem":
             continue
         for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
             if "strcontains(" in line:

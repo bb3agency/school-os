@@ -169,6 +169,7 @@ function batch(): Schemas["ReportCardBatchDetailOut"] {
     approved_at: approved ? "2026-07-13T05:00:00Z" : null,
     cards: 2,
     pdfs_ready: made ? 2 : 0,
+    outdated: false,
     version: approved ? 2 : 1,
     items: [card(EXAMS_IDS.cardRavi, 0), card(EXAMS_IDS.cardAnusha, 1)],
   };

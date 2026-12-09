@@ -11,7 +11,7 @@ import psycopg
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy.exc import DataError as SADataError
 from sqlalchemy.exc import IntegrityError as SAIntegrityError
 
@@ -24,6 +24,10 @@ from app.core.middleware import install_middleware
 class Payload(BaseModel):
     dob: str
     count: int
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
 
 def _app() -> FastAPI:
@@ -40,6 +44,10 @@ def _app() -> FastAPI:
 
     @app.post("/validate")
     def validate(p: Payload) -> Payload:
+        return p
+
+    @app.post("/strict")
+    def strict(p: Strict) -> Strict:
         return p
 
     @app.post("/nul")
@@ -92,6 +100,18 @@ def test_NFR_SEC_011_problem_instance_never_echoes_an_aadhaar_number() -> None:
     assert res.status_code == 404
     assert number not in res.text
     assert res.json()["instance"].startswith("/students/")
+
+
+def test_NFR_SEC_009_a_made_up_field_name_never_echoes_an_aadhaar_number() -> None:
+    """Found by the nightly fuzz run: an unknown field is named in ``errors``, and the caller chose
+    that name (invariant 4)."""
+    from app.core.redaction import verhoeff_check_digit
+
+    number = "23456789012" + verhoeff_check_digit("23456789012")
+    res = TestClient(_app()).post("/strict", json={number: "x", "other": 1})
+    assert res.status_code == 422
+    assert number not in res.text
+    assert "other" in [e["field"] for e in res.json()["errors"]]
 
 
 def test_step_up_is_428() -> None:

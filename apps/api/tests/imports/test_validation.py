@@ -8,6 +8,8 @@ import datetime as dt
 import sys
 from typing import Any
 
+from app.core import middleware
+from app.imports import values
 from app.imports.config import import_config
 from app.imports.sheet import read_sheet
 from app.imports.validation import (
@@ -117,6 +119,25 @@ def test_FR_IMP_003_valid_rows_convert_types() -> None:
     assert row.class_label == "IX-A"
     assert result.stats["valid"] == 1
     assert result.stats["create"] == 1
+
+
+def test_FR_QA5_184_text_direction_controls_in_a_spreadsheet_are_row_errors() -> None:
+    """A name or admission number from a file can never read differently in a register than it is
+    stored, as for typed text (CVE-2021-42574; BidiControlMiddleware): "A-1<RLO>21" shows as
+    "A-112"."""
+    sheet = _rows(
+        ["A-1\u202e21", "Synthetica One", "", "14/03/2012", "M", "9", "a"],
+        ["A-2", "Synthetica\u2066 Two", "", "14/03/2012", "M", "9", "a"],
+        ["A-3", "Synthetica Three", "Synthetica\u200f Ramana", "14/03/2012", "M", "9", "a"],
+    )
+    result = validate_sheet(sheet, MAPPING, _ctx())
+    assert _codes(result) == [
+        {"admission_no:invalid"},
+        {"full_name:invalid"},
+        {"father_name:invalid"},
+    ]
+    assert all(r.status != "valid" for r in result.rows)
+    assert values.BIDI_CONTROLS == middleware.BIDI_CONTROLS
 
 
 def test_FR_IMP_003_row_level_errors_with_field_code_and_message_key() -> None:

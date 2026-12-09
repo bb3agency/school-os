@@ -139,7 +139,9 @@ function RulesCard({ settings, canManage }: { settings: Settings; canManage: boo
             <TBody>
               {settings.rules.map((rule) => (
                 <Tr key={rule.key}>
-                  <Td>
+                  {/* The rule's sentence keeps room on a phone; the table scrolls sideways
+                      (FR-QA5-242). */}
+                  <Td className="min-w-48">
                     <p className="font-semibold text-ink">{ruleName(rule.key)}</p>
                     <p className="text-sm text-ink-muted">
                       {translateOr(t, `explain.${rule.key}`, "explain.other", {

@@ -537,6 +537,78 @@ def test_FR_MSG_122_an_alert_about_a_corrected_mark_is_not_sent(
     assert (len(_to(mobile)), len(_to(kept_mobile))) == (0, 1)
 
 
+@contextlib.contextmanager
+def _declared_off(school: Any, day: dt.date) -> Iterator[None]:
+    """The school's calendar is set up and ``day`` is declared a holiday, then removed again."""
+    from app.academics.schemas import CalendarEntryIn, CalendarPatternIn
+
+    actor = S.ctx(school, "office_admin")
+    year = school.ids["year"]
+    with tenant_session(school.tenant_id, actor.user_id) as db:
+        current = academics.get_calendar(db, actor, year)
+        if not current.set_up:
+            academics.set_pattern(
+                db,
+                actor,
+                year,
+                CalendarPatternIn(weekly_off=[], saturdays_off=[]),
+                expected_version=0,
+            )
+        entry = academics.add_entry(
+            db,
+            actor,
+            year,
+            CalendarEntryIn(kind="holiday", starts_on=day, ends_on=day, name="Synthetic bandh"),
+        )
+    try:
+        yield
+    finally:
+        with tenant_session(school.tenant_id, actor.user_id) as db:
+            academics.remove_entry(db, actor, year, entry.id)
+
+
+@pytest.mark.parametrize(
+    "case", [("absence_alert", "absent"), ("late_arrival", "late")], ids=lambda c: c[0]
+)
+@pytest.mark.usefixtures("fake_state")
+def test_FR_QA5_090_no_alert_about_a_day_declared_a_holiday_after_marking(
+    send_school: Any,
+    api: Any,
+    admin_engine: Engine,
+    case: tuple[str, str],
+) -> None:
+    """Marked at nine, a bandh closes the school at ten and the day becomes a holiday: the alert
+    queued before is not sent, and the day's run queues none (it used to tell the parent that the
+    child was absent on a day the school was closed)."""
+    purpose, marked = case
+    school = send_school
+    S.settings(school, late_alerts_enabled=True)
+    student, guardian, mobile = S.opted_guardian(api, school, "attendance")
+    _mark(school, student, marked)
+    _queue_absence(school, student, guardian, purpose)
+    try:
+        with _declared_off(school, S.today()):
+            sends.send_due(school.tenant_id, now=S.at(NOON))
+            assert _outcome(admin_engine, guardian, purpose) == ("skipped", "day_off")
+            with tenant_session(school.tenant_id) as db:
+                listed = (
+                    academics.absent_students(db, S.today())
+                    if marked == "absent"
+                    else academics.late_students(db, S.today())
+                )
+            assert student not in listed
+        with tenant_session(school.tenant_id) as db:
+            listed = (
+                academics.absent_students(db, S.today())
+                if marked == "absent"
+                else academics.late_students(db, S.today())
+            )
+        assert student in listed  # a working day again: the mark counts as before
+    finally:
+        S.settings(school)
+    assert len(_to(mobile)) == 0
+
+
 # --- fees ----------------------------------------------------------------------------------------
 
 

@@ -309,6 +309,8 @@ export function SchoolDetailScreen({ schoolId, tab }: { schoolId: string; tab: S
               unwrap(
                 api.POST("/api/v1/platform/tenants/{tenant_id}/offboarding:approve", {
                   params: { path },
+                  // The request on screen (FR-QA5-121): one asked again meanwhile answers 409.
+                  body: { requested_at: data.offboard_requested_at ?? "" },
                 }),
               )
             }

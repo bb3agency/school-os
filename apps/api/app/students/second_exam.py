@@ -113,7 +113,7 @@ def _section(
 def _roll_key(roll: str | None) -> tuple[int, int, str]:
     if roll is None:
         return (1, 0, "")
-    return (0, int(roll), "") if roll.isdigit() else (0, 1 << 30, roll)
+    return (0, int(roll), "") if roll.isdecimal() else (0, 1 << 30, roll)
 
 
 def _row_issues(
@@ -235,6 +235,8 @@ def save_section(
             out = svc.record_value(
                 session, ctx, student_id, key, data.source, value, permission=svc.UPDATE
             )
+            # An older answer from a stronger source would hide this one (FR-QA5-055).
+            svc.withdraw_values(session, ctx, student_id, [key], hiding=data.source)
             if before is not None and out.id == before.id:
                 unchanged += 1
             else:

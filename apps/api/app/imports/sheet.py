@@ -39,6 +39,8 @@ from app.imports.mapping import normalize_header
 
 _DIGIT_RE: Final = re.compile(r"\d")
 _MAX_HEADING: Final = 40
+# "Class: IX", "Year - 2026-27" over the table: what the sheet is about, not a heading.
+_CAPTION_RE: Final = re.compile(r"^[^:]{1,30}:\s*\S")
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,6 +85,13 @@ def _check_cells(cells: Sequence[Cell], limits: Limits) -> None:
 
 def _heading(cell: Cell) -> str:
     return "" if cell.empty else " ".join(str(cell.value).split())
+
+
+def _is_caption(cells: Sequence[Cell]) -> bool:
+    """A line over the table ("Class: IX", "Section: A", "Year: 2026-27"): at least half of its
+    cells give a value after a colon, which a column heading never does (FR-QA5-028)."""
+    texts = [_heading(c) for c in cells if not c.empty]
+    return 2 * sum(1 for t in texts if _CAPTION_RE.match(t)) >= len(texts)
 
 
 def _second_heading(headers: Sequence[str], cells: Sequence[Cell]) -> bool:
@@ -138,7 +147,8 @@ def build_sheet(
         if not header_row:
             if row_no > limits.header_search_rows:
                 raise SheetError("header_not_found")
-            if sum(1 for c in cells if _is_text(c)) >= limits.header_min_text_cells:
+            enough = sum(1 for c in cells if _is_text(c)) >= limits.header_min_text_cells
+            if enough and not _is_caption(cells):
                 _check_cells(cells, limits)
                 header_row = row_no
                 headers = tuple(_heading(c) for c in cells)

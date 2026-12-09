@@ -607,7 +607,9 @@ def _cells(
         elif comp.percent is None:
             cells.append("AB" if comp.absent else "—")
         else:
-            cells.append(_fmt(comp.percent * comp.weight / Decimal(100)))
+            # Out of the maximum the column says, not of the weight it was stretched to because
+            # another component has no marks yet ("84.7" under "(80)"; FR-QA5-057).
+            cells.append(_fmt(comp.percent * Decimal(col.max or "0") / Decimal(100)))
     return cells
 
 
@@ -880,7 +882,35 @@ def _detail(session: Session, batch: ReportCardBatch) -> ReportCardBatchDetailOu
         (_card_out(c, _student_of(c)) for c in current),
         key=lambda c: (_roll_key(c.student.roll_no), (c.student.full_name or "").casefold()),
     )
-    return ReportCardBatchDetailOut(**base.model_dump(), items=items)
+    return ReportCardBatchDetailOut(
+        **base.model_dump(), items=items, outdated=_outdated(session, batch, current)
+    )
+
+
+def _figures(content: ReportCardContent) -> tuple[Any, ...]:
+    """What a correction changes on a card: the results and the remark, not the names or the
+    attendance of the day it was made."""
+    return (
+        [(s.code, s.percent, s.grade) for s in content.subjects],
+        content.overall_percent,
+        content.overall_grade,
+        content.remark,
+    )
+
+
+def _outdated(session: Session, batch: ReportCardBatch, cards: Sequence[ReportCard]) -> bool:
+    """Whether a mark, a weight or a remark changed since the cards were frozen (FR-QA5-056). An
+    exam unlocked, corrected and locked again looks like one that was never touched."""
+    sec = _sec(session, tenancy.get_section(session, batch.section_id), whole_school=True)
+    found = scheme_svc.class_scheme_of(session, sec.year.id, sec.section.class_id)
+    if not cards or found is None or batch.period not in found[0].periods:
+        return False
+    frame = _frame(session, sec, batch.period, print_rank=False, generation=batch.generation)
+    now = _build(session, frame, [_student_of(c) for c in cards])
+    return any(
+        _figures(now[c.student_id]) != _figures(ReportCardContent.model_validate(c.content))
+        for c in cards
+    )
 
 
 def generate(
@@ -1043,6 +1073,13 @@ def _still_locked(session: Session, batch: ReportCardBatch) -> None:
             "generate the cards again.",
             code="exams_not_locked",
         )
+    cards = [c for c in rrepo.cards_of(session, batch.id) if c.generation == batch.generation]
+    if _outdated(session, batch, cards):
+        raise Conflict(
+            "A mark or a remark changed after these cards were made. Make them again, then "
+            "approve the new ones.",
+            code="report_cards_outdated",
+        )
 
 
 def approve(
@@ -1050,7 +1087,8 @@ def approve(
 ) -> ReportCardBatchDetailOut:
     """Approve and release a batch for printing (``report_card.approve``: the principal;
     FR-RC-016). 409 ``already_approved``; 409 ``exams_not_locked`` when an exam was unlocked
-    since the generation; 412 when ``If-Match`` is stale. Queues one PDF per card. Audit
+    since the generation; 409 ``report_cards_outdated`` when a mark or a remark changed since, also
+    when the exam is locked again; 412 when ``If-Match`` is stale. Queues one PDF per card. Audit
     ``report_card.approved``."""
     batch = _batch(session, ctx, batch_id, (APPROVE,), lock=True)
     if expected_version is not None and expected_version != batch.version:

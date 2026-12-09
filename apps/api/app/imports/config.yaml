@@ -71,6 +71,14 @@ required:
   create_by_source:
     admission_register: [dob]
 
+# What an office writes in a cell for "nothing" (compared without spaces and full stops; dashes
+# alone always count). Never recorded: a "-" under "Father's name" would become the admission
+# register's value, which only a correction request can change (FR-QA5-025). `name_targets` may
+# really be one of the words (a child called Nil), so there only dashes count.
+blank_cells:
+  words: [na, n/a, n-a, nil, none, 'null', notavailable, notapplicable, notgiven]
+  name_targets: [full_name, admission_no, surname]
+
 # Maximum lengths of cells that are not student attributes (enrolment roll number, and the
 # default for any other text). Attribute values use the student catalog's own rules
 # (students.attribute_rules: max_length, pattern, values, not_future), never copies here.
@@ -249,3 +257,5 @@ class_aliases:
   UKG: [ukg, u kg, u k g, upper kg, pp2, pp 2, pp ii, pre primary 2, pre primary ii]
 # Words dropped from class cells before matching ("Class 9", "9th std", "9వ తరగతి").
 class_noise_words: [class, std, standard, grade, తరగతి, cls]
+# Words dropped from section cells ("Sec A", "A Section").
+section_noise_words: [section, sec, div, division, సెక్షన్, విభాగం]

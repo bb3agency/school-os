@@ -166,7 +166,7 @@ export function HpcScreen() {
             }}
           </LoadGate>
           <p className="text-sm text-ink-muted">
-            <strong className="font-semibold text-ink">{t("unverifiedTitle")}</strong>.
+            <strong className="font-semibold text-ink">{t("unverifiedTitle")}</strong>.{" "}
             {t("unverifiedBody")}
           </p>
         </>
@@ -333,6 +333,11 @@ function BatchCard({ batch }: { batch: Batch }) {
       }
     >
       <div className="space-y-4">
+        {batch.outdated ? (
+          <Alert tone="warning" title={t("outdatedTitle")}>
+            {t("outdatedBody")}
+          </Alert>
+        ) : null}
         {!approved ? (
           <Alert tone="info" title={t("draftTitle")}>
             {t("draftBody")}
@@ -353,7 +358,7 @@ function BatchCard({ batch }: { batch: Batch }) {
           <div className="flex flex-wrap items-center gap-3">
             <Button
               onClick={() => approve.mutate(undefined)}
-              disabled={approve.isPending}
+              disabled={approve.isPending || batch.outdated}
               loading={approve.isPending}
             >
               {t("approve", { count: batch.cards })}

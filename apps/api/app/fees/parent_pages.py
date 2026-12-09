@@ -211,7 +211,8 @@ def dues(session: Session, account_id: uuid.UUID) -> ParentDues | None:
         due = sum((x.due for x in lines), ZERO)
         if due <= 0:
             continue
-        late = sum((x.due for x in lines if x.head_id is None), ZERO)
+        # The late fee alone: the bank's charge of a returned cheque is on the same line.
+        late = sum((min(x.due, x.late_fee) for x in lines if x.head_id is None), ZERO)
         out.append(
             DueInstalment(
                 instalment_no=no,

@@ -3,7 +3,7 @@
 import type { ApiClient, components } from "@schoolos/api-client";
 import * as z from "@/lib/zod";
 import { unwrap } from "@/lib/bff/query";
-import { localDateTimeToUtc } from "@/lib/validation";
+import { localDateTimeToUtc, requiredInt } from "@/lib/validation";
 
 /**
  * Incident drills, the CERT-In point of contact and restore drills (F11-E; FR-PLT-090..105;
@@ -103,6 +103,8 @@ export const contactSchema = z.object({
   name: nameOnly(120),
   role_title: nameOnly(80),
 });
+/** The dialog also carries the state's version it was opened on (FR-QA5-167). */
+export const contactDialogSchema = contactSchema.extend({ version: requiredInt(0, 2_147_483_647) });
 
 const checkResult = z.enum(CHECK_RESULTS, { error: "chooseOption" });
 const checksShape = {
@@ -206,12 +208,21 @@ export function fetchCertInContact(api: ApiClient): Promise<ContactState> {
   return unwrap(api.GET("/api/v1/platform/settings/cert-in-contact"));
 }
 
-/** Designate the CERT-In point of contact (`platform.incidents.contact`, step-up). */
+/**
+ * Designate the CERT-In point of contact (`platform.incidents.contact`, step-up). `version` is
+ * the state the dialog was opened on, sent as If-Match: when another owner designated someone
+ * meanwhile the API answers 412 instead of quietly replacing them (FR-QA5-167).
+ */
 export function designateCertInContact(
   api: ApiClient,
-  body: z.output<typeof contactSchema>,
+  { version, ...body }: z.output<typeof contactDialogSchema>,
 ): Promise<ContactState> {
-  return unwrap(api.PUT("/api/v1/platform/settings/cert-in-contact", { body }));
+  return unwrap(
+    api.PUT("/api/v1/platform/settings/cert-in-contact", {
+      params: { header: { "If-Match": `"${version}"` } },
+      body,
+    }),
+  );
 }
 
 /** A drill incident's report: steps, targets and whether it passed. */

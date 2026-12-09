@@ -43,6 +43,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     # The schema owner is subject to FORCE ROW LEVEL SECURITY and would see no row here.
+    # nosemgrep: sos-migration-rls-bypass -- owner renames for every school; FORCE is restored below
     op.execute("ALTER TABLE ops.compliance_certificates NO FORCE ROW LEVEL SECURITY")
     op.execute(
         """

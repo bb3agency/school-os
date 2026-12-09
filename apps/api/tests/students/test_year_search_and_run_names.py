@@ -17,9 +17,11 @@ from types import ModuleType
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 
 from app.core.db import tenant_session
+from app.students import service as students
+from app.students.schemas import EnrollmentIn
 from app.tenancy import service as tenancy
 from app.tenancy.schemas import ClassCreate
 
@@ -194,3 +196,61 @@ def test_FR_TEN_011_promotion_runs_name_who_committed_and_undid(school: Any, api
     assert entry["committed_by_name"] == admin.display_name
     assert entry["undone_by_name"] == school.people["principal"].display_name
     assert "@" not in listed.text
+
+
+def test_FR_QA5_039_last_years_class_list_is_there_after_the_promotion(
+    school: Any, api: Any
+) -> None:
+    """The promotion closes every enrolment of the year, and the year filter showed an empty
+    school: no class list of last year, no class beside a name."""
+    pair = P.year_pair(school)
+    child = P.enrolled(school, pair.section("from", "IX"), name="Synthetica Lastyear")
+    admin = school.people["office_admin"]
+    base = f"/api/v1/academic-years/{pair.from_year}/promotions"
+    assert api.call(admin, "POST", f"{base}:commit", json=P.body(pair)).status_code == 201
+
+    def classes(year: uuid.UUID, **filters: Any) -> dict[str, str | None]:
+        res = api.call(admin, "POST", SEARCH, json={"academic_year_id": str(year), **filters})
+        assert res.status_code == 200, res.text
+        return {i["id"]: i["class_section"] for i in res.json()["data"]}
+
+    old = pair.section("from", "IX")
+    assert classes(pair.from_year, section_id=str(old)) == {str(child): "IX-A"}
+    assert classes(pair.from_year, query="Lastyear ix-a") == {str(child): "IX-A"}
+    assert classes(pair.to_year, query="Lastyear")[str(child)] == "X-A"
+
+
+def test_FR_QA5_038_last_years_class_entered_later_is_not_todays_class(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """Two open enrolments (DQ-012 says so): the class shown is the current year's, whichever was
+    typed last, and follows when the school turns to another year."""
+    pair = P.year_pair(school)
+    child = P.enrolled(school, pair.section("to", "X"), name="Synthetica Twoyears")
+    owner = school.people["owner"]
+    with tenant_session(school.tenant_id, owner.user_id) as db:
+        students.enrol(
+            db,
+            SW.admin_ctx(school),
+            child,
+            EnrollmentIn(section_id=pair.section("from", "IX")),
+        )
+
+    def shown(year: uuid.UUID) -> str | None:
+        with tenant_session(school.tenant_id, owner.user_id) as db:
+            now = tenancy.get_academic_year(db, year)
+            tenancy.set_current_academic_year(db, year, expected_version=now.version)
+        with tenant_session(school.tenant_id, owner.user_id) as db:
+            found = students.summaries(db, SW.admin_ctx(school), [child])[child]
+            assert students.parent_page_child(db, child) is not None
+            return found.class_section
+
+    try:
+        assert shown(pair.to_year) == "X-A"
+        assert shown(pair.from_year) == "IX-A"
+    finally:
+        with admin_engine.begin() as c:
+            c.execute(
+                text("UPDATE core.academic_years SET is_current = false WHERE tenant_id = :t"),
+                {"t": school.tenant_id},
+            )

@@ -125,6 +125,21 @@ def test_AA_hardening_csv_quoted_delimiters_and_line_breaks_do_not_count_as_colu
     assert rows[1][1][0].value == 'he said "hi, there"'
 
 
+def test_FR_QA5_003_csv_doubled_quotes_after_the_sniffed_sample_do_not_move_columns() -> None:
+    """The sniffer looks at the first 64 KB; a nickname further down used to cut its own cell."""
+    plain = 'Asha,"Plot 4, Ring road",5\r\n' * 3000
+    assert len(plain) > 65536
+    data = f'name,address,class\r\n{plain}"Ravi ""Bunny"", K","Plot 9, Hill road",6\r\n'
+    *_, last = csv_rows(data.encode(), _Limits())
+    assert [cell.value for cell in last[1]] == ['Ravi "Bunny", K', "Plot 9, Hill road", "6"]
+
+
+def test_FR_QA5_003_csv_single_quotes_in_the_sample_do_not_undo_the_double_ones() -> None:
+    data = "name,note,class\r\nAsha,'ok',1\r\n" + '"Ravi, K","he said ""hi, there""",2\r\n'
+    *_, last = csv_rows(data.encode(), _Limits())
+    assert [cell.value for cell in last[1]] == ["Ravi, K", 'he said "hi, there"', "2"]
+
+
 def test_AA_hardening_csv_wide_row_after_a_quoted_multi_line_cell_is_refused() -> None:
     data = ('a,"multi\nline, cell",b\n' + "x," * MAX_ROW_CELLS + "x\n").encode()
     code, _ = _peak(lambda: csv_rows(data, _Limits()))

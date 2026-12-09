@@ -202,9 +202,11 @@ const NAME_PAGE = 200;
 /**
  * Students of one section with their names, through POST /students/search (names never go in
  * a URL; SEC-008). Only for holders of `student.read_basic`; the API limits the answer to what
- * the caller may see and to current-year enrolments, so a student may have no name here.
+ * the caller may see. `yearId`: the year of the section. A school that made the new year current
+ * before promoting got a list without one name (FR-QA5-039).
  */
 export function useSectionStudents(
+  yearId: string,
   sectionId: string | null,
   enabled: boolean,
 ): Loadable<readonly StudentSummary[]> {
@@ -215,7 +217,12 @@ export function useSectionStudents(
       fetchAllPages((cursor) =>
         unwrap(
           api.POST("/api/v1/students/search", {
-            body: { section_id: sectionId, limit: NAME_PAGE, ...(cursor ? { cursor } : {}) },
+            body: {
+              academic_year_id: yearId,
+              section_id: sectionId,
+              limit: NAME_PAGE,
+              ...(cursor ? { cursor } : {}),
+            },
           }),
         ),
       ),
@@ -239,11 +246,18 @@ export function useStudentBrief(id: string, enabled: boolean): Loadable<string |
   );
 }
 
-/** Search by name or admission number (body only), for choosing held-back students. */
-export function searchStudents(api: ApiClient, query: string): Promise<readonly StudentSummary[]> {
-  return unwrap(api.POST("/api/v1/students/search", { body: { query, limit: 20 } })).then(
-    (page) => page.data,
-  );
+/** Search by name or admission number (body only), for choosing held-back students (with the
+ * class they are in that year). */
+export function searchStudents(
+  api: ApiClient,
+  query: string,
+  yearId?: string,
+): Promise<readonly StudentSummary[]> {
+  return unwrap(
+    api.POST("/api/v1/students/search", {
+      body: { query, limit: 20, ...(yearId ? { academic_year_id: yearId } : {}) },
+    }),
+  ).then((page) => page.data);
 }
 
 /** "Asha Test (A-101)", or null when the list gave no name. */

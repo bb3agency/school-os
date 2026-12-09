@@ -293,6 +293,36 @@ def test_FR_DPDP_049_review_reminders_go_to_hold_managers(
     _lift(api, school, hold)
 
 
+def test_FR_QA5_160_a_hold_review_reminder_is_audited_like_the_other_reminders(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """Certificate, check and policy reminders leave a system audit event; a hold's review
+    reminder now does too (ids, codes and counts only, never the reference)."""
+    from app.privacy import holds_service
+
+    hold = _active(
+        api,
+        school,
+        _body(P.student(school), review_on=(_today() + dt.timedelta(days=3)).isoformat()),
+    )
+    assert holds_service.send_review_reminders(school.tenant_id) >= 1
+    with admin_engine.connect() as c:
+        rows = c.execute(
+            text(
+                "SELECT actor_type, summary FROM audit.events WHERE tenant_id = :t "
+                "AND action = 'privacy.hold.review_reminded' AND resource_id = :r"
+            ),
+            {"t": school.tenant_id, "r": hold["id"]},
+        ).all()
+    assert len(rows) == 1
+    actor_type, summary = rows[0]
+    assert actor_type == "system"
+    assert summary["state"] == "due"
+    assert summary["days"] == 3
+    assert "FIR" not in str(summary)
+    _lift(api, school, hold)
+
+
 def test_FR_DPDP_049_reminders_once_before_then_weekly_while_overdue(
     school: Any, api: Any, admin_engine: Engine
 ) -> None:

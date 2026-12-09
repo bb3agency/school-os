@@ -15,7 +15,7 @@ import { formatDate } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 import { LoadGate, SourceChip, useValueFormatter } from "./parts";
 import { SensitiveValue } from "./SensitiveValue";
-import type { Attribute, SourceValue, ValueSource } from "./types";
+import type { Attribute, SourceValue, Student, ValueSource } from "./types";
 
 /**
  * "Values by source" (US-301, FR-STU-002, BR-01): the current value each source holds, side by
@@ -57,6 +57,8 @@ function comparison(
   if (value.masked || register.masked || value.value === null || register.value === null) {
     return null;
   }
+  // A value marked wrong, or withdrawn with its import, says nothing about the others.
+  if ([value, register].some((item) => item.verification_status === "rejected")) return null;
   return sameValue(value.value, register.value) ? "matches" : "differs";
 }
 
@@ -339,6 +341,11 @@ export function ValuesBySource(props: ValuesBySourceProps) {
   return <ValuesBySourceView {...props} values={values} />;
 }
 
+interface HistoryProps extends ValuesBySourceProps {
+  /** Which source's value the record uses: only that one is "in use" (FR-QA5-034). */
+  canonical: Student["canonical"];
+}
+
 /**
  * Every value recorded for the student as a timeline, newest first (the same GET /values
  * data: nothing new is fetched). Replaced values stay listed; restricted ones stay masked.
@@ -348,7 +355,8 @@ export function ValuesHistoryView({
   index,
   canReveal,
   values,
-}: ValuesBySourceProps & { values: Loadable<readonly SourceValue[]> }) {
+  canonical,
+}: HistoryProps & { values: Loadable<readonly SourceValue[]> }) {
   const t = useTranslations("students.detail");
   const tb = useTranslations("students.bySource");
   if (values.status !== "ready") {
@@ -368,12 +376,20 @@ export function ValuesHistoryView({
           label={t("historyTimeline")}
           items={sorted.map((value) => {
             const label = index.label(value.attribute_key);
+            const used =
+              value.current &&
+              value.verification_status !== "rejected" &&
+              canonical[value.attribute_key]?.source === value.source;
             return {
               id: value.id,
               title: label,
               time: <time dateTime={value.recorded_at}>{formatDate(value.recorded_at) ?? ""}</time>,
-              status: value.current ? "done" : "pending",
-              statusLabel: value.current ? t("historyInUse") : tb("replaced"),
+              status: used ? "done" : "pending",
+              statusLabel: used
+                ? t("historyInUse")
+                : value.current
+                  ? t("historyNotUsed")
+                  : tb("replaced"),
               body: (
                 <span className="font-mono text-ink">
                   <ShownValue
@@ -388,8 +404,10 @@ export function ValuesHistoryView({
               chips: (
                 <>
                   <SourceChip source={value.source} verification={value.verification_status} />
-                  {value.current ? (
+                  {used ? (
                     <Pill variant="positive">{t("historyInUse")}</Pill>
+                  ) : value.current ? (
+                    <Pill variant="tag">{t("historyNotUsed")}</Pill>
                   ) : (
                     <Pill variant="tag">{tb("replaced")}</Pill>
                   )}
@@ -406,7 +424,7 @@ export function ValuesHistoryView({
   );
 }
 
-export function ValuesHistory(props: ValuesBySourceProps) {
+export function ValuesHistory(props: HistoryProps) {
   const values = useValues(props.studentId);
   return <ValuesHistoryView {...props} values={values} />;
 }

@@ -19,6 +19,7 @@ import { useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
 import {
+  chequeCount,
   CHEQUE_READERS,
   CHEQUE_STATUSES,
   depositable,
@@ -27,11 +28,12 @@ import {
   markReturned,
   returnable,
   useCheques,
+  wholeCheque,
   type Cheque,
   type ChequeStatus,
   type DepositOut,
 } from "./cheques";
-import { exactAmount, fromPaise, MANAGE, REASON_MAX, toPaise } from "./data";
+import { COLLECT, exactAmount, fromPaise, MANAGE, REASON_MAX, REASON_MIN, toPaise } from "./data";
 import { FeesGate, NoAccess, PrintLink } from "./parts";
 
 const STATUS_PILL: Record<ChequeStatus, PillVariant> = {
@@ -55,15 +57,16 @@ function DepositDialog({
   const t = useTranslations("fees.cheques");
   const api = useBffClient("staff");
   const day = useRef(today);
+  const count = chequeCount(chosen);
   return (
     <ActionDialog
-      triggerLabel={t("markDeposited", { count: chosen.length })}
+      triggerLabel={t("markDeposited", { count })}
       triggerVariant="primary"
       triggerDisabled={chosen.length === 0}
-      title={t("depositTitle", { count: chosen.length })}
+      title={t("depositTitle", { count })}
       description={t("depositBody")}
       consequence={t("depositConsequence")}
-      confirmLabel={t("markDeposited", { count: chosen.length })}
+      confirmLabel={t("markDeposited", { count })}
       schema={z.object({ deposited_on: isoDate })}
       invalidate={[["staff", "fees"]]}
       errorNamespace="fees"
@@ -103,7 +106,11 @@ function ReturnDialog({ cheque, today }: { cheque: Cheque; today: string }) {
       triggerDescription={t("chequeLabel", { number: cheque.cheque_number })}
       title={t("returnTitle", { number: cheque.cheque_number })}
       description={t("returnBody")}
-      consequence={t("returnConsequence")}
+      consequence={
+        cheque.shared_with?.length
+          ? `${t("returnShared", { count: cheque.shared_with.length + 1 })} ${t("returnConsequence")}`
+          : t("returnConsequence")
+      }
       confirmLabel={t("returnConfirm")}
       confirmVariant="danger"
       schema={z.object({
@@ -112,6 +119,7 @@ function ReturnDialog({ cheque, today }: { cheque: Cheque; today: string }) {
           .string()
           .trim()
           .min(1, { error: "required" })
+          .min(REASON_MIN, { error: "reasonTooShort" })
           .max(REASON_MAX, { error: "tooLong" }),
         charge: z
           .string()
@@ -134,6 +142,7 @@ function ReturnDialog({ cheque, today }: { cheque: Cheque; today: string }) {
             name="returned_on"
             label={t("returnedOn")}
             defaultValue={today}
+            min={cheque.deposited_on ?? cheque.receipt_date}
             max={today}
             error={errors.returned_on}
           />
@@ -200,7 +209,7 @@ function ChequesTable({
                   className="size-5 align-middle"
                   checked={ticked === waiting.length}
                   onChange={onToggleAll}
-                  aria-label={t("selectAll", { count: waiting.length })}
+                  aria-label={t("selectAll", { count: chequeCount(waiting) })}
                 />
               ) : (
                 <span className="sr-only">{t("select")}</span>
@@ -244,6 +253,11 @@ function ChequesTable({
                 <Td>
                   <Link href={`/fees/receipts/${c.receipt_id}`}>{c.receipt_number}</Link>
                   <span className="block text-sm text-ink-muted">{formatDate(c.receipt_date)}</span>
+                  {c.shared_with?.length ? (
+                    <span className="block text-sm text-ink-muted">
+                      {t("shared", { count: c.shared_with.length + 1 })}
+                    </span>
+                  ) : null}
                 </Td>
                 <Td>
                   {c.student_name}
@@ -329,10 +343,14 @@ export function ChequesScreen() {
     );
   }
   function toggle(id: string) {
+    const row = cheques.status === "ready" && cheques.data.items.find((c) => c.receipt_id === id);
+    const together = row ? wholeCheque(row) : [id];
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+      for (const one of together) {
+        if (prev.has(id)) next.delete(one);
+        else next.add(one);
+      }
       return next;
     });
   }
@@ -349,7 +367,7 @@ export function ChequesScreen() {
             description={t("clearedNote")}
             actions={
               <div className="flex flex-wrap gap-2">
-                {can("fee.collect") ? (
+                {can(CHEQUE_READERS) ? (
                   <DepositDialog
                     chosen={chosen}
                     today={list.as_of}
@@ -394,7 +412,7 @@ export function ChequesScreen() {
               {chosen.length > 0 ? (
                 <p role="status" className="num text-sm font-semibold text-ink">
                   {t("chosenTotal", {
-                    count: chosen.length,
+                    count: chequeCount(chosen),
                     amount:
                       formatInr(
                         fromPaise(chosen.reduce((sum, c) => sum + (toPaise(c.amount) ?? 0), 0)),
@@ -415,7 +433,8 @@ export function ChequesScreen() {
                     const waiting = depositable(list.items).map((c) => c.receipt_id);
                     setSelected(chosen.length === waiting.length ? new Set() : new Set(waiting));
                   }}
-                  canReturn={can("fee.reconcile")}
+                  // The request to cancel needs its own right (FR-FEE-134).
+                  canReturn={can("fee.reconcile") && can([COLLECT, MANAGE])}
                   today={list.as_of}
                 />
               )}

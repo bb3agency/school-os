@@ -309,6 +309,11 @@ describe("promotions screen (FR-TEN-011, US-202 AC2)", () => {
       .callsTo("POST /bff/api/v1/students/search")
       .find((call) => call.body.includes("Bala"));
     expect(searchCall?.url.search).toBe("");
+    // FR-QA5-039: of the year that is promoted, also when the school is in the next one already.
+    const years = new Set(
+      bodies("POST /bff/api/v1/students/search").map((body) => body.academic_year_id),
+    );
+    expect([...years]).toEqual([FROM.id]);
     const picker = screen.getByRole("region", { name: "Students who stay in the same class" });
     const keep = within(picker).getByRole("button", {
       name: "Keep in class (student Bala Test (A-102))",

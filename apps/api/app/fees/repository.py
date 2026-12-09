@@ -142,17 +142,21 @@ def now(session: Session) -> dt.datetime:
     return value
 
 
+_LOCK_DAY = text(
+    "SELECT pg_advisory_xact_lock("
+    "hashtextextended('fees.day:' || core.current_tenant() || ':' || :d, 0))"
+)
+_LOCK_DAY_SHARED = text(
+    "SELECT pg_advisory_xact_lock_shared("
+    "hashtextextended('fees.day:' || core.current_tenant() || ':' || :d, 0))"
+)
+
+
 def lock_day(session: Session, day: dt.date, *, exclusive: bool) -> None:
     """Transaction advisory lock on (school, IST date): receipts, cancellations and refunds of a
     day take it shared; closing the day takes it exclusive, so nothing is dated a day after its
     close commits (FR-FEE-019)."""
-    fn = "pg_advisory_xact_lock" if exclusive else "pg_advisory_xact_lock_shared"
-    session.execute(
-        text(
-            f"SELECT {fn}(hashtextextended('fees.day:' || core.current_tenant() || ':' || :d, 0))"
-        ),
-        {"d": day.isoformat()},
-    )
+    session.execute(_LOCK_DAY if exclusive else _LOCK_DAY_SHARED, {"d": day.isoformat()})
 
 
 def lock_utr(session: Session, utr: str) -> None:
@@ -824,8 +828,25 @@ def update_receipt(session: Session, receipt_id: uuid.UUID, values: Mapping[str,
 
 
 def issued_receipt_with_utr(session: Session, utr: str) -> Receipt | None:
+    """The receipt this UPI reference is on: as its UTR, or as the reference of a bank transfer,
+    which is how one UPI payment for several children is recorded (FR-FIT-057, FR-QA5-044)."""
     stmt = select(Receipt).where(
         Receipt.mode == "upi_qr", Receipt.status == "issued", Receipt.utr == utr
+    )
+    found = session.scalars(stmt).first()
+    if found is not None:
+        return found
+    details = Receipt.mode_details
+    stmt = (
+        select(Receipt)
+        .where(
+            Receipt.mode == "bank_transfer",
+            Receipt.status == "issued",
+            details["reference"].astext == utr,
+            details["paid_in_on"].astext.is_(None),
+        )
+        .order_by(Receipt.receipt_no)
+        .limit(1)
     )
     return session.scalars(stmt).first()
 

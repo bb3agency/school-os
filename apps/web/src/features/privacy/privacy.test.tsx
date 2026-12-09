@@ -7,7 +7,7 @@ import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@
 import { setExportPollDelayForTesting } from "@/features/exports/data";
 import { expectOneCall, fireTwice } from "@/test/double-submit";
 import { expectPollStops, expectPollsThroughTransient, failSecondRead } from "@/test/poll";
-import { NoticePdfButton } from "./parts";
+import { NoticePdfButton, OutcomePill } from "./parts";
 import { ID, NOW, fakeAadhaar, me } from "@/test/records-fixtures";
 import { messages, renderWithIntl } from "@/test/render";
 import { NewRequestScreen, buildRequestSchema, toCreateBody } from "./NewRequestScreen";
@@ -460,7 +460,14 @@ describe("US-2606 erasure plan", () => {
     expect(screen.getAllByText(pm.erasure.outcome.refused_official_record).length).toBeGreaterThan(
       0,
     );
-    expect(screen.getAllByText("Kept until 31/03/2035").length).toBeGreaterThan(0);
+    // The date is its own nowrap piece inside the chip (FR-QA5-162): match the chip's words.
+    const chip = (_: string, el: Element | null) =>
+      el?.classList.contains("num") === true && el.textContent === "Kept until 31/03/2035";
+    expect(screen.getAllByText(chip).length).toBeGreaterThan(0);
+    // On phones each tick says "Erase" beside it (the column header is not shown there).
+    for (const box of screen.getAllByRole("checkbox")) {
+      expect(box.closest("label")).toHaveTextContent(pm.erasure.colTick);
+    }
     const erase = screen.getByRole("button", { name: pm.erasure.erase });
     expect(erase).toBeDisabled();
     await user.click(boxes[0] as HTMLElement);
@@ -983,5 +990,25 @@ describe("someone else changed the request (web audit A2, FR-UX-AUD-018)", () =>
     await user.click(screen.getByRole("button", { name: pm.work.save }));
     await waitFor(() => expect(stub.callsTo(PATCH)).toHaveLength(2));
     expect(stub.callsTo(PATCH)[1]?.headers.get("If-Match")).toBe('W/"5"');
+  });
+});
+
+describe("erasure plan outcome (FR-QA5-162)", () => {
+  it("keeps the retention date in one piece when the chip wraps", () => {
+    renderWithIntl(
+      <OutcomePill
+        row={{
+          class_key: "daily_attendance",
+          label: "Daily attendance",
+          outcome: "retention_running",
+          count: 180,
+          reason: "Kept until the end of the retention period.",
+          until: "2029-04-30",
+        }}
+      />,
+    );
+    const date = screen.getByText("30/04/2029");
+    expect(date).toHaveClass("whitespace-nowrap");
+    expect(date.parentElement).toHaveTextContent("Kept until 30/04/2029");
   });
 });

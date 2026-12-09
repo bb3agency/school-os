@@ -12,7 +12,7 @@ import uuid
 from collections.abc import Collection, Mapping
 from typing import Any
 
-from sqlalchemy import Date, cast, delete, func, select, text, update
+from sqlalchemy import Date, cast, delete, func, or_, select, text, update
 from sqlalchemy.orm import Session
 
 from app.core.ids import new_id
@@ -78,6 +78,30 @@ def members(session: Session, *, limit: int, today: dt.date) -> list[StaffMember
             StaffMember.id,
         )
         .limit(limit)
+    )
+    return list(session.scalars(stmt))
+
+
+def _working_now(today: dt.date) -> Any:
+    """No leaving date, or one after ``today`` (service ``_working``)."""
+    return or_(StaffMember.left_on.is_(None), StaffMember.left_on > today)
+
+
+def member_counts(session: Session, *, today: dt.date) -> tuple[int, int]:
+    """(working, left) of the whole register, not of a listed page (FR-QA5-169)."""
+    working = func.count().filter(_working_now(today))
+    row = session.execute(select(func.count(), working).select_from(StaffMember)).one()
+    total, now = int(row[0]), int(row[1])
+    return now, total - now
+
+
+def working_members(session: Session, *, today: dt.date) -> list[StaffMember]:
+    """Everybody working today, by name: counts and the safety list are never cut at the
+    register's list limit (FR-QA5-169)."""
+    stmt = (
+        select(StaffMember)
+        .where(_working_now(today))
+        .order_by(func.lower(StaffMember.full_name), StaffMember.id)
     )
     return list(session.scalars(stmt))
 

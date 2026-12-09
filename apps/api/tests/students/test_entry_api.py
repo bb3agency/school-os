@@ -232,6 +232,53 @@ def test_FR_FIT_007_a_brother_is_found_by_the_number_and_linked_to_the_same_pare
     assert [[c["student_id"] for c in p["other_children"]] for p in parents] == [[first], [first]]
 
 
+def test_FR_QA5_032_parents_the_child_has_already_are_not_offered_again(
+    world: Any, api: Any
+) -> None:
+    """The father was linked, the mother was not: one press linked the family, the father was
+    refused (409) and the mother never reached."""
+    clerk = world.person("office_staff")
+    phone = mobile()
+    made = create(
+        api,
+        clerk,
+        {"full_name": f"{letters()} Anil"},
+        guardians=[
+            {"relationship": "father", "full_name": f"{letters()} Rao", "phone": phone},
+            {"relationship": "mother", "full_name": f"{letters()} Devi"},
+        ],
+    ).json()["id"]
+    father, mother = (
+        p["id"]
+        for p in sorted(
+            api.call(clerk, "GET", f"{BASE}/{made}/guardians").json(),
+            key=lambda p: p["relationship"],
+        )
+    )
+    older = create(
+        api,
+        clerk,
+        {"full_name": f"{letters()} Sunil"},
+        guardians=[{"relationship": "father", "guardian_id": father}],
+    ).json()["id"]
+
+    def offered() -> list[list[str]]:
+        answer = api.call(
+            clerk, "POST", f"{BASE}/entry-check", json={"phones": [phone], "student_id": older}
+        )
+        return [[p["guardian_id"] for p in f["parents"]] for f in answer.json()["families"]]
+
+    assert offered() == [[mother]]
+    linked = api.call(
+        clerk,
+        "POST",
+        f"{BASE}/{older}/guardians",
+        json={"relationship": "mother", "guardian_id": mother},
+    )
+    assert linked.status_code == 201, linked.text
+    assert offered() == []
+
+
 def test_FR_FIT_007_another_schools_family_and_a_teacher_see_nothing(world: Any, api: Any) -> None:
     clerk = world.person("office_staff")
     phone = mobile()
