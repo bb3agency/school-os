@@ -110,6 +110,16 @@ def test_FR_FEE_016_narration_masks_mobiles_emails_and_aadhaar_like_numbers() ->
     assert len(mask_narration("x" * 1000, CFG) or "") == CFG.statements.narration_max_length
 
 
+def test_FR_QA5_184_invisible_characters_never_hide_an_account_number_from_the_mask() -> None:
+    """A zero-width space or a text-direction mark inside a bank account number split the digit
+    run, so it was stored whole; the marks are dropped before masking, never kept."""
+    for mark in ("\u200b", "\u200e", "\u202e", "\u2066", "\ufeff", "\u00ad"):
+        masked = mask_narration(f"NEFT CR 50100{mark}2345678901 SYNTH", CFG)
+        assert masked is not None
+        assert "2345678901" not in masked, repr(mark)
+        assert mark not in masked
+
+
 # --- refusals -------------------------------------------------------------------------------------
 
 
