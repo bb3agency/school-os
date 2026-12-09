@@ -196,7 +196,7 @@ export function ReadinessScreen({
       cell: (row) => (
         <Link
           href={`/findings/readiness?profile=${profileKey}&section=${row.section_id}`}
-          className="font-semibold whitespace-nowrap text-primary underline-offset-4 hover:underline"
+          className="inline-flex min-h-6 items-center font-semibold whitespace-nowrap text-primary underline-offset-4 hover:underline"
           aria-current={row.section_id === sectionId ? "true" : undefined}
         >
           {t("openSection")}
@@ -259,7 +259,7 @@ export function ReadinessScreen({
         <span className="flex flex-wrap gap-x-4 gap-y-1">
           <Link
             href={`/findings/readiness/${row.student.id}?profile=${profileKey}`}
-            className="font-semibold whitespace-nowrap text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-6 items-center font-semibold whitespace-nowrap text-primary underline-offset-4 hover:underline"
           >
             {t("openStudent")}
             <span className="sr-only">: {row.student.display_name ?? ""}</span>
