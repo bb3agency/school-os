@@ -13287,6 +13287,7 @@
       "class": "Class",
       "allClasses": "All classes",
       "csv": "Download dues (CSV)",
+      "csvWithoutName": "Download dues (CSV), the whole list without the name search",
       "printSlip": "Print due slip",
       "printSlips": "Print due slips to send home…",
       "slipsTitle": "Fee due slips",

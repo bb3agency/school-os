@@ -4236,6 +4236,7 @@ Small faults other Q5 agents found outside their own areas, each shown by a test
 | ID | Requirement | V |
 |---|---|---|
 | FR-QA5-165 | "Also make these days a holiday in the school calendar" on the closure message MUST add every closed day that no school-wide calendar entry covers yet (as one entry per run of free days next to each other) and name the days that already had an entry, which stay as they are; a class's own entry does not block. A two-day closure with one day already a holiday used to say only "already has an entry" and leave the other day a working day. The calendar API's no-overlap rule (FR-CAL-006) is unchanged. Test: `apps/web/src/features/messaging/reach.test.tsx` (FR-QA5-165). | T |
+| FR-QA5-166 | The dues CSV MUST hold the rows the dues screen lists: `GET /fees/dues.csv` takes the screen's follow-up filter (`followup`: `broken`, `due`, `none`, `paused`; the same rules as the screen, recorded in the audit summary) and the screen sends it. A typed name never travels in an address (SEC-008), so while one is typed the menu item says the file is the whole list without the name search. The file used to follow only the class and years, silently. Tests: `apps/api/tests/fees/test_followups.py::test_FR_QA5_166_dues_csv_follows_the_follow_up_filter`, `apps/web/src/features/fees/dues-list.test.tsx` (FR-QA5-166). | T |
 
 ## 4. Non-functional requirements
 

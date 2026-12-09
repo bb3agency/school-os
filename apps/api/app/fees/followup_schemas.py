@@ -39,6 +39,8 @@ PauseReason = Literal[
 ]
 PromiseStatus = Literal["due", "kept", "broken"]
 PromiseFilter = Literal["due", "broken", "kept", "open"]
+# The dues list's follow-up filter (the screen's fixed words; FR-QA5-166).
+DuesFollowupFilter = Literal["broken", "due", "none", "paused"]
 # Length (followups.yaml note_max_length) and the Aadhaar refusal are checked by the service.
 FollowupNote = Annotated[
     str,

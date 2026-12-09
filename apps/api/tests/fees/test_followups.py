@@ -449,6 +449,29 @@ def test_US_4604_dues_list_rows_and_counts(school: Any) -> None:
     assert set(counts) == {"logged", "paused", "promises_due_soon", "promises_broken"}
 
 
+@pytest.mark.db
+def test_FR_QA5_166_dues_csv_follows_the_follow_up_filter(
+    school: Any, admin_engine: Engine, api: Any
+) -> None:
+    """The CSV holds the rows the screen lists with the same follow-up filter on."""
+    today = F.today()
+    paused, plain = F.account(school), F.account(school)
+    _record(school, paused, pause_until=today + dt.timedelta(days=5), pause_reason="hardship")
+    rows = F.call(school, "accountant", fees.dues_list, section_id=None, class_id=None).rows
+    number = {r.account_id: r.admission_no for r in rows}
+    assert number[paused]
+    assert number[plain]
+    who = school.people["accountant"]
+    res = api.call(who, "GET", "/api/v1/fees/dues.csv?followup=paused")
+    assert res.status_code == 200, res.text
+    assert str(number[paused]) in res.text
+    assert str(number[plain]) not in res.text
+    events = W.audit_events(admin_engine, school.tenant_id, "fee.report.downloaded")
+    assert any(e["summary"].get("followup") == "paused" for e in events)
+    wrong = api.call(who, "GET", "/api/v1/fees/dues.csv?followup=someone")
+    assert wrong.status_code == 422
+
+
 # --- access report, export, retention (FR-FEE-260..262) ------------------------------------------
 
 

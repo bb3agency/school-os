@@ -119540,7 +119540,7 @@
     },
     "/api/v1/fees/dues.csv": {
       "get": {
-        "description": "The dues list as CSV with an academic year column (``fee.report``, step-up). Audited\nlike an export.",
+        "description": "The dues list as CSV with an academic year column (``fee.report``, step-up). Audited\nlike an export. ``followup`` (``broken``, ``due``, ``none``, ``paused``) keeps the rows the\ndues screen's follow-up filter keeps (FR-QA5-166).",
         "operationId": "fee_dues_csv_api_v1_fees_dues_csv_get",
         "parameters": [
           {
@@ -119585,6 +119585,28 @@
               "default": false,
               "title": "Arrears Only",
               "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "followup",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "broken",
+                    "due",
+                    "none",
+                    "paused"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Followup"
             }
           }
         ],

@@ -145,6 +145,28 @@ describe("the dues list", () => {
     expect(stub.callsTo("GET /bff/api/v1/fees/dues")).toHaveLength(1);
   });
 
+  it("FR-QA5-166: the CSV holds the follow-up filter's rows and says when the typed name is not applied", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["finance.read", "fee.report"], { roles: ["principal"] }));
+    stub.routes["GET /bff/api/v1/fees/dues.csv"] = () =>
+      new Response("student\n", { headers: { "content-type": "text/csv" } });
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:csv"), revokeObjectURL: vi.fn() });
+    const user = userEvent.setup();
+    renderWithIntl(<DuesScreen />);
+    await screen.findByText("Synthetica Student 1");
+    await user.selectOptions(screen.getByLabelText(en.columns.followup), "broken");
+    await user.click(screen.getByRole("button", { name: messages.en.ui.more }));
+    await user.click(await screen.findByRole("menuitem", { name: en.csv }));
+    await waitFor(() => expect(stub.callsTo("GET /bff/api/v1/fees/dues.csv")).toHaveLength(1));
+    const [call] = stub.callsTo("GET /bff/api/v1/fees/dues.csv");
+    expect(call?.url.searchParams.get("followup")).toBe("broken");
+    // A typed name never goes to the address: the menu says the file is without it.
+    await user.type(screen.getByLabelText(en.find), "Student 1");
+    await user.click(screen.getByRole("button", { name: messages.en.ui.more }));
+    expect(await screen.findByRole("menuitem", { name: en.csvWithoutName })).toBeVisible();
+    expect(screen.queryByRole("menuitem", { name: en.csv })).not.toBeInTheDocument();
+  });
+
   it("opens on the filters of the address; words it does not know are left out", async () => {
     search = new URLSearchParams("followup=none&order=sideways&class=everyone");
     renderWithIntl(<DuesScreen />);

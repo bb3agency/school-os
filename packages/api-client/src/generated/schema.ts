@@ -7485,7 +7485,8 @@ export interface paths {
         /**
          * Fee Dues Csv
          * @description The dues list as CSV with an academic year column (``fee.report``, step-up). Audited
-         *     like an export.
+         *     like an export. ``followup`` (``broken``, ``due``, ``none``, ``paused``) keeps the rows the
+         *     dues screen's follow-up filter keeps (FR-QA5-166).
          */
         get: operations["fee_dues_csv_api_v1_fees_dues_csv_get"];
         put?: never;
@@ -72939,6 +72940,7 @@ export interface operations {
             query?: {
                 arrears_only?: boolean;
                 class_id?: string | null;
+                followup?: ("broken" | "due" | "none" | "paused") | null;
                 section_id?: string | null;
             };
             header?: never;
