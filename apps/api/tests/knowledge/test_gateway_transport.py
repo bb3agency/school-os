@@ -144,6 +144,33 @@ def test_FR_QA5_082_fake_says_the_sentence_that_answers_and_not_found_otherwise(
     assert [s.text for s in missing.segments] == [NOT_FOUND_EN]
 
 
+def test_FR_QA5_225_fake_reads_a_question_as_a_model_does() -> None:
+    """A reference code and a sentence for the memory are not what is asked: the stand-in said
+    "not found" to "Where is the next Quokka camp, ref 3fa9c1?" and to "I prefer answers in
+    Telugu. When does the Owl reading club meet?", so the answer cache and the memory suggestion
+    were never reached in their own tests."""
+    camp = Block(
+        f"sos://doc/{DOC}/v1#p1",
+        "Quokka camp",
+        "The Quokka camp starts on 02/12/2026 at the sports ground. Bring a water bottle.",
+    )
+    club = Block(
+        f"sos://doc/{DOC}/v1#p2",
+        "Owl reading club",
+        "The Owl reading club meets every Friday at 15:00 in the library.",
+    )
+    for code in ("3fa9c1", "204172"):
+        _, found = run_fake_ask(f"Where is the next Quokka camp, ref {code}?", (camp,))
+        assert [s.citations[0].source for s in found.segments] == [camp.source]
+    _, found = run_fake_ask(
+        "I prefer answers in Telugu. When does the Owl reading club meet?", (camp, club)
+    )
+    assert [s.citations[0].source for s in found.segments] == [club.source]
+    # Still "not found" when no sentence of the question is answered.
+    _, missing = run_fake_ask("I prefer short answers. What is the bus fare to Guntur?", (camp,))
+    assert [s.text for s in missing.segments] == [NOT_FOUND_EN]
+
+
 def test_FR_QA5_082_fake_says_the_records_row_the_question_names() -> None:
     # "When does our fire NOC expire?" cited the water test, the occupancy and the recognition
     # certificates: the first three rows of the compliance register.
