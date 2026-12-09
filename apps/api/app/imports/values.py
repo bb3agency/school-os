@@ -35,7 +35,15 @@ _AROUND_SEPARATOR_RE: Final = re.compile(r"\s*([/.\-])\s*")
 _RUN_TOGETHER_RE: Final = re.compile(r"^(\d{2})(\d{2})(\d{4})$")
 _TEXT_MONTH_RE: Final = re.compile(r"^(\d{1,2})[\s\-/.]+([^\d\s\-/.,]+)[\s\-/.,]+(\d{2,4})$")
 _WS_RE: Final = re.compile(r"\s+")
-_CONTROL_RE: Final = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+# Unicode Bidi_Control, the characters typed text may not carry either
+# (``core.middleware.BIDI_CONTROLS``; this module stays pure, a test keeps the two equal): a cell
+# "A-1<RLO>21" reads "A-112" in the register (FR-QA5-184).
+BIDI_CONTROLS: Final = frozenset(
+    "\u061c\u200e\u200f\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069"
+)
+_CONTROL_RE: Final = re.compile(
+    "[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\x7f" + "".join(sorted(BIDI_CONTROLS)) + "]"
+)
 _MONTHS: Final = {
     name: i
     for i, names in enumerate(
