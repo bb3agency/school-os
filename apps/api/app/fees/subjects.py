@@ -6,6 +6,9 @@ the receipts (number, date, amount, mode, status), concessions and refunds, unde
 ``financial_records``; the number of bank statement lines matched to the student's receipts
 under ``bank_statements`` (a count only, never the bank's narration).
 
+Cheques (FR-QA5-105): for each cheque receipt what the school recorded about the cheque (taken to
+the bank, cleared, returned by the bank, with the dates; FR-FEE-131..137).
+
 Left out on purpose: reasons and decision notes (staff free text), cheque/bank/UTR details of
 ``mode_details``, receipt and voucher content and hashes, payment link URLs, and the payment
 provider's raw notices (``provider_inboxes``): they carry no student reference other than inside
@@ -49,6 +52,7 @@ from app.core.report_format import (
 from app.core.subjects import MAX_SECTION_ROWS, ReportSection, Subject
 from app.fees import _common as c
 from app.fees import autopay_repository as autopay_repo
+from app.fees import bank_matching_repository as bank_repo
 from app.fees import financing_repository as frepo
 from app.fees import followups, ledger
 from app.fees import repository as repo
@@ -137,6 +141,49 @@ def _receipts_section(session: Session, account_ids: list[uuid.UUID]) -> ReportS
         class_key=FINANCIAL,
         title="Fee receipts",
         columns=("Receipt number", "Date", "Amount", "Mode", "Status"),
+        rows=tuple(kept),
+        note=note,
+    )
+
+
+_CHEQUE_STATUS = {
+    "received": "Received at the office",
+    "deposited": "Taken to the bank",
+    "cleared": "Cleared",
+    "returned": "Returned by the bank",
+}
+
+
+def _cheques_section(session: Session, account_ids: list[uuid.UUID]) -> ReportSection | None:
+    """FR-QA5-105: what the school recorded about each cheque the family paid with (taken to the
+    bank, cleared, returned; FR-FEE-131..137). Never the cheque number, bank or payer (mode
+    details stay out, as above)."""
+    receipts, _ = repo.receipts_of_accounts(session, account_ids, limit=MAX_SECTION_ROWS)
+    cheques = [r for r in receipts if r.mode == "cheque"]
+    if not cheques:
+        return None
+    events = bank_repo.events_of(session, [r.id for r in cheques])
+    rows = []
+    for r in cheques:
+        by = {e.status: e.event_date for e in events.get(r.id, [])}
+        status = "received"
+        for key in ("deposited", "cleared", "returned"):
+            if key in by:
+                status = key
+        rows.append(
+            (
+                fmt_text(r.receipt_number),
+                _CHEQUE_STATUS[status],
+                fmt_date(by.get("deposited")),
+                fmt_date(by.get("cleared")),
+                fmt_date(by.get("returned")),
+            )
+        )
+    kept, note = cap_rows(rows)
+    return ReportSection(
+        class_key=FINANCIAL,
+        title="Cheques",
+        columns=("Receipt number", "Status", "Deposited on", "Cleared on", "Returned on"),
         rows=tuple(kept),
         note=note,
     )
@@ -370,6 +417,7 @@ def subject_report(session: Session, subject: Subject) -> list[ReportSection]:
     sections: list[ReportSection] = [_accounts_section(session, accounts)]
     for extra in (
         _receipts_section(session, account_ids),
+        _cheques_section(session, account_ids),
         _concessions_section(session, account_ids),
         _refunds_section(session, account_ids),
         _financing_section(session, account_ids),
