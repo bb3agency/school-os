@@ -612,6 +612,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
                 const next = event.target.value;
                 setSubject(next);
                 edited();
+                setPasteNote(null);
                 const column = columns.find((c) => c.subject === next);
                 if (column?.max_marks != null) setMax(String(Number(column.max_marks)));
               }}
@@ -630,6 +631,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
               onChange={(event) => {
                 setSubject(event.target.value);
                 edited();
+                setPasteNote(null);
               }}
             />
           )}
