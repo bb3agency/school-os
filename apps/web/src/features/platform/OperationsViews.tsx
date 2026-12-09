@@ -149,7 +149,12 @@ export function FlagsScreen() {
     {
       key: "description",
       header: t("colDescription"),
-      cell: (row) => <Value>{row.description}</Value>,
+      // A long description keeps a readable width; the table scrolls instead (FR-QA5-075).
+      cell: (row) => (
+        <span className="block min-w-60">
+          <Value>{row.description}</Value>
+        </span>
+      ),
     },
     {
       key: "global",
@@ -259,7 +264,11 @@ export function FlagsScreen() {
       header: t("colKey"),
       cell: (row) => <code className="font-mono text-xs">{row.key}</code>,
     },
-    { key: "school", header: t("colSchool"), cell: (row) => nameOf(row.tenant_id) },
+    {
+      key: "school",
+      header: t("colSchool"),
+      cell: (row) => <span className="block min-w-40">{nameOf(row.tenant_id)}</span>,
+    },
     {
       key: "value",
       header: t("overrideValue"),
@@ -407,12 +416,16 @@ export function BreakGlassScreen() {
   );
   const requests = requestList.state;
   const columns: Column<BreakGlassRequest>[] = [
-    { key: "school", header: t("colSchool"), cell: (row) => nameOf(row.tenant_id) },
+    {
+      key: "school",
+      header: t("colSchool"),
+      cell: (row) => <span className="block min-w-40">{nameOf(row.tenant_id)}</span>,
+    },
     {
       key: "reason",
       header: t("colReason"),
       cell: (row) => (
-        <span>
+        <span className="block min-w-60">
           <span className="block font-semibold">
             {t(`reasonCodes.${row.reason_code as "support_request"}`)}
           </span>
