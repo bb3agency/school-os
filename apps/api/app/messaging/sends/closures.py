@@ -74,6 +74,7 @@ from app.messaging.sends.service import (
     SEND_EVENT,
     PreviewStale,
     SendingBlocked,
+    SharedNumbers,
     _error,
     _sections,
     _settings,
@@ -169,7 +170,8 @@ def _audience_sections(
 def _audience(
     session: Session, year_id: uuid.UUID, wanted: list[uuid.UUID], purpose: str
 ) -> _Audience:
-    """One message per guardian (their first child in section order), opted in for notices."""
+    """One message per guardian (their first child in section order), opted in for notices,
+    and one per mobile number (FR-QA5-091)."""
     out = _Audience()
     enrolled = students.enrolled_in_sections(session, academic_year_id=year_id, section_ids=wanted)
     student_ids = [e.student_id for e in enrolled]
@@ -184,8 +186,11 @@ def _audience(
     optins = guardian_optins(session, list(first_child), "notices")
     school_language = tenancy.parent_language(session)
     te_ok = messaging.telugu_usable(session, purpose)
+    numbers = SharedNumbers(session, list(first_child))
     for guardian_id, brief in first_child.items():
         reason = optins.reason(guardian_id, has_phone=brief.has_phone)
+        if reason is None and not numbers.claim(guardian_id):
+            reason = SharedNumbers.SKIP
         if reason is not None:
             out.skipped[reason] += 1
             continue

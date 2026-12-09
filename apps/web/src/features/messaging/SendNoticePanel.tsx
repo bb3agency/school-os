@@ -34,6 +34,7 @@ const SKIP_ORDER = [
   "opted_out",
   "optin_for_other_number",
   "no_mobile_number",
+  "same_number",
   "already_sent",
 ] as const;
 

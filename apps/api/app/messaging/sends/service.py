@@ -261,6 +261,36 @@ def guardian_optins(
     return GuardianOptins(rows, messaging.optins_for_current_number(session, rows.values()))
 
 
+class SharedNumbers:
+    """One message per mobile number for a message whose text is the same for every family (a
+    notice, a closure, a reopening; FR-QA5-091). Two parents who gave one number (a mother and a
+    father on the father's phone, the parents of two children entered twice) are two guardians:
+    the number got the same message twice and the school paid Meta twice. The first guardian in
+    the send's order keeps it; the others are left out as ``same_number``. Blind indexes only,
+    compared in memory; the number is never decrypted for this."""
+
+    SKIP: Final = "same_number"
+
+    def __init__(self, session: Session, guardian_ids: Collection[uuid.UUID]) -> None:
+        contacts = students.guardian_contacts(session, guardian_ids)
+        self._digest = {g: c.phone.digest for g, c in contacts.items() if c.phone is not None}
+        self._taken: set[bytes] = set()
+
+    def taken(self, guardian_ids: Collection[uuid.UUID]) -> None:
+        """Numbers that already have this message (an earlier send of the same notice)."""
+        self._taken.update(self._digest[g] for g in guardian_ids if g in self._digest)
+
+    def claim(self, guardian_id: uuid.UUID) -> bool:
+        """Whether ``guardian_id``'s number is still free; it is taken from now on."""
+        digest = self._digest.get(guardian_id)
+        if digest is None:
+            return True
+        if digest in self._taken:
+            return False
+        self._taken.add(digest)
+        return True
+
+
 @dataclass
 class _Plan:
     guardians: int = 0
@@ -332,12 +362,16 @@ def _plan(
     )
     school_language = tenancy.parent_language(session)
     te_ok = messaging.telugu_usable(session, "school_notice") and _telugu_title(notice) is not None
+    numbers = SharedNumbers(session, guardian_ids)
+    numbers.taken(already)
     for guardian_id, brief in first_child.items():
         reason = (
             "already_sent"
             if guardian_id in already
             else optins.reason(guardian_id, has_phone=brief.has_phone)
         )
+        if reason is None and not numbers.claim(guardian_id):
+            reason = SharedNumbers.SKIP
         if reason is not None:
             plan.skipped[reason] += 1
             if reason == "already_sent":

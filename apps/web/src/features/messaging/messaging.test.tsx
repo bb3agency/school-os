@@ -644,6 +644,7 @@ describe("delivery log (US-2208)", () => {
       "guardian_unlinked",
       "student_left",
       "mark_changed",
+      "day_off",
       "fee_paid",
       "amount_changed",
       "receipt_cancelled",
