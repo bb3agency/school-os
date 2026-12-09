@@ -241,7 +241,11 @@ class StaffLoginChoiceOut(BaseModel):
 
 class StaffRegisterOut(BaseModel):
     items: list[StaffRecordOut]
-    counts: StaffCountsOut
+    total: int = Field(
+        description="People in the whole register; more than len(items) when the list is cut at "
+        "the register's list limit (FR-QA5-169)."
+    )
+    counts: StaffCountsOut = Field(description="Of the whole register, never of the list.")
     catalogue: StaffCatalogueOut
     logins: list[StaffLoginChoiceOut] = Field(
         description="Active members not linked yet (holders of staff.manage only)."

@@ -230,6 +230,11 @@ export function RegisterScreen() {
         emptyTitle={t("emptyTitle")}
         emptyBody={data.can_manage ? t("emptyBodyManage") : t("emptyBody")}
       />
+      {data.total > data.items.length ? (
+        <GuidanceNote title={t("cutTitle")}>
+          {t("cutBody", { shown: data.items.length, total: data.total })}
+        </GuidanceNote>
+      ) : null}
       {data.catalogue.verified ? null : (
         <GuidanceNote title={t("unverifiedTitle")}>{t("unverifiedBody")}</GuidanceNote>
       )}

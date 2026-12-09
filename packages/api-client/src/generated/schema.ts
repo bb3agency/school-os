@@ -51139,6 +51139,7 @@ export interface components {
             /** Can Read Safety */
             can_read_safety: boolean;
             catalogue: components["schemas"]["StaffCatalogueOut"];
+            /** @description Of the whole register, never of the list. */
             counts: components["schemas"]["StaffCountsOut"];
             /** Items */
             items: components["schemas"]["StaffRecordOut"][];
@@ -51152,6 +51153,11 @@ export interface components {
              * Format: date
              */
             today: string;
+            /**
+             * Total
+             * @description People in the whole register; more than len(items) when the list is cut at the register's list limit (FR-QA5-169).
+             */
+            total: number;
         };
         /** StaffSafetyCountsOut */
         StaffSafetyCountsOut: {

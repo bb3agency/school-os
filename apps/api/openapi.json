@@ -78388,7 +78388,8 @@
             "$ref": "#/components/schemas/StaffCatalogueOut"
           },
           "counts": {
-            "$ref": "#/components/schemas/StaffCountsOut"
+            "$ref": "#/components/schemas/StaffCountsOut",
+            "description": "Of the whole register, never of the list."
           },
           "items": {
             "items": {
@@ -78409,10 +78410,16 @@
             "format": "date",
             "title": "Today",
             "type": "string"
+          },
+          "total": {
+            "description": "People in the whole register; more than len(items) when the list is cut at the register's list limit (FR-QA5-169).",
+            "title": "Total",
+            "type": "integer"
           }
         },
         "required": [
           "items",
+          "total",
           "counts",
           "catalogue",
           "logins",

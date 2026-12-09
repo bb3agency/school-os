@@ -393,10 +393,15 @@ def _outs(
 
 
 def register(session: Session, ctx: UserContext) -> StaffRegisterOut:
-    """The register, working people first, then by name (``staff.read``; FR-STF-003)."""
+    """The register, working people first, then by name (``staff.read``; FR-STF-003). At most
+    ``list_limit`` people are listed; the counts and ``total`` count the whole register, so a
+    cut list says so (FR-QA5-169)."""
     _require_enabled(session)
-    rows = repo.members(session, limit=cfg.rules().list_limit, today=today_ist())
+    day = today_ist()
+    rows = repo.members(session, limit=cfg.rules().list_limit, today=day)
     items = _outs(session, ctx, rows)
+    working_now, left = repo.member_counts(session, today=day)
+    working_rows = repo.working_members(session, today=day)
     logins: list[StaffLoginChoiceOut] = []
     if ctx.has(MANAGE):
         linked = {r.membership_id for r in rows if r.membership_id is not None}
@@ -408,15 +413,15 @@ def register(session: Session, ctx: UserContext) -> StaffRegisterOut:
             ),
             key=lambda o: o.display_name.casefold(),
         )
-    working = [i for i in items if i.working]
     return StaffRegisterOut(
         items=items,
+        total=working_now + left,
         counts=StaffCountsOut(
-            working=len(working),
-            left=len(items) - len(working),
-            teaching=sum(1 for i in working if i.category == "teaching"),
-            without_login=sum(1 for i in working if i.login is None),
-            udise_incomplete=sum(1 for i in working if i.udise_missing),
+            working=working_now,
+            left=left,
+            teaching=sum(1 for r in working_rows if r.category == "teaching"),
+            without_login=sum(1 for r in working_rows if r.membership_id is None),
+            udise_incomplete=sum(1 for r in working_rows if _udise_missing(r)),
         ),
         catalogue=_catalogue(),
         logins=logins,
@@ -817,7 +822,7 @@ def safety_overview(session: Session, ctx: UserContext) -> StaffSafetyOverviewOu
     _require_enabled(session)
     day = today_ist()
     rules = cfg.rules()
-    rows = [r for r in repo.members(session, limit=rules.list_limit, today=day) if _working(r, day)]
+    rows = repo.working_members(session, today=day)
     latest = _latest(repo.verifications(session, [r.id for r in rows]))
     items = []
     for r in rows:
@@ -1126,11 +1131,7 @@ def staff_counts(session: Session) -> StaffCounts:
             without_clear_checks=0,
         )
     day = today_ist()
-    rows = [
-        r
-        for r in repo.members(session, limit=cfg.rules().list_limit, today=day)
-        if _working(r, day)
-    ]
+    rows = repo.working_members(session, today=day)
     latest = _latest(repo.verifications(session, [r.id for r in rows]))
     by_category: dict[str, int] = {}
     professional: dict[str, int] = {}

@@ -20493,7 +20493,9 @@
     "filterCategory": "Group",
     "findClear": "Show everyone",
     "findNone": "Nobody matches. Check the spelling or choose another group.",
-    "find": "Find a person"
+    "find": "Find a person",
+    "cutTitle": "Not everyone is listed",
+    "cutBody": "This list shows {shown, number} of the {total, number} people in the register, those working here first. The numbers above count everybody."
   },
   "seniorSecondary": {
     "nav": {

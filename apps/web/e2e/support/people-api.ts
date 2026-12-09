@@ -154,6 +154,7 @@ function register(): Schemas["StaffRegisterOut"] {
   const working = state.people.filter((p) => p.working);
   return {
     items: state.people,
+    total: state.people.length,
     counts: {
       working: working.length,
       left: state.people.length - working.length,

@@ -637,6 +637,36 @@ def test_FR_STF_003_person_serving_notice_is_listed_with_the_working(
     assert order.index(notice) < order.index(working) < order.index(left), order
 
 
+def test_FR_QA5_169_counts_are_true_and_a_cut_list_says_so(
+    api: Any, school: Any, admin_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """More people than the register lists: the counts still count everybody, the answer says
+    how many there are, and the counts for the disclosure and the safety list are not cut."""
+    for n in range(2):
+        X.add_person(admin_engine, school, full_name=f"Synthetic Working {n}", phone=None)
+        X.add_person(
+            admin_engine,
+            school,
+            full_name=f"Synthetic Left {n}",
+            phone=None,
+            joined_on="2015-06-01",
+            left_on="2025-03-31",
+        )
+    real = service.cfg.rules()
+    monkeypatch.setattr(service.cfg, "rules", lambda: real.model_copy(update={"list_limit": 1}))
+    res = api.call(school.people["principal"], "GET", BASE)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert len(body["items"]) == 1
+    assert body["total"] == 4
+    assert (body["counts"]["working"], body["counts"]["left"]) == (2, 2)
+    with tenant_session(school.tenant_id) as db:
+        assert service.staff_counts(db).working == 2
+    safety = api.call(school.people["principal"], "GET", f"{BASE}/safety")
+    assert safety.status_code == 200, safety.text
+    assert len(safety.json()["items"]) == 2
+
+
 def test_FR_STF_005_a_leaving_date_keeps_the_login(
     api: Any, school: Any, admin_engine: Engine
 ) -> None:
