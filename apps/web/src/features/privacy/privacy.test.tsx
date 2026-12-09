@@ -464,6 +464,10 @@ describe("US-2606 erasure plan", () => {
     const chip = (_: string, el: Element | null) =>
       el?.classList.contains("num") === true && el.textContent === "Kept until 31/03/2035";
     expect(screen.getAllByText(chip).length).toBeGreaterThan(0);
+    // On phones each tick says "Erase" beside it (the column header is not shown there).
+    for (const box of screen.getAllByRole("checkbox")) {
+      expect(box.closest("label")).toHaveTextContent(pm.erasure.colTick);
+    }
     const erase = screen.getByRole("button", { name: pm.erasure.erase });
     expect(erase).toBeDisabled();
     await user.click(boxes[0] as HTMLElement);

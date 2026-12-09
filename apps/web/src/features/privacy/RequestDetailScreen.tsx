@@ -571,14 +571,21 @@ function ErasurePanel({ request }: { request: PrivacyRequest }) {
             header: <span className="sr-only">{t("colTick")}</span>,
             cell: (row: ErasurePlanRow) =>
               row.outcome === "erasable" ? (
-                <input
-                  type="checkbox"
-                  className="size-5 accent-primary"
-                  checked={chosen.includes(row.class_key)}
-                  disabled={!request.can_decide}
-                  onChange={(event) => toggle(row.class_key, event.currentTarget.checked)}
-                  aria-label={t("tick", { label: row.label })}
-                />
+                // On phones the tick sits at the foot of the row's card, away from the column
+                // header: it says "Erase" beside it there (FR-QA5-162).
+                <label className="inline-flex items-center gap-2 text-sm font-semibold text-ink">
+                  <input
+                    type="checkbox"
+                    className="size-5 accent-primary"
+                    checked={chosen.includes(row.class_key)}
+                    disabled={!request.can_decide}
+                    onChange={(event) => toggle(row.class_key, event.currentTarget.checked)}
+                    aria-label={t("tick", { label: row.label })}
+                  />
+                  <span aria-hidden="true" className="sm:sr-only">
+                    {t("colTick")}
+                  </span>
+                </label>
               ) : null,
           },
         ]
