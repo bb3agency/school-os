@@ -69,6 +69,22 @@ describe("FR-BRF-016 hidden blockers and receipts", () => {
     expect(await screen.findByText("18 receipts (6 cancelled)")).toBeInTheDocument();
   });
 
+  it.each([0, null])(
+    "FR-QA5-170 says plainly that the plan includes no AI answers (included %s)",
+    async (included) => {
+      open({ ...brief(41, 18), ask: { answers: 0, included } });
+      expect(
+        await screen.findByText("0 answers used. Your plan includes no AI answers."),
+      ).toBeInTheDocument();
+      expect(screen.queryByText(/of 0 answers/)).not.toBeInTheDocument();
+    },
+  );
+
+  it("FR-QA5-170 counts against the bundle when the plan includes answers", async () => {
+    open({ ...brief(41, 18), ask: { answers: 40, included: 300 } });
+    expect(await screen.findByText("40 of 300 answers in your bundle used")).toBeInTheDocument();
+  });
+
   it.each([0, null])("FR-WALK-007 says nothing about cancelled receipts for %s", async (n) => {
     open(brief(41, 18, n));
     await screen.findByText("18 receipts");

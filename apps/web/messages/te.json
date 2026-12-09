@@ -15834,7 +15834,8 @@
     "ask": {
       "title": "ఈ నెల AI సమాధానాలు",
       "used": "{answers, plural, one {# సమాధానం} other {# సమాధానాలు}} వాడారు",
-      "usedOf": "మీ బండిల్‌లోని {included} లో {answers} సమాధానాలు వాడారు"
+      "usedOf": "మీ బండిల్‌లోని {included} లో {answers} సమాధానాలు వాడారు",
+      "noneIncluded": "మీ ప్లాన్‌లో AI సమాధానాలు చేర్చబడలేదు."
     },
     "preferences": {
       "title": "సారాంశం మీకు ఎలా అందాలి",

@@ -15834,7 +15834,8 @@
     "ask": {
       "title": "AI answers this month",
       "used": "{answers, plural, one {# answer} other {# answers}} used",
-      "usedOf": "{answers} of {included} answers in your bundle used"
+      "usedOf": "{answers} of {included} answers in your bundle used",
+      "noneIncluded": "Your plan includes no AI answers."
     },
     "preferences": {
       "title": "How you get the brief",
