@@ -127,6 +127,15 @@ describe("school settings (FR-TEN-012)", () => {
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
+  it("FR-QA5-088: no certificate cards, and no calls for them, without a certificate permission", async () => {
+    school(["finance.read"]);
+    renderWithIntl(<SchoolSettingsScreen />);
+    expect(await screen.findByText(en.readOnlyNote)).toBeInTheDocument();
+    expect(screen.queryByText(messages.en.certificates.serials.title)).toBeNull();
+    expect(stub.callsTo("GET /bff/api/v1/certificates/serial-numbers")).toHaveLength(0);
+    expect(stub.callsTo("GET /bff/api/v1/certificates/formats")).toHaveLength(0);
+  });
+
   it("a manager never sees the read-only view while /me is still loading (WEB-16)", async () => {
     school([MANAGE]);
     let answerMe: () => void = () => {};
