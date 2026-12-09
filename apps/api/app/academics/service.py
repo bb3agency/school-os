@@ -161,6 +161,7 @@ from app.tenancy import service as tenancy
 from app.tenancy.schemas import AcademicYearOut
 from app.tenancy.schemas import SectionOut as TenancySection
 
+DAY_OFF: Final = "day_off"  # day_status: marked, then declared a day off (FR-QA5-090)
 log = get_logger(__name__)
 
 ATTENDANCE_RECORD: Final = "attendance.record"
@@ -1771,24 +1772,42 @@ def attendance_history(
     return out
 
 
+def _on_working_days(
+    session: Session, on_date: dt.date, student_ids: list[uuid.UUID]
+) -> list[uuid.UUID]:
+    """``student_ids`` without those whose mark of ``on_date`` is on a day off of their section's
+    class (a holiday declared after the registers were marked; FR-QA5-060, FR-QA5-090)."""
+    if not student_ids:
+        return []
+    sections = repo.mark_sections(session, on_date, student_ids)
+    off = cal_service.DaysOff(session)
+    return [s for s in student_ids if s not in sections or not off.covers(sections[s], on_date)]
+
+
 def absent_students(session: Session, on_date: dt.date) -> list[uuid.UUID]:
-    """Students marked ``absent`` on ``on_date`` (not ``late`` or ``leave``), as marked now.
-    System read for the WhatsApp absence alerts (R2-3G, FR-MSG-013; ADR-0043 decision 11): IDs
-    only; the caller decides who is told."""
-    return repo.students_with_status(session, on_date, "absent")
+    """Students marked ``absent`` on ``on_date`` (not ``late`` or ``leave``), as marked now, on a
+    day their class has school (FR-QA5-090: a bandh declared after the registers were marked
+    tells no parent that the child was absent). System read for the WhatsApp absence alerts
+    (R2-3G, FR-MSG-013; ADR-0043 decision 11): IDs only; the caller decides who is told."""
+    return _on_working_days(session, on_date, repo.students_with_status(session, on_date, "absent"))
 
 
 def late_students(session: Session, on_date: dt.date) -> list[uuid.UUID]:
-    """Students marked ``late`` on ``on_date``, as marked now. System read for the WhatsApp late
-    arrival alert (FP-09, FR-MSG-074): IDs only; the caller decides who is told."""
-    return repo.students_with_status(session, on_date, "late")
+    """Students marked ``late`` on ``on_date``, as marked now, on a day their class has school
+    (FR-QA5-090). System read for the WhatsApp late arrival alert (FP-09, FR-MSG-074): IDs only;
+    the caller decides who is told."""
+    return _on_working_days(session, on_date, repo.students_with_status(session, on_date, "late"))
 
 
 def day_status(session: Session, student_id: uuid.UUID, on_date: dt.date) -> str | None:
-    """One student's attendance mark of one day as it is now (``None`` without one). System read
-    for the sender of an absence or late message about that student (FR-MSG-122)."""
+    """One student's attendance mark of one day as it is now (``None`` without one), or
+    :data:`DAY_OFF` when the day became a day off of the class after it was marked (FR-QA5-090).
+    System read for the sender of an absence or late message about that student (FR-MSG-122)."""
     marks = repo.student_marks(session, [student_id], since=on_date)
-    return next((status for _, day, status in marks if day == on_date), None)
+    status = next((status for _, day, status in marks if day == on_date), None)
+    if status is not None and not _on_working_days(session, on_date, [student_id]):
+        return DAY_OFF
+    return status
 
 
 def mark_sections(
@@ -2115,6 +2134,7 @@ __all__ = [
     "CALENDAR_READ",
     "COMPLETENESS_READ",
     "COMPLETENESS_REMIND",
+    "DAY_OFF",
     "EXAM_LOCKED_CODE",
     "EXAM_MANAGE",
     "EXAM_SCHEDULE_READ",

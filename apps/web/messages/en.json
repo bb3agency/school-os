@@ -12041,6 +12041,7 @@
         "guardian_unlinked": "The guardian was removed from the student's record",
         "student_left": "The student left the school",
         "mark_changed": "The attendance mark was corrected",
+        "day_off": "The school declared that day a holiday, so the alert was not sent",
         "fee_paid": "The fee was paid before the reminder went out",
         "amount_changed": "Part of the fee was paid, so the amount in the message was out of date",
         "receipt_cancelled": "The receipt was cancelled",
