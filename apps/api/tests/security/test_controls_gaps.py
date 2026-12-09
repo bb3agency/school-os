@@ -274,7 +274,7 @@ def _make_target(name: str) -> str:
         body.append(line)
     text = "\n".join(body)
     # A target that only runs its parts (make security runs them with --keep-going so one run
-    # shows every finding, FR-QA5-002) is read together with those parts.
+    # shows every finding, FR-QA5-002) is read together with those parts (FR-QA5-194).
     called = re.search(r"\$\(MAKE\)[^\n]*--keep-going ([\w\- ]+)", text)
     if called:
         text += "\n" + "\n".join(_make_target(part) for part in called.group(1).split())
