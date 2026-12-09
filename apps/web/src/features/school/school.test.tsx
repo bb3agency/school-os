@@ -120,6 +120,24 @@ describe("school home (dashboard)", () => {
     );
   });
 
+  it("FR-QA5-086: no first steps where the records are already there and checked", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["import.run", "dq.findings.read"]));
+    stub.routes["GET /bff/api/v1/imports"] = () => page([]);
+    stub.routes["GET /bff/api/v1/dq/summary"] = () =>
+      Response.json({
+        profile_key: null,
+        blockers: 15,
+        warnings: 125,
+        students_with_blockers: 15,
+        by_severity: { blocker: 15, high: 85, medium: 30, low: 6, note: 4 },
+        by_rule: [],
+        last_run: null,
+      });
+    renderWithIntl(<HomeScreen />);
+    expect(await screen.findByText(/15 blocking problems/)).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: sm.home.steps.label })).toBeNull();
+  });
+
   it("office home: 'Add a student' is the one primary action", async () => {
     stub.routes["GET /bff/api/v1/me"] = () =>
       Response.json(me(["student.create", "dq.findings.read", "kb.ask"]));

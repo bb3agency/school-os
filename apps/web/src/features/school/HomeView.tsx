@@ -841,7 +841,14 @@ export function HomeView({ data }: { data: HomeData }) {
   // until every step that applies is done.
   const goLive = data.goLive?.status === "ready" ? data.goLive.data : null;
   const showGoLive = goLive !== null && !goLive.complete;
-  const isNew = !imports || imports.length === 0;
+  // A school whose students came another way (the demo school, a migration) is not new either:
+  // its records have been checked, or it has students on its readiness count (FR-QA5-086).
+  const hasRecords =
+    (readiness !== null && readiness.students > 0) ||
+    (summary !== null &&
+      summary !== undefined &&
+      (summary.last_run !== null || summary.blockers + summary.warnings > 0));
+  const isNew = (!imports || imports.length === 0) && !hasRecords;
   const stepList: ReadonlyArray<{ id: StepId; href: string; perm: string }> = [
     { id: "import", href: "/imports", perm: HOME_PERM.imports },
     { id: "checks", href: "/findings", perm: HOME_PERM.findings },
