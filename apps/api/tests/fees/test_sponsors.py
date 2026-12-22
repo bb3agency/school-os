@@ -557,6 +557,24 @@ def test_FR_FEE_215_statement_lists_name_and_class_only(school: Any, admin_engin
 
 
 @pytest.mark.db
+def test_FR_DDA_349_statement_lists_every_payment_behind_its_received_total(
+    school: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    setup = F.ensure_setup(school)
+    sid = _sponsor(school)
+    _sponsored(school, F.account(school), sid, head_ids=[setup.tui])
+    _pay(school, sid, "2000.00")
+    _pay(school, sid, "1000.00")
+    # The page limit of the on-screen lists (200 in production) is not a limit of the paper.
+    real = fees_common.settings()
+    short = real.model_copy(update={"limits": real.limits.model_copy(update={"list_max": 1})})
+    monkeypatch.setattr(fees_common, "settings", lambda: short)
+    out = F.call(school, "accountant", fees.sponsor_statement, sid)
+    assert len(out.payments) == 2
+    assert sum((p.amount for p in out.payments), D("0")) == out.received == D("3000.00")
+
+
+@pytest.mark.db
 def test_FR_FEE_216_utilisation_and_day_report_name_sponsor_receipts(school: Any) -> None:
     setup = F.ensure_setup(school)
     sid = _sponsor(school, sponsor_type="management_scholarship")

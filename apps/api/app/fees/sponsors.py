@@ -1191,11 +1191,8 @@ def statement(
         if receipt is not None:
             payments[link.payment_id].append(receipt.receipt_number)
             amounts[link.payment_id] += link.amount
-    payment_rows = [
-        p
-        for p in srepo.payments_of_sponsor(session, sponsor.id, c.settings().limits.list_max)
-        if p.id in payments
-    ]
+    # Every payment behind "received", not the newest page of the sponsor's payments.
+    payment_rows = srepo.payments_by_ids(session, set(payments))
     return SponsorStatementOut(
         sponsor_id=sponsor.id,
         sponsor_name=sponsor.name,
