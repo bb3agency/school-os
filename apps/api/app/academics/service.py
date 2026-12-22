@@ -347,9 +347,10 @@ def _past_member_on(
     past: Iterable[students.PastEnrolment], day: dt.date, *, marked: bool
 ) -> students.PastEnrolment | None:
     """The past enrolment that covers ``day``. Before an implicit start (a date nobody gave,
-    FR-ATT-014) only a day already marked in the section counts."""
+    FR-ATT-014) only a day already marked in the section counts, as for an enrolment that ended
+    the day it began: a child promoted into the class who left in the holidays (FR-DDA-243)."""
     for p in past:
-        if day > p.last_day:
+        if day > p.last_day or (p.never_sat and not marked):
             continue
         if p.started_on is None or day >= p.started_on or (marked and not p.started_on_explicit):
             return p

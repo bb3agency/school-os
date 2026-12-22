@@ -2392,6 +2392,9 @@ class PastEnrolment:
     started_on: dt.date | None
     started_on_explicit: bool
     last_day: dt.date  # the leaving date; the day before when another section took over that day
+    # Ended on the day it started: never sat in unless marked (FR-DDA-243, as
+    # ``attended_enrolments``).
+    never_sat: bool = False
 
 
 def past_enrolments(
@@ -2424,6 +2427,7 @@ def past_enrolments(
                 started_on=row.started_on,
                 started_on_explicit=row.started_on_explicit,
                 last_day=last,
+                never_sat=row.ended_on == row.started_on,
             )
         )
     return out
