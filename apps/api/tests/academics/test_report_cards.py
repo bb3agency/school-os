@@ -903,3 +903,28 @@ def test_FR_QA5_057_a_component_score_never_passes_the_maximum_in_its_heading() 
     assert "Total (%)" in templates._table(content)
     content.subjects[0].cells = ["72", "4", "4", "5", "5"]
     assert "Total (100)" in templates._table(content)
+
+
+def test_FR_DDA_125_swapped_papers_that_keep_the_percentage_are_not_approved(own: Any) -> None:
+    """A class teacher typed the first formative under the second and the other way round. The
+    average, the percentage and the grade stay the same after the correction, the two columns of
+    the card do not: the principal approved and printed the old cells."""
+    principal = S.principal_ctx(own)
+
+    def correct(first: int, second: int) -> None:
+        reason = ExamUnlockIn(reason="Synthetic correction of two swapped papers")
+        for key, marks in (("fa1", first), ("fa2", second)):
+            _run(own, principal, academics.unlock_exam, own.ids[f"exam_{key}"], reason)
+            _marks(own, key.upper(), {"a1": (marks, 20)})
+        _lock_all(own)
+
+    _lock_all(own)
+    correct(18, 12)
+    batch = _run(own, _exam_ctx(own), report_cards.generate, own.ids["section_9a"], "T1")
+    assert batch.outdated is False
+    correct(12, 18)
+    out = _run(own, principal, report_cards.get_batch, batch.id)
+    assert out.outdated is True
+    with pytest.raises(Conflict) as err:
+        _run(own, principal, report_cards.approve, batch.id, expected_version=None)
+    assert err.value.code == "report_cards_outdated"

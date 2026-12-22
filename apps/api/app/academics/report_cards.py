@@ -889,9 +889,19 @@ def _detail(session: Session, batch: ReportCardBatch) -> ReportCardBatchDetailOu
 
 def _figures(content: ReportCardContent) -> tuple[Any, ...]:
     """What a correction changes on a card: the results and the remark, not the names or the
-    attendance of the day it was made."""
+    attendance of the day it was made. The cells count too: two papers typed under each other's
+    exam keep the average and the grade and print wrong (FR-DDA-125). An empty cell is left out:
+    a column added for an exam nobody sat yet changes nothing for the child."""
     return (
-        [(s.code, s.percent, s.grade) for s in content.subjects],
+        [
+            (
+                s.code,
+                s.percent,
+                s.grade,
+                [(c.key, v) for c, v in zip(content.columns, s.cells, strict=False) if v != "—"],
+            )
+            for s in content.subjects
+        ],
         content.overall_percent,
         content.overall_grade,
         content.remark,
