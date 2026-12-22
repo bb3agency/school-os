@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { DateField } from "@/components/form/DateField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
@@ -10,7 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ExpandableText } from "@/components/ui/ExpandableText";
-import { TextAreaField, TextField } from "@/components/ui/Input";
+import { TextAreaField } from "@/components/ui/Input";
 import { SelectField } from "@/components/ui/Select";
 import { StatCard } from "@/components/ui/StatCard";
 import { Timeline, type TimelineItem } from "@/components/ui/Timeline";
@@ -283,9 +284,8 @@ function AddNote({ studentId }: { studentId: string }) {
             error={errors.category}
             options={NOTE_CATEGORIES.map((value) => ({ value, label: t(`category.${value}`) }))}
           />
-          <TextField
+          <DateField
             name="noted_on"
-            type="date"
             label={t("notedOn")}
             defaultValue={todayIst()}
             max={todayIst()}
