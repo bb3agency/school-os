@@ -146,7 +146,12 @@ def _table(content: ReportCardContent) -> str:
         for c in content.columns
     )
     # With a component left out the scores are out of less than 100: the total is a percentage.
-    complete = all(cell not in ("—", "AB") for s in content.subjects for cell in s.cells)
+    complete = all(
+        cell not in ("—", "AB")
+        for s in content.subjects
+        if any(c != "—" for c in s.cells)  # a line with nothing in it has no total (FR-DDA-126)
+        for cell in s.cells
+    )
     total_label = "Total (%)" if content.template == "cce" or not complete else "Total (100)"
     rows = "".join(
         f'<tr><td class="subject">{_e(s.name)}</td>'
