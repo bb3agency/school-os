@@ -85,45 +85,107 @@ def build_docx(paragraphs: tuple[str, ...]) -> bytes:
     return out.getvalue()
 
 
-def build_corpus(school_name: str) -> list[CorpusDocument]:
-    """Six documents per school: circulars (EN, TE, bilingual), SMC minutes, fee policy EN/TE."""
+TELUGU_MONTHS: Final = {1: "జనవరి", 10: "అక్టోబర్", 12: "డిసెంబర్"}
+
+
+def _en(day: dt.date) -> str:
+    return f"{day.day} {day:%B %Y}"
+
+
+def _te(day: dt.date) -> str:
+    return f"{day.day} {TELUGU_MONTHS[day.month]} {day.year}"
+
+
+def _saturday(year: int, month: int, n: int) -> dt.date:
+    """The ``n``-th Saturday of a month (the 2nd is off in the demo's school calendar)."""
+    first = dt.date(year, month, 1)
+    return first + dt.timedelta(days=(5 - first.weekday()) % 7 + 7 * (n - 1))
+
+
+def build_corpus(school_name: str, year: int = 2026) -> list[CorpusDocument]:
+    """Eight documents per school for the academic year that starts in June ``year``: the year's
+    dates, circulars (EN, TE, bilingual), SMC minutes, fee policy EN/TE. What they say agrees with
+    the records the seeders make (FR-QA5-080, FR-SHW-023): the exam days of academics_seeder, the
+    holidays of the demo's calendar, the Class X fees of finance_seeder."""
+    label = f"{year}-{(year + 1) % 100:02d}"
+    exams_from, exams_to = dt.date(year, 12, 8), dt.date(year, 12, 18)
+    off_from, off_to = dt.date(year + 1, 1, 10), dt.date(year + 1, 1, 18)
+    back_on = off_to + dt.timedelta(days=1)
+    scripts_on = _saturday(year + 1, 1, 1)
+    ptm_on = _saturday(year, 10, 5 if _saturday(year, 10, 5).month == 10 else 4)
     return [
         CorpusDocument(
+            key="academic-calendar",
+            title=f"Academic calendar {label}",
+            purpose="circular",
+            doc_type="circular",
+            language="en",
+            issued_on=dt.date(year, 6, 1),
+            paragraphs=(
+                school_name,
+                f"Circular No. 1/{label} (synthetic): dates of the academic year {label}.",
+                f"The school year runs from {_en(dt.date(year, 6, 1))} to "
+                f"{_en(dt.date(year + 1, 4, 30))}. Sundays and second Saturdays are holidays.",
+                f"The half-yearly examinations begin on {_en(exams_from)}.",
+                f"Dasara holidays are from {_en(dt.date(year, 10, 2))} to "
+                f"{_en(dt.date(year, 10, 14))}. Sankranti holidays are from {_en(off_from)} to "
+                f"{_en(off_to)}.",
+                "Principal",
+            ),
+        ),
+        CorpusDocument(
             key="circular-half-yearly-exams",
-            title="Circular: half-yearly examinations 2026-27",
+            title=f"Circular: half-yearly examinations {label}",
             purpose="circular",
             doc_type="circular",
             language="en",
             # The same first day as the exam schedule of academics_seeder (FR-QA5-080): Ask and the
             # exam screens are shown side by side.
-            issued_on=dt.date(2026, 11, 10),
+            issued_on=dt.date(year, 11, 10),
             paragraphs=(
                 school_name,
-                "Circular No. 14/2026-27 (synthetic)",
-                "Half-yearly examinations for classes I to XII will be held from 8 December 2026 "
-                "to 18 December 2026. Classes Nursery to UKG have activity-based assessment in the "
-                "same week.",
-                "Hall tickets will be issued by the class teacher on 4 December 2026. Students "
-                "with fee dues must clear them before collecting the hall ticket.",
+                f"Circular No. 14/{label} (synthetic)",
+                "Half-yearly examinations for classes I to XII will be held from "
+                f"{_en(exams_from)} to {_en(exams_to)}. Classes Nursery to UKG have "
+                "activity-based assessment in the same week.",
+                f"Hall tickets will be issued by the class teacher on "
+                f"{_en(dt.date(year, 12, 4))}. Parents with fee dues are requested to meet the "
+                "accountant.",
                 "Answer scripts will be shown to parents at the parent-teacher meeting on "
-                "9 January 2027.",
+                f"Saturday, {_en(scripts_on)}.",
                 "Principal",
             ),
         ),
         CorpusDocument(
             key="circular-sankranti-holidays-te",
-            title="సర్క్యులర్: సంక్రాంతి సెలవులు 2027",
+            title=f"సర్క్యులర్: సంక్రాంతి సెలవులు {year + 1}",
             purpose="circular",
             doc_type="circular",
             language="te",
-            issued_on=dt.date(2026, 12, 1),
+            issued_on=dt.date(year, 12, 1),
             paragraphs=(
                 school_name,
-                "సర్క్యులర్ సంఖ్య 31/2026-27 (సింథటిక్)",
-                "సంక్రాంతి సందర్భంగా పాఠశాలకు 10 జనవరి 2027 నుండి 18 జనవరి 2027 వరకు సెలవులు. "
-                "పాఠశాల 19 జనవరి 2027 న తిరిగి ప్రారంభమవుతుంది.",
+                f"సర్క్యులర్ సంఖ్య 31/{label} (సింథటిక్)",
+                f"సంక్రాంతి సందర్భంగా పాఠశాలకు {_te(off_from)} నుండి {_te(off_to)} వరకు సెలవులు. "
+                f"పాఠశాల {_te(back_on)} న తిరిగి ప్రారంభమవుతుంది.",
                 "సెలవుల హోంవర్క్ తరగతి ఉపాధ్యాయులు అందజేస్తారు.",
                 "ప్రధానోపాధ్యాయులు",
+            ),
+        ),
+        CorpusDocument(
+            key="circular-sankranti-holidays-en",
+            title=f"Circular: Sankranti holidays {year + 1}",
+            purpose="circular",
+            doc_type="circular",
+            language="en",
+            issued_on=dt.date(year, 12, 2),
+            paragraphs=(
+                school_name,
+                f"Circular No. 32/{label} (synthetic)",
+                f"The school is closed for the Sankranti holidays from {_en(off_from)} to "
+                f"{_en(off_to)}. It opens again on {_en(back_on)}.",
+                "Holiday homework is given by the class teachers.",
+                "Principal",
             ),
         ),
         CorpusDocument(
@@ -132,69 +194,68 @@ def build_corpus(school_name: str) -> list[CorpusDocument]:
             purpose="circular",
             doc_type="circular",
             language="mixed",
-            issued_on=dt.date(2026, 10, 20),
+            issued_on=dt.date(year, 10, 20),
             paragraphs=(
                 school_name,
-                "The parent-teacher meeting for all classes is on Saturday, 31 October 2026, "
+                f"The parent-teacher meeting for all classes is on Saturday, {_en(ptm_on)}, "
                 "from 9:30 am to 12:30 pm in the classrooms.",
-                "అన్ని తరగతుల తల్లిదండ్రుల-ఉపాధ్యాయుల సమావేశం 31 అక్టోబర్ 2026 శనివారం ఉదయం "
+                f"అన్ని తరగతుల తల్లిదండ్రుల-ఉపాధ్యాయుల సమావేశం {_te(ptm_on)} శనివారం ఉదయం "
                 "9:30 నుండి మధ్యాహ్నం 12:30 వరకు తరగతి గదులలో జరుగుతుంది.",
                 "Principal / ప్రధానోపాధ్యాయులు",
             ),
         ),
         CorpusDocument(
-            key="minutes-smc-2026-08",
-            title="Minutes: School Management Committee meeting, August 2026",
+            key=f"minutes-smc-{year}-08",
+            title=f"Minutes: School Management Committee meeting, August {year}",
             purpose="other",
             doc_type="minutes",
             language="en",
-            issued_on=dt.date(2026, 8, 22),
+            issued_on=dt.date(year, 8, 22),
             paragraphs=(
                 school_name,
-                "Minutes of the School Management Committee meeting held on 22 August 2026 "
-                "(synthetic).",
+                "Minutes of the School Management Committee meeting held on "
+                f"{_en(dt.date(year, 8, 22))} (synthetic).",
                 "Present: the chairperson, the principal, two teacher members and four parent "
                 "members.",
                 "1. The committee approved the purchase of 40 library books for classes VI to X.",
                 "2. Drinking-water filters on the ground floor will be serviced every three "
                 "months.",
                 "3. The office will check student records against UDISE+ before the portal closes "
-                "on 30 November 2026 and report mismatches at the next meeting.",
-                "Next meeting: 21 November 2026.",
+                f"on {_en(dt.date(year, 9, 30))} and report mismatches at the next meeting.",
+                f"Next meeting: {_en(_saturday(year, 11, 3))}.",
             ),
         ),
         CorpusDocument(
-            key="fee-policy-2026-27-en",
-            title="Fee policy 2026-27",
+            key=f"fee-policy-{label}-en",
+            title=f"Fee policy {label}",
             purpose="policy",
             doc_type="policy",
             language="en",
-            issued_on=dt.date(2026, 5, 15),
+            issued_on=dt.date(year, 5, 15),
             paragraphs=(
                 school_name,
-                "Fee policy for the academic year 2026-27 (synthetic figures).",
-                "Tuition fee is paid in three terms: by 15 June, by 15 October and by "
-                "15 January. Nursery to UKG: Rs 6,000 per term. Classes I to V: Rs 7,500 per term. "
-                "Classes VI to X: Rs 9,000 per term. Classes XI and XII: Rs 11,000 per term.",
-                "A late fee of Rs 100 per week applies after the due date, up to Rs 500 per term.",
+                f"Fee policy for the academic year {label} (synthetic figures).",
+                "Fees are paid in two terms: by 15 June and by 15 January. Class X: tuition fee "
+                "Rs 12,000 and exam fee Rs 1,000 for the year, so Rs 6,500 per term. Bus fees are "
+                "added for the children who use the bus.",
+                "No late fee is charged this year.",
                 "Siblings studying in the school get a 10 per cent concession on the younger "
-                "child's tuition fee.",
-                "Fees once paid are not refunded, except the caution deposit, which is returned "
-                "with the transfer certificate.",
+                "child's tuition fee, approved by the principal.",
+                "A refund needs a written request and the approval of the principal.",
             ),
         ),
         CorpusDocument(
-            key="fee-policy-2026-27-te",
-            title="ఫీజు విధానం 2026-27",
+            key=f"fee-policy-{label}-te",
+            title=f"ఫీజు విధానం {label}",
             purpose="policy",
             doc_type="policy",
             language="te",
-            issued_on=dt.date(2026, 5, 15),
+            issued_on=dt.date(year, 5, 15),
             paragraphs=(
                 school_name,
-                "2026-27 విద్యా సంవత్సరానికి ఫీజు విధానం (సింథటిక్ అంకెలు).",
-                "ట్యూషన్ ఫీజు మూడు విడతలుగా చెల్లించాలి: జూన్ 15, అక్టోబర్ 15, జనవరి 15 లోపు.",
-                "గడువు తర్వాత వారానికి రూ. 100 ఆలస్య రుసుము, ఒక విడతకు గరిష్టంగా రూ. 500.",
+                f"{label} విద్యా సంవత్సరానికి ఫీజు విధానం (సింథటిక్ అంకెలు).",
+                "ఫీజు రెండు విడతలుగా చెల్లించాలి: జూన్ 15, జనవరి 15 లోపు.",
+                "ఈ సంవత్సరం ఆలస్య రుసుము లేదు.",
                 "పాఠశాలలో చదువుతున్న తోబుట్టువులకు చిన్న పిల్లల ట్యూషన్ ఫీజులో 10 శాతం రాయితీ.",
             ),
         ),

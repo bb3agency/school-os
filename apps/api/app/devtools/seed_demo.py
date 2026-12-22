@@ -38,6 +38,7 @@ arguments.
 from __future__ import annotations
 
 import argparse
+import datetime as dt
 import importlib
 import json
 import sys
@@ -45,6 +46,7 @@ import uuid
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Final, TextIO
+from zoneinfo import ZoneInfo
 
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -53,9 +55,11 @@ from app.devtools.seed_synthetic import EXIT_FAILED, EXIT_OK, EXIT_REFUSED, allo
 
 if TYPE_CHECKING:
     from app.core.crypto import KeyWrapper
+    from app.devtools.plan import TenantPlan
     from app.devtools.seeder import OwnerBootstrap
     from app.devtools.student_seeder import Uploader
 
+IST: Final = ZoneInfo("Asia/Kolkata")
 REFUSED_MESSAGE: Final = "seed-demo is disabled outside local/ci (SOS_ENV)\n"
 DEFAULT_OUT_DIR: Final = ".data/demo"
 LIVE: Final = frozenset({"provisioning", "active"})
@@ -185,6 +189,22 @@ def reset(
     return done
 
 
+def year_for(tenants: Sequence[DemoTenant], generation: int, today: dt.date) -> int:
+    """The school year of the generation this run seeds (FR-SHW-020): the one it was seeded with
+    when it is there already, else the one ``today`` falls in."""
+    from app.core.db import tenant_session  # noqa: PLC0415
+    from app.devtools import demo  # noqa: PLC0415
+    from app.tenancy import service as tenancy  # noqa: PLC0415
+
+    held = next((t for t in tenants if t.generation == generation and t.status in LIVE), None)
+    if held is not None:
+        with tenant_session(held.tenant_id) as session:
+            year = tenancy.get_current_academic_year(session)
+        if year is not None:
+            return year.starts_on.year
+    return demo.school_year(today)
+
+
 def clean_up(
     *, after_reset: bool, wrapper: KeyWrapper
 ) -> tuple[list[DemoTenant], list[dict[str, Any]]]:
@@ -226,6 +246,31 @@ def _made(total: dict[str, int], more: dict[str, int]) -> dict[str, int]:
     return {k: v for k, v in sorted((total | _plus(total, more)).items()) if v}
 
 
+def _apply_scenario(school: TenantPlan, seed: int, uploader: Uploader | None) -> dict[str, int]:
+    """Everything on top of the synthetic school, in order (``uploader`` None: no documents)."""
+    from app.devtools import (  # noqa: PLC0415 - only after the environment check
+        academics_seeder,
+        admissions_seeder,
+        demo_modules,
+        demo_seeder,
+        demo_story,
+        platform_seeder,
+        records_seeder,
+    )
+
+    scenario = demo_seeder.seed_scenario(school)
+    # Wave F14 (FR-DEMO-021..034): the newer modules, through the T1 seeders where they fit.
+    scenario.update(_plus(scenario, demo_modules.prepare_school(school)))
+    scenario.update(_plus(scenario, admissions_seeder.seed_enquiries(school, seed=seed)))
+    scenario.update(_plus(scenario, records_seeder.seed_records(school, seed=seed)))
+    scenario.update(_plus(scenario, academics_seeder.seed_academics(school, seed=seed)))
+    # Wave V1 (FR-SHW-020..026): what makes the year hang together; the brief counts it all.
+    scenario.update(_plus(scenario, demo_story.seed_story(school, uploader=uploader)))
+    scenario.update(_plus(scenario, demo_modules.seed_modules(school, uploader=uploader)))
+    scenario.update(_plus(scenario, demo_seeder.ensure_brief(school)))
+    return _made(scenario, dict(platform_seeder.seed_demo_school(school)))
+
+
 def main(
     argv: Sequence[str] | None = None,
     *,
@@ -248,15 +293,13 @@ def main(
     from app.core.errors import DomainError  # noqa: PLC0415
     from app.core.logging import get_logger  # noqa: PLC0415
     from app.devtools import (  # noqa: PLC0415
-        academics_seeder,
-        admissions_seeder,
         demo,
         demo_modules,
         demo_seeder,
+        demo_story,
         finance_seeder,
         manifest,
         platform_seeder,
-        records_seeder,
         seeder,
         student_seeder,
     )
@@ -274,7 +317,8 @@ def main(
         key_wrapper = wrapper or get_key_wrapper(settings)
         existing, purged = clean_up(after_reset=args.reset, wrapper=key_wrapper)
         generation = next_generation(existing, after_reset=args.reset)
-        plan = demo.build_demo_plan(seed=args.seed, generation=generation)
+        year = year_for(existing, generation, dt.datetime.now(IST).date())
+        plan = demo.build_demo_plan(seed=args.seed, generation=generation, year=year)
         school = plan.tenants[0]
         version, seed, count = plan.dataset_version, plan.seed, args.students
         options = seeder.StudentOptions(
@@ -287,6 +331,7 @@ def main(
             documents=not args.no_documents,
             uploader=uploader or student_seeder.http_uploader,
             fees_messaging=True,
+            fee_history=demo_story.fee_history,
         )
         summary = seeder.seed(
             plan,
@@ -294,21 +339,7 @@ def main(
             owner_bootstrap=owner_bootstrap or seeder.PlatformOwnerBootstrap(),
             students=options,
         )
-        scenario = demo_seeder.seed_scenario(school)
-        # Wave F14 (FR-DEMO-021..034): the newer modules, through the T1 seeders where they fit.
-        scenario.update(_plus(scenario, demo_modules.prepare_school(school)))
-        scenario.update(_plus(scenario, admissions_seeder.seed_enquiries(school, seed=seed)))
-        scenario.update(_plus(scenario, records_seeder.seed_records(school, seed=seed)))
-        scenario.update(_plus(scenario, academics_seeder.seed_academics(school, seed=seed)))
-        scenario.update(
-            _plus(
-                scenario,
-                demo_modules.seed_modules(
-                    school, uploader=None if args.no_documents else options.uploader
-                ),
-            )
-        )
-        scenario = _made(scenario, dict(platform_seeder.seed_demo_school(school)))
+        scenario = _apply_scenario(school, seed, None if args.no_documents else options.uploader)
     except (
         seeder.SeedError,
         demo_seeder.DemoSeedError,
@@ -352,6 +383,7 @@ __all__ = [
     "next_generation",
     "reset",
     "stale",
+    "year_for",
 ]
 
 if __name__ == "__main__":

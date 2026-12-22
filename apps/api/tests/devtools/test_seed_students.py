@@ -166,8 +166,8 @@ def test_docs12_s3_small_profile_creates_students_guardians_documents(seeded: Se
     assert created["guardians"] == sum(len(s.guardians) for s in school.students)
     assert created["extra_enrolments"] == sum(1 for s in school.students if s.previous_section)
     assert created["register_pages"] == 2
-    assert created["documents"] == 6
-    assert counts["documents"] == 8
+    assert created["documents"] == 8
+    assert counts["documents"] == 10
     assert seeded.first["manifests"] == [str(seeded.out_dir / f"manifest-{seeded.prefix}-a.json")]
 
 
