@@ -45,9 +45,9 @@ import {
   TENANT_KEY,
   changedSettings,
   ifMatch,
-  settingsSchema,
   type SchoolSettings,
 } from "./data";
+import { settingsSchema } from "./schemas";
 
 /**
  * School profile and settings (FR-TEN-012). Everyone in the school can read them; holders of

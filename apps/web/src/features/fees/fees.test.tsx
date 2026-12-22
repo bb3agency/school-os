@@ -1,4 +1,5 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import * as z from "@/lib/zod";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -664,7 +665,7 @@ describe("account requests check what the API checks (FR-FEE-007, FR-FEE-009)", 
   const base = { concession_type: "merit", target: `1:${HEAD}`, reason: "Merit scholarship" };
 
   it("refuses a percent concession above 100", () => {
-    const schema = concessionSchema();
+    const schema = concessionSchema(z);
     expect(issues(schema.safeParse({ ...base, basis: "percent", value: "101" }))).toEqual([
       "value:invalidPercent",
     ]);
@@ -673,7 +674,7 @@ describe("account requests check what the API checks (FR-FEE-007, FR-FEE-009)", 
   });
 
   it("keeps a late-fee waiver on the late fee, negative and within what is left", () => {
-    const schema = adjustmentSchema(account().lines);
+    const schema = adjustmentSchema(z, account().lines);
     const ask = (target: string, amount: string, reason_code: string) =>
       issues(schema.safeParse({ target, amount, reason_code, reason: "Waive the late fee" }));
     expect(ask("1:late", "-100", "late_fee_waiver")).toEqual([]);

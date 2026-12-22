@@ -8,7 +8,6 @@ import { me } from "@/test/school-fixtures";
 import {
   attendanceChanged,
   personBody,
-  personSchema,
   subjectList,
   type Catalogue,
   type Person,
@@ -16,6 +15,7 @@ import {
   type SafetyOverview,
   type TrainingDetail,
 } from "./data";
+import { personSchema } from "./schemas";
 import { RegisterScreen } from "./RegisterScreen";
 import { SafetyScreen } from "./SafetyScreen";
 import { SettingsScreen } from "./SettingsScreen";

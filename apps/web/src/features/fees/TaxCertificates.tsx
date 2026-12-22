@@ -1,9 +1,9 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useId, useMemo, useRef, useState } from "react";
-import * as z from "@/lib/zod";
 import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
@@ -34,7 +34,7 @@ import {
   type TaxCertificateListItem,
 } from "./tax";
 
-const NO_FIELDS = z.object({});
+const NO_FIELDS = (z: Zod) => z.object({});
 const PAGE_SIZE = 50;
 const STATUSES = ["issued", "superseded"] as const;
 
@@ -285,7 +285,7 @@ function StudentCertificates({
           options={years.map((y) => ({ value: y, label: t("yearOption", { year: y }) }))}
         />
         {canIssue && list.status === "ready" ? (
-          <ActionDialog<typeof NO_FIELDS, TaxCertificate>
+          <ActionDialog<ReturnType<typeof NO_FIELDS>, TaxCertificate>
             triggerLabel={current ? t("issueAgain") : t("issue")}
             triggerVariant={current ? "secondary" : "primary"}
             title={t("issueTitle")}
@@ -440,10 +440,11 @@ function parseTarget(value: string): { class_id?: string; section_id?: string } 
   return kind === "class" ? { class_id: id } : kind === "section" ? { section_id: id } : {};
 }
 
-const bulkSchema = z.object({
-  financial_year: z.string().min(1, { error: "required" }),
-  target: z.string().regex(/^(class|section):[0-9a-f-]{36}$/, { error: "required" }),
-});
+const bulkSchema = (z: Zod) =>
+  z.object({
+    financial_year: z.string().min(1, { error: "required" }),
+    target: z.string().regex(/^(class|section):[0-9a-f-]{36}$/, { error: "required" }),
+  });
 
 /** Bulk issue for one class or section of the current year (FR-FEE-050; `fee.collect`). */
 export function TaxBulkIssueDialog({

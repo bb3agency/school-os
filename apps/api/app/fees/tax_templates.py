@@ -19,12 +19,12 @@ from app.core.redaction import mask_aadhaar
 from app.fees.templates import format_date
 
 STYLE: Final = """
-@page { size: A4; margin: 16mm; }
+@page { size: A4; margin: 13mm 16mm; }
 * { box-sizing: border-box; }
 html, body { margin: 0; padding: 0; }
 body { color: #111; background: #fff; font-family: "Noto Sans", Arial, sans-serif;
-  font-size: 11pt; line-height: 1.6; }
-main { position: relative; border: 1.5px solid #222; padding: 8mm 10mm; }
+  font-size: 10.5pt; line-height: 1.35; }
+main { position: relative; border: 1.5px solid #222; padding: 6mm 10mm; }
 .watermark { position: absolute; top: 40%; left: 0; right: 0; text-align: center;
   transform: rotate(-20deg); font-size: 40pt; font-weight: 700; color: rgba(150, 0, 0, 0.18); }
 header { text-align: center; border-bottom: 1px solid #222; padding-bottom: 3mm; }
@@ -37,7 +37,7 @@ p { margin: 2mm 0; }
 table { width: 100%; border-collapse: collapse; margin: 2mm 0; }
 thead { display: table-header-group; }
 tr { page-break-inside: avoid; }
-th, td { border: 1px solid #555; padding: 1mm 2mm; text-align: left; vertical-align: top;
+th, td { border: 1px solid #555; padding: 0.7mm 2mm; text-align: left; vertical-align: top;
   overflow-wrap: anywhere; }
 th { background: #f0f0f0; font-weight: 600; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -46,7 +46,8 @@ tfoot td { font-weight: 700; }
 .legal { font-size: 9.5pt; }
 .disclaimer { font-size: 9pt; color: #333; border: 1px solid #999; padding: 2mm 3mm; }
 .superseded { border: 2px solid #900; color: #900; padding: 1mm 2mm; font-weight: 700; }
-.signatures { display: flex; justify-content: space-between; gap: 12mm; margin-top: 18mm; }
+.closing { break-inside: avoid; }
+.signatures { display: flex; justify-content: space-between; gap: 12mm; margin-top: 16mm; }
 .signatures div { flex: 1; border-top: 1px solid #111; padding-top: 1mm; text-align: center; }
 footer { margin-top: 3mm; font-size: 7.5pt; color: #444; }
 @media screen { body { background: #e9e9e9; } main { max-width: 190mm; margin: 6mm auto;
@@ -126,13 +127,14 @@ def render_certificate(
         f'<tr><td colspan="2">Tuition fees paid, net of refunds</td><td class="num" colspan="2">'
         f"{_e(content.get('amount_text'))}</td></tr>"
         "</tfoot></table>"
-        f'<p class="words">{_e(content.get("amount_in_words"))}</p>'
+        # The signatures never stand alone on a second sheet (FR-SHW-045).
+        f'<div class="closing"><p class="words">{_e(content.get("amount_in_words"))}</p>'
         f'<p class="legal">For: {_e(legal.get("section_reference"))}.</p>'
         f'<p class="disclaimer">{_e(legal.get("disclaimer"))}</p>'
         '<div class="signatures">'
         f"<div>{_e(content.get('signatory_label'))}</div><div>School seal</div></div>"
         f"<footer>Computer-generated certificate · SchoolOS · {_e(content.get('financial_year'))}"
-        f" · template {_e(content.get('template_version'))}</footer></main>"
+        f" · template {_e(content.get('template_version'))}</footer></div></main>"
     )
     csp = f'<meta http-equiv="Content-Security-Policy" content="{_PDF_CSP}">' if for_pdf else ""
     return (

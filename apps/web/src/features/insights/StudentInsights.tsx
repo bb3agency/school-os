@@ -25,9 +25,6 @@ import {
   KEYS,
   NOTE_CATEGORIES,
   PERM,
-  eraseSchema,
-  noteSchema,
-  raiseSchema,
   todayIst,
   useTimeline,
   type Note,
@@ -35,6 +32,7 @@ import {
   type Timeline as TimelineData,
   type TimelineEntry,
 } from "./data";
+import { eraseSchema, noteSchema, raiseSchema } from "./schemas";
 import { ActionLog } from "./ActionLog";
 import { StudentYear } from "./StudentYear";
 import { FlagReason, FlagStatusPill, LoadGate, OverduePill, PurposeNote } from "./parts";

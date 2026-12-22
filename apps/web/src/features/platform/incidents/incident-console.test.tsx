@@ -9,10 +9,10 @@ import { DashboardScreen } from "../screens";
 import {
   clockFromMinutes,
   reopenTellPending,
-  reopenToldSchema,
   type IncidentClock,
   type IncidentDetail,
 } from "./data";
+import { reopenToldSchema } from "./schemas";
 import { IncidentDetailScreen } from "./IncidentDetailScreen";
 import { IncidentsScreen } from "./IncidentsScreen";
 

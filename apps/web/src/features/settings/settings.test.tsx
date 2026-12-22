@@ -7,7 +7,8 @@ import { SESSION_INFO_EVENT } from "@/lib/bff/session-client";
 import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
-import { changedSettings, settingsSchema } from "./data";
+import { changedSettings } from "./data";
+import { settingsSchema } from "./schemas";
 import { SchoolSettingsScreen } from "./SchoolSettingsScreen";
 
 vi.mock("next/navigation", async (importOriginal) => {

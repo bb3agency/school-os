@@ -17,7 +17,7 @@ import { todayInIndia } from "@/features/change-requests/dates";
 import { Link } from "@/i18n/navigation";
 import { createBffFetch } from "@/lib/bff/fetch";
 import { ApiError, unwrap, useApiMutation, useBffClient } from "@/lib/bff/query";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 import { PK, usePagedList, useSchoolDirectory } from "./data";
 import { FilterCard, activeFilters } from "./FilterCard";
 import { jobHref } from "./jobs/data";

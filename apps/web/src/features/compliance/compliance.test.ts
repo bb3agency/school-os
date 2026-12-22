@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { certificateBody, certificateFormSchema, ifMatch } from "./data";
+import { certificateBody, ifMatch } from "./data";
+import { certificateFormSchema } from "./schemas";
 import { hasExpired, registerCertificates } from "./RegisterNote";
 
 describe("compliance certificate form (FC-01, FR-COMP-004, FR-COMP-008)", () => {

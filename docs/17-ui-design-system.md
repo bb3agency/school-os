@@ -164,7 +164,7 @@ the same flat `canvas` (owner decision 2026-10-18, report §12.4). The body has 
 (`tokens.test.ts` fails if one comes back). `components/shell/canvas.ts` keeps its API
 (`canvasFor`, `ShellCanvas`, the shell's `canvas` prop) so older callers compile, but it always
 answers `"neutral"`, which paints the same colour. Never paint a background per screen. The
-marketing pages keep their own `.mk` bands (Direction B, a later wave).
+marketing pages keep their own `.mk` bands (Direction B, built in v1.1).
 
 ### 3.3 Radii: two scales, one set of class names
 
@@ -1022,7 +1022,7 @@ than entrances. The Ask chat keeps its own `--motion-*` durations (§5.3) on the
 | `Button`, `IconButton`, top-bar controls             | `.pressable`: scale 0.97 while pressed; colour fades only on fine-pointer hover                                       | CSS                                                     |
 | `Dialog`, `ActionDialog`, `FormDialog`, `FlagSwitch` | enter: fade 150ms + scale 0.97→1 200ms, centred, backdrop fades; exit: 150ms fade + scale 0.97, then `close()`        | CSS (`.dialog-motion`) + WAAPI (`lib/dialog-motion.ts`) |
 | Menu drawer (below lg)                               | slides in 260ms on the drawer curve, leaves the same way in 150ms; backdrop fades                                     | CSS + WAAPI                                             |
-| Notification panel                                   | grows out of the bell (origin top right): fade + scale 0.97, 150ms, `inert` while it fades out; Escape closes at once | Motion (`m`, `AnimatePresence`)                         |
+| Notification panel                                   | grows out of the bell (origin top right): fade + scale 0.97, 150ms, `inert` while it fades out; Escape closes at once | WAAPI (`useLeave`, `play`)                              |
 | `Alert live`                                         | rises 4px while fading in, 200ms                                                                                      | CSS (`.alert-in`)                                       |
 | `KpiCard` / `StatCard` value                         | a change from one real value to another rises in (`TickValue`); first value and "—"→value do not                      | CSS (`.value-tick`)                                     |
 | `DataTable`, home work cards                         | content that replaces a skeleton fades in (`LoadFade`); cached/server data does not                                   | CSS (`.content-in`)                                     |
@@ -1064,26 +1064,29 @@ injects a `<style>` element at run time).
 
 **Reduced motion.** Every rule sits in `@media (prefers-reduced-motion: no-preference)`; the
 reduce query still cuts any leftover transition to 0.01ms. `closeDialog()` closes at once.
-`MotionProvider` sets `reducedMotion="user"`: transforms jump, opacity may still fade.
+`play()` and `useLeave()` do nothing: the panel is simply there, or gone.
 
-**Motion library and CSP (SEC-010).** `MotionProvider` (`components/shell/MotionProvider.tsx`)
-is mounted once by `AppShell`: `LazyMotion features={loadMotionFeatures} strict` (the
-`domAnimation` features load as their own chunk after hydration, `lib/motion-features.ts`, off
-the critical path of every page; only the light `m.*` components; `motion.*` throws) and
-`MotionConfig reducedMotion="user"` with the 200ms ease-out default. The CSP has no `'unsafe-inline'` for styles, and a Motion element writes its
-`initial` values into a `style` **attribute** when it is server-rendered, which the browser
-would block. The pattern: use `m.*` only for UI that exists after a user action (a panel that
-opens, an item that appears), never in the server HTML; everything visible on first paint
-animates through CSS classes or the Web Animations API, which set styles through the CSSOM
-(allowed). Content is never hidden waiting for JavaScript. A panel that fades out stays in the
-DOM for its exit: wrap it in `Presence` (`lib/presence.tsx`) and render it `inert` while it
-leaves, so it takes no focus and no click meant for the page underneath.
-`MotionProvider.test.tsx` renders the console to HTML and fails on any `style=` attribute.
+**No animation library, and the CSP (SEC-010).** The Motion library left in wave V1 (FR-SHW-060):
+43 KB of every console page's first load, used by one panel. The CSP has no `'unsafe-inline'` for
+styles, so nothing in the server HTML may carry a `style` **attribute**; motion comes from CSS
+classes and the Web Animations API (`lib/motion.ts`), which set styles through the CSSOM (allowed).
+Content is never hidden waiting for JavaScript. A panel that fades out stays in the DOM for its
+exit (`useLeave`) and is rendered `inert` while it leaves, so it takes no focus and no click meant
+for the page underneath. `server-html.test.tsx` renders the console to HTML and fails on any
+`style=` attribute.
+
+**Parts that load on demand (FR-SHW-061, FR-SHW-063).** A dialog or panel few people open is
+`lazyPart(() => import("./X").then((module) => module.X))` (`components/ui/LazyPart.tsx`), never
+`React.lazy`: when its script does not arrive it says so in its own place with "Try again", and the
+rest of the page, with everything typed on it, stays. A form's rules are a function,
+`schema={(z) => z.object({ … })}`: zod is fetched when the dialog opens (`prepareOnMount` for a form
+that is the page) and a failure is told in the form. What a screen keeps on the device is checked
+with `lib/shape.ts`.
 
 **Checks.** `lib/use-feel.test.tsx` and `components/ui/feel.test.tsx` (the shared small motions:
 transform and opacity only, under 250ms, pointer only, reduced motion), `lib/motion.test.ts` (tokens, gating, no `ease-in`/`transition: all`/`scale(0)`),
 `lib/dialog-motion.test.tsx`, `components/ui/motion-states.test.tsx`,
-`components/shell/MotionProvider.test.tsx`, the bell tests in
+`components/shell/server-html.test.tsx`, the bell tests in
 `features/notifications/notifications.test.tsx` (including `inert` during the exit); the
 CSP-violation checks of the e2e specs.
 
@@ -1729,7 +1732,7 @@ Before a screen is done:
   on the new tokens; each list screen moves to `DataTableV2` + `Pagination` + `FilterChips`,
   each form to `ErrorSummary` + `SaveBar` (+ `Steps`), per §5. Built since: sticky record page
   headers and the `/dev/ui` worst-case section (v1.7, F13-5); palette student search and recents
-  (D72, §5.9). Not built yet: marketing in Direction B, illustrations. Pages that pass a two-crumb `breadcrumb` no
+  (D72, §5.9); marketing in Direction B and the illustrations (v1.1). Pages that pass a two-crumb `breadcrumb` no
   longer show it (the top bar does); pages with deeper trails still show theirs, so the
   record trail and the top bar overlap slightly until each page is redesigned.
 

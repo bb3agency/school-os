@@ -1,4 +1,4 @@
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 import { CHANGE_REQUEST_STATUSES, type ChangeRequestStatus } from "./types";
 
 /**

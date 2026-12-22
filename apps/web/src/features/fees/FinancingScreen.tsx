@@ -1,8 +1,8 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState, type FormEvent } from "react";
-import * as z from "@/lib/zod";
 import { DateField } from "@/components/form/DateField";
 import { FileField } from "@/components/form/FileField";
 import { MoneyField } from "@/components/form/MoneyField";
@@ -68,11 +68,12 @@ const LINE_PILL: Record<string, PillVariant> = {
   needs_review: "review",
   ignored: "sample",
 };
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "invalidDate" });
-const money = z
-  .string()
-  .trim()
-  .regex(/^\d{1,11}(\.\d{1,2})?$/, { error: "invalidAmount" });
+const isoDate = (z: Zod) => z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "invalidDate" });
+const money = (z: Zod) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d{1,11}(\.\d{1,2})?$/, { error: "invalidAmount" });
 /** Said as soon as the file is chosen, and again before it is sent. */
 function settlementFileProblem(file: File): "fileType" | "fileTooLarge" | null {
   if (!["xlsx", "csv"].includes(extensionOf(file.name))) return "fileType";
@@ -106,15 +107,17 @@ export function SettleDialog({ financed, today }: { financed: FinancedPayment; t
       description={t("settleBody", { partner: financed.partner_name })}
       consequence={t("settleConsequence")}
       confirmLabel={t("settleConfirm")}
-      schema={z.object({
-        settlement_date: isoDate,
-        reference: z
-          .string()
-          .trim()
-          .regex(/^[A-Za-z0-9][A-Za-z0-9/_.-]{0,39}$/, { error: "invalidReference" }),
-        amount: money,
-        deduction: money,
-      })}
+      schema={(z) =>
+        z.object({
+          settlement_date: isoDate(z),
+          reference: z
+            .string()
+            .trim()
+            .regex(/^[A-Za-z0-9][A-Za-z0-9/_.-]{0,39}$/, { error: "invalidReference" }),
+          amount: money(z),
+          deduction: money(z),
+        })
+      }
       invalidate={INVALIDATE}
       errorNamespace="fees"
       submit={(input) => settleFinanced(api, financed.id, input)}
@@ -167,7 +170,7 @@ export function WithdrawDialog({ financed }: { financed: FinancedPayment }) {
       title={t("withdrawTitle")}
       description={t("withdrawBody")}
       confirmLabel={t("withdraw")}
-      schema={z.object({ reason_code: z.enum(WITHDRAW_REASONS) })}
+      schema={(z) => z.object({ reason_code: z.enum(WITHDRAW_REASONS) })}
       invalidate={INVALIDATE}
       errorNamespace="fees"
       submit={(input) => withdrawFinanced(api, financed.id, input.reason_code)}
@@ -198,13 +201,15 @@ export function ClawbackDialog({ financed }: { financed: FinancedPayment }) {
       consequence={t("clawbackConsequence")}
       confirmLabel={t("clawbackConfirm")}
       confirmVariant="danger"
-      schema={z.object({
-        reason: z
-          .string()
-          .trim()
-          .min(10, { error: "tooShort" })
-          .max(REASON_MAX, { error: "tooLong" }),
-      })}
+      schema={(z) =>
+        z.object({
+          reason: z
+            .string()
+            .trim()
+            .min(10, { error: "tooShort" })
+            .max(REASON_MAX, { error: "tooLong" }),
+        })
+      }
       invalidate={INVALIDATE}
       errorNamespace="fees"
       submit={(input) => clawback(api, financed.id, input.reason)}
@@ -237,7 +242,7 @@ function MatchDialog({ line }: { line: SettlementLine }) {
       description={t("matchBody", { amount: formatInr(line.gross_amount, locale) ?? "" })}
       consequence={t("matchConsequence")}
       confirmLabel={t("matchConfirm")}
-      schema={z.object({ financed_payment_id: z.string().uuid() })}
+      schema={(z) => z.object({ financed_payment_id: z.string().uuid() })}
       invalidate={INVALIDATE}
       errorNamespace="fees"
       submit={(input) => matchLine(api, line.id, input.financed_payment_id)}
@@ -273,7 +278,7 @@ function IgnoreDialog({ line }: { line: SettlementLine }) {
       title={t("ignoreTitle", { reference: line.reference })}
       description={t("ignoreBody")}
       confirmLabel={t("ignore")}
-      schema={z.object({ reason: z.enum(IGNORE_REASONS) })}
+      schema={(z) => z.object({ reason: z.enum(IGNORE_REASONS) })}
       invalidate={INVALIDATE}
       errorNamespace="fees"
       submit={(input) => ignoreLine(api, line.id, input.reason)}

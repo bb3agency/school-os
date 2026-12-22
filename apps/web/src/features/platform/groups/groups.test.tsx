@@ -7,10 +7,10 @@ import { messages, renderWithIntl } from "@/test/render";
 import {
   currentMonth,
   linesBySchool,
-  newGroupSchema,
   type GroupInvoicePreview,
   type SchoolGroupDetail,
 } from "./data";
+import { newGroupSchema } from "./schemas";
 import { GroupDetailScreen } from "./GroupDetailScreen";
 import { GroupsScreen } from "./GroupsScreen";
 

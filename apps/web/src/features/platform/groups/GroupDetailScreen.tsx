@@ -29,14 +29,13 @@ import {
   GROUPS_READ,
   GROUP_KEYS,
   MONTH_PATTERN,
-  attachSchema,
   currentMonth,
   linesBySchool,
-  newGroupSchema,
   type GroupInvoicePreview,
   type SchoolGroupDetail,
   type SchoolGroupSchool,
 } from "./data";
+import { attachSchema, newGroupSchema } from "./schemas";
 import { GroupFields, GroupStatusPill } from "./GroupsScreen";
 
 const INVOICES_READ = "platform.invoices.read";

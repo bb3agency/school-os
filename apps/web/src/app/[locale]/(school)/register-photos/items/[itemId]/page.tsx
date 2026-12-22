@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { ItemReviewScreen } from "@/features/extraction/ItemReview";
 import { afterActionOf } from "@/features/extraction/after";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 // The page title never carries a student's name (browser history on shared office PCs).
 export const generateMetadata = pageMetadata((t) => t("extraction.review.loadingTitle"));

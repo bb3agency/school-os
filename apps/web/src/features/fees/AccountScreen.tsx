@@ -1,8 +1,8 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo } from "react";
-import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
@@ -58,16 +58,17 @@ import {
   type MoreItem,
 } from "./parts";
 
-const reason = z
-  .string()
-  .trim()
-  .min(1, { error: "required" })
-  .min(REASON_MIN, { error: "reasonTooShort" })
-  .max(REASON_MAX, { error: "tooLong" });
-const lineRef = z.string().min(1, { error: "required" });
+const reason = (z: Zod) =>
+  z
+    .string()
+    .trim()
+    .min(1, { error: "required" })
+    .min(REASON_MIN, { error: "reasonTooShort" })
+    .max(REASON_MAX, { error: "tooLong" });
+const lineRef = (z: Zod) => z.string().min(1, { error: "required" });
 
 /** A concession request; a percent above 100 is refused like the API (422 above_100_percent). */
-export function concessionSchema() {
+export function concessionSchema(z: Zod) {
   return z
     .object({
       concession_type: z.enum(["sibling", "staff_ward", "merit", "hardship", "rte", "other"]),
@@ -77,8 +78,8 @@ export function concessionSchema() {
         .trim()
         .refine((v) => (toPaise(v) ?? 0) > 0, { error: "invalidAmount" })
         .transform(exactAmount),
-      target: lineRef,
-      reason,
+      target: lineRef(z),
+      reason: reason(z),
     })
     .superRefine((data, context) => {
       if (data.basis === "percent" && (toPaise(data.value) ?? 0) > 100 * 100) {
@@ -105,17 +106,17 @@ export const ADJUSTMENT_REASONS = [
  * plan (422 write_off_reduces_due) and never more than the line's due (409
  * adjustment_exceeds_due).
  */
-export function adjustmentSchema(lines: readonly DueLine[]) {
+export function adjustmentSchema(z: Zod, lines: readonly DueLine[]) {
   return z
     .object({
-      target: lineRef,
+      target: lineRef(z),
       amount: z
         .string()
         .trim()
         .refine((v) => (toPaise(v) ?? 0) !== 0, { error: "invalidAmount" })
         .transform(exactAmount),
       reason_code: z.enum(ADJUSTMENT_REASONS),
-      reason,
+      reason: reason(z),
     })
     .superRefine((data, context) => {
       const target = parseTarget(data.target);
@@ -434,7 +435,7 @@ function ConcessionDialog({ account, control }: { account: Account; control: Dia
       description={t("concessionBody")}
       confirmLabel={t("requestConcession")}
       consequence={t("needsApproval")}
-      schema={concessionSchema()}
+      schema={(z) => concessionSchema(z)}
       invalidate={[KEYS.all]}
       errorNamespace="fees"
       submit={(input, key) =>
@@ -513,7 +514,7 @@ function AdjustmentDialog({ account, control }: { account: Account; control: Dia
       description={t("adjustmentBody")}
       confirmLabel={t("requestAdjustment")}
       consequence={t("needsApproval")}
-      schema={adjustmentSchema(account.lines)}
+      schema={(z) => adjustmentSchema(z, account.lines)}
       invalidate={[KEYS.all]}
       errorNamespace="fees"
       submit={(input, key) => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { usedPointer, watchInput } from "./input-modality";
-import { play, prefersReducedMotion } from "./motion";
+import { play, prefersReducedMotion, type DurationName } from "./motion";
 
 /*
  * The small motions every screen shares (docs/17 §5.5, FR-UI-040..054). Each hook runs on
@@ -28,14 +28,18 @@ function canLeave(): boolean {
 }
 
 /**
- * Keeps a panel on screen while it leaves (120ms, only after a pointer press; a key press closes
+ * Keeps a panel on screen while it leaves (120ms unless `duration` says otherwise, only after a pointer press; a key press closes
  * it at once). Render the panel while the result is true, and `inert` while `!open`, so a leaving
  * panel takes no focus, no click and no screen reader's attention:
  *
  *   const present = useLeave(open, panelRef);
  *   {present ? <div ref={panelRef} inert={!open} className="menu-in origin-top-right">…</div> : null}
  */
-export function useLeave(open: boolean, ref: RefObject<HTMLElement | null>): boolean {
+export function useLeave(
+  open: boolean,
+  ref: RefObject<HTMLElement | null>,
+  duration: DurationName = "swap",
+): boolean {
   const [present, setPresent] = useState(open);
   // Derived while rendering (React's documented pattern), so nothing renders twice.
   if (open && !present) setPresent(true);
@@ -49,14 +53,14 @@ export function useLeave(open: boolean, ref: RefObject<HTMLElement | null>): boo
     const gone = () => {
       if (live) setPresent(false);
     };
-    const animation = play(ref.current, LEAVE_FRAMES, "swap", { fill: "forwards" });
+    const animation = play(ref.current, LEAVE_FRAMES, duration, { fill: "forwards" });
     (animation ? animation.finished : Promise.resolve()).then(gone, gone);
     return () => {
       // Opened again half way: the panel is simply there.
       live = false;
       animation?.cancel();
     };
-  }, [open, present, ref]);
+  }, [open, present, ref, duration]);
 
   return open || present;
 }

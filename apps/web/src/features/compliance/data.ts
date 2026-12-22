@@ -1,6 +1,6 @@
 import type { ApiClient, components } from "@schoolos/api-client";
 import { unwrap } from "@/lib/bff/query";
-import * as z from "@/lib/zod";
+import type { CertificateInput } from "./schemas";
 
 /**
  * School compliance certificate register (FC-01; FR-COMP-001..FR-COMP-022): the school's own
@@ -10,7 +10,9 @@ import * as z from "@/lib/zod";
  */
 
 export const COMPLIANCE_READ = "compliance.read";
+
 export const COMPLIANCE_MANAGE = "compliance.manage";
+
 export const COMPLIANCE_KEYS = {
   all: ["staff", "compliance"] as const,
   register: ["staff", "compliance", "register"] as const,
@@ -20,31 +22,26 @@ export const COMPLIANCE_KEYS = {
 };
 
 type S = components["schemas"];
-export type Certificate = S["ComplianceCertificateOut"];
-export type CertificateOwner = S["ComplianceOwnerOut"];
-export type CertificateState = Certificate["state"];
-export type Register = S["RegisterOut"];
-export type RegisterRow = Register["rows"][number];
-export type CertificateKind = Register["kinds"][number];
-export type ComplianceSummary = S["RegisterSummaryOut"];
-export type CertificateDetail = S["CertificateDetailOut"];
-export type ComplianceDates = S["ComplianceDatesOut"];
-export type ComplianceDate = S["ComplianceDateOut"];
 
-/** The record / correct dialog's fields; empty strings mean "not given". */
-export const certificateFormSchema = z.object({
-  kind: z.string().min(1, { error: "chooseOption" }),
-  label: z.string().max(120, { error: "tooLong" }).optional(),
-  covers: z.string().max(200, { error: "tooLong" }).optional(),
-  reference_no: z.string().max(80, { error: "tooLong" }).optional(),
-  issued_by: z.string().max(200, { error: "tooLong" }).optional(),
-  valid_from: z.string().optional(),
-  valid_until: z.string().optional(),
-  document_id: z.string().optional(),
-  owner_membership_id: z.string().optional(),
-  notes: z.string().max(500, { error: "tooLong" }).optional(),
-});
-export type CertificateInput = z.output<typeof certificateFormSchema>;
+export type Certificate = S["ComplianceCertificateOut"];
+
+export type CertificateOwner = S["ComplianceOwnerOut"];
+
+export type CertificateState = Certificate["state"];
+
+export type Register = S["RegisterOut"];
+
+export type RegisterRow = Register["rows"][number];
+
+export type CertificateKind = Register["kinds"][number];
+
+export type ComplianceSummary = S["RegisterSummaryOut"];
+
+export type CertificateDetail = S["CertificateDetailOut"];
+
+export type ComplianceDates = S["ComplianceDatesOut"];
+
+export type ComplianceDate = S["ComplianceDateOut"];
 
 export type CertificateBody = Required<S["CertificateUpdate"]>;
 
@@ -96,6 +93,7 @@ export async function fetchDates(api: ApiClient): Promise<ComplianceDates> {
 
 /** A4 print pages, opened through the BFF in a new tab (each with its own CSP, proxy.ts). */
 export const DATES_PRINT = "/bff/api/v1/compliance/dates/print";
+
 export const CHECKS_PRINT = "/bff/api/v1/compliance/checks/print";
 
 /** The screen that holds a date. */

@@ -1,6 +1,6 @@
-import * as z from "@/lib/zod";
 import { DEVICE_DRAFT_PREFIX, deviceDraftKeys, draftStorage } from "@/lib/device-drafts";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
+import { count, fields, finite, flag, list, oneOf, shape, text } from "@/lib/shape";
 import { ATTENDANCE_STATUSES, type AttendanceStatus } from "./data";
 
 /**
@@ -18,34 +18,55 @@ const KEY_PREFIX = `${DEVICE_DRAFT_PREFIX}${KIND}.`;
 const HOUR_MS = 3_600_000;
 
 // FR-ATT-083 (D95): ids are UUIDs, so a name typed where an id goes is refused, not written.
-const id = z.string().regex(UUID_PATTERN);
+const id = text(UUID_PATTERN);
 
-const entrySchema = z.object({
-  student_id: id,
-  status: z.enum(ATTENDANCE_STATUSES as [AttendanceStatus, ...AttendanceStatus[]]),
-  expected_version: z.number().int().min(0),
-});
+export interface AttendanceDraftEntry {
+  student_id: string;
+  status: AttendanceStatus;
+  expected_version: number;
+}
 
-const draftSchema = z.object({
-  v: z.literal(1),
+export interface AttendanceDraft {
+  v: 1;
   /** The membership that marked it (an id, never a name). */
-  owner: id,
-  section: id,
+  owner: string;
+  section: string;
   /** Not personal data: "9A" (shown in the "not saved yet" list). */
-  section_label: z.string().max(80),
-  date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  section_label: string;
+  date: string;
   /** One id per draft; with `rev` it makes the save's Idempotency-Key (FR-ATT-027). */
-  id: z.string().min(8).max(64),
-  rev: z.number().int().min(0),
+  id: string;
+  rev: number;
   /** The teacher pressed Save and it did not reach the school yet: retry automatically. */
-  queued: z.boolean(),
-  updated_at: z.number(),
-  keep_until: z.number(),
-  entries: z.array(entrySchema).min(1).max(2500),
-});
+  queued: boolean;
+  updated_at: number;
+  keep_until: number;
+  entries: AttendanceDraftEntry[];
+}
 
-export type AttendanceDraft = z.infer<typeof draftSchema>;
-export type AttendanceDraftEntry = z.infer<typeof entrySchema>;
+export const draftShape = shape<AttendanceDraft>(
+  fields<AttendanceDraft>({
+    v: oneOf(1),
+    owner: id,
+    section: id,
+    section_label: text(undefined, 80),
+    date: text(/^\d{4}-\d{2}-\d{2}$/),
+    id: text(undefined, 64, 8),
+    rev: count,
+    queued: flag,
+    updated_at: finite,
+    keep_until: finite,
+    entries: list(
+      fields<AttendanceDraftEntry>({
+        student_id: id,
+        status: oneOf(...ATTENDANCE_STATUSES),
+        expected_version: count,
+      }),
+      1,
+      2500,
+    ),
+  }),
+);
 
 export function draftKey(section: string, date: string): string {
   return `${KEY_PREFIX}${section}.${date}`;
@@ -54,7 +75,7 @@ export function draftKey(section: string, date: string): string {
 function parse(raw: string | null): AttendanceDraft | null {
   if (raw === null) return null;
   try {
-    const result = draftSchema.safeParse(JSON.parse(raw));
+    const result = draftShape.safeParse(JSON.parse(raw));
     return result.success ? result.data : null;
   } catch {
     return null;
@@ -110,9 +131,10 @@ export function readDraft(
 /** Keep (or replace) the draft; false when the device refuses (full or blocked storage). */
 export function writeDraft(draft: AttendanceDraft): boolean {
   const store = draftStorage();
-  if (!store) return false;
+  const checked = draftShape.safeParse(draft);
+  if (!store || !checked.success) return false;
   try {
-    store.setItem(draftKey(draft.section, draft.date), JSON.stringify(draftSchema.parse(draft)));
+    store.setItem(draftKey(draft.section, draft.date), JSON.stringify(checked.data));
     return true;
   } catch {
     return false;

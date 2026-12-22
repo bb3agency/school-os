@@ -3,7 +3,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
-import * as z from "@/lib/zod";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { BarList } from "@/components/charts/BarList";
 import { DateField } from "@/components/form/DateField";
@@ -189,13 +188,15 @@ export function DailyScreen() {
                 onOpenChange={(open) => {
                   if (open) void queryClient.invalidateQueries({ queryKey: KEYS.daily(day) });
                 }}
-                schema={z.object({
-                  handed_to: z.enum(["", ...HANDED_TO]).default(""),
-                  note: z.string().trim().max(200, { error: "tooLong" }).default(""),
-                  cash_count: z
-                    .object({ notes: z.record(z.string(), z.number()), coins: z.string() })
-                    .nullable(),
-                })}
+                schema={(z) =>
+                  z.object({
+                    handed_to: z.enum(["", ...HANDED_TO]).default(""),
+                    note: z.string().trim().max(200, { error: "tooLong" }).default(""),
+                    cash_count: z
+                      .object({ notes: z.record(z.string(), z.number()), coins: z.string() })
+                      .nullable(),
+                  })
+                }
                 extra={(form) => ({ cash_count: cashCountOf(new FormData(form)) })}
                 invalidate={[KEYS.all]}
                 errorNamespace="fees"

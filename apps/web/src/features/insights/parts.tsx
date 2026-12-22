@@ -162,7 +162,8 @@ export function SectionPicker({
   const meLoaded = me.data !== undefined;
   useSoleOption(
     sections.map((s) => s.id),
-    !loading && meLoaded,
+    // A list that did not arrive is no list: after "Try again" the one section is chosen (FR-SHW-065).
+    !loading && !failed && meLoaded,
     value,
     onChange,
   );

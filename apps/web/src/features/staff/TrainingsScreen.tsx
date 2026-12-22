@@ -23,10 +23,10 @@ import {
   fetchTrainings,
   recordTraining,
   trainingBody,
-  trainingSchema,
   type Training,
   type Trainings,
 } from "./data";
+import { trainingSchema } from "./schemas";
 import { Loading, NoPermission, QueryGate, StaffHeader, StaffTabs } from "./parts";
 
 const dialogSchema = trainingSchema.extend({ staff_ids: z.array(z.string()).max(500) });

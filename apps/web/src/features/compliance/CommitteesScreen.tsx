@@ -24,7 +24,6 @@ import {
   COMMITTEES_MANAGE,
   COMMITTEES_READ,
   COMMITTEE_KEYS,
-  committeeFormSchema,
   createCommittee,
   fetchCommittees,
   kindsToSetUp,
@@ -35,6 +34,7 @@ import {
   type MeetingState,
   type TermState,
 } from "./committees-data";
+import { committeeFormSchema } from "./committees-schemas";
 
 const COMPOSITION: Record<CompositionState, PillVariant> = {
   ok: "positive",

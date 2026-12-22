@@ -1,8 +1,8 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import * as z from "@/lib/zod";
 import { DateField } from "@/components/form/DateField";
 import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
@@ -42,10 +42,11 @@ import { optionalCode, SponsorshipsTable, SponsorshipStatusPill } from "./Sponso
 
 const MODES = ["bank_transfer", "cheque", "upi_qr", "cash"] as const;
 const INVALIDATE = [SPONSOR_KEYS.all, ["staff", "fees"] as const];
-const money = z
-  .string()
-  .trim()
-  .regex(/^\d{1,11}(\.\d{1,2})?$/, { error: "invalidAmount" });
+const money = (z: Zod) =>
+  z
+    .string()
+    .trim()
+    .regex(/^\d{1,11}(\.\d{1,2})?$/, { error: "invalidAmount" });
 
 function EditSponsorDialog({ sponsor }: { sponsor: Sponsor }) {
   const t = useTranslations("fees.sponsors");
@@ -56,13 +57,15 @@ function EditSponsorDialog({ sponsor }: { sponsor: Sponsor }) {
       triggerVariant="secondary"
       title={t("editTitle")}
       confirmLabel={t("save")}
-      schema={z.object({
-        name: z.string().trim().min(2, { error: "tooShort" }).max(120, { error: "tooLong" }),
-        sponsor_type: z.enum(SPONSOR_TYPES as [string, ...string[]]),
-        pan: optionalCode(PAN_PATTERN, "invalidPan"),
-        gstin: optionalCode(GSTIN_PATTERN, "invalidGstin"),
-        active: z.enum(["yes", "no"]),
-      })}
+      schema={(z) =>
+        z.object({
+          name: z.string().trim().min(2, { error: "tooShort" }).max(120, { error: "tooLong" }),
+          sponsor_type: z.enum(SPONSOR_TYPES as [string, ...string[]]),
+          pan: optionalCode(z, PAN_PATTERN, "invalidPan"),
+          gstin: optionalCode(z, GSTIN_PATTERN, "invalidGstin"),
+          active: z.enum(["yes", "no"]),
+        })
+      }
       invalidate={INVALIDATE}
       errorNamespace="fees"
       submit={(input) =>
@@ -214,24 +217,26 @@ export function RecordPaymentDialog({
       description={t("recordBody")}
       consequence={t("recordConsequence")}
       confirmLabel={t("recordPayment")}
-      schema={z
-        .object({
-          amount: money,
-          mode: z.enum(MODES),
-          reference: z.string().trim().max(22, { error: "tooLong" }),
-          cheque_number: z.string().trim().max(6, { error: "tooLong" }),
-          bank_name: z.string().trim().max(80, { error: "tooLong" }),
-          cheque_date: z.string().trim(),
-          utr: z.string().trim().max(40, { error: "tooLong" }),
-          typed: z.record(z.string(), z.string()),
-        })
-        .superRefine((v, ctx) => {
-          const s = allocationSummary(rows, v.typed);
-          const any = Object.values(v.typed).some((x) => x.trim() !== "");
-          if (any && (!s.valid || toPaise(s.total) !== toPaise(v.amount))) {
-            ctx.addIssue({ code: "custom", path: ["amount"], message: "allocationsDoNotAddUp" });
-          }
-        })}
+      schema={(z) =>
+        z
+          .object({
+            amount: money(z),
+            mode: z.enum(MODES),
+            reference: z.string().trim().max(22, { error: "tooLong" }),
+            cheque_number: z.string().trim().max(6, { error: "tooLong" }),
+            bank_name: z.string().trim().max(80, { error: "tooLong" }),
+            cheque_date: z.string().trim(),
+            utr: z.string().trim().max(40, { error: "tooLong" }),
+            typed: z.record(z.string(), z.string()),
+          })
+          .superRefine((v, ctx) => {
+            const s = allocationSummary(rows, v.typed);
+            const any = Object.values(v.typed).some((x) => x.trim() !== "");
+            if (any && (!s.valid || toPaise(s.total) !== toPaise(v.amount))) {
+              ctx.addIssue({ code: "custom", path: ["amount"], message: "allocationsDoNotAddUp" });
+            }
+          })
+      }
       extra={(form) => {
         const typed: Record<string, string> = {};
         for (const [k, v] of new FormData(form).entries()) {

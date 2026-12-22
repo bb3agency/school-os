@@ -28,9 +28,10 @@ from sqlalchemy import Engine, text
 from app.authz.kv import InMemoryKV, set_kv_store
 from app.core.config import Environment, KeyWrapperKind, Settings
 from app.core.crypto import LocalDevKeyWrapper
-from app.devtools import demo, demo_modules, seeder
+from app.devtools import academics_seeder, demo, demo_modules, demo_story, seeder
 from app.devtools import seed_demo as cli
 from app.documents import storage
+from app.documents.schemas import UploadOut
 from app.students import crypto
 
 # Three demo runs with a year of attendance (FR-DEMO-022) outlast the 300 s default.
@@ -38,6 +39,13 @@ pytestmark = [pytest.mark.db, pytest.mark.timeout(1500)]
 
 STUDENTS = 300
 IST = ZoneInfo("Asia/Kolkata")
+TODAY = dt.datetime.now(IST).date()
+# The school year of the run (FR-SHW-020), so that these tests also pass with the clock moved.
+YEAR = demo.school_year(TODAY)
+STARTS_ON = dt.date(YEAR, 6, 1)
+LAST_YEAR = demo.year_label(YEAR - 1)
+EXAM_DAYS = [STARTS_ON + dt.timedelta(days=e.days_after_year_start) for e in demo.EXAMS]
+HELD = [day < TODAY for day in EXAM_DAYS]
 CI_SETTINGS = Settings(
     env=Environment.CI,
     key_wrapper=KeyWrapperKind.LOCAL_DEV,
@@ -80,7 +88,12 @@ EXPECTED_MIN = {
     "fin.fee_sponsorships": 1,
     "fin.sibling_rules": 1,
     "fin.fee_followups": 3,
+    # Wave V1 (FR-SHW-021..028).
+    "ops.tasks": 4,
+    "sis.change_requests": 2,
+    "sis.subject_allocations": 1,
 }
+EXAM_TABLES = {"sis.exam_marks", "sis.report_card_batches", "sis.report_card_remarks"}
 
 
 @dataclass
@@ -112,6 +125,13 @@ def _documents_support() -> ModuleType:
     return sys.modules[name]
 
 
+def _upload(presigned: UploadOut, data: bytes, content_type: str, filename: str) -> None:
+    status = storage.get_object_store().browser_post(  # type: ignore[attr-defined]
+        presigned.fields, data, content_type
+    )
+    assert status == 204, filename
+
+
 def _run(argv: list[str]) -> tuple[int, str, str]:
     out, err = io.StringIO(), io.StringIO()
     code = cli.main(
@@ -121,6 +141,7 @@ def _run(argv: list[str]) -> tuple[int, str, str]:
         stderr=err,
         wrapper=LocalDevKeyWrapper(CI_SETTINGS),
         owner_bootstrap=seeder.PlatformOwnerBootstrap(),
+        uploader=_upload,
     )
     return code, out.getvalue(), err.getvalue()
 
@@ -142,12 +163,18 @@ def seeded(
         assert code == 0, err
         code2, out2, err2 = _run(argv)
         assert code2 == 0, err2
-        code3, out3, err3 = _run([*argv, "--reset"])
+        # The last run has the documents: corrections need evidence (FR-SHW-027).
+        code3, out3, err3 = _run([a for a in [*argv, "--reset"] if a != "--no-documents"])
         assert code3 == 0, err3
         yield Seeded(json.loads(out), json.loads(out2), json.loads(out3), out + out2 + out3)
     finally:
         storage.set_object_store(None)
         set_kv_store(None)
+
+
+def _row_expected(table: str) -> bool:
+    """June and July have no marks, cards or remarks yet (FR-SHW-020)."""
+    return HELD[0] or table not in EXAM_TABLES
 
 
 def _counts(admin: Engine, tenant_id: uuid.UUID) -> dict[str, int]:
@@ -176,10 +203,10 @@ def test_FR_DEMO_005_seeds_the_demo_school(seeded: Seeded, admin_engine: Engine)
 
 def test_FR_DEMO_006_to_012_every_feature_has_rows(seeded: Seeded, admin_engine: Engine) -> None:
     counts = _counts(admin_engine, seeded.live_tenant_id)
-    assert all(counts[t] >= n for t, n in EXPECTED_MIN.items()), counts
+    assert all(counts[t] >= n for t, n in EXPECTED_MIN.items() if _row_expected(t)), counts
     created = seeded.first["tenants"][0]["created"]
     assert created["compliance_certificates"] == len(demo.CERTIFICATES)
-    assert created["calendar_entries"] == len(demo.CALENDAR_ENTRIES)
+    assert created["calendar_entries"] == len(demo.calendar_entries(YEAR))
     assert created["disclosure_drafts"] == 1
     assert created["weekly_briefs"] == 1
     assert created["dq_runs"] == 1
@@ -192,19 +219,19 @@ def test_FR_DEMO_006_earlier_year_dues(seeded: Seeded, admin_engine: Engine) -> 
                 "SELECT a.status, count(*) FROM fin.student_fee_accounts AS a "
                 "JOIN core.academic_years AS y ON y.tenant_id = a.tenant_id "
                 "AND y.id = a.academic_year_id "
-                "WHERE a.tenant_id = :t AND y.label = '2025-26' GROUP BY 1"
+                "WHERE a.tenant_id = :t AND y.label = :y GROUP BY 1"
             ),
-            {"t": seeded.live_tenant_id},
+            {"t": seeded.live_tenant_id, "y": LAST_YEAR},
         ).all()
         closed: int = c.execute(
             text(
                 "SELECT count(*) FROM sis.enrollments AS e "
                 "JOIN core.academic_years AS y ON y.tenant_id = e.tenant_id "
                 "AND y.id = e.academic_year_id "
-                "WHERE e.tenant_id = :t AND y.label = '2025-26' AND e.status = 'completed' "
+                "WHERE e.tenant_id = :t AND y.label = :y AND e.status = 'completed' "
                 "AND e.ended_on = :d"
             ),
-            {"t": seeded.live_tenant_id, "d": demo.ARREARS_ENDED_ON},
+            {"t": seeded.live_tenant_id, "y": LAST_YEAR, "d": demo.arrears_ended_on(YEAR)},
         ).scalar_one()
     by_status: dict[str, int] = {str(r[0]): int(r[1]) for r in rows}
     assert by_status.get("open", 0) == 6, by_status
@@ -231,6 +258,9 @@ def test_FR_DEMO_016_017_exams_marks_and_flags(seeded: Seeded, admin_engine: Eng
     created = seeded.first["tenants"][0]["created"]
     # The two demo exams plus the T1 seeder's half-yearly exam with its schedule (FR-DEMO-029).
     assert created["exams"] == len(demo.EXAMS) + 1
+    if not HELD[0]:
+        assert "marks" not in created  # June and July: no exam has been held (FR-SHW-020)
+        return
     assert created["marks"] > 0
     assert created["insight_flags"] > 0
     with admin_engine.connect() as c:
@@ -253,11 +283,15 @@ def test_FR_DEMO_016_017_exams_marks_and_flags(seeded: Seeded, admin_engine: Eng
                 {"t": seeded.live_tenant_id},
             )
         }
-    first, second = (per_exam[e.name] for e in demo.EXAMS)
+    first = per_exam[demo.EXAMS[0].name]
     # VI-VIII papers are renamed to the catalogue's subjects (FR-DEMO-023), so more names.
     assert first[1] >= len(demo.MARKS_SUBJECTS)
-    # FT-14: the second exam is unfinished (sections not started).
-    assert second[0] < first[0]
+    # FT-14: the latest exam with marks is unfinished (sections not started), and only that one.
+    if demo.half_yearly_marked(STARTS_ON, TODAY):
+        assert per_exam[demo.EXAMS[1].name][0] == first[0]
+        assert per_exam[academics_seeder.EXAM_NAME][0] < first[0]  # FR-SHW-024
+    elif HELD[1]:
+        assert per_exam[demo.EXAMS[1].name][0] < first[0]
     assert rules & {"course_low", "course_decline"}
 
 
@@ -364,8 +398,7 @@ def test_FR_DEMO_044_ask_is_on_for_the_demo_school(seeded: Seeded, admin_engine:
     assert [r[0] for r in audits] == [demo_modules.FLAG_SOURCE]
 
 
-def test_FR_DEMO_022_attendance_up_to_yesterday(seeded: Seeded, admin_engine: Engine) -> None:
-    today = dt.datetime.now(IST).date()
+def test_FR_DEMO_022_attendance_up_to_today(seeded: Seeded, admin_engine: Engine) -> None:
     rows = _rows(
         admin_engine,
         "SELECT max(on_date), count(DISTINCT on_date), count(*) FILTER (WHERE status = 'absent') "
@@ -373,9 +406,32 @@ def test_FR_DEMO_022_attendance_up_to_yesterday(seeded: Seeded, admin_engine: En
         seeded.live_tenant_id,
     )
     last, days, absent = rows[0]
-    assert last < today  # today is left for a live mark
-    assert days >= 10
-    assert absent > 0
+    if STARTS_ON + dt.timedelta(days=14) <= TODAY:
+        assert days >= 10
+        assert absent > 0
+    # FR-SHW-026: today is in, except the sections left to be taken live; never a day that is off.
+    today = _rows(
+        admin_engine,
+        "SELECT DISTINCT c.code || '-' || s.name FROM sis.attendance_marks AS a "
+        "JOIN core.sections AS s ON s.tenant_id = a.tenant_id AND s.id = a.section_id "
+        "JOIN core.classes AS c ON c.tenant_id = s.tenant_id AND c.id = s.class_id "
+        f"WHERE a.tenant_id = :t AND a.on_date = DATE '{TODAY.isoformat()}'",
+        seeded.live_tenant_id,
+    )
+    marked = {str(r[0]) for r in today}
+    left = {f"{code}-{name}" for code, name in demo_modules.TODAY_LEFT}
+    if demo.is_open(TODAY) and dt.date(YEAR + 1, 4, 30) >= TODAY:
+        assert last == TODAY
+        assert marked
+        assert not marked & left
+    else:
+        assert not marked
+    days_marked = _rows(
+        admin_engine,
+        "SELECT DISTINCT on_date FROM sis.attendance_marks WHERE tenant_id = :t",
+        seeded.live_tenant_id,
+    )
+    assert [str(r[0]) for r in days_marked if not demo.is_open(r[0])] == []
     # The planted statuses are a pure function of the school, the child and the day.
     sid, day = uuid.uuid4(), dt.date(2026, 7, 1)
     first = demo_modules.attendance_status(seeded.live_tenant_id, sid, day)
@@ -391,6 +447,9 @@ def test_FR_DEMO_023_024_report_cards_and_remarks(seeded: Seeded, admin_engine: 
         "WHERE b.tenant_id = :t",
         seeded.live_tenant_id,
     )
+    if not HELD[0]:
+        assert rows == []  # no exam yet, no card
+        return
     by_section = {f"{r[0]}-{r[1]}": str(r[2]) for r in rows}
     assert by_section["VI-A"] == "approved"
     assert by_section["VII-A"] != "approved"  # waits for the principal
@@ -449,6 +508,100 @@ def test_FR_DEMO_030_to_032_fees(seeded: Seeded, admin_engine: Engine) -> None:
     assert pending[0][0] >= 1
 
 
+def test_FR_SHW_021_fees_were_paid_during_the_year(seeded: Seeded, admin_engine: Engine) -> None:
+    # Every receipt of the demo was dated the day of the run: the collection report had one day
+    # and a family of June "had not paid yet" in December.
+    rows = _rows(
+        admin_engine,
+        "SELECT receipt_date, receipt_number, issued_at FROM fin.receipts WHERE tenant_id = :t "
+        "ORDER BY receipt_number",
+        seeded.live_tenant_id,
+    )
+    days = [r[0] for r in rows]
+    assert days == sorted(days)  # numbers follow the dates
+    assert all(r[2].astimezone(IST).date() == r[0] for r in rows)
+    before = [d for d in days if d < TODAY]
+    due = dt.date(YEAR, 6, 15), dt.date(YEAR + 1, 1, 15)
+    accounts = _rows(
+        admin_engine,
+        "SELECT count(*) FROM fin.student_fee_accounts AS a JOIN core.academic_years AS y "
+        "ON y.tenant_id = a.tenant_id AND y.id = a.academic_year_id "
+        f"WHERE a.tenant_id = :t AND y.label = '{demo.year_label(YEAR)}'",
+        seeded.live_tenant_id,
+    )[0][0]  # this school is smaller than the demo's 400 students
+    planned = {p.paid_on for p in demo.payments(due, TODAY) if p.account < accounts}
+    assert set(before) == planned
+    assert before or due[0] >= TODAY
+    assert all(demo.is_open(d) for d in before)
+    closed = _rows(
+        admin_engine,
+        "SELECT close_date FROM fin.day_closes WHERE tenant_id = :t",
+        seeded.live_tenant_id,
+    )
+    assert {r[0] for r in closed} == set(before)  # no "you forgot to close" beside them
+
+
+def test_FR_SHW_025_the_brief_counts_what_the_screens_show(
+    seeded: Seeded, admin_engine: Engine
+) -> None:
+    # It was built before the corrections and the fee follow-ups existed and said there are none.
+    counts = _rows(
+        admin_engine,
+        "SELECT counts FROM ops.weekly_briefs WHERE tenant_id = :t",
+        seeded.live_tenant_id,
+    )[0][0]
+    waiting = _rows(
+        admin_engine,
+        "SELECT count(*) FROM sis.change_requests WHERE tenant_id = :t AND status = 'pending'",
+        seeded.live_tenant_id,
+    )[0][0]
+    assert waiting == 1
+    assert counts["changes_waiting"] == waiting
+    broken = [f for f in demo_modules.FOLLOWUPS if (f.promise_in_days or 0) < 0]
+    assert counts["fees"]["followups"]["promises_broken"] == len(broken)
+
+
+def test_FR_SHW_027_a_correction_waits_and_another_is_done(
+    seeded: Seeded, admin_engine: Engine
+) -> None:
+    rows = _rows(
+        admin_engine,
+        "SELECT status, attribute_key, requested_by <> decided_by, student_id "
+        "FROM sis.change_requests WHERE tenant_id = :t ORDER BY requested_at",
+        seeded.live_tenant_id,
+    )
+    assert [(str(r[0]), str(r[1])) for r in rows] == [("approved", "dob"), ("pending", "dob")]
+    assert rows[0][2] is True  # two people
+    findings = {
+        r[0]: str(r[1])
+        for r in _rows(
+            admin_engine,
+            "SELECT student_id, status FROM sis.dq_findings WHERE tenant_id = :t "
+            "AND rule_id = 'DQ-002'",
+            seeded.live_tenant_id,
+        )
+    }
+    assert findings[rows[0][3]] == "resolved"  # the register and Aadhaar agree now
+    assert findings[rows[1][3]] == "open"
+    assert sum(1 for state in findings.values() if state == "open") >= 2  # one to raise live
+
+
+def test_FR_SHW_028_tasks_and_papers_belong_to_people(seeded: Seeded, admin_engine: Engine) -> None:
+    tasks = _rows(
+        admin_engine,
+        "SELECT due_on, owner_membership_id FROM ops.tasks WHERE tenant_id = :t",
+        seeded.live_tenant_id,
+    )
+    assert len(tasks) == len({r[1] for r in tasks}) == len(demo_story.TASKS)
+    assert sum(1 for r in tasks if r[0] < TODAY) == 1
+    teachers = _rows(
+        admin_engine,
+        "SELECT count(DISTINCT membership_id) FROM sis.subject_allocations WHERE tenant_id = :t",
+        seeded.live_tenant_id,
+    )
+    assert teachers[0][0] >= 4
+
+
 def test_FR_DEMO_028_policy_pdf_is_a_pdf() -> None:
     data = demo_modules.policy_pdf()
     assert data.startswith(b"%PDF-")
@@ -472,7 +625,9 @@ def test_FR_DEMO_020_additions_are_counts_and_a_rerun_creates_none(seeded: Seede
     """The wave F4 additions keep FR-DEMO-003 and report counts only (FR-DEMO-020); the
     local/ci guard (FR-DEMO-014) is covered by the refusal tests in test_demo_plan.py."""
     first = seeded.first["tenants"][0]["created"]
-    for key in F4_ADDITIONS:
+    # June and July: no marks yet, and nothing to raise a flag from (FR-SHW-020).
+    later = () if HELD[0] else ("marks", "insight_flags")
+    for key in (k for k in F4_ADDITIONS if k not in later):
         assert type(first[key]) is int, key
         assert first[key] > 0, key
     again = seeded.second["tenants"][0]
@@ -495,7 +650,7 @@ def test_FR_DEMO_004_reset_purges_and_seeds_the_next_generation(
     assert status == "offboarding"
     assert all(n == 0 for n in _counts(admin_engine, seeded.tenant_id).values())
     fresh = _counts(admin_engine, seeded.live_tenant_id)
-    assert all(fresh[t] >= n for t, n in EXPECTED_MIN.items()), fresh
+    assert all(fresh[t] >= n for t, n in EXPECTED_MIN.items() if _row_expected(t)), fresh
     assert seeded.reset["tenants"][0]["outcome"] == "created"
 
 

@@ -1,5 +1,6 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useId, useState } from "react";
 import { ActionDialog } from "@/components/ui/ActionDialog";
@@ -14,7 +15,6 @@ import type { Locale } from "@/i18n/routing";
 import { useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
-import * as z from "@/lib/zod";
 import { RC_PERM, type Batch } from "./data";
 import {
   SHARE_GUARDIAN_REASONS,
@@ -34,7 +34,7 @@ import {
   type ParentLink,
 } from "./share-data";
 
-const NO_FIELDS = z.object({});
+const NO_FIELDS = (z: Zod) => z.object({});
 
 /**
  * "Share with parents" on an approved batch (FR-PUB-017..FR-PUB-030; ADR-0046 amendment of

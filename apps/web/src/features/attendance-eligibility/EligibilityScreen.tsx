@@ -33,18 +33,17 @@ import { formList } from "@/lib/forms";
 import {
   ELIGIBILITY_KEYS,
   ELIGIBILITY_MANAGE,
-  condonationFormSchema,
   eligibilityApi,
   percentText,
   recordCondonation,
   saveSettings,
-  settingsFormSchema,
   sheetHref,
   type EligibilitySectionSummary,
   type EligibilitySettings,
   type EligibilityStatus,
   type EligibilityStudent,
 } from "./data";
+import { condonationFormSchema, settingsFormSchema } from "./schemas";
 import { IssueLettersDialog } from "./LettersScreen";
 
 const STATUS_TONE: Record<EligibilityStatus, BadgeTone> = {

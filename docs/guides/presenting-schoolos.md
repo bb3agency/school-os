@@ -4,7 +4,7 @@
 |---|---|
 | Version | 0.2 · 2026-12-04 (walked on the running demo school, FR-QA5-083) |
 | Audience | The person who presents SchoolOS to a school owner (correspondent) and principal |
-| Use with | [Demo school and demo script](demo-school.md): how to start the demo, who signs in, every screen. This page is what to say, what to understand and what they will ask |
+| Use with | [Demo school and demo script](demo-school.md): how to start the demo, who signs in, every screen; [Guided walk](../pilot/07-guided-walk.md): 20 and 7 minutes, step by step. This page is what to say, what to understand and what they will ask |
 | Data | Synthetic only. Say at the start: "Everything you see is made-up sample data" |
 
 Learn it in this order: the story (section 1), then the walk (section 2) with the demo open, then
@@ -172,7 +172,7 @@ The prices are those of the public pricing page. If the two ever differ, the pag
 
 ## 8. Before the day
 
-- [ ] `make demo-reset` the evening before, then sign in once as each role you will show
+- [ ] `make demo-reset` on the same morning (today's registers are part of it), then sign in once as each role you will show
 - [ ] Laptop charged, screen at 1366×768 or larger, notifications off, phone silent
 - [ ] Your own hotspot, although the demo needs no internet
 - [ ] A printed parent letter, a TC and a receipt from the demo: people believe paper

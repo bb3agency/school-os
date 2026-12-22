@@ -1,8 +1,7 @@
 import type { ApiClient, components } from "@schoolos/api-client";
 import { unwrap } from "@/lib/bff/query";
 import { untilAnswered } from "@/lib/bff/until-answered";
-import * as z from "@/lib/zod";
-import { checkEvidence } from "@/features/change-requests/upload";
+import type { SettingsInput, CondonationInput, StatusInput, IssueInput } from "./schemas";
 
 /**
  * Board attendance eligibility (CBSE 75%) and the condonation register (FT-07;
@@ -11,19 +10,31 @@ import { checkEvidence } from "@/features/change-requests/upload";
  */
 
 type S = components["schemas"];
+
 export type EligibilityOverview = S["EligibilityOverviewOut"];
+
 export type EligibilitySection = S["EligibilitySectionOut"];
+
 export type EligibilitySectionSummary = S["EligibilitySectionSummaryOut"];
+
 export type EligibilityStudent = S["EligibilityStudentOut"];
+
 export type EligibilitySettings = S["EligibilitySettingsOut"];
+
 export type EligibilityCounts = S["EligibilityCountsOut"];
+
 export type EligibilityStatus = EligibilityStudent["status"];
+
 export type Condonation = S["CondonationOut"];
+
 export type Condonations = S["CondonationsOut"];
+
 export type CondonationStatus = Condonation["status"];
+
 export type EligibilityReason = S["EligibilityReasonOut"];
 
 export const ELIGIBILITY_MANAGE = "attendance_eligibility.manage";
+
 export const ELIGIBILITY_RECOMMEND = "attendance_eligibility.recommend";
 
 export const ELIGIBILITY_KEYS = {
@@ -87,20 +98,6 @@ function text(value: string | undefined | null): string | null {
   return out ? out : null;
 }
 
-// --- forms ----------------------------------------------------------------------------------
-
-/** What `DateField` gives; text that is no date is submitted as typed and refused here. */
-const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
-
-export const settingsFormSchema = z
-  .object({
-    starts_on: z.string().min(1, { error: "required" }).regex(ISO_DAY, { error: "invalid" }),
-    ends_on: z.string().min(1, { error: "required" }).regex(ISO_DAY, { error: "invalid" }),
-    optional_classes: z.array(z.string().max(8)).max(4).optional(),
-  })
-  .refine((v) => v.ends_on >= v.starts_on, { path: ["ends_on"], error: "endAfterStart" });
-export type SettingsInput = z.output<typeof settingsFormSchema>;
-
 export function saveSettings(
   api: ApiClient,
   settings: EligibilitySettings,
@@ -115,31 +112,6 @@ export function saveSettings(
     }),
   );
 }
-
-export const condonationFormSchema = z.object({
-  student_id: z.string().min(1, { error: "chooseOption" }),
-  reason: z.string().min(1, { error: "chooseOption" }),
-  document_id: z.string().optional(),
-  /** A photo or scan added in the dialog: uploaded as evidence before the request is recorded. */
-  evidence: z
-    .custom<File>((value) => value instanceof File)
-    .superRefine((file, ctx) => {
-      const problem = checkEvidence(file);
-      if (problem) {
-        ctx.addIssue({
-          code: "custom",
-          message: problem === "fileType" ? "scanType" : problem,
-        });
-      }
-    })
-    .optional(),
-  note: z.string().max(300, { error: "tooLong" }).optional(),
-  days_requested: z
-    .string()
-    .regex(/^\d{0,3}$/, { error: "invalidNumber" })
-    .optional(),
-});
-export type CondonationInput = Omit<z.output<typeof condonationFormSchema>, "evidence">;
 
 export function condonationBody(
   input: CondonationInput,
@@ -171,10 +143,6 @@ export function recordCondonation(
   );
 }
 
-export const recommendFormSchema = z.object({
-  recommendation: z.enum(["recommended", "not_recommended"], { error: "chooseOption" }),
-});
-
 export function recommendCondonation(
   api: ApiClient,
   item: Condonation,
@@ -200,16 +168,6 @@ export function nextStatuses(item: Condonation): NextStatus[] {
   return [];
 }
 
-export const statusFormSchema = z.object({
-  status: z.enum(["sent", "accepted", "rejected", "withdrawn"], { error: "chooseOption" }),
-  on: z
-    .string()
-    .regex(/^$|^\d{4}-\d{2}-\d{2}$/, { error: "invalid" })
-    .optional(),
-  board_reference: z.string().max(60, { error: "tooLong" }).optional(),
-});
-export type StatusInput = z.output<typeof statusFormSchema>;
-
 export function setCondonationStatus(
   api: ApiClient,
   item: Condonation,
@@ -231,11 +189,17 @@ export function setCondonationStatus(
 // --- FT-07 attendance-shortage parent letters (FR-ATT-061..FR-ATT-080) ----------------------
 
 export type AttendanceLetter = S["AttendanceLetterOut"];
+
 export type AttendanceLetters = S["AttendanceLettersOut"];
+
 export type AttendanceLetterBatch = S["AttendanceLetterBatchOut"];
+
 export type LetterKind = AttendanceLetter["kind"];
+
 export type LetterDelivery = AttendanceLetter["delivery"];
+
 export type LetterMessagesPreview = S["AttendanceLetterMessagesPreviewOut"];
+
 export type LetterMessagesResult = S["AttendanceLetterMessagesOut"];
 
 /** Sending the optional WhatsApp message (R2-3G: principal and office admin). */
@@ -264,12 +228,6 @@ export const lettersApi = {
       }),
     ),
 };
-
-export const issueFormSchema = z.object({
-  kind: z.enum(["watch", "below_threshold", "final_notice"], { error: "chooseOption" }),
-  delivery: z.enum(["handed", "posted", "whatsapp"], { error: "chooseOption" }),
-});
-export type IssueInput = z.output<typeof issueFormSchema>;
 
 export function issueLetters(
   api: ApiClient,

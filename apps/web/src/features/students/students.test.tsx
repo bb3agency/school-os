@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import * as z from "@/lib/zod";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,7 +30,8 @@ import { CreateStudentForm, createBody, createStudentSchema } from "./CreateStud
 import { toIsoDate } from "./dates";
 import { permissionsFrom } from "./me";
 import { relatedLinks, StudentDetailScreen, StudentDetailView } from "./StudentDetail";
-import { PAGE_SIZE, StudentsScreen, apaarDigits, cleanFilters } from "./StudentList";
+import { PAGE_SIZE, StudentsScreen, cleanFilters } from "./StudentList";
+import { apaarDigits } from "./structure";
 
 const push = vi.fn();
 vi.mock("next/navigation", async (importOriginal) => {
@@ -316,7 +318,7 @@ describe("FR-STU-010 / FR-TEN-010: another year's class lists; archived sections
 
 describe("US-301 / US-303: add a student", () => {
   it("builds one value per filled field, all from the chosen source", () => {
-    const parsed = createStudentSchema.parse({
+    const parsed = createStudentSchema(z).parse({
       source: "admission_register",
       admission_no: "2019/0457",
       full_name: "Venkata Sai K.",
@@ -355,11 +357,11 @@ describe("US-301 / US-303: add a student", () => {
       roll_no: "12",
       status: "active",
     };
-    const parsed = createStudentSchema.safeParse(form);
+    const parsed = createStudentSchema(z).safeParse(form);
     expect(parsed.error?.issues.map((issue) => [issue.path[0], issue.message])).toEqual([
       ["section_id", "sectionForRollNo"],
     ]);
-    expect(createStudentSchema.safeParse({ ...form, roll_no: "" }).success).toBe(true);
+    expect(createStudentSchema(z).safeParse({ ...form, roll_no: "" }).success).toBe(true);
   });
 
   it("refuses a pasted full Aadhaar number with an explanation, and sends nothing", async () => {

@@ -2,7 +2,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Suspense, lazy, useId, useState } from "react";
+import { useId, useState } from "react";
+import { lazyPart } from "@/components/ui/LazyPart";
 import { FilterToolbar } from "@/components/form/FilterToolbar";
 import { useUrlFilters } from "@/lib/use-url-filters";
 import { Alert } from "@/components/ui/Alert";
@@ -189,9 +190,7 @@ function RowActions({
 }
 
 /** Comes with its button: most people open the page to see what is due. */
-const NewTaskCard = lazy(() =>
-  import("./NewTaskCard").then((module) => ({ default: module.NewTaskCard })),
-);
+const NewTaskCard = lazyPart(() => import("./NewTaskCard").then((module) => module.NewTaskCard));
 
 /**
  * Tasks (US-1603, US-1604): "My tasks" for everyone with `task.read`; the whole school's tasks
@@ -315,11 +314,7 @@ export function TasksScreen() {
         <EmptyState icon="lock" title={t("noAccessTitle")} body={t("noAccessBody")} />
       ) : (
         <>
-          {adding && manager ? (
-            <Suspense fallback={null}>
-              <NewTaskCard onClose={() => setAdding(false)} />
-            </Suspense>
-          ) : null}
+          {adding && manager ? <NewTaskCard onClose={() => setAdding(false)} /> : null}
           <section
             aria-labelledby={filtersId}
             className="min-w-0 rounded-xl border border-border bg-surface"

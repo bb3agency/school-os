@@ -2,15 +2,8 @@ import type { ApiClient } from "@schoolos/api-client";
 import { describe, expect, it, vi } from "vitest";
 import { notificationHref } from "@/features/notifications/data";
 import { PRIVACY_KEYS } from "@/features/privacy/types";
-import {
-  actionsFor,
-  HOLD_KEYS,
-  ifMatch,
-  placeBody,
-  placeHold,
-  placeSchema,
-  type Hold,
-} from "./data";
+import { actionsFor, HOLD_KEYS, ifMatch, placeBody, placeHold, type Hold } from "./data";
+import { placeSchema } from "./schemas";
 
 /** FC-12 legal holds (ADR-0059, FR-DPDP-039..052): row actions and the place body. */
 

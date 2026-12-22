@@ -7,7 +7,8 @@ import { ActionDialog } from "@/components/ui/ActionDialog";
 import { TextField } from "@/components/ui/Input";
 import { SecretOnce } from "@/components/ui/SecretOnce";
 import { unwrap, useBffClient } from "@/lib/bff/query";
-import { HOST_REF_PATTERN, VERSION_PATTERN, optionalDomain } from "@/lib/validation";
+import { HOST_REF_PATTERN, VERSION_PATTERN } from "@/lib/patterns";
+import { optionalDomain } from "@/lib/validation";
 import { PK, ifMatch, useCan } from "./data";
 
 const optionalPattern = (pattern: RegExp, error: string) =>

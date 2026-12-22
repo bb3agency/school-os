@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
-import * as z from "@/lib/zod";
+import type * as z from "@/lib/zod";
 import { DateField } from "@/components/form/DateField";
 import { setInputValue } from "@/components/form/form-value";
 import { Alert } from "@/components/ui/Alert";
@@ -17,7 +17,7 @@ import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useDateInput } from "@/lib/date-format";
 import { todayInIndia } from "@/lib/days";
-import { formValues, useApiForm } from "@/lib/forms";
+import { formValues, useApiForm, type Zod } from "@/lib/forms";
 import { classLabel } from "@/lib/school-class";
 import { containsFullAadhaar } from "./aadhaar";
 import {
@@ -43,7 +43,7 @@ import { useAttributeIndex, useAttributes } from "./parts";
 import { validPhone } from "./phone";
 import { ProblemAlert } from "./ProblemAlert";
 import { PenCheck } from "./PenCheck";
-import { penDigits, useSchoolStructure, useSectionOptions } from "./StudentList";
+import { penDigits, useSchoolStructure, useSectionOptions } from "./structure";
 import {
   STUDENT_STATUSES,
   VALUE_SOURCES,
@@ -92,86 +92,87 @@ const PHONE_OF: Record<Contact, "father_phone" | "mother_phone" | "guardian_phon
 };
 
 const noAadhaar = (value: string) => !containsFullAadhaar(value);
-const optionalName = z
-  .string()
-  .trim()
-  .max(120, { error: "tooLong" })
-  .refine(noAadhaar, { error: "invalid" });
-const optionalPhone = z
-  .string()
-  .trim()
-  .refine((value) => value === "" || validPhone(value), { error: "invalidPhone" })
-  .default("");
-const optionalDate = z
-  .string()
-  .trim()
-  .refine((value) => value === "" || toIsoDate(value) !== null, { error: "invalid" })
-  .transform((value) => (value === "" ? "" : (toIsoDate(value) ?? "")));
-const columns = Object.fromEntries(COLUMNS.map((key) => [key, columnSchema(key)])) as Record<
-  Column,
-  ReturnType<typeof columnSchema>
->;
+const optionalName = (z: Zod) =>
+  z.string().trim().max(120, { error: "tooLong" }).refine(noAadhaar, { error: "invalid" });
+const optionalPhone = (z: Zod) =>
+  z
+    .string()
+    .trim()
+    .refine((value) => value === "" || validPhone(value), { error: "invalidPhone" })
+    .default("");
+const optionalDate = (z: Zod) =>
+  z
+    .string()
+    .trim()
+    .refine((value) => value === "" || toIsoDate(value) !== null, { error: "invalid" })
+    .transform((value) => (value === "" ? "" : (toIsoDate(value) ?? "")));
+const columnsOf = (z: Zod) =>
+  Object.fromEntries(COLUMNS.map((key) => [key, columnSchema(z, key)])) as Record<
+    Column,
+    ReturnType<typeof columnSchema>
+  >;
 
-export const createStudentSchema = z
-  .object({
-    source: z.enum(VALUE_SOURCES, { error: "chooseOption" }),
-    admission_no: z
-      .string()
-      .trim()
-      .max(32, { error: "tooLong" })
-      .refine((value) => value === "" || /^[A-Za-z0-9][A-Za-z0-9/._-]{0,31}$/.test(value), {
-        error: "invalid",
-      }),
-    admission_date: optionalDate.default(""),
-    full_name: z
-      .string()
-      .trim()
-      .min(1, { error: "required" })
-      .max(120, { error: "tooLong" })
-      .refine(noAadhaar, { error: "invalid" }),
-    dob: optionalDate,
-    gender: z.union([z.enum(GENDERS), z.literal("")], { error: "chooseOption" }),
-    admission_class: columnSchema("admission_class"),
-    father_name: optionalName,
-    mother_name: optionalName,
-    guardian_name: optionalName.default(""),
-    relation_detail: z.string().trim().max(40, { error: "tooLong" }).default(""),
-    father_phone: optionalPhone,
-    mother_phone: optionalPhone,
-    guardian_phone: optionalPhone,
-    main_contact: z.enum(CONTACTS).optional(),
-    ...columns,
-    section_id: z.string().trim(),
-    roll_no: z.string().trim().max(16, { error: "tooLong" }),
-    status: z.enum(STUDENT_STATUSES, { error: "chooseOption" }),
-    // FR-STU-017/018 (ADR-0039): the UDISE+ PEN, 11 digits, and where it was read from.
-    udise_pen: z
-      .string()
-      .trim()
-      .refine((value) => value === "" || penDigits(value) !== null, { error: "penInvalid" })
-      .transform((value) => (value === "" ? "" : (penDigits(value) ?? "")))
-      .default(""),
-    pen_source: z.enum(PEN_SOURCES, { error: "chooseOption" }).default("tc_incoming"),
-    admission_kind: z.enum(ADMISSION_KINDS, { error: "chooseOption" }).default("new"),
-  })
-  .refine((data) => data.admission_kind !== "transfer_in" || data.udise_pen !== "", {
-    path: ["udise_pen"],
-    error: "penRequiredForTransfer",
-  })
-  // Without a section the roll number has nowhere to go: ask, never drop it (FR-UX-OFF-009).
-  .refine((data) => data.roll_no === "" || data.section_id !== "", {
-    path: ["section_id"],
-    error: "sectionForRollNo",
-  })
-  // A number belongs to somebody: without the name nobody could be called (FR-FIT-005).
-  .superRefine((data, context) => {
-    for (const who of CONTACTS) {
-      if (data[PHONE_OF[who]] !== "" && data[NAME_OF[who]] === "") {
-        context.addIssue({ code: "custom", path: [NAME_OF[who]], message: "nameForPhone" });
+export const createStudentSchema = (z: Zod) =>
+  z
+    .object({
+      source: z.enum(VALUE_SOURCES, { error: "chooseOption" }),
+      admission_no: z
+        .string()
+        .trim()
+        .max(32, { error: "tooLong" })
+        .refine((value) => value === "" || /^[A-Za-z0-9][A-Za-z0-9/._-]{0,31}$/.test(value), {
+          error: "invalid",
+        }),
+      admission_date: optionalDate(z).default(""),
+      full_name: z
+        .string()
+        .trim()
+        .min(1, { error: "required" })
+        .max(120, { error: "tooLong" })
+        .refine(noAadhaar, { error: "invalid" }),
+      dob: optionalDate(z),
+      gender: z.union([z.enum(GENDERS), z.literal("")], { error: "chooseOption" }),
+      admission_class: columnSchema(z, "admission_class"),
+      father_name: optionalName(z),
+      mother_name: optionalName(z),
+      guardian_name: optionalName(z).default(""),
+      relation_detail: z.string().trim().max(40, { error: "tooLong" }).default(""),
+      father_phone: optionalPhone(z),
+      mother_phone: optionalPhone(z),
+      guardian_phone: optionalPhone(z),
+      main_contact: z.enum(CONTACTS).optional(),
+      ...columnsOf(z),
+      section_id: z.string().trim(),
+      roll_no: z.string().trim().max(16, { error: "tooLong" }),
+      status: z.enum(STUDENT_STATUSES, { error: "chooseOption" }),
+      // FR-STU-017/018 (ADR-0039): the UDISE+ PEN, 11 digits, and where it was read from.
+      udise_pen: z
+        .string()
+        .trim()
+        .refine((value) => value === "" || penDigits(value) !== null, { error: "penInvalid" })
+        .transform((value) => (value === "" ? "" : (penDigits(value) ?? "")))
+        .default(""),
+      pen_source: z.enum(PEN_SOURCES, { error: "chooseOption" }).default("tc_incoming"),
+      admission_kind: z.enum(ADMISSION_KINDS, { error: "chooseOption" }).default("new"),
+    })
+    .refine((data) => data.admission_kind !== "transfer_in" || data.udise_pen !== "", {
+      path: ["udise_pen"],
+      error: "penRequiredForTransfer",
+    })
+    // Without a section the roll number has nowhere to go: ask, never drop it (FR-UX-OFF-009).
+    .refine((data) => data.roll_no === "" || data.section_id !== "", {
+      path: ["section_id"],
+      error: "sectionForRollNo",
+    })
+    // A number belongs to somebody: without the name nobody could be called (FR-FIT-005).
+    .superRefine((data, context) => {
+      for (const who of CONTACTS) {
+        if (data[PHONE_OF[who]] !== "" && data[NAME_OF[who]] === "") {
+          context.addIssue({ code: "custom", path: [NAME_OF[who]], message: "nameForPhone" });
+        }
       }
-    }
-  });
-export type CreateStudentInput = z.output<typeof createStudentSchema>;
+    });
+export type CreateStudentInput = z.output<ReturnType<typeof createStudentSchema>>;
 type GuardianInput = NonNullable<StudentCreate["guardians"]>[number];
 
 /** The register may say "Late K. Rao": the name is recorded, nobody is added to call. */
@@ -438,6 +439,7 @@ function EntryForm({
 
   const form = useApiForm({
     schema: createStudentSchema,
+    prepareOnMount: true,
     invalidate: [["staff", "students"]],
     submit: async (data, key) => {
       const body = createBody(data, {

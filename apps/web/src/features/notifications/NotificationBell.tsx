@@ -1,9 +1,8 @@
 "use client";
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AnimatePresence, LazyMotion, m } from "motion/react";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -12,13 +11,17 @@ import { LoadingState } from "@/components/ui/LoadingState";
 import { Link } from "@/i18n/navigation";
 import { PASSIVE_HEADER } from "@/lib/bff/fetch";
 import { pollFailed, unwrap, useApiMutation, useBffClient } from "@/lib/bff/query";
-import { EASE_OUT, loadMotionFeatures, seconds } from "@/lib/motion";
-import { Presence } from "@/lib/presence";
+import { play } from "@/lib/motion";
+import { useLeave } from "@/lib/use-feel";
 import { bellPollDelay, NOTIFICATION_KEYS, notificationHref, type Notification } from "./data";
 import { NotificationDays } from "./NotificationItem";
 
 const LATEST = 8;
-const POPOVER_EASE = [...EASE_OUT] as [number, number, number, number];
+/** The panel grows out of the bell (docs/17 §5.5). */
+const GROW_FRAMES: Keyframe[] = [
+  { opacity: 0, transform: "scale(0.97)" },
+  { opacity: 1, transform: "none" },
+];
 
 /** Mark one notification read (opening it) and refresh the badge and lists. */
 export function useMarkRead() {
@@ -56,6 +59,7 @@ export function NotificationBell() {
   const panelId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
+  const panelRef = useRef<HTMLElement>(null);
   const failures = useRef(0);
   const [open, setOpen] = useState(false);
 
@@ -98,15 +102,16 @@ export function NotificationBell() {
   const markRead = useMarkRead();
   const markAll = useMarkAllRead();
 
-  // Escape (keyboard) closes at once, never animated (docs/17 §5.5): a new presence key
-  // unmounts the panel without its exit. A click elsewhere or on the bell lets it fade out.
-  const [presence, setPresence] = useState(0);
+  // Escape (keyboard) closes at once, never animated (docs/17 §5.5). A click elsewhere or on the
+  // bell lets it fade out, `inert` meanwhile. Both through the Web Animations API: this panel was
+  // the only user of the Motion library, 43 KB on every page of the console (FR-SHW-060).
+  const present = useLeave(open, panelRef, "quick");
+  useLayoutEffect(() => {
+    if (open) play(panelRef.current, GROW_FRAMES, "quick");
+  }, [open]);
   const close = useCallback((returnFocus: boolean) => {
     setOpen(false);
-    if (returnFocus) {
-      setPresence((value) => value + 1);
-      buttonRef.current?.focus();
-    }
+    if (returnFocus) buttonRef.current?.focus();
   }, []);
 
   useEffect(() => {
@@ -173,78 +178,64 @@ export function NotificationBell() {
       <span className="sr-only" role="status" aria-live="polite">
         {unread.data ? t("unreadCount", { count: unread.data }) : ""}
       </span>
-      {/* The panel grows out of the bell (origin top right): 150ms fade and scale from 0.97.
-          It exists only after a click, so Motion never server-renders a style attribute
-          (CSP, SEC-010). */}
-      {/* Self-contained (the console's MotionProvider already loaded these features). */}
-      <LazyMotion features={loadMotionFeatures} strict>
-        <AnimatePresence key={presence}>
-          {open ? (
-            <Presence key="panel">
-              {(exiting) => (
-                <m.section
-                  // While it fades out it takes no focus and no clicks (docs/17 §5.5).
-                  inert={exiting}
-                  id={panelId}
-                  aria-label={t("panelLabel")}
-                  initial={{ opacity: 0, transform: "scale(0.97)" }}
-                  animate={{ opacity: 1, transform: "scale(1)" }}
-                  exit={{ opacity: 0, transform: "scale(0.97)" }}
-                  transition={{ duration: seconds("quick"), ease: POPOVER_EASE }}
-                  className="absolute right-0 z-20 mt-2 w-[min(24rem,calc(100vw-2rem))] origin-top-right rounded-xl border border-border bg-surface p-4 text-ink shadow-popover max-sm:fixed max-sm:inset-x-4 max-sm:w-auto max-sm:origin-top"
-                >
-                  <div className="mb-2 flex items-center justify-between gap-2">
-                    <h2 className="text-base font-semibold">{t("title")}</h2>
-                    {count > 0 ? (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => markAll.mutate(undefined)}
-                        disabled={markAll.isPending}
-                      >
-                        {t("markAllRead")}
-                      </Button>
-                    ) : null}
-                  </div>
-                  {latest.isPending ? (
-                    <LoadingState label={t("loading")} />
-                  ) : latest.isError ? (
-                    <div className="space-y-3">
-                      <ApiErrorAlert error={latest.error} namespace="notifications" />
-                      <Button variant="secondary" size="sm" onClick={() => void latest.refetch()}>
-                        <Icon name="refresh" className="size-4" />
-                        {tc("retry")}
-                      </Button>
-                    </div>
-                  ) : latest.data.length === 0 ? (
-                    <EmptyState plain icon="bell" title={t("empty")} body={t("emptyBody")} />
-                  ) : (
-                    <div className="max-h-[60vh] space-y-4 overflow-y-auto overscroll-contain">
-                      <NotificationDays
-                        rows={latest.data}
-                        idPrefix={panelId}
-                        headingLevel={3}
-                        onOpen={openItem}
-                        onRead={(item) => markRead.mutate(item.id)}
-                      />
-                    </div>
-                  )}
-                  <ApiErrorAlert error={markRead.error ?? markAll.error} />
-                  <p className="mt-2 border-t border-border pt-2 text-sm">
-                    <Link
-                      href="/notifications"
-                      onClick={() => setOpen(false)}
-                      className="font-semibold text-primary underline"
-                    >
-                      {t("seeAll")}
-                    </Link>
-                  </p>
-                </m.section>
-              )}
-            </Presence>
-          ) : null}
-        </AnimatePresence>
-      </LazyMotion>
+      {/* The panel grows out of the bell (origin top right): 150ms fade and scale from 0.97. */}
+      {present ? (
+        <section
+          ref={panelRef}
+          // While it fades out it takes no focus and no clicks (docs/17 §5.5).
+          inert={!open}
+          id={panelId}
+          aria-label={t("panelLabel")}
+          className="absolute right-0 z-20 mt-2 w-[min(24rem,calc(100vw-2rem))] origin-top-right rounded-xl border border-border bg-surface p-4 text-ink shadow-popover max-sm:fixed max-sm:inset-x-4 max-sm:w-auto max-sm:origin-top"
+        >
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <h2 className="text-base font-semibold">{t("title")}</h2>
+            {count > 0 ? (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => markAll.mutate(undefined)}
+                disabled={markAll.isPending}
+              >
+                {t("markAllRead")}
+              </Button>
+            ) : null}
+          </div>
+          {latest.isPending ? (
+            <LoadingState label={t("loading")} />
+          ) : latest.isError ? (
+            <div className="space-y-3">
+              <ApiErrorAlert error={latest.error} namespace="notifications" />
+              <Button variant="secondary" size="sm" onClick={() => void latest.refetch()}>
+                <Icon name="refresh" className="size-4" />
+                {tc("retry")}
+              </Button>
+            </div>
+          ) : latest.data.length === 0 ? (
+            <EmptyState plain icon="bell" title={t("empty")} body={t("emptyBody")} />
+          ) : (
+            <div className="max-h-[60vh] space-y-4 overflow-y-auto overscroll-contain">
+              <NotificationDays
+                rows={latest.data}
+                idPrefix={panelId}
+                headingLevel={3}
+                onOpen={openItem}
+                onRead={(item) => markRead.mutate(item.id)}
+              />
+            </div>
+          )}
+          <ApiErrorAlert error={markRead.error ?? markAll.error} />
+          <p className="mt-2 border-t border-border pt-2 text-sm">
+            <Link
+              href="/notifications"
+              onClick={() => setOpen(false)}
+              className="font-semibold text-primary underline"
+            >
+              {t("seeAll")}
+            </Link>
+          </p>
+        </section>
+      ) : null}
     </div>
   );
 }

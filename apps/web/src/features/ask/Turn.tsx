@@ -1,11 +1,12 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { lazy, memo, Suspense, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { memo, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Badge, Pill } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { lazyPart } from "@/components/ui/LazyPart";
 import { Icon } from "@/components/ui/Icon";
 import { containsAadhaarNumber } from "@/lib/aadhaar";
 import { cn } from "@/lib/cn";
@@ -36,10 +37,6 @@ import { LiveStatus, WorkedFor } from "./Status";
 import { VerifiedAnswerDialog, type VerifiedDraft } from "./VerifiedAnswerDialog";
 import { WhereToLook } from "./WhereToLook";
 
-// The markdown renderer loads after the chat shell (keeps the route's first JS lean); until
-// then the text shows as plain paragraphs.
-const Markdown = lazy(() => import("./Markdown"));
-
 const NO_CITATIONS: ReadonlySet<number> = new Set();
 
 function PlainText({ text, trailing }: { text: string; trailing?: ReactNode }) {
@@ -50,6 +47,13 @@ function PlainText({ text, trailing }: { text: string; trailing?: ReactNode }) {
     </p>
   );
 }
+
+// The markdown renderer loads after the chat shell (keeps the route's first JS lean); until
+// then, or when it cannot be fetched, the text shows as plain paragraphs.
+const Markdown = lazyPart(() => import("./Markdown").then((module) => module.default), {
+  Waiting: PlainText,
+  quiet: true,
+});
 
 /** Prefill for "Save as verified answer": document sources only (the API accepts no others). */
 export function draftFrom(state: AskState, question: string): VerifiedDraft {
@@ -265,15 +269,13 @@ function Preview({ text, streaming }: { text: string; streaming: boolean }) {
         {t("previewLabel")}
       </p>
       <div className={cn(!streaming && "text-ink-muted")}>
-        <Suspense fallback={<PlainText text={shown} trailing={caret} />}>
-          <Markdown
-            text={shown}
-            citations={NO_CITATIONS}
-            cite={() => null}
-            trailing={caret}
-            className={cn(!streaming && "text-ink-muted")}
-          />
-        </Suspense>
+        <Markdown
+          text={shown}
+          citations={NO_CITATIONS}
+          cite={() => null}
+          trailing={caret}
+          className={cn(!streaming && "text-ink-muted")}
+        />
       </div>
     </div>
   );
@@ -297,9 +299,7 @@ function FinalText({ state, prefix, fade }: { state: AskState; prefix: string; f
   };
   return (
     <div className={cn(fade && "chat-fade")}>
-      <Suspense fallback={<PlainText text={state.text} />}>
-        <Markdown text={state.text} citations={known} sources={sources} cite={cite} />
-      </Suspense>
+      <Markdown text={state.text} citations={known} sources={sources} cite={cite} />
     </div>
   );
 }

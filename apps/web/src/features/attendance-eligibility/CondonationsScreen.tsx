@@ -27,12 +27,11 @@ import {
   nextStatuses,
   percentText,
   recommendCondonation,
-  recommendFormSchema,
   setCondonationStatus,
-  statusFormSchema,
   type Condonation,
   type CondonationStatus,
 } from "./data";
+import { recommendFormSchema, statusFormSchema } from "./schemas";
 
 const TONE: Record<CondonationStatus, BadgeTone> = {
   draft: "neutral",

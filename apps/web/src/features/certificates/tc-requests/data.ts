@@ -1,6 +1,6 @@
 import type { ApiClient, components } from "@schoolos/api-client";
 import { unwrap } from "@/lib/bff/query";
-import * as z from "@/lib/zod";
+import type { LogRequestInput } from "./schemas";
 
 /**
  * TC request log (FO-09; FR-CERT-026..FR-CERT-045): transfer certificate requests that reached
@@ -17,13 +17,16 @@ export const TC_REQUEST_STATUSES = [
   "issued",
   "cancelled",
 ] as const satisfies readonly TcRequestStatus[];
+
 export type TcRequestStatus = Schemas["TcRequestOut"]["status"];
+
 export const TC_REQUEST_CHANNELS = [
   "paper",
   "phone",
   "in_person",
   "other",
 ] as const satisfies readonly Schemas["TcRequestOut"]["channel"][];
+
 export const LEAVING_REASONS = [
   "parent_request",
   "parent_transferred",
@@ -37,25 +40,17 @@ export const TC_REQUEST_KEYS = {
 };
 
 export type TcRequest = Schemas["TcRequestOut"];
+
 export type TcRequestList = Schemas["TcRequestList"];
 
 /** The list filter: a status, only overdue requests, or everything (""). */
 export type TcRequestFilter = "" | "overdue" | TcRequestStatus;
+
 export const TC_REQUEST_FILTERS: readonly TcRequestFilter[] = [
   "",
   "overdue",
   ...TC_REQUEST_STATUSES,
 ];
-
-/** The log dialog's fields; empty strings mean "not given". */
-export const logRequestSchema = z.object({
-  student_id: z.string().min(1, { error: "required" }),
-  received_on: z.iso.date({ error: "invalidDate" }),
-  channel: z.enum(TC_REQUEST_CHANNELS, { error: "chooseOption" }),
-  leaving_date: z.union([z.literal(""), z.iso.date({ error: "invalidDate" })]).optional(),
-  leaving_reason: z.union([z.literal(""), z.enum(LEAVING_REASONS)]).optional(),
-});
-export type LogRequestInput = z.output<typeof logRequestSchema>;
 
 /** The body the API takes (FR-CERT-026): optional values left out when empty. */
 export function logRequestBody(input: LogRequestInput): Schemas["TcRequestIn"] {

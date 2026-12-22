@@ -24,16 +24,8 @@ import { formList, useApiForm } from "@/lib/forms";
 import { optionalEmail, text } from "@/lib/validation";
 import * as z from "@/lib/zod";
 import { USER_KEYS, useRoles, useSchoolName, useSignInName, useStaffPerson } from "./data";
-import {
-  refineScopes,
-  RoleCheckboxes,
-  rolesField,
-  ScopeEditor,
-  scopeExtra,
-  scopeFields,
-  scopesBody,
-  userFieldMap,
-} from "./parts";
+import { RoleCheckboxes, ScopeEditor, scopeExtra, scopesBody, userFieldMap } from "./parts";
+import { refineScopes, rolesField, scopeFields } from "./scope-schema";
 import {
   EMAIL_MAX,
   NAME_MAX,

@@ -190,6 +190,53 @@ describe("SponsorsScreen (FR-FEE-200..209)", () => {
   });
 });
 
+describe("Sponsor utilisation as CSV (FR-SHW-044)", () => {
+  const REPORT = "GET /bff/api/v1/fees/reports/sponsors";
+  const CSV = "GET /bff/api/v1/fees/reports/sponsors.csv";
+  const openReport = async (permissions: string[]) => {
+    signedIn(permissions);
+    stub.routes[REPORT] = () =>
+      Response.json({
+        academic_year_id: null,
+        academic_year_label: "2026-27",
+        as_of: "2026-12-22",
+        rows: [
+          {
+            sponsor_id: SPONSOR_ID,
+            sponsor_name: SPONSOR.name,
+            sponsor_type: "trust",
+            students: 2,
+            expected: "10500.00",
+            received: "2500.00",
+            outstanding: "8000.00",
+            utilisation_percent: "23.81",
+          },
+        ],
+        expected: "10500.00",
+        received: "2500.00",
+        outstanding: "8000.00",
+      });
+    stub.routes[CSV] = () => new Response("sponsor\n", { headers: { "content-type": "text/csv" } });
+    const user = userEvent.setup();
+    renderWithIntl(<SponsorsScreen />);
+    await user.click(await screen.findByRole("tab", { name: en.tabReport }));
+    await screen.findByText("23.81%");
+    return user;
+  };
+
+  it("downloads the report for a person who may take fee reports out", async () => {
+    Object.assign(URL, { createObjectURL: vi.fn(() => "blob:csv"), revokeObjectURL: vi.fn() });
+    const user = await openReport(["finance.read", "fee.report"]);
+    await user.click(screen.getByRole("button", { name: en.download }));
+    await waitFor(() => expect(stub.callsTo(CSV)).toHaveLength(1));
+  });
+
+  it("offers no download without that right", async () => {
+    await openReport(["finance.read"]);
+    expect(screen.queryByRole("button", { name: en.download })).not.toBeInTheDocument();
+  });
+});
+
 describe("SponsorDetailScreen (FR-FEE-210..215)", () => {
   it("records one payment split across students", { timeout: 20_000 }, async () => {
     signedIn(["fee.collect", "finance.read"]);

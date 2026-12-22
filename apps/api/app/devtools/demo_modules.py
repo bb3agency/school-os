@@ -20,9 +20,10 @@ with trainings, the committees and the exam schedule with HPC (they are called b
    already on). The model calls still need ``SOS_KB_ENABLED`` (``make dev-host`` turns it on in
    local with the offline fake provider unless ``.env`` sets it).
 2. **Daily attendance** (office admin; FR-DEMO-022): every working day of the current year so far
-   (school calendar), up to yesterday, for every section; most children present, a few with
+   (school calendar), up to today, for every section; most children present, a few with
    frequent absences (some below 75%, some close to it) and a short recent streak for the
-   frequent absentees. Today is left unmarked so a class teacher can mark it live.
+   frequent absentees. Today is left unmarked in :data:`TODAY_LEFT`, so that Home names the
+   sections still to come and a class teacher can mark one live (FR-SHW-026).
 3. **Report cards** (FR-DEMO-023, FR-DEMO-024): Classes VI-X follow the AP State Board CCE
    scheme; "Unit test 1 (demo)" is tagged FA1 and locked; the class teachers of VI-A and VII-A
    save phrase-bank remark drafts (all of VI-A, half of VII-A); the exam coordinator generates
@@ -31,7 +32,7 @@ with trainings, the committees and the exam schedule with HPC (they are called b
 4. **Attendance-shortage letters** (principal; FR-DEMO-025): letters for two Class XII children
    below the board's threshold, handed to the family; the others are left to issue live.
 5. **PTM** (office admin; FR-DEMO-026): a Term 1 meeting for the Class X sections on the first
-   working day at least a week ahead, with slots for every child.
+   working Saturday at least a week ahead, with slots for every child.
 6. **Safety checks** (office admin; FR-DEMO-027): a fire drill done five months ago (overdue at
    four months), a disaster drill and an electrical check in time, and a fire equipment check
    that found something to fix.
@@ -138,6 +139,9 @@ USUAL_ABSENT: Final = 4
 USUAL_LATE: Final = 3
 USUAL_LEAVE: Final = 1
 STREAK_DAYS: Final = 3
+# Today's registers are in, except these: Home says who has not marked yet and the class teacher
+# of VI-A takes the register live (FR-SHW-026).
+TODAY_LEFT: Final = frozenset({("VI", "A"), ("VII", "B"), ("IX", "C"), ("XII", "D")})
 
 # 3. report cards
 SCHEME_KEY: Final = "bseap-cce"
@@ -438,10 +442,12 @@ def _ensure_attendance(plan: TenantPlan, actor: Actor, created: Counter[str]) ->
     with tenant_session(plan.tenant_id, actor.user_id) as session:
         year = _year(session)
         sections = sorted(_sections(session, year.id).items(), key=lambda kv: str(kv[1]))
-    yesterday = min(academics.today_ist() - dt.timedelta(days=1), year.ends_on)
-    if yesterday < year.starts_on:
-        return
-    for (code, _), section_id in sections:
+    today = min(academics.today_ist(), year.ends_on)
+    for (code, name), section_id in sections:
+        left = (code, name) in TODAY_LEFT and today == academics.today_ist()
+        last_day = today - dt.timedelta(days=1) if left else today
+        if last_day < year.starts_on:
+            continue
         with tenant_session(plan.tenant_id, actor.user_id) as session:
             created["attendance_marks"] += section_attendance(
                 session,
@@ -449,7 +455,7 @@ def _ensure_attendance(plan: TenantPlan, actor: Actor, created: Counter[str]) ->
                 actor,
                 section_id,
                 year,
-                yesterday,
+                last_day,
                 board_class=code == LETTER_CLASS,
             )
 
@@ -499,7 +505,8 @@ def _ensure_subject_mapping(plan: TenantPlan, actor: Actor, created: Counter[str
             created["papers_linked"] += out.mapped
 
 
-def _ensure_card_exam(plan: TenantPlan, actor: Actor, created: Counter[str]) -> None:
+def _ensure_card_exam(plan: TenantPlan, actor: Actor, created: Counter[str]) -> bool:
+    """Tag and lock the exam of the cards; False when it has not been held yet (FR-SHW-020)."""
     with tenant_session(plan.tenant_id, actor.user_id) as session:
         year = _year(session)
         exam = next(
@@ -508,6 +515,8 @@ def _ensure_card_exam(plan: TenantPlan, actor: Actor, created: Counter[str]) -> 
         )
         if exam is None:
             raise DemoModulesError("the demo's first exam is missing")
+        if exam.held_on >= academics.today_ist():
+            return False
         if exam.exam_type is None and not exam.locked:
             exam = academics.set_exam_assessment(
                 session,
@@ -520,6 +529,7 @@ def _ensure_card_exam(plan: TenantPlan, actor: Actor, created: Counter[str]) -> 
         if not exam.locked:
             academics.lock_exam(session, actor.ctx, exam.id)
             created["exam_locks"] += 1
+    return True
 
 
 def _ensure_remarks(
@@ -558,7 +568,8 @@ def _ensure_remarks(
 def _ensure_report_cards(plan: TenantPlan, actors: ModuleActors, created: Counter[str]) -> None:
     _ensure_schemes(plan, actors.principal, created)
     _ensure_subject_mapping(plan, actors.exam_coordinator, created)
-    _ensure_card_exam(plan, actors.exam_coordinator, created)
+    if not _ensure_card_exam(plan, actors.exam_coordinator, created):
+        return
     coordinator, principal = actors.exam_coordinator, actors.principal
     with tenant_session(plan.tenant_id, coordinator.user_id) as session:
         year = _year(session)
@@ -625,15 +636,20 @@ def _meeting_day(
     actor: Actor,
     section_id: uuid.UUID,
     year: AcademicYearOut,
-    days_ahead: int = PTM_DAYS_AHEAD,
+    *,
+    days_ahead: int,
+    weekday: int | None,
 ) -> dt.date | None:
     earliest = academics.today_ist() + dt.timedelta(days=days_ahead)
+    first: dt.date | None = None
     for month in _months(earliest, min(earliest + dt.timedelta(days=62), year.ends_on)):
         view = academics.attendance_month(session, actor.ctx, section_id, month)
         found = [d for d in view.working_days if earliest <= d <= year.ends_on]
-        if found:
-            return found[0]
-    return None
+        first = first or next(iter(found), None)
+        wanted = [d for d in found if weekday is None or d.weekday() == weekday]
+        if wanted:
+            return wanted[0]
+    return first
 
 
 def ensure_ptm(
@@ -644,10 +660,11 @@ def ensure_ptm(
     title: str = PTM_TITLE,
     class_code: str = PTM_CLASS,
     days_ahead: int = PTM_DAYS_AHEAD,
+    weekday: int | None = None,
 ) -> None:
     """A Term 1 meeting for every section of ``class_code`` on the first working day at least
-    ``days_ahead`` days ahead, with a slot for every child (once per title). Also used by
-    ``make seed-synthetic`` (FR-SEED-027)."""
+    ``days_ahead`` days ahead (on ``weekday`` when one comes in time), with a slot for every
+    child (once per title). Also used by ``make seed-synthetic`` (FR-SEED-027)."""
     with tenant_session(plan.tenant_id, actor.user_id) as session:
         if any(e.title == title for e in ptm.list_events(session, actor.ctx).items):
             return
@@ -659,7 +676,9 @@ def ensure_ptm(
         )
         if not sections:
             return
-        held_on = _meeting_day(session, actor, sections[0][1], year, days_ahead)
+        held_on = _meeting_day(
+            session, actor, sections[0][1], year, days_ahead=days_ahead, weekday=weekday
+        )
         if held_on is None:
             return
         event = ptm.create_event(
@@ -697,7 +716,7 @@ def _ensure_checks(plan: TenantPlan, actor: Actor, lead: Actor, created: Counter
                 CheckCreate.model_validate(
                     {
                         "kind": spec.kind,
-                        "done_on": today - dt.timedelta(days=spec.days_ago),
+                        "done_on": demo.weekday_before(today, spec.days_ago),
                         "led_by_membership_id": lead.ctx.membership_id,
                         "participants_count": spec.participants,
                         "duration_minutes": spec.minutes,
@@ -714,13 +733,17 @@ def _ensure_checks(plan: TenantPlan, actor: Actor, lead: Actor, created: Counter
 
 def policy_pdf() -> bytes:
     """A one-page PDF that says what it is (synthetic, generated; no personal data)."""
-    lines = (
+    return one_page_pdf(
         "Sunrise Synthetic Demo School",
         "Use of AI tools by staff (demo policy)",
         "Synthetic sample for demonstrations. Not a real school policy.",
         "Use the AI features inside SchoolOS for school records.",
         "Never paste personal data into other AI tools.",
     )
+
+
+def one_page_pdf(*lines: str) -> bytes:
+    """Plain ASCII ``lines`` on one A4 page."""
     text = "BT /F1 12 Tf 72 760 Td 16 TL " + " ".join(f"({line}) '" for line in lines) + " ET"
     stream = text.encode("ascii")
     objects = [
@@ -935,7 +958,7 @@ def _ensure_followups(
             account_id = accounts[spec.account].account_id
             if fees.followup_log(session, actor.ctx, account_id).total:
                 continue
-            entry_on = today - dt.timedelta(days=spec.days_ago)
+            entry_on = demo.weekday_before(today, spec.days_ago)
             fees.record_followup(
                 session,
                 actor.ctx,
@@ -992,7 +1015,7 @@ def seed_modules(plan: TenantPlan, *, uploader: Uploader | None) -> dict[str, in
     _ensure_attendance(plan, actors.office_admin, created)
     _ensure_report_cards(plan, actors, created)
     _ensure_letters(plan, actors.principal, created)
-    ensure_ptm(plan, actors.office_admin, created)
+    ensure_ptm(plan, actors.office_admin, created, weekday=demo.SATURDAY)
     _ensure_checks(plan, actors.office_admin, actors.principal, created)
     if uploader is not None:
         _ensure_policy(plan, actors.principal, uploader, created)
@@ -1030,6 +1053,7 @@ __all__ = [
     "counts",
     "ensure_ptm",
     "frequent_absentee",
+    "one_page_pdf",
     "policy_pdf",
     "prepare_school",
     "section_attendance",

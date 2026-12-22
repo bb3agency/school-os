@@ -28,7 +28,6 @@ import {
   SOURCES,
   STAGES,
   createEnquiry,
-  enquirySchema,
   fetchOverview,
   searchEnquiries,
   type Enquiry,
@@ -36,6 +35,7 @@ import {
   type Overview,
   type SearchFilters,
 } from "./data";
+import { enquirySchema } from "./schemas";
 import {
   AdmissionsHeader,
   AdmissionsTabs,

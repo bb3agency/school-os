@@ -3,12 +3,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useRef, useState, type FormEvent } from "react";
-import * as z from "@/lib/zod";
 import { progressClasses } from "@/components/ui/progress-classes";
 import { DataTableV2, type ColumnV2 } from "@/components/console";
 import { FileField } from "@/components/form/FileField";
 import { Alert } from "@/components/ui/Alert";
-import { Pill, type PillVariant } from "@/components/ui/Badge";
+import { Pill } from "@/components/ui/Badge";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { ErrorSummary, type SummaryError } from "@/components/ui/ErrorSummary";
@@ -37,36 +36,15 @@ import {
   type ImportTemplate,
 } from "./types";
 import { ERP_PRESET, TemplateLibrary } from "./presets";
+import { IMPORTS_KEY, IMPORTS_LIST_KEY, ImportStatusBadge, SourceName } from "./status";
 import { extensionOf, uploadDocument, useUploadKeys, type UploadProgress } from "./upload";
 
-export const IMPORTS_KEY = ["staff", "imports"] as const;
-/** Every list of imports (the imports page and the home's recent imports). */
-export const IMPORTS_LIST_KEY = ["staff", "imports", "list"] as const;
 /** FR-IMP-001: XLSX or CSV (a Google Sheets download), at most 10 MB. */
 export const MAX_IMPORT_BYTES = 10 * 1024 * 1024;
 /** The upload card's id: the header's upload link jumps to it (the form's submit is the primary). */
 const UPLOAD_ANCHOR = "upload-spreadsheet";
 const ACCEPT =
   ".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv";
-
-/** Workflow pills: busy = in progress, waiting for you = review, added = done. */
-const importPill: Record<ImportBatch["status"], PillVariant> = {
-  uploaded: "progress",
-  parsing: "progress",
-  parsed: "review",
-  validating: "progress",
-  validated: "review",
-  committing: "progress",
-  committed: "done",
-  reverting: "progress",
-  reverted: "tag",
-  failed: "negative",
-};
-
-export function ImportStatusBadge({ status }: { status: ImportBatch["status"] }) {
-  const t = useTranslations("imports.status");
-  return <Pill variant={importPill[status]}>{t(status)}</Pill>;
-}
 
 /** Upload → Map columns → Check rows → Add: the step an import has reached (4 = all done). */
 export function importStep(status: ImportBatch["status"]): number {
@@ -105,11 +83,6 @@ export function ImportSteps({ current, failed = false }: { current: number; fail
   );
 }
 
-export function SourceName({ source }: { source: string }) {
-  const t = useTranslations("students.sources");
-  return <>{isValueSource(source) ? t(source) : source}</>;
-}
-
 export type FileProblem = "fileMissing" | "fileType" | "fileTooLarge";
 
 export function checkSpreadsheet(file: File | null | undefined): FileProblem | null {
@@ -118,10 +91,6 @@ export function checkSpreadsheet(file: File | null | undefined): FileProblem | n
   if (file.size > MAX_IMPORT_BYTES) return "fileTooLarge";
   return null;
 }
-
-const uploadSchema = z.object({
-  source: z.enum(VALUE_SOURCES, { error: "chooseOption" }),
-});
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -192,16 +161,17 @@ export function UploadSpreadsheet({
     const form = event.currentTarget;
     const file = fileRef.current?.files?.[0];
     const found = checkSpreadsheet(file);
-    const parsed = uploadSchema.safeParse(formValues(form));
+    const source = formValues(form).source ?? "";
+    const known = isValueSource(source);
     setProblem(found);
-    setSourceError(parsed.success ? undefined : tv("chooseOption"));
+    setSourceError(known ? undefined : tv("chooseOption"));
     setError(undefined);
-    if (found || !file || !parsed.success) {
+    if (found || !file || !known) {
       // The error summary takes focus and links to each field (docs/17 §4.4).
       setAttempt((value) => value + 1);
       return;
     }
-    start(file, parsed.data.source)
+    start(file, source)
       .then((batch) => {
         uploadKeys.succeeded();
         // The new import is in the list at once, not after the cache time (FR-UX-OFF-011).

@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, renderWithIntl } from "@/test/render";
 import { me, STUDENT } from "@/test/school-fixtures";
-import { logRequestBody, logRequestSchema, prepareHref, type TcRequest } from "./data";
+import { logRequestBody, prepareHref, type TcRequest } from "./data";
+import { logRequestSchema } from "./schemas";
 import { TcRequestsScreen } from "./TcRequestsScreen";
 
 vi.mock("next/navigation", async (importOriginal) => {

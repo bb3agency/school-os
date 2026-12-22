@@ -3,7 +3,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useMemo, useState } from "react";
-import * as z from "@/lib/zod";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Badge, Pill } from "@/components/ui/Badge";
 import { Icon } from "@/components/ui/Icon";
@@ -16,7 +15,6 @@ import { DOCUMENT_KEYS, startDocumentDownload, useSchoolMembers, useSchoolRoles 
 import {
   badgeTone,
   DOCUMENT_PERM,
-  MAX_ACL,
   PRINCIPAL_TYPES,
   versionBadge,
   versionReason,
@@ -82,23 +80,6 @@ export function parseAclValue(value: string): AclEntry | null {
     return null;
   }
   return { principal_type: type as PrincipalType, principal_ref: ref };
-}
-
-/** zod field for the ACL checkboxes (values `type:ref`), with the API's limit. */
-export const aclField = z
-  .array(z.string().refine((value) => parseAclValue(value) !== null, { error: "chooseOption" }))
-  .max(MAX_ACL, { error: "tooManyAclEntries" });
-
-/** "Whole school" or "only some": the second needs at least one choice. */
-export const visibilityField = z.enum(["school", "limited"], { error: "chooseOption" });
-
-export function refineAcl(
-  data: { visibility: "school" | "limited"; acl: string[] },
-  context: z.RefinementCtx,
-): void {
-  if (data.visibility === "limited" && data.acl.length === 0) {
-    context.addIssue({ code: "custom", path: ["acl"], message: "chooseWhoCanSee" });
-  }
 }
 
 export function aclBody(data: { visibility: "school" | "limited"; acl: string[] }): AclEntry[] {

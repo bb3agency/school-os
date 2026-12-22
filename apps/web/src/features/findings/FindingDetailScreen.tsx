@@ -26,7 +26,8 @@ import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { RetryFailed } from "@/lib/bff/retry-failed";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
-import { optionalText, text, UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
+import { optionalText, text } from "@/lib/validation";
 import {
   attributeLabel,
   DQ_KEYS,

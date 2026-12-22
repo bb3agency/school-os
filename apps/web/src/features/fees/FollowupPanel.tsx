@@ -1,8 +1,8 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import * as z from "@/lib/zod";
 import { DateField } from "@/components/form/DateField";
 import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
@@ -38,37 +38,39 @@ import {
 import { FeesGate } from "./parts";
 
 const INVALIDATE = [FOLLOWUP_KEYS.all, ["staff", "fees"] as const];
-const date = z
-  .string()
-  .trim()
-  .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), { error: "invalidDate" });
+const date = (z: Zod) =>
+  z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^\d{4}-\d{2}-\d{2}$/.test(v), { error: "invalidDate" });
 
-const schema = z
-  .object({
-    action: z.string().min(1, { error: "chooseOption" }),
-    outcome: z.string(),
-    entry_on: date,
-    promised_by: date,
-    promised_amount: z
-      .string()
-      .trim()
-      .regex(/^(\d{1,7}(\.\d{1,2})?)?$/, { error: "invalidAmount" }),
-    pause_until: date,
-    pause_reason: z.string(),
-    corrects_id: z.string(),
-    note: z.string().max(NOTE_MAX, { error: "tooLong" }),
-  })
-  .superRefine((v, ctx) => {
-    if (v.outcome === "promised_to_pay" && v.promised_by === "") {
-      ctx.addIssue({ code: "custom", path: ["promised_by"], message: "required" });
-    }
-    if (v.pause_until !== "" && v.pause_reason === "") {
-      ctx.addIssue({ code: "custom", path: ["pause_reason"], message: "chooseOption" });
-    }
-    if (v.pause_until === "" && v.pause_reason !== "") {
-      ctx.addIssue({ code: "custom", path: ["pause_until"], message: "required" });
-    }
-  });
+const schema = (z: Zod) =>
+  z
+    .object({
+      action: z.string().min(1, { error: "chooseOption" }),
+      outcome: z.string(),
+      entry_on: date(z),
+      promised_by: date(z),
+      promised_amount: z
+        .string()
+        .trim()
+        .regex(/^(\d{1,7}(\.\d{1,2})?)?$/, { error: "invalidAmount" }),
+      pause_until: date(z),
+      pause_reason: z.string(),
+      corrects_id: z.string(),
+      note: z.string().max(NOTE_MAX, { error: "tooLong" }),
+    })
+    .superRefine((v, ctx) => {
+      if (v.outcome === "promised_to_pay" && v.promised_by === "") {
+        ctx.addIssue({ code: "custom", path: ["promised_by"], message: "required" });
+      }
+      if (v.pause_until !== "" && v.pause_reason === "") {
+        ctx.addIssue({ code: "custom", path: ["pause_reason"], message: "chooseOption" });
+      }
+      if (v.pause_until === "" && v.pause_reason !== "") {
+        ctx.addIssue({ code: "custom", path: ["pause_until"], message: "required" });
+      }
+    });
 
 /** What parents say most: "in three days", "next week", "in two weeks". */
 const PROMISE_DAYS = [3, 7, 14] as const;
@@ -269,7 +271,7 @@ function LiftDialog({ accountId }: { accountId: string }) {
       title={t("liftTitle")}
       description={t("liftBody")}
       confirmLabel={t("lift")}
-      schema={z.object({})}
+      schema={(z) => z.object({})}
       invalidate={INVALIDATE}
       errorNamespace="fees"
       submit={(_input, key) =>

@@ -3,7 +3,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -144,7 +143,7 @@ function MandateActions({ mandate }: { mandate: AutopayMandate }) {
           description={t("pauseBody")}
           consequence={t("pauseConsequence")}
           confirmLabel={t("pause")}
-          schema={z.object({})}
+          schema={(z) => z.object({})}
           invalidate={[AUTOPAY_KEYS.all]}
           errorNamespace="fees"
           submit={() =>
@@ -166,7 +165,7 @@ function MandateActions({ mandate }: { mandate: AutopayMandate }) {
           title={t("resumeTitle", { name })}
           description={t("resumeBody")}
           confirmLabel={t("resume")}
-          schema={z.object({})}
+          schema={(z) => z.object({})}
           invalidate={[AUTOPAY_KEYS.all]}
           errorNamespace="fees"
           submit={() =>
@@ -190,7 +189,7 @@ function MandateActions({ mandate }: { mandate: AutopayMandate }) {
           consequence={t("cancelConsequence")}
           confirmLabel={t("cancelConfirm")}
           confirmVariant="danger"
-          schema={z.object({ reason: z.enum(CANCEL_REASONS as [string, ...string[]]) })}
+          schema={(z) => z.object({ reason: z.enum(CANCEL_REASONS as [string, ...string[]]) })}
           invalidate={[AUTOPAY_KEYS.all]}
           errorNamespace="fees"
           submit={(input) =>
@@ -413,7 +412,7 @@ function InviteDialog({ accountId, studentId }: { accountId: string; studentId: 
       description={t("inviteBody")}
       confirmLabel={t("inviteConfirm")}
       confirmDisabled={options.length === 0}
-      schema={z.object({ guardian_id: z.string().uuid() })}
+      schema={(z) => z.object({ guardian_id: z.string().uuid() })}
       invalidate={[AUTOPAY_KEYS.all]}
       errorNamespace="fees"
       submit={(input) =>

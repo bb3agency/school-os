@@ -1,9 +1,10 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import type { components } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import { useId } from "react";
-import * as z from "@/lib/zod";
+import type * as z from "@/lib/zod";
 import { DateField } from "@/components/form/DateField";
 import { Alert } from "@/components/ui/Alert";
 import { Badge, type BadgeTone } from "@/components/ui/Badge";
@@ -21,7 +22,7 @@ import { GuardedTextField } from "./fields";
 import { FormDialog } from "./FormDialog";
 import { PERM, type Permissions } from "./me";
 import { EnrolmentDialog, etag, isStaleConflict, isStudying, ReloadAction } from "./StudentEdit";
-import { useSchoolStructure } from "./StudentList";
+import { useSchoolStructure } from "./structure";
 import { problemCode } from "./ProblemAlert";
 import type { Student } from "./types";
 
@@ -57,15 +58,16 @@ const statusTone: Record<EnrolmentStatus, BadgeTone> = {
 
 /* ------------------------------------------------------------------ forms */
 
-export const enrolmentPatchSchema = z.object({
-  roll_no: z
-    .string()
-    .trim()
-    .max(16, { error: "tooLong" })
-    .refine((value) => !containsFullAadhaar(value), { error: "invalid" }),
-  section_id: z.string().trim().optional().default(""),
-});
-export type EnrolmentPatchInput = z.output<typeof enrolmentPatchSchema>;
+export const enrolmentPatchSchema = (z: Zod) =>
+  z.object({
+    roll_no: z
+      .string()
+      .trim()
+      .max(16, { error: "tooLong" })
+      .refine((value) => !containsFullAadhaar(value), { error: "invalid" }),
+    section_id: z.string().trim().optional().default(""),
+  });
+export type EnrolmentPatchInput = z.output<ReturnType<typeof enrolmentPatchSchema>>;
 
 /** PATCH body with only what changed: an emptied roll number is `null` (cleared). */
 export function enrolmentPatchBody(current: Enrolment, data: EnrolmentPatchInput) {
@@ -76,14 +78,15 @@ export function enrolmentPatchBody(current: Enrolment, data: EnrolmentPatchInput
   return body;
 }
 
-export const endEnrolmentSchema = z.object({
-  status: z.enum(END_STATUSES, { error: "chooseOption" }),
-  ended_on: z
-    .string()
-    .trim()
-    .refine((value) => value === "" || toIsoDate(value) !== null, { error: "invalid" })
-    .transform((value) => (value === "" ? null : toIsoDate(value))),
-});
+export const endEnrolmentSchema = (z: Zod) =>
+  z.object({
+    status: z.enum(END_STATUSES, { error: "chooseOption" }),
+    ended_on: z
+      .string()
+      .trim()
+      .refine((value) => value === "" || toIsoDate(value) !== null, { error: "invalid" })
+      .transform((value) => (value === "" ? null : toIsoDate(value))),
+  });
 
 /** 412 and a closed enrolment both mean "your page is out of date": offer a reload. */
 function reloadAction(error: unknown) {

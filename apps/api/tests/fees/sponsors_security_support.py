@@ -178,6 +178,9 @@ def matrix_specs() -> dict[tuple[str, str], Builder]:
             lambda w, a: f"/api/v1/fees/sponsor-payments/{_shared(w, a)['payment']}"
         ),
         ("GET", "/api/v1/fees/reports/sponsors"): g(lambda w, a: "/api/v1/fees/reports/sponsors"),
+        ("GET", "/api/v1/fees/reports/sponsors.csv"): g(
+            lambda w, a: "/api/v1/fees/reports/sponsors.csv"
+        ),
     }
 
 

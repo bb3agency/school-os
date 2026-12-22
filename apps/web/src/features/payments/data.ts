@@ -3,7 +3,6 @@
 import type { components } from "@schoolos/api-client";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import type { Loadable } from "@/lib/loadable";
-import * as z from "@/lib/zod";
 
 /**
  * Online fee payments through the school's own Razorpay account (R2-2D; ADR-0042; docs/17 §5.8).
@@ -15,25 +14,42 @@ import * as z from "@/lib/zod";
  */
 
 export const CONFIGURE = "payments.configure";
+
 export const FINANCE_READ = "finance.read";
+
 export const COLLECT = "fee.collect";
+
 export const MANAGE = "fee.manage";
+
 /** Online reconciliation (R2-2E permission, shared with bank statements). */
 export const RECONCILE = "fee.reconcile";
+
 export const NOTE_MIN = 10;
+
 export const NOTE_MAX = 500;
 
 type S = components["schemas"];
+
 export type Connection = S["PaymentConnectionOut"];
+
 export type WebhookSetup = S["WebhookSetupOut"];
+
 export type ManualConnect = S["ManualConnectOut"];
+
 export type ConnectionTest = S["ConnectionTestOut"];
+
 export type Intent = S["PaymentIntentOut"];
+
 export type IntentStatus = Intent["status"];
+
 export type ReconItem = S["ReconciliationItemOut"];
+
 export type ReconPage = S["ReconciliationPage"];
+
 export type ReconSummary = S["ReconciliationSummaryOut"];
+
 export type ItemKind = ReconItem["kind"];
+
 export type ItemStatus = ReconItem["status"];
 
 export const ITEM_KINDS: readonly ItemKind[] = [
@@ -45,6 +61,7 @@ export const ITEM_KINDS: readonly ItemKind[] = [
   "settlement_missing",
   "unknown_intent",
 ];
+
 export const ITEM_STATUSES: readonly ItemStatus[] = ["open", "explained", "resolved"];
 
 export const KEYS = {
@@ -63,15 +80,6 @@ export function ifMatch(version: number): string {
 
 /** Razorpay key ids: `rzp_test_…` or `rzp_live_…` (FR-PAY-003). */
 export const KEY_ID = /^rzp_(test|live)_[A-Za-z0-9]{6,30}$/;
-
-export const manualSchema = z.object({
-  key_id: z.string().trim().regex(KEY_ID, { error: "invalidKeyId" }),
-  key_secret: z.string().min(8, { error: "required" }).max(100),
-});
-
-export const explainSchema = z.object({
-  note: z.string().trim().min(NOTE_MIN, { error: "tooShort" }).max(NOTE_MAX, { error: "tooLong" }),
-});
 
 export function useConnection(enabled = true): Loadable<Connection> {
   const api = useBffClient("staff");

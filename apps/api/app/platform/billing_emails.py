@@ -40,6 +40,11 @@ row of ``platform.usage_threshold_events`` (plan limits at 80 and 100 %, the AI 
 (``platform.usage_threshold_emails``; audit ``usage.threshold_emailed``). When 80 and 100 of
 the same metric and period are both new, only 100 is sent and 80 is recorded ``superseded``.
 
+**Trial end (docs/16 §9.2; FR-SHW-043).** The same task reminds the billing contact of a school in
+trial 14 and 3 days before the trial ends (``billing_emails.trial_reminders``), once per step and
+end date (``platform.trial_reminders``; audit ``subscription.trial_reminder_emailed``), with the
+claim and outcome rules above. An extended trial is reminded again before its new end.
+
 Addresses, subjects and bodies are never logged, audited or stored: log lines carry the
 template key, IDs, counts and outcome codes only (invariant 5).
 """
@@ -85,6 +90,8 @@ log = get_logger(__name__)
 
 REMINDER_ACTION: Final = "invoice.reminder_emailed"
 THRESHOLD_ACTION: Final = "usage.threshold_emailed"
+TRIAL_ACTION: Final = "subscription.trial_reminder_emailed"
+TRIAL_TEMPLATE: Final = "trial_reminder.ends_soon"
 PAUSED_ACTION: Final = "invoice.reminders_paused"
 RESUMED_ACTION: Final = "invoice.reminders_resumed"
 AI_ANSWERS_METRIC: Final = "ai_answers"
@@ -667,10 +674,192 @@ def send_threshold_emails(*, at: dt.datetime | None = None) -> dict[str, int]:
     return counts
 
 
+# --- trial end (docs/16 §9.2; FR-SHW-043) -------------------------------------------------------
+
+
+@lru_cache(maxsize=1)
+def trial_schedule() -> tuple[tuple[str, int], ...]:
+    """(key, days before the trial's end), the earliest reminder first."""
+    steps: list[tuple[str, int]] = []
+    for item in _cfg()["trial_reminders"]["schedule"]:
+        key, days = item.get("key"), item.get("days_before")
+        if not isinstance(key, str) or not _STEP_KEY_RE.match(key):
+            raise BillingEmailConfigError(f"bad trial reminder key {key!r}")
+        if not isinstance(days, int) or not 1 <= days <= 60:
+            raise BillingEmailConfigError(f"{key}: days_before must be 1..60")
+        steps.append((key, days))
+    if len({k for k, _ in steps}) != len(steps) or not steps:
+        raise BillingEmailConfigError("trial reminder keys must be unique and at least one")
+    return tuple(sorted(steps, key=lambda s: -s[1]))
+
+
+def due_trial_step(started_on: dt.date, ends_on: dt.date, today: dt.date) -> str | None:
+    """The latest step due today or up to ``catch_up_days`` earlier; never for a day before the
+    trial began, and nothing from the end day on."""
+    if today >= ends_on:
+        return None
+    earliest = today - dt.timedelta(days=int(_cfg()["trial_reminders"]["catch_up_days"]))
+    due = None
+    for key, days in trial_schedule():
+        day = ends_on - dt.timedelta(days=days)
+        if max(earliest, started_on) <= day <= today:
+            due = key
+    return due
+
+
+@dataclass(frozen=True, slots=True)
+class _TrialClaim:
+    row_id: uuid.UUID
+    subscription_id: uuid.UUID
+    tenant_id: uuid.UUID
+    step: str
+    ends_on: dt.date
+    message: EmailMessage
+
+
+def _claim_trial(subscription_id: uuid.UUID, today: dt.date) -> _TrialClaim | None:
+    subs, t = m.subscriptions, m.trial_reminders
+    with platform_session() as s:
+        sub = (
+            s.execute(
+                select(subs).where(subs.c.id == subscription_id).with_for_update(skip_locked=True)
+            )
+            .mappings()
+            .one_or_none()
+        )
+        if sub is None or sub["status"] != "trial" or sub["trial_ends_at"] is None:
+            return None
+        ends_on = today_ist(sub["trial_ends_at"])  # billing days are IST days (audit L-07)
+        step = due_trial_step(sub["current_period_start"], ends_on, today)
+        if step is None or _school_closed(s, sub["tenant_id"], "trial_reminders"):
+            return None
+        dep = repo.get_by(s, m.deployments, m.deployments.c.tenant_id == sub["tenant_id"])
+        account = repo.get(s, m.billing_accounts, sub["billing_account_id"])
+        if dep is None or account is None or not account["billing_email"]:
+            return None
+        days_left = (ends_on - today).days
+        subject, body = render(
+            TRIAL_TEMPLATE,
+            {
+                "school": str(dep["school_name"]),
+                "ends_on": day_text(ends_on),
+                "when": "tomorrow" if days_left == 1 else f"in {days_left} days",
+            },
+        )
+        row_id = new_id()
+        claimed = s.execute(
+            pg_insert(t)
+            .values(
+                id=row_id,
+                subscription_id=subscription_id,
+                reminder_key=step,
+                trial_ends_on=ends_on,
+                status="sending",
+                template_key=TRIAL_TEMPLATE,
+                template_version=template_version(),
+            )
+            .on_conflict_do_nothing(
+                index_elements=["subscription_id", "reminder_key", "trial_ends_on"]
+            )
+            .returning(t.c.id)
+        ).scalar_one_or_none()
+        if claimed is None:
+            return None
+        return _TrialClaim(
+            row_id=row_id,
+            subscription_id=subscription_id,
+            tenant_id=sub["tenant_id"],
+            step=step,
+            ends_on=ends_on,
+            message=EmailMessage(
+                to=str(account["billing_email"]),
+                subject=subject,
+                text=body,
+                template_key=TRIAL_TEMPLATE,
+                language="en",
+            ),
+        )
+
+
+def _settle_trial(claim: _TrialClaim, outcome: Outcome, error_code: str | None) -> None:
+    t = m.trial_reminders
+    with platform_session() as s:
+        if outcome == "retry":
+            s.execute(delete(t).where(t.c.id == claim.row_id, t.c.status == "sending"))
+            return
+        s.execute(
+            update(t)
+            .where(t.c.id == claim.row_id)
+            .values(
+                status=outcome,
+                error_code=error_code,
+                sent_at=now() if outcome == "sent" else None,
+            )
+        )
+        audit_platform(
+            s,
+            SYSTEM,
+            TRIAL_ACTION,
+            "subscription",
+            claim.subscription_id,
+            {
+                "reminder": claim.step,
+                "trial_ends_on": claim.ends_on.isoformat(),
+                "template": claim.message.template_key,
+                "outcome": outcome,
+            },
+            tenant_id=claim.tenant_id,
+        )
+
+
+def send_trial_reminders(*, today: dt.date | None = None) -> dict[str, int]:
+    """Remind the billing contacts of trials that end soon (docs/16 §9.2). Counts by outcome."""
+    counts = {"sent": 0, "outcome_unknown": 0, "rejected": 0, "retry": 0}
+    sender = _email_on()
+    if sender is None:
+        log.info("platform.billing_email.skipped", action="trial_reminders", outcome="email_off")
+        return counts
+    today = today or today_ist()
+    with platform_session() as s:
+        ids: list[uuid.UUID] = list(
+            s.execute(
+                select(m.subscriptions.c.id)
+                .where(m.subscriptions.c.status == "trial")
+                .order_by(m.subscriptions.c.id)
+            ).scalars()
+        )
+    for subscription_id in ids:
+        try:
+            claim = _claim_trial(subscription_id, today)
+            if claim is None:
+                continue
+            outcome, code = _deliver(sender, claim.message)
+            _settle_trial(claim, outcome, code)
+        except Exception as exc:
+            log.warning(
+                "platform.billing_email.failed",
+                resource_type="subscription",
+                resource_id=str(subscription_id),
+                error_type=type(exc).__name__,
+            )
+            continue
+        counts[outcome] += 1
+        log.info(
+            "platform.billing_email.trial_reminder",
+            resource_type="subscription",
+            resource_id=str(subscription_id),
+            action=claim.message.template_key,
+            outcome=outcome,
+            error_code=code,
+        )
+    return counts
+
+
 def send_due(*, today: dt.date | None = None) -> dict[str, dict[str, int]]:
-    """Beat task body: reminders, then threshold e-mails."""
+    """Beat task body: invoice reminders, trial-end reminders, then threshold e-mails."""
     return {
         "invoice_reminders": send_invoice_reminders(today=today),
+        "trial_reminders": send_trial_reminders(today=today),
         "threshold_emails": send_threshold_emails(),
     }
 

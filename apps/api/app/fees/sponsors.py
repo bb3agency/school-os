@@ -24,7 +24,9 @@ with ids, codes and amounts only; nothing personal is logged.
 
 from __future__ import annotations
 
+import csv
 import datetime as dt
+import io
 import uuid
 from collections import defaultdict
 from collections.abc import Collection, Iterator, Sequence
@@ -41,6 +43,7 @@ from app.core.crypto import ciphertext_key_version
 from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.ids import new_id
 from app.core.logging import get_logger
+from app.core.spreadsheet import safe_cell
 from app.documents import service as documents
 from app.fees import _common as c
 from app.fees import approvals, ledger, receipts, sponsor_shares, templates
@@ -1281,8 +1284,14 @@ def utilisation(
     """Sponsor receivables and utilisation per sponsor for a year (default: current;
     ``finance.read`` or ``fee.manage``): students covered, expected, received, outstanding and
     received / expected. No student names (FR-FEE-216)."""
-    c.require_on(session, ctx)
     c.require_school_wide(ctx, *STATEMENT_READERS)
+    return _utilisation(session, ctx, academic_year_id)
+
+
+def _utilisation(
+    session: Session, ctx: UserContext, academic_year_id: uuid.UUID | None
+) -> UtilisationOut:
+    c.require_on(session, ctx)
     year_id, label = _year(session, academic_year_id)
     rows: list[Sponsorship] = []
     for status in LIVE:
@@ -1324,6 +1333,50 @@ def utilisation(
         received=total(r.received for r in out_rows),
         outstanding=total(r.outstanding for r in out_rows),
     )
+
+
+def utilisation_csv(
+    session: Session, ctx: UserContext, academic_year_id: uuid.UUID | None = None
+) -> tuple[str, str]:
+    """:func:`utilisation` as CSV (``fee.report``, recent MFA sign-in; audited like the other fee
+    downloads; FR-SHW-044). Sponsors' names, counts and amounts; no student names. Returns
+    (filename, text)."""
+    c.require_school_wide(ctx, c.REPORT)
+    c.require_recent_mfa(ctx)
+    out = _utilisation(session, ctx, academic_year_id)
+    buf = io.StringIO()
+    writer = csv.writer(buf, lineterminator="\r\n")
+    writer.writerow(
+        ["sponsor", "type", "students", "expected", "received", "outstanding", "paid_percent"]
+    )
+    for r in out.rows:
+        writer.writerow(
+            [
+                safe_cell(v)
+                for v in (
+                    r.sponsor_name,
+                    r.sponsor_type,
+                    r.students,
+                    f"{r.expected:.2f}",
+                    f"{r.received:.2f}",
+                    f"{r.outstanding:.2f}",
+                    f"{r.utilisation_percent:.2f}",
+                )
+            ]
+        )
+    writer.writerow([])
+    writer.writerow(
+        ["total", "", "", f"{out.expected:.2f}", f"{out.received:.2f}", f"{out.outstanding:.2f}"]
+    )
+    c.record(
+        session,
+        action="fee.report.downloaded",
+        resource_type="fee_report",
+        resource_id=None,
+        summary={"report": "sponsors", "rows": len(out.rows)},
+    )
+    year = out.academic_year_label or "no-year"
+    return f"fee-sponsors-{year}.csv", buf.getvalue()
 
 
 # --- other fee code -------------------------------------------------------------------------------
@@ -1371,5 +1424,6 @@ __all__ = [
     "statement_page",
     "update_sponsor",
     "utilisation",
+    "utilisation_csv",
     "withdraw_sponsorship",
 ]

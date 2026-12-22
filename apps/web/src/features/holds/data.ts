@@ -1,6 +1,6 @@
 import type { ApiClient, components } from "@schoolos/api-client";
 import { unwrap } from "@/lib/bff/query";
-import * as z from "@/lib/zod";
+import type { PlaceInput } from "./schemas";
 
 /**
  * Legal holds (FC-12, ADR-0059, FR-DPDP-039..052), through the generated client
@@ -8,6 +8,7 @@ import * as z from "@/lib/zod";
  */
 
 export const HOLD_MANAGE = "privacy.hold.manage";
+
 export const HOLD_KEYS = {
   list: ["staff", "privacy", "holds"] as const,
   /**
@@ -17,34 +18,20 @@ export const HOLD_KEYS = {
    */
   requests: ["staff", "privacy", "request"] as const,
 };
+
 const BASE = "/api/v1/privacy/holds";
 
 type Schemas = components["schemas"];
-export type Hold = Schemas["HoldOut"];
-export type HoldOption = Schemas["HoldOptionOut"];
-export type HoldList = Schemas["HoldListOut"];
-type HoldCreate = Schemas["HoldCreate"];
-export type HoldStatus = Hold["status"];
 
-/** The place dialog's fields (the API checks them again: FR-DPDP-039..041). */
-export const placeSchema = z
-  .object({
-    scope: z.enum(["student", "record_class"], { error: "chooseOption" }),
-    student_id: z.string().optional(),
-    record_class: z.string().optional(),
-    reason_code: z.string().min(1, { error: "chooseOption" }),
-    reference: z.string().max(200, { error: "tooLong" }).optional(),
-    review_on: z.string().min(1, { error: "required" }),
-  })
-  .superRefine((data, ctx) => {
-    if (data.scope === "student" && !data.student_id) {
-      ctx.addIssue({ code: "custom", path: ["student_id"], message: "chooseStudent" });
-    }
-    if (data.scope === "record_class" && !data.record_class) {
-      ctx.addIssue({ code: "custom", path: ["record_class"], message: "chooseOption" });
-    }
-  });
-export type PlaceInput = z.output<typeof placeSchema>;
+export type Hold = Schemas["HoldOut"];
+
+export type HoldOption = Schemas["HoldOptionOut"];
+
+export type HoldList = Schemas["HoldListOut"];
+
+type HoldCreate = Schemas["HoldCreate"];
+
+export type HoldStatus = Hold["status"];
 
 export type HoldAction =
   "approve" | "reject" | "withdraw" | "request-lift" | "approve-lift" | "cancel-lift";

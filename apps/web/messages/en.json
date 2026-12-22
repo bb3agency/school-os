@@ -3677,6 +3677,10 @@
       "notice_has_blanks": "Fill in or remove the blanks in square brackets, such as [date]."
     },
     "api": {
+      "part_not_loaded": {
+        "title": "This part of the page did not load",
+        "body": "Check your internet connection, then try again. If it still does not load, SchoolOS may have been updated: note down what you have typed and not saved, then reload the page."
+      },
       "year_result_changed": {
         "title": "Someone else changed these results",
         "body": "Reload the section, check the results again and save once more."
@@ -14760,6 +14764,7 @@
       "reportTitle": "Sponsor utilisation, {year}",
       "reportBody": "What each sponsor is expected to pay this year, what it paid and what it still owes. No student names.",
       "reportEmpty": "No approved sponsorships this year.",
+      "download": "Download CSV",
       "utilisation": "Paid so far",
       "percent": "{value}%",
       "recordPayment": "Record sponsor payment",

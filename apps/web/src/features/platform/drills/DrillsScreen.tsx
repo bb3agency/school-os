@@ -25,14 +25,13 @@ import {
   ENVIRONMENTS,
   RESTORE_CHECKS,
   RESULTS,
-  contactDialogSchema,
   designateCertInContact,
   fetchCertInContact,
   fetchRestoreDrills,
   recordRestoreDrill,
-  restoreDrillSchema,
   type RestoreDrill,
 } from "./data";
+import { contactDialogSchema, restoreDrillSchema } from "./schemas";
 
 const INCIDENTS_READ = "platform.incidents.read";
 

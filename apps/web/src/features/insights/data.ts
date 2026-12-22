@@ -2,7 +2,6 @@
 
 import type { components } from "@schoolos/api-client";
 import { useQuery } from "@tanstack/react-query";
-import * as z from "@/lib/zod";
 import { AuthRedirectError } from "@/lib/bff/fetch";
 import type { ApiClient } from "@schoolos/api-client";
 import { ApiError, NotAvailableError, toLoadable, unwrap, useBffClient } from "@/lib/bff/query";
@@ -40,25 +39,45 @@ export const PERM = {
 } as const;
 
 type S = components["schemas"];
+
 export type Flag = S["InsightFlagOut"];
+
 export type FlagDetail = S["InsightFlagDetail"];
+
 export type FlagAction = S["ActionOut"];
+
 export type FlagStatus = Flag["status"];
+
 export type FlagRule = Flag["rule"];
+
 export type Indicator = Flag["indicator"];
+
 export type Note = S["NoteOut"];
+
 export type NoteCategory = Note["category"];
+
 export type Summary = S["InsightSummaryOut"];
+
 export type Settings = S["SettingsOut"];
+
 export type RuleSetting = S["RuleSettingOut"];
+
 export type Owner = S["OwnerOut"];
+
 export type Timeline = S["TimelineOut"];
+
 export type TimelineEntry = S["TimelineItem"];
+
 export type AttendanceDay = S["AttendanceDayOut"];
+
 export type AttendanceMonth = S["AttendanceMonthOut"];
+
 export type AttendanceStatus = S["AttendanceEntryIn"]["status"];
+
 export type AttendanceEntry = S["AttendanceEntryIn"];
+
 export type AttendanceSheet = S["AttendanceSheetOut"];
+
 export type DayAcross = S["DayAttendanceOut"];
 
 /** FT-11 (FR-ATT-026): hours an unsent day may stay on the device when the API does not say. */
@@ -73,15 +92,25 @@ export function draftKeepHours(day: AttendanceDay): number {
     ? value
     : DEFAULT_DRAFT_KEEP_HOURS;
 }
+
 export type Exam = S["ExamOut"];
+
 export type MarksGrid = S["MarksGridOut"];
+
 export type MarkIn = S["MarkIn-Input"];
+
 export type MarksSheet = S["MarksSheetOut"];
+
 export type SheetIssue = S["SheetIssueOut"];
+
 export type MarksColumn = S["MarksColumnOut"];
+
 export type MyAllocations = S["MyAllocationsOut"];
+
 export type ActionKind = S["ActionIn"]["kind"];
+
 export type CloseReason = S["CloseIn"]["reason"];
+
 export type EraseReason = S["EraseIn"]["reason"];
 
 export const ATTENDANCE_STATUSES: readonly AttendanceStatus[] = [
@@ -91,7 +120,9 @@ export const ATTENDANCE_STATUSES: readonly AttendanceStatus[] = [
   "half_day",
   "leave",
 ];
+
 export const NOTE_CATEGORIES: readonly NoteCategory[] = ["positive", "observation", "concern"];
+
 export const ACTION_KINDS: readonly ActionKind[] = [
   "talked_with_student",
   "called_parent",
@@ -102,6 +133,7 @@ export const ACTION_KINDS: readonly ActionKind[] = [
   "referred_principal",
   "other",
 ];
+
 export const CLOSE_REASONS: readonly CloseReason[] = [
   "improved",
   "support_in_place",
@@ -110,7 +142,9 @@ export const CLOSE_REASONS: readonly CloseReason[] = [
   "student_left",
   "raised_in_error",
 ];
+
 export const ERASE_REASONS: readonly EraseReason[] = ["parent_request", "entered_in_error"];
+
 export const INDICATORS: readonly Indicator[] = ["attendance", "behaviour", "course"];
 
 export interface Paged<T> {
@@ -433,37 +467,10 @@ export function markFor(
   );
 }
 
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 /** A 12-digit number never goes into a note (the API refuses full Aadhaar numbers too). */
 export function looksLikeAadhaar(text: string): boolean {
   return TWELVE_DIGITS.test(text);
 }
-
-const freeText = (max: number) =>
-  z
-    .string()
-    .trim()
-    .max(max, { error: "tooLong" })
-    .refine((value) => !looksLikeAadhaar(value), { error: "noAadhaar" });
-
-/** A behaviour note (FR-EW-010): category, date, 1..500 characters, never an Aadhaar number. */
-export const noteSchema = z.object({
-  category: z.enum(["positive", "observation", "concern"], { error: "chooseOption" }),
-  noted_on: z.string().regex(ISO_DATE, { error: "invalidDate" }),
-  text: freeText(500).refine((value) => value.length > 0, { error: "required" }),
-});
-
-/** An action on a flag (FR-EW-007): what was done, when, an optional note. */
-export const actionSchema = z.object({
-  kind: z.enum(ACTION_KINDS as [ActionKind, ...ActionKind[]], { error: "chooseOption" }),
-  acted_on: z.string().regex(ISO_DATE, { error: "invalidDate" }),
-  note: freeText(1000),
-  // FT-13 (FR-EW-019): the next planned review; empty = none (an earlier one counts as held).
-  review_on: z
-    .union([z.literal(""), z.string().regex(ISO_DATE, { error: "invalidDate" })])
-    .optional(),
-});
 
 /** FT-13 (FR-EW-019): the furthest a review may be planned (rules.yaml review_max_days). */
 export const REVIEW_MAX_DAYS = 60;
@@ -474,34 +481,6 @@ export function addDays(iso: string, days: number): string {
   const out = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, (d ?? 1) + days));
   return out.toISOString().slice(0, 10);
 }
-
-/** Closing a flag: a reason and an optional note. */
-export const closeSchema = z.object({
-  reason: z.enum(CLOSE_REASONS as [CloseReason, ...CloseReason[]], { error: "chooseOption" }),
-  note: freeText(1000),
-});
-
-/** Raising a flag by hand (FR-EW-008): the indicator and an optional note. */
-export const raiseSchema = z.object({
-  indicator: z.enum(["attendance", "behaviour", "course"], { error: "chooseOption" }),
-  note: freeText(1000),
-});
-
-/** Giving a flag to another eligible staff member (FR-EW-014). */
-export const assignSchema = z.object({
-  owner_membership_id: z.string().uuid({ error: "chooseOption" }),
-});
-
-/** Erasing a flag or note (FR-EW-014): why, from a fixed list. */
-export const eraseSchema = z.object({
-  reason: z.enum(ERASE_REASONS as [EraseReason, ...EraseReason[]], { error: "chooseOption" }),
-});
-
-/** A new exam of the current year (FR-MRK-001). */
-export const examSchema = z.object({
-  name: z.string().trim().min(1, { error: "required" }).max(80, { error: "tooLong" }),
-  held_on: z.string().regex(ISO_DATE, { error: "invalidDate" }),
-});
 
 // --- FT-01 exam lock and marks history (FR-MRK-008..FR-MRK-015) ---------------------------------
 /** The lock state of an exam (the lock fields of ExamOut, absent ones as null). */
@@ -528,6 +507,7 @@ export function changedAfterLock(mark: S["MarkOut"]): boolean {
 }
 
 export type MarkChange = S["MarkChangeOut"];
+
 export type MarksHistory = S["MarksHistoryOut"];
 
 /** POST /exams/{id}/lock (exam.manage; FR-MRK-008). */
@@ -536,11 +516,6 @@ export async function lockExam(api: ApiClient, examId: string): Promise<Exam> {
     api.POST("/api/v1/exams/{exam_id}/lock", { params: { path: { exam_id: examId } } }),
   );
 }
-
-/** The reason the principal gives to unlock an exam (FR-MRK-010): 1..500 characters. */
-export const unlockSchema = z.object({
-  reason: freeText(500).refine((value) => value.length > 0, { error: "required" }),
-});
 
 /** POST /exams/{id}/unlock (exam.unlock: principal, step-up; FR-MRK-010). */
 export async function unlockExam(api: ApiClient, examId: string, reason: string): Promise<Exam> {
@@ -575,6 +550,7 @@ export function useMarksHistory(
 
 // --- FP-09 parents' answers to absence messages (FR-MSG-071, FR-MSG-072) ------------------------
 export type AbsenceReply = S["AbsenceReplyOut"];
+
 export type AbsenceReplyCode = AbsenceReply["reply_code"];
 
 export const REPLY_KEYS = {

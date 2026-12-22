@@ -1,8 +1,8 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef, useState } from "react";
-import * as z from "@/lib/zod";
 import { MoneyField } from "@/components/form/MoneyField";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
@@ -55,12 +55,13 @@ import { openFileUrl } from "@/lib/open-file-url";
 import { onPrintClick, printPage } from "@/lib/print-page";
 import { runPollDelay } from "@/lib/poll-delay";
 
-const reason = z
-  .string()
-  .trim()
-  .min(1, { error: "required" })
-  .min(REASON_MIN, { error: "reasonTooShort" })
-  .max(REASON_MAX, { error: "tooLong" });
+const reason = (z: Zod) =>
+  z
+    .string()
+    .trim()
+    .min(1, { error: "required" })
+    .min(REASON_MIN, { error: "reasonTooShort" })
+    .max(REASON_MAX, { error: "tooLong" });
 const CANCEL_REASONS = [
   "wrong_student",
   "wrong_amount",
@@ -70,10 +71,11 @@ const CANCEL_REASONS = [
   "other",
 ] as const;
 
-const cancelSchema = z.object({
-  reason_code: z.enum(CANCEL_REASONS),
-  reason,
-});
+const cancelSchema = (z: Zod) =>
+  z.object({
+    reason_code: z.enum(CANCEL_REASONS),
+    reason: reason(z),
+  });
 /** Refunds that hold part of the receipt (asked for, approved, in progress or paid), as the API. */
 const LIVE_REFUNDS: ReadonlySet<string> = new Set([
   "pending",
@@ -90,7 +92,7 @@ export function refundsHeld(r: Pick<Receipt, "refunds">): number {
 }
 
 /** The refund form; `leftPaise` is what the receipt took less live refunds (409 refund_exceeds_paid). */
-export function refundSchema(leftPaise: number) {
+export function refundSchema(z: Zod, leftPaise: number) {
   return z
     .object({
       amount: z
@@ -103,7 +105,7 @@ export function refundSchema(leftPaise: number) {
       // The school's own cheque, or the transfer's reference when it is known already.
       cheque_number: z.string().trim().default(""),
       reference: z.string().trim().default(""),
-      reason,
+      reason: reason(z),
     })
     .superRefine((data, context) => {
       if (data.mode === "cheque" && !CHEQUE_NUMBER.test(data.cheque_number)) {
@@ -230,7 +232,7 @@ function RefundDialog({
       description={receipt.mode === "razorpay" ? t("refundOnlineBody") : t("refundBody")}
       confirmLabel={t("requestRefund")}
       consequence={`${t("refundConsequence")} ${t("refundDueAgain")}`}
-      schema={refundSchema(leftPaise)}
+      schema={(z) => refundSchema(z, leftPaise)}
       invalidate={[KEYS.all]}
       errorNamespace="fees"
       submit={(input, key) =>

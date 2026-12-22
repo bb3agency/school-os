@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import * as z from "@/lib/zod";
+import { fields, positive, text } from "@/lib/shape";
 import { useRouter } from "@/i18n/navigation";
 import { ApiError, unwrap, useBffClient } from "@/lib/bff/query";
 import { isSafeAppPath } from "./answer";
@@ -11,14 +11,20 @@ import { isSafeAppPath } from "./answer";
  * `GET /documents/{id}/pages/{n}` (D73), checked at runtime as well: the link is opened in a
  * new tab, so its shape is validated before use.
  */
-export const pageLinkSchema = z.object({
-  url: z.string().min(1),
-  page: z.number().int().min(1),
-  expires_at: z.string(),
-  content_type: z.string(),
-  version_no: z.number().int().min(1),
+export interface PageLink {
+  url: string;
+  page: number;
+  expires_at: string;
+  content_type: string;
+  version_no: number;
+}
+const pageLink = fields<PageLink>({
+  url: text(undefined, Infinity, 1),
+  page: positive,
+  expires_at: text(),
+  content_type: text(),
+  version_no: positive,
 });
-export type PageLink = z.infer<typeof pageLinkSchema>;
 
 /**
  * Where the browser opens a cited page: the presigned link (http/https only) with
@@ -90,7 +96,7 @@ export function CitedPageButton({
     setOpening(true);
     const tab = openWaitingTab();
     try {
-      const link = pageLinkSchema.parse(
+      const link = pageLink(
         await unwrap(
           api.GET("/api/v1/documents/{document_id}/pages/{n}", {
             params: { path: { document_id: documentId, n: page }, query: { version } },

@@ -27,13 +27,13 @@ import {
   ifMatch,
   orderedCategories,
   retentionRules,
-  retentionSchema,
   sameRetention,
   shortenedCategories,
   useRetention,
   type RetentionCategory,
   type RetentionSettings,
 } from "./data";
+import { retentionSchema } from "./schemas";
 
 type Outcome = "saved" | "unchanged" | "defaults" | null;
 

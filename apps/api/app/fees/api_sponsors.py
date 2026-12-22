@@ -55,9 +55,14 @@ Approver = Annotated[
 Collector = Annotated[UserContext, Depends(require(R.COLLECT, scope="school"))]
 PaymentReader = Annotated[UserContext, Depends(require_any(R.COLLECT, R.READ, R.MANAGE))]
 StatementReader = Annotated[UserContext, Depends(require_any(R.READ, R.MANAGE))]
+Reporter = Annotated[UserContext, Depends(require(R.REPORT, scope="school", step_up=True))]
 
 _PAGE: dict[int | str, dict[str, Any]] = {
     200: {"content": {"text/html": {}}, "description": "A4 print page (no scripts)"}
+}
+
+_CSV: dict[int | str, dict[str, Any]] = {
+    200: {"content": {"text/csv": {"schema": {"type": "string"}}}, "description": "CSV file"}
 }
 
 
@@ -288,3 +293,21 @@ def fee_sponsor_utilisation(
     """Sponsor receivables and utilisation per sponsor for a year (default: current;
     ``finance.read`` or ``fee.manage``). No student names."""
     return service.sponsor_utilisation(db, ctx, academic_year_id)
+
+
+@router.get("/fees/reports/sponsors.csv", response_class=Response, responses=_CSV)
+def fee_sponsor_utilisation_csv(
+    ctx: Reporter, db: TenantDB, academic_year_id: uuid.UUID | None = None
+) -> Response:
+    """The sponsor utilisation as CSV (``fee.report``, step-up; FR-SHW-044). Audited like an
+    export. No student names."""
+    filename, text = service.sponsor_utilisation_csv(db, ctx, academic_year_id)
+    return Response(
+        content="\ufeff" + text,
+        media_type="text/csv; charset=utf-8",
+        headers={
+            "Cache-Control": "no-store",
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "X-Content-Type-Options": "nosniff",
+        },
+    )

@@ -3,6 +3,7 @@ No database: the plan is pure and the guard runs before anything is imported."""
 
 from __future__ import annotations
 
+import datetime as dt
 import io
 import os
 import subprocess
@@ -13,9 +14,11 @@ import pytest
 from pydantic import SecretStr
 
 from app.core.config import Environment, KeyWrapperKind, Settings, get_settings
-from app.devtools import demo, plan, seed_demo
+from app.devtools import academics_seeder, demo, finance_seeder, plan, seed_demo
+from app.devtools.corpus import build_corpus
 from app.devtools.plan import StaffSpec
 from app.devtools.seed_demo import DemoTenant, next_generation
+from app.devtools.students import build_students
 
 
 def test_FR_DEMO_001_one_school_with_the_demo_name_and_boards() -> None:
@@ -186,3 +189,80 @@ def test_FR_DEMO_018_019_tc_requests_and_siblings() -> None:
     first, second = demo.SIBLING_ACCOUNTS
     assert first != second
     assert first >= (demo.ARREARS_ACCOUNTS.stop or 0)  # not an earlier-year dues account
+
+
+@pytest.mark.parametrize(
+    ("today", "year"),
+    [
+        (dt.date(2026, 12, 22), 2026),
+        (dt.date(2027, 3, 10), 2026),
+        (dt.date(2027, 5, 31), 2026),
+        (dt.date(2027, 6, 1), 2027),
+    ],
+)
+def test_FR_SHW_020_the_school_year_is_the_one_of_the_run(today: dt.date, year: int) -> None:
+    # The year was fixed at 2026-27: from June 2027 the demo's "current" year was over.
+    assert demo.school_year(today) == year
+    school = demo.build_demo_plan(year=year).tenants[0]
+    assert school.current_year.label == f"{year}-{year % 100 + 1}"
+    assert school.current_year.starts_on == dt.date(year, 6, 1)
+    assert demo.arrears_plan_name(year).endswith(f"{year - 1}-{year % 100}")
+
+
+def test_FR_SHW_020_the_children_belong_to_that_year() -> None:
+    school = demo.build_demo_plan(year=2027).tenants[0]
+    made = build_students(
+        school, dataset_version="v1", seed=demo.DEMO_SEED, profile="small", count=400
+    )
+    admitted = {
+        dt.date.fromisoformat(value)
+        for s in made.students
+        for key, _source, value in s.values
+        if key == "admission_date"
+    }
+    assert max(admitted).year == 2027
+
+
+@pytest.mark.parametrize("year", [2026, 2027, 2028])
+def test_FR_SHW_021_payments_come_on_open_days_in_order(year: int) -> None:
+    due = finance_seeder.due_dates(year)
+    for today in (dt.date(year, 6, 3), dt.date(year, 12, 22), dt.date(year + 1, 3, 10)):
+        found = demo.payments(due, today)
+        assert [p.paid_on for p in found] == sorted(p.paid_on for p in found)
+        assert all(p.paid_on < today and demo.is_open(p.paid_on) for p in found)
+        # The family, the sponsored child and the follow-ups still owe: other screens need them.
+        assert not {p.account for p in found} & set(range(10, 16))
+        assert not {p.account for p in found} & {0, 1, 2, 3}  # the receipts of the day
+        assert len({(p.account, p.term) for p in found}) == len(found)
+    assert demo.payments(due, dt.date(year, 6, 3)) == ()
+
+
+def test_FR_SHW_022_no_school_on_a_fixed_holiday_or_a_sunday() -> None:
+    for year in (2026, 2027):
+        for day in (dt.date(year, 8, 15), dt.date(year, 12, 25), dt.date(year + 1, 1, 26)):
+            assert not demo.is_open(day)
+    assert demo.is_open(dt.date(2026, 12, 13))  # the annual day, a Sunday
+    assert demo.open_day(dt.date(2026, 12, 25)) == dt.date(2026, 12, 24)
+    assert demo.weekday_before(dt.date(2026, 12, 22), 2) == dt.date(2026, 12, 19)
+
+
+@pytest.mark.parametrize("year", [2026, 2027])
+def test_FR_SHW_023_the_circulars_agree_with_the_records(year: int) -> None:
+    # The fee policy named three terms and Rs 9,000 beside a plan of two terms of Rs 6,500, and
+    # the exam circular called parents to school on a second Saturday, which is off.
+    docs = {d.key: " ".join(d.paragraphs) for d in build_corpus("S", year)}
+    term = sum(annual for *_, annual in finance_seeder.HEADS) / 2
+    english = docs[f"fee-policy-{demo.year_label(year)}-en"]
+    assert f"Rs {term:,.0f} per term" in english
+    for due_on in finance_seeder.due_dates(year):
+        assert f"{due_on.day} {due_on:%B}" in english
+    first_paper = dt.date(year, 6, 1) + dt.timedelta(
+        days=academics_seeder.EXAM_DAYS_AFTER_YEAR_START
+    )
+    assert f"{first_paper.day} {first_paper:%B %Y}" in docs["circular-half-yearly-exams"]
+    meeting = docs["circular-half-yearly-exams"].split("on Saturday, ")[1].split(".")[0]
+    assert demo.is_open(dt.datetime.strptime(meeting, "%d %B %Y").date())  # noqa: DTZ007
+    for entry in demo.calendar_entries(year):
+        if entry.kind == "vacation":
+            assert f"{entry.starts_on.day} {entry.starts_on:%B %Y}" in docs["academic-calendar"]
+            assert f"{entry.ends_on.day} {entry.ends_on:%B %Y}" in docs["academic-calendar"]

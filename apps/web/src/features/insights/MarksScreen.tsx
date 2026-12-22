@@ -3,8 +3,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import {
-  Suspense,
-  lazy,
   useMemo,
   useRef,
   useState,
@@ -12,6 +10,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
 } from "react";
+import { lazyPart } from "@/components/ui/LazyPart";
 import {
   DraftOffer,
   OfflineNotice,
@@ -21,7 +20,7 @@ import {
 import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { listEntryDrafts, type DraftOwner } from "@/lib/entry-drafts";
 import { useEntryDraft } from "@/lib/use-entry-draft";
-import * as z from "@/lib/zod";
+import { fields, record, shape, text } from "@/lib/shape";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Badge } from "@/components/ui/Badge";
@@ -44,7 +43,7 @@ import { formatDate } from "@/lib/format";
 import { readPref, writePref } from "@/lib/ui-prefs";
 import { NARROW_QUERY, useMediaQuery } from "@/lib/use-media-query";
 import { useSoleOption } from "@/lib/use-sole-option";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 import {
   KEYS,
   PERM,
@@ -65,16 +64,14 @@ import { LoadFailed, LoadGate, ProblemList, SectionPicker, YearPicker } from "./
 import { useSectionOptions } from "@/features/findings/data";
 
 /** Once a term, and for the exam coordinator only. */
-const NewExamCard = lazy(() =>
-  import("./NewExamCard").then((module) => ({ default: module.NewExamCard })),
-);
+const NewExamCard = lazyPart(() => import("./NewExamCard").then((module) => module.NewExamCard));
 
 /**
  * Once a month at most: its code (the upload, the problems list) comes after the class, so a
  * teacher's phone on a slow line has the day's work first.
  */
-const SheetImport = lazy(() =>
-  import("./SheetImport").then((module) => ({ default: module.SheetImport })),
+const SheetImport = lazyPart(() =>
+  import("./SheetImport").then((module) => module.SheetImport),
 ) as typeof SheetImportType;
 
 function MarksTable({ grid }: { grid: MarksGrid }) {
@@ -195,12 +192,18 @@ const DRAFT_ID = UUID_PATTERN;
 const DRAFT_SUBJECT = /^[\p{L}\p{N} .&()/-]{0,60}$/u;
 const DRAFT_MAX = /^[\d.]{0,8}$/;
 const DRAFT_VALUE = /^(?:[Aa][Bb]|\d{1,4}(?:\.\d{0,2})?|\.\d{1,2})$/;
-const marksDraftSchema = z.object({
-  subject: z.string().regex(DRAFT_SUBJECT),
-  max: z.string().regex(DRAFT_MAX),
-  values: z.record(z.string().regex(DRAFT_ID), z.string().regex(DRAFT_VALUE)),
-});
-type MarksDraft = z.infer<typeof marksDraftSchema>;
+interface MarksDraft {
+  subject: string;
+  max: string;
+  values: Record<string, string>;
+}
+const marksDraftShape = shape<MarksDraft>(
+  fields<MarksDraft>({
+    subject: text(DRAFT_SUBJECT),
+    max: text(DRAFT_MAX),
+    values: record(DRAFT_ID, text(DRAFT_VALUE)),
+  }),
+);
 
 /** The typed marks the draft may hold: saveable values of students in the grid only. */
 function draftValues(values: Record<string, string>, ids: readonly string[]) {
@@ -300,7 +303,7 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
     screen: MARKS_DRAFT_SCREEN,
     owner,
     scope: [grid.section.id, grid.exam.id],
-    schema: marksDraftSchema,
+    schema: marksDraftShape,
     data: draftData,
     dirty: Object.keys(kept).length > 0,
   });
@@ -1058,70 +1061,64 @@ export function MarksScreen() {
             </LoadGate>
           ) : null}
           {can(PERM.marksRecord) && section && exam && !selectedLocked ? (
-            <Suspense fallback={null}>
-              <SheetImport<MarkIn, MarksSheet>
-                // XA-01: a sheet read for one exam or section is never offered for another.
-                key={`${section}:${exam}`}
-                section={section}
-                title={t("import.title")}
-                description={t("import.description")}
-                sample={
-                  <TableScroll label={t("import.sampleLabel")}>
-                    <Table density="compact">
-                      <THead>
-                        <Tr>
-                          <Th>{t("import.admissionNo")}</Th>
-                          <Th>{t("import.subjectA")}</Th>
-                          <Th>{t("import.subjectB")}</Th>
-                        </Tr>
-                      </THead>
-                      <TBody>
-                        <Tr>
-                          <Td>{t("import.maxRow")}</Td>
-                          <Td>100</Td>
-                          <Td>50</Td>
-                        </Tr>
-                        <Tr>
-                          <Td>SYN-101</Td>
-                          <Td>72</Td>
-                          <Td>AB</Td>
-                        </Tr>
-                      </TBody>
-                    </Table>
-                  </TableScroll>
-                }
-                preview={(documentId) =>
-                  unwrap(
-                    api.POST("/api/v1/sections/{section_id}/exams/{exam_id}/marks/sheet", {
-                      params: { path: { section_id: section, exam_id: exam } },
-                      body: { document_id: documentId },
-                    }),
-                  )
-                }
-                commit={(entries) =>
-                  unwrap(
-                    api.POST("/api/v1/sections/{section_id}/exams/{exam_id}/marks", {
-                      params: { path: { section_id: section, exam_id: exam } },
-                      body: { entries, source: "import" },
-                    }),
-                  )
-                }
-                summary={(sheet) =>
-                  t("import.summary", {
-                    entries: sheet.entries.length,
-                    students: sheet.students,
-                    subjects: sheet.subjects.length,
-                  })
-                }
-                onSaved={refresh}
-              />
-            </Suspense>
+            <SheetImport<MarkIn, MarksSheet>
+              // XA-01: a sheet read for one exam or section is never offered for another.
+              key={`${section}:${exam}`}
+              section={section}
+              title={t("import.title")}
+              description={t("import.description")}
+              sample={
+                <TableScroll label={t("import.sampleLabel")}>
+                  <Table density="compact">
+                    <THead>
+                      <Tr>
+                        <Th>{t("import.admissionNo")}</Th>
+                        <Th>{t("import.subjectA")}</Th>
+                        <Th>{t("import.subjectB")}</Th>
+                      </Tr>
+                    </THead>
+                    <TBody>
+                      <Tr>
+                        <Td>{t("import.maxRow")}</Td>
+                        <Td>100</Td>
+                        <Td>50</Td>
+                      </Tr>
+                      <Tr>
+                        <Td>SYN-101</Td>
+                        <Td>72</Td>
+                        <Td>AB</Td>
+                      </Tr>
+                    </TBody>
+                  </Table>
+                </TableScroll>
+              }
+              preview={(documentId) =>
+                unwrap(
+                  api.POST("/api/v1/sections/{section_id}/exams/{exam_id}/marks/sheet", {
+                    params: { path: { section_id: section, exam_id: exam } },
+                    body: { document_id: documentId },
+                  }),
+                )
+              }
+              commit={(entries) =>
+                unwrap(
+                  api.POST("/api/v1/sections/{section_id}/exams/{exam_id}/marks", {
+                    params: { path: { section_id: section, exam_id: exam } },
+                    body: { entries, source: "import" },
+                  }),
+                )
+              }
+              summary={(sheet) =>
+                t("import.summary", {
+                  entries: sheet.entries.length,
+                  students: sheet.students,
+                  subjects: sheet.subjects.length,
+                })
+              }
+              onSaved={refresh}
+            />
           ) : null}
-          {can(PERM.examManage) ? (
-            <Suspense fallback={null}>
-              <NewExamCard onCreated={setExam} />
-            </Suspense>
-          ) : null}
+          {can(PERM.examManage) ? <NewExamCard onCreated={setExam} /> : null}
         </>
       )}
     </div>

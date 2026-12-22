@@ -24,7 +24,7 @@ import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
 import { printPage } from "@/lib/print-page";
 import { useUrlFilters } from "@/lib/use-url-filters";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 import { FINANCE_READ, KEYS, REPORT, isFeesOff } from "./data";
 import {
   DUES_ORDERS,

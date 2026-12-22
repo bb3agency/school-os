@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/Badge";
 import { ButtonLink } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { DataTable, type Column } from "@/components/ui/Table";
-import { useSchoolStructure } from "@/features/students/StudentList";
+import { useSchoolStructure } from "@/features/students/structure";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import type { Locale } from "@/i18n/routing";
