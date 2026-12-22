@@ -398,6 +398,8 @@ def check_ai_quota(session: Any, tenant_id: uuid.UUID, day: dt.date) -> list[int
     sub = repo.live_subscription(session, tenant_id)
     if sub is None or sub["ai_bundle_id"] is None:
         return []
+    if sub["status"] == "trial":  # trial answers are free (FR-DDA-156)
+        return []
     if sub["ai_bundle_from"] is None or sub["ai_bundle_from"] > month:
         return []
     bundle = repo.get(session, m.ai_bundles, sub["ai_bundle_id"])

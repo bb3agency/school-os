@@ -572,6 +572,20 @@ describe("Plan and billing (FR-PLT-030)", () => {
       ).toBeInTheDocument();
     });
 
+    it("FR-DDA-156: a school in trial is told trial answers are free, not when it will pay", async () => {
+      serve({
+        ...base,
+        status: "trial",
+        ai_bundle: { ...bundle, answers_used: null, answers_counted_to: null },
+      });
+      renderWithIntl(<BillingScreen />);
+      const card = (await screen.findByRole("heading", { name: ai.title })).closest("section");
+      const scope = within(card as HTMLElement);
+      expect(scope.getByText(ai.trial)).toBeInTheDocument();
+      expect(scope.queryByText(/Answers count against this bundle from 01/)).toBeNull();
+      expect(scope.queryByText(ai.overageNote)).toBeNull();
+    });
+
     it("quota alerts: 80% and all included answers used (ADR-0038 follow-up, Q16)", async () => {
       serve({ ...base, ai_bundle: { ...bundle, answers_used: 820, quota_alert: 80 } });
       const near = renderWithIntl(<BillingScreen />);

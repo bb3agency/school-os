@@ -85,7 +85,7 @@ function isMetric(value: string): value is Metric {
  * estimate, no tokens. A quota alert (80 % or all of the included answers used this month,
  * recorded by the control plane; ADR-0038 follow-up, docs/16 §19 Q16) shows above the meter.
  */
-function AiAnswersCard({ bundle }: { bundle: SchoolAiBundle | null }) {
+function AiAnswersCard({ bundle, trial }: { bundle: SchoolAiBundle | null; trial: boolean }) {
   const t = useTranslations("school.billing.ai");
   const locale = useLocale();
   if (bundle === null) {
@@ -161,10 +161,11 @@ function AiAnswersCard({ bundle }: { bundle: SchoolAiBundle | null }) {
           </div>
         ) : (
           <p className="text-sm text-ink-muted">
-            {t("countsFrom", { date: formatDate(bundle.counts_from) ?? "" })}
+            {/* FR-DDA-156: in trial the stored month says nothing; activation sets it. */}
+            {trial ? t("trial") : t("countsFrom", { date: formatDate(bundle.counts_from) ?? "" })}
           </p>
         )}
-        <p className="text-xs text-ink-muted">{t("overageNote")}</p>
+        {trial ? null : <p className="text-xs text-ink-muted">{t("overageNote")}</p>}
       </div>
     </Card>
   );
@@ -423,7 +424,9 @@ export function BillingView({ billing, invoices, onRetryInvoices }: BillingViewP
           ) : null}
         </Card>
       </div>
-      {plan && plan.available ? <AiAnswersCard bundle={plan.ai_bundle ?? null} /> : null}
+      {plan && plan.available ? (
+        <AiAnswersCard bundle={plan.ai_bundle ?? null} trial={plan.status === "trial"} />
+      ) : null}
       <section aria-labelledby={invoicesHeadingId} className="space-y-3">
         <div className="space-y-1">
           <h2 id={invoicesHeadingId} className="text-lg font-semibold text-ink">

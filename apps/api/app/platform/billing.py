@@ -1478,6 +1478,7 @@ def school_ai_bundle(
                     m.ai_bundles.c.price_inr,
                     m.ai_bundles.c.overage_rate_inr,
                     m.subscriptions.c.ai_bundle_from,
+                    m.subscriptions.c.status,
                 )
                 .select_from(
                     m.subscriptions.join(
@@ -1499,7 +1500,9 @@ def school_ai_bundle(
         extra: int | None = None
         overage: Decimal | None = None
         alert: int | None = None
-        if row["ai_bundle_from"] <= month:
+        # Trial answers are free, whatever month was stored when the bundle was chosen
+        # (FR-DDA-156; activation moves it to the month after).
+        if row["ai_bundle_from"] <= month and row["status"] != "trial":
             used, counted_to = repo.ai_answers_to_date(s, tenant_id, month, next_month(month))
             extra, overage = ai_overage(
                 used, row["included_answers"], Decimal(row["overage_rate_inr"])

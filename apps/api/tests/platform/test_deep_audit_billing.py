@@ -18,7 +18,7 @@ from sqlalchemy import text
 from app.core.db import platform_session
 from app.core.errors import Conflict
 from app.notifications import email
-from app.platform import billing, billing_emails
+from app.platform import billing, billing_emails, usage
 from app.platform.common import SYSTEM, add_months, today_ist
 from app.platform.schemas import InvoiceOut
 
@@ -271,3 +271,39 @@ def test_FR_DDA_155_a_reminder_sends_the_school_nowhere_that_shows_nothing(
     assert ("Plan and billing" in body) is (mode == "shared")
     assert "bank details on the invoice" not in body
     assert "SchoolOS support" in body
+
+
+# --- FR-DDA-156: trial answers are free, and a school in trial is never told otherwise ----------
+
+
+def test_FR_DDA_156_a_school_in_trial_is_not_told_that_extra_answers_are_billed(
+    api: Api, owner: Operator, make_plan: Callable[..., uuid.UUID]
+) -> None:
+    """A bundle chosen during a long trial counted from the next calendar month, so the school
+    saw "billed on next month's invoice" with an amount, and its billing contact was e-mailed the
+    same, although trial answers are never billed."""
+    out = _school(api, owner, make_plan(), start_as="trial")
+    tid = uuid.UUID(out["tenant_id"])
+    sub = uuid.UUID(out["subscription_id"])
+    bundle = billing.list_ai_bundles("published")[0]
+    today = today_ist()
+    billing.set_ai_bundle(owner.actor, sub, bundle.id, today=add_months(today, -1))
+    _sql(
+        "INSERT INTO platform.usage_daily (tenant_id, usage_date, source, active_users, "
+        "staff_users, students_active, storage_bytes, documents, ai_answers) "
+        "VALUES (:t, :d, 'shared_collector', 0, 0, 0, 0, 0, :n)",
+        t=tid,
+        d=today.replace(day=1),
+        n=bundle.included_answers + 10,
+    )
+    with platform_session() as s:
+        assert usage.check_ai_quota(s, tid, today) == []
+    seen = billing.school_ai_bundle(tid, sub)
+    assert seen is not None
+    assert (seen.answers_used, seen.extra_answers, seen.overage_so_far_inr) == (None, None, None)
+
+    # Once the school pays, the month after activation counts as before.
+    billing.activate_subscription(owner.actor, sub)
+    later = billing.school_ai_bundle(tid, sub, today=add_months(today, 1))
+    assert later is not None
+    assert later.answers_used == 0
