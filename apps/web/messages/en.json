@@ -18795,6 +18795,7 @@
       "nobody": "No subject teacher",
       "alsoTaughtBy": "Also: {names}",
       "formerMember": "a former member",
+      "formerTeacher": "The teacher given before can't enter marks now. Choose another.",
       "noTeachers": "Nobody has the Teacher role yet. Give teachers that role on Users and roles.",
       "noSubjectsTitle": "This class has no subjects yet",
       "noSubjectsBody": "Add the class's subjects first, then choose their teachers.",

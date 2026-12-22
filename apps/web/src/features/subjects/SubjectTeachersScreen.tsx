@@ -56,6 +56,9 @@ function AllocationForm({
   }
   const active = value.subjects.filter((s) => !s.retired);
   const selected = (subjectId: string) => choice[subjectId] ?? stored.get(subjectId)?.[0] ?? "";
+  // Someone who left or lost the Teacher role stays stored, but enters no marks (FR-DDA-251).
+  const canTeach = new Set(teachers.teachers.map((m) => m.membership_id));
+  const former = (teacher: string) => teacher !== "" && !canTeach.has(teacher);
   const dirty = active.some((s) => selected(s.id) !== (stored.get(s.id)?.[0] ?? ""));
   const tr = useTranslations("entryRecovery");
   useEffect(() => {
@@ -110,7 +113,10 @@ function AllocationForm({
     );
   }
   const staff = teachers.teachers.map((m) => ({ value: m.membership_id, label: m.display_name }));
-  const without = active.filter((s) => !selected(s.id)).length;
+  const without = active.filter((s) => {
+    const given = [selected(s.id), ...(stored.get(s.id) ?? []).slice(1)];
+    return !given.some((teacher) => canTeach.has(teacher));
+  }).length;
   return (
     <form onSubmit={(event) => void save(event)} className="space-y-4" noValidate>
       <ul
@@ -119,15 +125,17 @@ function AllocationForm({
       >
         {active.map((subject) => {
           const others = (stored.get(subject.id) ?? []).slice(1);
+          const gone = former(selected(subject.id));
+          const also =
+            others.length > 0
+              ? t("alsoTaughtBy", {
+                  names: others.map((m) => names.get(m) ?? t("formerMember")).join(", "),
+                })
+              : undefined;
           const field = {
             label: t("teacherFor", { subject: subject.name }),
-            value: selected(subject.id),
-            hint:
-              others.length > 0
-                ? t("alsoTaughtBy", {
-                    names: others.map((m) => names.get(m) ?? t("formerMember")).join(", "),
-                  })
-                : undefined,
+            value: gone ? "" : selected(subject.id),
+            hint: gone ? [t("formerTeacher"), also].filter(Boolean).join(" ") : also,
           };
           const choose = (teacher: string) => setChoice({ ...choice, [subject.id]: teacher });
           return (
