@@ -23,6 +23,7 @@ from app.core.errors import Conflict, NotFound, ValidationFailed
 from app.core.ids import new_id
 from app.fees import _common as c
 from app.fees import ledger, siblings, tax_config
+from app.fees import online_repository as orepo
 from app.fees import repository as repo
 from app.fees.models import (
     FeeHead,
@@ -85,9 +86,11 @@ def settings_row(session: Session) -> FeeSettings:
 
 def status(session: Session, ctx: UserContext) -> FeeStatusOut:
     """Whether fees are on (else 404 ``module_hidden``), today's IST date and whether it is
-    closed (any fee permission)."""
+    closed (any fee permission). ``online_payments`` tells whoever makes payment links that
+    they can, without opening the connection itself to them (FR-SHW-008)."""
     c.require_on(session, ctx)
     c.require_school_wide(ctx, *c.ALL_PERMISSIONS)
+    conn = orepo.live_connection(session)
     today = c.today(session)
     row = repo.get_settings(session)
     paper = row.paper_size if row else c.settings().receipt.default_paper_size
@@ -97,6 +100,13 @@ def status(session: Session, ctx: UserContext) -> FeeStatusOut:
         financial_year=c.fy(today),
         day_closed=repo.get_day_close(session, today) is not None,
         paper_size="A4" if paper == "A4" else "A5",
+        online_payments=(
+            "off"
+            if conn is None or conn.status != "active"
+            else "live"
+            if conn.environment == "live"
+            else "test"
+        ),
     )
 
 

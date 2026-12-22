@@ -9366,7 +9366,7 @@ export interface paths {
         /**
          * Fee Status
          * @description Whether fees are on for the school (404 ``module_hidden`` when off), today's IST date
-         *     and whether today is closed (any fee permission).
+         *     whether today is closed and whether payment links can be made (any fee permission).
          */
         get: operations["fee_status_api_v1_fees_status_get"];
         put?: never;
@@ -33311,8 +33311,8 @@ export interface components {
         /**
          * FeeStatusOut
          * @description The counter's context: fees are on for this school (otherwise 404 ``module_hidden``),
-         *     today's IST date (receipts are always dated today, FR-FEE-022) and whether today is
-         *     closed.
+         *     today's IST date (receipts are always dated today, FR-FEE-022), whether today is closed
+         *     and whether parents can pay by link.
          */
         FeeStatusOut: {
             /** Day Closed */
@@ -33321,6 +33321,12 @@ export interface components {
             enabled: boolean;
             /** Financial Year */
             financial_year: string;
+            /**
+             * Online Payments
+             * @description The school's Razorpay account as the person at the counter needs it: not connected, connected with test keys, or live. Nothing else of the connection is told here.
+             * @enum {string}
+             */
+            online_payments: "off" | "test" | "live";
             /**
              * Paper Size
              * @enum {string}

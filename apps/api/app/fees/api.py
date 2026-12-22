@@ -176,7 +176,7 @@ def _etag(response: Response, version: int) -> None:
 @router.get("/fees/status", response_model=FeeStatusOut)
 def fee_status(ctx: AnyFee, db: TenantDB) -> FeeStatusOut:
     """Whether fees are on for the school (404 ``module_hidden`` when off), today's IST date
-    and whether today is closed (any fee permission)."""
+    whether today is closed and whether payment links can be made (any fee permission)."""
     return service.status(db, ctx)
 
 

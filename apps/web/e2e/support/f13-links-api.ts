@@ -117,6 +117,7 @@ export function f13Answer(
         enabled: true,
         financial_year: "2026-27",
         paper_size: "A5",
+        online_payments: "off",
         today: "2026-11-20",
       } satisfies Schemas["FeeStatusOut"],
     ];

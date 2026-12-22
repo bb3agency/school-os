@@ -323,6 +323,7 @@ def test_status_says_today_and_fy(school: Any, api: Any) -> None:
     body = res.json()
     assert body["enabled"] is True
     assert body["financial_year"] == financial_year(F.today())
+    assert body["online_payments"] == "off"
 
 
 def test_approvals_inbox_marks_mine(school: Any, api: Any) -> None:

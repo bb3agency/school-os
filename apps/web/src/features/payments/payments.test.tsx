@@ -326,10 +326,22 @@ describe("Online payments settings (US-2107)", () => {
   });
 });
 
+/** What the counter is told (GET /fees/status): whether links can be made, nothing more. */
+function feeStatus(online_payments: "off" | "test" | "live") {
+  return {
+    enabled: true,
+    today: "2026-10-18",
+    financial_year: "2026-27",
+    day_closed: false,
+    paper_size: "A5",
+    online_payments,
+  };
+}
+
 describe("Payment links (US-2108)", () => {
-  it("lists links and makes one for chosen instalments", async () => {
+  it("lists links and makes one for chosen instalments; the clerk is not asked about the connection (FR-SHW-008)", async () => {
     signedIn([COLLECT]);
-    stub.routes["GET /bff/api/v1/payments/connection"] = () => Response.json(connected());
+    stub.routes["GET /bff/api/v1/fees/status"] = () => Response.json(feeStatus("test"));
     stub.routes[`GET /bff/api/v1/fees/accounts/${ACCOUNT}/payment-intents`] = () =>
       Response.json([
         intent({ status: "paid", receipt_id: ITEM, receipt_number: "RCT/2026-27/000001" }),
@@ -345,11 +357,12 @@ describe("Payment links (US-2108)", () => {
     const call = stub.callsTo(`POST /bff/api/v1/fees/accounts/${ACCOUNT}/payment-intents`)[0];
     expect(JSON.parse(call?.body ?? "{}")).toEqual({ instalments: [1] });
     expect(call?.headers.get("Idempotency-Key")).toBeTruthy();
+    expect(stub.callsTo("GET /bff/api/v1/payments/connection")).toEqual([]);
   });
 
   it("FR-PAY-003 XF-06: in test mode warns not to send links to parents and marks each link Test", async () => {
     signedIn([COLLECT]);
-    stub.routes["GET /bff/api/v1/payments/connection"] = () => Response.json(connected());
+    stub.routes["GET /bff/api/v1/fees/status"] = () => Response.json(feeStatus("test"));
     stub.routes[`GET /bff/api/v1/fees/accounts/${ACCOUNT}/payment-intents`] = () =>
       Response.json([intent(), intent({ id: ITEM, intent_code: "EFGH5678", status: "paid" })]);
     stub.routes[`POST /bff/api/v1/fees/accounts/${ACCOUNT}/payment-intents`] = () =>
@@ -368,8 +381,7 @@ describe("Payment links (US-2108)", () => {
 
   it("FR-PAY-003 XF-06: live mode shows no test warning or badge", async () => {
     signedIn([COLLECT]);
-    stub.routes["GET /bff/api/v1/payments/connection"] = () =>
-      Response.json(connected({ environment: "live", key_id_hint: "rzp_live_…ABCD" }));
+    stub.routes["GET /bff/api/v1/fees/status"] = () => Response.json(feeStatus("live"));
     stub.routes[`GET /bff/api/v1/fees/accounts/${ACCOUNT}/payment-intents`] = () =>
       Response.json([intent()]);
     renderWithIntl(<PaymentLinks account={feeAccount()} />);
@@ -380,7 +392,7 @@ describe("Payment links (US-2108)", () => {
 
   it("says when online payments are not connected", async () => {
     signedIn([COLLECT]);
-    stub.routes["GET /bff/api/v1/payments/connection"] = () => Response.json(connection());
+    stub.routes["GET /bff/api/v1/fees/status"] = () => Response.json(feeStatus("off"));
     stub.routes[`GET /bff/api/v1/fees/accounts/${ACCOUNT}/payment-intents`] = () =>
       Response.json([]);
     renderWithIntl(<PaymentLinks account={feeAccount()} />);

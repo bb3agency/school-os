@@ -32069,7 +32069,7 @@
         "type": "object"
       },
       "FeeStatusOut": {
-        "description": "The counter's context: fees are on for this school (otherwise 404 ``module_hidden``),\ntoday's IST date (receipts are always dated today, FR-FEE-022) and whether today is\nclosed.",
+        "description": "The counter's context: fees are on for this school (otherwise 404 ``module_hidden``),\ntoday's IST date (receipts are always dated today, FR-FEE-022), whether today is closed\nand whether parents can pay by link.",
         "properties": {
           "day_closed": {
             "title": "Day Closed",
@@ -32081,6 +32081,16 @@
           },
           "financial_year": {
             "title": "Financial Year",
+            "type": "string"
+          },
+          "online_payments": {
+            "description": "The school's Razorpay account as the person at the counter needs it: not connected, connected with test keys, or live. Nothing else of the connection is told here.",
+            "enum": [
+              "off",
+              "test",
+              "live"
+            ],
+            "title": "Online Payments",
             "type": "string"
           },
           "paper_size": {
@@ -32105,7 +32115,8 @@
           "today",
           "financial_year",
           "day_closed",
-          "paper_size"
+          "paper_size",
+          "online_payments"
         ],
         "title": "FeeStatusOut",
         "type": "object"
@@ -127131,7 +127142,7 @@
     },
     "/api/v1/fees/status": {
       "get": {
-        "description": "Whether fees are on for the school (404 ``module_hidden`` when off), today's IST date\nand whether today is closed (any fee permission).",
+        "description": "Whether fees are on for the school (404 ``module_hidden`` when off), today's IST date\nwhether today is closed and whether payment links can be made (any fee permission).",
         "operationId": "fee_status_api_v1_fees_status_get",
         "responses": {
           "200": {

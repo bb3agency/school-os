@@ -4349,6 +4349,7 @@ The live crawl (FR-QA5-075) had finished for one person only. It now runs on the
 | FR-SHW-005 | A line of notices of one kind MUST show its digest only while it is closed (opened, each notice says its own), and a link that fills a table cell in the compliance lists MUST be at least 24px high. The layout check counts a tick box by the label around it, leaves out what is scrolled out of its table, and forgives the two-line digest only while the line that opens it is closed (FR-QA5-075, `e2e/support/responsive.ts`). | D |
 | FR-SHW-006 | The crawl MUST accept a refused Tally call only as 404, only for the four calls whose refusal means "the connector is off", and only where the screen says so in words (`e2e/live-crawl.spec.ts`). | D |
 | FR-SHW-007 | The details of an enquiry MUST be one list of labels and values a screen reader can read together, its notes included (`enquiry.test.tsx`; a serious accessibility finding of the crawl). | T |
+| FR-SHW-008 | A clerk with `fee.collect` MUST be able to make a payment link from the fee account (FR-PAY-005). `GET /fees/status` tells any fee permission `online_payments` (`off`, `test`, `live`) and nothing else of the connection; the connection itself stays with `payments.configure` and `finance.read` (`test_online_connection.py`, `test_api.py`, `payments.test.tsx`). Before, the screen asked for the connection, was refused, and never offered the button. | T |
 
 ## 4. Non-functional requirements
 

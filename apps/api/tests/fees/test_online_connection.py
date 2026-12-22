@@ -14,7 +14,7 @@ from pydantic import SecretStr
 from sqlalchemy import Engine, text
 
 from app.core.errors import Conflict, Forbidden, ValidationFailed
-from app.fees import online, payments_runtime
+from app.fees import online, payments_runtime, setup
 from app.fees.online_schemas import ManualKeysIn, OAuthCallbackIn
 from app.fees.providers.base import ProviderError
 from app.fees.providers.fake import STATE
@@ -37,6 +37,19 @@ def partner() -> Any:
     payments_runtime.patch_for_tests(PARTNER)
     yield
     payments_runtime.patch_for_tests(PILOT)
+
+
+def test_FR_SHW_008_the_clerk_who_makes_links_learns_only_that_they_can(school: Any) -> None:
+    """The connection stays closed to the clerk; the fee status says whether links work."""
+    assert F.call(school, "office_staff", setup.status).online_payments == "off"
+    conn = P.connect(school)
+    out = F.call(school, "office_staff", setup.status)
+    assert out.online_payments == "test"
+    dumped = out.model_dump_json()
+    assert conn.route not in dumped
+    assert conn.key_id not in dumped
+    with pytest.raises(Forbidden):
+        F.call(school, "office_staff", online.get_connection)
 
 
 def test_FR_PAY_003_manual_keys_wrapped_and_never_returned(
