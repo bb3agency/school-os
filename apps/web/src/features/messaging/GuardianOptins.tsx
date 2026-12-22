@@ -1,7 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { Suspense, lazy, useState } from "react";
+import { useState } from "react";
+import { lazyPart } from "@/components/ui/LazyPart";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
@@ -14,7 +15,6 @@ import { useEvidenceUpload } from "@/features/change-requests/use-evidence-uploa
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
-import * as z from "@/lib/zod";
 import { contactSlipHref } from "./contacts-data";
 import {
   CATEGORIES,
@@ -23,7 +23,6 @@ import {
   RECORD,
   ifMatch,
   isUnavailable,
-  optinSchema,
   reachesSectionsOnly,
   useGuardianOptins,
   type CategoryState,
@@ -31,11 +30,11 @@ import {
 } from "./data";
 
 // The student's page is the heaviest one people open all day; these come with the dialog.
-const DateField = lazy(() =>
-  import("@/components/form/DateField").then((module) => ({ default: module.DateField })),
+const DateField = lazyPart(() =>
+  import("@/components/form/DateField").then((module) => module.DateField),
 );
-const FileField = lazy(() =>
-  import("@/components/form/FileField").then((module) => ({ default: module.FileField })),
+const FileField = lazyPart(() =>
+  import("@/components/form/FileField").then((module) => module.FileField),
 );
 
 const UPDATE_GUARDIAN = "student.update_nonidentity";
@@ -96,7 +95,7 @@ function RecordDialog({ guardianId, data }: { guardianId: string; data: Guardian
       title={t("recordTitle")}
       description={t("recordDescription")}
       confirmLabel={t("save")}
-      schema={optinSchema}
+      schema={() => import("./schemas").then((module) => module.optinSchema)}
       invalidate={[KEYS.optins(guardianId)]}
       errorNamespace="messaging"
       extra={(form) => {
@@ -144,7 +143,7 @@ function RecordDialog({ guardianId, data }: { guardianId: string; data: Guardian
               .filter((c) => c !== "signed_form" || !sectionsOnly)
               .map((c) => ({ value: c, label: t(`choices.${c}`) }))}
           />
-          <Suspense fallback={null}>
+          <>
             <DateField
               name="decided_on"
               label={t("decidedOn")}
@@ -163,7 +162,7 @@ function RecordDialog({ guardianId, data }: { guardianId: string; data: Guardian
                 error={errors.evidence}
               />
             ) : null}
-          </Suspense>
+          </>
         </>
       )}
     </ActionDialog>
@@ -173,7 +172,6 @@ function RecordDialog({ guardianId, data }: { guardianId: string; data: Guardian
 function LanguageDialog({ studentId, guardian }: { studentId: string; guardian: OptinGuardian }) {
   const t = useTranslations("messaging.optins");
   const api = useBffClient("staff");
-  const schema = z.object({ language: z.enum(["school", "en", "te"]) });
   return (
     <ActionDialog
       triggerLabel={t("language")}
@@ -181,7 +179,7 @@ function LanguageDialog({ studentId, guardian }: { studentId: string; guardian: 
       title={t("languageTitle")}
       description={t("languageDescription")}
       confirmLabel={t("save")}
-      schema={schema}
+      schema={(z) => z.object({ language: z.enum(["school", "en", "te"]) })}
       invalidate={[KEYS.optins(guardian.id), ["staff", "students", studentId]]}
       submit={(input) =>
         unwrap(

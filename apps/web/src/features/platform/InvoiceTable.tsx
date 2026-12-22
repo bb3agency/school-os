@@ -17,15 +17,8 @@ import { unwrap, useBffClient } from "@/lib/bff/query";
 import { todayInIndia } from "@/lib/days";
 import { formatDate, formatInr } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
-import {
-  PAYMENT_REFERENCE_PATTERN,
-  isoDate,
-  money,
-  optionalMoney,
-  optionalText,
-  reason,
-  requiredInt,
-} from "@/lib/validation";
+import { PAYMENT_REFERENCE_PATTERN } from "@/lib/patterns";
+import { isoDate, money, optionalMoney, optionalText, reason, requiredInt } from "@/lib/validation";
 import { Link } from "@/i18n/navigation";
 import { PK, ifMatch, useCan } from "./data";
 import { GROUP_KEYS } from "./groups/data";
@@ -334,7 +327,10 @@ export function InvoiceTable({
         </span>
       ),
     },
-    { key: "actions", header: t("colActions"), cell: actions, stack: "actions" },
+    // Nothing to press for an operator who may neither change nor download one (FR-SHW-013).
+    ...(open || manage
+      ? [{ key: "actions", header: t("colActions"), cell: actions, stack: "actions" as const }]
+      : []),
     {
       key: "total",
       header: t("colTotal"),

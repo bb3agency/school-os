@@ -17,7 +17,6 @@ import { useDateInput } from "@/lib/date-format";
 import { formatDate } from "@/lib/format";
 import { useApiForm } from "@/lib/forms";
 import {
-  confirmSchema,
   dueState,
   KEYS,
   TASK_ALL,
@@ -28,6 +27,7 @@ import {
   type CircularDetail,
   type Task,
 } from "./data";
+import { confirmSchema } from "./schemas";
 import { DuePill, TaskStatusPill } from "./parts";
 
 /** The tasks of one circular the person may see: every one, or their own. */

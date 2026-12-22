@@ -10,15 +10,15 @@ apply as in production. The scenario data is :mod:`app.devtools.demo`.
 Steps, in order (each idempotent: it looks for what it would create and adds only what is
 missing; the summary counts only what this run created):
 
-1. **Earlier-year dues** (accountant, office admin; FM-01): a 2025-26 Class IX plan; some of
-   today's Class X students get a 2025-26 Class IX enrolment, the plan is applied to them and the
-   enrolment is closed as ``completed`` on 30 April 2026, so their 2025-26 accounts stay open
+1. **Earlier-year dues** (accountant, office admin; FM-01): a Class IX plan of last year; some
+   of today's Class X students get a Class IX enrolment of that year, the plan is applied to them
+   and the enrolment is closed as ``completed`` on 30 April, so last year's accounts stay open
    with dues (FR-FEE-031).
 2. **Add-on fees** (accountant; FM-02): transport bands 1 and 2 on one head and an optional
    activity, assigned to picked Class X students from instalment 1.
 3. **Compliance register** (principal; FC-01): valid, expiring, expired and no-expiry
    certificates, the principal as renewal owner.
-4. **School calendar** (principal; FT-06): the weekly pattern and a few entries for 2026-27.
+4. **School calendar** (principal; FT-06): the weekly pattern and a few entries of the year.
 5. **Data-quality run** (office admin): every rule over the whole school, so the planted
    mismatches become findings and the readiness pages have work (only when there is none yet).
 6. **UDISE+ follow-ups** (office admin; FO-01): slips given to parents, and correction requests
@@ -32,7 +32,8 @@ missing; the summary counts only what this run created):
    the low and falling marks become flags (M5) without waiting for the worker.
 10. **TC requests** (office admin; FR-DEMO-018, FO-09): two overdue, one recent, one of today.
 11. **One family** (office admin; FR-DEMO-019, FM-07): two Class X students share a guardian.
-12. **Weekly brief** (system job; FA-05): last week's brief, stored once.
+12. **Weekly brief** (system job; FA-05; :func:`ensure_brief`): last week's brief, stored once and
+    last of all, so that it counts what the other steps made (FR-SHW-025).
 """
 
 from __future__ import annotations
@@ -153,6 +154,8 @@ def _ensure_arrears(
     targets = list(class_x[demo.ARREARS_ACCOUNTS])
     if not targets:
         return
+    starts = plan.current_year.starts_on.year
+    plan_name = demo.arrears_plan_name(starts)
     with _session(tenant_id, acc) as session:
         year_id = _previous_year(session, plan)
         class_id = _class_id(session, demo.ARREARS_CLASS)
@@ -160,7 +163,7 @@ def _ensure_arrears(
             session, acc, created, code=demo.ARREARS_HEAD, name="Tuition fee", kind="tuition"
         )
         plans = fees.list_plans(session, acc.ctx, academic_year_id=year_id, class_id=class_id)
-        old = next((p for p in plans if p.name == demo.ARREARS_PLAN_NAME), None)
+        old = next((p for p in plans if p.name == plan_name), None)
         if old is None:
             half = demo.ARREARS_ANNUAL / 2
             old = fees.create_plan(
@@ -169,13 +172,13 @@ def _ensure_arrears(
                 FeePlanCreate(
                     academic_year_id=year_id,
                     class_id=class_id,
-                    name=demo.ARREARS_PLAN_NAME,
+                    name=plan_name,
                     lines=[PlanLineIn(head_id=head_id, annual_amount=demo.ARREARS_ANNUAL)],
                     instalments=[
                         InstalmentIn(
                             instalment_no=no, label=label, due_on=due_on, amounts={head_id: half}
                         )
-                        for no, label, due_on in demo.ARREARS_INSTALMENTS
+                        for no, label, due_on in demo.arrears_instalments(starts)
                     ],
                 ),
             )
@@ -191,7 +194,7 @@ def _ensure_arrears(
             None,
         )
         if section is None:
-            raise DemoSeedError("the 2025-26 Class IX section is missing")
+            raise DemoSeedError("last year's Class IX section is missing")
     # The office admin places the students in last year's class (a past enrolment) ...
     with _session(tenant_id, office) as session:
         for student_id in targets:
@@ -205,7 +208,7 @@ def _ensure_arrears(
                     session,
                     office.ctx,
                     student_id,
-                    EnrollmentIn(section_id=section.id, started_on=demo.ARREARS_STARTED_ON),
+                    EnrollmentIn(section_id=section.id, started_on=demo.arrears_started_on(starts)),
                 )
                 created["past_enrolments"] += 1
     # ... the accountant charges last year's fees to them ...
@@ -228,7 +231,7 @@ def _ensure_arrears(
                         office.ctx,
                         student_id,
                         e.id,
-                        EnrollmentEnd(status="completed", ended_on=demo.ARREARS_ENDED_ON),
+                        EnrollmentEnd(status="completed", ended_on=demo.arrears_ended_on(starts)),
                         expected_version=e.version,
                     )
 
@@ -328,7 +331,7 @@ def _ensure_calendar(plan: TenantPlan, actor: Actor, created: Counter[str]) -> N
             )
             created["calendars"] += 1
         names = {e.name for e in cal.entries}
-        for entry in demo.CALENDAR_ENTRIES:
+        for entry in demo.calendar_entries(year.starts_on.year):
             if entry.name in names:
                 continue
             academics.add_entry(
@@ -399,20 +402,22 @@ def _ensure_followups(plan: TenantPlan, actor: Actor, created: Counter[str]) -> 
 # --- 8. exams and marks and 9. early-warning evaluation ------------------------------------------
 
 
-def _ensure_exams(session: Session, actor: Actor, created: Counter[str]) -> list[uuid.UUID]:
+def _ensure_exams(
+    session: Session, actor: Actor, created: Counter[str]
+) -> list[tuple[uuid.UUID, dt.date]]:
     year = tenancy.get_current_academic_year(session)
     if year is None:
         raise DemoSeedError("the school has no current academic year")
     held = {e.name: e.id for e in academics.list_exams(session, actor.ctx, year.id)}
-    out: list[uuid.UUID] = []
+    out: list[tuple[uuid.UUID, dt.date]] = []
     for spec in demo.EXAMS:
+        held_on = year.starts_on + dt.timedelta(days=spec.days_after_year_start)
         if spec.name not in held:
-            held_on = year.starts_on + dt.timedelta(days=spec.days_after_year_start)
             held[spec.name] = academics.create_exam(
                 session, actor.ctx, ExamCreate(name=spec.name, held_on=held_on)
             ).id
             created["exams"] += 1
-        out.append(held[spec.name])
+        out.append((held[spec.name], held_on))
     return out
 
 
@@ -432,9 +437,12 @@ def _marks_sections(session: Session) -> list[uuid.UUID]:
     return [s.id for s in sections]
 
 
-def _subjects_for(exam_index: int, position: int, total: int) -> tuple[str, ...]:
-    """The subjects entered for one section and exam (FR-DEMO-016: the second exam unfinished)."""
-    if exam_index == len(demo.EXAMS) - 1:
+def _subjects_for(
+    exam_index: int, position: int, total: int, *, half_yearly_in: bool
+) -> tuple[str, ...]:
+    """The subjects entered for one section and exam: the second exam is unfinished (FR-DEMO-016)
+    until the half-yearly marks are in, which are the unfinished ones then (FR-SHW-024)."""
+    if exam_index == len(demo.EXAMS) - 1 and not half_yearly_in:
         if position >= total - demo.MARKS_NOT_STARTED:
             return ()
         if position >= total - demo.MARKS_NOT_STARTED - demo.MARKS_PARTIAL:
@@ -444,11 +452,17 @@ def _subjects_for(exam_index: int, position: int, total: int) -> tuple[str, ...]
 
 def _ensure_marks(plan: TenantPlan, actor: Actor, created: Counter[str]) -> None:
     with _session(plan.tenant_id, actor) as session:
-        exam_ids = _ensure_exams(session, actor, created)
+        exams = _ensure_exams(session, actor, created)
         sections = _marks_sections(session)
-        for exam_index, exam_id in enumerate(exam_ids):
+        today = academics.today_ist()
+        half_yearly_in = demo.half_yearly_marked(plan.current_year.starts_on, today)
+        for exam_index, (exam_id, held_on) in enumerate(exams):
+            if held_on >= today:
+                continue  # not held yet (a demo in June or July)
             for position, section_id in enumerate(sections):
-                subjects = _subjects_for(exam_index, position, len(sections))
+                subjects = _subjects_for(
+                    exam_index, position, len(sections), half_yearly_in=half_yearly_in
+                )
                 grid = academics.section_marks(session, actor.ctx, section_id, exam_id)
                 if not subjects or grid.subjects or not grid.students:
                     continue  # nothing planned here, or entered on an earlier run
@@ -495,7 +509,7 @@ def _ensure_tc_requests(
                 actor.ctx,
                 TcRequestIn(
                     student_id=student_id,
-                    received_on=today - dt.timedelta(days=spec.days_ago),
+                    received_on=demo.weekday_before(today, spec.days_ago),
                     channel=spec.channel,
                     leaving_reason=spec.leaving_reason,
                 ),
@@ -552,12 +566,13 @@ def _ensure_disclosure(plan: TenantPlan, actor: Actor, created: Counter[str]) ->
         created["disclosure_drafts"] += 1
 
 
-def _ensure_brief(plan: TenantPlan, created: Counter[str]) -> None:
+def ensure_brief(plan: TenantPlan) -> dict[str, int]:
+    """Step 12, after every other seeder (:mod:`app.devtools.seed_demo` calls it last)."""
     with tenant_session(plan.tenant_id) as session:
         before = brief.tenant_data_counts(session).get("ops.weekly_briefs", 0)
         brief.build_week(session)
         after = brief.tenant_data_counts(session).get("ops.weekly_briefs", 0)
-    created["weekly_briefs"] += max(after - before, 0)
+    return {"weekly_briefs": max(after - before, 0)}
 
 
 # --- entry point ---------------------------------------------------------------------------------
@@ -579,7 +594,6 @@ def seed_scenario(plan: TenantPlan) -> dict[str, int]:
     _ensure_flags(plan, created)
     _ensure_tc_requests(plan, actors.office_admin, class_x, created)
     _ensure_family(plan, actors.office_admin, class_x, created)
-    _ensure_brief(plan, created)
     return {k: v for k, v in sorted(created.items()) if v}
 
 

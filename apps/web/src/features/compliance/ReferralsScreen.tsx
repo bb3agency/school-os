@@ -26,16 +26,14 @@ import {
   createReferral,
   fetchReferralSettings,
   fetchReferrals,
-  followUpFormSchema,
-  referralFormSchema,
   saveReferralSettings,
-  settingsFormSchema,
   updateReferral,
   type Referral,
   type ReferralSettings,
   type ReferralStatus,
   type Referrals,
 } from "./wellbeing-data";
+import { followUpFormSchema, referralFormSchema, settingsFormSchema } from "./wellbeing-schemas";
 
 const STATUS_VARIANTS: Record<ReferralStatus, PillVariant> = {
   open: "review",

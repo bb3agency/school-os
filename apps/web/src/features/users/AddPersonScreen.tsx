@@ -24,16 +24,8 @@ import { formList, useApiForm } from "@/lib/forms";
 import { optionalEmail, text } from "@/lib/validation";
 import * as z from "@/lib/zod";
 import { USER_KEYS, useRoles, useSchoolName, useSignInName, useStaffPerson } from "./data";
-import {
-  refineScopes,
-  RoleCheckboxes,
-  rolesField,
-  ScopeEditor,
-  scopeExtra,
-  scopeFields,
-  scopesBody,
-  userFieldMap,
-} from "./parts";
+import { RoleCheckboxes, ScopeEditor, scopeExtra, scopesBody, userFieldMap } from "./parts";
+import { refineScopes, rolesField, scopeFields } from "./scope-schema";
 import {
   EMAIL_MAX,
   NAME_MAX,
@@ -239,7 +231,8 @@ export function AddPersonScreen({ staffId = null }: { staffId?: string | null })
   const meQuery = useStaffMeQuery();
   const me = useStaffMe();
   const allowed = !me || me.permissions.includes(USER_PERM.manage);
-  const roles = useRoles(allowed);
+  // Asked once it is known that the person may: the route refuses everybody else.
+  const roles = useRoles(me !== undefined && allowed);
   const telugu = useTeluguEnabled();
   const staff = useStaffPerson(staffId);
   const [attempt, setAttempt] = useState(0);

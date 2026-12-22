@@ -1,11 +1,13 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
+import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextAreaField, TextField } from "@/components/ui/Input";
 import { MetricRow } from "@/components/ui/MetricRow";
@@ -15,11 +17,12 @@ import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Ta
 import { Tabs } from "@/components/ui/Tabs";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { useBffClient } from "@/lib/bff/query";
+import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatInr } from "@/lib/format";
 import { REASON_MAX } from "./data";
 import { FeesGate, NoAccess } from "./parts";
+import { useCsvDownload } from "./report-parts";
 import {
   createSponsor,
   endSponsorship,
@@ -46,7 +49,7 @@ const STATUS_PILL: Record<string, PillVariant> = {
 };
 const INVALIDATE = [SPONSOR_KEYS.all, ["staff", "fees"] as const];
 
-export const optionalCode = (pattern: RegExp, error: string) =>
+export const optionalCode = (z: Zod, pattern: RegExp, error: string) =>
   z
     .string()
     .trim()
@@ -68,13 +71,15 @@ function AddSponsorDialog() {
       title={t("addTitle")}
       description={t("addBody")}
       confirmLabel={t("add")}
-      schema={z.object({
-        name: z.string().trim().min(2, { error: "tooShort" }).max(120, { error: "tooLong" }),
-        sponsor_type: z.enum(SPONSOR_TYPES as [string, ...string[]]),
-        contact: z.string().trim().max(300, { error: "tooLong" }),
-        pan: optionalCode(PAN_PATTERN, "invalidPan"),
-        gstin: optionalCode(GSTIN_PATTERN, "invalidGstin"),
-      })}
+      schema={(z) =>
+        z.object({
+          name: z.string().trim().min(2, { error: "tooShort" }).max(120, { error: "tooLong" }),
+          sponsor_type: z.enum(SPONSOR_TYPES as [string, ...string[]]),
+          contact: z.string().trim().max(300, { error: "tooLong" }),
+          pan: optionalCode(z, PAN_PATTERN, "invalidPan"),
+          gstin: optionalCode(z, GSTIN_PATTERN, "invalidGstin"),
+        })
+      }
       invalidate={INVALIDATE}
       errorNamespace="fees"
       submit={(input, key) =>
@@ -191,13 +196,15 @@ export function EndSponsorshipDialog({ row }: { row: Sponsorship }) {
       confirmLabel={t("end")}
       confirmVariant="danger"
       stepUp
-      schema={z.object({
-        reason: z
-          .string()
-          .trim()
-          .min(10, { error: "tooShort" })
-          .max(REASON_MAX, { error: "tooLong" }),
-      })}
+      schema={(z) =>
+        z.object({
+          reason: z
+            .string()
+            .trim()
+            .min(10, { error: "tooShort" })
+            .max(REASON_MAX, { error: "tooLong" }),
+        })
+      }
       invalidate={INVALIDATE}
       errorNamespace="fees"
       submit={(input) => endSponsorship(api, row, input.reason)}
@@ -327,7 +334,13 @@ function ReportTab() {
   const t = useTranslations("fees.sponsors");
   const tc = useTranslations("common");
   const locale = useLocale() as Locale;
+  const can = useStaffCan();
+  const api = useBffClient("staff");
   const report = useUtilisation();
+  const csv = useCsvDownload(async () => ({
+    name: "fee-sponsors.csv",
+    text: await unwrap(api.GET("/api/v1/fees/reports/sponsors.csv", { parseAs: "text" })),
+  }));
   return (
     <FeesGate data={report}>
       {(r) => (
@@ -348,7 +361,15 @@ function ReportTab() {
           <Card
             title={t("reportTitle", { year: r.academic_year_label ?? "—" })}
             description={t("reportBody")}
+            actions={
+              can("fee.report") && r.rows.length > 0 ? (
+                <Button variant="secondary" disabled={csv.pending} onClick={csv.run}>
+                  {csv.pending ? tc("working") : t("download")}
+                </Button>
+              ) : null
+            }
           >
+            <ApiErrorAlert error={csv.error} namespace="fees" className="mb-3" />
             {r.rows.length === 0 ? (
               <p>{t("reportEmpty")}</p>
             ) : (

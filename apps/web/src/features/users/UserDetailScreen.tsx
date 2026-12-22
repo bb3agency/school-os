@@ -26,19 +26,17 @@ import { formList, useApiForm } from "@/lib/forms";
 import { optionalEmail, text } from "@/lib/validation";
 import { USER_KEYS, useRoles, useUser } from "./data";
 import {
-  refineScopes,
   RoleCheckboxes,
-  rolesField,
   RoleTags,
   ScopeEditor,
   scopeExtra,
-  scopeFields,
   scopesBody,
   useRoleLabel,
   UserStatusBadge,
   useScopeSummary,
   userFieldMap,
 } from "./parts";
+import { refineScopes, rolesField, scopeFields } from "./scope-schema";
 import { SignInCard } from "./SignInCard";
 import {
   EMAIL_MAX,

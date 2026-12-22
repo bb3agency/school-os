@@ -1,6 +1,6 @@
 import { ApaarBoardScreen } from "@/features/apaar-board/ApaarBoardScreen";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 export const generateMetadata = pageMetadata((t) => t("apaarBoard.title"));
 

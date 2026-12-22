@@ -110,6 +110,19 @@ describe("admitted enquiry student record link", () => {
   });
 });
 
+/** FR-SHW-007: a screen reader reads each detail with its label, the notes too. */
+it("FR-SHW-007: every label of the enquiry's details stands right under its list", async () => {
+  stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["admissions.read"]));
+  stub.routes[`GET /bff/api/v1/admissions/enquiries/${ENQUIRY}`] = () =>
+    Response.json({ ...DETAIL, notes: "Called twice" });
+  const { container } = renderWithIntl(<EnquiryScreen enquiryId={ENQUIRY} />);
+  await screen.findByText("Called twice");
+  const lost = [...container.querySelectorAll("dt, dd")].filter(
+    (el) => !el.matches("dl > *, dl > div > *"),
+  );
+  expect(lost.map((el) => el.textContent)).toEqual([]);
+});
+
 const THIS_YEAR = "01920000-0000-7000-8000-0000000000a9";
 const OTHER_CLASS = "01920000-0000-7000-8000-0000000000c9";
 const SECTION = "01920000-0000-7000-8000-0000000000d1";

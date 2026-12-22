@@ -22,17 +22,14 @@ import {
   KEYS,
   PERM,
   REVIEW_MAX_DAYS,
-  actionSchema,
   addDays,
-  assignSchema,
-  closeSchema,
-  eraseSchema,
   ifMatch,
   todayIst,
   useFlag,
   useOwners,
   type FlagDetail,
 } from "./data";
+import { actionSchema, assignSchema, closeSchema, eraseSchema } from "./schemas";
 import { ActionLog } from "./ActionLog";
 import { FlagReplies } from "./AbsenceReplies";
 import { FlagReason, FlagStatusPill, LoadGate, OverduePill, PurposeNote } from "./parts";

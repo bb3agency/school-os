@@ -1,5 +1,6 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useId, useState, type ReactNode } from "react";
@@ -16,14 +17,13 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
-import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
+import { useSchoolStructure, useSectionOptions } from "@/features/students/structure";
 import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
 import { useSoleOption } from "@/lib/use-sole-option";
 import type { Loadable } from "@/lib/loadable";
-import * as z from "@/lib/zod";
 import {
   CATEGORIES,
   KEYS,
@@ -61,7 +61,7 @@ const STATUS_PILL: Record<MessageStatus, PillVariant> = {
   skipped: "sample",
 };
 
-const NO_FIELDS = z.object({});
+const NO_FIELDS = (z: Zod) => z.object({});
 
 function StatusCell({ message }: { message: Message }) {
   const t = useTranslations("messaging.log");
@@ -420,7 +420,8 @@ export function MessagesScreen({
           studentId={studentId}
           guardianId={guardianId}
           before={
-            !studentId && !guardianId ? (
+            // Asked only once it is known that this person may read messages (FR-SHW-002).
+            allowed && !studentId && !guardianId ? (
               <>
                 <BroadcastsCard />
                 <AutomaticCard />

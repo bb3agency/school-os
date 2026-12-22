@@ -1,7 +1,7 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useTranslations } from "next-intl";
-import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Badge, Pill } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
@@ -15,21 +15,23 @@ import { formatDateTime } from "@/lib/format";
 import { FEE_PERMISSIONS, KEYS, REASON_MAX, REASON_MIN, type ApprovalItem } from "./data";
 import { Amount, FeesGate, NoAccess } from "./parts";
 
-const rejectSchema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .min(1, { error: "required" })
-    .min(REASON_MIN, { error: "reasonTooShort" })
-    .max(REASON_MAX, { error: "tooLong" }),
-});
-const approveSchema = z.object({
-  note: z
-    .string()
-    .trim()
-    .max(REASON_MAX, { error: "tooLong" })
-    .transform((v) => (v === "" ? null : v)),
-});
+const rejectSchema = (z: Zod) =>
+  z.object({
+    reason: z
+      .string()
+      .trim()
+      .min(1, { error: "required" })
+      .min(REASON_MIN, { error: "reasonTooShort" })
+      .max(REASON_MAX, { error: "tooLong" }),
+  });
+const approveSchema = (z: Zod) =>
+  z.object({
+    note: z
+      .string()
+      .trim()
+      .max(REASON_MAX, { error: "tooLong" })
+      .transform((v) => (v === "" ? null : v)),
+  });
 
 const PLURAL = {
   concession: "concessions",
@@ -204,7 +206,7 @@ function Item({ item }: { item: ApprovalItem }) {
               title={t("withdrawTitle")}
               confirmLabel={t("withdraw")}
               consequence={t("withdrawConsequence")}
-              schema={z.object({})}
+              schema={(z) => z.object({})}
               invalidate={invalidate}
               errorNamespace="fees"
               submit={() => decide("withdraw", undefined)}

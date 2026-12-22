@@ -18,13 +18,13 @@ import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
 import { addEntry, CALENDAR_MANAGE, SCHOOL_CALENDAR_KEYS } from "@/features/school-calendar/data";
 import { useCurrentCalendar } from "@/features/school-calendar/days";
-import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
+import { useSchoolStructure, useSectionOptions } from "@/features/students/structure";
 import type { Locale } from "@/i18n/routing";
 import { ApiError, newIdempotencyKey, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
-import { READ, hhmm, isUnavailable } from "./data";
+import { READ, hhmm, isUnavailable, reachesSectionsOnly } from "./data";
 import {
   CLOSURE_REASONS,
   CLOSURE_SEND,
@@ -677,7 +677,10 @@ export function ClosureScreen() {
   const tn = useTranslations("school.nav");
   const can = useStaffCan();
   const me = useStaffMe();
-  const closures = useClosures(me !== undefined && can(READ));
+  // The list is for the whole school (FR-PHN-008): a class teacher's grant covers their sections
+  // only and the API would refuse it.
+  const reader = me !== undefined && can(READ) && !reachesSectionsOnly(me.roles);
+  const closures = useClosures(reader);
   const sender = can(CLOSURE_SEND);
   const [reopenFor, setReopenFor] = useState<Closure | null>(null);
   return (
@@ -698,7 +701,7 @@ export function ClosureScreen() {
       ) : (
         <>
           {sender ? <ClosureForm /> : <Alert tone="info">{t("principalOnly")}</Alert>}
-          {can(READ) ? <RecentClosures onReopen={sender ? setReopenFor : undefined} /> : null}
+          {reader ? <RecentClosures onReopen={sender ? setReopenFor : undefined} /> : null}
           {sender && reopenFor ? (
             <ReopeningPanel
               key={reopenFor.id}

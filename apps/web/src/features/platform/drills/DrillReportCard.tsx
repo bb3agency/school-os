@@ -10,13 +10,8 @@ import { useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatDateTime } from "@/lib/format";
 import { translateOr } from "@/lib/i18n-dynamic";
 import { NowField } from "@/features/breaches/NowField";
-import {
-  DRILL_KEYS,
-  MANUAL_STEPS,
-  drillStepSchema,
-  fetchDrillReport,
-  recordDrillStep,
-} from "./data";
+import { DRILL_KEYS, MANUAL_STEPS, fetchDrillReport, recordDrillStep } from "./data";
+import { drillStepSchema } from "./schemas";
 
 /**
  * The drill report on a drill incident's page (F11-E; FR-PLT-094..096, FR-PLT-099): every step

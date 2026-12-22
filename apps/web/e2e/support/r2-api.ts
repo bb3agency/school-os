@@ -625,6 +625,7 @@ export function r2Answer(
         financial_year: "2026-27",
         day_closed: false,
         paper_size: "A5",
+        online_payments: "off",
       } satisfies Schemas["FeeStatusOut"],
     ];
   }

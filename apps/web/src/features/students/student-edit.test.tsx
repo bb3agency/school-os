@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import * as z from "@/lib/zod";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import type { components } from "@schoolos/api-client";
@@ -302,20 +303,22 @@ describe("US-301: record status (PATCH with If-Match)", () => {
 describe("US-301 / FR-STU-005: class and section", () => {
   it("reads the start date as DD/MM/YYYY and refuses impossible ones", () => {
     expect(
-      enrolmentSchema.parse({ section_id: SECTION_B, roll_no: " 7 ", started_on: "01/07/2026" }),
+      enrolmentSchema(z).parse({ section_id: SECTION_B, roll_no: " 7 ", started_on: "01/07/2026" }),
     ).toEqual({ section_id: SECTION_B, roll_no: "7", started_on: "2026-07-01" });
-    expect(enrolmentSchema.parse({ section_id: SECTION_B, roll_no: "", started_on: "" })).toEqual({
+    expect(
+      enrolmentSchema(z).parse({ section_id: SECTION_B, roll_no: "", started_on: "" }),
+    ).toEqual({
       section_id: SECTION_B,
       roll_no: null,
       started_on: null,
     });
     expect(
-      enrolmentSchema.safeParse({ section_id: SECTION_B, roll_no: "", started_on: "31/02/2026" })
+      enrolmentSchema(z).safeParse({ section_id: SECTION_B, roll_no: "", started_on: "31/02/2026" })
         .success,
     ).toBe(false);
-    expect(enrolmentSchema.safeParse({ section_id: "", roll_no: "", started_on: "" }).success).toBe(
-      false,
-    );
+    expect(
+      enrolmentSchema(z).safeParse({ section_id: "", roll_no: "", started_on: "" }).success,
+    ).toBe(false);
   });
 
   it("moves the student to another section with an Idempotency-Key", async () => {
@@ -594,32 +597,35 @@ describe("US-301 / FR-STU-005: enrolments (list, correct, end)", () => {
   it("builds a PATCH body with only what changed (an empty roll number clears it)", () => {
     const current = enrolment();
     expect(
-      enrolmentPatchBody(current, enrolmentPatchSchema.parse({ roll_no: " 14 ", section_id: "" })),
+      enrolmentPatchBody(
+        current,
+        enrolmentPatchSchema(z).parse({ roll_no: " 14 ", section_id: "" }),
+      ),
     ).toEqual({ roll_no: "14" });
     expect(
       enrolmentPatchBody(
         current,
-        enrolmentPatchSchema.parse({ roll_no: "", section_id: SECTION_B }),
+        enrolmentPatchSchema(z).parse({ roll_no: "", section_id: SECTION_B }),
       ),
     ).toEqual({ roll_no: null, section_id: SECTION_B });
     expect(
       enrolmentPatchBody(
         current,
-        enrolmentPatchSchema.parse({ roll_no: "12", section_id: ID.section }),
+        enrolmentPatchSchema(z).parse({ roll_no: "12", section_id: ID.section }),
       ),
     ).toEqual({});
-    expect(enrolmentPatchSchema.safeParse({ roll_no: fakeAadhaar(), section_id: "" }).success).toBe(
-      false,
-    );
-    expect(endEnrolmentSchema.parse({ status: "transferred", ended_on: "15/07/2026" })).toEqual({
+    expect(
+      enrolmentPatchSchema(z).safeParse({ roll_no: fakeAadhaar(), section_id: "" }).success,
+    ).toBe(false);
+    expect(endEnrolmentSchema(z).parse({ status: "transferred", ended_on: "15/07/2026" })).toEqual({
       status: "transferred",
       ended_on: "2026-07-15",
     });
-    expect(endEnrolmentSchema.parse({ status: "completed", ended_on: "" })).toEqual({
+    expect(endEnrolmentSchema(z).parse({ status: "completed", ended_on: "" })).toEqual({
       status: "completed",
       ended_on: null,
     });
-    expect(endEnrolmentSchema.safeParse({ status: "left", ended_on: "" }).success).toBe(false);
+    expect(endEnrolmentSchema(z).safeParse({ status: "left", ended_on: "" }).success).toBe(false);
   });
 
   it("corrects the roll number and moves to another section of the same class, with If-Match", async () => {

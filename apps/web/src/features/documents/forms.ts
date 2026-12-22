@@ -3,7 +3,7 @@ import { containsAadhaarNumber } from "@/lib/aadhaar";
 import { ApiError } from "@/lib/bff/query";
 import { typedDateToIso } from "@/lib/date-format";
 import { optionalText, text } from "@/lib/validation";
-import { aclField, refineAcl, visibilityField } from "./parts";
+import { aclField, refineAcl, visibilityField } from "./acl-schema";
 import {
   DOC_LANGUAGES,
   DOC_TYPES,

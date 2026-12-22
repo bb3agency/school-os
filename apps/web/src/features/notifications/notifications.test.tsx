@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { ACTIVITY_EVENT } from "@/lib/bff/session-client";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { intlErrors, messages, renderWithIntl, testQueryClient } from "@/test/render";
@@ -231,6 +231,15 @@ describe("notification bell (FR-NOT-001)", () => {
   });
 
   it("a click elsewhere closes the panel after its short exit; focus stays where it went (docs/17 §5.5)", async () => {
+    // jsdom has no Web Animations: an exit that lasts as long as it is asked to.
+    const animate = (_frames: Keyframe[], { duration }: { duration: number }) => ({
+      finished: new Promise((resolve) => setTimeout(resolve, duration)),
+      cancel: () => undefined,
+    });
+    Object.assign(Element.prototype, { animate });
+    onTestFinished(() => {
+      Reflect.deleteProperty(Element.prototype, "animate");
+    });
     stub.routes["GET /bff/api/v1/notifications/unread-count"] = () => Response.json({ count: 0 });
     stub.routes["GET /bff/api/v1/notifications"] = () => page([]);
     renderWithIntl(
@@ -262,8 +271,7 @@ describe("notification bell (FR-NOT-001)", () => {
     expect(bell).toHaveAttribute("aria-expanded", "false");
     await waitFor(() => expect(inertDuringExit || panel?.hasAttribute("inert")).toBe(true));
     observer.disconnect();
-    // The 150 ms exit runs on Motion's frame loop; under a loaded full-suite run jsdom frames
-    // can stall past waitFor's 1 s default, so allow more time (the assertion is unchanged).
+    // A loaded full-suite run can stall past waitFor's 1 s default, so allow more time.
     await waitFor(
       () => expect(screen.queryByRole("region", { name: "Latest notifications" })).toBeNull(),
       { timeout: 4000 },

@@ -563,6 +563,9 @@ const OPERATOR_PERMISSIONS = [
   "platform.operators.manage",
   "platform.identity.recover",
   "platform.breakglass.request",
+  // FR-SHW-001: a page outside the role is closed; the sweeps check these two as well.
+  "platform.groups.read",
+  "platform.flags.read",
 ];
 
 /** D57 plan-limit crossings (counts only): one school at its limit, one at 80 %. */
@@ -637,6 +640,14 @@ function apiAnswer(method: string, path: string, subject: string): [number, unkn
         permissions: [
           "tenant.billing.read",
           "support.ticket.create",
+          // The pages the shell closes to other roles (closed-pages.ts): a principal opens them, and
+          // the sweeps must check the page itself, not "You can't open this page" (FR-SHW-001).
+          "import.run",
+          "dq.findings.read",
+          "dq.readiness.read",
+          "student.identity_change.approve",
+          "attendance_eligibility.read",
+          "exam.schedule.read",
           "audit.read",
           "user.manage",
           "role.assign",

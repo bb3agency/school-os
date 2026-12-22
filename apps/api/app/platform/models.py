@@ -811,6 +811,22 @@ invoice_reminder_pauses = Table(
     Column("reason", Text, nullable=False),
 )
 
+# Trial-end reminders (0158; FR-SHW-043), once per subscription, step and trial end.
+trial_reminders = Table(
+    "trial_reminders",
+    metadata,
+    Column("id", Uuid, primary_key=True),
+    Column("subscription_id", Uuid, nullable=False),
+    Column("reminder_key", Text, nullable=False),
+    Column("trial_ends_on", Date, nullable=False),
+    Column("status", Text, nullable=False),
+    Column("template_key", Text, nullable=False),
+    Column("template_version", SmallInteger, nullable=False),
+    Column("error_code", Text),
+    Column("claimed_at", DateTime(timezone=True)),
+    Column("sent_at", DateTime(timezone=True)),
+)
+
 usage_threshold_emails = Table(
     "usage_threshold_emails",
     metadata,

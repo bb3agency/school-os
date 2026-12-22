@@ -30,11 +30,11 @@ import {
   fetchFollowups,
   ownerCounts,
   recordStep,
-  stepFormSchema,
   type FollowupEvent,
   type FollowupItem,
   type FollowupState,
 } from "./data";
+import { stepFormSchema } from "./schemas";
 import { todayInIndia } from "@/features/change-requests/dates";
 
 const STATE_VARIANTS: Record<FollowupState, PillVariant> = {

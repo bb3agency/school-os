@@ -26,6 +26,7 @@ import uuid
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Final
+from zoneinfo import ZoneInfo
 
 import httpx
 from sqlalchemy.orm import Session
@@ -37,7 +38,7 @@ from app.core.logging import get_logger
 from app.devtools.corpus import DOCX_MIME, build_corpus
 from app.devtools.plan import TenantPlan
 from app.devtools.register_pages import RegisterPage, build_register_pages
-from app.devtools.students import PREVIOUS_YEAR_START, SchoolStudents, StudentSpec
+from app.devtools.students import SchoolStudents, StudentSpec
 from app.documents import service as documents
 from app.documents.schemas import DocumentCreate, UploadCreate, UploadOut
 from app.students import service as students
@@ -77,6 +78,7 @@ class Pages:
     per_batch: int
 
 
+IST: Final = ZoneInfo("Asia/Kolkata")
 PAGES_BY_PROFILE: Final[dict[str, Pages]] = {
     "none": Pages(0, 0),
     "small": Pages(1, 2),
@@ -89,6 +91,7 @@ class Structure:
     current_year_id: uuid.UUID
     current: dict[tuple[str, str], uuid.UUID]
     previous: dict[tuple[str, str], uuid.UUID]
+    previous_starts_on: dt.date
 
 
 def load_structure(session: Session, plan: TenantPlan) -> Structure:
@@ -103,7 +106,12 @@ def load_structure(session: Session, plan: TenantPlan) -> Structure:
             for s in tenancy.list_sections(session, academic_year_id=years[label].id)
         }
 
-    return Structure(years[current_label].id, sections(current_label), sections(previous_label))
+    return Structure(
+        years[current_label].id,
+        sections(current_label),
+        sections(previous_label),
+        years[previous_label].starts_on,
+    )
 
 
 def existing_admission_numbers(session: Session, ctx: UserContext) -> dict[str, uuid.UUID]:
@@ -158,7 +166,7 @@ def _create(session: Session, ctx: UserContext, spec: StudentSpec, structure: St
             out.id,
             EnrollmentIn(
                 section_id=structure.previous[spec.previous_section],
-                started_on=PREVIOUS_YEAR_START,
+                started_on=structure.previous_starts_on,
             ),
         )
     return len(spec.guardians)
@@ -233,6 +241,7 @@ class _Upload:
 
 
 def _uploads(plan: TenantPlan, school: SchoolStudents, pages: list[RegisterPage]) -> list[_Upload]:
+    today = dt.datetime.now(IST).date()
     out = [
         _Upload(p.title, p.filename, PNG_MIME, p.png, "register_scan", "register_scan", None)
         for p in pages
@@ -241,7 +250,8 @@ def _uploads(plan: TenantPlan, school: SchoolStudents, pages: list[RegisterPage]
         _Upload(
             d.title, d.filename, DOCX_MIME, d.docx(), d.purpose, d.doc_type, d.language, d.issued_on
         )
-        for d in build_corpus(plan.name)
+        for d in build_corpus(plan.name, plan.current_year.starts_on.year)
+        if d.issued_on <= today  # a school has no circular of next month
     ]
     return out
 

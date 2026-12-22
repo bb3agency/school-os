@@ -2,7 +2,8 @@
 
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { useCallback, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import type * as validation from "@/lib/validation";
 import type * as z from "@/lib/zod";
 import { apiFieldErrors } from "@/lib/api-errors";
 import { ApiError, isTransientError, newIdempotencyKey } from "@/lib/bff/query";
@@ -131,8 +132,33 @@ export function focusOnceDrawn(target: () => HTMLElement | null | undefined): vo
   });
 }
 
+export type Zod = typeof z;
+/** The building blocks of `lib/validation`, which need zod themselves. */
+export type Validation = typeof validation;
+
+/**
+ * A form's rules: the zod schema, or a function that makes it. With `(z) => z.object({ … })` the
+ * validation library (34 KB) is fetched when the form is opened instead of with the page: most
+ * pages carry dialogs that are opened now and then, or never by this person (FR-SHW-061). The
+ * function may also import a schema kept in a file of its own.
+ */
+export type SchemaSource<TSchema> =
+  TSchema | ((z: Zod, v: Validation) => TSchema | Promise<TSchema>);
+
+let kit: readonly [Zod, Validation] | null = null;
+/** Once per page; a failed fetch is asked for again by the next form that needs it. */
+async function loadKit(): Promise<readonly [Zod, Validation]> {
+  kit ??= await Promise.all([import("@/lib/zod"), import("@/lib/validation")]);
+  return kit;
+}
+
+/** Rules on their way longer than this show as "Working…". */
+const RULES_WAIT_MS = 150;
+
 export interface ApiFormOptions<TSchema extends z.ZodType, TResult> {
-  schema: TSchema;
+  schema: SchemaSource<TSchema>;
+  /** The form is the page, not a dialog: fetch the rules as soon as the page is there. */
+  prepareOnMount?: boolean;
   /** Extra values not held in named inputs (e.g. checkbox lists). */
   extra?: (form: HTMLFormElement) => Record<string, unknown>;
   submit: (data: z.output<TSchema>, idempotencyKey: string) => Promise<TResult>;
@@ -157,6 +183,8 @@ export interface ApiFormState<TResult> {
   pending: boolean;
   result: TResult | undefined;
   reset: () => void;
+  /** Fetch the rules now (a dialog that opens), so they are there before the first submit. */
+  prepare: () => void;
 }
 
 export function useApiForm<TSchema extends z.ZodType, TResult>(
@@ -185,7 +213,43 @@ export function useApiForm<TSchema extends z.ZodType, TResult>(
     const opts = options;
     if (!keyRef.current) keyRef.current = newIdempotencyKey();
     const raw = { ...formValues(form), ...(opts.extra?.(form) ?? {}) };
-    const parsed = opts.schema.safeParse(raw);
+    const source = opts.schema;
+    if (typeof source !== "function") {
+      check(form, opts, raw, source);
+      return;
+    }
+    const known = kit ? source(...kit) : loadKit().then((loaded) => source(...loaded));
+    if (!(known instanceof Promise)) {
+      check(form, opts, raw, known);
+      return;
+    }
+    // What was typed is read above and stays in the form if the rules do not come.
+    busyRef.current = true;
+    const slow = setTimeout(() => setPending(true), RULES_WAIT_MS);
+    const arrived = () => {
+      clearTimeout(slow);
+      busyRef.current = false;
+      setPending(false);
+    };
+    known.then(
+      (schema) => {
+        arrived();
+        check(form, opts, raw, schema);
+      },
+      (failure: unknown) => {
+        arrived();
+        setError(failure);
+      },
+    );
+  };
+
+  const check = (
+    form: HTMLFormElement,
+    opts: ApiFormOptions<TSchema, TResult>,
+    raw: Record<string, unknown>,
+    schema: TSchema,
+  ) => {
+    const parsed = schema.safeParse(raw);
     if (!parsed.success) {
       const keys = zodErrorKeys(parsed.error);
       setErrors(Object.fromEntries(Object.entries(keys).map(([f, k]) => [f, translateClient(k)])));
@@ -258,5 +322,21 @@ export function useApiForm<TSchema extends z.ZodType, TResult>(
     sentRef.current = null;
   }, []);
 
-  return { onSubmit, errors, error, pending, result, reset };
+  const prepare = () => {
+    const source = options.schema;
+    if (typeof source !== "function") return;
+    // A failure is told at the submit, which asks again.
+    loadKit()
+      .then((loaded) => source(...loaded))
+      .catch(() => undefined);
+  };
+
+  // A form that is the page itself: fetch the rules once the page is there.
+  const { prepareOnMount = false } = options;
+  const prepareRef = useRef(prepare);
+  useEffect(() => {
+    if (prepareOnMount) prepareRef.current();
+  }, [prepareOnMount]);
+
+  return { onSubmit, errors, error, pending, result, reset, prepare };
 }

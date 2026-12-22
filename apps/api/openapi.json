@@ -32069,7 +32069,7 @@
         "type": "object"
       },
       "FeeStatusOut": {
-        "description": "The counter's context: fees are on for this school (otherwise 404 ``module_hidden``),\ntoday's IST date (receipts are always dated today, FR-FEE-022) and whether today is\nclosed.",
+        "description": "The counter's context: fees are on for this school (otherwise 404 ``module_hidden``),\ntoday's IST date (receipts are always dated today, FR-FEE-022), whether today is closed\nand whether parents can pay by link.",
         "properties": {
           "day_closed": {
             "title": "Day Closed",
@@ -32081,6 +32081,16 @@
           },
           "financial_year": {
             "title": "Financial Year",
+            "type": "string"
+          },
+          "online_payments": {
+            "description": "The school's Razorpay account as the person at the counter needs it: not connected, connected with test keys, or live. Nothing else of the connection is told here.",
+            "enum": [
+              "off",
+              "test",
+              "live"
+            ],
+            "title": "Online Payments",
             "type": "string"
           },
           "paper_size": {
@@ -32105,7 +32115,8 @@
           "today",
           "financial_year",
           "day_closed",
-          "paper_size"
+          "paper_size",
+          "online_payments"
         ],
         "title": "FeeStatusOut",
         "type": "object"
@@ -125437,6 +125448,81 @@
         ]
       }
     },
+    "/api/v1/fees/reports/sponsors.csv": {
+      "get": {
+        "description": "The sponsor utilisation as CSV (``fee.report``, step-up; FR-SHW-044). Audited like an\nexport. No student names.",
+        "operationId": "fee_sponsor_utilisation_csv_api_v1_fees_reports_sponsors_csv_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "CSV file"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee Sponsor Utilisation Csv",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/api/v1/fees/reports/upi": {
       "get": {
         "description": "UPI receipts per day: confirmed from the bank vs not yet (``fee.reconcile`` or\n``finance.read``). Default the last 30 days; at most a year.",
@@ -127131,7 +127217,7 @@
     },
     "/api/v1/fees/status": {
       "get": {
-        "description": "Whether fees are on for the school (404 ``module_hidden`` when off), today's IST date\nand whether today is closed (any fee permission).",
+        "description": "Whether fees are on for the school (404 ``module_hidden`` when off), today's IST date\nwhether today is closed and whether payment links can be made (any fee permission).",
         "operationId": "fee_status_api_v1_fees_status_get",
         "responses": {
           "200": {

@@ -21,13 +21,12 @@ import {
   exportFieldMap,
   ExportSteps,
   LanguageField,
-  refineScope,
   ScopePicker,
   scopeBody,
-  scopeFields,
   StepUpNotice,
   summaryErrors,
 } from "./parts";
+import { refineScope, scopeFields } from "./scope-schema";
 import {
   EXPORT_LANGUAGES,
   EXPORT_PERM,

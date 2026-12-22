@@ -65,6 +65,7 @@ const STATUS: FeeStatus = {
   financial_year: "2026-27",
   day_closed: false,
   paper_size: "A5",
+  online_payments: "test",
 };
 const ACCOUNT_OUT: Account = {
   id: ACCOUNT,

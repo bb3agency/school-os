@@ -6,14 +6,49 @@ import { SchoolShell } from "./SchoolShell";
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();
-  return { ...actual, usePathname: () => "/" };
+  return { ...actual, usePathname: () => path.current };
 });
+const path = vi.hoisted(() => ({ current: "/" }));
 
 function navLinks() {
   return within(screen.getByRole("navigation", { name: "Main" }))
     .getAllByRole("link")
     .map((link) => link.textContent);
 }
+
+describe("FR-SHW-001: a page the role does not include", () => {
+  afterEach(() => {
+    path.current = "/";
+  });
+  const at = (address: string, permissions: string[] | null) => {
+    path.current = address;
+    const { unmount } = renderWithIntl(
+      <SchoolShell permissions={permissions}>
+        <p>the screen</p>
+      </SchoolShell>,
+    );
+    const shown = screen.queryByText("the screen") !== null;
+    const said = screen.queryByRole("heading", { level: 1, name: messages.en.shell.closed.title });
+    expect(said === null).toBe(shown);
+    unmount();
+    return shown;
+  };
+
+  it("says so once instead of drawing the screen and its refused lists", () => {
+    expect(at("/imports", ["student.read_basic"])).toBe(false);
+    expect(at("/imports", ["import.run"])).toBe(true);
+    // A page under an entry, which the menu does not list.
+    expect(at("/exam-schedule/rooms", ["student.read_basic"])).toBe(false);
+    expect(at("/exam-schedule/rooms", ["exam.schedule.read"])).toBe(true);
+  });
+
+  it("leaves a screen with words of its own, and unknown permissions, alone", () => {
+    expect(at("/fees/receipts", ["student.read_basic"])).toBe(true);
+    expect(at("/imports", null)).toBe(true);
+    // A paused school answers with no permissions at all; its banner says why.
+    expect(at("/imports", [])).toBe(true);
+  });
+});
 
 describe("school navigation (UX only; the API checks every call)", () => {
   it("shows data quality, correction requests and support access by permission", () => {

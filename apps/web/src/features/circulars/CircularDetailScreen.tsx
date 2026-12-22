@@ -29,7 +29,6 @@ import {
   KEYS,
   NOTICE_DRAFT,
   REVIEW,
-  confirmSchema,
   ifMatch,
   isReadingBusy,
   useAssignees,
@@ -41,6 +40,7 @@ import {
   type Suggestion,
   changedMeanwhile,
 } from "./data";
+import { confirmSchema } from "./schemas";
 import { GiveCard } from "./GiveCard";
 import { AiNote, LoadGate, ReadingPill } from "./parts";
 

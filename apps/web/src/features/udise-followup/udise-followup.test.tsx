@@ -10,12 +10,12 @@ import {
   FOLLOWUP_KEYS,
   FOLLOWUP_WRITE_INVALIDATES,
   stepBody,
-  stepFormSchema,
   type FollowupItem,
   type FollowupList,
   type TodoItem,
   type TodoList,
 } from "./data";
+import { stepFormSchema } from "./schemas";
 import { FollowupsScreen } from "./FollowupsScreen";
 import { FollowupSummaryLine } from "./ReadinessFollowups";
 import { UdiseTodoScreen } from "./UdiseTodoScreen";

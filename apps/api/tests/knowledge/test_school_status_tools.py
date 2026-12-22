@@ -162,8 +162,7 @@ def test_FR_KB_077_a_register_line_says_state_and_dates_only() -> None:
     )()
     row = type("Row", (), {"kind_label": "Fire NOC", "state": "valid", "certificate": cert})()
     text = describe_line(row, TODAY)
-    assert text.startswith("Fire NOC: valid.")
-    assert "Valid until 31/03/2027 (139 days left)." in text
+    assert text.startswith("Fire NOC: valid until 31/03/2027 (139 days left).")
     assert "A copy is in Documents." in text
     assert "Synthetic note" not in text
     assert "SYN/123" not in text
@@ -171,6 +170,23 @@ def test_FR_KB_077_a_register_line_says_state_and_dates_only() -> None:
         "Row", (), {"kind_label": "Building safety", "state": "missing", "certificate": None}
     )()
     assert describe_line(missing, TODAY) == "Building safety: missing (no certificate recorded)."
+
+
+@pytest.mark.parametrize(
+    ("state", "until", "said"),
+    [
+        ("expiring", TODAY + dt.timedelta(days=21), "expiring soon, valid until {} (21 days left)"),
+        ("expiring", TODAY + dt.timedelta(days=1), "expiring soon, valid until {} (1 day left)"),
+        ("expired", TODAY - dt.timedelta(days=15), "expired on {}"),
+    ],
+)
+def test_FR_SHW_010_the_date_stands_in_the_sentence_with_the_state(
+    state: str, until: dt.date, said: str
+) -> None:
+    """One quoted sentence answers "when does our fire NOC expire?"."""
+    cert = type("Cert", (), {"valid_until": until, "valid_from": None, "document": None})()
+    row = type("Row", (), {"kind_label": "Fire NOC", "state": state, "certificate": cert})()
+    assert describe_line(row, TODAY) == f"Fire NOC: {said.format(until.strftime('%d/%m/%Y'))}."
 
 
 def test_D86_sources_name_ids_only_and_parse_back() -> None:

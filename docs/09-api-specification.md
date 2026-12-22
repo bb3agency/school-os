@@ -859,7 +859,7 @@ As built (R2-1A): `GET /certificates/types` gives the transfer certificate in th
 | GET | `/fees/upi-exceptions` → unconfirmed receipts past the window, credits needing a person, counts | `fee.reconcile` |
 | GET | `/fees/reports/upi` (`?date_from=&date_to=`, default 30 days, ≤ 366) → per day confirmed vs unconfirmed counts and totals, `overdue_count` | `fee.reconcile` or `finance.read` |
 
-`ReceiptOut` gains `bank_confirmed_at` (UPI receipts; null until confirmed). `GET /fees/status` also opens to `fee.reconcile`. New problem codes: `statement_already_imported`, `amount_mismatch`, `utr_differs`, `receipt_already_confirmed`, `receipt_not_confirmable`, `receipt_taken`, `line_decided`, `line_taken`, `upi_not_set`, `not_an_import_file`. Notification `fee.upi_exceptions` (`{unconfirmed, credits}`, no resource).
+`ReceiptOut` gains `bank_confirmed_at` (UPI receipts; null until confirmed). `GET /fees/status` also opens to `fee.reconcile`. It also tells `online_payments` (`off`, `test` or `live`; FR-SHW-008), so whoever makes payment links knows they can without reading the connection. New problem codes: `statement_already_imported`, `amount_mismatch`, `utr_differs`, `receipt_already_confirmed`, `receipt_not_confirmable`, `receipt_taken`, `line_decided`, `line_taken`, `upi_not_set`, `not_an_import_file`. Notification `fee.upi_exceptions` (`{unconfirmed, credits}`, no resource).
 
 **Cheques and bank transfers as built (FM-08, 2026-11-12; `app/fees/api_bank_matching.py`).** The statement routes above now also propose and confirm cheque and bank transfer receipts (`match_kind` `cheque_exact`, `transfer_exact`; lines carry `cheque_no`, `transfer_ref`; `receipt` carries `mode`, `cheque_number`, `transfer_reference`; new 409 codes `cheque_number_differs`, `cheque_returned`). `ReceiptOut` gains `cheque_status` (cheque receipts) and `bank_confirmed_at` now covers cheque and bank transfer receipts.
 
@@ -919,6 +919,7 @@ Receipt `mode` gains `financing`; cancellation `reason_code` gains `financing_cl
 | GET | `/fees/sponsors/{sponsor_id}/payments` · `/fees/sponsor-payments/{sponsor_payment_id}` | `fee.collect`, `finance.read` or `fee.manage` |
 | GET | `/fees/sponsors/{sponsor_id}/statement` (`?academic_year_id=`) · `/statement/print` (A4 HTML; audited) | `finance.read` or `fee.manage` |
 | GET | `/fees/reports/sponsors` (`?academic_year_id=`) → per sponsor students, expected, received, outstanding, utilisation | `finance.read` or `fee.manage` |
+| GET | `/fees/reports/sponsors.csv` (same query) → CSV; audited `fee.report.downloaded`; rate limit `exports` (FR-SHW-044) | `fee.report` (step-up) |
 
 `DueLine` and `AccountTotals` gain `sponsored` (the line's `due` is the family's part); `DuesRow.sponsored`; the daily report gains `sponsor_count`, `sponsor_total` and `DayReceipt.sponsor_name`; the parent dues page gains `sponsored_total`; the approvals inbox gains kind `sponsorship`.
 

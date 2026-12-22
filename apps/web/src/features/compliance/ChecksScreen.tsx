@@ -27,7 +27,6 @@ import {
   COMPLIANCE_MANAGE,
   COMPLIANCE_READ,
   SAFETY_KEYS,
-  checkFormSchema,
   dayMonth,
   fetchChecks,
   recordCheck,
@@ -37,6 +36,7 @@ import {
   type CheckStatus,
   type ChecksOverview,
 } from "./safety-data";
+import { checkFormSchema } from "./safety-schemas";
 
 const STATE_VARIANTS: Record<CheckState, PillVariant> = {
   overdue: "negative",
@@ -379,7 +379,7 @@ export function ChecksScreen() {
         e.document ? (
           <Link
             href={`/documents/${e.document.id}`}
-            className="text-sm break-anywhere text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-6 items-center text-sm break-anywhere text-primary underline-offset-4 hover:underline"
           >
             {e.document.title ?? t("reportHidden")}
           </Link>

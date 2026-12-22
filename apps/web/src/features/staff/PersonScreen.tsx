@@ -24,9 +24,9 @@ import {
   fetchRegister,
   recordCheck,
   updateCheck,
-  verificationSchema,
   type Verification,
 } from "./data";
+import { verificationSchema } from "./schemas";
 import { PersonDialog } from "./PersonDialog";
 import { Loading, NoPermission, QueryGate, SafetyPill, StaffHeader } from "./parts";
 

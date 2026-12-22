@@ -7,11 +7,11 @@ import { messages, renderWithIntl, testQueryClient } from "@/test/render";
 import {
   INCIDENT_KEYS,
   confirmationOf,
-  incidentSummary,
   reopenOf,
   type Incident,
   type IncidentDetail,
 } from "./data";
+import { incidentSummary } from "./schemas";
 import { IncidentDetailScreen } from "./IncidentDetailScreen";
 import { IncidentsScreen } from "./IncidentsScreen";
 import { duplicateLandmarks } from "@/test/landmarks";

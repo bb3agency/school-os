@@ -106,7 +106,12 @@
     "collapse": "Collapse menu",
     "expand": "Expand menu",
     "currentSchool": "Current school",
-    "account": "Your account"
+    "account": "Your account",
+    "closed": {
+      "title": "You can't open this page",
+      "body": "Your role doesn't include it. Ask the person who gives out roles if you need it.",
+      "home": "Go to home"
+    }
   },
   "ui": {
     "more": "More",
@@ -2502,7 +2507,6 @@
       "rolesTitle": "Platform roles",
       "colRole": "Role",
       "colRoleHint": "What it allows",
-      "colRoleKey": "Role key",
       "roles": {
         "platform_owner": "Platform owner",
         "platform_engineer": "Platform engineer",
@@ -2832,6 +2836,9 @@
     "groups": {
       "title": "School groups",
       "detailTitle": "School group",
+      "detailNotFoundTitle": "Group not found",
+      "detailNotFoundBody": "The link may be wrong. Open School groups and choose the group from the list.",
+      "backToGroups": "Back to School groups",
       "description": "Trusts, societies and companies that run several schools. A group with its own billing account gets one invoice a month for all its schools.",
       "noPermissionTitle": "You can't see school groups",
       "noPermissionBody": "Ask a platform owner for the billing admin or viewer role.",
@@ -3672,6 +3679,10 @@
       "notice_has_blanks": "Fill in or remove the blanks in square brackets, such as [date]."
     },
     "api": {
+      "part_not_loaded": {
+        "title": "This part of the page did not load",
+        "body": "Check your internet connection, then try again. If it still does not load, SchoolOS may have been updated: note down what you have typed and not saved, then reload the page."
+      },
       "year_result_changed": {
         "title": "Someone else changed these results",
         "body": "Reload the section, check the results again and save once more."
@@ -4351,7 +4362,6 @@
     "invalidHeadCode": "Use up to 20 letters, digits, - or _, starting with a letter or digit, for example TUI.",
     "invalidKeyId": "Enter the key id as Razorpay shows it: rzp_live_ or rzp_test_ and letters or digits.",
     "descriptionTooShort": "Write at least 10 characters.",
-    "purposeKey": "Use lowercase letters, digits and _, starting with a letter, 3 to 41 characters.",
     "notInFuture": "This can't be in the future.",
     "chooseCategories": "Tick at least one kind of data.",
     "summaryPersonalData": "Write kinds of data and counts only: no phone, Aadhaar or other long numbers, and no e-mail addresses.",
@@ -8262,7 +8272,7 @@
     },
     "usage": {
       "meterOf": "{used} of {included} answers this month",
-      "meterNoBundle": "{used} answers this month",
+      "meterNoBundle": "{count, plural, one {{used} answer} other {{used} answers}} this month",
       "meterLabel": "AI answers used this month",
       "near": "Near your monthly answers",
       "nearTitle": "Near your monthly AI answers",
@@ -14756,6 +14766,7 @@
       "reportTitle": "Sponsor utilisation, {year}",
       "reportBody": "What each sponsor is expected to pay this year, what it paid and what it still owes. No student names.",
       "reportEmpty": "No approved sponsorships this year.",
+      "download": "Download CSV",
       "utilisation": "Paid so far",
       "percent": "{value}%",
       "recordPayment": "Record sponsor payment",
@@ -15415,8 +15426,6 @@
       "addConfirm": "Add the purpose",
       "labelEn": "Name on the form",
       "labelEnHint": "For example: Photos on the school website.",
-      "key": "Short code",
-      "keyHint": "Lowercase letters, digits and _, starting with a letter, for example website_photos. It can't be changed later.",
       "descriptionLabel": "What, why, who receives it and for how long",
       "descriptionHint": "Families read this on the form. 10 to 1,000 characters.",
       "edit": "Edit",

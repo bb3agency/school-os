@@ -11,7 +11,8 @@ import { useRouter } from "@/i18n/navigation";
 import { useSchoolDays } from "@/features/school-calendar/days";
 import { useBffClient } from "@/lib/bff/query";
 import { formList } from "@/lib/forms";
-import { PERIODS, PTM_KEYS, createEvent, planSchema, useCurrentSections } from "./data";
+import { PERIODS, PTM_KEYS, createEvent, useCurrentSections } from "./data";
+import { planSchema } from "./schemas";
 
 /** Plan a meeting (FR-PTM-002): title, term, date, time window, slot length and sections. */
 export function PlanDialog({ onClose }: { onClose: () => void }) {

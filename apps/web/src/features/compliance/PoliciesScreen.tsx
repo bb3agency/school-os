@@ -28,13 +28,13 @@ import {
   SAFETY_KEYS,
   createPolicy,
   fetchPolicies,
-  policyFormSchema,
   reviewPolicy,
   updatePolicy,
   type Policies,
   type Policy,
   type ReviewState,
 } from "./safety-data";
+import { policyFormSchema } from "./safety-schemas";
 
 const REVIEW_VARIANTS: Record<ReviewState, PillVariant> = {
   overdue: "negative",

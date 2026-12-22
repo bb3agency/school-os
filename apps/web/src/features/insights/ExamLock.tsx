@@ -22,7 +22,6 @@ import {
   examLock,
   lockExam,
   unlockExam,
-  unlockSchema,
   useMarksHistory,
   type Exam,
   type MarkChange,
@@ -76,7 +75,19 @@ export function ExamLockPanel({ exam }: { exam: Exam }) {
   async function doUnlock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
-    const parsed = unlockSchema.safeParse(Object.fromEntries(new FormData(form)));
+    const values = Object.fromEntries(new FormData(form));
+    setPending(true);
+    let rules;
+    try {
+      // Only who may open a locked exam needs these (FR-SHW-061).
+      rules = (await import("./schemas")).unlockSchema;
+    } catch (failure) {
+      setError(failure);
+      return;
+    } finally {
+      setPending(false);
+    }
+    const parsed = rules.safeParse(values);
     if (!parsed.success) {
       const key = zodErrorKeys(parsed.error).reason ?? "invalid";
       setReasonError(translateOr(tv, key, "invalid"));

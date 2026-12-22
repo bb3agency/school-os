@@ -1,9 +1,11 @@
 import { screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { messages, renderWithIntl } from "@/test/render";
+import routeMap from "@/components/shell/route-permissions.json";
 import { AuditView } from "./AuditView";
 import {
   COMMON_ACTIONS,
+  RECORD_PATHS,
   actionKey,
   formatSummary,
   plainAction,
@@ -41,6 +43,43 @@ describe("the audit log in words (FR-FIT-112)", () => {
     );
   });
 
+  it("says a detail inside a detail and the action of a run in words (FR-SHW-012)", () => {
+    expect(formatSummary({ rows: 3651, filters: { to: null, action: null, actor_id: null } })).toBe(
+      "Rows: 3651",
+    );
+    expect(
+      formatSummary({ format: "csv", filters: { action: "dq.run.completed", to: null } }),
+    ).toBe("Format: csv; Filters: (Action: Record check run completed)");
+    expect(formatSummary({ warnings: 0, event_type: "change_request.approved" })).toBe(
+      "Warnings: 0; Event type: Change request approved",
+    );
+    // A name with a dot is not an action.
+    expect(formatSummary({ file: "register.pdf" })).toBe("File: register.pdf");
+  });
+
+  it("does not link a record the person cannot open (FR-SHW-012)", () => {
+    expect(recordHref("change_request", ID, ["audit.read"])).toBeNull();
+    expect(recordHref("change_request", ID, ["student.identity_change.approve"])).toBe(
+      `/change-requests/${ID}`,
+    );
+    const reads: Record<string, string> = {
+      certificate: "certificates/{certificate_id}",
+      change_request: "change-requests/{change_request_id}",
+      document: "documents/{document_id}",
+      export: "exports/{export_id}",
+      fee_receipt: "fees/receipts/{receipt_id}",
+      import_batch: "imports/{import_id}",
+      parent_notice: "notices/{notice_id}",
+      student: "students/{student_id}",
+    };
+    const routes = routeMap.routes as Record<string, { any_of: string[] }>;
+    expect(Object.fromEntries(Object.entries(RECORD_PATHS).map(([k, v]) => [k, v.anyOf]))).toEqual(
+      Object.fromEntries(
+        Object.entries(reads).map(([k, path]) => [k, routes[`GET /api/v1/${path}`]?.any_of]),
+      ),
+    );
+  });
+
   it("links a record that has a screen", () => {
     expect(recordHref("student", ID)).toBe(`/students/${ID}`);
     expect(recordHref("membership", ID)).toBeNull();
@@ -64,7 +103,7 @@ describe("the audit log in words (FR-FIT-112)", () => {
             },
           ],
         }}
-        filters={{ action: "dq.run.completed" }}
+        filters={{ action: "dq.run.completed", actor: ID }}
       />,
     );
     expect(screen.getByRole("link", { name: "Fee receipt" })).toHaveAttribute(
@@ -72,6 +111,8 @@ describe("the audit log in words (FR-FIT-112)", () => {
       `/fees/receipts/${ID}`,
     );
     expect(screen.queryByText("fee.receipt.issued")).toBeNull();
+    // The chip of the person filter says who, not the ID (FR-SHW-012).
+    expect(screen.getByRole("button", { name: /Synthetica Clerk/ })).toBeInTheDocument();
     // A filter from a link that is not in the everyday list stays chosen.
     expect(screen.getByRole("combobox", { name: "Action" })).toHaveValue("dq.run.completed");
   });

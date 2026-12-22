@@ -3,7 +3,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -34,10 +33,8 @@ import {
   hhmm,
   ifMatch,
   isUnavailable,
-  manualSchema,
   settingsBody,
   formatDayList,
-  settingsSchema,
   useAccount,
   useMessagingSettings,
   type Account,
@@ -202,7 +199,7 @@ function ConnectCard({ account, canConfigure }: { account: Account; canConfigure
                   description={t("manualDescription")}
                   confirmLabel={t("connect")}
                   stepUp
-                  schema={manualSchema}
+                  schema={() => import("./schemas").then((module) => module.manualSchema)}
                   invalidate={[KEYS.all]}
                   errorNamespace="messaging"
                   submit={(input, key) =>
@@ -276,7 +273,7 @@ function AccountCard({ account, canConfigure }: { account: Account; canConfigure
                 confirmLabel={t("resume")}
                 consequence={t("resumeConsequence")}
                 stepUp
-                schema={z.object({})}
+                schema={(z) => z.object({})}
                 invalidate={[KEYS.all]}
                 errorNamespace="messaging"
                 submit={() => unwrap(api.POST("/api/v1/messaging/account/resume"))}
@@ -291,7 +288,7 @@ function AccountCard({ account, canConfigure }: { account: Account; canConfigure
               confirmVariant="danger"
               consequence={t("disconnectConsequence")}
               stepUp
-              schema={z.object({})}
+              schema={(z) => z.object({})}
               invalidate={[KEYS.all]}
               errorNamespace="messaging"
               submit={() =>
@@ -374,7 +371,7 @@ function TemplatesCard({
             confirmLabel={t("sync")}
             consequence={t("syncConsequence")}
             stepUp
-            schema={z.object({})}
+            schema={(z) => z.object({})}
             invalidate={[KEYS.all]}
             errorNamespace="messaging"
             submit={() => unwrap(api.POST("/api/v1/messaging/templates/sync"))}
@@ -515,7 +512,7 @@ function SettingsForm({
     late_alerts_enabled: settings.late_alerts_enabled ?? false,
   });
   const form = useApiForm({
-    schema: settingsSchema,
+    schema: () => import("./schemas").then((module) => module.settingsSchema),
     invalidate: [KEYS.settings],
     onInvalid: () => setAttempt((value) => value + 1),
     submit: (input) =>

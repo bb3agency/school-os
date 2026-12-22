@@ -29,7 +29,6 @@ import {
   COMPLIANCE_KEYS,
   COMPLIANCE_MANAGE,
   COMPLIANCE_READ,
-  certificateFormSchema,
   fetchRegister,
   recordCertificate,
   removeCertificate,
@@ -39,6 +38,7 @@ import {
   type Register,
   type RegisterRow,
 } from "./data";
+import { certificateFormSchema } from "./schemas";
 
 const STATE_VARIANTS: Record<CertificateState, PillVariant> = {
   expired: "negative",
@@ -411,7 +411,7 @@ export function ComplianceScreen() {
         row.certificate?.document ? (
           <Link
             href={`/documents/${row.certificate.document.id}`}
-            className="text-sm break-anywhere text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-6 items-center text-sm break-anywhere text-primary underline-offset-4 hover:underline"
           >
             {row.certificate.document.title ?? t("copyHidden")}
           </Link>

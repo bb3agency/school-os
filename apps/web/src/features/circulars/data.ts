@@ -3,7 +3,6 @@
 import { pollHeaders } from "@/lib/bff/poll";
 import type { components } from "@schoolos/api-client";
 import { useQuery, type Query } from "@tanstack/react-query";
-import * as z from "@/lib/zod";
 import { AuthRedirectError } from "@/lib/bff/fetch";
 import {
   ApiError,
@@ -14,7 +13,6 @@ import {
   unwrap,
   useBffClient,
 } from "@/lib/bff/query";
-import { typedDateToIso } from "@/lib/date-format";
 import type { Loadable } from "@/lib/loadable";
 import { AADHAAR_GROUP_SEPARATOR } from "@/lib/aadhaar";
 import { checkedFileUrl } from "@/lib/open-file-url";
@@ -34,25 +32,43 @@ const TWELVE_DIGITS = new RegExp(
  */
 
 export const READ = "document.read";
+
 export const REVIEW = "circular.review";
+
 export const TASK_READ = "task.read";
+
 export const TASK_ALL = "task.read_all";
+
 export const TASK_MANAGE = "task.manage";
+
 export const NOTICE_DRAFT = "notice.draft";
+
 export const NOTICE_APPROVE = "notice.approve";
 
 type S = components["schemas"];
+
 export type Circular = S["CircularOut"];
+
 export type CircularDetail = S["CircularDetail"];
+
 export type Reading = S["ReadingOut"];
+
 export type Suggestion = S["SuggestionOut"];
+
 export type Citation = S["CitationOut"];
+
 export type ReadingStatus = Circular["reading_status"];
+
 export type { DueState, Task } from "./due";
+
 export { dueState, todayIst } from "./due";
+
 export type TaskStatus = Task["status"];
+
 export type Assignee = S["AssigneeOut"];
+
 export type Notice = S["NoticeOut"];
+
 export type NoticeStatus = Notice["status"];
 
 export interface Paged<T> {
@@ -108,6 +124,7 @@ export const NOTICE_SLOW_MS = 90_000;
  */
 let pollDelay: (attempt: number) => number = (attempt) =>
   Math.min(2000 * 1.5 ** Math.max(attempt - 1, 0), 15_000);
+
 export function setCircularsPollDelayForTesting(delay: ((attempt: number) => number) | null) {
   pollDelay = delay ?? ((attempt) => Math.min(2000 * 1.5 ** Math.max(attempt - 1, 0), 15_000));
 }
@@ -292,40 +309,6 @@ export function noticeText(
 }
 
 /**
- * A due date typed in the school's format (or the other order, `useDateInput`); it must be a
- * real date and is sent as the API's `YYYY-MM-DD`.
- */
-export const typedDueOn = z
-  .string()
-  .trim()
-  .refine((value) => typedDateToIso(value) !== null, { error: "invalidDate" })
-  .transform((value) => typedDateToIso(value) ?? "");
-
-/** Confirm a suggested deadline: an owner is required; title and due date may be changed. */
-export const confirmSchema = z.object({
-  owner_membership_id: z.string().uuid({ error: "required" }),
-  title: z.string().trim().min(1, { error: "required" }).max(200, { error: "tooLong" }),
-  due_on: typedDueOn,
-});
-
-/** Add a task by hand (task.manage). */
-export const taskSchema = confirmSchema.extend({
-  details: z.string().trim().max(2000, { error: "tooLong" }),
-});
-
-/** A notice's English texts: all a notice has while Telugu is switched off (ADR-0036). */
-export const noticeEnglishSchema = z.object({
-  title_en: z.string().trim().max(120, { error: "tooLong" }),
-  body_en: z.string().trim().max(1500, { error: "tooLong" }),
-});
-
-/** A notice's four texts (both languages must be filled before approval, FR-NOTICE-004). */
-export const noticeSchema = noticeEnglishSchema.extend({
-  title_te: z.string().trim().max(120, { error: "tooLong" }),
-  body_te: z.string().trim().max(1500, { error: "tooLong" }),
-});
-
-/**
  * True when every title and body is filled (the API refuses approval otherwise): English, and
  * Telugu too only while Telugu is switched on (ADR-0036).
  */
@@ -353,9 +336,11 @@ export function looksPersonal(text: string): boolean {
  * storage or logs. Tests replace the opener (jsdom cannot navigate).
  */
 let openDownload: (url: string) => void = (url) => window.location.assign(url);
+
 export function setNoticeDownloadOpenerForTesting(opener: ((url: string) => void) | null) {
   openDownload = opener ?? ((url) => window.location.assign(url));
 }
+
 export function startDownload(url: string): void {
   // Only an https link (WS-03); anything else is the caller's usual error.
   openDownload(checkedFileUrl(url));

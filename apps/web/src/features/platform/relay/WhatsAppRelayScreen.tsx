@@ -13,14 +13,8 @@ import { formatCount, formatDateTime } from "@/lib/format";
 import * as z from "@/lib/zod";
 import { LIST_PAGE_SIZE, PK, useCan, usePagedList } from "../data";
 import { ShowMore } from "../ShowMore";
-import {
-  RELAY_KEYS,
-  RELAY_MANAGE,
-  RELAY_READ,
-  activateSchema,
-  relayState,
-  type RelayRoute,
-} from "./data";
+import { RELAY_KEYS, RELAY_MANAGE, RELAY_READ, relayState, type RelayRoute } from "./data";
+import { activateSchema } from "./schemas";
 import { RelayStatePill } from "./RelayStatePill";
 
 const INVALIDATE = [RELAY_KEYS.all, PK.deployments] as const;

@@ -1,5 +1,4 @@
 import type { WhatsAppRelayRoute } from "@schoolos/api-client";
-import * as z from "@/lib/zod";
 
 /**
  * The WhatsApp relay for dedicated schools in the operator console (ADR-0070, ADR-0072;
@@ -10,6 +9,7 @@ import * as z from "@/lib/zod";
 export type RelayRoute = WhatsAppRelayRoute;
 
 export const RELAY_READ = "platform.fleet.read";
+
 export const RELAY_MANAGE = "platform.fleet.manage";
 
 export const RELAY_KEYS = {
@@ -19,13 +19,6 @@ export const RELAY_KEYS = {
 
 /** Meta's WhatsApp Business Account id: digits only (the API checks 5 to 32). */
 export const WABA_PATTERN = /^[0-9]{5,32}$/;
-
-export const activateSchema = z.object({
-  waba_id: z
-    .string()
-    .trim()
-    .refine((value) => WABA_PATTERN.test(value), { error: "invalidWabaId" }),
-});
 
 export type RelayState = "off" | "waiting" | "stale" | "on";
 

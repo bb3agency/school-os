@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import uuid
 from collections.abc import Callable
+from typing import Any
 
 import pytest
 
@@ -23,6 +24,20 @@ def _live_school(api: Api, owner: Operator, plan: uuid.UUID) -> str:
     return tid
 
 
+def _operator_row(api: Api, owner: Operator, operator_id: uuid.UUID) -> dict[str, Any]:
+    """One operator of the list, over all its pages: the tests share one database, which may hold
+    more operators than one page."""
+    cursor = None
+    while True:
+        query = "/operators?limit=200" + (f"&cursor={cursor}" if cursor else "")
+        body = api.call("GET", query, owner).json()
+        for row in body["data"]:
+            if row["id"] == str(operator_id):
+                return dict(row)
+        cursor = body["next_cursor"]
+        assert cursor is not None, "the operator is on no page of the list"
+
+
 def test_FR_QA5_120_a_second_roles_dialog_opened_on_old_roles_cannot_undo_a_change(
     api: Api, owner: Operator, make_operator: MakeOperator
 ) -> None:
@@ -32,8 +47,7 @@ def test_FR_QA5_120_a_second_roles_dialog_opened_on_old_roles_cannot_undo_a_chan
     control-plane update (AA-13)."""
     colleague = make_operator("support_agent")
     second_owner = make_operator("platform_owner")
-    listed = api.call("GET", "/operators?limit=200", owner).json()["data"]
-    read = next(o for o in listed if o["id"] == str(colleague.id))
+    read = _operator_row(api, owner, colleague.id)
     etag = {"If-Match": f'"{read["version"]}"'}
 
     first = api.call(
@@ -59,8 +73,7 @@ def test_FR_QA5_120_a_second_roles_dialog_opened_on_old_roles_cannot_undo_a_chan
         "PUT", f"/operators/{colleague.id}/roles", second_owner, json={"roles": ["support_agent"]}
     )
     assert (missing.status_code, missing.json()["code"]) == (400, "if_match_required")
-    listed = api.call("GET", "/operators?limit=200", owner).json()["data"]
-    now = next(o for o in listed if o["id"] == str(colleague.id))
+    now = _operator_row(api, owner, colleague.id)
     assert now["roles"] == ["billing_admin", "support_agent"]
 
     # The same roles again change nothing and keep the version.

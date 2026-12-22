@@ -49,6 +49,31 @@ export function reachableFiles(entries: readonly string[]): Set<string> {
   return seen;
 }
 
+/**
+ * Files that import `target` ("src/lib/zod.ts") in the static import graph of `entries`, without
+ * `src/server/`, which never reaches the browser.
+ */
+export function importersOf(entries: readonly string[], target: string): string[] {
+  const wanted = path.resolve(SRC, "..", target);
+  const server = path.join(SRC, "server") + path.sep;
+  const seen = new Set<string>();
+  const queue = [...entries];
+  const found: string[] = [];
+  while (queue.length > 0) {
+    const file = queue.pop() as string;
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const text = codeOnly(fs.readFileSync(file, "utf8"));
+    for (const match of text.matchAll(IMPORT)) {
+      if (!match[1]) continue; // import(): loaded when it is needed
+      const next = resolve(file, match[1]);
+      if (next === wanted) found.push(path.relative(SRC, file).replaceAll("\\", "/"));
+      else if (next && !next.startsWith(server)) queue.push(next);
+    }
+  }
+  return found.sort();
+}
+
 /** The code without comments and without string members of type unions (`| "ask"`). */
 function codeOnly(text: string): string {
   return text

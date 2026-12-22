@@ -92,37 +92,95 @@ export function plainRecord(type: string): string {
   );
 }
 
-/** The screen of a record, where there is one to open by its id. */
-const RECORD_PATHS: Record<string, string> = {
-  certificate: "/certificates/",
-  change_request: "/change-requests/",
-  document: "/documents/",
-  export: "/exports/",
-  fee_receipt: "/fees/receipts/",
-  import_batch: "/imports/",
-  parent_notice: "/notices/",
-  student: "/students/",
+/**
+ * The screen of a record, where there is one to open by its id, and what the read behind that screen
+ * admits: no link for someone the record would refuse (FR-SHW-012). audit-words.test.tsx compares
+ * the lists with route-permissions.json, which is too large to send to the browser for this.
+ */
+export const RECORD_PATHS: Record<string, { path: string; anyOf: readonly string[] }> = {
+  certificate: {
+    path: "/certificates/",
+    anyOf: ["certificate.read", "certificate.issue", "certificate.approve"],
+  },
+  change_request: {
+    path: "/change-requests/",
+    anyOf: ["student.identity_change.request", "student.identity_change.approve"],
+  },
+  document: { path: "/documents/", anyOf: ["document.read"] },
+  export: {
+    path: "/exports/",
+    anyOf: [
+      "export.board",
+      "export.portal",
+      "student.export",
+      "dq.readiness.read",
+      "apaar.consent.read",
+      "apaar.consent.record",
+      "consent.read",
+      "consent.record",
+      "attendance.read",
+      "export.read_all",
+    ],
+  },
+  fee_receipt: {
+    path: "/fees/receipts/",
+    anyOf: ["fee.collect", "finance.read"],
+  },
+  import_batch: { path: "/imports/", anyOf: ["import.run"] },
+  parent_notice: { path: "/notices/", anyOf: ["notice.draft"] },
+  student: { path: "/students/", anyOf: ["student.read_basic"] },
 };
 
-export function recordHref(type: string, id: string | null | undefined): string | null {
-  const path = RECORD_PATHS[type];
-  return path && id ? `${path}${id}` : null;
+/** `permissions` null: not known yet, the link stays (the record's own page answers). */
+export function recordHref(
+  type: string,
+  id: string | null | undefined,
+  permissions: readonly string[] | null = null,
+): string | null {
+  const record = RECORD_PATHS[type];
+  if (!record || !id) return null;
+  if (permissions && !record.anyOf.some((held) => permissions.includes(held))) return null;
+  return `${record.path}${id}`;
 }
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const CODE = /^[a-z][a-z0-9]*(_[a-z0-9]+)+$/;
 
-function plainValue(value: unknown): string {
+/** Details that hold the code of an action ("change_request.approved"), said as the Action column does. */
+const ACTION_KEYS: ReadonlySet<string> = new Set(["action", "event_type"]);
+
+type Words = { yes: string; no: string };
+
+const isEmpty = (value: unknown): boolean =>
+  value === null ||
+  value === undefined ||
+  value === "" ||
+  (typeof value === "object" && !Array.isArray(value) && Object.values(value).every(isEmpty));
+
+function plainValue(value: unknown, words: Words, key = ""): string {
+  if (typeof value === "boolean") return value ? words.yes : words.no;
   if (typeof value === "string") {
     if (ID.test(value)) return value.slice(0, 8);
+    if (ACTION_KEYS.has(key)) return plainAction(value);
     // A code or a field name ("father_name"), never a text someone typed.
     return CODE.test(value) ? value.replaceAll("_", " ") : value;
   }
-  if (Array.isArray(value) && value.every((item) => typeof item !== "object")) {
-    return value.map(plainValue).join(", ");
+  if (Array.isArray(value)) return value.map((item) => plainValue(item, words, key)).join(", ");
+  // Details inside a detail (the filters of a download) stand in brackets.
+  if (typeof value === "object" && value !== null) {
+    return `(${pairs(value as Record<string, unknown>, words)})`;
   }
-  return typeof value === "object" ? JSON.stringify(value) : String(value);
+  return String(value);
+}
+
+function pairs(summary: Readonly<Record<string, unknown>>, words: Words): string {
+  return Object.entries(summary)
+    .filter(([, value]) => !isEmpty(value))
+    .map(
+      ([key, value]) => `${sentence(key.replaceAll("_", " "))}: ${plainValue(value, words, key)}`,
+    )
+    .join("; ");
 }
 
 const MAX_SUMMARY = 240;
@@ -134,14 +192,8 @@ const MAX_SUMMARY = 240;
  */
 export function formatSummary(
   summary: Readonly<Record<string, unknown>>,
-  words: { yes: string; no: string } = { yes: "yes", no: "no" },
+  words: Words = { yes: "yes", no: "no" },
 ): string {
-  const text = Object.entries(summary)
-    .filter(([, value]) => value !== null && value !== "" && value !== undefined)
-    .map(([key, value]) => {
-      const shown = typeof value === "boolean" ? (value ? words.yes : words.no) : plainValue(value);
-      return `${sentence(key.replaceAll("_", " "))}: ${shown}`;
-    })
-    .join("; ");
+  const text = pairs(summary, words);
   return text.length > MAX_SUMMARY ? `${text.slice(0, MAX_SUMMARY - 1)}…` : text;
 }

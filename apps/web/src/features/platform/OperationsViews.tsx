@@ -21,15 +21,8 @@ import { breakGlassTone, known } from "@/features/status";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { formatCount, formatDateTime } from "@/lib/format";
 import { ready, type Loadable } from "@/lib/loadable";
-import {
-  FLAG_KEY_PATTERN,
-  checkbox,
-  optionalInt,
-  optionalText,
-  reason,
-  requiredInt,
-  uuid,
-} from "@/lib/validation";
+import { FLAG_KEY_PATTERN } from "@/lib/patterns";
+import { checkbox, optionalInt, optionalText, reason, requiredInt, uuid } from "@/lib/validation";
 import {
   LIST_PAGE_SIZE,
   PK,

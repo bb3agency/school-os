@@ -83,7 +83,7 @@ BOARD: Final = "board_registration"
 PFORM: Final = "parent_form"
 
 ADMISSION_PREFIX: Final = "SYN-"
-YEAR_START: Final = dt.date(2026, 6, 1)  # first day of the current academic year (plan v1)
+YEAR_START: Final = dt.date(2026, 6, 1)  # the current year of plan v1 (the demo has its own)
 PREVIOUS_YEAR_START: Final = dt.date(2025, 6, 1)
 CLASS_ORDER: Final = ("NUR", "LKG", "UKG", "I", "II", "III", "IV", "V", "VI", "VII", "VIII",
                       "IX", "X", "XI", "XII")  # fmt: skip
@@ -481,12 +481,13 @@ def _section_layout(plan: TenantPlan, total: int) -> list[tuple[tuple[str, str],
 
 
 def _dob_for(
-    rng: random.Random, class_code: str, used: set[dt.date], age: int | None = None
+    rng: random.Random, class_code: str, used: set[dt.date], year_start: dt.date
 ) -> dt.date:
-    """A date of birth giving ``age`` completed years on :data:`YEAR_START`, unused if possible."""
-    years = CLASS_AGE[class_code] if age is None else age
-    latest = _shift_year(YEAR_START, -years)  # exactly ``years`` old on YEAR_START
-    earliest = _shift_year(YEAR_START, -(years + 1)) + dt.timedelta(days=1)
+    """A date of birth giving the class's age in completed years on ``year_start``, unused if
+    possible."""
+    years = CLASS_AGE[class_code]
+    latest = _shift_year(year_start, -years)  # exactly ``years`` old on year_start
+    earliest = _shift_year(year_start, -(years + 1)) + dt.timedelta(days=1)
     span = (latest - earliest).days + 1
     for _ in range(span):
         candidate = earliest + dt.timedelta(days=rng.randrange(span))
@@ -496,7 +497,11 @@ def _dob_for(
 
 
 def _draft(
-    stream: str, ordinal: int, slot: tuple[tuple[str, str], int], used: set[dt.date]
+    stream: str,
+    ordinal: int,
+    slot: tuple[tuple[str, str], int],
+    used: set[dt.date],
+    year_start: dt.date,
 ) -> _Draft:
     rng = random.Random(f"{stream}:student:{ordinal}")  # noqa: S311 - synthetic test data
     section, roll = slot
@@ -505,11 +510,11 @@ def _draft(
     mother_given = generate_name(rng, gender="f").given
     father = PersonName(surname=name.surname, given=father_given, gender="m")
     mother = PersonName(surname=name.surname, given=mother_given, gender="f")
-    dob = _dob_for(rng, section[0], used)
+    dob = _dob_for(rng, section[0], used, year_start)
     used.add(dob)
     class_index = CLASS_ORDER.index(section[0])
     joined = rng.randint(0, class_index)
-    admitted_year = YEAR_START.year - (class_index - joined)
+    admitted_year = year_start.year - (class_index - joined)
     admission_date = dt.date(admitted_year, 6, rng.randint(1, 20))
     number = invalid_aadhaar_like(rng)  # Verhoeff-INVALID look-alike; only last 4 are kept
     town = rng.choice(TOWNS)
@@ -824,7 +829,8 @@ def build_students(
     used: set[dt.date] = set()
     stream = f"{dataset_version}:{seed}:tenant:{plan.index}"
     drafts = [
-        _draft(stream, i + 1, slot, used) for i, slot in enumerate(_section_layout(plan, total))
+        _draft(stream, i + 1, slot, used, plan.current_year.starts_on)
+        for i, slot in enumerate(_section_layout(plan, total))
     ]
     school_rng = random.Random(f"{stream}:injections")  # noqa: S311 - synthetic test data
     counts = _assign(school_rng, drafts)

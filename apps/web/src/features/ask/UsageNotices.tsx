@@ -29,7 +29,10 @@ export function AskUsageMeter({ usage }: { usage: Usage | undefined }) {
   const included =
     usage.included_answers == null ? null : (formatCount(usage.included_answers, locale) ?? "");
   const near = usage.state === "near_limit";
-  const text = included === null ? t("meterNoBundle", { used }) : t("meterOf", { used, included });
+  const text =
+    included === null
+      ? t("meterNoBundle", { used, count: usage.answers_used })
+      : t("meterOf", { used, included });
   return (
     <p
       className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-muted tabular-nums"

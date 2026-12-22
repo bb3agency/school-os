@@ -584,3 +584,130 @@ def test_FR_PLT_081_threshold_emails_skip_closing_schools_and_email_off(
         )
     billing_emails.send_threshold_emails()
     assert _threshold_rows(tid) == []
+
+
+# --- trial end (docs/16 §9.2; FR-SHW-043) -------------------------------------------------------
+
+
+@pytest.fixture
+def new_trial(
+    api: Api, owner: Operator, make_plan: Callable[..., uuid.UUID]
+) -> Callable[[], tuple[uuid.UUID, uuid.UUID, dt.date]]:
+    def make() -> tuple[uuid.UUID, uuid.UUID, dt.date]:
+        """(tenant id, subscription id, the day the trial ends) of a new school in trial."""
+        body = provision_payload(make_plan(trial_days=30), start_as="trial")
+        tid = uuid.UUID(api.call("POST", "/tenants", owner, json=body).json()["tenant_id"])
+        with platform_session() as s:
+            sub: Any = s.execute(
+                text("SELECT id, trial_ends_at FROM platform.subscriptions WHERE tenant_id = :t"),
+                {"t": tid},
+            ).one()
+        return tid, sub.id, today_ist(sub.trial_ends_at)
+
+    return make
+
+
+def _trial_rows(sub_id: uuid.UUID) -> list[tuple[str, dt.date, str]]:
+    with platform_session() as s:
+        return [
+            (r.reminder_key, r.trial_ends_on, r.status)
+            for r in s.execute(
+                text(
+                    "SELECT reminder_key, trial_ends_on, status FROM platform.trial_reminders "
+                    "WHERE subscription_id = :i ORDER BY trial_ends_on, claimed_at"
+                ),
+                {"i": sub_id},
+            )
+        ]
+
+
+def _trial_run(day: dt.date) -> dict[str, int]:
+    return billing_emails.send_trial_reminders(today=day)
+
+
+def _before(end: dt.date, days: int) -> dt.date:
+    return end - dt.timedelta(days=days)
+
+
+def test_FR_SHW_043_trial_steps_catch_up_and_never_outside_the_trial() -> None:
+    start, end = dt.date(2026, 11, 1), dt.date(2026, 12, 1)
+    assert billing_emails.trial_schedule() == (("trial_ends_14", 14), ("trial_ends_3", 3))
+
+    def key(days_left: int, *, started: dt.date = start) -> str | None:
+        return billing_emails.due_trial_step(started, end, _before(end, days_left))
+
+    assert key(15) is None
+    assert key(14) == "trial_ends_14"
+    assert key(12) == "trial_ends_14"  # caught up 2 days late
+    assert key(11) is None
+    assert key(3) == key(1) == "trial_ends_3"
+    assert key(0) is None  # on the day itself an operator decides
+    assert key(-1) is None
+    # A 13-day trial: "14 days before" falls before it began.
+    assert key(13, started=_before(end, 13)) is None
+
+
+def test_FR_SHW_043_billing_contact_is_reminded_once_per_step_and_again_after_an_extension(
+    new_trial: Callable[[], tuple[uuid.UUID, uuid.UUID, dt.date]],
+    email_on: email.FakeEmailSender,
+    billing_admin: Operator,
+) -> None:
+    tid, sub_id, end = new_trial()
+    _trial_run(_before(end, 14))
+    _trial_run(_before(end, 14))
+    assert _trial_rows(sub_id) == [("trial_ends_14", end, "sent")]
+    _trial_run(_before(end, 1))
+    assert _trial_rows(sub_id)[1:] == [("trial_ends_3", end, "sent")]
+    when = billing_emails.day_text(end)
+    mine = [msg for msg in email_on.sent if msg.to == BILLING_ADDRESS and when in msg.subject]
+    assert any("(in 14 days)" in msg.text for msg in mine)
+    assert any("(tomorrow)" in msg.text for msg in mine)
+    events = _audit(sub_id, "subscription.trial_reminder_emailed")
+    assert [e["summary"]["reminder"] for e in events] == ["trial_ends_14", "trial_ends_3"]
+    assert all(e["subject_tenant_id"] == tid for e in events)
+    assert BILLING_ADDRESS not in str(events)
+
+    later = dt.datetime.combine(end + dt.timedelta(days=20), dt.time(6), dt.UTC)
+    billing.extend_trial(billing_admin.actor, sub_id, later)
+    new_end = today_ist(later)
+    _trial_run(_before(new_end, 3))
+    assert _trial_rows(sub_id)[2:] == [("trial_ends_3", new_end, "sent")]
+
+
+def test_FR_SHW_043_no_reminder_once_decided_or_closing_or_with_email_off(
+    new_trial: Callable[[], tuple[uuid.UUID, uuid.UUID, dt.date]],
+    monkeypatch: pytest.MonkeyPatch,
+    billing_admin: Operator,
+) -> None:
+    _, off, end = new_trial()
+    assert _trial_run(_before(end, 14))["sent"] == 0  # e-mail off
+    assert _trial_rows(off) == []
+    monkeypatch.setattr(email, "get_settings", lambda: ON)
+    _, decided, end = new_trial()
+    billing.activate_subscription(billing_admin.actor, decided)
+    closing_school, closing, _ = new_trial()
+    with platform_session() as s:
+        s.execute(
+            text(
+                "UPDATE platform.deployments SET tenant_status = 'offboarding' WHERE tenant_id = :t"
+            ),
+            {"t": closing_school},
+        )
+    _trial_run(_before(end, 14))
+    assert _trial_rows(decided) == []
+    assert _trial_rows(closing) == []
+    email.fake_sender().clear()
+
+
+def test_FR_SHW_043_a_provider_that_did_not_send_is_tried_again(
+    new_trial: Callable[[], tuple[uuid.UUID, uuid.UUID, dt.date]],
+    email_on: email.FakeEmailSender,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    _, sub_id, end = new_trial()
+    with monkeypatch.context() as patched:
+        patched.setattr(billing_emails, "_deliver", lambda _s, _m: ("retry", "unavailable"))
+        _trial_run(_before(end, 14))
+    assert _trial_rows(sub_id) == []
+    _trial_run(_before(end, 13))
+    assert _trial_rows(sub_id) == [("trial_ends_14", end, "sent")]

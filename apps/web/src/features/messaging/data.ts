@@ -1,10 +1,10 @@
 "use client";
 
-import { checkEvidence } from "@/features/change-requests/upload";
 import type { components } from "@schoolos/api-client";
-import * as z from "@/lib/zod";
+import type * as z from "@/lib/zod";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import type { Loadable } from "@/lib/loadable";
+import type { settingsSchema } from "./schemas";
 
 /**
  * WhatsApp parent messages from the school's own number (R2-1C; ADR-0043). Every route answers
@@ -15,41 +15,68 @@ import type { Loadable } from "@/lib/loadable";
  */
 
 export const CONFIGURE = "messaging.configure";
+
 export const RECORD = "messaging.optin.record";
+
 export const READ = "message.read";
+
 /** R2-3G: send an approved notice, send again, revoke a parent link (principal, office admin). */
 export const SEND = "message.send";
+
 export const MESSAGING_PERMISSIONS = [CONFIGURE, RECORD, READ, SEND] as const;
+
 export const CATEGORIES = ["notices", "attendance", "fees"] as const;
+
 export type Category = (typeof CATEGORIES)[number];
 
 type S = components["schemas"];
+
 export type Account = S["MessagingAccountOut"];
+
 export type Template = S["MessagingTemplateOut"];
+
 export type Settings = S["MessagingSettingsOut"];
+
 export type GuardianOptins = S["GuardianOptinsOut"];
+
 export type CategoryState = S["CategoryStateOut"];
+
 export type Message = S["MessagingMessageOut"];
+
 export type MessagePage = S["MessagingMessagePage"];
+
 export type MessageStatus = Message["status"];
+
 export type MessagePurpose = Message["purpose"];
+
 export type BroadcastPreview = S["BroadcastPreviewOut"];
+
 export type Broadcast = S["BroadcastOut"];
+
 export type BroadcastPage = S["BroadcastPage"];
+
 export type BroadcastReport = S["BroadcastReportOut"];
+
 export type Automatic = S["AutomaticOut"];
+
 export type SendRun = S["SendRunOut"];
+
 /**
  * R2-3J (FR-MSG-025): manual fee reminders from the dues list. The dialog adds
  * `include_earlier_years` itself (FM-01, FR-FEE-035: an explicit option, default off).
  */
 export type FeeReminderSelection = Omit<S["FeeReminderSelectionIn"], "include_earlier_years">;
+
 export type FeeReminderPreview = S["FeeReminderPreviewOut"];
+
 export type FeeRemindersSent = S["FeeRemindersOut"];
+
 /** R2-4 (FR-MSG-027): "Send payment link" is the same dialog with kind payment_link. */
 export type FeeMessageKind = NonNullable<FeeReminderSelection["kind"]>;
+
 /** R2-3J (FR-MSG-026): "Send on WhatsApp" for one receipt. */
 export type ReceiptWhatsApp = S["ReceiptWhatsAppOut"];
+
 /** R2-4: "Stop the link" of one sent message (ADR-0046 decision 5). */
 export type RevokeLinkOut = S["RevokeLinkOut"];
 
@@ -61,6 +88,7 @@ export const MESSAGE_STATUSES: readonly MessageStatus[] = [
   "failed",
   "skipped",
 ];
+
 export const MESSAGE_PURPOSES: readonly MessagePurpose[] = [
   "optin_confirm",
   "school_notice",
@@ -80,6 +108,7 @@ export const MESSAGE_PURPOSES: readonly MessagePurpose[] = [
 ];
 
 export const LOG_PAGE_SIZE = 50;
+
 export const BROADCASTS_PAGE_SIZE = 20;
 
 /**
@@ -180,61 +209,6 @@ export function sectionSlipsHref(
   return `/bff/api/v1/sections/${encodeURIComponent(sectionId)}/join-slips?${query}`;
 }
 
-/** Meta's ids are digits only; the token is the text Meta shows once (never stored here). */
-const metaId = z
-  .string()
-  .trim()
-  .regex(/^[0-9]{1,32}$/, { error: "invalidNumber" });
-
-export const manualSchema = z.object({
-  token: z.string().trim().min(20, { error: "tooShort" }).max(1024),
-  waba_id: metaId,
-  phone_number_id: metaId,
-});
-
-/** A Toggle with a `name` submits "on"/"off". */
-const onOff = z.enum(["on", "off"]).transform((value) => value === "on");
-
-/** 10 digits (an 11-digit landline with its STD code is allowed too); empty = none. */
-export const settingsSchema = z
-  .object({
-    notices_enabled: onOff,
-    absence_alerts_enabled: onOff,
-    fee_reminders_enabled: onOff,
-    fee_receipts_enabled: onOff,
-    // FP-06 (FR-MSG-076): omitted keeps the saved value.
-    contact_changes_enabled: onOff.optional(),
-    // FP-09 (FR-MSG-066, FR-MSG-074): both off by default; absent from older forms = off.
-    absence_replies_enabled: onOff.optional(),
-    late_alerts_enabled: onOff.optional(),
-    absence_alert_time: z.string().regex(/^[0-2][0-9]:[0-5][0-9](:[0-5][0-9])?$/),
-    quiet_start: z.string().regex(/^[0-2][0-9]:[0-5][0-9](:[0-5][0-9])?$/),
-    quiet_end: z.string().regex(/^[0-2][0-9]:[0-5][0-9](:[0-5][0-9])?$/),
-    // XF-03: the API takes 1 to 1,000,000 (empty = the default from Meta's limit, D25).
-    daily_cap: z
-      .string()
-      .trim()
-      .refine(
-        (value) =>
-          value === "" ||
-          (/^[0-9]{1,7}$/.test(value) && Number(value) >= 1 && Number(value) <= 1_000_000),
-        { error: "dailyCapRange" },
-      ),
-    office_phone: z
-      .string()
-      .trim()
-      .regex(/^(\+?91[\s-]?)?[0-9\s-]{10,13}$|^$/, { error: "invalidPhone" }),
-    no_message_dates: z
-      .string()
-      .trim()
-      .refine((value) => parseDayList(value) !== null, { error: "invalidDate" }),
-  })
-  // D56: an empty quiet window (start = end) is refused; overnight (start after end) is fine.
-  .refine((value) => value.quiet_start.slice(0, 5) !== value.quiet_end.slice(0, 5), {
-    error: "quietHoursEmpty",
-    path: ["quiet_end"],
-  });
-
 const DAY = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
 
 /**
@@ -272,30 +246,6 @@ const SECTION_ROLES: ReadonlySet<string> = new Set(["class_teacher", "teacher"])
 export function reachesSectionsOnly(roles: readonly string[]): boolean {
   return roles.length > 0 && roles.every((role) => SECTION_ROLES.has(role));
 }
-
-export const optinSchema = z
-  .object({
-    category: z.enum(CATEGORIES),
-    choice: z.enum(["signed_form", "in_person", "staff_recorded_stop"]),
-    decided_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, { error: "invalidDate" }),
-    /** The signed form, added in the dialog and uploaded as evidence before the decision. */
-    evidence: z
-      .custom<File>((value) => value instanceof File)
-      .superRefine((file, ctx) => {
-        const problem = checkEvidence(file);
-        if (problem) {
-          ctx.addIssue({
-            code: "custom",
-            message: problem === "fileType" ? "scanType" : problem,
-          });
-        }
-      })
-      .optional(),
-  })
-  .refine((v) => v.choice !== "signed_form" || v.evidence !== undefined, {
-    path: ["evidence"],
-    error: "required",
-  });
 
 /** "HH:MM" for a time input from the API's "HH:MM:SS". */
 export function hhmm(value: string | null | undefined): string {

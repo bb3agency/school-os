@@ -28,9 +28,9 @@ import { useDialogClose } from "@/lib/dialog-motion";
 import { useSwapFade } from "@/lib/use-feel";
 import { Wordmark } from "./Brand";
 import { canvasFor, type ShellCanvas } from "./canvas";
+import { ClosedPage } from "./ClosedPage";
 import { useDensity } from "./density";
 import { useOnScreenKeyboard } from "./keyboard";
-import { MotionProvider } from "./MotionProvider";
 import { Sidebar } from "./Sidebar";
 import { sidebarControlClasses, sidebarThemes } from "./sidebar-theme";
 import { ShellPages, type ReachablePage } from "./shell-pages";
@@ -118,6 +118,12 @@ export interface AppShellProps {
   banner?: ReactNode;
   /** The canvas behind the page (docs/17 §3.2): one flat canvas; kept for older callers. */
   canvas?: ShellCanvas;
+  /**
+   * Pages this person's role does not include and whose screens cannot say so (FR-SHW-001,
+   * closed-pages.ts): typed or kept as a bookmark, one opens as "You can't open this page" and its
+   * screen never asks the API. UX only: the API checks.
+   */
+  closed?: readonly string[];
   children: ReactNode;
 }
 
@@ -187,6 +193,7 @@ export function AppShell({
   session,
   banner,
   canvas,
+  closed = [],
   children,
 }: AppShellProps) {
   const t = useTranslations("shell");
@@ -405,333 +412,327 @@ export function AppShell({
   ];
 
   return (
-    <MotionProvider>
-      <ToastProvider>
+    <ToastProvider>
+      <div
+        data-canvas={surface}
+        className={cn("flex min-h-viewport", surface === "neutral" && "canvas-neutral")}
+      >
+        <SkipLink label={tc("skipToContent")} />
+
+        {/* The sidebar beside the page (lg and up). */}
         <div
-          data-canvas={surface}
-          className={cn("flex min-h-viewport", surface === "neutral" && "canvas-neutral")}
+          ref={sidebarRef}
+          data-sidebar-mode="inline"
+          data-print="hide"
+          className={cn(
+            "sticky top-0 hidden h-viewport w-60 shrink-0 lg:block collapsed:w-14",
+            theme === "school" && "border-e border-border",
+            sidebarThemes[theme].surface,
+          )}
         >
-          <SkipLink label={tc("skipToContent")} />
+          <Sidebar
+            mode="inline"
+            theme={theme}
+            homeHref={homeHref}
+            navLabel={navLabel}
+            sections={menu}
+            foldable={foldable}
+            context={context}
+            account={account}
+            control={
+              <button
+                type="button"
+                onClick={() => {
+                  toggleCollapsed();
+                  setTip(null);
+                }}
+                aria-label={collapseLabel}
+                aria-keyshortcuts="Control+Backslash"
+                data-tooltip={collapseLabel}
+                className={sidebarControlClasses(theme)}
+              >
+                <Icon name="panelLeftClose" className="size-4.5 collapsed:hidden" />
+                <Icon name="panelLeftOpen" className="hidden size-4.5 collapsed:block" />
+              </button>
+            }
+          />
+        </div>
 
-          {/* The sidebar beside the page (lg and up). */}
-          <div
-            ref={sidebarRef}
-            data-sidebar-mode="inline"
+        <div className="flex min-w-0 flex-1 flex-col print:block">
+          <header
+            className={cn("shell-topbar shell-gutter sticky top-0 z-30", topbar.bar)}
             data-print="hide"
-            className={cn(
-              "sticky top-0 hidden h-viewport w-60 shrink-0 lg:block collapsed:w-14",
-              theme === "school" && "border-e border-border",
-              sidebarThemes[theme].surface,
-            )}
           >
-            <Sidebar
-              mode="inline"
-              theme={theme}
-              homeHref={homeHref}
-              navLabel={navLabel}
-              sections={menu}
-              foldable={foldable}
-              context={context}
-              account={account}
-              control={
+            <div className="shell-frame flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 py-1.5">
+              <div className="flex min-w-0 flex-1 items-center gap-3 md:flex-none lg:hidden">
                 <button
+                  ref={menuButtonRef}
                   type="button"
+                  aria-expanded={open}
+                  aria-controls={drawerId}
+                  aria-haspopup="dialog"
                   onClick={() => {
-                    toggleCollapsed();
-                    setTip(null);
+                    const drawer = drawerRef.current;
+                    if (!drawer || drawer.open) return;
+                    drawer.showModal();
+                    setOpen(true);
                   }}
-                  aria-label={collapseLabel}
-                  aria-keyshortcuts="Control+Backslash"
-                  data-tooltip={collapseLabel}
-                  className={sidebarControlClasses(theme)}
+                  className={cn(
+                    "pressable inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border px-3 text-sm font-semibold",
+                    topbar.menuButton,
+                  )}
                 >
-                  <Icon name="panelLeftClose" className="size-4.5 collapsed:hidden" />
-                  <Icon name="panelLeftOpen" className="hidden size-4.5 collapsed:block" />
+                  <Icon name="menu" className="size-4.5" />
+                  {t("menu")}
                 </button>
-              }
-            />
-          </div>
-
-          <div className="flex min-w-0 flex-1 flex-col print:block">
-            <header
-              className={cn("shell-topbar shell-gutter sticky top-0 z-30", topbar.bar)}
-              data-print="hide"
-            >
-              <div className="shell-frame flex min-h-12 flex-wrap items-center gap-x-3 gap-y-2 py-1.5">
-                <div className="flex min-w-0 flex-1 items-center gap-3 md:flex-none lg:hidden">
-                  <button
-                    ref={menuButtonRef}
-                    type="button"
-                    aria-expanded={open}
-                    aria-controls={drawerId}
-                    aria-haspopup="dialog"
-                    onClick={() => {
-                      const drawer = drawerRef.current;
-                      if (!drawer || drawer.open) return;
-                      drawer.showModal();
-                      setOpen(true);
-                    }}
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Wordmark tone={theme} textClassName="max-sm:sr-only" />
+                  {brandBadge}
+                </span>
+              </div>
+              {crumbs ? (
+                <nav aria-label={tu("shell.breadcrumb")} className="hidden min-w-0 flex-1 md:block">
+                  {/* Tablets (md to lg) show only the page, on one line; phones leave it to
+                        the page heading (docs/17 §5.7). */}
+                  <ol
                     className={cn(
-                      "pressable inline-flex min-h-11 shrink-0 items-center gap-2 rounded-md border px-3 text-sm font-semibold",
-                      topbar.menuButton,
+                      "flex min-w-0 items-center gap-1.5 text-sm lg:flex-wrap",
+                      topbar.crumb,
                     )}
                   >
-                    <Icon name="menu" className="size-4.5" />
-                    {t("menu")}
-                  </button>
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <Wordmark tone={theme} textClassName="max-sm:sr-only" />
-                    {brandBadge}
-                  </span>
-                </div>
-                {crumbs ? (
-                  <nav
-                    aria-label={tu("shell.breadcrumb")}
-                    className="hidden min-w-0 flex-1 md:block"
-                  >
-                    {/* Tablets (md to lg) show only the page, on one line; phones leave it to
-                        the page heading (docs/17 §5.7). */}
-                    <ol
-                      className={cn(
-                        "flex min-w-0 items-center gap-1.5 text-sm lg:flex-wrap",
-                        topbar.crumb,
-                      )}
+                    <li className="max-lg:hidden">{crumbs.section}</li>
+                    <li aria-hidden="true" className="max-lg:hidden">
+                      <Icon name="chevronRight" className="size-3.5" />
+                    </li>
+                    <li
+                      className="min-w-0 max-lg:truncate lg:break-anywhere"
+                      title={crumbs.item.label}
                     >
-                      <li className="max-lg:hidden">{crumbs.section}</li>
-                      <li aria-hidden="true" className="max-lg:hidden">
-                        <Icon name="chevronRight" className="size-3.5" />
-                      </li>
-                      <li
-                        className="min-w-0 max-lg:truncate lg:break-anywhere"
-                        title={crumbs.item.label}
-                      >
-                        {crumbs.onItem ? (
-                          <span
-                            aria-current="page"
-                            className={cn(
-                              "font-semibold",
-                              theme === "platform" ? "text-platform-ink" : "text-ink",
-                            )}
-                          >
+                      {crumbs.onItem ? (
+                        <span
+                          aria-current="page"
+                          className={cn(
+                            "font-semibold",
+                            theme === "platform" ? "text-platform-ink" : "text-ink",
+                          )}
+                        >
+                          {crumbs.item.label}
+                        </span>
+                      ) : (
+                        // WCAG 2.5.8: at least a 24×24 target (44px on touch), also on a
+                        // tablet where the label is cut to one line and in Telugu, whose
+                        // taller glyphs need the room; the label truncates inside the link.
+                        <Link
+                          href={crumbs.item.href}
+                          className={cn(
+                            "inline-flex min-h-6 min-w-6 max-w-full items-center rounded-sm font-semibold underline-offset-4 hover:underline pointer-coarse:min-h-11",
+                            theme === "platform" ? "text-platform-ink" : "text-accent",
+                          )}
+                        >
+                          <span className="min-w-0 max-lg:truncate lg:break-anywhere">
                             {crumbs.item.label}
                           </span>
-                        ) : (
-                          // WCAG 2.5.8: at least a 24×24 target (44px on touch), also on a
-                          // tablet where the label is cut to one line and in Telugu, whose
-                          // taller glyphs need the room; the label truncates inside the link.
-                          <Link
-                            href={crumbs.item.href}
-                            className={cn(
-                              "inline-flex min-h-6 min-w-6 max-w-full items-center rounded-sm font-semibold underline-offset-4 hover:underline pointer-coarse:min-h-11",
-                              theme === "platform" ? "text-platform-ink" : "text-accent",
-                            )}
-                          >
-                            <span className="min-w-0 max-lg:truncate lg:break-anywhere">
-                              {crumbs.item.label}
-                            </span>
-                          </Link>
-                        )}
-                      </li>
-                    </ol>
-                  </nav>
-                ) : (
-                  <div className="hidden flex-1 md:block" />
-                )}
-                <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
-                  <button
-                    ref={searchButtonRef}
-                    type="button"
-                    aria-haspopup="dialog"
-                    aria-keyshortcuts="Control+K Meta+K"
-                    onClick={() => setPaletteOpen(true)}
-                    className={cn(
-                      "pressable inline-flex min-h-9 items-center justify-center gap-2 rounded-md border px-2.5 text-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11",
-                      topbar.search,
-                    )}
-                  >
-                    <Icon name="search" className="size-4" />
-                    <span className="max-md:sr-only">{tu("palette.trigger")}</span>
-                    <Kbd className="max-md:hidden">Ctrl K</Kbd>
-                  </button>
-                  {topbarActions}
-                  <Menu
-                    label={tu("shell.preferences")}
-                    variant="icon"
-                    triggerClassName={
-                      theme === "platform"
-                        ? "text-platform-muted hover:bg-platform-hover hover:text-platform-ink"
-                        : undefined
-                    }
-                    trigger={<Icon name="settings" className="size-4.5" />}
-                    entries={[
-                      { kind: "label", id: "density-label", label: tu("shell.density") },
-                      {
-                        kind: "radio",
-                        id: "comfortable",
-                        label: tu("shell.comfortable"),
-                        checked: density === "comfortable",
-                        onSelect: () => setDensity("comfortable"),
-                      },
-                      {
-                        kind: "radio",
-                        id: "compact",
-                        label: tu("shell.compact"),
-                        checked: density === "compact",
-                        onSelect: () => setDensity("compact"),
-                      },
-                      { kind: "separator", id: "sep" },
-                      {
-                        id: "palette",
-                        label: tu("shell.shortcutPalette"),
-                        icon: "search",
-                        onSelect: () => setPaletteOpen(true),
-                      },
-                    ]}
-                  />
-                </div>
-              </div>
-            </header>
-            <div
-              className={cn(
-                "shell-gutter flex-1 print:p-0",
-                bottomBar.length > 0 && "max-md:pb-16",
-              )}
-            >
-              <main
-                id="main"
-                tabIndex={-1}
-                className="shell-frame min-w-0 pt-4 pb-8 focus:outline-none print:p-0"
-              >
-                {banner}
-                <div ref={pageRef}>
-                  <ShellPages.Provider value={reachable}>{children}</ShellPages.Provider>
-                </div>
-              </main>
-            </div>
-          </div>
-
-          {/* Menu drawer below lg (native modal dialog) with the same Sidebar. Its content renders
-            only while open, so the page never has two "Main" navigation landmarks. */}
-          <dialog
-            ref={drawerRef}
-            id={drawerId}
-            aria-label={t("menu")}
-            onClose={() => {
-              setOpen(false);
-              menuButtonRef.current?.focus();
-            }}
-            className={cn("drawer", theme === "platform" && sidebarThemes.platform.surface)}
-            data-print="hide"
-          >
-            <div className="drawer-sheet">
-              {open ? (
-                <Sidebar
-                  mode="drawer"
-                  theme={theme}
-                  homeHref={homeHref}
-                  navLabel={navLabel}
-                  sections={menu}
-                  foldable={foldable}
-                  context={context}
-                  account={account}
-                  control={
-                    <button
-                      ref={closeButtonRef}
-                      type="button"
-                      onClick={closeMenu}
-                      aria-label={t("closeMenu")}
-                      className={cn(sidebarControlClasses(theme, "lg"), "rounded-full")}
-                    >
-                      <Icon name="close" className="size-5" />
-                    </button>
-                  }
-                />
-              ) : null}
-            </div>
-          </dialog>
-
-          <CommandPalette
-            open={paletteOpen}
-            onClose={() => {
-              setPaletteOpen(false);
-              const trigger = searchButtonRef.current;
-              if (trigger && document.activeElement === document.body) trigger.focus();
-            }}
-            items={commands}
-            groups={groups}
-            search={paletteSearch}
-            searchPlaceholder={tu("palette.placeholderStudents")}
-          />
-
-          {bottomBar.length > 0 ? (
-            <nav
-              aria-label={tu("shell.quickLinks")}
-              data-print="hide"
-              // Hidden while the on-screen keyboard is up: it would cover the field, the
-              // SaveBar or the Ask composer (docs/17 §5.7).
-              hidden={keyboardOpen}
-              className={cn(
-                "bottom-bar fixed inset-x-0 bottom-0 z-30 border-t md:hidden",
-                theme === "platform"
-                  ? "platform-chrome border-platform-hover bg-platform"
-                  : "border-border bg-surface",
-              )}
-            >
-              <ul className="grid auto-cols-fr grid-flow-col">
-                {bottomBar.slice(0, 4).map((item) => {
-                  const current = activeHref(pathname, bottomBar) === item.href;
-                  return (
-                    <li key={item.href}>
-                      <Link
-                        href={item.href}
-                        aria-current={current ? "page" : undefined}
-                        className={cn(
-                          "pressable relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs",
-                          theme === "platform"
-                            ? current
-                              ? "font-semibold text-platform-accent"
-                              : "text-platform-muted"
-                            : current
-                              ? "font-semibold text-accent"
-                              : "text-ink-muted",
-                        )}
-                      >
-                        {current ? (
-                          <span
-                            aria-hidden="true"
-                            className={cn(
-                              "absolute top-0 h-0.5 w-10 rounded-full",
-                              theme === "platform" ? "bg-platform-accent" : "bg-accent",
-                            )}
-                          />
-                        ) : (
-                          <LinkPending className="absolute top-0 h-0.5 w-10 rounded-full bg-current" />
-                        )}
-                        {item.icon ? <Icon name={item.icon} className="size-5" /> : null}
-                        <span className="text-center break-anywhere">{item.label}</span>
-                      </Link>
+                        </Link>
+                      )}
                     </li>
-                  );
-                })}
-              </ul>
-            </nav>
-          ) : null}
-
-          {/* Compact sidebar label (visual only; see the effect above). */}
+                  </ol>
+                </nav>
+              ) : (
+                <div className="hidden flex-1 md:block" />
+              )}
+              <div className="ms-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
+                <button
+                  ref={searchButtonRef}
+                  type="button"
+                  aria-haspopup="dialog"
+                  aria-keyshortcuts="Control+K Meta+K"
+                  onClick={() => setPaletteOpen(true)}
+                  className={cn(
+                    "pressable inline-flex min-h-9 items-center justify-center gap-2 rounded-md border px-2.5 text-sm pointer-coarse:min-h-11 pointer-coarse:min-w-11",
+                    topbar.search,
+                  )}
+                >
+                  <Icon name="search" className="size-4" />
+                  <span className="max-md:sr-only">{tu("palette.trigger")}</span>
+                  <Kbd className="max-md:hidden">Ctrl K</Kbd>
+                </button>
+                {topbarActions}
+                <Menu
+                  label={tu("shell.preferences")}
+                  variant="icon"
+                  triggerClassName={
+                    theme === "platform"
+                      ? "text-platform-muted hover:bg-platform-hover hover:text-platform-ink"
+                      : undefined
+                  }
+                  trigger={<Icon name="settings" className="size-4.5" />}
+                  entries={[
+                    { kind: "label", id: "density-label", label: tu("shell.density") },
+                    {
+                      kind: "radio",
+                      id: "comfortable",
+                      label: tu("shell.comfortable"),
+                      checked: density === "comfortable",
+                      onSelect: () => setDensity("comfortable"),
+                    },
+                    {
+                      kind: "radio",
+                      id: "compact",
+                      label: tu("shell.compact"),
+                      checked: density === "compact",
+                      onSelect: () => setDensity("compact"),
+                    },
+                    { kind: "separator", id: "sep" },
+                    {
+                      id: "palette",
+                      label: tu("shell.shortcutPalette"),
+                      icon: "search",
+                      onSelect: () => setPaletteOpen(true),
+                    },
+                  ]}
+                />
+              </div>
+            </div>
+          </header>
           <div
-            ref={tipRef}
-            aria-hidden="true"
-            hidden={shownTip === null}
-            className="sidebar-tip"
-            data-print="hide"
-            onPointerLeave={() => setTip(null)}
+            className={cn("shell-gutter flex-1 print:p-0", bottomBar.length > 0 && "max-md:pb-16")}
           >
-            <span className="sidebar-tip-bubble">{shownTip?.text}</span>
+            <main
+              id="main"
+              tabIndex={-1}
+              className="shell-frame min-w-0 pt-4 pb-8 focus:outline-none print:p-0"
+            >
+              {banner}
+              <div ref={pageRef}>
+                <ShellPages.Provider value={reachable}>
+                  {closed.includes(pathname) ? <ClosedPage homeHref={homeHref} /> : children}
+                </ShellPages.Provider>
+              </div>
+            </main>
           </div>
-
-          {session}
         </div>
-      </ToastProvider>
-    </MotionProvider>
+
+        {/* Menu drawer below lg (native modal dialog) with the same Sidebar. Its content renders
+            only while open, so the page never has two "Main" navigation landmarks. */}
+        <dialog
+          ref={drawerRef}
+          id={drawerId}
+          aria-label={t("menu")}
+          onClose={() => {
+            setOpen(false);
+            menuButtonRef.current?.focus();
+          }}
+          className={cn("drawer", theme === "platform" && sidebarThemes.platform.surface)}
+          data-print="hide"
+        >
+          <div className="drawer-sheet">
+            {open ? (
+              <Sidebar
+                mode="drawer"
+                theme={theme}
+                homeHref={homeHref}
+                navLabel={navLabel}
+                sections={menu}
+                foldable={foldable}
+                context={context}
+                account={account}
+                control={
+                  <button
+                    ref={closeButtonRef}
+                    type="button"
+                    onClick={closeMenu}
+                    aria-label={t("closeMenu")}
+                    className={cn(sidebarControlClasses(theme, "lg"), "rounded-full")}
+                  >
+                    <Icon name="close" className="size-5" />
+                  </button>
+                }
+              />
+            ) : null}
+          </div>
+        </dialog>
+
+        <CommandPalette
+          open={paletteOpen}
+          onClose={() => {
+            setPaletteOpen(false);
+            const trigger = searchButtonRef.current;
+            if (trigger && document.activeElement === document.body) trigger.focus();
+          }}
+          items={commands}
+          groups={groups}
+          search={paletteSearch}
+          searchPlaceholder={tu("palette.placeholderStudents")}
+        />
+
+        {bottomBar.length > 0 ? (
+          <nav
+            aria-label={tu("shell.quickLinks")}
+            data-print="hide"
+            // Hidden while the on-screen keyboard is up: it would cover the field, the
+            // SaveBar or the Ask composer (docs/17 §5.7).
+            hidden={keyboardOpen}
+            className={cn(
+              "bottom-bar fixed inset-x-0 bottom-0 z-30 border-t md:hidden",
+              theme === "platform"
+                ? "platform-chrome border-platform-hover bg-platform"
+                : "border-border bg-surface",
+            )}
+          >
+            <ul className="grid auto-cols-fr grid-flow-col">
+              {bottomBar.slice(0, 4).map((item) => {
+                const current = activeHref(pathname, bottomBar) === item.href;
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      aria-current={current ? "page" : undefined}
+                      className={cn(
+                        "pressable relative flex min-h-14 flex-col items-center justify-center gap-0.5 px-1 text-xs",
+                        theme === "platform"
+                          ? current
+                            ? "font-semibold text-platform-accent"
+                            : "text-platform-muted"
+                          : current
+                            ? "font-semibold text-accent"
+                            : "text-ink-muted",
+                      )}
+                    >
+                      {current ? (
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            "absolute top-0 h-0.5 w-10 rounded-full",
+                            theme === "platform" ? "bg-platform-accent" : "bg-accent",
+                          )}
+                        />
+                      ) : (
+                        <LinkPending className="absolute top-0 h-0.5 w-10 rounded-full bg-current" />
+                      )}
+                      {item.icon ? <Icon name={item.icon} className="size-5" /> : null}
+                      <span className="text-center break-anywhere">{item.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+        ) : null}
+
+        {/* Compact sidebar label (visual only; see the effect above). */}
+        <div
+          ref={tipRef}
+          aria-hidden="true"
+          hidden={shownTip === null}
+          className="sidebar-tip"
+          data-print="hide"
+          onPointerLeave={() => setTip(null)}
+        >
+          <span className="sidebar-tip-bubble">{shownTip?.text}</span>
+        </div>
+
+        {session}
+      </div>
+    </ToastProvider>
   );
 }

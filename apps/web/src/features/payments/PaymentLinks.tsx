@@ -12,11 +12,10 @@ import { Link } from "@/i18n/navigation";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDate, formatDateTime } from "@/lib/format";
-import { formList } from "@/lib/forms";
-import * as z from "@/lib/zod";
-import { fromPaise, toPaise, type Account } from "@/features/fees/data";
+import { formList, type Zod } from "@/lib/forms";
+import { fromPaise, toPaise, useFeeStatus, type Account } from "@/features/fees/data";
 import { Amount, FeesGate } from "@/features/fees/parts";
-import { COLLECT, KEYS, isOpen, useConnection, useIntents, type Intent } from "./data";
+import { COLLECT, KEYS, isOpen, useIntents, type Intent } from "./data";
 
 const STATUS_PILL: Record<string, PillVariant> = {
   created: "progress",
@@ -26,9 +25,10 @@ const STATUS_PILL: Record<string, PillVariant> = {
   failed: "negative",
 };
 
-const linkSchema = z.object({
-  instalments: z.array(z.coerce.number().int().min(1).max(24)).min(1, { error: "chooseOption" }),
-});
+const linkSchema = (z: Zod) =>
+  z.object({
+    instalments: z.array(z.coerce.number().int().min(1).max(24)).min(1, { error: "chooseOption" }),
+  });
 
 interface InstalmentChoice {
   no: number;
@@ -180,7 +180,7 @@ function CancelLink({ intent }: { intent: Intent }) {
       confirmLabel={t("cancel")}
       confirmVariant="danger"
       consequence={t("cancelConsequence")}
-      schema={z.object({})}
+      schema={(z) => z.object({})}
       invalidate={[KEYS.intents(intent.account_id)]}
       errorNamespace="payments"
       submit={() =>
@@ -204,14 +204,17 @@ export function PaymentLinks({ account }: { account: Account }) {
   const t = useTranslations("payments.links");
   const can = useStaffCan();
   const canCollect = can(COLLECT);
-  const connection = useConnection();
+  // The connection itself is for the owner and the accounts desk; the clerk who makes the links
+  // only needs to know whether there is one (FR-SHW-008).
+  const fees = useFeeStatus();
   const intents = useIntents(account.id);
-  const connected = connection.status === "ready" && connection.data.connected;
-  const testMode = connection.status === "ready" && connection.data.environment === "test";
+  const online = fees.status === "ready" ? fees.data.online_payments : null;
+  const connected = online === "test" || online === "live";
+  const testMode = online === "test";
   return (
     <div className="space-y-4">
       {testMode ? <TestModeAlert /> : null}
-      {connection.status === "ready" && !connected ? (
+      {online === "off" ? (
         <Alert tone="info" title={t("notConnectedTitle")}>
           {t("notConnectedBody")}
         </Alert>

@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { RunScreen } from "@/features/findings/RunScreen";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 export const generateMetadata = pageMetadata((t) => t("findings.run.pageTitle"));
 

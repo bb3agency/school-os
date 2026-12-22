@@ -2,18 +2,14 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
-import * as z from "@/lib/zod";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
 import { Steps } from "@/components/ui/Steps";
 import { useSectionOptions, type SectionOption } from "@/features/findings/data";
 import { useTeluguEnabled } from "@/i18n/LanguagesProvider";
-import { uuid } from "@/lib/validation";
 import { profileName } from "./data";
 import {
   EXPORT_LANGUAGES,
-  MAX_CLASSES,
-  MAX_SECTIONS,
   type Export,
   type ExportLanguage,
   type ExportProfile,
@@ -109,27 +105,10 @@ export function StepUpNotice() {
 export const SCOPE_MODES = ["all", "classes", "sections"] as const;
 export type ScopeMode = (typeof SCOPE_MODES)[number];
 
-/** zod fields for the scope picker (API: sections or classes of the current year, or none). */
-export const scopeFields = {
-  scope: z.enum(SCOPE_MODES, { error: "chooseOption" }),
-  class_ids: z.array(uuid).max(MAX_CLASSES, { error: "tooManyClasses" }),
-  section_ids: z.array(uuid).max(MAX_SECTIONS, { error: "tooManySections" }),
-};
-
 export interface ScopeValues {
   scope: ScopeMode;
   class_ids: string[];
   section_ids: string[];
-}
-
-/** Adds "choose at least one" issues for the chosen mode. */
-export function refineScope(data: ScopeValues, context: z.RefinementCtx): void {
-  if (data.scope === "classes" && data.class_ids.length === 0) {
-    context.addIssue({ code: "custom", path: ["class_ids"], message: "chooseClasses" });
-  }
-  if (data.scope === "sections" && data.section_ids.length === 0) {
-    context.addIssue({ code: "custom", path: ["section_ids"], message: "chooseSections" });
-  }
 }
 
 /** Scope body for the API: `{}` = every student you can see. */

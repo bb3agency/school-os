@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { platformNavGroups, visiblePlatformNav } from "./PlatformShell";
+import { closedPlatformPages, platformNavGroups, visiblePlatformNav } from "./PlatformShell";
+import { FEE_STATUS_READERS } from "@/features/settings/FeesSwitchCard";
+import { CLOSABLE_PAGES, closedPages } from "./closed-pages";
 import routeMap from "./route-permissions.json";
 import { SCHOOL_ACTIONS } from "./school-actions";
 import {
@@ -423,6 +425,35 @@ describe("FR-UX-NAV-001: navigation matches what the API lets each role use", ()
     for (const route of ["GET /api/v1/platform/plans", "GET /api/v1/platform/plans/{plan_id}"]) {
       expect(ROUTES[route]?.any_of).toContain("platform.tenants.provision");
     }
+  });
+
+  it("FR-SHW-001: a page is closed exactly to people the API refuses its reading calls", () => {
+    const problems: string[] = [];
+    for (const { role, grants, permissions } of [...schoolRoles, ...singlePermissionRoles]) {
+      const closed = closedPages(permissions);
+      for (const { href, reads } of CLOSABLE_PAGES) {
+        const usable = reads.every((route) => allowed(route, grants));
+        if (closed.includes(href) === usable) problems.push(`${role}: ${href} usable=${usable}`);
+      }
+    }
+    expect(problems).toEqual([]);
+    // Unknown permissions, or a paused school (no permissions at all), close nothing.
+    expect(closedPages(null)).toEqual([]);
+    expect(closedPages([])).toEqual([]);
+    // The operator console closes what its menu leaves out (the menu is checked above).
+    const operatorPages = platformNavGroups(t);
+    expect(closedPlatformPages(operatorPages, ["platform.invoices.read"])).toEqual(
+      expect.arrayContaining(["/platform/audit", "/platform/fleet", "/platform/operators"]),
+    );
+    expect(closedPlatformPages(operatorPages, ["platform.invoices.read"])).not.toContain(
+      "/platform/invoices",
+    );
+    expect(closedPlatformPages(operatorPages, null)).toEqual([]);
+    expect(closedPlatformPages(operatorPages, [])).toEqual([]);
+    // The card of the school settings asks the fee status only for people the route answers.
+    expect([...FEE_STATUS_READERS].sort()).toEqual(
+      [...ROUTES["GET /api/v1/fees/status"]!.any_of].sort(),
+    );
   });
 
   it("FR-UX-NAV-003: the owner opens the admissions reports, not the register (Q3 gap)", () => {

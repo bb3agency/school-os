@@ -35,6 +35,7 @@ const STATUS: FeeStatus = {
   financial_year: "2026-27",
   day_closed: false,
   paper_size: "A5",
+  online_payments: "test",
 };
 const COLLECTIONS: CollectionRegister = {
   date_from: "2026-11-01",

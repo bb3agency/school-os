@@ -48,8 +48,9 @@ def billing_daily() -> dict[str, int]:
 
 @shared_task(name="billing.send_emails", acks_late=True)
 def send_billing_emails() -> dict[str, dict[str, int]]:
-    """09:00 IST (shared only): payment reminder e-mails of issued invoices and usage-threshold
-    e-mails to the school's billing contact, each once (FR-PLT-019, FR-PLT-021; D94). Nothing
+    """09:00 IST (shared only): payment reminder e-mails of issued invoices, trial-end reminders
+    and usage-threshold e-mails to the school's billing contact, each once (FR-PLT-019,
+    FR-PLT-021, FR-SHW-043; D94). Nothing
     while no e-mail provider is configured. Counts by outcome only."""
     return billing_emails.send_due()
 

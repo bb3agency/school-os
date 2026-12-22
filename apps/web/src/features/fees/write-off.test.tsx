@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import * as z from "@/lib/zod";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -194,7 +195,7 @@ describe("write-off in the adjustment form (FR-FEE-041)", () => {
   });
 
   it("is checked like the API: negative, on a fee head, at most what is due", () => {
-    const schema = adjustmentSchema(account().lines);
+    const schema = adjustmentSchema(z, account().lines);
     const ask = (target: string, amount: string) => {
       const parsed = schema.safeParse({
         target,

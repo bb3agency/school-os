@@ -95,6 +95,7 @@ beforeEach(() => {
       financial_year: "2026-27",
       day_closed: false,
       paper_size: "A5",
+      online_payments: "test",
     } satisfies FeeStatus);
   stub.routes[`GET /bff/api/v1/fees/accounts/${ACCOUNT}`] = () => Response.json(ACCOUNT_OUT);
   stub.routes["GET /bff/api/v1/fees/addons"] = () =>

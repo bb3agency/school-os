@@ -1,6 +1,6 @@
 import type { ApiClient, components } from "@schoolos/api-client";
 import { unwrap } from "@/lib/bff/query";
-import * as z from "@/lib/zod";
+import type { RoomInput } from "./schemas";
 
 /**
  * Internal exam schedule, rooms, seating plans, hall tickets and invigilation (wave F10;
@@ -9,22 +9,37 @@ import * as z from "@/lib/zod";
  */
 
 type S = components["schemas"];
+
 export type Exam = S["ExamOut"];
+
 export type ExamSchedule = S["ExamScheduleOut"];
+
 export type ScheduleEntry = S["ScheduleEntryOut"];
+
 export type ScheduleEntryIn = S["ScheduleEntryIn"];
+
 export type ExamSession = S["SessionOut"];
+
 export type SessionKey = ExamSession["session"];
+
 export type ClassSubjects = S["ExamClassOut"];
+
 export type Room = S["RoomOut"];
+
 export type SeatingPlan = S["SeatingPlanOut"];
+
 export type PlanRoom = S["PlanRoomOut"];
+
 export type Seat = S["SeatOut"];
+
 export type Invigilator = S["InvigilatorOut"];
+
 export type MyDuty = S["MyDutyOut"];
+
 export type HallTicketFile = S["HallTicketFileOut"];
 
 export const SCHEDULE_READ = "exam.schedule.read";
+
 export const SCHEDULE_MANAGE = "exam.schedule.manage";
 
 export const EXAM_KEYS = {
@@ -172,23 +187,6 @@ export function saveSchedule(
   );
 }
 
-// --- rooms ----------------------------------------------------------------------------------
-
-const count = (max: number) =>
-  z.coerce
-    .number({ error: "invalidNumber" })
-    .int({ error: "invalidNumber" })
-    .min(1, { error: "invalidNumber" })
-    .max(max, { error: "invalidNumber" });
-
-export const roomFormSchema = z.object({
-  name: z.string().trim().min(1, { error: "required" }).max(60, { error: "tooLong" }),
-  bench_rows: count(40),
-  bench_columns: count(12),
-  seats_per_bench: count(3),
-});
-export type RoomInput = z.output<typeof roomFormSchema>;
-
 export function capacityOf(input: {
   bench_rows: number;
   bench_columns: number;
@@ -256,9 +254,6 @@ export function lockPlan(api: ApiClient, plan: SeatingPlan) {
 }
 
 export const UNLOCK_MIN = 10;
-export const unlockFormSchema = z.object({
-  reason: z.string().trim().min(UNLOCK_MIN, { error: "tooShort" }).max(500, { error: "tooLong" }),
-});
 
 export function unlockPlan(api: ApiClient, plan: SeatingPlan, reason: string) {
   return unwrap(

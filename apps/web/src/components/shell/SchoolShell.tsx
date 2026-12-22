@@ -8,6 +8,7 @@ import { AskRecents } from "@/features/ask/AskRecents";
 import { Link } from "@/i18n/navigation";
 import type { SessionKind } from "@/lib/bff/session-client";
 import { AppShell } from "./AppShell";
+import { closedPages } from "./closed-pages";
 import { dailyPagesFor } from "./daily-menu";
 import { NAV_WORDS } from "./nav-words";
 import { SCHOOL_ACTIONS, SCHOOL_PAGES, bottomBarFor } from "./school-actions";
@@ -1041,6 +1042,7 @@ export function SchoolShell({
         </>
       }
       banner={banner}
+      closed={closedPages(permissions)}
     >
       {children}
     </AppShell>

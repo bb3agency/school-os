@@ -1,7 +1,7 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useTranslations } from "next-intl";
-import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Card } from "@/components/ui/Card";
@@ -18,14 +18,15 @@ import {
   type Verification,
 } from "./types";
 
-const reasonSchema = z.object({
-  reason: z
-    .string()
-    .trim()
-    .min(1, { error: "required" })
-    .min(REASON_MIN, { error: "reasonTooShort" })
-    .max(VERIFICATION_REASON_MAX, { error: "tooLong" }),
-});
+const reasonSchema = (z: Zod) =>
+  z.object({
+    reason: z
+      .string()
+      .trim()
+      .min(1, { error: "required" })
+      .min(REASON_MIN, { error: "reasonTooShort" })
+      .max(VERIFICATION_REASON_MAX, { error: "tooLong" }),
+  });
 
 function ReasonField({ error }: { error: string | undefined }) {
   const t = useTranslations("certificates.verification");

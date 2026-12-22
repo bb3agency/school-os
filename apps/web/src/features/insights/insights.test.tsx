@@ -21,7 +21,6 @@ import { recentMonths } from "./MonthRegister";
 import {
   columnLetter,
   looksLikeAadhaar,
-  noteSchema,
   todayIst,
   type AttendanceDay,
   type Flag,
@@ -30,6 +29,7 @@ import {
   type Summary,
   type Timeline,
 } from "./data";
+import { noteSchema } from "./schemas";
 import { FlagDetailScreen } from "./FlagDetailScreen";
 import { FlagsScreen } from "./FlagsScreen";
 import { MarksScreen } from "./MarksScreen";

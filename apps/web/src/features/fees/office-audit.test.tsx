@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import * as z from "@/lib/zod";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
@@ -318,7 +319,7 @@ describe("amounts typed with commas (₹1,250)", () => {
     const reason = "Agreed with the management";
     const target = `1:${HEAD}`;
     expect(
-      concessionSchema().parse({
+      concessionSchema(z).parse({
         concession_type: "merit",
         basis: "amount",
         value: "1,250",
@@ -327,14 +328,14 @@ describe("amounts typed with commas (₹1,250)", () => {
       }).value,
     ).toBe("1250");
     expect(
-      adjustmentSchema([LINE]).parse({
+      adjustmentSchema(z, [LINE]).parse({
         target,
         amount: "-1,250.5",
         reason_code: "correction",
         reason,
       }).amount,
     ).toBe("-1250.5");
-    expect(refundSchema(200_000).parse({ amount: "1,250", mode: "cash", reason }).amount).toBe(
+    expect(refundSchema(z, 200_000).parse({ amount: "1,250", mode: "cash", reason }).amount).toBe(
       "1250",
     );
   });

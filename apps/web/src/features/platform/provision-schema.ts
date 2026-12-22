@@ -1,13 +1,7 @@
 import type { ProvisionRequest } from "@schoolos/api-client";
 import * as z from "@/lib/zod";
-import {
-  TENANT_CODE_PATTERN,
-  optionalDomain,
-  optionalEmail,
-  optionalMoney,
-  text,
-  uuid,
-} from "@/lib/validation";
+import { TENANT_CODE_PATTERN } from "@/lib/patterns";
+import { optionalDomain, optionalEmail, optionalMoney, text, uuid } from "@/lib/validation";
 import { BILLING_FIELDS, billingShape, checkBilling, toBillingAccount } from "./billing-account";
 
 /**

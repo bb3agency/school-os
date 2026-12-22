@@ -34,7 +34,7 @@ import {
   progressOf,
   type GoLive,
 } from "@/features/golive/data";
-import { IMPORTS_LIST_KEY, ImportStatusBadge, SourceName } from "@/features/imports/ImportsScreen";
+import { IMPORTS_LIST_KEY, ImportStatusBadge, SourceName } from "@/features/imports/status";
 import { dueState, TASKS_KEY, todayIst, type Task } from "@/features/circulars/due";
 import { readinessApi } from "@/features/privacy/readiness-api";
 import { READINESS_KEYS } from "@/features/readiness/data";

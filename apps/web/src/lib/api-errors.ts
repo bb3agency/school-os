@@ -11,6 +11,8 @@ import { UnsafeFileUrlError } from "@/lib/open-file-url";
 
 /** API/BFF problem codes with their own message under `errors.api.*`. */
 export const KNOWN_API_CODES = [
+  // Not from the API: a part of the page that loads when it is needed did not come (FR-SHW-063).
+  "part_not_loaded",
   "same_operator",
   "invalid_state",
   "duplicate",
@@ -368,6 +370,11 @@ export function describeApiError(error: unknown): ApiErrorKind {
         ? { retryAfter: retry }
         : {}),
     };
+  }
+  // The bundler's own error when a script does not arrive: the connection dropped, or a new
+  // release took the old file away (FR-SHW-063).
+  if (error instanceof Error && error.name === "ChunkLoadError") {
+    return { kind: "api", key: "part_not_loaded", status: 0, requestId: null };
   }
   // A link from the API that is not https (WS-03): refused, nothing was opened.
   if (error instanceof UnsafeFileUrlError) {

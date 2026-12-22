@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { FindingDetailScreen } from "@/features/findings/FindingDetailScreen";
 import { parseFindingFilters, type SearchParams } from "@/features/findings/filters";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 export const generateMetadata = pageMetadata((t) => t("findings.title"));
 
