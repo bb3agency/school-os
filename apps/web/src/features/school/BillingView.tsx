@@ -21,7 +21,14 @@ import { Value } from "@/components/ui/Value";
 import { paymentUrlOf } from "@/features/platform/payment-links";
 import { invoiceTone, known, subscriptionTone } from "@/features/status";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
-import { formatBytes, formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
+import {
+  formatBytes,
+  formatCount,
+  formatDate,
+  formatDateTime,
+  formatInr,
+  formatLastDay,
+} from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 
 /** ADR-0058 fields of GET /tenant/billing (the next invoice; on a dedicated host, when the summary was received). */
@@ -205,7 +212,7 @@ export function BillingView({ billing, invoices, onRetryInvoices }: BillingViewP
       className: "whitespace-nowrap",
       cell: (row) => (
         <span className="num">
-          {`${formatDate(row.period_start) ?? ""} – ${formatDate(row.period_end) ?? ""}`}
+          {`${formatDate(row.period_start) ?? ""} – ${formatLastDay(row.period_end) ?? ""}`}
         </span>
       ),
     },
@@ -305,10 +312,11 @@ export function BillingView({ billing, invoices, onRetryInvoices }: BillingViewP
       ) : null}
       {plan && plan.available && plan.status === "past_due" ? (
         <Alert tone="warning" title={t("pastDueTitle")}>
-          {t("pastDueBody", {
-            amount: formatInr(plan.amount_due_inr, locale) ?? "",
-            date: formatDate(plan.grace_ends_on) ?? "—",
-          })}
+          {/* FR-DDA-153: no amount (the total due holds invoices not yet overdue, and none of
+              a group's); only a school on the shared platform can be paused for non-payment. */}
+          {plan.tier === "dedicated"
+            ? t("pastDueBodyDedicated")
+            : t("pastDueBody", { date: formatDate(plan.grace_ends_on) ?? "—" })}
         </Alert>
       ) : null}
       <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
@@ -346,7 +354,7 @@ export function BillingView({ billing, invoices, onRetryInvoices }: BillingViewP
                   <dd className="num mt-2 text-sm text-ink">
                     <Value>
                       {plan.current_period_start && plan.current_period_end
-                        ? `${formatDate(plan.current_period_start) ?? ""} – ${formatDate(plan.current_period_end) ?? ""}`
+                        ? `${formatDate(plan.current_period_start) ?? ""} – ${formatLastDay(plan.current_period_end) ?? ""}`
                         : null}
                     </Value>
                   </dd>

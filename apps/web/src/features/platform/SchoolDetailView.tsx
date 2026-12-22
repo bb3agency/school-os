@@ -23,7 +23,7 @@ import { Timeline } from "@/components/ui/Timeline";
 import { Value } from "@/components/ui/Value";
 import { deploymentTone, known, subscriptionTone } from "@/features/status";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
-import { formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
+import { formatCount, formatDate, formatDateTime, formatInr, formatLastDay } from "@/lib/format";
 import { ready, type Loadable } from "@/lib/loadable";
 import { optionalInt, reason, requiredInt } from "@/lib/validation";
 import { billingAccountSchema } from "./billing-account";
@@ -713,7 +713,7 @@ function SubscriptionTab({ school }: { school: TenantDetail }) {
         </dd>
         <dt className="text-ink-muted">{t("colPeriod")}</dt>
         <dd>
-          {formatDate(sub.current_period_start)} – {formatDate(sub.current_period_end)}
+          {formatDate(sub.current_period_start)} – {formatLastDay(sub.current_period_end)}
         </dd>
         {sub.status === "trial" ? (
           <>
