@@ -129,6 +129,31 @@ def test_FR_ACC_072_an_owner_of_another_school_keeps_their_sign_in(
     assert (res.status_code, res.json()["code"]) == (404, "sign_in_not_found")
 
 
+def test_FR_DDA_225_an_owner_who_is_not_ready_is_refused_before_the_school_exists(
+    api: Api,
+    owner: Operator,
+    body: dict[str, Any],
+    make_plan: Callable[..., uuid.UUID],
+    admin_engine: Engine,
+) -> None:
+    """The refusal came after the school was registered: the code was used up, the school stayed
+    "provisioning" with a subscription, and no other owner could be given for that code."""
+    first = _provision(api, owner, body)
+    name = first["owner_credential"]["sign_in_name"]
+    second = provision_payload(make_plan())
+    second["owner"] = {"display_name": "The Same Owner", "existing_sign_in_name": name}
+    res = api.call("POST", "/tenants", owner, json=second)
+    assert (res.status_code, res.json()["code"]) == (409, "sign_in_not_set_up")
+    schools = _rows(admin_engine, "SELECT id FROM core.tenants WHERE code = :c", c=second["code"])
+    assert schools == []
+    second["owner"] = {
+        "display_name": "Another Owner",
+        "sign_in_name": f"other.{second['code']}",
+    }
+    out = _provision(api, owner, second)
+    assert out["owner_credential"]["sign_in_name"] == f"other.{second['code']}"
+
+
 def test_FR_ACC_072_a_lost_first_password_until_somebody_signs_in(
     api: Api,
     owner: Operator,

@@ -316,6 +316,27 @@ def test_FR_PAY_024_check_applies_a_missed_payment_and_cancel_closes_a_link(
     assert api.call("GET", f"/invoices/{inv}", billing_admin).json()["status"] == "paid"
 
 
+@pytest.mark.usefixtures("payments_on")
+def test_FR_DDA_229_check_finds_a_missed_payment_on_an_expired_link(
+    api: Api, owner: Operator, billing_admin: Operator, make_plan: Callable[..., uuid.UUID]
+) -> None:
+    """Paid in time, the webhook lost, and the link expired here before anybody looked: "Check
+    payment" answered "expired" without asking Razorpay, so the money was never recorded."""
+    _, inv, _ = _issued_invoice(api, owner, make_plan())
+    link = api.call("POST", f"/invoices/{inv}/payment-links", billing_admin).json()
+    FakeInvoiceLinks.pay(link["provider_link_id"], method="online")
+    with platform_session() as s:
+        s.execute(
+            text("UPDATE platform.invoice_payment_links SET expire_by = now() WHERE id = :i"),
+            {"i": link["id"]},
+        )
+    listed = api.call("GET", f"/invoices/{inv}/payment-links", billing_admin).json()
+    assert [x["status"] for x in listed["data"]] == ["expired"]
+    checked = api.call("POST", f"/payment-links/{link['id']}/check", billing_admin)
+    assert (checked.status_code, checked.json()["status"]) == (200, "paid")
+    assert api.call("GET", f"/invoices/{inv}", billing_admin).json()["status"] == "paid"
+
+
 # --- the school's billing page --------------------------------------------------------------
 
 

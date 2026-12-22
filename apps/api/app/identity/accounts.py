@@ -251,14 +251,26 @@ def check_ready_for_another_school(account_id: uuid.UUID) -> None:
     (FR-ACC-025)."""
     with auth_session() as session:
         account = _locked(session, account_id)
-        credential = repo.get_credential(session, account.id)
-        if credential is None or credential.one_time:
-            raise Conflict(
-                "This person has not chosen their own password yet. Ask them to sign in once, then "
-                "add them.",
-                code="sign_in_not_set_up",
-            )
+        _require_own_password(session, account.id)
         repo.void_links(session, account.id, "setup", "reset", "verify_email")
+
+
+def _require_own_password(session: Session, account_id: uuid.UUID) -> None:
+    credential = repo.get_credential(session, account_id)
+    if credential is None or credential.one_time:
+        raise Conflict(
+            "This person has not chosen their own password yet. Ask them to sign in once, then "
+            "add them.",
+            code="sign_in_not_set_up",
+        )
+
+
+def check_has_own_password(account_id: uuid.UUID) -> None:
+    """The same refusal as :func:`check_ready_for_another_school`, changing nothing: for a caller
+    that must say no before it writes anything (provisioning a school, FR-DDA-225). The real check
+    still runs where the membership is written."""
+    with auth_session() as session:
+        _require_own_password(session, account_id)
 
 
 _HANDED_OVER: Final = (

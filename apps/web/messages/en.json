@@ -2174,6 +2174,7 @@
         "countedTo": "Counted up to {date}. Extra answers are billed on the next invoice at {rate} each.",
         "notCountedYet": "No day of this month has been collected yet.",
         "countsFrom": "Answers count against this bundle from {date}.",
+        "trial": "Trial answers are free. Answers count against this bundle from the month after the paid subscription starts.",
         "quotaNear": "80% of this month's included answers used",
         "quotaUsedUp": "All included answers used; extra answers are billed at {amount} each",
         "quotaNote": "The school's owner and principal are told in the app. Alert only: nothing is switched off."
@@ -8289,7 +8290,8 @@
       "meterLabel": "AI answers used this month",
       "near": "Near your monthly answers",
       "nearTitle": "Near your monthly AI answers",
-      "nearBody": "The school has used most of this month's included AI answers. Extra answers are billed at the bundle's rate. Plan and billing shows the details.",
+      "nearBody": "The school has used most of this month's included AI answers. Plan and billing shows what happens after that.",
+      "nearBodyNoBundle": "The school is near this month's limit for AI answers. Plan and billing shows the details.",
       "searchOnlyTitle": "Ask shows matching passages only",
       "next": {
         "ai_budget_exhausted": "Full answers return when the month resets. Ask the principal about a bigger answer bundle.",

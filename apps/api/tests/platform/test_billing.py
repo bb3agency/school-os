@@ -1150,6 +1150,31 @@ def test_L_11_roll_catch_up_drafts_every_skipped_period(
     assert [d["period_start"] for d in _drafts(sub)] == starts
 
 
+def test_FR_DDA_226_one_subscription_that_fails_does_not_stop_the_others_rolling(
+    api: Api,
+    owner: Operator,
+    make_plan: Callable[..., uuid.UUID],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """All periods rolled in one transaction: one school's error stopped every school's next
+    invoice and, in the daily job, the past-due marking after it."""
+    bad = uuid.UUID(_school(api, owner, make_plan())["subscription_id"])
+    good = uuid.UUID(_school(api, owner, make_plan())["subscription_id"])
+    end = max(billing.get_subscription(x).current_period_end for x in (bad, good))
+    before = billing.get_subscription(bad).current_period_start
+    real = billing.create_draft
+
+    def failing(s: Any, actor: Any, sub: Any, start: dt.date, **kw: Any) -> Any:
+        if sub["id"] == bad:
+            raise RuntimeError("synthetic")
+        return real(s, actor, sub, start, **kw)
+
+    monkeypatch.setattr(billing, "create_draft", failing)
+    assert billing.roll_periods(today=end) >= 1
+    assert billing.get_subscription(good).current_period_start == end
+    assert billing.get_subscription(bad).current_period_start == before
+
+
 def test_FR_PLT_015_periods_roll_from_the_billing_anchor_day(
     api: Api, owner: Operator, make_plan: Callable[..., uuid.UUID]
 ) -> None:

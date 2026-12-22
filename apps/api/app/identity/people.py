@@ -248,14 +248,18 @@ def first_credential(
     return _given(issued.sign_in_name, issued.password, issued.expires_at)
 
 
-def existing_account(sign_in_name: str) -> AccountInfo:
-    """The account somebody already uses (404 ``sign_in_not_found``; also a switched-off one)."""
+def existing_account(sign_in_name: str, *, own_password: bool = False) -> AccountInfo:
+    """The account somebody already uses (404 ``sign_in_not_found``; also a switched-off one).
+    With ``own_password``, for a caller that must say no before it writes anything (provisioning a
+    school, FR-DDA-225): also 409 ``sign_in_not_set_up``."""
     found = accounts.account_by_sign_in_name(sign_in_name)
     if found is None or found.realm != "staff" or found.status != "active":
         raise NotFound(
             "No SchoolOS sign-in has this name. Check the spelling with the person.",
             code="sign_in_not_found",
         )
+    if own_password:
+        accounts.check_has_own_password(found.id)
     return found
 
 
