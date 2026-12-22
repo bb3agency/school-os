@@ -1008,6 +1008,11 @@ def _differences(session: Session, plan: FeePlan) -> list[PlanDifference]:
                 (account.id, inst_no, head_id), ZERO
             )
             want = planned.get((inst_no, head_id), ZERO)
+            if want < charged and bucket is not None:
+                # FR-DDA-215: a lower fee gives back at most what is still asked for; what was
+                # conceded or written off is not turned into a credit.
+                asked = charged + bucket.concession + bucket.adjustment - bucket.revised
+                want = max(want, charged - max(asked, ZERO))
             if want != charged:
                 out.append(
                     PlanDifference(
@@ -1016,7 +1021,7 @@ def _differences(session: Session, plan: FeePlan) -> list[PlanDifference]:
                         instalment_no=inst_no,
                         head_id=head_id,
                         charged=charged,
-                        planned=want,
+                        planned=planned.get((inst_no, head_id), ZERO),
                         difference=want - charged,
                     )
                 )
