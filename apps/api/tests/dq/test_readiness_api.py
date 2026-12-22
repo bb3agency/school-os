@@ -647,3 +647,43 @@ def test_L_10_board_readiness_skips_classes_mapped_to_another_board(
         )
         assert ssc_list.status_code == 200, ssc_list.text
         assert str(sid) not in {s["student"]["id"] for s in ssc_list.json()}
+
+
+def test_FR_DDA_101_readiness_reads_each_stored_finding_once_not_once_per_student(
+    world: Any, api: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The readiness page of a 2,500-student school took 11 s once checks had run: every
+    student's waiting confirmations were looked for in every stored finding of the profile."""
+    office = world.person("office_admin")
+    name = fresh_name()
+    ids = [
+        ssc_student(world.a)[0],
+        ssc_student(world.a, name=name, aadhaar_name=name.replace(" Sai Kumar", " Saikumar"))[0],
+        ssc_student(world.a, udise_dob="2012-03-15")[0],
+        ssc_student(world.a, udise_dob="2012-03-16", section_key="section_9c")[0],
+    ]
+    assert run(api, office, *ids).status_code == 202
+
+    reads = {"rows": 0, "student_id": 0}
+
+    class Counted(dict):  # type: ignore[type-arg]
+        def __getitem__(self, key: str) -> Any:
+            if key == "student_id":
+                reads["student_id"] += 1
+            return super().__getitem__(key)
+
+    from app.dq import repository as dq_repository
+
+    original = dq_repository.profile_findings
+
+    def counted(*args: Any, **kwargs: Any) -> list[Any]:
+        rows = [Counted(r) for r in original(*args, **kwargs)]
+        reads["rows"] += len(rows)
+        return rows
+
+    monkeypatch.setattr(dq_repository, "profile_findings", counted)
+    res = api.call(office, "GET", BASE)
+    assert res.status_code == 200, res.text
+    assert res.json()["totals"]["students"] >= 4
+    assert reads["rows"] >= 2
+    assert reads["student_id"] <= reads["rows"], reads

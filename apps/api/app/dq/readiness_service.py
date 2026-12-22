@@ -191,6 +191,12 @@ def _assess(
     rule = load_rules()[RULE_ID]
     rows = repo.profile_findings(session, list(facts), profile.key, RULE_ID)
     by_fp = {r["fingerprint"]: r for r in rows}
+    # Grouped once: looking through every row for every student took 11 s on a large school
+    # once checks had stored findings (FR-DDA-101).
+    owed: dict[uuid.UUID, list[RowMapping]] = {}
+    for r in rows:
+        if r["status"] == "needs_confirmation":
+            owed.setdefault(r["student_id"], []).append(r)
     class_boards = _class_boards(session)
     out: dict[uuid.UUID, _Student] = {}
     for sid, fact in facts.items():
@@ -217,13 +223,7 @@ def _assess(
             if row is not None and row["status"] == "waived":
                 waived = engine.waiver_covers(row, engine.finding_columns(finding))
             student.lines.append(_Line(item, finding, row, waived))
-        student.confirmations = [
-            r
-            for r in rows
-            if r["student_id"] == sid
-            and r["status"] == "needs_confirmation"
-            and r["fingerprint"] not in live
-        ]
+        student.confirmations = [r for r in owed.get(sid, []) if r["fingerprint"] not in live]
         if applies:
             counted = [line.item for line in student.lines if line.counts()]
             status = rd.student_status(counted, rcfg)
