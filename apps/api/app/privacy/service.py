@@ -144,6 +144,8 @@ LEGAL_HOLD_REASON: Final = (
 # Added to the rule of a class a guardian's erasure only partly covers (D107).
 HELD_WARD_REASON: Final = "Kept for now: {count} about a student under a legal hold."
 LEGAL_HOLD_LETTER: Final = "held for legal reasons"
+# The erasure letter of a request closed without erasing anything: (erased, could not erase).
+NOTHING_ERASED: Final = ("nothing", "the records you asked about")
 TEXT_COLUMNS: Final = (
     "requester_name_ciphertext",
     "request_ciphertext",
@@ -1206,7 +1208,10 @@ def letter_html(
         if partly:
             some = "; ".join(f"some {classes[k].label} ({LEGAL_HOLD_LETTER})" for k in partly)
             refusal_lines = some if refusal_lines == "none" else f"{refusal_lines}; {some}"
-    response = _decrypt(session, row, "response_ciphertext")
+    if letter == "erasure" and not erased and row.status == "closed":
+        decision_lines, refusal_lines = NOTHING_ERASED
+    # A withdrawn request's response is the office's note of how it was withdrawn, not an answer.
+    response = None if row.status == "withdrawn" else _decrypt(session, row, "response_ciphertext")
     nominee = (_decrypt(session, row, "nominee_ciphertext") or "").split("\n")
     contact = _contact(session)
     school = tenancy.school_display_name(session)
@@ -1220,7 +1225,7 @@ def letter_html(
         "due_on": _fmt(row.due_on),
         "subject_name": _subject_name(session, ctx, row),
         "requester_name": _decrypt(session, row, "requester_name_ciphertext"),
-        "decision_lines": decision_lines or response,
+        "decision_lines": decision_lines,
         "refusal_lines": refusal_lines,
         "next_steps": response,
         "decided_on": _fmt(row.decided_at.astimezone(IST).date()) if row.decided_at else None,
@@ -1229,6 +1234,10 @@ def letter_html(
         "purpose_label": None,
     }
     body = render.fill(template.body, values)
+    # "It is printed on the answer letter": a letter with no place of its own for the answer
+    # ends with it (FR-DDA-137). The acknowledgement says only that the request arrived.
+    if response and letter != "acknowledgement" and "{{next_steps}}" not in template.body:
+        body = f"{body.rstrip()}\n\nOur answer: {response}"
     _audit(
         session,
         "privacy.letter.printed",

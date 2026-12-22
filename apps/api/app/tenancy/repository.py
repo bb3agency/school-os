@@ -478,6 +478,18 @@ def share_lock_sections(
     return [(r[0], r[1], r[2]) for r in session.execute(stmt).all()]
 
 
+def section_name_taken(
+    session: Session, academic_year_id: uuid.UUID, class_id: uuid.UUID, name: str
+) -> bool:
+    """Whether the class has a section of this name in the year, in any capitals (archived too)."""
+    stmt = select(func.count()).where(
+        Section.academic_year_id == academic_year_id,
+        Section.class_id == class_id,
+        func.lower(Section.name) == name.lower(),
+    )
+    return session.execute(stmt).scalar_one() > 0
+
+
 def insert_section(
     session: Session,
     *,

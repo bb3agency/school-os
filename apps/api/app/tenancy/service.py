@@ -812,6 +812,17 @@ def lock_enrolment_targets(
     return out
 
 
+def _refuse_same_name(
+    session: Session, academic_year_id: uuid.UUID, class_id: uuid.UUID, name: str
+) -> None:
+    """One class has one section of a name in a year, however it is written: imports and "add
+    many sections" read "A" and "a" as one (FR-DDA-138)."""
+    if repo.section_name_taken(session, academic_year_id, class_id, name):
+        raise Conflict(
+            "This class already has a section with this name this year.", code="duplicate"
+        )
+
+
 def create_section(session: Session, data: SectionCreate) -> SectionOut:
     """Create a section; year, class and class teacher must belong to this school (composite FKs).
 
@@ -828,6 +839,7 @@ def create_section(session: Session, data: SectionCreate) -> SectionOut:
     klass = repo.get_class(session, data.class_id)
     if klass is not None and klass.archived_at is not None:
         raise _archived("class")
+    _refuse_same_name(session, data.academic_year_id, data.class_id, data.name)
     with _db_errors():
         section = repo.insert_section(
             session,
@@ -901,6 +913,12 @@ def update_section(
         raise ValidationFailed(
             [{"field": "name", "code": "missing", "message_key": "errors.missing"}]
         )
+    if "name" in values:
+        repo.lock_academic_structure(session)
+        now = repo.get_section(session, section_id)
+        # The same name in other capitals is a correction of this section, not a second one.
+        if now is not None and values["name"].casefold() != now.name.casefold():
+            _refuse_same_name(session, now.academic_year_id, now.class_id, values["name"])
     with _db_errors():
         section = repo.update_section(
             session, section_id, expected_version=expected_version, values=values

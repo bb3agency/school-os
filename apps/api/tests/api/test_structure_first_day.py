@@ -131,3 +131,40 @@ def test_FR_FIT_109_refusals(school: Any, api: Any, admin_engine: Engine) -> Non
     )
     assert archived.status_code == 200, archived.text
     assert _several(api, admin, **ok).status_code == 409
+
+
+def test_FR_DDA_138_two_sections_never_differ_only_in_capitals(school: Any, api: Any) -> None:
+    """ "A" and "a" are one section to an import and to "add many sections": the single add and
+    the rename refuse the second spelling too."""
+    admin = school.people["office_admin"]
+    year = _year(api, admin, 2026)
+    class_id = _classes(api, admin, first="X", last="X")[0]["id"]
+
+    def add(name: str) -> Any:
+        body = {"academic_year_id": year, "class_id": class_id, "name": name}
+        return api.call(admin, "POST", "/api/v1/sections", json=body)
+
+    first = add("A")
+    assert first.status_code == 201, first.text
+    again = add("a")
+    assert again.status_code == 409, again.text
+    assert again.json()["code"] == "duplicate"
+    other = add("B")
+    assert other.status_code == 201, other.text
+
+    def rename(section: Any, name: str) -> Any:
+        return api.call(
+            admin,
+            "PATCH",
+            f"/api/v1/sections/{section.json()['id']}",
+            json={"name": name},
+            headers={"If-Match": section.headers["etag"]},
+        )
+
+    taken = rename(other, "a")
+    assert taken.status_code == 409, taken.text
+    assert taken.json()["code"] == "duplicate"
+    # Its own name in other capitals is a correction, not a second section.
+    fixed = rename(first, "a")
+    assert fixed.status_code == 200, fixed.text
+    assert fixed.json()["name"] == "a"

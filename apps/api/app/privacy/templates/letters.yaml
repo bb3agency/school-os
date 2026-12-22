@@ -1,7 +1,7 @@
 # App copy of docs/legal/data-principal-response-templates.md (R3-1A; FR-DPDP-001).
 # Same text and version as the docs file (tests/privacy/test_registries.py compares them).
 # Not legal advice (D30).
-template_version: '0.1'
+template_version: '0.2'
 source: docs/legal/data-principal-response-templates.md
 placeholders:
 - school_short_name
@@ -36,7 +36,7 @@ letters:
   correction:
     title: Correction
     body: |
-      We checked your request against the documents you gave us. {{decision_lines}} Changes to official records such as the admission register need a supporting document and a second staff member's approval; where we could not change something, we have said why. {{next_steps}}
+      We checked your request against the documents you gave us. Changes to official records such as the admission register need a supporting document and a second staff member's approval; where we could not change something, we have said why. {{next_steps}}
   erasure:
     title: Erasure
     body: |
@@ -54,4 +54,4 @@ letters:
   grievance:
     title: Grievance response
     body: |
-      Thank you for raising this with us on {{received_on}}. What we found: {{decision_lines}} What we have done: {{next_steps}} If you are not satisfied with this answer, you may complain to the Data Protection Board of India.
+      Thank you for raising this with us on {{received_on}}. Our answer: {{next_steps}} If you are not satisfied with this answer, you may complain to the Data Protection Board of India.
