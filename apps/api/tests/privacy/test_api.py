@@ -576,6 +576,40 @@ def test_FR_DPDP_006_daily_job_notifies_managers_with_counts_once(school: Any, a
     ]
 
 
+def test_FR_DDA_325_a_request_due_today_is_not_called_due_tomorrow(school: Any, api: Any) -> None:
+    from sqlalchemy import text
+
+    from app.core.db import tenant_session
+    from app.notifications import templates
+    from app.privacy import service
+
+    with tenant_session(school.tenant_id) as db:
+        target = service.target_days(db)
+    # Received so that the target ends today: the last day to answer.
+    received = (_today() - dt.timedelta(days=target)).isoformat()
+    out = P.logged(
+        api,
+        school.people["office_admin"],
+        P.body(student_id=P.student(school), received_on=received),
+    )
+    assert out["due_on"] == _today().isoformat()
+    with tenant_session(school.tenant_id) as db:
+        db.execute(
+            text("DELETE FROM ops.notifications WHERE template_key = 'privacy.requests_due'")
+        )
+        assert service.notify_due(db) >= 1
+    with tenant_session(school.tenant_id) as db:
+        params = db.execute(
+            text(
+                "SELECT params FROM ops.notifications "
+                "WHERE template_key = 'privacy.requests_due' LIMIT 1"
+            )
+        ).scalar_one()
+    body = templates.render("privacy.requests_due", params, "en").body
+    assert "due today or tomorrow" in body, body
+    assert "due tomorrow." not in body.replace("today or tomorrow", ""), body
+
+
 @pytest.mark.parametrize("status", ["in_progress", "waiting_for_requester", "withdrawn"])
 def test_FR_DPDP_013_decided_request_cannot_be_reopened_or_withdrawn(
     school: Any, api: Any, status: str
