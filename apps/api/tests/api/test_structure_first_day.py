@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import sys
+import uuid
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine
+from sqlalchemy import Engine, text
 
 pytestmark = pytest.mark.db
 W = sys.modules["sos_test_api_world"]
@@ -168,3 +169,27 @@ def test_FR_DDA_138_two_sections_never_differ_only_in_capitals(school: Any, api:
     fixed = rename(first, "a")
     assert fixed.status_code == 200, fixed.text
     assert fixed.json()["name"] == "a"
+
+
+def test_FR_DDA_202_last_years_two_spellings_do_not_stop_the_copy(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """A school that already has "A" and "a" (added before FR-DDA-138) copies last year's
+    sections: the class gets one of the two, and every other class gets its sections."""
+    admin = school.people["office_admin"]
+    year = _year(api, admin, 2026, is_current=True)
+    classes = _classes(api, admin, first="IX", last="X")
+    _several(api, admin, academic_year_id=year, class_ids=[c["id"] for c in classes], names=["A"])
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO core.sections (id, tenant_id, academic_year_id, class_id, name) "
+                "VALUES (:i, :t, :y, :c, 'a')"
+            ),
+            {"i": uuid.uuid4(), "t": school.tenant_id, "y": year, "c": classes[0]["id"]},
+        )
+    nxt = _year(api, admin, 2027)
+    res = _several(api, admin, academic_year_id=nxt, copy_from_year_id=year)
+    assert res.status_code == 201, res.text
+    assert len(res.json()["created"]) == 2
+    assert res.json()["existing"] == 1
