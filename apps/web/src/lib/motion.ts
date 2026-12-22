@@ -1,16 +1,13 @@
 /**
- * Motion tokens shared by CSS and Motion (docs/17 §2.6 and §5.5; NFR-A11Y-001).
+ * Motion tokens shared by CSS and the Web Animations API (docs/17 §2.6 and §5.5; NFR-A11Y-001).
  *
  * The same values are written as custom properties in `app/globals.css` (`--ease-*`,
  * `--duration-*`); `lib/motion.test.ts` fails when the two drift apart. A crisp work tool
  * earns few, short motions: everything that enters uses `EASE_OUT`, on-screen movement
  * `EASE_IN_OUT`, the menu drawer `EASE_DRAWER`, and UI motion stays under 300ms.
  *
- * Curves are cubic-bezier control points; durations are milliseconds (Motion takes seconds:
- * use `seconds()`).
+ * Curves are cubic-bezier control points; durations are milliseconds.
  */
-
-import type { FeatureBundle } from "motion/react";
 
 export type Bezier = readonly [number, number, number, number];
 
@@ -35,11 +32,6 @@ export const DURATION = {
 } as const;
 
 export type DurationName = keyof typeof DURATION;
-
-/** A duration token in seconds, for Motion's `transition.duration`. */
-export function seconds(name: DurationName): number {
-  return DURATION[name] / 1000;
-}
 
 /** The curve as CSS text (`cubic-bezier(…)`), e.g. for the Web Animations API. */
 export function cssEasing(curve: Bezier): string {
@@ -72,13 +64,4 @@ export function play(
     easing: cssEasing(easing),
     fill,
   });
-}
-
-/**
- * `LazyMotion features={loadMotionFeatures}`: Motion's `domAnimation` features load as a chunk
- * of their own after hydration, off the critical path of every page (`m.*` is only used for UI
- * that appears after a user action, docs/17 §5.5).
- */
-export function loadMotionFeatures(): Promise<FeatureBundle> {
-  return import("./motion-features").then((module) => module.default);
 }
