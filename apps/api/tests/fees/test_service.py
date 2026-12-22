@@ -1945,3 +1945,97 @@ def test_FR_DDA_215_lowering_a_fee_never_gives_back_what_was_conceded(school: An
     assert _account(school, account_id).totals.balance == D("0.00")
     again = F.call(school, "accountant", fees.plan_differences, v2.id)
     assert [d for d in again.items if d.account_id == account_id] == []
+
+
+def _two_terms(school: Any, plan_id: uuid.UUID, first: Decimal, second: Decimal) -> Any:
+    """A new version that splits the tuition over two terms, active."""
+    setup = F.ensure_setup(school)
+    draft = F.call(school, "accountant", fees.new_version, plan_id)
+    draft = F.call(
+        school,
+        "accountant",
+        fees.update_plan,
+        draft.id,
+        FeePlanPatch(
+            lines=[PlanLineIn(head_id=setup.tui, annual_amount=first + second)],
+            instalments=[
+                InstalmentIn(
+                    instalment_no=no,
+                    label=f"Term {no}",
+                    due_on=due,
+                    amounts={setup.tui: amount},
+                )
+                for no, due, amount in ((1, setup.first_due, first), (2, setup.second_due, second))
+            ],
+        ),
+        expected_version=draft.version,
+    )
+    return F.call(
+        school, "accountant", fees.activate_plan, draft.id, expected_version=draft.version
+    )
+
+
+def test_FR_DDA_218_a_term_added_by_a_new_version_is_offered_as_an_adjustment(
+    school: Any,
+) -> None:
+    """1,000 in one term becomes 500 + 600. Only the reduction of term 1 was proposed, so the
+    children already on the plan were asked for 500 in all."""
+    plan_id, account_id = _late_plan(school, LateFeeRule(), "split_into_terms")
+    v2 = _two_terms(school, plan_id, D("500.00"), D("600.00"))
+    diffs = F.call(school, "accountant", fees.plan_differences, v2.id)
+    mine = [(d.instalment_no, d.difference) for d in diffs.items if d.account_id == account_id]
+    assert mine == [(1, D("-500.00")), (2, D("600.00"))]
+    F.call(
+        school,
+        "accountant",
+        fees.propose_adjustments,
+        v2.id,
+        ProposeAdjustmentsIn(reason="The year is now collected in two terms"),
+    )
+    for waiting in F.call(school, "accountant", fees.list_adjustments, account_id):
+        F.call(
+            school,
+            "principal",
+            fees.approve_adjustment,
+            waiting.id,
+            DecisionIn(),
+            expected_version=None,
+        )
+    _apply_again(school, v2.id)
+    assert _account(school, account_id).totals.balance == D("1100.00")
+
+
+def test_FR_DDA_219_no_increase_is_proposed_for_a_child_who_has_left(
+    school: Any, admin_engine: Engine
+) -> None:
+    plan_id, account_id = _late_plan(school, LateFeeRule(), "raised_after_leaving")
+    sid = _account(school, account_id).student_id
+    with admin_engine.begin() as conn:
+        conn.execute(text("UPDATE sis.students SET status = 'left' WHERE id = :s"), {"s": sid})
+    v2 = _tuition_version(school, plan_id, D("1300.00"))
+    diffs = F.call(school, "accountant", fees.plan_differences, v2.id)
+    assert [d for d in diffs.items if d.account_id == account_id] == []
+    v3 = _tuition_version(school, v2.id, D("700.00"))  # a lower fee still reaches the account
+    diffs = F.call(school, "accountant", fees.plan_differences, v3.id)
+    mine = [d.difference for d in diffs.items if d.account_id == account_id]
+    assert mine == [D("-300.00")]
+
+
+def test_FR_DDA_218_a_later_version_still_changes_what_came_in_as_an_adjustment(
+    school: Any,
+) -> None:
+    """A fee added by one version (as an adjustment) and removed by the next is taken off."""
+    setup = F.ensure_setup(school)
+    account_id, v2, waiting = _with_exam_fee_added(school, "added_then_removed")
+    F.call(
+        school,
+        "principal",
+        fees.approve_adjustment,
+        waiting.id,
+        DecisionIn(),
+        expected_version=None,
+    )
+    v3 = _tuition_version(school, v2.id, D("1000.00"))
+    diffs = F.call(school, "accountant", fees.plan_differences, v3.id)
+    mine = [(d.head_id, d.difference) for d in diffs.items if d.account_id == account_id]
+    assert mine == [(setup.exm, D("-200.00"))]
