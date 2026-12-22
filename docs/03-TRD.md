@@ -4337,6 +4337,26 @@ The suites nobody had run on the joined Q5 work, one at a time on the integratio
 
 *As built (2026-12-09):* no migration, no contract change. Results: `make migration-check` 14 passed, plus the Q5 migration tests in module folders (certificates and dq) 9 passed; `make test-perf` 63 passed, 1 skipped (the opt-in latency report); `make test-fuzz` with `SOS_FUZZ_EXAMPLES=20` 1060 passed; vitest 4136 passed, 3 skipped, 2 failed, both FR-QA5-240 (fixed); `make web-budgets` 30 over (FR-QA5-241); Playwright on the stand-in, one worker, 407 passed, 119 skipped, 30 failed, all in `responsive.spec.ts` (FR-QA5-242, FR-QA5-243), then `responsive.spec.ts` again 138 passed after the fixes, and the specs that use the changed shared parts (`a11y-all`, `a11y`, `f4`, `people-sign-in`, `support-access`, `teacher-week`) 55 passed; `make eval` 64 gates passed with `stub-perfect` and with `app-fake` (p99 latency higher than the baseline on a loaded machine, a soft figure with no gate). FR-QA5-244..254 are not used.
 
+### 3.151 The demo school tells the story, and the owner can present it (FR-SHW-020..039) (wave V1-2; lead decision D116)
+
+The owner shows SchoolOS to owners and principals of private schools. The demo school was read as each person who signs in, screen by screen, on 22 December 2026; what contradicted itself or was empty is corrected below. Everything is made through the modules' services. These rows replace the parts of FR-DEMO-010 (four fixed calendar entries), FR-DEMO-016 (the second exam is always the unfinished one), FR-DEMO-022 (attendance only up to yesterday) and FR-DEMO-026 (first working day) that they name.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-SHW-020 | The demo school's year MUST be the school year of the day it is made (from 1 June), its dates, children's ages, plan names and circulars with it; it was always 2026-27. A live demo school keeps the year it was made in. What has not happened yet MUST be absent: no marks, report cards or remarks before the first exam. *(Lead decision D116, PO to confirm: a new demo made in April or May is still in the year that is ending.)* | T |
+| FR-SHW-021 | Fees MUST have been paid through the year: receipts on open school days, numbered in the order of their dates, each earlier day closed by the accountant. All receipts carried the day of the run. | T |
+| FR-SHW-022 | No demo register, payment, check or parent follow-up may be dated on a Sunday, a second Saturday or a holiday, and the calendar MUST hold Independence Day and Christmas Day. | T |
+| FR-SHW-023 | The demo's circulars and fee policy MUST agree with its calendar, exam dates and fee plan (two terms, the Class X amount), because Ask the school quotes them; none may be dated in the future. | T |
+| FR-SHW-024 | Once the half-yearly exam has been over long enough, its marks MUST be in, except two sections and one paper of VI-A, and only the latest exam is unfinished. | T |
+| FR-SHW-025 | The weekly brief MUST be built last, so that it counts what the screens show. It said no correction waited and no promise was broken. | T |
+| FR-SHW-026 | On a working day today's attendance MUST be in for every section except VI-A, VII-B, IX-C and XII-D, so Home names four classes and one can be marked live. Home named all 54. *(Lead decision D116, PO to confirm: the demo is therefore reset on the morning it is shown.)* | T |
+| FR-SHW-027 | Two dates of birth that differ between the register and Aadhaar MUST be under correction, with an evidence paper that says it is a sample: one approved by the principal and checked again, one waiting to be approved live. At least one more stays open to raise. Made only when the seed has its documents. | T |
+| FR-SHW-028 | The office, the accountant, the exam coordinator and a class teacher MUST each have a task, one of them late, and subject teachers MUST have their classes, so that no page a role opens first is empty. | T |
+| FR-SHW-029 | The guided walk (docs/pilot/07-guided-walk.md: 20 and 7 minutes) MUST name only what exists: menu names, addresses, people who may open each page, words on the screens, make commands and the starting state. | T |
+| FR-SHW-030 | The walk MUST NOT hold a password, MUST quote exactly the published prices, and MUST answer at least twenty questions a principal asks. | T |
+
+*As built (2026-12-22):* no migration, no contract change, no screen changed. Tests: `apps/api/tests/devtools/test_demo_plan.py`, `test_seed_demo.py`, `test_guided_walk.py`. FR-SHW-031..039 are not used.
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07

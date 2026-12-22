@@ -23,7 +23,7 @@ owner's decision on hosting money (D2), so it is not built (FR-DEMO-015).
 | Command | What it does |
 |---|---|
 | `make seed-demo` | Creates the demo school, or completes it if it exists. Safe to re-run. |
-| `make demo-reset` | Deletes the demo school (the same purge as an offboarded school) and creates a fresh copy with the next code (`demo-g2-a`, `demo-g3-a`, ...). Run it before every demo so you start from the same state. It takes a few minutes: it records a school year of attendance. |
+| `make demo-reset` | Deletes the demo school (the same purge as an offboarded school) and creates a fresh copy with the next code (`demo-g2-a`, `demo-g3-a`, ...). Run it on the morning of every demo, so you start from the same state and today's attendance is in. It takes a few minutes: it records a school year of attendance. |
 | `make seed-demo DEMO_ARGS="--no-documents"` | Faster: no register-page images, circulars or the demo policy PDF (the Ask, extraction and policy parts of the script then have nothing to show). |
 
 **Ask the school on a laptop.** `make dev-host` runs the API and the worker with
@@ -139,31 +139,32 @@ Every message ends with what to do next. The common ones:
 
 | Area | What is there | Where to show it |
 |---|---|---|
-| School | "Sunrise Synthetic Demo School", boards AP State Board (BSEAP) and CBSE; Nursery to X follow the State Board and XI-XII CBSE (class -> board map); years 2026-27 (current) and 2025-26 | Settings → School, Settings → Structure |
+| School | "Sunrise Synthetic Demo School", boards AP State Board (BSEAP) and CBSE; Nursery to X follow the State Board and XI-XII CBSE (class -> board map); the school year of the day you make it and the year before | Settings → School, Settings → Structure |
 | Staff and logins | One person for every role, a class teacher for each of the 54 sections, all with a sign-in name ending in `.demo` and an `.example.invalid` e-mail | Users and roles |
 | Staff register | Nine staff, four with a login and five without (driver, bus attendant, ayah, security guard, a cook who left); police and psychometric verifications in every state; three trainings with attendance | Staff register, Staff safety, Trainings |
 | Students | 400 students with guardians, enrolments, the admission register, Aadhaar-as-printed, UDISE+ and board values; a known share of mismatches planted (spellings, initials, date of birth, missing fields) | Students, Findings |
 | Findings and readiness | One full data-quality run; the AP SSC 2027 and APAAR readiness columns; verification slips given to four parents; two UDISE+ correction requests "sent" 20 days ago (overdue) | Findings → Readiness → Follow-ups, UDISE+ to-do |
 | Admissions | Ten enquiries for 2026-27 at every open stage and one closed as lost, with follow-ups overdue, due today and upcoming; no phone numbers | Admissions (list and board) |
-| Daily attendance | Every working day of 2026-27 up to yesterday, for every section; a few children absent often (some below 75 %, some close to it) and absent for the last three days; today is left for you to mark live | Attendance, Flags, Board attendance |
+| Daily attendance | Every working day of the year up to today, for every section except four that have not marked today (VI-A, VII-B, IX-C, XII-D); a few children absent often (some below 75 %, some close to it) and absent for the last three days; mark VI-A live | Attendance, Flags, Board attendance |
 | Board attendance (CBSE XII) | The 75 % list for Class XII (cannot reach by the cut-off, below now, close to the line); two "below the threshold" letters already handed to families | Board attendance, Letters to parents |
-| Exams and marks | "Unit test 1 (demo)" (complete, tagged FA1 and locked) and "Quarterly exam (demo)" (unfinished on purpose: two sections not started, two missing Social studies) for VI to X; a "Half-yearly exam (synthetic)" in December with a date sheet for VI-X, three rooms and a draft seating plan for its first session | Marks, Entry progress, Exam schedule |
+| Exams and marks | "Unit test 1 (demo)" (complete, tagged FA1 and locked) and "Quarterly exam (demo)" for VI to X; a "Half-yearly exam (synthetic)" in December (once it is over its marks are in, except two sections and one paper of VI-A; until then the quarterly exam is the unfinished one) with a date sheet for VI-X, three rooms and a draft seating plan for its first session | Marks, Entry progress, Exam schedule |
 | Subjects | The board's default subjects for VI-X; the unit-test marks of VI-VIII are linked to them, IX and X still have free-text subject names to link live | Settings → Structure → Subjects |
 | Report cards | VI-X follow the AP State Board CCE scheme; VI-A's Term 1 cards are approved (PDFs render in the worker); VII-A's wait for the principal's approval; VIII-A has none yet | Report cards (choose the section) |
 | Remark drafts | Phrase-bank drafts (never AI in the demo) saved for every child of VI-A and half of VII-A; VIII-A is left to draft live | Report cards → Remarks |
 | Progress cards (HPC) | Formats chosen for I-VIII; the first section's Term 1 teacher domain keyed in and its batch waiting for approval | Progress cards (HPC) |
 | Year-end results | Proposed from the marks; nothing is confirmed | Year-end (principal) |
 | Early-warning flags | Raised by the rules from low and falling marks and from the attendance | Flags (principal, class teacher) |
-| PTM | "Term 1 parent-teacher meeting (demo)" for the Class X sections on the first working day a week ahead, 09:30-12:30, a 10-minute slot for every child | Parent-teacher meetings |
+| PTM | "Term 1 parent-teacher meeting (demo)" for the Class X sections on the first working Saturday at least a week ahead, 09:30-12:30, a 10-minute slot for every child | Parent-teacher meetings |
 | Certificates and TC | Two bonafide and one study certificate issued; four TC requests from Class X (two overdue, one in preparation) | Certificates, TC requests |
 | Compliance certificates | Building safety (valid), fire NOC (expires in 3 weeks), water safety (expired), trust registration (no expiry); every number says DEMO | Compliance |
 | Safety checks | A fire drill 150 days ago (overdue), a disaster drill and an electrical check in time, a fire equipment check that needs action | Compliance → Checks |
 | Policies | "Use of AI tools by staff (demo)", sent to the office, accountant and teachers to acknowledge (0 read) | Compliance → Policies; Policies to read (class teacher) |
 | Committees | A School Safety Committee with a recent meeting, minutes and an action point; a PTA whose meeting is overdue | Compliance → Committees |
-| Fees | Class X plan (two terms), receipts, one cancelled, one part refunded; six Class X students owe 2025-26 Class IX fees; transport bands and a robotics club fee | Fees, Dues, Add-ons |
+| Fees | Class X plan (two terms), payments through the year with their days closed, receipts, one cancelled, one part refunded; six Class X students owe 2025-26 Class IX fees; transport bands and a robotics club fee | Fees, Dues, Add-ons |
 | Family, siblings and sponsors | Two Class X children share a guardian; the sibling rule (10 % of tuition from the second child) and the second child's concession waiting for approval; "Synthetic Alumni Trust (demo)" sponsoring half of one child's fees (approved) | Collect → Family, Siblings, Sponsors, Fee approvals |
+| Corrections and tasks | Two dates of birth under correction: one approved, one waiting for the principal. A task each for the office (late), the accountant, the exam coordinator and VI-A's teacher | Correction requests, Tasks |
 | Fee follow-ups | A promise due in five days, a broken promise and a hardship pause | Promises to pay, the account's follow-up log |
-| School calendar | Sundays and second Saturdays off, Dasara and Sankranti holidays, Republic Day, one extra working day (demo dates, not an official calendar) | Settings → Structure → Calendar |
+| School calendar | Sundays and second Saturdays off, Dasara and Sankranti holidays, Independence Day, Christmas Day, Republic Day, one extra working day (demo dates, not an official calendar) | Settings → Structure → Calendar |
 | CBSE disclosure | A draft with a few fictional values; nothing published | Settings → Disclosure |
 | Weekly brief | Last week's management brief | Brief (owner, principal) |
 | Go-live checklist | Counted live: most steps done, the open blockers and a few steps to do | Go-live checklist |

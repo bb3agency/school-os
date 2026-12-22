@@ -19,6 +19,7 @@ in docs/14; the lead does that.
 | [04-incident-rehearsal.md](04-incident-rehearsal.md) | Incident runbook rehearsed (CERT-In 6 h); CERT-In point of contact | A half-day session plan: preparation, roles, timed steps in the console's drill mode, the school's side, evidence, postmortem outline | [incident-drill.md](../security/incident-drill.md), [drills runbook](../runbooks/drills.md), [breach runbook](../legal/breach-runbook.md) |
 | [05-support-and-escalation.md](05-support-and-escalation.md) | Support channel and escalation path | Channels, priorities and response times as configured, escalation levels, the one-page sheet for the school | docs/16 §15, docs/11 §9, `apps/api/app/platform/support.py` |
 | [06-pilot-gate-tracker.md](06-pilot-gate-tracker.md) | All | One page: every open gate row, the evidence that closes it and who acts | [pilot-readiness-checklist.md](../security/pilot-readiness-checklist.md) |
+| [07-guided-walk.md](07-guided-walk.md) | None: for showing SchoolOS to a school before a pilot | A 20-minute and a 7-minute walk of the demo school, step by step, with what to say, what needs outside set-up and the questions a principal asks; a test keeps its names true | [presenting-schoolos.md](../guides/presenting-schoolos.md), [demo-school.md](../guides/demo-school.md) |
 
 ## Gaps between the docs and the code found while writing
 
