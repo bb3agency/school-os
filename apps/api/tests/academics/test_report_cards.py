@@ -15,6 +15,7 @@ from typing import Any
 import pytest
 from sqlalchemy import Engine, text
 
+from app.academics import report_card_repository as rrepo
 from app.academics import report_cards
 from app.academics import scheme_service as schemes
 from app.academics import service as academics
@@ -27,7 +28,7 @@ from app.academics.report_card_schemas import (
     ReportCardSettingsIn,
 )
 from app.academics.schemas import ExamCreate, ExamUnlockIn, MarkIn, MarksWrite
-from app.academics.subject_schemas import SubjectDefaultsIn
+from app.academics.subject_schemas import SubjectCreate, SubjectDefaultsIn
 from app.core.db import tenant_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
 from app.core.redaction import verhoeff_check_digit
@@ -903,3 +904,88 @@ def test_FR_QA5_057_a_component_score_never_passes_the_maximum_in_its_heading() 
     assert "Total (%)" in templates._table(content)
     content.subjects[0].cells = ["72", "4", "4", "5", "5"]
     assert "Total (100)" in templates._table(content)
+
+
+def test_FR_DDA_125_swapped_papers_that_keep_the_percentage_are_not_approved(own: Any) -> None:
+    """A class teacher typed the first formative under the second and the other way round. The
+    average, the percentage and the grade stay the same after the correction, the two columns of
+    the card do not: the principal approved and printed the old cells."""
+    principal = S.principal_ctx(own)
+
+    def correct(first: int, second: int) -> None:
+        reason = ExamUnlockIn(reason="Synthetic correction of two swapped papers")
+        for key, marks in (("fa1", first), ("fa2", second)):
+            _run(own, principal, academics.unlock_exam, own.ids[f"exam_{key}"], reason)
+            _marks(own, key.upper(), {"a1": (marks, 20)})
+        _lock_all(own)
+
+    _lock_all(own)
+    correct(18, 12)
+    batch = _run(own, _exam_ctx(own), report_cards.generate, own.ids["section_9a"], "T1")
+    assert batch.outdated is False
+    correct(12, 18)
+    out = _run(own, principal, report_cards.get_batch, batch.id)
+    assert out.outdated is True
+    with pytest.raises(Conflict) as err:
+        _run(own, principal, report_cards.approve, batch.id, expected_version=None)
+    assert err.value.code == "report_cards_outdated"
+
+
+def test_FR_DDA_126_a_subject_the_class_sat_is_not_dropped_from_a_card_without_marks(
+    own: Any,
+) -> None:
+    """A mark nobody typed took the whole subject off the child's card and out of the overall,
+    with nothing to see: the line stands there empty. An elective is left out as before."""
+
+    def mark(key: str, code: str, subject: str) -> None:
+        entry = MarkIn(
+            student_id=own.ids["a1"],
+            subject=subject,
+            subject_id=own.ids[f"subj_{code}"],
+            max_marks=Decimal(100),
+            marks=Decimal(61),
+            absent=False,
+        )
+        _run(
+            own,
+            S.principal_ctx(own),
+            academics.record_marks,
+            own.ids["section_9a"],
+            own.ids["exam_sa1"],
+            MarksWrite(entries=[entry]),
+        )
+
+    added: list[Any] = []
+    for code, name, optional in (("CORX", "Synthetic core", False), ("ELEX", "Synthetic", True)):
+        created = _run(
+            own,
+            S.principal_ctx(own),
+            catalogue.add_subject,
+            own.ids["year"],
+            SubjectCreate(class_id=own.ids["class_ix"], code=code, name=name, optional=optional),
+        )
+        own.ids[f"subj_{code.lower()}"] = created.id
+        added.append(created)
+    core, elective = added
+    reason = ExamUnlockIn(reason="Synthetic second and third paper entry")
+    _run(own, S.principal_ctx(own), academics.unlock_exam, own.ids["exam_sa1"], reason)
+    mark("a1", core.code.lower(), core.name)
+    mark("a1", elective.code.lower(), elective.name)
+    _lock_all(own)
+    batch = _run(own, _exam_ctx(own), report_cards.generate, own.ids["section_9a"], "T1")
+    assert batch.outdated is False
+    with tenant_session(own.tenant_id, S.principal_ctx(own).user_id) as db:
+        cards = {
+            c.student_id: c.content
+            for c in rrepo.cards_of(db, batch.id)
+            if c.generation == batch.generation
+        }
+    lines = {s["code"]: s for s in cards[own.ids["a2"]]["subjects"]}
+    assert set(lines) == {"MAT", core.code}
+    assert set(lines[core.code]["cells"]) == {"—"}
+    assert (lines[core.code]["percent"], lines[core.code]["grade"]) == (None, None)
+    assert {s["code"] for s in cards[own.ids["a1"]]["subjects"]} == {
+        "MAT",
+        core.code,
+        elective.code,
+    }

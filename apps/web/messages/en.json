@@ -10673,6 +10673,7 @@
       "student": "Student",
       "marks": "Marks",
       "draftSubjectGone": "The marks kept on this computer were for {subject}, which is no longer a subject you can enter here. They were not put back, so nothing can be saved under another subject. Ask the exam coordinator if {subject} should still be in the list.",
+      "moveTyped": "You typed marks for {from} that are not saved yet. Use them for {to} instead?",
       "marksFor": "Marks of {name}",
       "absent": "Absent",
       "absentFor": "{name} was absent",

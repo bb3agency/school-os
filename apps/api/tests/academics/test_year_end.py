@@ -11,11 +11,12 @@ import uuid
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine, text
+from sqlalchemy import Engine, event, text
 from sqlalchemy.exc import ProgrammingError
 
 from app.academics import service as academics
 from app.academics import year_end
+from app.academics.schemas import CalendarPatternIn
 from app.academics.year_end_schemas import YearResultIn, YearResultsWrite
 from app.certificates import service as certificates
 from app.core.db import tenant_session
@@ -402,3 +403,52 @@ def test_FR_YRE_020_logs_carry_no_reason_or_names(
     logs = captured.out + captured.err + caplog.text
     assert secret not in logs
     assert "Synthetica A2 Kumar" not in logs
+
+
+def test_FR_DDA_128_the_year_figures_read_the_register_once(
+    first_time: Any, app_engine: Engine
+) -> None:
+    """The figures come from the school calendar when there is one and from the register days
+    when there is none: each reads only its own source (a large school waited for both)."""
+    own = first_time
+    actor = _principal(own)
+
+    def figures() -> tuple[Any, list[str]]:
+        sent: list[str] = []
+
+        def record(_c: Any, _cur: Any, statement: str, *_a: Any) -> None:
+            sent.append(" ".join(statement.split()))
+
+        event.listen(app_engine, "before_cursor_execute", record)
+        try:
+            out = _read(own)
+        finally:
+            event.remove(app_engine, "before_cursor_execute", record)
+        return {r.student.student_id: r.proposal for r in out.students}, sent
+
+    def whole_register(sent: list[str]) -> int:
+        start = "SELECT sis.attendance_marks.student_id, sis.attendance_marks.on_date"
+        return sum(1 for s in sent if s.startswith(start))
+
+    def day_counts(sent: list[str]) -> int:
+        start = "SELECT sis.attendance_marks.student_id, count(*)"
+        return sum(1 for s in sent if s.startswith(start))
+
+    without, sent = figures()
+    a1 = without[own.ids["a1"]]
+    assert (a1.days_attended, a1.working_days) == (3, 4)
+    assert (whole_register(sent), day_counts(sent)) == (0, 2)
+
+    with tenant_session(own.tenant_id, actor.user_id) as db:
+        academics.set_pattern(
+            db,
+            actor,
+            own.ids["year"],
+            CalendarPatternIn(weekly_off=[6], saturdays_off=[]),
+            expected_version=0,
+        )
+    with_calendar, sent = figures()
+    a1 = with_calendar[own.ids["a1"]]
+    assert a1.days_attended == 3
+    assert a1.working_days > 4  # every working day of the year so far, marked or not
+    assert (whole_register(sent), day_counts(sent)) == (1, 0)

@@ -643,20 +643,24 @@ def _build(
     )
     overall: dict[uuid.UUID, tuple[Decimal | None, str | None]] = {}
     rows: dict[uuid.UUID, list[CardSubject]] = {}
+    # A subject the others sat keeps its line, empty, on the card of a child with no mark in it:
+    # a mark nobody typed took the subject off the card unseen (FR-DDA-126). Not an elective.
+    sat = {subject_id for mine in results.values() for subject_id in mine}
     for s in roster:
         mine = results.get(s.student_id, {})
         lines: list[CardSubject] = []
         for subj in subjects:
             found = mine.get(subj.id)
-            if found is None:
+            if found is None and (subj.optional or subj.id not in sat):
                 continue
+            percent = None if found is None else found.percent
             lines.append(
                 CardSubject(
                     code=subj.code,
                     name=subj.name,
                     cells=_cells(frame, found, papers.get((s.student_id, subj.id), {})),
-                    percent=None if found.percent is None else Decimal(str(found.percent)),
-                    grade=found.grade,
+                    percent=None if percent is None else Decimal(str(percent)),
+                    grade=None if found is None else found.grade,
                 )
             )
         rows[s.student_id] = lines
@@ -889,9 +893,19 @@ def _detail(session: Session, batch: ReportCardBatch) -> ReportCardBatchDetailOu
 
 def _figures(content: ReportCardContent) -> tuple[Any, ...]:
     """What a correction changes on a card: the results and the remark, not the names or the
-    attendance of the day it was made."""
+    attendance of the day it was made. The cells count too: two papers typed under each other's
+    exam keep the average and the grade and print wrong (FR-DDA-125). An empty cell is left out:
+    a column added for an exam nobody sat yet changes nothing for the child."""
     return (
-        [(s.code, s.percent, s.grade) for s in content.subjects],
+        [
+            (
+                s.code,
+                s.percent,
+                s.grade,
+                [(c.key, v) for c, v in zip(content.columns, s.cells, strict=False) if v != "—"],
+            )
+            for s in content.subjects
+        ],
         content.overall_percent,
         content.overall_grade,
         content.remark,

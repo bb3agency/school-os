@@ -9,13 +9,14 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections.abc import Collection, Mapping
+from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
-from app.academics.models import AttendanceMark, YearResultRow
+from app.academics.models import AttendanceMark, Exam, ExamMark, YearResultRow
 
 
 def section_dates(
@@ -62,6 +63,34 @@ def attended_days(
         .group_by(AttendanceMark.student_id)
     )
     return {sid: int(count) for sid, count in rows}
+
+
+def papers_of(
+    session: Session,
+    student_ids: Collection[uuid.UUID],
+    academic_year_id: uuid.UUID,
+    last: dt.date,
+) -> list[tuple[uuid.UUID, uuid.UUID, Decimal | None, Decimal, bool]]:
+    """(student, exam, marks, max marks, absent) of the exams of the year held up to ``last``:
+    the columns the figures need, not whole rows (a large school has tens of thousands)."""
+    if not student_ids:
+        return []
+    rows = session.execute(
+        select(
+            ExamMark.student_id,
+            ExamMark.exam_id,
+            ExamMark.marks,
+            ExamMark.max_marks,
+            ExamMark.absent,
+        )
+        .join(Exam, (Exam.id == ExamMark.exam_id) & (Exam.tenant_id == ExamMark.tenant_id))
+        .where(
+            ExamMark.student_id.in_(list(student_ids)),
+            Exam.academic_year_id == academic_year_id,
+            Exam.held_on <= last,
+        )
+    )
+    return [(r.student_id, r.exam_id, r.marks, r.max_marks, r.absent) for r in rows]
 
 
 def results_of_year(
@@ -121,6 +150,7 @@ def results_of_student(session: Session, student_id: uuid.UUID) -> list[YearResu
 __all__ = [
     "attended_days",
     "insert_result",
+    "papers_of",
     "results_of_student",
     "results_of_year",
     "section_dates",

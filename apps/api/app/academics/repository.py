@@ -175,7 +175,8 @@ def student_marks_in_sections(
     if since is not None:
         stmt = stmt.where(AttendanceMark.on_date >= since)
     rows = session.execute(stmt.order_by(AttendanceMark.student_id, AttendanceMark.on_date))
-    return [(r.student_id, r.on_date, r.status, r.section_id) for r in rows]
+    # Unpacked, not read by name: a large school's year is hundreds of thousands of rows.
+    return [(sid, on_date, status, section_id) for sid, on_date, status, section_id in rows]
 
 
 # --- exams ----------------------------------------------------------------------------------------
