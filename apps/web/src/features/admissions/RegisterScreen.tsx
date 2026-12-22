@@ -479,6 +479,9 @@ export function RegisterScreen({ view = "register" }: { view?: "register" | "tod
     .filter(([stage]) => stage !== "admitted" && stage !== "closed_lost")
     .reduce((sum, [, n]) => sum + n, 0);
   const seats = data.classes.filter((c) => c.seats !== null);
+  // The years come newest first: an index before the current one is a year not yet running.
+  const at = data.years.findIndex((y) => y.id === data.academic_year_id);
+  const laterYear = at >= 0 && at < data.years.findIndex((y) => y.is_current);
   // The list below holds every year's enquiries; these two counts are one year's and say which.
   const year = data.years.find((y) => y.id === data.academic_year_id)?.label;
 
@@ -589,6 +592,8 @@ export function RegisterScreen({ view = "register" }: { view?: "register" | "tod
               .map((c) => t("seatsItem", { label: c.class_label, remaining: c.remaining ?? 0 }))
               .join(" · "),
           })}
+          {/* FR-DDA-242: before the promotion next year's classes hold only new admissions. */}
+          {laterYear ? <span className="block">{t("seatsBeforePromotion")}</span> : null}
         </p>
       ) : null}
       {access.manage && !today ? <QuickEntry overview={data} /> : null}

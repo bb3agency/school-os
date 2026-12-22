@@ -19761,6 +19761,7 @@
     "noPermissionBody": "Only the office and the principal work the enquiry register. Ask the office admin if you need it.",
     "seatsLine": "Seats left: {list}",
     "seatsItem": "{label} {remaining}",
+    "seatsBeforePromotion": "Children already in the school who move up are counted only after the promotion.",
     "counts": {
       "dueToday": "Follow-ups today",
       "overdue": "Overdue follow-ups",
