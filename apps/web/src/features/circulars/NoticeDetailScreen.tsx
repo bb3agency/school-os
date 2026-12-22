@@ -22,6 +22,7 @@ import { useStaffCan } from "@/lib/bff/staff-me";
 import { formatDateTime } from "@/lib/format";
 import { zodErrorKeys } from "@/lib/forms";
 import { translateOr } from "@/lib/i18n-dynamic";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import {
   KEYS,
   NOTICE_APPROVE,
@@ -66,6 +67,9 @@ function Editor({ notice, onSaved }: { notice: Notice; onSaved: () => Promise<vo
   const formId = useId();
   const changed = fields.some((f) => values[f] !== base[f]);
   const personal = fields.filter((f) => looksPersonal(values[f]));
+  // FR-DDA-194: a notice reworded and not saved is not lost to Back, a reload or the menu.
+  const tr = useTranslations("entryRecovery");
+  useUnsavedChangesWarning(changed, tr("leaveWarning"));
 
   /** PATCH the draft when it changed (explicit save; drafts are never saved by themselves). */
   async function patch(body: Partial<Record<Field, string>>): Promise<Notice> {

@@ -22,6 +22,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import { Kbd } from "@/components/ui/Kbd";
+import { mayLeavePage } from "@/features/sheets/unsaved";
 import { useRouter } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { rankItems } from "./rank";
@@ -308,8 +309,12 @@ function PaletteBody({
       : item.id;
     if (items.some((known) => known.id === original)) remember(original);
     close();
-    if (item.href) router.push(item.href);
-    else item.onRun?.();
+    if (!item.href) item.onRun?.();
+    // FR-DDA-192: marks, attendance or remarks typed and not saved are asked about, as for a
+    // link. Opening the page already open loses nothing.
+    else if (item.href === `${window.location.pathname}${window.location.search}`) {
+      router.push(item.href);
+    } else if (mayLeavePage()) router.push(item.href);
   };
 
   const jump = (index: number) => {

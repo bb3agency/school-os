@@ -9,8 +9,8 @@ import { Button } from "@/components/ui/Button";
 import { FoldCard } from "@/components/ui/FoldCard";
 import { TextField } from "@/components/ui/Input";
 import { useSchoolDays } from "@/features/school-calendar/days";
-import { newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/query";
-import { zodErrorKeys } from "@/lib/forms";
+import { isTransientError, unwrap, useBffClient } from "@/lib/bff/query";
+import { useIntentKey, zodErrorKeys } from "@/lib/forms";
 import { translateOr } from "@/lib/i18n-dynamic";
 import { KEYS, todayIst } from "./data";
 import { examSchema } from "./schemas";
@@ -25,6 +25,9 @@ export function NewExamCard({ onCreated }: { onCreated: (id: string) => void }) 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState<unknown>(undefined);
   const [pending, setPending] = useState(false);
+  // FR-DDA-187: "Add" pressed again after a lost answer is the same exam, not a second try
+  // the school refuses as "name already used".
+  const intent = useIntentKey();
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -40,14 +43,20 @@ export function NewExamCard({ onCreated }: { onCreated: (id: string) => void }) 
     try {
       const exam = await unwrap(
         api.POST("/api/v1/exams", {
-          headers: { "Idempotency-Key": newIdempotencyKey() },
+          headers: { "Idempotency-Key": intent.next(parsed.data) },
           body: parsed.data,
         }),
       );
+      intent.succeeded();
       form.reset();
       await queryClient.invalidateQueries({ queryKey: KEYS.exams });
       onCreated(exam.id);
     } catch (failure) {
+      intent.failed(failure);
+      // The answer may have been lost after the school saved: show what it has.
+      if (isTransientError(failure)) {
+        void queryClient.invalidateQueries({ queryKey: KEYS.exams });
+      }
       setError(failure);
     } finally {
       setPending(false);

@@ -466,6 +466,35 @@ describe("wave Q5: a saved value lands where the person thinks it does", () => {
     expect([body(route, 0).is_primary, body(route, 1).is_primary]).toEqual([false, false]);
   });
 
+  it("FR-DDA-188: after a lost answer, linking the family again links the second parent too", async () => {
+    stub.routes["POST /bff/api/v1/students/entry-check"] = () =>
+      Response.json({ same_child: [], families: [FAMILY] });
+    const route = `POST /bff/api/v1/students/${ID.student}/guardians`;
+    // The father is saved; the line drops on the mother. Then the father is "already linked".
+    const answers = [
+      () => Response.json({}, { status: 201 }),
+      () => problem(502, "bad_gateway"),
+      () => problem(409, "duplicate"),
+      () => Response.json({}, { status: 201 }),
+    ];
+    stub.routes[route] = () => (answers.shift() ?? (() => problem(500, "internal_error")))();
+    const user = userEvent.setup();
+    renderWithIntl(
+      <GuardianDialog
+        studentId={ID.student}
+        hasMainContact={false}
+        parents={{ father_name: "Synthetic Rao", mother_name: "Synthetic Devi" }}
+      />,
+    );
+    await user.click(screen.getByRole("button", { name: sm.guardians.add }));
+    await user.click(await screen.findByRole("button", { name: sm.entry.useFamily }));
+    await waitFor(() => expect(stub.callsTo(route)).toHaveLength(2));
+    await user.click(await screen.findByRole("button", { name: sm.entry.useFamily }));
+    await waitFor(() => expect(stub.callsTo(route)).toHaveLength(4));
+    expect(body(route, 3).guardian_id).toBe(body(route, 1).guardian_id);
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("FR-IMP-042: a register value withdrawn with its import can be typed again", () => {
     const byKey = new Map(CATALOGUE.map((item) => [item.key, item] as const));
     const record = student();

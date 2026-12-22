@@ -187,6 +187,18 @@ export function hasUnsavedChanges(): boolean {
   return holders.size > 0;
 }
 
+/**
+ * FR-DDA-192: asked before a navigation this page makes by code (the Ctrl+K palette opens a
+ * page with `router.push`, which no click on a link and no `popstate` announces). True when
+ * nothing is unsaved or the person chose to leave.
+ */
+export function mayLeavePage(): boolean {
+  if (holders.size === 0 || leaving) return true;
+  if (!window.confirm(currentMessage())) return false;
+  here = false; // the router is about to push a new entry above the guard entry
+  return true;
+}
+
 /** Tests only: forget the guard between test cases. */
 export function resetUnsavedGuardForTesting(): void {
   holders.clear();

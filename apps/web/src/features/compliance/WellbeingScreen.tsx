@@ -23,7 +23,7 @@ import { SelectField } from "@/components/ui/Select";
 import { toLoadable, useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatDate } from "@/lib/format";
-import { formList } from "@/lib/forms";
+import { formList, useIntentKey } from "@/lib/forms";
 import * as z from "@/lib/zod";
 import {
   COMPLIANCE_MANAGE,
@@ -426,6 +426,8 @@ export function WellbeingScreen() {
     retry: false,
   });
   const data = overview.data;
+  // FR-DDA-189: the same helpline tried again after a lost answer keeps its key.
+  const intent = useIntentKey();
   const quick = useApiMutation(
     async (
       action:
@@ -434,7 +436,13 @@ export function WellbeingScreen() {
     ) => {
       if (!data) return;
       if (action.kind === "helpline") {
-        await addHelpline(api, action, data.today, crypto.randomUUID());
+        try {
+          await addHelpline(api, action, data.today, intent.next([action.name, action.phone]));
+          intent.succeeded();
+        } catch (failure) {
+          intent.failed(failure);
+          throw failure;
+        }
       } else {
         await markChecked(api, action.row, data.today);
       }

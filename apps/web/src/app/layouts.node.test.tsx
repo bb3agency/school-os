@@ -49,6 +49,7 @@ vi.mock("next/navigation", async (importOriginal) => {
   };
 });
 
+import { MeCatchUp } from "@/components/shell/MeCatchUp";
 import { ClientMessages } from "@/i18n/ClientMessages";
 import ChooseSchoolPage from "./[locale]/choose-school/page";
 import PlatformLayout from "./[locale]/platform/layout";
@@ -157,6 +158,26 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
     const without = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<Props>;
     expect(without.props.schoolName).toBeNull();
     expect(without.props.permissions).toEqual(HARNESS_ME.permissions);
+  });
+
+  it("FR-DDA-185: without /me the menu offers nothing that needs a permission, and asks again", async () => {
+    await signInDirect("staff", HARNESS_TENANT);
+    const catchesUp = (element: ReactElement<{ banner: ReactElement<{ children: ReactNode }> }>) =>
+      Children.toArray(element.props.banner.props.children).some(
+        (child) => isValidElement(child) && child.type === MeCatchUp,
+      );
+    type Props = ShellProps & { banner: ReactElement<{ children: ReactNode }> };
+    const answered = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<Props>;
+    expect(catchesUp(answered)).toBe(false);
+
+    h.setApi((request) =>
+      new URL(request.url).pathname === "/api/v1/me"
+        ? json({ status: 503, code: "unavailable" }, 503)
+        : defaultApi(request),
+    );
+    const without = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<Props>;
+    expect(without.props.permissions).toEqual([]);
+    expect(catchesUp(without)).toBe(true);
   });
 
   it("offers 'Switch school' to people in several schools", async () => {

@@ -18,6 +18,7 @@ import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useDateInput } from "@/lib/date-format";
 import { todayInIndia } from "@/lib/days";
 import { formValues, useApiForm, type Zod } from "@/lib/forms";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { classLabel } from "@/lib/school-class";
 import { containsFullAadhaar } from "./aadhaar";
 import {
@@ -373,6 +374,7 @@ function EntryForm({
   const t = useTranslations("students.create");
   const ts = useTranslations("students");
   const tc = useTranslations("common");
+  const tr = useTranslations("entryRecovery");
   const dates = useDateInput();
   const api = useBffClient("staff");
   const structure = useSchoolStructure();
@@ -390,6 +392,8 @@ function EntryForm({
   const [pen, setPen] = useState("");
   const [clash, setClash] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
+  // FR-DDA-193: a record half typed is not lost to Back, a reload or a tap on the menu.
+  useUnsavedChangesWarning(dirty, tr("leaveWarning"));
   const [attempt, setAttempt] = useState(0);
   const [dob, setDob] = useState("");
   const [kind, setKind] = useState<string>("new");

@@ -440,21 +440,27 @@ export function GuardianDialog({
     setLinking(undefined);
     try {
       for (const parent of family.parents) {
-        await unwrap(
-          api.POST("/api/v1/students/{student_id}/guardians", {
-            params: { path: { student_id: studentId } },
-            headers: { "Idempotency-Key": newIdempotencyKey() },
-            body: {
-              guardian_id: parent.guardian_id,
-              relationship:
-                parent.relationship === "father" || parent.relationship === "mother"
-                  ? parent.relationship
-                  : "guardian",
-              ...(parent.relation_detail ? { relation_detail: parent.relation_detail } : {}),
-              is_primary: parent.is_primary && !hasMainContact,
-            },
-          }),
-        );
+        try {
+          await unwrap(
+            api.POST("/api/v1/students/{student_id}/guardians", {
+              params: { path: { student_id: studentId } },
+              headers: { "Idempotency-Key": newIdempotencyKey() },
+              body: {
+                guardian_id: parent.guardian_id,
+                relationship:
+                  parent.relationship === "father" || parent.relationship === "mother"
+                    ? parent.relationship
+                    : "guardian",
+                ...(parent.relation_detail ? { relation_detail: parent.relation_detail } : {}),
+                is_primary: parent.is_primary && !hasMainContact,
+              },
+            }),
+          );
+        } catch (failure) {
+          // FR-DDA-188: linked already (an earlier press whose answer was lost, or one that
+          // stopped half-way): go on to the other parent.
+          if (!(failure instanceof ApiError && failure.code === "duplicate")) throw failure;
+        }
       }
       setOpen(false);
     } catch (failure) {
