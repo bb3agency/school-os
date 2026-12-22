@@ -1346,7 +1346,11 @@
       "backToList": "Back to all tickets",
       "priorityLine": "Priority: {priority}",
       "home": "Home",
-      "pagesLabel": "Pages of tickets"
+      "pagesLabel": "Pages of tickets",
+      "byPhoneTitle": "Phone or e-mail SchoolOS support",
+      "byPhoneBody": "Your school runs SchoolOS on its own server, so a ticket written here would not reach SchoolOS. Phone or e-mail SchoolOS support instead.",
+      "byPhoneDescription": "Ask SchoolOS for help by phone or e-mail.",
+      "byPhoneEmptyBody": "Tickets cannot be opened from your school's own server."
     }
   },
   "platform": {
@@ -4244,6 +4248,10 @@
       "report_cards_outdated": {
         "title": "These cards are older than the marks",
         "body": "A mark or a remark changed after the cards were made. Make the report cards again, check them, then approve the new ones."
+      },
+      "support_by_phone": {
+        "title": "Phone or e-mail SchoolOS support",
+        "body": "A ticket written here would not reach SchoolOS. Phone or e-mail SchoolOS support instead."
       }
     },
     "stepUp": {

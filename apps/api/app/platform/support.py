@@ -25,6 +25,7 @@ from typing import Any, Final
 from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import distinct_on
 
+from app.core.config import DeploymentMode, get_settings
 from app.core.db import platform_session
 from app.core.errors import Conflict, NotFound, PreconditionFailed, ValidationFailed
 from app.core.ids import new_id
@@ -435,10 +436,22 @@ def purge_closed(*, today: dt.date | None = None) -> int:
 
 # --- school side (called by tenant routes via app.platform.service) ---------------------------
 
+# FR-DDA-373: a school's own server has no call to SchoolOS for tickets (docs/16 §19 Q7).
+SUPPORT_BY_PHONE: Final = (
+    "Tickets written here do not reach SchoolOS from your school's own server. "
+    "Phone or e-mail SchoolOS support instead."
+)
+
+
+def _refuse_on_a_schools_own_server() -> None:
+    if get_settings().deployment_mode is DeploymentMode.DEDICATED:
+        raise Conflict(SUPPORT_BY_PHONE, code="support_by_phone")
+
 
 def open_ticket_from_tenant(
     tenant_id: uuid.UUID, user_id: uuid.UUID, data: TicketCreateSchool
 ) -> TicketOut:
+    _refuse_on_a_schools_own_server()
     with platform_session() as s, db_errors():
         row = _insert_ticket(
             s,
@@ -549,6 +562,7 @@ def reply_from_tenant(
 ) -> TicketOut:
     """Reply as ``user_id``: on their own ticket, or on any ticket of the school when
     ``manager`` (``support.manage``); 404 otherwise (R-17)."""
+    _refuse_on_a_schools_own_server()
     with platform_session() as s, db_errors():
         row = repo.get(s, m.support_tickets, ticket_id, for_update=True)
         if row is None or not _visible_to(row, tenant_id, None if manager else user_id):

@@ -57,8 +57,18 @@ const ticketSchema = z.object({
 /** Tickets per page of the list (cursor paging, docs/09 §2). */
 const TICKET_PAGE_SIZE = 100;
 
+/** FR-DDA-373: on a school's own server a ticket reaches nobody, so support is by phone. */
+function ByPhoneNotice() {
+  const t = useTranslations("school.support");
+  return (
+    <Alert tone="info" title={t("byPhoneTitle")}>
+      {t("byPhoneBody")}
+    </Alert>
+  );
+}
+
 /** FR-PLT-027 (docs/16 §15): the school's own tickets and "open a ticket". */
-export function SupportScreen() {
+export function SupportScreen({ byPhone = false }: { byPhone?: boolean }) {
   const t = useTranslations("school.support");
   const ts = useTranslations("support");
   const tc = useTranslations("common");
@@ -137,11 +147,11 @@ export function SupportScreen() {
     <div className="space-y-5">
       <PageHeader
         title={t("title")}
-        description={t("description")}
+        description={byPhone ? t("byPhoneDescription") : t("description")}
         breadcrumb={[{ label: t("home"), href: "/" }, { label: t("title") }]}
       />
-      <StudentDataWarning />
-      <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
+      {byPhone ? <ByPhoneNotice /> : <StudentDataWarning />}
+      <div className={byPhone ? "grid gap-4" : "grid gap-4 xl:grid-cols-[3fr_2fr]"}>
         <section aria-labelledby="support-list-title" className="min-w-0 space-y-3">
           <div className="space-y-1">
             <h2 id="support-list-title" className="text-lg font-semibold text-ink">
@@ -157,7 +167,7 @@ export function SupportScreen() {
             state={tickets}
             rowKey={(row) => row.id}
             emptyTitle={t("emptyTitle")}
-            emptyBody={t("emptyBody")}
+            emptyBody={byPhone ? t("byPhoneEmptyBody") : t("emptyBody")}
             footer={
               paged ? (
                 <CursorPagination label={t("pagesLabel")} pageSize={TICKET_PAGE_SIZE} {...pager} />
@@ -166,63 +176,65 @@ export function SupportScreen() {
             stacked
           />
         </section>
-        <Card
-          title={t("newTitle")}
-          description={t("newBody")}
-          tone="default"
-          className="min-w-0 self-start"
-        >
-          <form noValidate onSubmit={form.onSubmit} className="space-y-4">
-            <ErrorSummary errors={summary} attempt={attempt} />
-            <TextField
-              id={FIELD_IDS.subject}
-              name="subject"
-              label={t("subject")}
-              error={form.errors.subject}
-              maxLength={200}
-              autoComplete="off"
-            />
-            <div className="grid gap-4 md:grid-cols-2">
-              <SelectField
-                id={FIELD_IDS.category}
-                name="category"
-                label={t("category")}
-                error={form.errors.category}
-                defaultValue="other"
-                options={TICKET_CATEGORIES.map((value) => ({ value, label: tcat(value) }))}
+        {byPhone ? null : (
+          <Card
+            title={t("newTitle")}
+            description={t("newBody")}
+            tone="default"
+            className="min-w-0 self-start"
+          >
+            <form noValidate onSubmit={form.onSubmit} className="space-y-4">
+              <ErrorSummary errors={summary} attempt={attempt} />
+              <TextField
+                id={FIELD_IDS.subject}
+                name="subject"
+                label={t("subject")}
+                error={form.errors.subject}
+                maxLength={200}
+                autoComplete="off"
               />
-              <SelectField
-                id={FIELD_IDS.priority}
-                name="priority"
-                label={t("priority")}
-                hint={t("priorityHint")}
-                error={form.errors.priority}
-                defaultValue="p3"
-                options={TICKET_PRIORITIES.map((value) => ({ value, label: tprio(value) }))}
+              <div className="grid gap-4 md:grid-cols-2">
+                <SelectField
+                  id={FIELD_IDS.category}
+                  name="category"
+                  label={t("category")}
+                  error={form.errors.category}
+                  defaultValue="other"
+                  options={TICKET_CATEGORIES.map((value) => ({ value, label: tcat(value) }))}
+                />
+                <SelectField
+                  id={FIELD_IDS.priority}
+                  name="priority"
+                  label={t("priority")}
+                  hint={t("priorityHint")}
+                  error={form.errors.priority}
+                  defaultValue="p3"
+                  options={TICKET_PRIORITIES.map((value) => ({ value, label: tprio(value) }))}
+                />
+              </div>
+              <TextAreaField
+                id={FIELD_IDS.body}
+                name="body"
+                label={t("message")}
+                hint={ts("piiShortHint")}
+                error={form.errors.body}
+                maxLength={4000}
+                rows={6}
               />
-            </div>
-            <TextAreaField
-              id={FIELD_IDS.body}
-              name="body"
-              label={t("message")}
-              hint={ts("piiShortHint")}
-              error={form.errors.body}
-              maxLength={4000}
-              rows={6}
-            />
-            <ApiErrorAlert error={form.error} />
-            {opened ? (
-              <Alert tone="success" live title={t("openedTitle", { number: opened.number })}>
-                {t("openedBody")}
-              </Alert>
-            ) : null}
-            <div className="flex justify-end">
-              <Button type="submit" disabled={form.pending}>
-                {form.pending ? tc("working") : t("send")}
-              </Button>
-            </div>
-          </form>
-        </Card>
+              <ApiErrorAlert error={form.error} />
+              {opened ? (
+                <Alert tone="success" live title={t("openedTitle", { number: opened.number })}>
+                  {t("openedBody")}
+                </Alert>
+              ) : null}
+              <div className="flex justify-end">
+                <Button type="submit" disabled={form.pending}>
+                  {form.pending ? tc("working") : t("send")}
+                </Button>
+              </div>
+            </form>
+          </Card>
+        )}
       </div>
     </div>
   );
@@ -231,7 +243,13 @@ export function SupportScreen() {
 const replySchema = z.object({ body: text(4000) });
 
 /** One of the school's tickets: thread (no internal notes) and reply. */
-export function SupportTicketScreen({ ticketId }: { ticketId: string }) {
+export function SupportTicketScreen({
+  ticketId,
+  byPhone = false,
+}: {
+  ticketId: string;
+  byPhone?: boolean;
+}) {
   const t = useTranslations("school.support");
   const ts = useTranslations("support");
   const tc = useTranslations("common");
@@ -285,10 +303,10 @@ export function SupportTicketScreen({ ticketId }: { ticketId: string }) {
           { label: data.number },
         ]}
       />
-      <StudentDataWarning />
+      {byPhone ? <ByPhoneNotice /> : <StudentDataWarning />}
       <Card title={t("thread")}>
         <TicketThread ticket={data} schoolSide />
-        {data.status !== "closed" ? (
+        {byPhone ? null : data.status !== "closed" ? (
           <form
             noValidate
             onSubmit={reply.onSubmit}

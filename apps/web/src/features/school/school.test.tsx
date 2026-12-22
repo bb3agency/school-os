@@ -887,6 +887,16 @@ describe("support (FR-PLT-027)", () => {
     expect(screen.getByLabelText(sm.support.reply)).toBeInTheDocument();
   });
 
+  it("FR-DDA-373: on a school's own server it says to phone or e-mail, with no ticket form", async () => {
+    stub.routes["GET /bff/api/v1/support/tickets"] = () => page([]);
+    renderWithIntl(<SupportScreen byPhone />);
+    expect(screen.getByText(sm.support.byPhoneTitle)).toBeInTheDocument();
+    expect(await screen.findByText(sm.support.byPhoneEmptyBody)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: sm.support.send })).toBeNull();
+    expect(screen.queryByRole("textbox")).toBeNull();
+    expect(screen.queryByText(sm.support.description)).toBeNull();
+  });
+
   it("another school's ticket answers 404: 'not found'", async () => {
     const id = "0192f3a4-0000-7000-8000-00000000f299";
     renderWithIntl(<SupportTicketScreen ticketId={id} />, "te");
