@@ -187,6 +187,17 @@ export function hasUnsavedChanges(): boolean {
   return holders.size > 0;
 }
 
+/**
+ * Ask before a move made in code (a keyboard shortcut to the next record), which no link click
+ * or Back press would catch. True when nothing is unsaved or the person chooses to leave.
+ */
+export function confirmLeave(): boolean {
+  if (holders.size === 0 || leaving) return true;
+  if (!window.confirm(currentMessage())) return false;
+  here = false; // the router is about to push a new entry above the guard entry
+  return true;
+}
+
 /** Tests only: forget the guard between test cases. */
 export function resetUnsavedGuardForTesting(): void {
   holders.clear();

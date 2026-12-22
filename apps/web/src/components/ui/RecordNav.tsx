@@ -3,6 +3,7 @@
 import { useEffect, useId } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { Link, useRouter } from "@/i18n/navigation";
+import { confirmLeave } from "@/features/sheets/unsaved";
 
 /** Where a record sits in the list it was opened from. */
 export interface RecordNeighbours {
@@ -56,6 +57,7 @@ export function RecordNav({
       const to = key === "p" ? previous : key === "n" ? next : null;
       if (!to) return;
       event.preventDefault();
+      if (!confirmLeave()) return;
       router.push(to);
     }
     window.addEventListener("keydown", onKey);

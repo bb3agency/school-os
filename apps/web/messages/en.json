@@ -5590,6 +5590,7 @@
     },
     "review": {
       "loadingTitle": "Check a register row",
+      "leaveWarning": "Your corrections to this row are not saved. Leave this page and lose them?",
       "title": "Page {page}, row {row}",
       "description": "Compare each value with the photo. Correct what was misread, then save the row, or discard it if it is not a student entry.",
       "relatedLabel": "Related pages",
