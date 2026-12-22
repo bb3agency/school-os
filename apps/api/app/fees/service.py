@@ -271,6 +271,7 @@ get_sponsor_payment = sponsors.get_payment
 sponsor_statement = sponsors.statement
 sponsor_statement_page = sponsors.statement_page
 sponsor_utilisation = sponsors.utilisation
+sponsor_utilisation_csv = sponsors.utilisation_csv
 
 # Sibling concessions (FR-FEE-226..245; app.fees.api_siblings)
 get_sibling_rule = siblings.get_rule
@@ -1134,6 +1135,7 @@ __all__ = [
     "sponsor_statement",
     "sponsor_statement_page",
     "sponsor_utilisation",
+    "sponsor_utilisation_csv",
     "student_years",
     "subject_report",
     "tally_feed_for",

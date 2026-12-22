@@ -6,6 +6,8 @@ import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
+import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextAreaField, TextField } from "@/components/ui/Input";
 import { MetricRow } from "@/components/ui/MetricRow";
@@ -15,11 +17,12 @@ import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Ta
 import { Tabs } from "@/components/ui/Tabs";
 import { Link } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
-import { useBffClient } from "@/lib/bff/query";
+import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount, formatInr } from "@/lib/format";
 import { REASON_MAX } from "./data";
 import { FeesGate, NoAccess } from "./parts";
+import { useCsvDownload } from "./report-parts";
 import {
   createSponsor,
   endSponsorship,
@@ -327,7 +330,13 @@ function ReportTab() {
   const t = useTranslations("fees.sponsors");
   const tc = useTranslations("common");
   const locale = useLocale() as Locale;
+  const can = useStaffCan();
+  const api = useBffClient("staff");
   const report = useUtilisation();
+  const csv = useCsvDownload(async () => ({
+    name: "fee-sponsors.csv",
+    text: await unwrap(api.GET("/api/v1/fees/reports/sponsors.csv", { parseAs: "text" })),
+  }));
   return (
     <FeesGate data={report}>
       {(r) => (
@@ -348,7 +357,15 @@ function ReportTab() {
           <Card
             title={t("reportTitle", { year: r.academic_year_label ?? "—" })}
             description={t("reportBody")}
+            actions={
+              can("fee.report") && r.rows.length > 0 ? (
+                <Button variant="secondary" disabled={csv.pending} onClick={csv.run}>
+                  {csv.pending ? tc("working") : t("download")}
+                </Button>
+              ) : null
+            }
           >
+            <ApiErrorAlert error={csv.error} namespace="fees" className="mb-3" />
             {r.rows.length === 0 ? (
               <p>{t("reportEmpty")}</p>
             ) : (

@@ -2067,6 +2067,12 @@
       ],
       "school_wide": false
     },
+    "GET /api/v1/fees/reports/sponsors.csv": {
+      "any_of": [
+        "fee.report"
+      ],
+      "school_wide": true
+    },
     "GET /api/v1/fees/reports/upi": {
       "any_of": [
         "fee.reconcile",
