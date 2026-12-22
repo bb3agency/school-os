@@ -149,7 +149,9 @@ def student_fees(session: Session, ctx: UserContext, student_id: uuid.UUID) -> A
 
 
 def school_fees(session: Session, ctx: UserContext) -> AskSchoolFees:
-    """School and per-class totals over the current year's accounts with a balance above zero."""
+    """School and per-class totals of the current year: students and balance over the accounts
+    with a balance above zero; overdue over every account, as the dues list counts it, so an
+    account in credit overall with a line still overdue is not left out (FR-DDA-117)."""
     _guard(session, ctx)
     today = c.today(session)
     year = tenancy.get_current_academic_year(session)
@@ -157,12 +159,12 @@ def school_fees(session: Session, ctx: UserContext) -> AskSchoolFees:
         return AskSchoolFees(None, 0, ZERO, ZERO, (), today)
     accounts = repo.accounts_for_year(session, year.id)
     dues = ledger.dues_of(session, accounts, today)
-    owing = [a for a in accounts if dues[a.id].balance > 0]
+    listed = [a for a in accounts if dues[a.id].balance > 0 or dues[a.id].overdue > 0]
     sections = {s.id: s.class_id for s in tenancy.list_sections(session, academic_year_id=year.id)}
     classes = {k.id: k for k in tenancy.list_classes(session)}
-    people = students.summaries(session, ctx, {a.student_id for a in owing})
+    people = students.summaries(session, ctx, {a.student_id for a in listed})
     per: dict[uuid.UUID | None, list[uuid.UUID]] = {}
-    for a in owing:
+    for a in listed:
         person = people.get(a.student_id)
         section = person.section_id if person is not None else None
         per.setdefault(sections.get(section) if section else None, []).append(a.id)
@@ -179,16 +181,16 @@ def school_fees(session: Session, ctx: UserContext) -> AskSchoolFees:
         rows.append(
             AskClassFees(
                 class_name=k.display_en if k else "No current class",
-                students_owing=len(ids),
-                balance=sum((dues[i].balance for i in ids), ZERO),
+                students_owing=sum(1 for i in ids if dues[i].balance > 0),
+                balance=sum((max(dues[i].balance, ZERO) for i in ids), ZERO),
                 overdue=sum((dues[i].overdue for i in ids), ZERO),
             )
         )
     return AskSchoolFees(
         year_label=year.label,
-        students_owing=len(owing),
-        balance=sum((dues[a.id].balance for a in owing), ZERO),
-        overdue=sum((dues[a.id].overdue for a in owing), ZERO),
+        students_owing=sum(1 for a in listed if dues[a.id].balance > 0),
+        balance=sum((max(dues[a.id].balance, ZERO) for a in listed), ZERO),
+        overdue=sum((dues[a.id].overdue for a in listed), ZERO),
         classes=tuple(rows),
         as_of=today,
         earlier_years_students=before[0],
