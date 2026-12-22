@@ -1,5 +1,6 @@
 "use client";
 
+import { Alert } from "@/components/ui/Alert";
 import { TENANT_ROLES, type TenantRoleKey } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
@@ -258,7 +259,7 @@ export function ScopeEditor({
 }) {
   const t = useTranslations("school.users.scopeForm");
   const tc = useTranslations("common");
-  const { sections, loading } = useSectionOptions();
+  const { sections, loading, failed } = useSectionOptions();
   const [mode, setMode] = useState<ScopeMode>(initialMode ?? scopeModeOf(initial));
   const errorId = useId();
   const error = errors.scope_mode ?? errors.class_refs ?? errors.section_refs;
@@ -305,10 +306,23 @@ export function ScopeEditor({
       {mode === "chosen" ? (
         <div className="space-y-3">
           {loading ? <p className="text-sm">{tc("loading")}</p> : null}
-          {!loading && sections.length === 0 ? (
+          {/* FR-DDA-374: a list that did not load is not "no classes" (nobody should then
+              choose the whole school); what is held is sent back as it is. */}
+          {failed ? (
+            <>
+              <Alert tone="warning">{tc("classesNotLoaded")}</Alert>
+              {[...heldClasses].map((ref) => (
+                <input key={ref} type="hidden" name="class_refs" value={ref ?? ""} />
+              ))}
+              {[...heldSections].map((ref) => (
+                <input key={ref} type="hidden" name="section_refs" value={ref ?? ""} />
+              ))}
+            </>
+          ) : null}
+          {!loading && !failed && sections.length === 0 ? (
             <p className="text-sm text-ink-muted">{t("noStructure")}</p>
           ) : null}
-          {classes.length > 0 || otherClasses.length > 0 ? (
+          {!failed && (classes.length > 0 || otherClasses.length > 0) ? (
             <fieldset className="space-y-1">
               <legend className="text-sm font-semibold">{t("classesLegend")}</legend>
               <p className="text-xs text-ink-muted">{t("classesHint")}</p>
@@ -341,7 +355,7 @@ export function ScopeEditor({
               </div>
             </fieldset>
           ) : null}
-          {sections.length > 0 || otherSections.length > 0 ? (
+          {!failed && (sections.length > 0 || otherSections.length > 0) ? (
             <fieldset className="space-y-2">
               <legend className="text-sm font-semibold">{t("sectionsLegend")}</legend>
               {[...byClass.entries()].map(([classId, list]) => (

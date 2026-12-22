@@ -197,7 +197,7 @@ export function RunChecksDialog({ defaultProfile }: { defaultProfile?: string | 
   const locale = useLocale();
   const api = useBffClient("staff");
   const profiles = useProfiles();
-  const { sections } = useSectionOptions();
+  const { sections, loading, failed } = useSectionOptions();
   const byClass = new Map<string, typeof sections>();
   for (const section of sections) {
     const list = byClass.get(section.classLabel) ?? [];
@@ -260,7 +260,11 @@ export function RunChecksDialog({ defaultProfile }: { defaultProfile?: string | 
           <fieldset className="space-y-2">
             <legend className="text-sm font-semibold text-ink">{t("sections")}</legend>
             <p className="text-sm text-ink-muted">{t("sectionsHint")}</p>
-            {sections.length === 0 ? (
+            {loading ? (
+              <p className="text-sm">{tc("loading")}</p>
+            ) : failed ? (
+              <Alert tone="warning">{tc("classesNotLoaded")}</Alert>
+            ) : sections.length === 0 ? (
               <p className="text-sm text-ink-muted">{t("noSections")}</p>
             ) : (
               [...byClass.entries()].map(([classLabel, list]) => (
