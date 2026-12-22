@@ -20,7 +20,7 @@
     "format:check": "prettier --check apps/web packages/api-client"
   },
   "devDependencies": {
-    "prettier": "3.9.10"
+    "prettier": "3.10.3"
   },
   "overrides": {
     "eslint": "10.13.0",
