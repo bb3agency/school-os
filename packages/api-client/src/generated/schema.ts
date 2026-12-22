@@ -8272,7 +8272,8 @@ export interface paths {
         put?: never;
         /**
          * Request Fee Refund
-         * @description Ask for a refund against a receipt (``fee.refund.request``).
+         * @description Ask for a refund against a receipt (``fee.refund.request``). 409 ``cancellation_pending``
+         *     while a cancellation of the receipt waits.
          */
         post: operations["request_fee_refund_api_v1_fees_receipts__receipt_id__refunds_post"];
         delete?: never;
@@ -8403,7 +8404,8 @@ export interface paths {
         /**
          * Approve Fee Refund
          * @description Approve: the voucher is written and the refund posted (``fee.refund.approve``,
-         *     step-up, not the requester).
+         *     step-up, not the requester). 409 ``cancellation_pending`` while a cancellation of the
+         *     receipt waits.
          */
         post: operations["approve_fee_refund_api_v1_fees_refunds__refund_id__approve_post"];
         delete?: never;
