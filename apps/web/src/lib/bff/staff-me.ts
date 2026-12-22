@@ -1,8 +1,8 @@
 "use client";
 
 import type { Me } from "@schoolos/api-client";
-import { useQuery, type UseQueryResult } from "@tanstack/react-query";
-import { useCallback } from "react";
+import { useQuery, useQueryClient, type UseQueryResult } from "@tanstack/react-query";
+import { useCallback, useLayoutEffect } from "react";
 import { setSchoolDateFormat } from "@/lib/date-format";
 import { isTransientError, unwrap, useBffClient } from "./query";
 
@@ -34,6 +34,21 @@ export function useStaffMeQuery(): UseQueryResult<Me> {
     // loop of hundreds of calls a second. Focus and invalidation still refetch it.
     retryOnMount: false,
   });
+}
+
+/**
+ * The answer of GET /me the console's layout already has: put in the cache before any screen asks,
+ * so nothing waits for a second trip over a slow line for the same answer (FR-SHW-064). In a layout
+ * effect, not while rendering: the first browser render stays what the server sent, and this still
+ * runs before the queries of the page start.
+ */
+export function StaffMeSeed({ me }: { me: Me }): null {
+  const queryClient = useQueryClient();
+  useLayoutEffect(() => {
+    queryClient.setQueryData(STAFF_ME_KEY, me);
+    setSchoolDateFormat((me.settings as Partial<Me["settings"]> | undefined)?.date_format);
+  }, [queryClient, me]);
+  return null;
 }
 
 /**
