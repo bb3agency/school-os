@@ -313,3 +313,11 @@ def test_FR_QA5_006_every_ignored_secret_finding_has_a_reason() -> None:
         assert reason, f"no reason above {line}"
         entries += 1
     assert entries > 0
+
+
+def test_FR_SHW_046_the_python_parts_can_print_pdfs() -> None:
+    """Tests of printed papers skip themselves without a browser, so CI must install one first."""
+    runs = [str(s.get("run", "")) for s in _workflow("ci.yml")["jobs"]["test-api"]["steps"]]
+    install = next(i for i, r in enumerate(runs) if "uv run --locked playwright install" in r)
+    tests = next(i for i, r in enumerate(runs) if "make test-api-shard" in r)
+    assert install < tests

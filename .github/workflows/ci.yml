@@ -94,6 +94,9 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup-toolchain
+      - name: Install Chromium for the PDF tests (Python's Playwright, the version in uv.lock)
+        # Without it every test that prints a real PDF is skipped, in silence (FR-SHW-046).
+        run: uv run --locked playwright install --with-deps --only-shell chromium
       - name: make test-api-shard
         env:
           SHARD: ${{ matrix.shard }}/${{ strategy.job-total }}
