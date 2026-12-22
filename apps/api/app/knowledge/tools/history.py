@@ -25,7 +25,7 @@ from app.core.errors import DomainError
 from app.identity import service as identity
 from app.knowledge import sources
 from app.knowledge.config.tools import ToolConfig
-from app.knowledge.domain import SearchResultBlock, ToolOutcome, ToolSpec
+from app.knowledge.domain import SearchResultBlock, ToolOutcome, ToolSpec, noted
 from app.knowledge.tools.students import source_label
 from app.students import service as students
 from app.students.schemas import ValueOut
@@ -108,10 +108,14 @@ class GetValueHistoryTool:
             labels = {a.key: a.label_en for a in students.attribute_catalog(session)}
         except DomainError:
             return error  # outside the caller's scope, another school's or no such student
+        older = len(values) > self._max  # newest first: the oldest ones are cut
         values = values[: self._max]
         names = self._actor_names(session, ctx, values)
         label = labels.get(args.field) or args.field.replace("_", " ").capitalize()
         blocks = tuple(self._block(args.student_id, args.field, label, v, names) for v in values)
+        if older:
+            note = f"Only the {len(blocks)} newest values are listed here; older ones exist."
+            blocks = noted(blocks, note)
         return ToolOutcome(call_id=call_id, blocks=blocks)
 
     def _actor_names(

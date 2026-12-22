@@ -1,6 +1,7 @@
 """A list cut at its limit says so (FR-DDA-173; FR-KB-003/004).
 
-``find_students``, ``list_findings`` and ``list_documents`` give the model at most
+``find_students``, ``list_findings``, ``list_documents``, ``get_value_history`` and
+``get_certificates`` give the model at most
 ``max_results`` rows. Unless the passages say that more exist, the model (and the person reading
 its answer) takes the first rows for all of them: "class IX-B has 20 students", "there are 20
 open mismatches". ``list_due_tasks`` already says it. Synthetic data only."""
@@ -14,12 +15,17 @@ from typing import Any, cast
 
 import pytest
 
+from app.certificates import service as certificates
 from app.documents import service as documents
 from app.dq import service as dq
 from app.knowledge.config.tools import load_tools_config
+from app.knowledge.tools.certificates import NAME as CERTIFICATES
+from app.knowledge.tools.certificates import GetCertificatesTool
 from app.knowledge.tools.documents import LIST_NAME, ListDocumentsTool
 from app.knowledge.tools.findings import NAME as FINDINGS
 from app.knowledge.tools.findings import ListFindingsTool
+from app.knowledge.tools.history import NAME as HISTORY
+from app.knowledge.tools.history import GetValueHistoryTool
 from app.knowledge.tools.students import FIND, FindStudentsTool
 from app.students import service as students
 
@@ -121,3 +127,62 @@ def test_FR_DDA_173_list_documents_says_when_there_are_more(
     assert len(texts) == 20
     said = "Only the 20 newest documents are listed here; there are more." in texts[-1]
     assert said is (count > 20)
+
+
+@pytest.mark.parametrize("count", [10, 11])
+def test_FR_DDA_173_value_history_says_when_older_values_are_left_out(
+    monkeypatch: pytest.MonkeyPatch, count: int
+) -> None:
+    values = [
+        SimpleNamespace(
+            value=f"Synthetic {n}",
+            masked=False,
+            current=n == 0,
+            source="admission_register",
+            verification_status="verified",
+            recorded_at=dt.datetime(2026, 11, 2, 6, 0, tzinfo=dt.UTC),
+            recorded_by=uuid.uuid4(),
+            verified_at=None,
+            verified_by=None,
+            evidence_document_id=None,
+            change_request_id=None,
+        )
+        for n in range(count)
+    ]
+    monkeypatch.setattr(students, "value_history", lambda *_a, **_k: values)
+    monkeypatch.setattr(students, "attribute_catalog", lambda _session: [])
+    ctx = SimpleNamespace(has=lambda permission: permission != "audit.read")
+    tool = GetValueHistoryTool(load_tools_config().tools[HISTORY])
+    outcome = tool.run(
+        cast(Any, None),
+        cast(Any, ctx),
+        "call-1",
+        {"student_id": str(uuid.uuid4()), "field": "full_name"},
+    )
+    texts = [block.text for block in outcome.blocks]
+    assert len(texts) == 10
+    said = "Only the 10 newest values are listed here; older ones exist." in texts[-1]
+    assert said is (count > 10)
+
+
+@pytest.mark.parametrize("cursor", ["next", None])
+def test_FR_DDA_173_certificates_say_when_there_are_more(
+    monkeypatch: pytest.MonkeyPatch, cursor: str | None
+) -> None:
+    monkeypatch.setattr(students, "get_profile", lambda *_a, **_k: None)
+    monkeypatch.setattr(
+        certificates,
+        "list_certificates",
+        lambda *_a, **_k: SimpleNamespace(
+            data=[SimpleNamespace(id=uuid.uuid4(), status="issued")], next_cursor=cursor
+        ),
+    )
+    monkeypatch.setattr(
+        "app.knowledge.tools.certificates.describe", lambda _c: ("Certificate", "Issued.")
+    )
+    texts = _run(
+        GetCertificatesTool(load_tools_config().tools[CERTIFICATES]),
+        {"student_id": str(uuid.uuid4())},
+    )
+    said = "Only the newest certificates are listed here; there are older ones." in texts[-1]
+    assert said is (cursor is not None)

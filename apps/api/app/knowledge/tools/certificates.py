@@ -28,7 +28,7 @@ from app.certificates import service as certificates
 from app.core.errors import DomainError
 from app.knowledge import sources
 from app.knowledge.config.tools import ToolConfig
-from app.knowledge.domain import SearchResultBlock, ToolOutcome, ToolSpec
+from app.knowledge.domain import SearchResultBlock, ToolOutcome, ToolSpec, noted
 from app.students import service as students
 
 if TYPE_CHECKING:
@@ -128,7 +128,10 @@ class GetCertificatesTool:
             blocks.append(
                 SearchResultBlock(source=sources.certificate(cert.id), title=title, text=text)
             )
-        return ToolOutcome(call_id=call_id, blocks=tuple(blocks))
+        if page.next_cursor is None:
+            return ToolOutcome(call_id=call_id, blocks=tuple(blocks))
+        note = "Only the newest certificates are listed here; there are older ones."
+        return ToolOutcome(call_id=call_id, blocks=noted(blocks, note))
 
 
 __all__ = ["NAME", "SHOWN", "CertificatesArgs", "GetCertificatesTool", "describe"]
