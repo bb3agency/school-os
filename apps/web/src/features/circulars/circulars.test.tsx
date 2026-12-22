@@ -439,6 +439,22 @@ describe("tasks (US-1603, US-1604)", () => {
     ).toBeVisible();
   });
 
+  it("FR-DDA-351: a group that runs on to another page counts only what is on this page, and says so", async () => {
+    signedIn(["task.read"]);
+    stub.routes["GET /bff/api/v1/tasks"] = (_request, url) =>
+      url.searchParams.get("cursor") === "tasks-2"
+        ? page([task({ id: "0192f3a4-0000-7000-8000-00000000a7f2", title: "Second page task" })])
+        : Response.json({ data: [task()], next_cursor: "tasks-2" });
+    renderWithIntl(<TasksScreen />);
+    expect(
+      await screen.findByRole("heading", { level: 2, name: /1 task on this page$/ }),
+    ).toBeVisible();
+    const pager = screen.getByRole("navigation", { name: en.tasks.pagesLabel });
+    await userEvent.click(within(pager).getByRole("button", { name: /Next/ }));
+    await screen.findByRole("button", { name: `${en.tasks.move.done}: Second page task` });
+    expect(screen.getByRole("heading", { level: 2, name: /1 task on this page$/ })).toBeVisible();
+  });
+
   it("managers see the whole school and can add a task", async () => {
     signedIn(["task.read", "task.read_all", "task.manage"]);
     stub.routes["GET /bff/api/v1/tasks"] = () => page([]);

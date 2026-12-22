@@ -414,8 +414,19 @@ export function TasksScreen() {
                     <EmptyState icon="calendar" title={t("emptyTitle")} body={t("emptyBody")} />
                   )
                 ) : (
-                  groupTasks(page.data, today).map(({ group, tasks }) => (
-                    <TaskGroupSection key={group} group={group} tasks={tasks} columns={columns} />
+                  groupTasks(page.data, today).map(({ group, tasks }, index, groups) => (
+                    <TaskGroupSection
+                      key={group}
+                      group={group}
+                      tasks={tasks}
+                      columns={columns}
+                      // FR-DDA-351: the list is in date order, so only the group at a page's
+                      // edge can run on to the next page or back to the one before.
+                      partial={
+                        (index === 0 && pages.page > 1) ||
+                        (index === groups.length - 1 && page.next_cursor !== null)
+                      }
+                    />
                   ))
                 )}
                 <CursorPagination
@@ -442,10 +453,13 @@ function TaskGroupSection({
   group,
   tasks,
   columns,
+  partial,
 }: {
   group: TaskGroup;
   tasks: readonly Task[];
   columns: readonly Column<Task>[];
+  /** The group goes on to another page: its count is not the whole group's. */
+  partial: boolean;
 }) {
   const t = useTranslations("tasks");
   const headingId = useId();
@@ -455,7 +469,7 @@ function TaskGroupSection({
       <h2 id={headingId} className="flex flex-wrap items-baseline gap-2 text-base font-semibold">
         <span className={group === "overdue" ? "text-danger" : "text-ink"}>{label}</span>
         <span className="num text-sm font-normal text-ink-muted">
-          {t("groupCount", { count: tasks.length })}
+          {t(partial ? "groupCountPartial" : "groupCount", { count: tasks.length })}
         </span>
       </h2>
       {/* Below 640px the tasks are cards (docs/17 §5.7); the table from there. */}

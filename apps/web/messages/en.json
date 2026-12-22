@@ -5756,6 +5756,7 @@
     "warningsTitle": "{count, plural, =0 {Warnings} one {# warning} other {# warnings}}",
     "warningsCaption": "Warnings",
     "noWarnings": "No warnings in this list.",
+    "warningsLater": "Warnings come after the blockers. Choose Show more to reach them.",
     "severity": {
       "blocker": "Blocker",
       "high": "High",
@@ -5941,7 +5942,7 @@
       "severity": "Most serious first",
       "student": "One student at a time"
     },
-    "byStudentTitle": "{count, plural, one {# problem} other {# problems}}, student by student",
+    "byStudentTitle": "{count, plural, =0 {Problems} one {# problem} other {# problems}}, student by student",
     "together": {
       "select": "Select {student}, {rule}",
       "accept": "Accept as they are",
@@ -10156,6 +10157,7 @@
     "noResultsTitle": "No tasks match these filters",
     "noResultsBody": "Change the filters or clear them to see more tasks.",
     "groupCount": "{count, plural, one {# task} other {# tasks}}",
+    "groupCountPartial": "{count, plural, one {# task on this page} other {# tasks on this page}}",
     "groups": {
       "overdue": "Overdue",
       "today": "Due today",

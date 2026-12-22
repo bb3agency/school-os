@@ -5756,6 +5756,7 @@
     "warningsTitle": "{count, plural, =0 {హెచ్చరికలు} one {# హెచ్చరిక} other {# హెచ్చరికలు}}",
     "warningsCaption": "హెచ్చరికలు",
     "noWarnings": "ఈ జాబితాలో హెచ్చరికలు లేవు.",
+    "warningsLater": "హెచ్చరికలు అడ్డంకుల తర్వాత వస్తాయి. వాటిని చూడటానికి “మరిన్ని చూపండి” ఎంచుకోండి.",
     "severity": {
       "blocker": "అడ్డంకి",
       "high": "ఎక్కువ",
@@ -5941,7 +5942,7 @@
       "severity": "తీవ్రమైనవి ముందు",
       "student": "ఒక్కో విద్యార్థి చొప్పున"
     },
-    "byStudentTitle": "{count, plural, one {# సమస్య} other {# సమస్యలు}}, విద్యార్థి వారీగా",
+    "byStudentTitle": "{count, plural, =0 {సమస్యలు} one {# సమస్య} other {# సమస్యలు}}, విద్యార్థి వారీగా",
     "together": {
       "select": "{student}, {rule} ఎంచుకోండి",
       "accept": "ఉన్నట్లుగానే అంగీకరించండి",
@@ -10156,6 +10157,7 @@
     "noResultsTitle": "ఈ ఫిల్టర్లకు సరిపోయే పనులు లేవు",
     "noResultsBody": "మరిన్ని పనులు చూడటానికి ఫిల్టర్లను మార్చండి లేదా తొలగించండి.",
     "groupCount": "{count, plural, one {# పని} other {# పనులు}}",
+    "groupCountPartial": "ఈ పేజీలో {count, plural, one {# పని} other {# పనులు}}",
     "groups": {
       "overdue": "గడువు దాటినవి",
       "today": "ఈ రోజు గడువు",
