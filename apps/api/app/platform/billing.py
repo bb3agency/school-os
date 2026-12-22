@@ -534,15 +534,27 @@ def _coming_invoices(s: Session, sub: Mapping[Any, Any]) -> list[RowMapping]:
     )
 
 
+def _numbered(s: Session, row: Mapping[Any, Any]) -> Mapping[Any, Any] | None:
+    """The numbered invoice that bills an invoice row: the row itself, or the group's numbered
+    invoice that bills this school draft (ADR-0069; FR-DDA-150). ``None`` while it is a draft."""
+    if row["status"] != "draft":
+        return row
+    if row["consolidated_into_id"] is None:
+        return None
+    group = must(repo.get(s, m.invoices, row["consolidated_into_id"]))
+    return None if group["status"] == "draft" else group
+
+
 def _refuse_when_invoiced(s: Session, sub: Mapping[Any, Any]) -> None:
     """409 ``next_period_invoiced`` when a coming period already has a numbered invoice: that
     invoice is frozen at the old plan and covers its days, so a plan change or a cancellation
     "at the next period" could not be billed as it says (FR-PYR-002)."""
     for row in _coming_invoices(s, sub):
-        if row["status"] != "draft":
+        invoiced = _numbered(s, row)
+        if invoiced is not None:
             raise Conflict(
                 f"The period from {row['period_start'].isoformat()} is already invoiced "
-                f"({row['invoice_number']}). Void that invoice first, or do this after "
+                f"({invoiced['invoice_number']}). Void that invoice first, or do this after "
                 "that period has started.",
                 code="next_period_invoiced",
             )
@@ -561,7 +573,7 @@ def _redraft_coming_periods(s: Session, actor: Actor, sub: Mapping[Any, Any]) ->
     already, so the drafts are taken with SKIP LOCKED and never waited for."""
     i = m.invoices
     for row in _coming_invoices(s, sub):
-        if row["status"] != "draft":
+        if _numbered(s, row) is not None:
             continue
         if row["consolidated_into_id"] is not None or row["version"] != 1:
             raise Conflict(
@@ -1466,6 +1478,7 @@ def school_ai_bundle(
                     m.ai_bundles.c.price_inr,
                     m.ai_bundles.c.overage_rate_inr,
                     m.subscriptions.c.ai_bundle_from,
+                    m.subscriptions.c.status,
                 )
                 .select_from(
                     m.subscriptions.join(
@@ -1487,7 +1500,9 @@ def school_ai_bundle(
         extra: int | None = None
         overage: Decimal | None = None
         alert: int | None = None
-        if row["ai_bundle_from"] <= month:
+        # Trial answers are free, whatever month was stored when the bundle was chosen
+        # (FR-DDA-156; activation moves it to the month after).
+        if row["ai_bundle_from"] <= month and row["status"] != "trial":
             used, counted_to = repo.ai_answers_to_date(s, tenant_id, month, next_month(month))
             extra, overage = ai_overage(
                 used, row["included_answers"], Decimal(row["overage_rate_inr"])
@@ -1547,7 +1562,7 @@ def next_invoice(s: Session, sub: Mapping[Any, Any]) -> tuple[dt.date | None, De
         return None, None
     start = sub["current_period_end"]
     for row in _coming_invoices(s, sub):
-        if row["status"] != "draft" and row["period_start"] == start:
+        if row["period_start"] == start and _numbered(s, row) is not None:
             start = row["period_end"]
     plan = _plan_for_period(s, sub, start)
     price = (
@@ -1967,6 +1982,51 @@ def discard_draft(
         )
 
 
+SERVICE_LINE_KINDS: Final = ("subscription", "one_time_fee", "per_student", "addon")
+
+
+def _last_billable_start(sub: Mapping[Any, Any]) -> dt.date | None:
+    """The last day a billed period may start on once a subscription ends: the day before the
+    period end of a cancellation at period end, or the day it was cancelled at once (a declined
+    trial, a closing school). ``None`` while it goes on."""
+    last: dt.date | None = None
+    if sub["cancel_at_period_end"]:
+        last = sub["current_period_end"] - dt.timedelta(days=1)
+    if sub["status"] == "cancelled" and sub["cancelled_at"] is not None:
+        cancelled = today_ist(sub["cancelled_at"])
+        last = cancelled if last is None else min(last, cancelled)
+    return last
+
+
+def _refuse_after_end(s: Session, invoice: Mapping[Any, Any]) -> None:
+    """409 ``after_subscription_end``: a draft (or a school draft on a group's draft) that bills
+    service from after its subscription ended is never numbered (FR-DDA-149). The closing
+    invoice carries extra AI answers only, so it is issued as usual. Locks the subscriptions,
+    so a cancellation made meanwhile is seen."""
+    drafts = [invoice]
+    if invoice["group_id"] is not None:
+        drafts = list(
+            s.execute(
+                select(m.invoices)
+                .where(m.invoices.c.consolidated_into_id == invoice["id"])
+                .order_by(m.invoices.c.subscription_id, m.invoices.c.id)
+            ).mappings()
+        )
+    for draft in drafts:
+        sub = must(repo.get(s, m.subscriptions, draft["subscription_id"], for_update=True))
+        last = _last_billable_start(sub)
+        if (
+            last is not None
+            and draft["period_start"] > last
+            and any(r["kind"] in SERVICE_LINE_KINDS for r in repo.invoice_lines(s, draft["id"]))
+        ):
+            raise Conflict(
+                f"The subscription ends on {last.isoformat()}, before the days this draft "
+                "bills. Discard the draft.",
+                code="after_subscription_end",
+            )
+
+
 def issue_invoice(
     actor: Actor,
     invoice_id: uuid.UUID,
@@ -1982,6 +2042,7 @@ def issue_invoice(
         row = _draft_or_409(s, invoice_id)
         if expected_version is not None and row["version"] != expected_version:
             raise PreconditionFailed()
+        _refuse_after_end(s, row)
         account = repo.get(s, m.billing_accounts, row["billing_account_id"])
         account = must(account)
         refreshed = {
@@ -2255,6 +2316,12 @@ def generate_invoices(month: str, actor: Actor = SYSTEM) -> JobOut:
     for that coming period (billing in advance). A rerun resumes and never duplicates.
     """
     first = dt.date.fromisoformat(month + "-01")
+    # FR-DDA-151: an operator's early run would bill a half-collected month of AI answers and
+    # students, and the month's own run would then do nothing.
+    if actor.operator_id is not None and first > today_ist():
+        raise ValidationFailed(
+            [{"field": "month", "code": "month_not_started", "message_key": "errors.invalid"}]
+        )
     after = add_months(first, 1)
     key = f"invoices.generate:{month}"
     with platform_session() as s:

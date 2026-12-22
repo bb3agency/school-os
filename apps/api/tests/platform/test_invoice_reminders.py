@@ -155,7 +155,7 @@ def test_FR_PLT_062_due_step_catch_up_and_never_before_issue() -> None:
 def test_FR_PLT_066_templates_are_plain_and_need_exactly_their_params() -> None:
     catalog = billing_emails.templates()
     assert {s.template_key for s in billing_emails.schedule()} <= set(catalog)
-    assert billing_emails.template_version() == 1
+    assert billing_emails.template_version() == 2
     for key in (
         "usage_threshold.limit_near",
         "usage_threshold.limit_reached",
@@ -215,7 +215,7 @@ def test_FR_PLT_019_each_step_is_emailed_once_to_the_billing_contact(
     rows = _rows(inv)
     assert [(r["reminder_key"], r["status"]) for r in rows] == [("issued", "sent")]
     assert rows[0]["sent_at"] is not None
-    assert rows[0]["template_version"] == 1
+    assert rows[0]["template_version"] == 2
     events = _audit(inv, "invoice.reminder_emailed")
     assert len(events) == 1
     assert events[0]["actor_type"] == "system"

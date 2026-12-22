@@ -5,6 +5,7 @@ import {
   schoolDateFormat,
   type DateFormat,
 } from "./date-format";
+import { addDays } from "./days";
 
 /**
  * Indian conventions (PRD §8): dates in the school's date format (DD/MM/YYYY by default,
@@ -19,6 +20,14 @@ export function formatDate(
   format: DateFormat = schoolDateFormat(),
 ): string | null {
   return formatDisplayDate(value, format);
+}
+
+/**
+ * The last day of a billed period (FR-DDA-152). The billing API's `period_end` is the first day
+ * not billed; the invoice itself names the day before it.
+ */
+export function formatLastDay(periodEnd: string | null | undefined): string | null {
+  return periodEnd ? formatDate(addDays(periodEnd, -1)) : null;
 }
 
 /** RFC 3339 timestamp → `01/06/2026 14:05` (IST, 24-hour; the school's date format). */

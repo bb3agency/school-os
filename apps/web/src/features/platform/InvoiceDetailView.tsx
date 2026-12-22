@@ -19,7 +19,7 @@ import { DataTableV2 } from "@/components/console/DataTableV2";
 import type { Column } from "@/components/ui/Table";
 import { Value } from "@/components/ui/Value";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
-import { formatDate, formatInr } from "@/lib/format";
+import { formatDate, formatInr, formatLastDay } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 import { reason } from "@/lib/validation";
 import { PK, useCan, useSchoolDirectory } from "./data";
@@ -277,7 +277,7 @@ export function InvoiceDetailScreen({ invoiceId }: { invoiceId: string }) {
           <dd>
             {t("periodValue", {
               from: formatDate(data.period_start) ?? "",
-              to: formatDate(data.period_end) ?? "",
+              to: formatLastDay(data.period_end) ?? "",
             })}
           </dd>
           <dt className="text-ink-muted">{t("colIssued")}</dt>

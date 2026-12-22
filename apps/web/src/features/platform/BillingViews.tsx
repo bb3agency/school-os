@@ -30,7 +30,7 @@ import { planTone, subscriptionTone } from "@/features/status";
 import { CursorPagination, usePagedList } from "@/features/students/paging";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import type { FieldErrors } from "@/lib/forms";
-import { formatCount, formatDate, formatInr } from "@/lib/format";
+import { formatCount, formatDate, formatInr, formatLastDay } from "@/lib/format";
 import { PLAN_CODE_PATTERN } from "@/lib/patterns";
 import {
   money,
@@ -855,7 +855,7 @@ export function SubscriptionsScreen({ status = "" }: { status?: string }) {
       header: t("colPeriodEnd"),
       cell: (row) => (
         <Figure>
-          <Value>{formatDate(row.current_period_end)}</Value>
+          <Value>{formatLastDay(row.current_period_end)}</Value>
         </Figure>
       ),
     },

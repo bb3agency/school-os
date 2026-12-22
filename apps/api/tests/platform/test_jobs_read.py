@@ -16,7 +16,7 @@ def test_FR_PLT_118_job_is_read_by_its_creator_and_audit_readers_only(
 ) -> None:
     creator = make_operator("billing_admin")
     # Idempotent per month across the session: a month no other test runs.
-    month = f"{random.randint(2400, 9999)}-0{random.randint(1, 9)}"
+    month = f"{random.randint(1000, 1999)}-0{random.randint(1, 9)}"
     run = api.call("POST", "/invoice-runs", creator, json={"month": month})
     assert run.status_code == 202, run.text
     job_id = run.json()["id"]

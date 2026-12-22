@@ -21,7 +21,14 @@ import { Value } from "@/components/ui/Value";
 import { paymentUrlOf } from "@/features/platform/payment-links";
 import { invoiceTone, known, subscriptionTone } from "@/features/status";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
-import { formatBytes, formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
+import {
+  formatBytes,
+  formatCount,
+  formatDate,
+  formatDateTime,
+  formatInr,
+  formatLastDay,
+} from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 
 /** ADR-0058 fields of GET /tenant/billing (the next invoice; on a dedicated host, when the summary was received). */
@@ -78,7 +85,7 @@ function isMetric(value: string): value is Metric {
  * estimate, no tokens. A quota alert (80 % or all of the included answers used this month,
  * recorded by the control plane; ADR-0038 follow-up, docs/16 §19 Q16) shows above the meter.
  */
-function AiAnswersCard({ bundle }: { bundle: SchoolAiBundle | null }) {
+function AiAnswersCard({ bundle, trial }: { bundle: SchoolAiBundle | null; trial: boolean }) {
   const t = useTranslations("school.billing.ai");
   const locale = useLocale();
   if (bundle === null) {
@@ -154,10 +161,11 @@ function AiAnswersCard({ bundle }: { bundle: SchoolAiBundle | null }) {
           </div>
         ) : (
           <p className="text-sm text-ink-muted">
-            {t("countsFrom", { date: formatDate(bundle.counts_from) ?? "" })}
+            {/* FR-DDA-156: in trial the stored month says nothing; activation sets it. */}
+            {trial ? t("trial") : t("countsFrom", { date: formatDate(bundle.counts_from) ?? "" })}
           </p>
         )}
-        <p className="text-xs text-ink-muted">{t("overageNote")}</p>
+        {trial ? null : <p className="text-xs text-ink-muted">{t("overageNote")}</p>}
       </div>
     </Card>
   );
@@ -205,7 +213,7 @@ export function BillingView({ billing, invoices, onRetryInvoices }: BillingViewP
       className: "whitespace-nowrap",
       cell: (row) => (
         <span className="num">
-          {`${formatDate(row.period_start) ?? ""} – ${formatDate(row.period_end) ?? ""}`}
+          {`${formatDate(row.period_start) ?? ""} – ${formatLastDay(row.period_end) ?? ""}`}
         </span>
       ),
     },
@@ -286,8 +294,11 @@ export function BillingView({ billing, invoices, onRetryInvoices }: BillingViewP
   const plan = billing.status === "ready" ? billing.data : null;
   const extras = extrasOf(plan);
   const subStatus = plan?.status ? known(subscriptionTone, plan.status) : null;
-  const usage = (plan?.usage ?? []).filter((item): item is UsageAgainstLimit & { metric: Metric } =>
-    isMetric(item.metric),
+  // FR-DDA-157: the AI cost is not measured yet (always 0, docs/16 §11); "₹0.00" for a school
+  // that uses Ask would be untrue, so its meter shows only once there is a figure.
+  const usage = (plan?.usage ?? []).filter(
+    (item): item is UsageAgainstLimit & { metric: Metric } =>
+      isMetric(item.metric) && (item.metric !== "ai_budget_inr" || Number(item.used) > 0),
   );
   const stored = storedFilesOf(plan);
 
@@ -305,10 +316,11 @@ export function BillingView({ billing, invoices, onRetryInvoices }: BillingViewP
       ) : null}
       {plan && plan.available && plan.status === "past_due" ? (
         <Alert tone="warning" title={t("pastDueTitle")}>
-          {t("pastDueBody", {
-            amount: formatInr(plan.amount_due_inr, locale) ?? "",
-            date: formatDate(plan.grace_ends_on) ?? "—",
-          })}
+          {/* FR-DDA-153: no amount (the total due holds invoices not yet overdue, and none of
+              a group's); only a school on the shared platform can be paused for non-payment. */}
+          {plan.tier === "dedicated"
+            ? t("pastDueBodyDedicated")
+            : t("pastDueBody", { date: formatDate(plan.grace_ends_on) ?? "—" })}
         </Alert>
       ) : null}
       <div className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0">
@@ -346,7 +358,7 @@ export function BillingView({ billing, invoices, onRetryInvoices }: BillingViewP
                   <dd className="num mt-2 text-sm text-ink">
                     <Value>
                       {plan.current_period_start && plan.current_period_end
-                        ? `${formatDate(plan.current_period_start) ?? ""} – ${formatDate(plan.current_period_end) ?? ""}`
+                        ? `${formatDate(plan.current_period_start) ?? ""} – ${formatLastDay(plan.current_period_end) ?? ""}`
                         : null}
                     </Value>
                   </dd>
@@ -415,7 +427,9 @@ export function BillingView({ billing, invoices, onRetryInvoices }: BillingViewP
           ) : null}
         </Card>
       </div>
-      {plan && plan.available ? <AiAnswersCard bundle={plan.ai_bundle ?? null} /> : null}
+      {plan && plan.available ? (
+        <AiAnswersCard bundle={plan.ai_bundle ?? null} trial={plan.status === "trial"} />
+      ) : null}
       <section aria-labelledby={invoicesHeadingId} className="space-y-3">
         <div className="space-y-1">
           <h2 id={invoicesHeadingId} className="text-lg font-semibold text-ink">

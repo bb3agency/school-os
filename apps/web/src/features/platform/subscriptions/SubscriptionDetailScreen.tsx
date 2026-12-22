@@ -12,7 +12,7 @@ import { Value } from "@/components/ui/Value";
 import { subscriptionTone } from "@/features/status";
 import { Link } from "@/i18n/navigation";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
-import { formatCount, formatDate, formatDateTime, formatInr } from "@/lib/format";
+import { formatCount, formatDate, formatDateTime, formatInr, formatLastDay } from "@/lib/format";
 import {
   PK,
   readyOr,
@@ -190,7 +190,7 @@ function SubscriptionDetail({ sub }: { sub: Subscription }) {
           <dl className="grid grid-cols-label-value gap-x-4 gap-y-3 text-sm">
             <dt className="text-ink-muted">{t("colPeriod")}</dt>
             <dd className="num">
-              {formatDate(sub.current_period_start)} – {formatDate(sub.current_period_end)}
+              {formatDate(sub.current_period_start)} – {formatLastDay(sub.current_period_end)}
             </dd>
             {sub.status === "trial" ? (
               // FR-WALK-010: the date stays stored after the trial; a paid school has no trial end.

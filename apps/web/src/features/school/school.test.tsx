@@ -395,6 +395,66 @@ describe("Plan and billing (FR-PLT-030)", () => {
     expect(await screen.findByText("SOS/2026-27/000123")).toBeInTheDocument();
   });
 
+  it.each([
+    ["shared", sm.billing.pastDueBody],
+    ["dedicated", sm.billing.pastDueBodyDedicated],
+  ])(
+    "FR-DDA-152, FR-DDA-153: ends each period on its last billed day and calls no amount overdue (%s)",
+    async (tier, body) => {
+      stub.routes["GET /bff/api/v1/tenant/billing"] = () =>
+        Response.json({
+          available: true,
+          plan_name: "Standard",
+          tier,
+          status: "past_due",
+          current_period_start: "2026-10-01",
+          current_period_end: "2026-11-01",
+          grace_ends_on: "2026-10-20",
+          usage: [],
+          // One overdue invoice and one not yet due.
+          amount_due_inr: "11800.00",
+        });
+      stub.routes["GET /bff/api/v1/tenant/billing/invoices"] = () =>
+        page([
+          {
+            invoice_id: "0192f3a4-0000-7000-8000-00000000c002",
+            invoice_number: "SOS/26-27/000124",
+            period_start: "2026-09-01",
+            period_end: "2026-10-01",
+            issue_date: "2026-09-01",
+            due_date: "2026-09-15",
+            total_inr: "5900.00",
+            amount_due_inr: "5900.00",
+            status: "issued",
+          },
+        ]);
+      renderWithIntl(<BillingScreen />);
+      expect(await screen.findByText("01/09/2026 – 30/09/2026")).toBeInTheDocument();
+      expect(screen.getByText("01/10/2026 – 31/10/2026")).toBeInTheDocument();
+      const banner = screen.getByText(sm.billing.pastDueTitle).parentElement!;
+      expect(banner).toHaveTextContent(body!.replace("{date}", "20/10/2026"));
+      expect(banner).not.toHaveTextContent("11,800");
+    },
+  );
+
+  it("FR-DDA-157: shows no AI cost meter while the cost is not measured", async () => {
+    stub.routes["GET /bff/api/v1/tenant/billing"] = () =>
+      Response.json({
+        available: true,
+        plan_name: "Shared",
+        tier: "shared",
+        status: "active",
+        usage: [
+          { metric: "students", used: "640", limit: null, percent: null },
+          { metric: "ai_budget_inr", used: "0", limit: null, percent: null },
+        ],
+      });
+    stub.routes["GET /bff/api/v1/tenant/billing/invoices"] = () => page([]);
+    renderWithIntl(<BillingScreen />);
+    expect(await screen.findByText("640 (no limit)")).toBeInTheDocument();
+    expect(screen.queryByText(sm.billing.usage.ai_budget_inr)).toBeNull();
+  });
+
   it("never shows AI tokens to the school; the AI answers card replaces them (ADR-0038)", async () => {
     stub.routes["GET /bff/api/v1/tenant/billing"] = () =>
       Response.json({
@@ -528,6 +588,20 @@ describe("Plan and billing (FR-PLT-030)", () => {
           "250 extra answers so far this month: ₹375.00 plus GST, billed on next month's invoice.",
         ),
       ).toBeInTheDocument();
+    });
+
+    it("FR-DDA-156: a school in trial is told trial answers are free, not when it will pay", async () => {
+      serve({
+        ...base,
+        status: "trial",
+        ai_bundle: { ...bundle, answers_used: null, answers_counted_to: null },
+      });
+      renderWithIntl(<BillingScreen />);
+      const card = (await screen.findByRole("heading", { name: ai.title })).closest("section");
+      const scope = within(card as HTMLElement);
+      expect(scope.getByText(ai.trial)).toBeInTheDocument();
+      expect(scope.queryByText(/Answers count against this bundle from 01/)).toBeNull();
+      expect(scope.queryByText(ai.overageNote)).toBeNull();
     });
 
     it("quota alerts: 80% and all included answers used (ADR-0038 follow-up, Q16)", async () => {

@@ -15,7 +15,7 @@ import { DataTableV2, type ColumnV2 } from "@/components/console/DataTableV2";
 import { Value } from "@/components/ui/Value";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { todayInIndia } from "@/lib/days";
-import { formatDate, formatInr } from "@/lib/format";
+import { formatDate, formatInr, formatLastDay } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 import { PAYMENT_REFERENCE_PATTERN } from "@/lib/patterns";
 import { isoDate, money, optionalMoney, optionalText, reason, requiredInt } from "@/lib/validation";
@@ -345,7 +345,7 @@ export function InvoiceTable({
         <span className="num whitespace-nowrap">
           {t("periodValue", {
             from: formatDate(row.period_start) ?? "",
-            to: formatDate(row.period_end) ?? "",
+            to: formatLastDay(row.period_end) ?? "",
           })}
         </span>
       ),

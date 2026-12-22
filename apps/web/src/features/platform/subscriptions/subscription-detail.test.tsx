@@ -245,7 +245,7 @@ describe("create a draft invoice", () => {
       });
     const user = userEvent.setup();
     const dialog = await openDialog(user);
-    expect(await dialog.findByText("01/11/2026 – 01/12/2026")).toBeVisible();
+    expect(await dialog.findByText("01/11/2026 – 30/11/2026")).toBeVisible();
     // The negotiated price, not the plan's.
     expect(dialog.getByText(/₹3,999/)).toBeVisible();
     expect(dialog.getByText(im.consequence)).toBeVisible();

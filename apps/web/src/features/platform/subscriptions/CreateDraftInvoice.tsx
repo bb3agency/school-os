@@ -9,7 +9,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button, buttonClasses } from "@/components/ui/Button";
 import { Link } from "@/i18n/navigation";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
-import { formatDate, formatInr } from "@/lib/format";
+import { formatDate, formatInr, formatLastDay } from "@/lib/format";
 import { isoDate, requiredInt } from "@/lib/validation";
 import * as z from "@/lib/zod";
 import { PK, ifMatch, useCan, usePlanDirectory } from "../data";
@@ -156,7 +156,7 @@ export function CreateDraftInvoice({
           <Alert tone="success" live title={t("doneTitle")}>
             {t("doneBody", {
               from: formatDate(draft.period_start) ?? "",
-              to: formatDate(draft.period_end) ?? "",
+              to: formatLastDay(draft.period_end) ?? "",
               total: formatInr(draft.total_inr, locale) ?? "",
             })}
           </Alert>
@@ -191,7 +191,7 @@ export function CreateDraftInvoice({
               <dd className="num font-semibold">
                 {ti("periodValue", {
                   from: formatDate(period.start) ?? "",
-                  to: formatDate(period.end) ?? "",
+                  to: formatLastDay(period.end) ?? "",
                 })}
               </dd>
               <dt className="text-ink-muted">{t("plan")}</dt>
@@ -205,7 +205,7 @@ export function CreateDraftInvoice({
               {t("coveredBody", {
                 number: covered.invoice_number ?? ti("draftNumber"),
                 from: formatDate(covered.period_start) ?? "",
-                to: formatDate(covered.period_end) ?? "",
+                to: formatLastDay(covered.period_end) ?? "",
               })}
             </Alert>
           ) : null}
