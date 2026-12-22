@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Pill } from "@/components/ui/Badge";
@@ -15,7 +15,7 @@ import { SaveBar } from "@/components/ui/SaveBar";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { Select } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
-import { LoadGate, SectionPicker } from "@/features/insights/parts";
+import { LoadGate, SectionPicker, YearPicker } from "@/features/insights/parts";
 import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { useApiMutation, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";
@@ -46,6 +46,19 @@ export function YearEndScreen() {
   const t = useTranslations("yearEnd");
   const can = useStaffCan();
   const [section, setSection] = useState("");
+  // FR-DDA-239: "" is the current year. Results are confirmed and corrected after the new year
+  // has become the current one too (a supplementary exam, the UDISE+ sheet in June).
+  const [year, setYear] = useState("");
+  // FR-DDA-240: decisions not confirmed yet belong to the class on the screen.
+  const unsaved = useRef(false);
+  const onUnsaved = useCallback((value: boolean) => {
+    unsaved.current = value;
+  }, []);
+  const tr = useTranslations("entryRecovery");
+  const leave = (change: () => void) => {
+    if (unsaved.current && !window.confirm(tr("leaveWarning"))) return;
+    change();
+  };
   // Held here: the first confirmation remounts the form below, which would drop the message.
   const [saved, setSaved] = useState<{ section: string; out: YearResultsWriteOut } | null>(null);
   const allowed = can(YEAR_END_PERM.read);
@@ -73,8 +86,25 @@ export function YearEndScreen() {
       />
       {allowed ? (
         <>
-          <div className="max-w-sm">
-            <SectionPicker value={section} onChange={setSection} label={t("section")} />
+          <div className="flex max-w-xl flex-wrap items-end gap-4 [&>*]:min-w-56 [&>*]:flex-1">
+            <YearPicker
+              value={year}
+              wholeSchool
+              onChange={(id) =>
+                leave(() => {
+                  setYear(id);
+                  setSection("");
+                })
+              }
+            />
+            {/* Keyed by year: a year with one section has it chosen, as on arrival. */}
+            <SectionPicker
+              key={year}
+              value={section}
+              yearId={year}
+              onChange={(id) => leave(() => setSection(id))}
+              label={t("section")}
+            />
           </div>
           {section === "" ? (
             <EmptyState icon="users" title={t("pickTitle")} body={t("pickBody")} />
@@ -87,6 +117,7 @@ export function YearEndScreen() {
                   canConfirm={can(YEAR_END_PERM.confirm)}
                   saved={saved?.section === data.section.id ? saved.out : null}
                   onSaved={(out) => setSaved({ section: data.section.id, out })}
+                  onUnsaved={onUnsaved}
                 />
               )}
             </LoadGate>
@@ -136,12 +167,15 @@ function ResultsForm({
   canConfirm,
   saved,
   onSaved,
+  onUnsaved,
 }: {
   data: YearResults;
   canConfirm: boolean;
   /** The last confirmation of this section (from this screen), or null. */
   saved: YearResultsWriteOut | null;
   onSaved: (out: YearResultsWriteOut) => void;
+  /** Whether this form holds decisions that are not confirmed. */
+  onUnsaved: (value: boolean) => void;
 }) {
   const t = useTranslations("yearEnd");
   const api = useBffClient("staff");
@@ -166,6 +200,10 @@ function ResultsForm({
   const tr = useTranslations("entryRecovery");
   const touched = JSON.stringify(choices) !== JSON.stringify(initialChoices(data.students));
   useUnsavedChangesWarning(canConfirm && touched, tr("leaveWarning"));
+  useEffect(() => {
+    onUnsaved(canConfirm && touched);
+    return () => onUnsaved(false);
+  }, [onUnsaved, canConfirm, touched]);
   const tally = YEAR_RESULTS.flatMap((code) => {
     const count = Object.values(choices).filter((choice) => choice.result === code).length;
     return count > 0 ? [t("tally", { count, result: t(`result.${code}`) })] : [];
