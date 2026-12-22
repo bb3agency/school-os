@@ -22,6 +22,7 @@ from sqlalchemy.orm import Session
 from app.core.errors import Conflict, DomainError, NotFound
 from app.core.record_tables import dump_table
 from app.core.records import RecordTable
+from app.fees.cheque_models import ChequeStatusEvent
 from app.fees.models import Receipt
 from app.fees.upi_models import (
     UPI_MODELS,
@@ -306,12 +307,22 @@ def lines_with_utr(session: Session, utr: str) -> bool:
 
 
 def exception_lines(session: Session, limit: int) -> tuple[list[BankStatementLine], int]:
-    """Unmatched credits, and confirmed lines whose receipt was cancelled afterwards."""
-    cancelled = (
-        select(Receipt.id).where(
-            Receipt.id == BankStatementLine.receipt_id, Receipt.status == "cancelled"
+    """Unmatched credits, and confirmed lines whose receipt was cancelled afterwards. A returned
+    cheque's cancellation is expected, so its line is not one (FR-FEE-137)."""
+    returned = (
+        select(ChequeStatusEvent.id).where(
+            ChequeStatusEvent.receipt_id == BankStatementLine.receipt_id,
+            ChequeStatusEvent.status == "returned",
         )
     ).exists()
+    cancelled = and_(
+        (
+            select(Receipt.id).where(
+                Receipt.id == BankStatementLine.receipt_id, Receipt.status == "cancelled"
+            )
+        ).exists(),
+        ~returned,
+    )
     cond = or_(
         BankStatementLine.match_status == "unmatched",
         and_(BankStatementLine.match_status == "confirmed", cancelled),

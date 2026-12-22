@@ -21,6 +21,7 @@ from app.core.errors import Conflict, Forbidden, NotFound
 from app.fees import service as fees
 from app.fees.bank_matching_config import bank_facts, load_bank_matching_config
 from app.fees.bank_matching_schemas import ChequeDepositIn, ChequeReturnIn
+from app.fees.schemas import DecisionIn
 from app.fees.upi_schemas import ConfirmIn, MatchIn, StatementImportIn
 
 F: Any = __import__("sys").modules["sos_test_fees_support"]
@@ -494,3 +495,42 @@ def test_FR_FEE_131_cheque_routes_over_http(
     assert res.json()["cancellation"]["reason_code"] == "cheque_dishonoured"
     out = capsys.readouterr()
     assert receipt.student_name not in out.out + out.err
+
+
+@pytest.mark.db
+def test_FR_DDA_220_a_returned_and_cancelled_cheque_does_not_stay_in_the_exceptions(
+    school: Any, admin_engine: Engine
+) -> None:
+    """The cheque cleared in the statement, then came back and its receipt was cancelled. The
+    credit stayed under "needs attention" for good, with no reason and nothing to do."""
+    amount, number = _amount(), _cheque_no()
+    receipt = _cheque(school, amount, number)
+    today = U.today()
+    F.call(
+        school,
+        "accountant",
+        fees.mark_cheques_deposited,
+        ChequeDepositIn(receipt_ids=[receipt.id], deposited_on=today),
+    )
+    out = _import(school, admin_engine, [(today, f"CLG CHQ {number}", "", amount)])
+    [line] = _lines(school, out.id)
+    F.call(school, "accountant", fees.match_line, line.id, MatchIn(receipt_id=receipt.id))
+    returned = F.call(
+        school,
+        "accountant",
+        fees.mark_cheque_returned,
+        receipt.id,
+        ChequeReturnIn(returned_on=today, reason="Returned by the bank"),
+    )
+    before = F.call(school, "accountant", fees.upi_exceptions)
+    F.call(
+        school,
+        "principal",
+        fees.approve_cancellation,
+        returned.cancellation.id,
+        DecisionIn(),
+        expected_version=None,
+    )
+    after = F.call(school, "accountant", fees.upi_exceptions)
+    assert line.id not in [x.id for x in after.lines]
+    assert after.lines_count == before.lines_count

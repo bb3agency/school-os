@@ -194,6 +194,29 @@ describe("Family at the counter (FR-FEE-101..107)", () => {
     expect(stub.callsTo("POST /bff/api/v1/fees/family-payments")).toHaveLength(0);
   });
 
+  it("FR-DDA-217 warns that an Autopay debit is about to collect a sibling's fee", async () => {
+    const user = userEvent.setup();
+    stub.routes[`GET /bff/api/v1/fees/accounts/${ACC_RAVI}/autopay`] = () =>
+      Response.json({
+        available: true,
+        mandate: {
+          status: "active",
+          next_debit: {
+            instalment_no: 1,
+            due_on: "2026-11-14",
+            amount: "2000.00",
+            status: "notified",
+            on: "2026-11-14",
+          },
+        },
+      });
+    renderWithIntl(<FamilyPanel studentId={ANU} />);
+    await openFamily(user);
+    const title = await screen.findByText("Autopay is about to collect a fee of Synthetica Ravi");
+    expect(title).toBeInTheDocument();
+    expect(screen.getByText(/₹2,000\.00 is due to be debited/)).toHaveTextContent("14/11/2026");
+  });
+
   it("explains a refusal in plain words", async () => {
     const user = userEvent.setup();
     stub.routes["POST /bff/api/v1/fees/family-payments"] = () =>

@@ -780,13 +780,7 @@ def apply_plan(
     skipped: list[SkippedStudent] = []
     created = present = 0
     entries: list[dict[str, Any]] = []
-    charged_lines = {
-        # FM-02: add-on charges never stand in for a plan charge of the same line.
-        aid: {(b.instalment_no, b.head_id) for b in buckets if b.plan_charged}
-        for aid, buckets in ledger.buckets_by_account(
-            session, [a.id for a in existing.values()]
-        ).items()
-    }
+    charged_lines = _plan_lines_had(session, [a.id for a in existing.values()], chain)
     for student_id in sorted(by_student, key=str):
         enrolment = by_student[student_id]
         due = [
@@ -922,11 +916,9 @@ def open_account_for_admission(
             )
         have: set[tuple[int, uuid.UUID | None]] = set()
     else:
-        have = {
-            (b.instalment_no, b.head_id)
-            for b in ledger.buckets_by_account(session, [account.id]).get(account.id, [])
-            if b.plan_charged
-        }
+        have = _plan_lines_had(session, [account.id], _plan_chain(session, plan)).get(
+            account.id, set()
+        )
     entries = _charge_rows(
         plan,
         account_id=account.id,
@@ -967,6 +959,22 @@ def _plan_chain(session: Session, plan: FeePlan) -> set[uuid.UUID]:
     return chain
 
 
+def _plan_lines_had(
+    session: Session, account_ids: Sequence[uuid.UUID], chain: set[uuid.UUID]
+) -> dict[uuid.UUID, set[tuple[int, uuid.UUID | None]]]:
+    """Per account, the lines applying the plan must not charge: those the plan already charged
+    (FM-02: add-on charges never stand in for a plan charge of the same line) and those a new
+    version handled as a plan-change proposal (FR-DDA-213): a fee added that way is owed
+    through the adjustment, and one that was refused stays refused."""
+    out: dict[uuid.UUID, set[tuple[int, uuid.UUID | None]]] = {
+        aid: {(b.instalment_no, b.head_id) for b in buckets if b.plan_charged}
+        for aid, buckets in ledger.buckets_by_account(session, account_ids).items()
+    }
+    for aid, lines in repo.plan_change_lines(session, account_ids, chain).items():
+        out.setdefault(aid, set()).update(lines)
+    return out
+
+
 # --- new versions: differences as adjustments (FR-FEE-004) --------------------------------------
 
 
@@ -978,13 +986,21 @@ def _differences(session: Session, plan: FeePlan) -> list[PlanDifference]:
     if not accounts:
         return []
     planned: dict[tuple[int, uuid.UUID], Decimal] = {}
+    due_on: dict[int, dt.date] = {}
     for inst in repo.plan_instalments(session, [plan.id]):
+        due_on[inst.instalment_no] = inst.due_on
         for head_key, value in inst.amounts.items():
             planned[(inst.instalment_no, uuid.UUID(head_key))] = Decimal(value)
     buckets = ledger.buckets_by_account(session, [a.id for a in accounts])
     # YF-03: what earlier versions already changed (their plan-change adjustments that stand)
     # is part of what the account owes for a line; only the rest is a difference.
     earlier = repo.plan_change_sums(session, [a.id for a in accounts], chain)
+    had: dict[uuid.UUID, set[tuple[int, uuid.UUID | None]]] = defaultdict(set)
+    for (account_id, inst_no, head_id), standing in earlier.items():
+        if standing:
+            had[account_id].add((inst_no, head_id))
+    before = {i.instalment_no: i.due_on for i in repo.plan_instalments(session, list(chain))}
+    statuses = students.record_statuses(session, {a.student_id for a in accounts})
     out: list[PlanDifference] = []
     for account in accounts:
         per = {(b.instalment_no, b.head_id): b for b in buckets.get(account.id, [])}
@@ -992,15 +1008,31 @@ def _differences(session: Session, plan: FeePlan) -> list[PlanDifference]:
         # FM-02 (FR-FEE-093): add-on charges are their own source; a new version compares
         # only what the plan charged.
         charged_instalments = {k[0] for k, b in per.items() if b.plan_charged}
+        charged_instalments |= {k[0] for k in had[account.id]}
+        # FR-DDA-218: an instalment no earlier version had (a term split in two) is owed too,
+        # unless it fell due before the first one this child was charged.
+        started = min((before[n] for n in charged_instalments if n in before), default=None)
+        if started is not None:
+            charged_instalments |= {
+                n for n, day in due_on.items() if n not in before and day >= started
+            }
         keys = {k for k in planned if k[0] in charged_instalments}
         keys |= {(k[0], k[1]) for k, b in per.items() if b.plan_charged and k[1] is not None}
+        keys |= {(k[0], k[1]) for k in had[account.id] if k[1] is not None}
+        # FR-DDA-219: a child who has left is never asked for more than before.
+        departed = statuses.get(account.student_id) not in students.LIVE_STATUSES
         for inst_no, head_id in sorted(keys, key=lambda k: (k[0], str(k[1]))):
             bucket = per.get((inst_no, head_id))
             charged = (bucket.plan_charged if bucket else ZERO) + earlier.get(
                 (account.id, inst_no, head_id), ZERO
             )
             want = planned.get((inst_no, head_id), ZERO)
-            if want != charged:
+            if want < charged and bucket is not None:
+                # FR-DDA-215: a lower fee gives back at most what is still asked for; what was
+                # conceded or written off is not turned into a credit.
+                asked = charged + bucket.concession + bucket.adjustment - bucket.revised
+                want = max(want, charged - max(asked, ZERO))
+            if want != charged and not (departed and want > charged):
                 out.append(
                     PlanDifference(
                         account_id=account.id,
@@ -1008,7 +1040,7 @@ def _differences(session: Session, plan: FeePlan) -> list[PlanDifference]:
                         instalment_no=inst_no,
                         head_id=head_id,
                         charged=charged,
-                        planned=want,
+                        planned=planned.get((inst_no, head_id), ZERO),
                         difference=want - charged,
                     )
                 )

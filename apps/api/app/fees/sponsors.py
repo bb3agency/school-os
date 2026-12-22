@@ -364,7 +364,7 @@ def _covered_lines(
             continue
         if ends_on is not None and (line.due_on is None or line.due_on > ends_on):
             continue
-        base = bucket.charged + bucket.concession
+        base = bucket.asked + bucket.concession
         if base <= 0:
             continue
         out.append(((bucket.instalment_no, bucket.head_id), base, line.due))

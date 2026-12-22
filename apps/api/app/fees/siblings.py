@@ -488,13 +488,13 @@ def _year_id(session: Session, academic_year_id: uuid.UUID | None) -> uuid.UUID 
 def _lines(dues: ledger.Dues, head_ids: set[uuid.UUID]) -> list[Line]:
     out = []
     for bucket, line in dues.lines:
-        if bucket.head_id is None or bucket.head_id not in head_ids or bucket.charged <= 0:
+        if bucket.head_id is None or bucket.head_id not in head_ids or bucket.asked <= 0:
             continue
         out.append(
             Line(
                 key=(bucket.instalment_no, bucket.head_id),
-                charged=bucket.charged,
-                room=max(bucket.charged + bucket.concession, ZERO),
+                charged=bucket.asked,
+                room=max(bucket.asked + bucket.concession, ZERO),
                 family_due=max(line.due, ZERO),
             )
         )

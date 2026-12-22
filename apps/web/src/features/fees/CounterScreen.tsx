@@ -66,7 +66,7 @@ import {
   type Receipt,
 } from "./data";
 import { ReceiptWhatsApp } from "@/features/messaging/ReceiptWhatsApp";
-import { useAccountAutopay } from "./autopay";
+import { AutopayOnTheWay } from "./AutopayOnTheWay";
 import { AddFeeButton } from "./CounterAddFee";
 import { EarlierYearsPanel, type PlannedPart, type SplitPlan } from "./CounterYears";
 import { FamilyPanel } from "./FamilyCounter";
@@ -1081,28 +1081,6 @@ function SavedPanel({
         <ReceiptWhatsApp receiptId={saved.id} />
       </div>
     </Card>
-  );
-}
-
-/**
- * FR-DDA-116: a debit the parent's bank was already told of collects by itself. Cash taken for
- * the same fee then makes the parent pay twice (FR-FEE-190), so the clerk hears of it first.
- */
-function AutopayOnTheWay({ accountId }: { accountId: string }) {
-  const t = useTranslations("fees.counter");
-  const locale = useLocale() as Locale;
-  const box = useAccountAutopay(accountId);
-  const mandate = box.status === "ready" ? box.data.mandate : null;
-  const next = mandate?.status === "active" || mandate?.status === "paused" ? mandate : null;
-  const debit = next?.next_debit;
-  if (debit?.status !== "notified") return null;
-  return (
-    <Alert tone="warning" title={t("autopayTitle")}>
-      {t("autopayBody", {
-        amount: formatInr(debit.amount, locale) ?? "",
-        date: formatDate(debit.on) ?? "",
-      })}
-    </Alert>
   );
 }
 
