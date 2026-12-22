@@ -996,8 +996,8 @@ def _differences(session: Session, plan: FeePlan) -> list[PlanDifference]:
     # is part of what the account owes for a line; only the rest is a difference.
     earlier = repo.plan_change_sums(session, [a.id for a in accounts], chain)
     had: dict[uuid.UUID, set[tuple[int, uuid.UUID | None]]] = defaultdict(set)
-    for (account_id, inst_no, head_id), value in earlier.items():
-        if value:
+    for (account_id, inst_no, head_id), standing in earlier.items():
+        if standing:
             had[account_id].add((inst_no, head_id))
     before = {i.instalment_no: i.due_on for i in repo.plan_instalments(session, list(chain))}
     statuses = students.record_statuses(session, {a.student_id for a in accounts})
