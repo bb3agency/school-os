@@ -219,6 +219,24 @@ export function updateMessages(
   });
 }
 
+/** A feedback the school has stored, kept on the cached message (another chat, then back). */
+export function keepFeedback(
+  client: QueryClient,
+  queryId: string,
+  feedback: ConversationMessage["feedback"],
+): void {
+  client.setQueriesData<ConversationDetail>(
+    { queryKey: [...CONVERSATION_KEYS.all, "detail"] },
+    (detail) =>
+      detail
+        ? {
+            ...detail,
+            messages: detail.messages.map((m) => (m.query_id === queryId ? { ...m, feedback } : m)),
+          }
+        : detail,
+  );
+}
+
 // --- mutations -------------------------------------------------------------------------------
 
 interface Snapshot {
