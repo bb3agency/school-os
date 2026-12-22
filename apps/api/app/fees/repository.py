@@ -662,7 +662,7 @@ def plan_change_sums(
 
 def plan_change_lines(
     session: Session, account_ids: Collection[uuid.UUID], plan_ids: Collection[uuid.UUID]
-) -> dict[uuid.UUID, set[tuple[int, uuid.UUID]]]:
+) -> dict[uuid.UUID, set[tuple[int, uuid.UUID | None]]]:
     """Per account, the lines a plan-change proposal of ``plan_ids`` was ever made for, in any
     status (FR-DDA-213)."""
     if not account_ids or not plan_ids:
@@ -672,7 +672,7 @@ def plan_change_lines(
         Adjustment.source_plan_id.in_(list(plan_ids)),
         Adjustment.head_id.is_not(None),
     )
-    out: dict[uuid.UUID, set[tuple[int, uuid.UUID]]] = {}
+    out: dict[uuid.UUID, set[tuple[int, uuid.UUID | None]]] = {}
     for account_id, instalment_no, head_id in session.execute(stmt):
         out.setdefault(account_id, set()).add((int(instalment_no), head_id))
     return out
