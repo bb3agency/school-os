@@ -4348,6 +4348,7 @@ The live crawl (FR-QA5-075) had finished for one person only. It now runs on the
 | FR-SHW-004 | Adding the school's own consent purpose MUST NOT ask for a "short code" (lowercase letters, digits and `_`): the key is made from the name, with a number behind it when the school or a suggestion uses it already, and the list names a purpose by its words only (`consents.test.tsx`). *(Lead decision D116, PO to confirm.)* | T |
 | FR-SHW-005 | A line of notices of one kind MUST show its digest only while it is closed (opened, each notice says its own), and a link that fills a table cell in the compliance lists MUST be at least 24px high. The layout check counts a tick box by the label around it, leaves out what is scrolled out of its table, and forgives the two-line digest only while the line that opens it is closed (FR-QA5-075, `e2e/support/responsive.ts`). | D |
 | FR-SHW-006 | The crawl MUST accept a refused Tally call only as 404, only for the four calls whose refusal means "the connector is off", and only where the screen says so in words (`e2e/live-crawl.spec.ts`). | D |
+| FR-SHW-007 | The details of an enquiry MUST be one list of labels and values a screen reader can read together, its notes included (`enquiry.test.tsx`; a serious accessibility finding of the crawl). | T |
 
 ## 4. Non-functional requirements
 
