@@ -25,7 +25,6 @@ import {
   LETTER_KEYS,
   MESSAGE_SEND,
   batchPrintHref,
-  issueFormSchema,
   issueLetters,
   kindsFor,
   letterPrintHref,
@@ -38,6 +37,7 @@ import {
   type LetterKind,
   type LetterMessagesPreview,
 } from "./data";
+import { issueFormSchema } from "./schemas";
 
 const linkClass = "font-semibold text-primary underline-offset-4 hover:underline";
 const printClass =

@@ -1,6 +1,6 @@
 import "server-only";
 import { requestIdFrom } from "@/lib/problem";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 import * as z from "@/lib/zod";
 import { clientIp } from "@/server/auth/rate-limit";
 import { mintServiceToken, SERVICE_TOKEN_HEADER } from "@/server/bff/service-token";

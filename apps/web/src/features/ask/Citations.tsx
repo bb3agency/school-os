@@ -2,8 +2,6 @@
 
 import { useTranslations } from "next-intl";
 import {
-  lazy,
-  Suspense,
   useCallback,
   useEffect,
   useId,
@@ -14,6 +12,7 @@ import {
 } from "react";
 import { Pill } from "@/components/ui/Badge";
 import { ExpandableText } from "@/components/ui/ExpandableText";
+import { lazyPart } from "@/components/ui/LazyPart";
 import { Icon } from "@/components/ui/Icon";
 import { DownloadButton } from "@/features/documents/parts";
 import { Link } from "@/i18n/navigation";
@@ -23,7 +22,11 @@ import { CitedPageButton, ResolveSourceLink } from "./ResolveSource";
 import { openLabel } from "./parts";
 
 // The popover's code loads with the first chip a reader points at (keeps the route lean).
-const CitationPopover = lazy(() => import("./CitationPopover"));
+// Quiet: the chip is a link to the source card, which says the same.
+const CitationPopover = lazyPart(
+  () => import("./CitationPopover").then((module) => module.default),
+  { quiet: true },
+);
 
 /** Element id of source `index` in an answer's source cards. */
 export function sourceCardId(prefix: string, index: number): string {
@@ -161,17 +164,15 @@ export function CitationChip({
         {citation.index}
       </a>
       {open ? (
-        <Suspense fallback={null}>
-          <CitationPopover
-            citation={citation}
-            anchor={chip}
-            id={popoverId}
-            onPointerEnter={cancelClose}
-            onPointerLeave={(event) => {
-              if (event.pointerType === "mouse") hideSoon();
-            }}
-          />
-        </Suspense>
+        <CitationPopover
+          citation={citation}
+          anchor={chip}
+          id={popoverId}
+          onPointerEnter={cancelClose}
+          onPointerLeave={(event) => {
+            if (event.pointerType === "mouse") hideSoon();
+          }}
+        />
       ) : null}
     </span>
   );

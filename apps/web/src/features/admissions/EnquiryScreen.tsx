@@ -36,9 +36,6 @@ import {
   RELATIONSHIPS,
   SOURCES,
   admit,
-  admitSchema,
-  callSchema,
-  enquirySchema,
   fetchAdmitPreview,
   fetchEnquiry,
   fetchOverview,
@@ -46,13 +43,13 @@ import {
   markDuplicate,
   moveStage,
   sendConfirmation,
-  stageSchema,
   updateEnquiry,
   type AdmitResult,
   type EnquiryDetail,
   type Overview,
   type Stage,
 } from "./data";
+import { admitSchema, callSchema, enquirySchema, stageSchema } from "./schemas";
 import {
   AdmissionsHeader,
   FollowUpPill,

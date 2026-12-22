@@ -2,17 +2,8 @@
 
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import {
-  Suspense,
-  lazy,
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type FormEvent,
-} from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
+import { lazyPart } from "@/components/ui/LazyPart";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
@@ -69,13 +60,13 @@ import { DialogCloseButton } from "@/components/ui/DialogCloseButton";
  * Once a month at most: its code (the upload, the problems list) comes after the class, so a
  * teacher's phone on a slow line has the day's work first.
  */
-const SheetImport = lazy(() =>
-  import("./SheetImport").then((module) => ({ default: module.SheetImport })),
+const SheetImport = lazyPart(() =>
+  import("./SheetImport").then((module) => module.SheetImport),
 ) as typeof SheetImportType;
 
 /** FR-FIT-084: the office's view of the whole day; a class teacher rarely needs its code. */
-const DayAcrossClasses = lazy(() =>
-  import("./DayAcrossClasses").then((module) => ({ default: module.DayAcrossClasses })),
+const DayAcrossClasses = lazyPart(() =>
+  import("./DayAcrossClasses").then((module) => module.DayAcrossClasses),
 );
 
 type View = "day" | "across" | "month";
@@ -863,9 +854,7 @@ export function AttendanceScreen() {
             />
           ) : null}
           {view === "across" ? (
-            <Suspense fallback={null}>
-              <DayAcrossClasses date={date} />
-            </Suspense>
+            <DayAcrossClasses date={date} />
           ) : !section || (view === "day" && date === "") ? (
             <EmptyState
               illustration="office-register"
@@ -907,61 +896,59 @@ export function AttendanceScreen() {
           ) : null}
           {canRecord && section && view !== "across" ? (
             <div data-print="hide">
-              <Suspense fallback={null}>
-                <SheetImport<AttendanceEntry, AttendanceSheet>
-                  // XA-01: a sheet read for one section is never offered for another.
-                  key={section}
-                  section={section}
-                  title={t("import.title")}
-                  description={t("import.description")}
-                  sample={
-                    <TableScroll label={t("import.sampleLabel")}>
-                      <Table density="compact">
-                        <THead>
-                          <Tr>
-                            <Th>{t("import.admissionNo")}</Th>
-                            <Th>{t("import.name")}</Th>
-                            <Th>01/09/2026</Th>
-                            <Th>02/09/2026</Th>
-                          </Tr>
-                        </THead>
-                        <TBody>
-                          <Tr>
-                            <Td>SYN-101</Td>
-                            <Td>{t("import.sampleName")}</Td>
-                            <Td>P</Td>
-                            <Td>A</Td>
-                          </Tr>
-                        </TBody>
-                      </Table>
-                    </TableScroll>
-                  }
-                  preview={(documentId) =>
-                    unwrap(
-                      api.POST("/api/v1/sections/{section_id}/attendance/sheet", {
-                        params: { path: { section_id: section } },
-                        body: { document_id: documentId },
-                      }),
-                    )
-                  }
-                  commit={(entries) =>
-                    unwrap(
-                      api.POST("/api/v1/sections/{section_id}/attendance", {
-                        params: { path: { section_id: section } },
-                        body: { entries, source: "import" },
-                      }),
-                    )
-                  }
-                  summary={(sheet) =>
-                    t("import.summary", {
-                      entries: sheet.entries.length,
-                      students: sheet.students,
-                      days: sheet.dates.length,
-                    })
-                  }
-                  onSaved={() => queryClient.invalidateQueries({ queryKey: KEYS.attendance })}
-                />
-              </Suspense>
+              <SheetImport<AttendanceEntry, AttendanceSheet>
+                // XA-01: a sheet read for one section is never offered for another.
+                key={section}
+                section={section}
+                title={t("import.title")}
+                description={t("import.description")}
+                sample={
+                  <TableScroll label={t("import.sampleLabel")}>
+                    <Table density="compact">
+                      <THead>
+                        <Tr>
+                          <Th>{t("import.admissionNo")}</Th>
+                          <Th>{t("import.name")}</Th>
+                          <Th>01/09/2026</Th>
+                          <Th>02/09/2026</Th>
+                        </Tr>
+                      </THead>
+                      <TBody>
+                        <Tr>
+                          <Td>SYN-101</Td>
+                          <Td>{t("import.sampleName")}</Td>
+                          <Td>P</Td>
+                          <Td>A</Td>
+                        </Tr>
+                      </TBody>
+                    </Table>
+                  </TableScroll>
+                }
+                preview={(documentId) =>
+                  unwrap(
+                    api.POST("/api/v1/sections/{section_id}/attendance/sheet", {
+                      params: { path: { section_id: section } },
+                      body: { document_id: documentId },
+                    }),
+                  )
+                }
+                commit={(entries) =>
+                  unwrap(
+                    api.POST("/api/v1/sections/{section_id}/attendance", {
+                      params: { path: { section_id: section } },
+                      body: { entries, source: "import" },
+                    }),
+                  )
+                }
+                summary={(sheet) =>
+                  t("import.summary", {
+                    entries: sheet.entries.length,
+                    students: sheet.students,
+                    days: sheet.dates.length,
+                  })
+                }
+                onSaved={() => queryClient.invalidateQueries({ queryKey: KEYS.attendance })}
+              />
             </div>
           ) : null}
         </>

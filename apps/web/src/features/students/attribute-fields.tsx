@@ -1,12 +1,12 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useTranslations } from "next-intl";
 import { useState, type ChangeEvent } from "react";
 import { DateField } from "@/components/form/DateField";
 import { SelectField } from "@/components/ui/Select";
 import { useDateInput } from "@/lib/date-format";
 import { todayInIndia } from "@/lib/days";
-import * as z from "@/lib/zod";
 import { containsFullAadhaar } from "./aadhaar";
 import { ageOn, dateInWords } from "./date-words";
 import { toIsoDate } from "./dates";
@@ -48,7 +48,7 @@ const LIMITS: Readonly<Record<string, number>> = {
 };
 
 /** One column left empty or filled in; the API checks it again by the attribute's own rules. */
-export function columnSchema(key: string, dataType?: string) {
+export function columnSchema(z: Zod, key: string, dataType?: string) {
   if (dataType === "date" || DATE_COLUMNS.has(key)) {
     return z
       .string()

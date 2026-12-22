@@ -27,7 +27,6 @@ import {
   COMPLIANCE_MANAGE,
   COMPLIANCE_READ,
   SAFETY_KEYS,
-  checkFormSchema,
   dayMonth,
   fetchChecks,
   recordCheck,
@@ -37,6 +36,7 @@ import {
   type CheckStatus,
   type ChecksOverview,
 } from "./safety-data";
+import { checkFormSchema } from "./safety-schemas";
 
 const STATE_VARIANTS: Record<CheckState, PillVariant> = {
   overdue: "negative",

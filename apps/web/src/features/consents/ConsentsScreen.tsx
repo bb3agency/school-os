@@ -14,7 +14,7 @@ import { PageHeader } from "@/components/ui/PageHeader";
 import { SelectField } from "@/components/ui/Select";
 import { PdfJobButton } from "@/features/exports/PdfJobButton";
 import { ReadyBar } from "@/features/readiness/parts";
-import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
+import { useSchoolStructure, useSectionOptions } from "@/features/students/structure";
 import type { Locale } from "@/i18n/routing";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";

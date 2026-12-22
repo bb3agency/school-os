@@ -30,13 +30,12 @@ import {
   isNoticeDrafting,
   looksPersonal,
   noticeComplete,
-  noticeEnglishSchema,
-  noticeSchema,
   noticeText,
   startDownload,
   useNotice,
   type Notice,
 } from "./data";
+import { noticeEnglishSchema, noticeSchema } from "./schemas";
 import { AiDraftPanel } from "./AiDraftPanel";
 import { USUAL_NOTICES, USUAL_TEXTS, blanksLeft, type UsualNotice } from "./usual-notices";
 import { AiNote, LoadGate, NoticeStatusPill } from "./parts";

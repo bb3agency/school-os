@@ -1,6 +1,6 @@
 import { LettersScreen } from "@/features/attendance-eligibility/LettersScreen";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 export const generateMetadata = pageMetadata((t) => t("attendanceEligibility.letters.title"));
 

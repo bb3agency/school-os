@@ -3,21 +3,13 @@
 import { TENANT_ROLES, type TenantRoleKey } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
 import { useId, useState } from "react";
-import * as z from "@/lib/zod";
 import { Badge, Pill } from "@/components/ui/Badge";
 import { useSectionOptions, type SectionOption } from "@/features/findings/data";
 import { memberTone } from "@/features/status";
 import type { Locale } from "@/i18n/routing";
 import { formatList } from "@/lib/format";
-import { uuid } from "@/lib/validation";
 import { roleName } from "./data";
-import {
-  MAX_SCOPES,
-  type MemberStatus,
-  type ScopeInput,
-  type StaffRole,
-  type StaffScope,
-} from "./types";
+import { type MemberStatus, type ScopeInput, type StaffRole, type StaffScope } from "./types";
 
 const SYSTEM_ROLES: readonly string[] = TENANT_ROLES;
 
@@ -105,11 +97,6 @@ export function useScopeSummary(
 }
 
 // --- roles ------------------------------------------------------------------------------------
-
-export const rolesField = z
-  .array(z.string().regex(/^[a-z][a-z0-9_]{1,63}$/, { error: "chooseRole" }))
-  .min(1, { error: "chooseRole" })
-  .max(20, { error: "tooManyRoles" });
 
 /**
  * Role checkboxes (name="roles"). Roles the member cannot give or take away (`grantable`
@@ -205,13 +192,6 @@ export function RoleCheckboxes({
 export const SCOPE_MODES = ["none", "chosen", "school"] as const;
 export type ScopeMode = (typeof SCOPE_MODES)[number];
 
-/** zod fields of the scope editor (API: `school`, or class and section ids, or nothing). */
-export const scopeFields = {
-  scope_mode: z.enum(SCOPE_MODES, { error: "chooseOption" }),
-  class_refs: z.array(uuid),
-  section_refs: z.array(uuid),
-};
-
 export interface ScopeValues {
   scope_mode: ScopeMode;
   class_refs: string[];
@@ -223,17 +203,6 @@ export function scopeExtra(form: HTMLFormElement | FormData) {
   const list = (name: string) =>
     data.getAll(name).filter((value): value is string => typeof value === "string");
   return { class_refs: list("class_refs"), section_refs: list("section_refs") };
-}
-
-/** "Choose at least one" for the chosen mode; the API takes at most 200 scopes. */
-export function refineScopes(data: ScopeValues, context: z.RefinementCtx): void {
-  if (data.scope_mode !== "chosen") return;
-  if (data.class_refs.length === 0 && data.section_refs.length === 0) {
-    context.addIssue({ code: "custom", path: ["class_refs"], message: "chooseScope" });
-  }
-  if (data.class_refs.length + data.section_refs.length > MAX_SCOPES) {
-    context.addIssue({ code: "custom", path: ["class_refs"], message: "tooManyScopes" });
-  }
 }
 
 /** Scope list for the API (ScopeIn[]). */

@@ -1,15 +1,16 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState, type FocusEvent } from "react";
-import * as z from "@/lib/zod";
+import type * as z from "@/lib/zod";
 import { DateField } from "@/components/form/DateField";
 import { Button } from "@/components/ui/Button";
 import { SelectField } from "@/components/ui/Select";
 import { ApiError, newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/query";
 import { useDateInput } from "@/lib/date-format";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 import { containsFullAadhaar } from "./aadhaar";
 import { toIsoDate } from "./dates";
 import { FamilyNotice, useEntryCheck, type Family, type Typed } from "./EntryCheck";
@@ -17,7 +18,7 @@ import { GuardedTextField } from "./fields";
 import { FormDialog } from "./FormDialog";
 import { validPhone } from "./phone";
 import { ProblemAlert } from "./ProblemAlert";
-import { useSchoolStructure, useSectionOptions } from "./StudentList";
+import { useSchoolStructure, useSectionOptions } from "./structure";
 import { STUDENT_STATUSES, type Guardian, type Student } from "./types";
 
 /**
@@ -90,16 +91,17 @@ export function reloadOnConflict(keys: readonly QueryKey[]) {
 
 /* ------------------------------------------------------------------ record status */
 
-const statusSchema = z.object({
-  status: z.enum(STUDENT_STATUSES, { error: "chooseOption" }),
-  left_on: z
-    .string()
-    .trim()
-    .optional()
-    .default("")
-    .refine((value) => value === "" || toIsoDate(value) !== null, { error: "invalid" })
-    .transform((value) => (value === "" ? null : toIsoDate(value))),
-});
+const statusSchema = (z: Zod) =>
+  z.object({
+    status: z.enum(STUDENT_STATUSES, { error: "chooseOption" }),
+    left_on: z
+      .string()
+      .trim()
+      .optional()
+      .default("")
+      .refine((value) => value === "" || toIsoDate(value) !== null, { error: "invalid" })
+      .transform((value) => (value === "" ? null : toIsoDate(value))),
+  });
 
 /** The record says the child is at the school (FR-WALK-001): only such a record is in a class. */
 export function isStudying(status: Student["status"]): boolean {
@@ -187,20 +189,21 @@ export function StatusDialog({ student }: { student: Student }) {
 
 /* ------------------------------------------------------------------ enrolment */
 
-export const enrolmentSchema = z.object({
-  section_id: z.string().trim().regex(UUID_PATTERN, { error: "chooseOption" }),
-  roll_no: z
-    .string()
-    .trim()
-    .max(16, { error: "tooLong" })
-    .refine(noAadhaar, { error: "invalid" })
-    .transform((value) => (value === "" ? null : value)),
-  started_on: z
-    .string()
-    .trim()
-    .refine((value) => value === "" || toIsoDate(value) !== null, { error: "invalid" })
-    .transform((value) => (value === "" ? null : toIsoDate(value))),
-});
+export const enrolmentSchema = (z: Zod) =>
+  z.object({
+    section_id: z.string().trim().regex(UUID_PATTERN, { error: "chooseOption" }),
+    roll_no: z
+      .string()
+      .trim()
+      .max(16, { error: "tooLong" })
+      .refine(noAadhaar, { error: "invalid" })
+      .transform((value) => (value === "" ? null : value)),
+    started_on: z
+      .string()
+      .trim()
+      .refine((value) => value === "" || toIsoDate(value) !== null, { error: "invalid" })
+      .transform((value) => (value === "" ? null : toIsoDate(value))),
+  });
 
 /**
  * POST /students/{id}/enrollments: put the student in a section of the current year. An
@@ -271,37 +274,43 @@ export function EnrolmentDialog({ student }: { student: Student }) {
 
 const RELATIONSHIPS = ["father", "mother", "guardian"] as const;
 type Relationship = (typeof RELATIONSHIPS)[number];
-const checkbox = z
-  .string()
-  .optional()
-  .transform((value) => value === "on");
+const checkbox = (z: Zod) =>
+  z
+    .string()
+    .optional()
+    .transform((value) => value === "on");
 
-export const guardianSchema = z.object({
-  full_name: z
-    .string()
-    .trim()
-    .min(1, { error: "required" })
-    .max(120, { error: "tooLong" })
-    .refine(noAadhaar, { error: "invalid" }),
-  relationship: z.enum(RELATIONSHIPS, { error: "chooseOption" }),
-  // FR-FIT-009: who a guardian is ("Grandmother"); not asked for a father or mother.
-  relation_detail: z
-    .string()
-    .trim()
-    .max(40, { error: "tooLong" })
-    .refine(noAadhaar, { error: "invalid" })
-    .default(""),
-  phone: z
-    .string()
-    .trim()
-    .refine(noAadhaar, { error: "invalid" })
-    .refine((value) => value === "" || validPhone(value), { error: "invalidPhone" }),
-  address: z.string().trim().max(500, { error: "tooLong" }).refine(noAadhaar, { error: "invalid" }),
-  is_primary: checkbox,
-  clear_phone: checkbox,
-  clear_address: checkbox,
-});
-export type GuardianInput = z.output<typeof guardianSchema>;
+export const guardianSchema = (z: Zod) =>
+  z.object({
+    full_name: z
+      .string()
+      .trim()
+      .min(1, { error: "required" })
+      .max(120, { error: "tooLong" })
+      .refine(noAadhaar, { error: "invalid" }),
+    relationship: z.enum(RELATIONSHIPS, { error: "chooseOption" }),
+    // FR-FIT-009: who a guardian is ("Grandmother"); not asked for a father or mother.
+    relation_detail: z
+      .string()
+      .trim()
+      .max(40, { error: "tooLong" })
+      .refine(noAadhaar, { error: "invalid" })
+      .default(""),
+    phone: z
+      .string()
+      .trim()
+      .refine(noAadhaar, { error: "invalid" })
+      .refine((value) => value === "" || validPhone(value), { error: "invalidPhone" }),
+    address: z
+      .string()
+      .trim()
+      .max(500, { error: "tooLong" })
+      .refine(noAadhaar, { error: "invalid" }),
+    is_primary: checkbox(z),
+    clear_phone: checkbox(z),
+    clear_address: checkbox(z),
+  });
+export type GuardianInput = z.output<ReturnType<typeof guardianSchema>>;
 
 /** POST body: empty optional fields are left out. */
 export function guardianCreateBody(data: GuardianInput) {
@@ -377,7 +386,7 @@ export function RemoveGuardianDialog({
       confirmVariant="danger"
       problems="students.errors"
       problemAction={reloadOnConflict(keys)}
-      schema={z.object({})}
+      schema={(z) => z.object({})}
       invalidate={[STUDENTS_KEY]}
       submit={() =>
         unwrap(

@@ -29,7 +29,6 @@ import {
   COMPLIANCE_KEYS,
   COMPLIANCE_MANAGE,
   COMPLIANCE_READ,
-  certificateFormSchema,
   fetchRegister,
   recordCertificate,
   removeCertificate,
@@ -39,6 +38,7 @@ import {
   type Register,
   type RegisterRow,
 } from "./data";
+import { certificateFormSchema } from "./schemas";
 
 const STATE_VARIANTS: Record<CertificateState, PillVariant> = {
   expired: "negative",

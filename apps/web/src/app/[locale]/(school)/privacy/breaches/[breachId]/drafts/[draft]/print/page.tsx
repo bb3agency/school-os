@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { DraftPrintScreen } from "@/features/breaches/DraftPrintScreen";
 import { DRAFT_KINDS } from "@/features/breaches/types";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 export const generateMetadata = pageMetadata((t) => t("breaches.print.crumb"));
 

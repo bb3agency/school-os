@@ -2,7 +2,6 @@
 
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { SelectField } from "@/components/ui/Select";
 import type { Locale } from "@/i18n/routing";
@@ -62,10 +61,12 @@ export function AddFeeButton({ account, today }: { account: Account; today: stri
       title={t("title", { name: account.display_name ?? "" })}
       description={t("body")}
       confirmLabel={t("confirm")}
-      schema={z.object({
-        addon_id: z.string().min(1, { error: "required" }),
-        start_instalment: z.coerce.number().int().min(1),
-      })}
+      schema={(z) =>
+        z.object({
+          addon_id: z.string().min(1, { error: "required" }),
+          start_instalment: z.coerce.number().int().min(1),
+        })
+      }
       invalidate={[KEYS.all]}
       errorNamespace="fees"
       submit={async (input) => {

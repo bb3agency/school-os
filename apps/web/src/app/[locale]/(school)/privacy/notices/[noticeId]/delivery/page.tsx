@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { NoticeDeliveryScreen } from "@/features/privacy/WhatsAppNoticeScreens";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 export const generateMetadata = pageMetadata((t) => t("privacy.whatsapp.delivery.title"));
 

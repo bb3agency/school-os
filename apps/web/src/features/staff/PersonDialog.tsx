@@ -12,11 +12,11 @@ import {
   STAFF_KEYS,
   addPerson,
   personBody,
-  personSchema,
   updatePerson,
   type Catalogue,
   type Person,
 } from "./data";
+import { personSchema } from "./schemas";
 
 /**
  * Add a person to the register, or correct one (FR-STF-004, FR-STF-005). The UDISE+ teacher

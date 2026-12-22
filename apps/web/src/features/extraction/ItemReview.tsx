@@ -29,7 +29,7 @@ import {
   useAttributes,
 } from "@/features/students/parts";
 import { ProblemAlert, problemCode } from "@/features/students/ProblemAlert";
-import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
+import { useSchoolStructure, useSectionOptions } from "@/features/students/structure";
 import { STUDENT_STATUSES, type Attribute } from "@/features/students/types";
 import { Link, useRouter } from "@/i18n/navigation";
 import { pollHeaders } from "@/lib/bff/poll";

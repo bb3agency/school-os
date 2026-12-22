@@ -1,7 +1,7 @@
 import { ReadinessScreen } from "@/features/readiness/ReadinessScreen";
 import { DEFAULT_PROFILE, isProfileKey } from "@/features/readiness/types";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 export const generateMetadata = pageMetadata((t) => t("readiness.title"));
 

@@ -17,7 +17,7 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
 import { Value } from "@/components/ui/Value";
 import { PdfJobButton } from "@/features/exports/PdfJobButton";
-import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
+import { useSchoolStructure, useSectionOptions } from "@/features/students/structure";
 import { Link } from "@/i18n/navigation";
 import { toLoadable, unwrap, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";

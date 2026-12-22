@@ -34,7 +34,7 @@ import { useIntentKey } from "@/lib/forms";
 import { formatDate } from "@/lib/format";
 import { useEntryDraft } from "@/lib/use-entry-draft";
 import { NARROW_QUERY, useMediaQuery } from "@/lib/use-media-query";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 import * as z from "@/lib/zod";
 import {
   PTM_KEYS,

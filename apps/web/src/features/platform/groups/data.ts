@@ -1,6 +1,4 @@
 import type { components } from "@schoolos/api-client";
-import * as z from "@/lib/zod";
-import { gstinMatchesPan, optionalGstin, optionalPan, optionalText, text } from "@/lib/validation";
 
 /**
  * School groups in the operator console (FA-09; ADR-0069; FR-PLT-035..060): trusts and
@@ -11,18 +9,25 @@ import { gstinMatchesPan, optionalGstin, optionalPan, optionalText, text } from 
 type Schemas = components["schemas"];
 
 export type SchoolGroup = Schemas["SchoolGroupOut"];
+
 export type SchoolGroupDetail = Schemas["SchoolGroupDetailOut"];
+
 export type SchoolGroupSchool = Schemas["SchoolGroupSchoolOut"];
+
 export type GroupInvoicePreview = Schemas["GroupInvoicePreviewOut"];
+
 export type GroupInvoiceSchool = Schemas["GroupInvoiceSchoolOut"];
+
 export type GroupKind = SchoolGroup["kind"];
 
 type Exhaustive<T extends string, L extends readonly T[]> = [T] extends [L[number]] ? L : never;
 
 const kinds = ["trust", "society", "company", "other"] as const satisfies readonly GroupKind[];
+
 export const GROUP_KINDS: Exhaustive<GroupKind, typeof kinds> = kinds;
 
 export const GROUPS_READ = "platform.groups.read";
+
 export const GROUPS_MANAGE = "platform.groups.manage";
 
 export const GROUP_KEYS = {
@@ -34,25 +39,6 @@ export const GROUP_KEYS = {
     ["operator", "groups", "detail", id, "preview", month] as const,
   invoices: (id: string) => ["operator", "invoices", "group", id] as const,
 };
-
-export const newGroupSchema = z
-  .object({
-    name: text(200),
-    legal_name: text(200),
-    kind: z.enum(GROUP_KINDS, { error: "chooseOption" }),
-    gstin: optionalGstin,
-    pan: optionalPan,
-    notes: optionalText(1000),
-  })
-  .superRefine((value, ctx) => {
-    if (!gstinMatchesPan(value.gstin, value.pan)) {
-      ctx.addIssue({ code: "custom", path: ["pan"], message: "gstinPanMismatch" });
-    }
-  });
-
-export const attachSchema = z.object({
-  tenant_id: z.string().trim().min(1, { error: "chooseOption" }),
-});
 
 /** YYYY-MM, the month whose school drafts a consolidated invoice bills. */
 export const MONTH_PATTERN = /^2\d{3}-(0[1-9]|1[0-2])$/;

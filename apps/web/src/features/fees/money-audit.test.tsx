@@ -1,4 +1,5 @@
 import { QueryClient } from "@tanstack/react-query";
+import * as z from "@/lib/zod";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
@@ -299,7 +300,7 @@ describe("a refund by the school's cheque (FR-QA5-048)", () => {
   const body = { amount: "100", reason: "Synthetic reason long enough" };
 
   it("needs the cheque's number; a transfer's reference may come later", () => {
-    const schema = refundSchema(50_000);
+    const schema = refundSchema(z, 50_000);
     expect(schema.safeParse({ ...body, mode: "cheque" }).success).toBe(false);
     expect(schema.safeParse({ ...body, mode: "cheque", cheque_number: "004512" }).success).toBe(
       true,

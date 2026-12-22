@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { DeploymentDetailScreen } from "@/features/platform/fleet/DeploymentDetailScreen";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 export const generateMetadata = pageMetadata((t) => t("platform.fleet.detailTitle"));
 

@@ -31,8 +31,8 @@ import { CursorPagination, usePagedList } from "@/features/students/paging";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
 import type { FieldErrors } from "@/lib/forms";
 import { formatCount, formatDate, formatInr } from "@/lib/format";
+import { PLAN_CODE_PATTERN } from "@/lib/patterns";
 import {
-  PLAN_CODE_PATTERN,
   money,
   optionalInt,
   optionalMoney,

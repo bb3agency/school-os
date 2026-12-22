@@ -11,13 +11,13 @@ import { intlErrors, messages, renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
 import {
   retentionRules,
-  retentionSchema,
   sameRetention,
   setAdminDownloadOpenerForTesting,
   setAdminPollDelayForTesting,
   type RetentionCategory,
   type TenantExport,
 } from "./data";
+import { retentionSchema } from "./schemas";
 import { DataExportScreen } from "./DataExportScreen";
 import { RetentionScreen } from "./RetentionScreen";
 

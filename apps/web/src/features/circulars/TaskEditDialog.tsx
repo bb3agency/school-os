@@ -1,27 +1,30 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
+import { lazyPart } from "@/components/ui/LazyPart";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import { Suspense, lazy } from "react";
-import * as z from "@/lib/zod";
+
+import type * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { ApiError, unwrap, useBffClient } from "@/lib/bff/query";
 import { typedDateToIso } from "@/lib/date-format";
 import { KEYS, ifMatch, type Task } from "./data";
 
 /** The edit form (same limits as adding a task); the due date is typed in the school's format. */
-export const taskEditSchema = z.object({
-  version: z.coerce.number().int().min(1),
-  title: z.string().trim().min(1, { error: "required" }).max(200, { error: "tooLong" }),
-  owner_membership_id: z.string().uuid({ error: "required" }),
-  due_on: z
-    .string()
-    .trim()
-    .refine((value) => typedDateToIso(value) !== null, { error: "invalidDate" })
-    .transform((value) => typedDateToIso(value) ?? ""),
-  details: z.string().trim().max(2000, { error: "tooLong" }),
-});
-export type TaskEdit = z.output<typeof taskEditSchema>;
+export const taskEditSchema = (z: Zod) =>
+  z.object({
+    version: z.coerce.number().int().min(1),
+    title: z.string().trim().min(1, { error: "required" }).max(200, { error: "tooLong" }),
+    owner_membership_id: z.string().uuid({ error: "required" }),
+    due_on: z
+      .string()
+      .trim()
+      .refine((value) => typedDateToIso(value) !== null, { error: "invalidDate" })
+      .transform((value) => typedDateToIso(value) ?? ""),
+    details: z.string().trim().max(2000, { error: "tooLong" }),
+  });
+export type TaskEdit = z.output<ReturnType<typeof taskEditSchema>>;
 
 export type TaskChanges = Partial<
   Pick<TaskEdit, "title" | "owner_membership_id" | "due_on" | "details">
@@ -48,9 +51,7 @@ export function canEditTask(task: Task): boolean {
 }
 
 /** The fields come with the dialog: the page is for seeing what is due. */
-const EditFields = lazy(() =>
-  import("./TaskEditFields").then((module) => ({ default: module.EditFields })),
-);
+const EditFields = lazyPart(() => import("./TaskEditFields").then((module) => module.EditFields));
 
 /**
  * Edit an open or in-progress task (US-1603, FR-TASK-003; PATCH /tasks/{id}, `task.manage`, If-Match):
@@ -96,11 +97,7 @@ export function TaskEditDialog({ task, onSaved }: { task: Task; onSaved?: () => 
         }
       }}
     >
-      {(errors) => (
-        <Suspense fallback={null}>
-          <EditFields task={task} errors={errors} />
-        </Suspense>
-      )}
+      {(errors) => <EditFields task={task} errors={errors} />}
     </ActionDialog>
   );
 }

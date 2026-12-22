@@ -4,7 +4,7 @@ import { schoolDateFormat, setSchoolDateFormat } from "@/lib/date-format";
 import { installBffStub, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { renderWithIntl } from "@/test/render";
 import { me } from "@/test/school-fixtures";
-import { useStaffCan, useStaffMe, useStaffMeQuery } from "./staff-me";
+import { StaffMeSeed, useStaffCan, useStaffMe, useStaffMeQuery } from "./staff-me";
 
 let stub: BffStub;
 
@@ -67,5 +67,30 @@ describe("a failed GET /me is not fetched again in a loop (NFR-PERF, WA-04)", ()
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(stub.callsTo("GET /bff/api/v1/me")).toHaveLength(1);
     expect(screen.getByText("not allowed")).toBeInTheDocument();
+  });
+});
+
+describe("StaffMeSeed (FR-SHW-064)", () => {
+  it("a screen uses the /me the layout already has instead of asking for it again", async () => {
+    const seen: string[] = [];
+    function Screen() {
+      const can = useStaffCan();
+      seen.push(can("student.read") ? "may read" : "waiting");
+      return <p>{can("student.read") ? "Students" : "Loading"}</p>;
+    }
+    const profile = me(["student.read"], {
+      settings: { idle_timeout_minutes: 10, date_format: "YYYY-MM-DD", languages: ["en"] },
+    });
+    renderWithIntl(
+      <>
+        <Screen />
+        <StaffMeSeed me={profile} />
+      </>,
+    );
+    expect(await screen.findByText("Students")).toBeInTheDocument();
+    // The first render is what the server sent (no hydration mismatch).
+    expect(seen[0]).toBe("waiting");
+    expect(schoolDateFormat()).toBe("YYYY-MM-DD");
+    expect(stub.callsTo("GET /bff/api/v1/me")).toHaveLength(0);
   });
 });

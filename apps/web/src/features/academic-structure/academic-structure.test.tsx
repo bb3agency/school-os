@@ -10,16 +10,15 @@ import { AcademicStructureScreen } from "./AcademicStructureScreen";
 import { accessGaps } from "./ClassTeacherAccess";
 import { YearTurnNote, yearThatHasBegun } from "./YearTurnNote";
 import {
-  classCreateSchema,
   fetchAllPages,
   pickYear,
   sortStaff,
   suggestYearLabel,
-  yearCreateSchema,
   nextYear,
   sectionNames,
   yearLabelFits,
 } from "./data";
+import { classCreateSchema, yearCreateSchema } from "./schemas";
 
 vi.mock("next/navigation", async (importOriginal) => {
   const actual = await importOriginal<typeof Navigation>();

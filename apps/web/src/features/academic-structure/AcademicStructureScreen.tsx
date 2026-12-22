@@ -32,28 +32,30 @@ import {
   ALL_STRUCTURE_KEYS,
   STANDARD_CLASSES,
   STRUCTURE_MANAGE,
-  classCreateSchemaFor,
-  classEditSchemaFor,
   classLabel,
   ifMatch,
   isArchived,
-  manySectionsSchema,
   nextSortOrder,
   nextYear,
   pickYear,
-  sectionCreateSchema,
-  sectionEditSchema,
   sectionNames,
   setArchived,
   useStaffDirectory,
   useStructureLists,
   useYearSections,
   withFreshOnConflict,
-  yearCreateSchema,
-  yearEditSchema,
   type StaffMember,
   type StructureKind,
 } from "./data";
+import {
+  classCreateSchemaFor,
+  classEditSchemaFor,
+  manySectionsSchema,
+  sectionCreateSchema,
+  sectionEditSchema,
+  yearCreateSchema,
+  yearEditSchema,
+} from "./schemas";
 import { ClassTeacherAccess } from "./ClassTeacherAccess";
 
 /**

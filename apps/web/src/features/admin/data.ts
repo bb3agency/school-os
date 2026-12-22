@@ -3,7 +3,6 @@
 import { pollHeaders } from "@/lib/bff/poll";
 import type { components } from "@schoolos/api-client";
 import { useQuery, type Query } from "@tanstack/react-query";
-import * as z from "@/lib/zod";
 import { AuthRedirectError } from "@/lib/bff/fetch";
 import {
   ApiError,
@@ -26,12 +25,17 @@ import { checkedFileUrl } from "@/lib/open-file-url";
  */
 
 export const EXPORT_ALL = "tenant.export_all";
+
 export const READ_SENSITIVE = "student.read_sensitive";
+
 export const SETTINGS_MANAGE = "tenant.settings.manage";
 
 export type TenantExport = components["schemas"]["TenantExportOut"];
+
 export type TenantExportStatus = TenantExport["status"];
+
 export type RetentionSettings = components["schemas"]["RetentionOut"];
+
 export type RetentionCategory = components["schemas"]["RetentionCategoryOut"];
 
 export const ADMIN_KEYS = {
@@ -81,6 +85,7 @@ export function ifMatch(version: number): string {
  */
 let pollDelay: (attempt: number) => number = (attempt) =>
   Math.min(2000 * 1.5 ** Math.max(attempt - 1, 0), 15_000);
+
 export function setAdminPollDelayForTesting(delay: ((attempt: number) => number) | null): void {
   pollDelay = delay ?? ((attempt) => Math.min(2000 * 1.5 ** Math.max(attempt - 1, 0), 15_000));
 }
@@ -163,31 +168,6 @@ export function useRetentionDays(category: string, enabled = true): number | nul
   return state.data.categories.find((item) => item.key === category)?.days ?? null;
 }
 
-/**
- * One field per configurable category: a whole number of days within the category's bounds.
- * Built from the loaded settings so the form checks exactly what the API will; the API still
- * validates every value.
- */
-export function retentionSchema(categories: readonly RetentionCategory[]) {
-  const shape: Record<string, z.ZodType<number>> = {};
-  for (const category of categories) {
-    if (!category.configurable) continue;
-    shape[category.key] = z
-      .string()
-      .trim()
-      .min(1, { error: "required" })
-      .refine(
-        (value) =>
-          /^\d+$/.test(value) &&
-          Number(value) >= category.min_days &&
-          Number(value) <= category.max_days,
-        { error: "invalidNumber" },
-      )
-      .transform(Number) as unknown as z.ZodType<number>;
-  }
-  return z.object(shape);
-}
-
 /** The PUT body: every configurable category's days (a category left out means its default). */
 export function retentionRules(
   categories: readonly RetentionCategory[],
@@ -231,9 +211,11 @@ export function sameRetention(
  * storage or logs. Tests replace the opener (jsdom cannot navigate).
  */
 let openDownload: (url: string) => void = (url) => window.location.assign(url);
+
 export function setAdminDownloadOpenerForTesting(opener: ((url: string) => void) | null): void {
   openDownload = opener ?? ((url) => window.location.assign(url));
 }
+
 export function startDownload(url: string): void {
   // Only an https link (WS-03); anything else is the caller's usual error.
   openDownload(checkedFileUrl(url));

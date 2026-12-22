@@ -4,13 +4,11 @@ import {
   EMPTY_FILTERS,
   MOVE_STAGES,
   admitBody,
-  admitSchema,
-  enquirySchema,
   searchBody,
   seatsFromForm,
-  stageSchema,
   validSeats,
 } from "./data";
+import { admitSchema, enquirySchema, stageSchema } from "./schemas";
 
 const YEAR = "01920000-0000-7000-8000-000000000001";
 const CLASS = "01920000-0000-7000-8000-000000000002";

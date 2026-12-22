@@ -351,6 +351,57 @@ describe("school layout reads /me from the server (FR-IAM-013)", () => {
     expect(on.props.features.senior).toBe(true);
   });
 
+  it("FR-SHW-064: asks for the menu's switches all at once, the school's own ones only once", async () => {
+    await signInDirect("staff", HARNESS_TENANT);
+    const permissions = [
+      "finance.read",
+      "message.read",
+      "disclosure.edit",
+      "admissions.read",
+      "hpc.read",
+      "staff.read",
+      "dq.readiness.read",
+    ];
+    const answers = 6;
+    const waiting: string[] = [];
+    let release: () => void = () => {};
+    const all = new Promise<void>((resolve) => (release = resolve));
+    h.setApi(async (request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/api/v1/me") return json({ ...HARNESS_ME, permissions });
+      if (path === "/api/v1/me/schools" || path === "/api/v1/announcements") {
+        return defaultApi(request);
+      }
+      waiting.push(path);
+      if (waiting.length === answers) release();
+      // One after another, the first of these would never be answered.
+      await all;
+      if (path === "/api/v1/tenant") return json({ modules_hidden: ["hpc"] });
+      return json({ applies: true });
+    });
+    const element = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<
+      ShellProps & { features: Record<string, boolean> }
+    >;
+    expect(waiting.sort()).toEqual([
+      "/api/v1/disclosure/link",
+      "/api/v1/fees/status",
+      "/api/v1/messaging/settings",
+      "/api/v1/senior-secondary/streams",
+      "/api/v1/tally/status",
+      "/api/v1/tenant",
+    ]);
+    expect(element.props.features).toEqual({
+      tally: true,
+      fees: true,
+      messaging: true,
+      disclosure: true,
+      admissions: true,
+      hpc: false,
+      staff: true,
+      senior: true,
+    });
+  });
+
   it("does not ask for the Tally status for people without a Tally permission", async () => {
     await signInDirect("staff", HARNESS_TENANT);
     const element = shellOf(await SchoolLayout({ children: "x" })) as ReactElement<

@@ -2,7 +2,6 @@
 
 import type { components } from "@schoolos/api-client";
 import { useLocale, useTranslations } from "next-intl";
-import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { TextField } from "@/components/ui/Input";
@@ -44,14 +43,16 @@ function RecordDialog({ account, partners }: { account: Account; partners: reado
       description={t("recordBody")}
       consequence={t("recordConsequence")}
       confirmLabel={t("record")}
-      schema={z.object({
-        partner_id: z.string().uuid({ error: "required" }),
-        partner_ref: z
-          .string()
-          .trim()
-          .regex(/^([A-Za-z0-9][A-Za-z0-9/_.-]{0,39})?$/, { error: "invalidReference" }),
-        lines: z.array(z.string()).min(1, { error: "chooseOption" }),
-      })}
+      schema={(z) =>
+        z.object({
+          partner_id: z.string().uuid({ error: "required" }),
+          partner_ref: z
+            .string()
+            .trim()
+            .regex(/^([A-Za-z0-9][A-Za-z0-9/_.-]{0,39})?$/, { error: "invalidReference" }),
+          lines: z.array(z.string()).min(1, { error: "chooseOption" }),
+        })
+      }
       extra={(form) => ({ lines: new FormData(form).getAll("line").map(String) })}
       invalidate={[FINANCING_KEYS.all]}
       errorNamespace="fees"

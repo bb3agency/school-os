@@ -1,7 +1,6 @@
 import type { ApiClient, components } from "@schoolos/api-client";
 import { FIX_LETTER_KEYS } from "@/features/fix-letters/api";
 import { unwrap } from "@/lib/bff/query";
-import * as z from "@/lib/zod";
 
 /**
  * Follow-ups on fixes outside the school (FO-01) and the UDISE+ to-do list (FO-03),
@@ -9,6 +8,7 @@ import * as z from "@/lib/zod";
  */
 
 export const READINESS_MANAGE = "dq.readiness.manage";
+
 export const FOLLOWUP_KEYS = {
   all: ["staff", "dq", "follow-ups"] as const,
   list: (profile: string, section: string | null) =>
@@ -16,7 +16,9 @@ export const FOLLOWUP_KEYS = {
   history: (profile: string, student: string) =>
     ["staff", "dq", "follow-ups", profile, "student", student] as const,
 };
+
 export const TODO_KEYS = { list: ["staff", "dq", "udise-todo"] as const };
+
 /**
  * A recorded step changes the follow-up list and the fix letters' `last_sent_on` (both read the
  * same follow-up events, FR-DQ-049..060), so either write refreshes both screens.
@@ -24,7 +26,9 @@ export const TODO_KEYS = { list: ["staff", "dq", "udise-todo"] as const };
 export const FOLLOWUP_WRITE_INVALIDATES = [FOLLOWUP_KEYS.all, FIX_LETTER_KEYS.all] as const;
 
 export const FOLLOWUP_OWNERS = ["parent_aadhaar", "school_udise"] as const;
+
 export type FollowupOwner = (typeof FOLLOWUP_OWNERS)[number];
+
 export const FOLLOWUP_EVENTS = [
   "slip_given",
   "parent_contacted",
@@ -33,10 +37,15 @@ export const FOLLOWUP_EVENTS = [
   "request_sent",
   "followed_up",
 ] as const;
+
 export type FollowupEvent = (typeof FOLLOWUP_EVENTS)[number];
+
 export const FOLLOWUP_CHANNELS = ["in_person", "phone", "whatsapp", "letter", "email"] as const;
+
 export type FollowupChannel = (typeof FOLLOWUP_CHANNELS)[number];
+
 export const FOLLOWUP_STATES = ["overdue", "not_started", "update_reported", "waiting"] as const;
+
 export type FollowupState = (typeof FOLLOWUP_STATES)[number];
 
 /** Which steps each fix owner takes, and the channels a step names (udise_followup.yaml). */
@@ -44,6 +53,7 @@ export const EVENTS_BY_OWNER: Record<FollowupOwner, readonly FollowupEvent[]> = 
   parent_aadhaar: ["slip_given", "parent_contacted", "promised_by", "update_reported"],
   school_udise: ["request_sent", "followed_up", "update_reported"],
 };
+
 export const CHANNELS_BY_EVENT: Record<FollowupEvent, readonly FollowupChannel[]> = {
   slip_given: [],
   parent_contacted: ["in_person", "phone", "whatsapp", "letter"],
@@ -54,20 +64,16 @@ export const CHANNELS_BY_EVENT: Record<FollowupEvent, readonly FollowupChannel[]
 };
 
 type S = components["schemas"];
-export type FollowupCounts = S["FollowupCounts"];
-export type FollowupItem = S["FollowupItemOut"];
-export type FollowupList = S["FollowupListOut"];
-export type FollowupStep = S["FollowupStepOut"];
-export type FollowupHistory = S["FollowupHistoryOut"];
 
-/** The record dialog's fields (the API checks them again: FR-UDI-027). */
-export const stepFormSchema = z.object({
-  event: z.enum(FOLLOWUP_EVENTS, { error: "chooseOption" }),
-  channel: z.string().optional(),
-  occurred_on: z.string().min(1, { error: "required" }),
-  promised_on: z.string().optional(),
-});
-export type StepForm = z.output<typeof stepFormSchema>;
+export type FollowupCounts = S["FollowupCounts"];
+
+export type FollowupItem = S["FollowupItemOut"];
+
+export type FollowupList = S["FollowupListOut"];
+
+export type FollowupStep = S["FollowupStepOut"];
+
+export type FollowupHistory = S["FollowupHistoryOut"];
 
 export interface StepInput {
   studentIds: string[];
@@ -106,11 +112,15 @@ export const TODO_ACTIONS = [
   "admission_with_pen",
   "progression",
 ] as const;
+
 export type TodoAction = (typeof TODO_ACTIONS)[number];
+
 export const TODO_STATES = ["open", "done", "not_needed"] as const;
+
 export type TodoState = (typeof TODO_STATES)[number];
 
 export type TodoItem = S["MovementItemOut"];
+
 export type TodoList = S["MovementListOut"];
 
 export function ifMatch(version: number): string {

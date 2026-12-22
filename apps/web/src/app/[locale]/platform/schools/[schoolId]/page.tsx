@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { SchoolDetailScreen } from "@/features/platform/SchoolDetailView";
 import { parseSchoolTab } from "@/features/platform/school-tabs";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 export const generateMetadata = pageMetadata((t) => t("platform.schoolDetail.title"));
 

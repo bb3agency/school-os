@@ -1,6 +1,6 @@
 import type { ApiClient, components } from "@schoolos/api-client";
 import { unwrap } from "@/lib/bff/query";
-import * as z from "@/lib/zod";
+import type { CommitteeInput, MemberInput, MeetingInput } from "./committees-schemas";
 
 /**
  * Committees register (FC-05; FR-CMT-001..FR-CMT-030; ADR-0068): statutory and board-required
@@ -9,7 +9,9 @@ import * as z from "@/lib/zod";
  */
 
 export const COMMITTEES_READ = "committees.read";
+
 export const COMMITTEES_MANAGE = "committees.manage";
+
 export const COMMITTEE_KEYS = {
   list: ["staff", "compliance", "committees"] as const,
   committee: (id: string) => ["staff", "compliance", "committees", id] as const,
@@ -19,18 +21,31 @@ export const COMMITTEE_KEYS = {
 type Schemas = components["schemas"];
 
 export type CommitteesOverview = Schemas["CommitteesOverviewOut"];
+
 export type CommitteeSummary = Schemas["CommitteeSummaryOut"];
+
 export type CommitteeDetail = Schemas["CommitteeDetailOut"];
+
 export type CommitteeKind = Schemas["CommitteeKindOut"];
+
 export type CommitteeMember = Schemas["CommitteeMemberOut"];
+
 export type CommitteeMeeting = Schemas["CommitteeMeetingOut"];
+
 export type CommitteeMeetingDetail = Schemas["CommitteeMeetingDetailOut"];
+
 export type CommitteeIssue = Schemas["CommitteeIssueOut"];
+
 export type CommitteeRole = Schemas["CommitteeRoleOut"];
+
 export type CommitteeAction = Schemas["CommitteeActionOut"];
+
 export type TermState = CommitteeSummary["term_state"];
+
 export type MeetingState = CommitteeSummary["meeting_state"];
+
 export type CompositionState = CommitteeSummary["composition_state"];
+
 export type MemberCategory = CommitteeMember["category"];
 
 export function ifMatch(version: number): string {
@@ -67,27 +82,6 @@ export function sortMembers(members: readonly CommitteeMember[]): CommitteeMembe
   });
 }
 
-// --- forms ----------------------------------------------------------------------------------
-
-/** The "set up a committee" dialog (FR-CMT-007); dates are yyyy-mm-dd strings. */
-export const committeeFormSchema = z
-  .object({
-    kind: z.string().min(1, { error: "chooseOption" }),
-    name: z.string().max(120, { error: "tooLong" }).optional(),
-    term_start: z.string().min(1, { error: "required" }),
-    term_end: z.string().optional(),
-    list_document_id: z.string().optional(),
-  })
-  .refine((v) => v.kind !== "other" || (v.name?.trim().length ?? 0) >= 3, {
-    path: ["name"],
-    error: "tooShort",
-  })
-  .refine((v) => !v.term_end || v.term_end >= v.term_start, {
-    path: ["term_end"],
-    error: "endAfterStart",
-  });
-export type CommitteeInput = z.output<typeof committeeFormSchema>;
-
 export function committeeBody(input: CommitteeInput): Schemas["CommitteeCreate"] {
   return {
     kind: input.kind,
@@ -97,34 +91,6 @@ export function committeeBody(input: CommitteeInput): Schemas["CommitteeCreate"]
     list_document_id: text(input.list_document_id),
   };
 }
-
-/** The "add a member" dialog (FR-CMT-010); adults only. */
-export const memberFormSchema = z
-  .object({
-    category: z.enum(["staff", "parent", "external"], { error: "chooseOption" }),
-    membership_id: z.string().optional(),
-    name: z.string().max(120, { error: "tooLong" }).optional(),
-    role: z.string().min(1, { error: "chooseRole" }),
-    is_woman: z.enum(["", "yes", "no"]).optional(),
-    phone: z.string().max(20, { error: "tooLong" }).optional(),
-    from_on: z.string().optional(),
-  })
-  .refine((v) => v.category !== "staff" || !!v.membership_id, {
-    path: ["membership_id"],
-    error: "chooseOption",
-  })
-  .refine((v) => v.category === "staff" || (v.name?.trim().length ?? 0) >= 2, {
-    path: ["name"],
-    error: "tooShort",
-  })
-  .refine(
-    (v) => !v.phone?.trim() || /^(?:\+?91|0)?[6-9]\d{9}$/.test(v.phone.replace(/[\s().-]/g, "")),
-    {
-      path: ["phone"],
-      error: "invalidPhone",
-    },
-  );
-export type MemberInput = z.output<typeof memberFormSchema>;
 
 function woman(value: MemberInput["is_woman"], asks: boolean): boolean | null {
   if (!asks || !value) return null;
@@ -146,25 +112,6 @@ export function memberBody(
     from_on: text(input.from_on),
   };
 }
-
-/** The meeting dialog (FR-CMT-019): attendees and action points come from `extra`. */
-export const meetingFormSchema = z.object({
-  held_on: z.string().min(1, { error: "required" }),
-  minutes_text: z.string().max(10000, { error: "tooLong" }).optional(),
-  minutes_document_id: z.string().optional(),
-  attendee_ids: z.array(z.string()).max(100, { error: "invalid" }),
-  action_points: z
-    .array(
-      z.object({
-        text: z.string().max(300, { error: "tooLong" }),
-        owner_member_id: z.string().optional(),
-        due_on: z.string().optional(),
-        done: z.boolean(),
-      }),
-    )
-    .max(30, { error: "invalid" }),
-});
-export type MeetingInput = z.output<typeof meetingFormSchema>;
 
 export function meetingBody(
   input: MeetingInput,

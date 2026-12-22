@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { NextItemScreen } from "@/features/extraction/ItemReview";
 import { afterActionOf } from "@/features/extraction/after";
 import { pageMetadata } from "@/lib/metadata";
-import { UUID_PATTERN } from "@/lib/validation";
+import { UUID_PATTERN } from "@/lib/patterns";
 
 export const generateMetadata = pageMetadata((t) => t("extraction.review.openingNext"));
 

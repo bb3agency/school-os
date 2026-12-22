@@ -1,5 +1,5 @@
-import * as z from "@/lib/zod";
 import { DEVICE_DRAFT_PREFIX, deviceDraftKeys, draftStorage } from "@/lib/device-drafts";
+import { anything, fields, finite, oneOf, shape, text, type Shape } from "@/lib/shape";
 
 /**
  * Unsaved entry drafts kept in the browser on shared office PCs (ADR-0078, lead decision D95;
@@ -9,7 +9,7 @@ import { DEVICE_DRAFT_PREFIX, deviceDraftKeys, draftStorage } from "@/lib/device
  * closed tab, a crash or a dropped connection does not lose it. The rules:
  * - a draft holds ids and codes only (student ids, marks numbers, "AB", a subject code or
  *   name, the maximum marks): never a student's name, admission number or any other personal
- *   data. Each screen passes a zod schema that refuses anything else;
+ *   data. Each screen passes a schema (`lib/shape` or zod) that refuses anything else;
  * - one key per screen, school, member and scope (`sos.draft.entry.<screen>.<tenant>.<member>.
  *   <scope>`), so two people on one PC never see each other's drafts;
  * - kept for `ENTRY_DRAFT_KEEP_HOURS` (12 h), then removed unread;
@@ -35,18 +35,30 @@ export interface DraftOwner {
   member: string;
 }
 
-const envelopeSchema = z.object({
-  v: z.literal(1),
-  screen: z.string().regex(SEGMENT),
-  tenant: z.string().regex(SEGMENT),
-  member: z.string().regex(SEGMENT),
-  scope: z.string().max(200),
-  saved_at: z.number(),
-  keep_until: z.number(),
-  data: z.unknown(),
-});
+interface Envelope {
+  v: 1;
+  screen: string;
+  tenant: string;
+  member: string;
+  scope: string;
+  saved_at: number;
+  keep_until: number;
+  data: unknown;
+}
 
-type Envelope = z.infer<typeof envelopeSchema>;
+const segment = text(SEGMENT);
+export const envelopeShape = shape<Envelope>(
+  fields<Envelope>({
+    v: oneOf(1),
+    screen: segment,
+    tenant: segment,
+    member: segment,
+    scope: text(undefined, 200),
+    saved_at: finite,
+    keep_until: finite,
+    data: anything,
+  }),
+);
 
 export interface EntryDraft<T> {
   savedAt: number;
@@ -84,7 +96,7 @@ function readEnvelope(store: Storage | null, key: string): Envelope | null {
   }
   if (raw === null) return null;
   try {
-    const parsed = envelopeSchema.safeParse(JSON.parse(raw));
+    const parsed = envelopeShape.safeParse(JSON.parse(raw));
     return parsed.success ? parsed.data : null;
   } catch {
     return null;
@@ -117,7 +129,7 @@ export function readEntryDraft<T>(
   screen: string,
   owner: DraftOwner,
   scope: readonly string[],
-  schema: z.ZodType<T>,
+  schema: Shape<T>,
   now: number = Date.now(),
 ): EntryDraft<T> | null {
   sweepEntryDrafts(owner, now);
@@ -159,7 +171,7 @@ export function writeEntryDraft<T>(
   owner: DraftOwner,
   scope: readonly string[],
   data: T,
-  schema: z.ZodType<T>,
+  schema: Shape<T>,
   now: number = Date.now(),
 ): boolean {
   const key = validKey(screen, owner, scope);

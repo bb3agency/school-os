@@ -25,11 +25,11 @@ import {
   INCIDENT_KEYS,
   SEVERITIES,
   clockFor,
-  newIncidentSchema,
   type Clock,
   type Incident,
   type IncidentStatus,
 } from "./data";
+import { newIncidentSchema } from "./schemas";
 
 const STATUS: Record<IncidentStatus, PillVariant> = {
   open: "review",

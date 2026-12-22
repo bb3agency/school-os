@@ -1,9 +1,10 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { Fragment, lazy, Suspense, useState, type ReactNode } from "react";
-import * as z from "@/lib/zod";
+import { Fragment, useState, type ReactNode } from "react";
+import { lazyPart } from "@/components/ui/LazyPart";
 import { Alert } from "@/components/ui/Alert";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge, Pill } from "@/components/ui/Badge";
@@ -48,7 +49,7 @@ import { ProblemAlert, problemCode } from "./ProblemAlert";
 import { SensitiveValue } from "./SensitiveValue";
 import { sameValue, ValuesBySource, ValuesHistory } from "./SourceCompare";
 import { EnrolmentsCard } from "./Enrolments";
-import { penDigits } from "./StudentList";
+import { penDigits } from "./structure";
 import {
   GuardianDialog,
   RemoveGuardianDialog,
@@ -70,21 +71,22 @@ import {
  * The consents and timeline tabs (forms, charts) come after the record itself: most people open
  * this page to read the details, and it is the page opened most (NFR-PERF-030).
  */
-const StudentConsentsPanel = lazy(() =>
-  import("@/features/consents/StudentConsentsPanel").then((module) => ({
-    default: module.StudentConsentsPanel,
-  })),
-);
-const StudentInsights = lazy(() =>
-  import("@/features/insights/StudentInsights").then((module) => ({
-    default: module.StudentInsights,
-  })),
-);
-
-function Later({ children }: { children: ReactNode }) {
+function TabLoading() {
   const tc = useTranslations("common");
-  return <Suspense fallback={<LoadingState label={tc("loading")} />}>{children}</Suspense>;
+  return <LoadingState label={tc("loading")} />;
 }
+
+const StudentConsentsPanel = lazyPart(
+  () =>
+    import("@/features/consents/StudentConsentsPanel").then(
+      (module) => module.StudentConsentsPanel,
+    ),
+  { Waiting: TabLoading },
+);
+const StudentInsights = lazyPart(
+  () => import("@/features/insights/StudentInsights").then((module) => module.StudentInsights),
+  { Waiting: TabLoading },
+);
 
 export const studentKey = (id: string) => ["staff", "students", id] as const;
 
@@ -403,7 +405,7 @@ function DifferencesNotice({
 /** FR-STU-015: 12 digits, optionally grouped 4-4-4 by a space or hyphen (same rule as the API). */
 const DIGITS12 = /^\d{4}[ -]?\d{4}[ -]?\d{4}$/;
 
-function valueSchema(attribute: Attribute | undefined) {
+function valueSchema(z: Zod, attribute: Attribute | undefined) {
   if (attribute?.data_type === "digits12") {
     // The typed APAAR ID (ADR-0037) is the one field where 12 digits are expected, so the
     // Aadhaar look-alike refusal does not apply to it; the API checks the same rule.
@@ -437,11 +439,11 @@ function valueSchema(attribute: Attribute | undefined) {
   return base;
 }
 
-function recordSchema(attribute: Attribute | undefined) {
+function recordSchema(z: Zod, attribute: Attribute | undefined) {
   return z.object({
     attribute_key: z.string().trim().min(1, { error: "chooseOption" }),
     source: z.enum(VALUE_SOURCES, { error: "chooseOption" }),
-    value: valueSchema(attribute),
+    value: valueSchema(z, attribute),
   });
 }
 
@@ -536,7 +538,7 @@ function RecordValueDialog({
           reloadOnConflict([studentKey(student.id)])(error)
         )
       }
-      schema={recordSchema(attribute)}
+      schema={(z) => recordSchema(z, attribute)}
       onOpen={() => {
         setKey(initialKey);
         setSource(startSource(initialKey));
@@ -1106,11 +1108,7 @@ export function StudentDetailView({
                 {
                   id: "consents",
                   label: t("tabConsents"),
-                  panel: (
-                    <Later>
-                      <StudentConsentsPanel studentId={data.id} />
-                    </Later>
-                  ),
+                  panel: <StudentConsentsPanel studentId={data.id} />,
                 },
               ]
             : []),
@@ -1120,11 +1118,7 @@ export function StudentDetailView({
                 {
                   id: "timeline",
                   label: t("tabTimeline"),
-                  panel: (
-                    <Later>
-                      <StudentInsights studentId={data.id} />
-                    </Later>
-                  ),
+                  panel: <StudentInsights studentId={data.id} />,
                 },
               ]
             : []),

@@ -8,7 +8,7 @@ import { Button, type ButtonSize, type ButtonVariant } from "@/components/ui/But
 import { useControlledOpen, useReturnFocus } from "@/components/ui/controlled-dialog";
 import { DialogCloseButton } from "@/components/ui/DialogCloseButton";
 import { useDialogClose } from "@/lib/dialog-motion";
-import { useApiForm, type FieldErrors } from "@/lib/forms";
+import { useApiForm, type FieldErrors, type SchemaSource } from "@/lib/forms";
 import { ProblemAlert, type ProblemNamespace } from "./ProblemAlert";
 
 export interface FormDialogProps<TSchema extends z.ZodType, TResult> {
@@ -25,7 +25,8 @@ export interface FormDialogProps<TSchema extends z.ZodType, TResult> {
   description?: ReactNode;
   confirmLabel: ReactNode;
   confirmVariant?: ButtonVariant;
-  schema: TSchema;
+  /** The rules, or how to load them when the dialog opens (`SchemaSource`). */
+  schema: SchemaSource<TSchema>;
   submit: (data: z.output<TSchema>, idempotencyKey: string) => Promise<TResult>;
   invalidate?: readonly QueryKey[];
   extra?: (form: HTMLFormElement) => Record<string, unknown>;
@@ -95,6 +96,7 @@ export function FormDialog<TSchema extends z.ZodType, TResult>({
     const dialog = dialogRef.current;
     if (!dialog || dialog.open) return;
     form.reset();
+    form.prepare();
     onOpen?.();
     focus.remember();
     setOpen(true);

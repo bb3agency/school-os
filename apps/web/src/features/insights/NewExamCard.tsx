@@ -12,7 +12,8 @@ import { useSchoolDays } from "@/features/school-calendar/days";
 import { newIdempotencyKey, unwrap, useBffClient } from "@/lib/bff/query";
 import { zodErrorKeys } from "@/lib/forms";
 import { translateOr } from "@/lib/i18n-dynamic";
-import { KEYS, examSchema, todayIst } from "./data";
+import { KEYS, todayIst } from "./data";
+import { examSchema } from "./schemas";
 import { ProblemList } from "./parts";
 
 /** Add an exam to the current year (exam.manage; FR-MRK-001). */

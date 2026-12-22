@@ -1,6 +1,14 @@
 import type { ApiClient, components } from "@schoolos/api-client";
 import { unwrap } from "@/lib/bff/query";
-import * as z from "@/lib/zod";
+import type {
+  ProfileInput,
+  ServiceInput,
+  SessionInput,
+  ConfirmInput,
+  SettingsInput,
+  ReferralInput,
+  FollowUpInput,
+} from "./wellbeing-schemas";
 
 /**
  * Student wellbeing guidelines (Sukdeb Saha v. State of AP, 2025 INSC 893; FR-WEL-001..030)
@@ -9,8 +17,11 @@ import * as z from "@/lib/zod";
  */
 
 export const COMPLIANCE_READ = "compliance.read";
+
 export const COMPLIANCE_MANAGE = "compliance.manage";
+
 export const REFERRAL_MANAGE = "wellbeing.referral.manage";
+
 export const WELLBEING_KEYS = {
   overview: ["staff", "compliance", "wellbeing"] as const,
   settings: ["staff", "wellbeing", "referral-settings"] as const,
@@ -35,15 +46,25 @@ function text(value: string | undefined | null): string | null {
 }
 
 type Schemas = components["schemas"];
+
 export type WellbeingOverview = Schemas["WellbeingOverviewOut"];
+
 export type Duty = Schemas["DutyStatusOut"];
+
 export type DutyState = Duty["state"];
+
 export type WellbeingService = Schemas["WellbeingServiceOut"];
+
 export type WellbeingSession = Schemas["WellbeingSessionOut"];
+
 export type ServiceKind = Schemas["ServiceCreate"]["kind"];
+
 export type ReferralSettings = Schemas["ReferralSettingsOut"];
+
 export type Referral = Schemas["ReferralOut"];
+
 export type Referrals = Schemas["ReferralsOut"];
+
 export type ReferralStatus = Referral["status"];
 
 // --- school-level records ---------------------------------------------------------------------
@@ -51,13 +72,6 @@ export type ReferralStatus = Referral["status"];
 export async function fetchWellbeing(api: ApiClient): Promise<WellbeingOverview> {
   return unwrap(api.GET("/api/v1/compliance/wellbeing"));
 }
-
-export const profileFormSchema = z.object({
-  residential: z.string().optional(),
-  policy_id: z.string().optional(),
-  grievance_membership_id: z.string().optional(),
-});
-export type ProfileInput = z.output<typeof profileFormSchema>;
 
 export async function saveProfile(
   api: ApiClient,
@@ -75,21 +89,6 @@ export async function saveProfile(
     }),
   );
 }
-
-const PHONE = /^\+?[0-9][0-9 -]{1,18}[0-9]$/;
-
-export const serviceFormSchema = z.object({
-  kind: z.string().min(1, { error: "chooseOption" }),
-  name: z.string().min(3, { error: "tooShort" }).max(120, { error: "tooLong" }),
-  phone: z
-    .string()
-    .optional()
-    .refine((v) => !v?.trim() || PHONE.test(v.trim()), { error: "invalidPhone" }),
-  membership_id: z.string().optional(),
-  verified_on: z.string().optional(),
-  display: z.string().optional(),
-});
-export type ServiceInput = z.output<typeof serviceFormSchema>;
 
 /** The body of POST /compliance/wellbeing/services: a staff member only for an in-house counsellor. */
 export function serviceBody(input: ServiceInput): Schemas["ServiceCreate"] {
@@ -170,21 +169,6 @@ export async function removeService(
   );
 }
 
-export const sessionFormSchema = z.object({
-  audience: z.enum(["staff", "parents"]),
-  held_on: z.string().min(1, { error: "required" }),
-  topic: z.string().min(1, { error: "chooseOption" }),
-  label: z.string().max(120, { error: "tooLong" }).optional(),
-  trainer: z.string().min(3, { error: "tooShort" }).max(120, { error: "tooLong" }),
-  mode: z.enum(["in_person", "online"]).optional(),
-  attendee_membership_ids: z.array(z.string()).max(500).optional(),
-  parents_count: z
-    .string()
-    .optional()
-    .refine((v) => !v || (/^\d+$/.test(v) && Number(v) <= 20000), { error: "invalidNumber" }),
-});
-export type SessionInput = z.output<typeof sessionFormSchema>;
-
 /** The body of POST /compliance/wellbeing/sessions: staff attendees or a parents' head count. */
 export function sessionBody(input: SessionInput): Schemas["SessionCreate"] {
   const staff = input.audience === "staff";
@@ -226,12 +210,6 @@ export async function removeSession(
   );
 }
 
-export const confirmFormSchema = z.object({
-  confirmed_on: z.string().min(1, { error: "required" }),
-  note: z.string().max(300, { error: "tooLong" }).optional(),
-});
-export type ConfirmInput = z.output<typeof confirmFormSchema>;
-
 export async function confirmDuty(
   api: ApiClient,
   duty: string,
@@ -251,12 +229,6 @@ export async function confirmDuty(
 export async function fetchReferralSettings(api: ApiClient): Promise<ReferralSettings> {
   return unwrap(api.GET("/api/v1/wellbeing/referral-settings"));
 }
-
-export const settingsFormSchema = z.object({
-  enabled: z.string().optional(),
-  counsellor_membership_id: z.string().optional(),
-});
-export type SettingsInput = z.output<typeof settingsFormSchema>;
 
 export async function saveReferralSettings(
   api: ApiClient,
@@ -280,15 +252,6 @@ export async function fetchReferrals(api: ApiClient, openOnly: boolean): Promise
   );
 }
 
-export const referralFormSchema = z.object({
-  student_id: z.string().min(1, { error: "chooseOption" }),
-  service_id: z.string().min(1, { error: "chooseOption" }),
-  referred_on: z.string().min(1, { error: "required" }),
-  follow_up_on: z.string().optional(),
-  note: z.string().max(200, { error: "tooLong" }).optional(),
-});
-export type ReferralInput = z.output<typeof referralFormSchema>;
-
 export async function createReferral(
   api: ApiClient,
   input: ReferralInput,
@@ -307,13 +270,6 @@ export async function createReferral(
     }),
   );
 }
-
-export const followUpFormSchema = z.object({
-  status: z.enum(["open", "followed_up", "closed"]),
-  follow_up_on: z.string().optional(),
-  note: z.string().max(200, { error: "tooLong" }).optional(),
-});
-export type FollowUpInput = z.output<typeof followUpFormSchema>;
 
 export async function updateReferral(
   api: ApiClient,

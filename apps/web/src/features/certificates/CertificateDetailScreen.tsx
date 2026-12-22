@@ -1,8 +1,8 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useLocale, useTranslations } from "next-intl";
 import { useRef } from "react";
-import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
@@ -54,20 +54,22 @@ export function setCertificatePollDelayForTesting(delay: ((attempt: number) => n
   pdfPollDelay = delay ?? runPollDelay;
 }
 
-const reasonText = z
-  .string()
-  .trim()
-  .min(1, { error: "required" })
-  .min(REASON_MIN, { error: "reasonTooShort" })
-  .max(REASON_MAX, { error: "tooLong" });
-const reasonSchema = z.object({ reason: reasonText });
-const approveSchema = z.object({
-  note: z
+const reasonText = (z: Zod) =>
+  z
     .string()
     .trim()
-    .max(REASON_MAX, { error: "tooLong" })
-    .transform((value) => (value === "" ? null : value)),
-});
+    .min(1, { error: "required" })
+    .min(REASON_MIN, { error: "reasonTooShort" })
+    .max(REASON_MAX, { error: "tooLong" });
+const reasonSchema = (z: Zod) => z.object({ reason: reasonText(z) });
+const approveSchema = (z: Zod) =>
+  z.object({
+    note: z
+      .string()
+      .trim()
+      .max(REASON_MAX, { error: "tooLong" })
+      .transform((value) => (value === "" ? null : value)),
+  });
 
 function ReasonField({
   label,
@@ -175,7 +177,7 @@ function Decisions({ certificate }: { certificate: Certificate }) {
           confirmLabel={t("withdraw")}
           confirmVariant="danger"
           consequence={t("withdrawConsequence")}
-          schema={z.object({})}
+          schema={(z) => z.object({})}
           invalidate={invalidate}
           errorNamespace="certificates"
           submit={() =>

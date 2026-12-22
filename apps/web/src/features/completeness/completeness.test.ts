@@ -1,6 +1,7 @@
 import type { ApiClient } from "@schoolos/api-client";
 import { describe, expect, it } from "vitest";
-import { addDays, actionSchema } from "@/features/insights/data";
+import { addDays } from "@/features/insights/data";
+import { actionSchema } from "@/features/insights/schemas";
 import { notificationHref } from "@/features/notifications/data";
 import {
   fetchAttendanceCompleteness,

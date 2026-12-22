@@ -1,8 +1,8 @@
 "use client";
 
+import type { Zod } from "@/lib/forms";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
-import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill, type PillVariant } from "@/components/ui/Badge";
@@ -49,7 +49,7 @@ const STATUS_PILL: Record<string, PillVariant> = {
 };
 const INVALIDATE = [SPONSOR_KEYS.all, ["staff", "fees"] as const];
 
-export const optionalCode = (pattern: RegExp, error: string) =>
+export const optionalCode = (z: Zod, pattern: RegExp, error: string) =>
   z
     .string()
     .trim()
@@ -71,13 +71,15 @@ function AddSponsorDialog() {
       title={t("addTitle")}
       description={t("addBody")}
       confirmLabel={t("add")}
-      schema={z.object({
-        name: z.string().trim().min(2, { error: "tooShort" }).max(120, { error: "tooLong" }),
-        sponsor_type: z.enum(SPONSOR_TYPES as [string, ...string[]]),
-        contact: z.string().trim().max(300, { error: "tooLong" }),
-        pan: optionalCode(PAN_PATTERN, "invalidPan"),
-        gstin: optionalCode(GSTIN_PATTERN, "invalidGstin"),
-      })}
+      schema={(z) =>
+        z.object({
+          name: z.string().trim().min(2, { error: "tooShort" }).max(120, { error: "tooLong" }),
+          sponsor_type: z.enum(SPONSOR_TYPES as [string, ...string[]]),
+          contact: z.string().trim().max(300, { error: "tooLong" }),
+          pan: optionalCode(z, PAN_PATTERN, "invalidPan"),
+          gstin: optionalCode(z, GSTIN_PATTERN, "invalidGstin"),
+        })
+      }
       invalidate={INVALIDATE}
       errorNamespace="fees"
       submit={(input, key) =>
@@ -194,13 +196,15 @@ export function EndSponsorshipDialog({ row }: { row: Sponsorship }) {
       confirmLabel={t("end")}
       confirmVariant="danger"
       stepUp
-      schema={z.object({
-        reason: z
-          .string()
-          .trim()
-          .min(10, { error: "tooShort" })
-          .max(REASON_MAX, { error: "tooLong" }),
-      })}
+      schema={(z) =>
+        z.object({
+          reason: z
+            .string()
+            .trim()
+            .min(10, { error: "tooShort" })
+            .max(REASON_MAX, { error: "tooLong" }),
+        })
+      }
       invalidate={INVALIDATE}
       errorNamespace="fees"
       submit={(input) => endSponsorship(api, row, input.reason)}

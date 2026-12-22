@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import * as z from "@/lib/zod";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
@@ -108,7 +109,7 @@ describe("FR-FIT-015: a date read back in words", () => {
 
 describe("FR-FIT-005: the parents go with the child", () => {
   const parsed = (extra: Record<string, string>) =>
-    createStudentSchema.parse({
+    createStudentSchema(z).parse({
       source: "admission_register",
       admission_no: "",
       full_name: "Synthetica Sunil",
@@ -155,7 +156,7 @@ describe("FR-FIT-005: the parents go with the child", () => {
   });
 
   it("a number without a name is asked about, never dropped", () => {
-    const result = createStudentSchema.safeParse({
+    const result = createStudentSchema(z).safeParse({
       source: "admission_register",
       admission_no: "",
       full_name: "Synthetica Sunil",
@@ -392,7 +393,7 @@ describe("FR-FIT-004: which Lakshmi?", () => {
 
 describe("wave Q5: a saved value lands where the person thinks it does", () => {
   const form = (extra: Record<string, string>) =>
-    createStudentSchema.parse({
+    createStudentSchema(z).parse({
       source: "admission_register",
       admission_no: "SYN-0143",
       admission_date: "2026-06-12",

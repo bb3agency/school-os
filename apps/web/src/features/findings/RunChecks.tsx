@@ -3,7 +3,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, type ReactNode } from "react";
-import * as z from "@/lib/zod";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Pill } from "@/components/ui/Badge";
@@ -16,8 +15,7 @@ import type { Locale } from "@/i18n/routing";
 import { pollHeaders } from "@/lib/bff/poll";
 import { pollFailed, unwrap, useBffClient } from "@/lib/bff/query";
 import { formatCount, formatDateTime } from "@/lib/format";
-import { formList } from "@/lib/forms";
-import { uuid } from "@/lib/validation";
+import { formList, type Zod, type Validation } from "@/lib/forms";
 import { DQ_KEYS, DQ_WRITE_INVALIDATES, useProfiles, useSectionOptions } from "./data";
 import { runPollDelay } from "@/lib/poll-delay";
 import type { DqRun, RunStatus } from "./types";
@@ -179,13 +177,14 @@ export function RunProgress({
   );
 }
 
-const runSchema = z.object({
-  profile_key: z
-    .string()
-    .trim()
-    .transform((value) => (value === "" ? null : value)),
-  section_ids: z.array(uuid).max(100, { error: "invalid" }),
-});
+const runSchema = (z: Zod, v: Validation) =>
+  z.object({
+    profile_key: z
+      .string()
+      .trim()
+      .transform((value) => (value === "" ? null : value)),
+    section_ids: z.array(v.uuid).max(100, { error: "invalid" }),
+  });
 
 /**
  * "Check now" (FR-DQ-002, US-501): pick sections (none = every student you can see) and,

@@ -18,7 +18,7 @@ import { useStructureLists } from "@/features/academic-structure/data";
 import { PRINT_MAX, printHref, printParts } from "@/features/certificates/types";
 import { LoadGate } from "@/features/insights/parts";
 import { downloadSheet } from "@/features/sheets/download";
-import { useSchoolStructure, useSectionOptions } from "@/features/students/StudentList";
+import { useSchoolStructure, useSectionOptions } from "@/features/students/structure";
 import { Link } from "@/i18n/navigation";
 import { useApiQuery, useBffClient } from "@/lib/bff/query";
 import { useStaffCan } from "@/lib/bff/staff-me";

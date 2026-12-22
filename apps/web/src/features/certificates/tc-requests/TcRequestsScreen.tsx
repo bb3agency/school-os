@@ -32,13 +32,13 @@ import {
   fetchRequests,
   logRequest,
   logRequestBody,
-  logRequestSchema,
   moveRequest,
   prepareHref,
   type TcRequest,
   type TcRequestFilter,
   type TcRequestStatus,
 } from "./data";
+import { logRequestSchema } from "./schemas";
 
 const PAGE_SIZE = 50;
 
