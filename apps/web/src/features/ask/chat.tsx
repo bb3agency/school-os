@@ -51,6 +51,8 @@ export interface LiveTurn {
   startedAt: number;
   /** The answer this one replaces (regenerate or edit), shown as its earlier version. */
   replaces: string | null;
+  /** The replacement as asked, so that "Try again" asks for the same thing (FR-DDA-263). */
+  revision: Pick<AskOptions, "regenerateOf" | "editOf">;
 }
 
 export interface AskOptions {
@@ -188,6 +190,10 @@ export function AskChatProvider({ children }: { children: ReactNode }) {
         state: { ...INITIAL_ASK, phase: "waiting" },
         startedAt: performance.now(),
         replaces,
+        revision: {
+          ...(options.regenerateOf ? { regenerateOf: options.regenerateOf } : {}),
+          ...(options.editOf ? { editOf: options.editOf } : {}),
+        },
       };
       setLive(turn);
       setFinished(null);
@@ -304,6 +310,13 @@ export function AskChatProvider({ children }: { children: ReactNode }) {
           else {
             unsupersede();
             state = { ...state, phase: "failed", error: failure };
+            // A replacement refused or never answered may have happened all the same (another
+            // window, a lost answer): read the chat again.
+            if (replaces && options.conversationId) {
+              void client.invalidateQueries({
+                queryKey: CONVERSATION_KEYS.detail(options.conversationId),
+              });
+            }
           }
         }
         flush();
