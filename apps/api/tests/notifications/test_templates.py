@@ -10,6 +10,7 @@ import pytest
 
 from app.core.languages import contains_telugu
 from app.notifications import templates as t
+from app.platform.billing_emails import templates as platform_email_templates
 
 REQUIRED = {
     "change_request.submitted",
@@ -307,8 +308,13 @@ def test_FR_NOT_001_every_notification_sent_by_the_code_has_a_bilingual_template
         "task.overdue",
     } <= keys
     catalog = t.catalog()
+    # The control plane's e-mails to billing contacts have their own catalogue (docs/16 §5.8b);
+    # their placeholders are checked when they are rendered.
+    billing_emails = platform_email_templates()
     problems = []
     for where, (key, params) in sorted(sent.items()):
+        if Path(where.split(":")[0]).parts[0] == "platform" and key in billing_emails:
+            continue
         template = catalog.get(key)
         if template is None:
             problems.append(f"{where}: {key} has no template")

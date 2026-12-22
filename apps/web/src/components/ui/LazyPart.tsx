@@ -14,7 +14,8 @@ export interface LazyPartOptions<P extends object> {
 
 /**
  * A part of a page that loads when it is first shown (a dialog, an import from a sheet, a panel
- * few people open), for `const X = lazyPart(() => import("./X").then((module) => module.X))`.
+ * few people open), called with a
+ * function that imports its file and gives the component.
  *
  * Not `React.lazy`: when its script does not come (the line dropped, or a new release took the old
  * file away) that gives up for good and replaces the whole page, with everything typed on it. This
