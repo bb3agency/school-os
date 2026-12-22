@@ -4271,9 +4271,7 @@ def register_leaver_check(
         _leaver_checks.append(check)
 
 
-def _moved_within_class(
-    session: Session, items: Sequence[Any]
-) -> dict[uuid.UUID, list[uuid.UUID]]:
+def _moved_within_class(session: Session, items: Sequence[Any]) -> dict[uuid.UUID, list[uuid.UUID]]:
     """FR-DDA-238: the students of a promotion whose only change since is another section of the
     class it put them in ("Change class" opens a new enrolment and ends the promotion's own),
     with every enrolment they have had in the new year: an undo takes back all of them."""
@@ -4291,8 +4289,7 @@ def _moved_within_class(
         year_id = first.academic_year_id
         if year_id not in classes:
             classes[year_id] = {
-                s.id: s.class_id
-                for s in tenancy.list_sections(session, academic_year_id=year_id)
+                s.id: s.class_id for s in tenancy.list_sections(session, academic_year_id=year_id)
             }
         class_of = classes[year_id]
         mine = [r for r in rows if r.academic_year_id == year_id]
