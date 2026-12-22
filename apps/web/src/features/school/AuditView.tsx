@@ -44,9 +44,17 @@ function submitWithout(form: HTMLFormElement | null, keys: readonly FilterKey[])
   form.requestSubmit();
 }
 
-/** What the event is about: a link where the record has a screen, else its short id. */
-function RecordCell({ type, id }: { type: string; id: string | null | undefined }) {
-  const href = recordHref(type, id);
+/** What the event is about: a link where the person can open the record, else its short id. */
+function RecordCell({
+  type,
+  id,
+  permissions,
+}: {
+  type: string;
+  id: string | null | undefined;
+  permissions: readonly string[] | null;
+}) {
+  const href = recordHref(type, id, permissions);
   const name = plainRecord(type);
   return (
     <span className="text-sm" title={id ?? undefined}>
@@ -73,11 +81,14 @@ export function AuditView({
   events,
   filters = {},
   footer,
+  permissions = null,
 }: {
   events: Loadable<readonly AuditEvent[]>;
   filters?: AuditFilters;
   /** Under the table: the pager, when there is more than one page. */
   footer?: ReactNode;
+  /** What the person may do; null while it is not known. */
+  permissions?: readonly string[] | null;
 }) {
   const t = useTranslations("school.audit");
   const tc = useTranslations("common");
@@ -134,7 +145,9 @@ export function AuditView({
     {
       key: "record",
       header: t("colRecord"),
-      cell: (row) => <RecordCell type={row.resource_type} id={row.resource_id} />,
+      cell: (row) => (
+        <RecordCell type={row.resource_type} id={row.resource_id} permissions={permissions} />
+      ),
     },
     {
       key: "summary",
@@ -154,11 +167,16 @@ export function AuditView({
     from: t("filterFrom"),
     to: t("filterTo"),
   };
+  // The filter holds a person's whole ID; the chip says who it is, as the rows below do.
+  const personName = (id: string) =>
+    (events.status === "ready"
+      ? events.data.find((row) => row.actor_id === id)?.actor_name
+      : null) ?? id;
   const chips: FilterChip[] = FILTER_KEYS.flatMap((key) => {
     const value = filters[key]?.trim();
-    return value
-      ? [{ id: key, label: labels[key], value: key === "action" ? actionName(value) : value }]
-      : [];
+    if (!value) return [];
+    const said = key === "action" ? actionName(value) : key === "actor" ? personName(value) : value;
+    return [{ id: key, label: labels[key], value: said }];
   });
   const active = chips.length > 0;
   // A link or bookmark may filter by an action that is not in the everyday list: it stays chosen.
