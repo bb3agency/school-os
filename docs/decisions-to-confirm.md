@@ -311,6 +311,38 @@ Making SchoolOS ready to show to schools (docs/03 §3.150 to §3.153, FR-SHW-001
 | D116 | The sponsor report's CSV needs the fee report permission and a fresh confirmation, like the other fee downloads; people who may only view the report do not see the button | docs/03 §3.152 FR-SHW-044 |
 | D116 | Without a connection, a save fails at once and is pressed again; it is no longer sent later unseen (attendance still queues on the device, ADR-0078) | docs/03 §3.153 FR-SHW-065 |
 
+## Deep audit (D117, 2026-12-22)
+
+Bugs found and fixed in waves (docs/03 §3.154 on). Confirm these choices, taken as the most
+conservative ones.
+
+| D | What the lead chose | Where |
+|---|---|---|
+| D117 | Report cards: a subject the class sat but this child has no mark in stays on the card as an empty line; typed, unsaved marks do not move to another subject without a yes | docs/03 §3.154 FR-DDA-126, 127 |
+| D117 | A certificate file SchoolOS already has is used again as the evidence of the next correction, without asking | docs/03 §3.154 FR-DDA-102 |
+| D117 | A transfer certificate issued again after a cancelled one replaces the date of leaving (the other choice is a new screen to correct it) | docs/03 §3.154 FR-DDA-106 |
+| D117 | Home says what part of the overdue fees is from earlier years and what was cancelled or refunded today; the weekly brief names its figure as this year's | docs/03 §3.154 FR-DDA-113, 114 |
+| D117 | No refund while a cancellation of the receipt waits; the counter warns about an Autopay debit but does not block; school overdue totals count what the dues list counts | docs/03 §3.154 FR-DDA-115, 116, 117 |
+| D117 | Privacy answer letters: two sentences that printed the school's answer a second time are cut; wording for an erasure closed without erasing | docs/03 §3.154 FR-DDA-137 |
+| D117 | An operator cannot run invoices for a month that has not started | docs/03 §3.154 FR-DDA-151 |
+| D117 | The overdue banner gives no amount; a suspended school gets its own overdue e-mail; the e-mail no longer says the bank details are on the invoice | docs/03 §3.154 FR-DDA-153, 154, 155 |
+| D117 | The AI cost meter is hidden while the cost is not measured (it would read ₹0.00) | docs/03 §3.154 FR-DDA-157 |
+| D117 | The admission follow-up reminder and the desk count every follow-up due; after the season closes the desk opens on next year | docs/03 §3.154 FR-DDA-161, 162, 163 |
+| D117 | A due task of somebody who has left is told to everyone who gives tasks; it is not reassigned by itself | docs/03 §3.154 FR-DDA-165 |
+| D117 | A staff verification still pending does not replace a valid clear one | docs/03 §3.154 FR-DDA-167 |
+| D117 | The upload page says Ask the school cannot read scans, photos or Excel files yet | docs/03 §3.154 FR-DDA-175 |
+| D117 | While the sign-in details cannot be read, the menu shows only pages that need no permission; new "not saved yet" questions and a "not the whole list" line on printouts | docs/03 §3.154 FR-DDA-185, 190, 193, 194 |
+
+Questions the audit raised and did not answer (nothing built):
+
+| Question | What happens now |
+|---|---|
+| Refunding a cheque that has not cleared is allowed, and a bounce after a refund cannot be recorded. Refuse, warn, or add a way to record it? | Money already paid back cannot be written down today |
+| AI answers over the limit before a suspension, a bundle removal or a closure are never billed. Bill them? | Money the business does not collect |
+| Report cards and the register count unmarked days as not present; a school that started mid-year prints a low figure. Warn at printing? | As built (FR-RC-007) |
+| UDISE+ "% marks" is total marks over total maximum, not the report card's weighted result. Which should the portal get? | As built |
+| The demo school keeps some student names in Telugu script while Telugu is hidden. Keep? | Kept: names in source documents are data |
+
 ## Open product questions (no default built)
 
 Wave F14 listed these and the lead built nothing for them, because each needs your decision.

@@ -40,10 +40,94 @@ Do not report these again; read the part for your area before you start.
 
 ## The machine this audit runs on
 
-A cloud container: 4 CPUs, 15 GB, Docker 29, uv 0.12.19, Node 22, Chromium 1243. Python PDF tests
-run when `SOS_PDF_BROWSER=/opt/pw-browsers/chromium` is set. GitHub Actions does not start on this
-repository (billing), so every check is run here.
+A cloud container: 4 CPUs, 15 GB, Docker 29, uv 0.12.19, Node 22, Chromium 1243. Do not set
+`SOS_PDF_BROWSER`: the PDF tests find Chromium without it, and setting it makes 26 to 38 settings
+tests fail (the setting is refused in staging and production, which those tests simulate). GitHub
+Actions does not start on this repository (billing), so every check is run here.
 
 ## Waves
 
-(One section per wave is added after it is merged.)
+## Wave 1: breadth (8 areas)
+
+Fixed: 46 rows, FR-DDA-101..194 in docs/03 §3.154 (101..106 students and records, 113..117 fees,
+125..128 exams and year end, 137..138 privacy and setup, 149..157 billing, 161..167 admissions,
+tasks and staff, 173..175 Ask and documents, 185..194 web shell and printing; 193 is the gap of
+104, found twice). No migration. One contract change (`GET /brief/today` fees gains
+`earlier_years_overdue`, `taken_back`).
+
+| Class | Ids |
+|---|---|
+| Money or an official record wrong or impossible to correct | 106, 115, 149, 150, 151 |
+| Text or figure that says something untrue or unexplained | 113, 114, 117, 137, 152..157, 162, 173, 175, 190 |
+| Out of date or changed behind the person's back | 105, 125, 126 |
+| Typed work lost or carried to the wrong place | 103, 104, 127, 185 (menu), 192..194 |
+| Retry after a lost answer | 187..189 |
+| Reminder or task that reaches nobody or the wrong count | 116, 161, 164..167 |
+| Speed | 101, 128 |
+| Other | 102, 138, 163, 174, 186, 191 |
+
+### Seen and not fixed (with where)
+
+- Money: a bounced cheque with a live refund cannot be recorded (`fees/approvals.py`
+  `request_cancellation`); AI overage is never billed after a suspension, a bundle removal or a
+  closure; `usage.collect_daily` never back-fills a missed night; `roll_periods` is one transaction;
+  the family counter has no Autopay warning (`FamilyCounter.tsx`); `followups.promise_status` with a
+  refunded payment is untested.
+- People leaving: tasks stay in their name (now told to `task.manage`, FR-DDA-165); committee hints
+  count removed staff (`compliance/committees.py` `_seats`); `update_section` accepts a removed
+  class teacher from a stale page.
+- Screens: admissions board has no year picker (`BoardScreen.tsx`); task group counts are of the
+  loaded page (`TasksScreen.tsx:458`); Ask "Retry" after a failed edit drops `regenerateOf`
+  (`ChatScreen.tsx`); long forms without a leave warning (change request, certificate issue,
+  admissions enquiry and register, breach, consent, committee); creates without an Idempotency-Key
+  (support ticket among them); operator menu offers everything when operator `/me` fails.
+- Data: no per-document "Ask cannot read this" status; eligibility uses the current section's
+  calendar and is N+1 per section (about 1 s); unlinked free-text marks are left off cards with no
+  warning; `platform/audit_view.to_csv` has no BOM; `GET /users` is N+1 (0.3 s for 120 staff).
+
+### False alarms (do not report again)
+
+- `GET /fees/status` refusing `fee.addon.read`, `payments.configure` or `tally.configure`: no role
+  holds only those.
+- Excel dropping a leading zero of an Aadhaar last-4 becomes a row error; a duplicate certificate
+  keeps the old name (FR-CERT-007); a cancelled TC leaves the child "left" (FR-CERT-008).
+- Grade rounding and year-end "% marks" differ from the card by design (FR-MRK-044, FR-YRE-003).
+- Scopes keyed to last year's sections; an earlier consent form version still counting
+  (FR-DPDP-024); idle sign-out dropping unsent attendance (FR-ATT-032).
+- PTM date moved after invitations re-invites correctly; reminder bookkeeping resets on corrected
+  certificates, verifications and policies; a student's access report lists wellbeing referrals
+  (FR-WEL-037).
+- 375 px walk of the teacher and office menus: no sideways scroll; public pages 404 on the dev stack
+  only because no public base URL is set.
+
+### Checked and found sound
+
+Certificate approval and TC inputs; correction submit; import date reading; fee register and DCB
+arithmetic, day close lock, duplicate UTR, family payment locking; marks save and locks; report card
+remarks lock; invoice numbering, payments, reversal, dunning; outbox, job retries and per-school
+isolation of beat jobs; export purge and legal hold; Ask answer-cache conditions; people, roles,
+years, privacy requests, audit date ranges in IST; double submit on the counter and student forms.
+
+### Methods that worked
+
+Timing with stored findings present; following a link from a half-typed form; "what can never be
+changed again after cancel and redo"; comparing paired guards (cancel refuses a refund, did refund
+refuse a cancel?); comparing two screens' source for one figure; walking one school through time;
+asking of each reminder "who gets it when the owner has left"; asking of each AI tool "what does the
+model see when the list is cut"; print-media emulation. Running a whole folder of tests (shared
+data) found FR-DDA-117. Re-reading sign-in, session and messaging code found nothing again.
+
+### Where nobody has looked yet (after wave 1)
+
+Insights engine; promotion, completion and new-section flows; admissions with next year set up (the
+demo school has none); Tally edge agent; sponsors and financing screens; UPI, bank matching,
+webhooks, online reconciliation; breach, legal hold, break-glass, readiness, tenant export;
+operators, provisioning, support, incidents, fleet, flags, `app.release`, offboarding; operator
+console in a browser; accounts and principal pages at 375 px; keyboard-only 1366×768 walk; server
+PDFs; task and circular lists above one page.
+
+### Wave 2 targets
+
+The second day and the seams: undo, cancel, reprint, re-issue, revert and another approver; next
+academic year; people and children leaving, across modules; every wave 1 fix read again by someone
+who did not write it.
