@@ -206,6 +206,22 @@ describe("staff register screens (FR-STF-039)", () => {
     expect(stub.callsTo("GET /bff/api/v1/staff-register")).toHaveLength(0);
   });
 
+  it("says when a person's sign-in has stopped (FR-DDA-252)", async () => {
+    school(["staff.read"]);
+    const body = register();
+    body.items[1]!.login = {
+      membership_id: id("m1"),
+      display_name: "Sita",
+      active: false,
+      invited: false,
+    };
+    stub.routes["GET /bff/api/v1/staff-register"] = () => Response.json(body);
+    renderWithIntl(<RegisterScreen />);
+    // Once in the table and once in the phone list.
+    expect((await screen.findAllByText("Sign-in stopped")).length).toBeGreaterThan(0);
+    expect(screen.queryByText("Linked")).not.toBeInTheDocument();
+  });
+
   it("lists people with and without a login, UDISE+ gaps and the safety state", async () => {
     school(["staff.read", "staff.manage", "staff.safety.read"]);
     renderWithIntl(<RegisterScreen />);
