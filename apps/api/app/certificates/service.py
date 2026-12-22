@@ -1257,9 +1257,14 @@ def _clean_inputs(
     if leaving is not None:
         day = dt.date.fromisoformat(leaving)
         admitted = record.raw.get("admission_date")
+        classes = record.enrolments
+        if record.spec.ends_enrolment:
+            stay = transfer_stay(session, record.student_id)
+            cancelled = repo.cancelled_leaving_dates(session, record.student_id, stay)
+            classes = students.as_before_cancelled_tc(classes, cancelled)
         if (
             admitted is not None and day < dt.date.fromisoformat(admitted)
-        ) or students.left_before_joining(record.enrolments, day, today=today):
+        ) or students.left_before_joining(classes, day, today=today):
             errors.append(_error("inputs.leaving_date", "leaving_date_before_enrolment"))
     worked, attended = clean.get("working_days"), clean.get("days_attended")
     if worked is not None and attended is not None and int(attended) > int(worked):
