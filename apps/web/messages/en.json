@@ -14756,6 +14756,7 @@
       "reportTitle": "Sponsor utilisation, {year}",
       "reportBody": "What each sponsor is expected to pay this year, what it paid and what it still owes. No student names.",
       "reportEmpty": "No approved sponsorships this year.",
+      "download": "Download CSV",
       "utilisation": "Paid so far",
       "percent": "{value}%",
       "recordPayment": "Record sponsor payment",

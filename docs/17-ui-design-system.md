@@ -164,7 +164,7 @@ the same flat `canvas` (owner decision 2026-10-18, report §12.4). The body has 
 (`tokens.test.ts` fails if one comes back). `components/shell/canvas.ts` keeps its API
 (`canvasFor`, `ShellCanvas`, the shell's `canvas` prop) so older callers compile, but it always
 answers `"neutral"`, which paints the same colour. Never paint a background per screen. The
-marketing pages keep their own `.mk` bands (Direction B, a later wave).
+marketing pages keep their own `.mk` bands (Direction B, built in v1.1).
 
 ### 3.3 Radii: two scales, one set of class names
 
@@ -1729,7 +1729,7 @@ Before a screen is done:
   on the new tokens; each list screen moves to `DataTableV2` + `Pagination` + `FilterChips`,
   each form to `ErrorSummary` + `SaveBar` (+ `Steps`), per §5. Built since: sticky record page
   headers and the `/dev/ui` worst-case section (v1.7, F13-5); palette student search and recents
-  (D72, §5.9). Not built yet: marketing in Direction B, illustrations. Pages that pass a two-crumb `breadcrumb` no
+  (D72, §5.9); marketing in Direction B and the illustrations (v1.1). Pages that pass a two-crumb `breadcrumb` no
   longer show it (the top bar does); pages with deeper trails still show theirs, so the
   record trail and the top bar overlap slightly until each page is redesigned.
 

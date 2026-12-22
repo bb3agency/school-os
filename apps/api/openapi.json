@@ -125437,6 +125437,81 @@
         ]
       }
     },
+    "/api/v1/fees/reports/sponsors.csv": {
+      "get": {
+        "description": "The sponsor utilisation as CSV (``fee.report``, step-up; FR-SHW-044). Audited like an\nexport. No student names.",
+        "operationId": "fee_sponsor_utilisation_csv_api_v1_fees_reports_sponsors_csv_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "academic_year_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Academic Year Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "CSV file"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          },
+          "429": {
+            "description": "Too many requests (`rate_limited`, docs/09 \u00a72.7): RFC 9457 problem with `retry_after`. Limited responses also carry `RateLimit-Policy` and `RateLimit`.",
+            "headers": {
+              "RateLimit": {
+                "description": "Remaining quota per policy (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "RateLimit-Policy": {
+                "description": "Policies that applied (draft-ietf-httpapi-ratelimit-headers).",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Retry-After": {
+                "description": "Seconds to wait before retrying (RFC 9110 \u00a710.2.3).",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Fee Sponsor Utilisation Csv",
+        "tags": [
+          "fees"
+        ]
+      }
+    },
     "/api/v1/fees/reports/upi": {
       "get": {
         "description": "UPI receipts per day: confirmed from the bank vs not yet (``fee.reconcile`` or\n``finance.read``). Default the last 30 days; at most a year.",

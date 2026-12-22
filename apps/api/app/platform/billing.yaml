@@ -335,6 +335,16 @@ billing_emails:
     # Schools in these statuses get no reminder (their invoices stay payable). Active and
     # suspended schools (a billing suspension is lifted by paying) are reminded.
     skip_school_statuses: [offboarding, deleted]
+  # Trial-end reminders to the school's billing contact (docs/16 §9.2; FR-SHW-043). Each step is
+  # sent once per trial end date (platform.trial_reminders), so an extended trial is reminded
+  # again. A step whose day falls before the trial began is never sent, and nothing is sent on or
+  # after the end: nothing happens by itself then, an operator decides.
+  trial_reminders:
+    schedule:
+      - {key: trial_ends_14, days_before: 14}
+      - {key: trial_ends_3, days_before: 3}
+    catch_up_days: 2
+    skip_school_statuses: [suspended, offboarding, deleted]
   # E-mail to the school's billing contact at each plan-limit and AI answer threshold
   # (usage_thresholds and ai_answers.quota_alert_thresholds: 80 and 100), once per crossing
   # (platform.usage_threshold_emails). A crossing older than max_age_days is never e-mailed (so

@@ -112,6 +112,24 @@ templates:
 
       SchoolOS
 
+  # --- trial end (FR-SHW-043; docs/16 §9.2): 14 and 3 days before --------------------------
+  trial_reminder.ends_soon:
+    params: [school, ends_on, when]
+    subject: "{school}: the SchoolOS trial ends on {ends_on}"
+    body: |
+      Hello,
+
+      The SchoolOS trial of {school} ends on {ends_on} ({when}).
+
+      Nothing is switched off by itself on that day, and there is no invoice for the trial. To
+      go on with SchoolOS, or if the school needs more time to decide, tell SchoolOS support
+      before then.
+
+      You get this e-mail because this address is the billing contact of the school on
+      SchoolOS. To change it, reply to SchoolOS support.
+
+      SchoolOS
+
   # --- usage thresholds to the billing contact (FR-PLT-021) -----------------------------------
   usage_threshold.limit_near:
     params: [school, metric_label, threshold]

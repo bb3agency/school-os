@@ -12,6 +12,8 @@ due in 30 days.
 
 from __future__ import annotations
 
+import csv
+import io
 import uuid
 from decimal import Decimal
 from typing import Any
@@ -567,6 +569,33 @@ def test_FR_FEE_216_utilisation_and_day_report_name_sponsor_receipts(school: Any
     day = F.call(school, "accountant", fees.daily_report, None)
     assert day.sponsor_total >= D("250.00")
     assert any(r.sponsor_name for r in day.receipts)
+
+
+@pytest.mark.db
+def test_FR_SHW_044_utilisation_downloads_as_csv_and_is_audited(
+    admin_engine: Engine, school: Any
+) -> None:
+    setup = F.ensure_setup(school)
+    name = f"=Synthetic Trust {uuid.uuid4().hex[:6]}"
+    sid = _sponsor(school, name=name)
+    _sponsored(school, F.account(school), sid, head_ids=[setup.exm])
+    _pay(school, sid, "250.00")
+    filename, body = F.call(school, "accountant", fees.sponsor_utilisation_csv)
+    assert filename.startswith("fee-sponsors-")
+    assert filename.endswith(".csv")
+    row = next(r for r in csv.reader(io.StringIO(body)) if name in r[0])
+    assert row[0] != name, "a name can never start a formula (SEC-017)"
+    assert row[2:] == ["1", "1000.00", "250.00", "750.00", "25.00"]
+    with admin_engine.connect() as conn:
+        summary: Any = conn.execute(
+            text(
+                "SELECT summary FROM audit.events WHERE tenant_id = :t "
+                "AND action = 'fee.report.downloaded' ORDER BY seq DESC LIMIT 1"
+            ),
+            {"t": school.tenant_id},
+        ).scalar_one()
+    assert summary["report"] == "sponsors"
+    assert name not in str(summary)
 
 
 @pytest.mark.db
