@@ -303,6 +303,7 @@ def test_TI_02_SEC_001_every_plpgsql_or_sql_function_pins_search_path(
 
 
 def test_ADR_0013_platform_role_has_no_access_to_tenant_tables(admin_engine: Engine) -> None:
+    """Every table privilege, TRUNCATE included: it is not subject to RLS (FR-SHW-040)."""
     with admin_engine.connect() as conn:
         leaked: list[str] = list(
             conn.execute(
@@ -314,7 +315,10 @@ def test_ADR_0013_platform_role_has_no_access_to_tenant_tables(admin_engine: Eng
                   AND (has_table_privilege('sos_platform', c.oid, 'SELECT')
                     OR has_table_privilege('sos_platform', c.oid, 'INSERT')
                     OR has_table_privilege('sos_platform', c.oid, 'UPDATE')
-                    OR has_table_privilege('sos_platform', c.oid, 'DELETE'))
+                    OR has_table_privilege('sos_platform', c.oid, 'DELETE')
+                    OR has_table_privilege('sos_platform', c.oid, 'TRUNCATE')
+                    OR has_table_privilege('sos_platform', c.oid, 'REFERENCES')
+                    OR has_table_privilege('sos_platform', c.oid, 'TRIGGER'))
                 """
                 ),
                 {"schemas": ALLOWLIST["tenant_schemas"]},
@@ -335,7 +339,10 @@ def test_ADR_0013_app_role_cannot_touch_platform_tables(admin_engine: Engine) ->
                        has_table_privilege(r.role, c.oid, 'SELECT') AS sel,
                        has_table_privilege(r.role, c.oid, 'INSERT')
                        OR has_table_privilege(r.role, c.oid, 'UPDATE')
-                       OR has_table_privilege(r.role, c.oid, 'DELETE') AS write
+                       OR has_table_privilege(r.role, c.oid, 'DELETE')
+                       OR has_table_privilege(r.role, c.oid, 'TRUNCATE')
+                       OR has_table_privilege(r.role, c.oid, 'REFERENCES')
+                       OR has_table_privilege(r.role, c.oid, 'TRIGGER') AS write
                 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                 CROSS JOIN (VALUES ('sos_app'), ('sos_readonly')) AS r(role)
                 WHERE n.nspname = 'platform' AND c.relkind IN ('r','p','v','m')
