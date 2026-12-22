@@ -178,6 +178,33 @@ def _window(
     return start, end
 
 
+def _register_days(
+    session: Session,
+    year: AcademicYearOut,
+    ids: list[uuid.UUID],
+    last: dt.date,
+) -> dict[uuid.UUID, tuple[int, int]]:
+    """(days attended, register days) per student without a school calendar: a day counts when
+    the student's section has any mark on it, within their enrolment."""
+    attended = yrepo.attended_days(session, ids, year.starts_on, last, rules().attended_statuses)
+    halves = yrepo.attended_days(session, ids, year.starts_on, last, (HALF_DAY,))
+    in_year = {
+        sid: [e for e in rows if e.academic_year_id == year.id]
+        for sid, rows in students.enrolment_histories(session, ids).items()
+    }
+    section_ids = {e.section_id for rows in in_year.values() for e in rows}
+    dates = yrepo.section_dates(session, section_ids, year.starts_on, last)
+    out: dict[uuid.UUID, tuple[int, int]] = {}
+    for sid in ids:
+        worked: set[dt.date] = set()
+        for enrolment in in_year.get(sid, []):
+            start, end = _window(enrolment, year, last)
+            worked.update(d for d in dates.get(enrolment.section_id, []) if start <= d <= end)
+        if worked:
+            out[sid] = (whole_days(attended.get(sid, 0), halves.get(sid, 0)), len(worked))
+    return out
+
+
 def figures_for(
     session: Session,
     year: AcademicYearOut,
@@ -193,41 +220,29 @@ def figures_for(
     last = min(until or year.ends_on, year.ends_on)
     papers: dict[uuid.UUID, list[tuple[Decimal | None, Decimal, bool]]] = {}
     exams: dict[uuid.UUID, set[uuid.UUID]] = {}
-    for mark, exam in repo.results_of(session, ids, year.id):
-        if exam.held_on > last:
-            continue
-        papers.setdefault(mark.student_id, []).append((mark.marks, mark.max_marks, mark.absent))
-        exams.setdefault(mark.student_id, set()).add(exam.id)
-    # FT-06 (FR-CAL-012): with a school calendar, days attended and working days come from
-    # ``attendance_summary`` (working days only, from the explicit enrolment start); without one
-    # its working days are null and the register-based count below is the fallback.
-    attended = yrepo.attended_days(session, ids, year.starts_on, last, rules().attended_statuses)
-    histories = students.enrolment_histories(session, ids)
-    in_year = {
-        sid: [e for e in rows if e.academic_year_id == year.id] for sid, rows in histories.items()
-    }
-    section_ids = {e.section_id for rows in in_year.values() for e in rows}
-    dates = yrepo.section_dates(session, section_ids, year.starts_on, last)
+    for sid, exam_id, marks, max_marks, absent in yrepo.papers_of(session, ids, year.id, last):
+        papers.setdefault(sid, []).append((marks, max_marks, absent))
+        exams.setdefault(sid, set()).add(exam_id)
     # Imported late: the percentage helper is the marks rule FR-MRK-005 (service.percent_of).
-    from app.academics.calendar_service import attendance_summary  # noqa: PLC0415
+    from app.academics.calendar_service import attendance_summary, year_calendar  # noqa: PLC0415
     from app.academics.service import percent_of  # noqa: PLC0415 - avoid an import cycle
 
-    summaries = attendance_summary(session, ids, year.id, until=last)
+    # FT-06 (FR-CAL-012): with a school calendar, days attended and working days come from
+    # ``attendance_summary`` (working days only, from the explicit enrolment start); without one
+    # the register days count. Each case reads only its own source (FR-DDA-128).
+    cal = year_calendar(session, year)
     statuses = set(rules().attended_statuses)
-    halves = yrepo.attended_days(session, ids, year.starts_on, last, (HALF_DAY,))
+    register: dict[uuid.UUID, tuple[int, int]] = {}
+    summaries = {}
+    if cal is None:
+        register = _register_days(session, year, ids, last)
+    else:
+        summaries = attendance_summary(session, ids, year.id, until=last, known=(year, cal))
 
     out: dict[uuid.UUID, Figures] = {}
     for sid in ids:
         rows = papers.get(sid, [])
-        worked: set[dt.date] = set()
-        for enrolment in in_year.get(sid, []):
-            start, end = _window(enrolment, year, last)
-            worked.update(d for d in dates.get(enrolment.section_id, []) if start <= d <= end)
-        has_register = bool(worked)
-        days_attended = (
-            whole_days(attended.get(sid, 0), halves.get(sid, 0)) if has_register else None
-        )
-        working_days = len(worked) if has_register else None
+        days_attended, working_days = register.get(sid, (None, None))
         summary = summaries.get(sid)
         if summary is not None and summary.working_days is not None:
             working_days = summary.working_days
