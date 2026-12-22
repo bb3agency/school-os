@@ -172,10 +172,16 @@ class Crawl {
     const text = await (inOverlay ? overlay : page.locator("main").first())
       .innerText()
       .catch(() => "");
-    for (const problem of textProblems(text)) this.note(problem);
+    // The operators' audit log names its actions by their codes: its Action filter takes them.
+    const said = this.now.screen.startsWith("/platform/audit")
+      ? text.replace(/\b[a-z_]+(\.[a-z_]+)+\b/g, "")
+      : text;
+    for (const problem of textProblems(said)) this.note(problem);
     for (const problem of problems(await measure(page))) {
       // A text box scrolls what does not fit; what lies behind an open dialog is not pressed.
       if (/^clipped: .* input[#.]/.test(problem)) continue;
+      // The digest of a closed pile of notices is two lines on purpose; opened, each says its own.
+      if (/^clipped: .* span\.line-clamp-2.*group-open\/kind:hidden/.test(problem)) continue;
       if (opened && /^target under/.test(problem)) continue;
       this.note(`layout: ${problem}`);
     }

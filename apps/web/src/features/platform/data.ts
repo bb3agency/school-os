@@ -160,14 +160,33 @@ export function useSchoolDirectory(): {
   }, [query.data]);
 }
 
+/** What GET /platform/plans and /platform/ai-bundles admit (route-permissions.json). */
+const PLAN_READERS = [
+  "platform.subscriptions.read",
+  "platform.plans.manage",
+  "platform.tenants.provision",
+] as const;
+
+/**
+ * Whether to ask for plans and bundles: not for a role the API refuses (a support agent reads a
+ * school's page, which names the plan by itself), nor before the role is known (FR-SHW-013).
+ */
+function useReadsPlans(): boolean {
+  const { me, failed } = useOperatorAccess();
+  if (!me) return failed !== undefined;
+  return PLAN_READERS.some((key) => me.permissions.includes(key));
+}
+
 /** Plans (all statuses) for pickers and plan names. */
 export function usePlanDirectory(): {
   plans: readonly Plan[];
   nameOf: (planId: string | null | undefined) => string;
 } {
   const api = useBffClient("operator");
+  const enabled = useReadsPlans();
   const query = useQuery({
     queryKey: [...PK.plans, "directory"],
+    enabled,
     queryFn: async () => (await unwrap(api.GET("/api/v1/platform/plans"))).data,
     staleTime: 60_000,
     retry: false,
@@ -189,9 +208,11 @@ export function usePlanDirectory(): {
 /** AI answer bundles (ADR-0038): the plans screen, the subscription picker and names. */
 export function useAiBundles(): Loadable<AiBundle[]> {
   const api = useBffClient("operator");
+  const enabled = useReadsPlans();
   return useApiQuery(
     PK.aiBundles,
     async () => (await unwrap(api.GET("/api/v1/platform/ai-bundles"))).data,
+    { enabled },
   );
 }
 

@@ -307,6 +307,11 @@ describe("school detail actions (FR-PLT-004..005, SEC-027)", () => {
         .queryAllByRole("link")
         .filter((a) => a.getAttribute("href")?.startsWith("/platform/invoices/")),
     ).toEqual([]);
+    // FR-SHW-013: nor a download the API refuses, nor an empty column for it.
+    await waitFor(() =>
+      expect(screen.queryByRole("columnheader", { name: pm.invoices.colActions })).toBeNull(),
+    );
+    expect(screen.queryByRole("button", { name: /Download/ })).toBeNull();
   });
 
   it("a new school's Flags tab names the modules that wait for SchoolOS (FR-LIVE-004)", async () => {
@@ -353,6 +358,9 @@ describe("school detail actions (FR-PLT-004..005, SEC-027)", () => {
     renderWithIntl(<SchoolDetailScreen schoolId={T} tab="subscription" />);
     expect(await screen.findByText("standard")).toBeVisible();
     expect(screen.queryByText(SUB.plan_id.slice(0, 8))).toBeNull();
+    // FR-SHW-013: what the role may not read is not asked for.
+    expect(stub.callsTo("GET /bff/api/v1/platform/plans")).toHaveLength(0);
+    expect(stub.callsTo("GET /bff/api/v1/platform/ai-bundles")).toHaveLength(0);
   });
 
   it("subscription tab: a past-due school shows the warning, past-due and grace dates (FR-PLT-122)", async () => {
