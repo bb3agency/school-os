@@ -1093,9 +1093,7 @@ def test_FR_DDA_163_the_desk_opens_on_the_year_whose_admissions_are_running(
     assert data["academic_year_id"] == str(next_year)
     with admin_engine.begin() as c:  # early in the running year, admissions are still for it
         c.execute(
-            text(
-                "UPDATE core.academic_years SET starts_on = current_date - 30 WHERE id = :y"
-            ),
+            text("UPDATE core.academic_years SET starts_on = current_date - 30 WHERE id = :y"),
             {"y": school.ids["year"]},
         )
     data = api.call(who, "GET", f"{BASE}/overview").json()
