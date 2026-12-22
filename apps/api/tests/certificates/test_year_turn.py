@@ -33,7 +33,7 @@ def test_FR_DDA_237_a_bonafide_before_the_new_years_first_day_names_the_class_fi
     school = make_school(admin_engine)
     owner = school.people["owner"]
     child = C.student(school, "section_9a")
-    starts = dt.date(W.YEAR_STARTS.year + 1, 6, 1)
+    starts = W.YEAR_ENDS + dt.timedelta(days=1)  # any month of the year (FR-DDA-329)
     assert starts > C.today()
     with tenant_session(school.tenant_id, owner.user_id) as db:
         coming = tenancy.create_academic_year(
@@ -86,7 +86,7 @@ def test_FR_DDA_243_a_child_who_left_in_the_holidays_is_not_in_the_new_classs_re
     owner = school.people["owner"]
     gone = C.student(school, "section_9a")
     stays = C.student(school, "section_9a")
-    starts = dt.date(W.YEAR_STARTS.year + 1, 6, 1)
+    starts = W.YEAR_ENDS + dt.timedelta(days=1)  # any month of the year (FR-DDA-329)
     with tenant_session(school.tenant_id, owner.user_id) as db:
         coming = tenancy.create_academic_year(
             db,
@@ -149,7 +149,7 @@ def test_FR_DDA_244_last_years_month_register_still_lists_the_class(
             entries=[AttendanceEntryIn(student_id=child, on_date=marked_on, status="present")]
         ),
     )
-    starts = dt.date(W.YEAR_STARTS.year + 1, 6, 1)
+    starts = W.YEAR_ENDS + dt.timedelta(days=1)  # any month of the year (FR-DDA-329)
     with tenant_session(school.tenant_id, owner.user_id) as db:
         coming = tenancy.create_academic_year(
             db,
