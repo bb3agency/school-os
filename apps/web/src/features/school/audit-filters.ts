@@ -4,7 +4,6 @@
  * CSV download (`GET /audit/export`) use the same query, so the file holds exactly the events
  * the filters select.
  */
-import { typedDateToIso } from "@/lib/date-format";
 
 export interface AuditFilters {
   actor?: string | undefined;
@@ -21,12 +20,19 @@ export interface AuditQuery {
 }
 
 /**
- * A typed date → YYYY-MM-DD (API): as the school writes dates (`01/06/2026`, `01-06-2026`, the
- * day first) or ISO, typed or linked (D56); anything else, and dates that do not exist, are
- * ignored.
+ * DD/MM/YYYY (what users type) or ISO YYYY-MM-DD (a pasted or linked date; D56) → YYYY-MM-DD
+ * (API); anything else, and dates that do not exist, are ignored.
  */
 export function toIsoDate(value: string | undefined): string | undefined {
-  return typedDateToIso(value ?? "") ?? undefined;
+  const text = value?.trim() ?? "";
+  const dmy = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(text);
+  const ymd = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
+  let iso: string;
+  if (dmy) iso = `${dmy[3]}-${dmy[2]}-${dmy[1]}`;
+  else if (ymd) iso = text;
+  else return undefined;
+  const date = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(iso) ? iso : undefined;
 }
 
 /** Midnight of a day in India time: the API needs an explicit offset on its time filters. */
