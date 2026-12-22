@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messages, renderWithIntl } from "@/test/render";
+import routeMap from "./route-permissions.json";
 import { SchoolShell } from "./SchoolShell";
 
 vi.mock("next/navigation", async (importOriginal) => {
@@ -47,6 +48,34 @@ describe("FR-SHW-001: a page the role does not include", () => {
     expect(at("/imports", null)).toBe(true);
     // A paused school answers with no permissions at all; its banner says why.
     expect(at("/imports", [])).toBe(true);
+  });
+});
+
+describe("FR-PLT-004: a paused school (BR-08, 16 §5.5)", () => {
+  const OWNER = Object.keys(routeMap.roles.owner);
+
+  it("FR-DDA-361: offers only home, plan and billing and the data export", () => {
+    renderWithIntl(
+      <SchoolShell paused permissions={OWNER} features={{ fees: true, messaging: true }}>
+        <p>x</p>
+      </SchoolShell>,
+    );
+    expect(navLinks()).toEqual([
+      messages.en.school.nav.home,
+      messages.en.school.nav.billing,
+      messages.en.admin.nav.dataExport,
+    ]);
+  });
+
+  it("FR-DDA-361: closes no page with 'not for your role' (the banner says why)", () => {
+    path.current = "/imports";
+    renderWithIntl(
+      <SchoolShell paused permissions={OWNER}>
+        <p>the screen</p>
+      </SchoolShell>,
+    );
+    path.current = "/";
+    expect(screen.getByText("the screen")).toBeInTheDocument();
   });
 });
 

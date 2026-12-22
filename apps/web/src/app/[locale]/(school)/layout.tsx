@@ -93,8 +93,10 @@ export default async function SchoolLayout({ children }: { children: ReactNode }
   // BR-08 / 16 §5.5: while the school is paused, /me works only for the owner and principal.
   const suspended = me?.code === "tenant_suspended";
   const schoolStatus: SchoolStatus = profile?.tenant_status ?? (suspended ? "suspended" : "active");
+  // The owner and principal of a paused school get their permissions from /me all the same.
+  const paused = schoolStatus !== "active";
   const may = (keys: readonly string[]) =>
-    !suspended && (profile?.permissions ?? []).some((key) => keys.includes(key));
+    !paused && (profile?.permissions ?? []).some((key) => keys.includes(key));
   const tallyUser = may(TALLY_PERMISSIONS);
   const admissionsUser = may(ADMISSIONS_PERMISSIONS);
   const hpcUser = may(HPC_PERMISSIONS);
@@ -147,7 +149,7 @@ export default async function SchoolLayout({ children }: { children: ReactNode }
   return (
     <ClientMessages scope="schoolBase">
       <SchoolShell
-        topbarActions={suspended ? null : <NotificationBell />}
+        topbarActions={paused ? null : <NotificationBell />}
         account={{
           kind: support ? "support" : "staff",
           displayName: profile?.display_name ?? session.displayName,
@@ -160,6 +162,7 @@ export default async function SchoolLayout({ children }: { children: ReactNode }
         canSwitchSchool={(profile?.tenant_ids.length ?? 0) > 1}
         languages={settings?.languages ?? null}
         features={{ tally, fees, messaging, disclosure, admissions, hpc, staff, senior }}
+        paused={paused}
         banner={
           <>
             {profile ? <StaffMeSeed me={profile} /> : null}
