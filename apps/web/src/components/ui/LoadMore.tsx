@@ -38,27 +38,35 @@ export function LoadMore({
   const t = useTranslations("ui.loadMore");
   if (!hasMore && shown < 2) return null;
   return (
-    <div className="flex flex-col items-center gap-2" data-print="hide">
-      {error ? (
-        <ApiErrorAlert error={error} {...(errorNamespace ? { namespace: errorNamespace } : {})} />
-      ) : null}
+    <>
+      {/* FR-DDA-190: on paper, a list with more to show says it is not the whole list. */}
       {hasMore ? (
-        <Button
-          variant="secondary"
-          onClick={() => {
-            if (!loading) onMore();
-          }}
-          loading={loading}
-          // Stays focusable while it loads, so the keyboard does not lose its place.
-          aria-disabled={loading || undefined}
-        >
-          {loading ? null : <Icon name={error ? "refresh" : "chevronDown"} className="size-4" />}
-          {loading ? t("loading") : t("more")}
-        </Button>
+        <p className="hidden text-sm font-semibold print:block">
+          {t("printPartial", { count: shown })}
+        </p>
       ) : null}
-      <p role="status" className="num text-xs text-ink-muted">
-        {hasMore ? t("shown", { count: shown }) : t("all", { count: shown })}
-      </p>
-    </div>
+      <div className="flex flex-col items-center gap-2" data-print="hide">
+        {error ? (
+          <ApiErrorAlert error={error} {...(errorNamespace ? { namespace: errorNamespace } : {})} />
+        ) : null}
+        {hasMore ? (
+          <Button
+            variant="secondary"
+            onClick={() => {
+              if (!loading) onMore();
+            }}
+            loading={loading}
+            // Stays focusable while it loads, so the keyboard does not lose its place.
+            aria-disabled={loading || undefined}
+          >
+            {loading ? null : <Icon name={error ? "refresh" : "chevronDown"} className="size-4" />}
+            {loading ? t("loading") : t("more")}
+          </Button>
+        ) : null}
+        <p role="status" className="num text-xs text-ink-muted">
+          {hasMore ? t("shown", { count: shown }) : t("all", { count: shown })}
+        </p>
+      </div>
+    </>
   );
 }

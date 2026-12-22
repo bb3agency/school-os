@@ -187,7 +187,8 @@
       "rangeOf": "{total}లో {from}–{to}",
       "rowsPerPage": "పేజీకి వరుసలు",
       "previous": "మునుపటి",
-      "next": "తదుపరి"
+      "next": "తదుపరి",
+      "printPartial": "ఈ ప్రింట్‌లో {from} నుండి {to} వరకు ఉన్న వరుసలు మాత్రమే ఉన్నాయి. ఇది పూర్తి జాబితా కాదు."
     },
     "errorSummary": {
       "title": "ఒక సమస్య ఉంది",
@@ -244,7 +245,8 @@
       "more": "మరిన్ని చూపండి",
       "loading": "లోడ్ అవుతోంది…",
       "shown": "{count, plural, one {# చూపబడింది} other {# చూపబడ్డాయి}}",
-      "all": "{count, plural, one {ఇది ఒక్కటే} other {మొత్తం # చూపబడ్డాయి}}"
+      "all": "{count, plural, one {ఇది ఒక్కటే} other {మొత్తం # చూపబడ్డాయి}}",
+      "printPartial": "ఈ ప్రింట్‌లో మొదటి {count} మాత్రమే ఉన్నాయి. ఇది పూర్తి జాబితా కాదు."
     },
     "newItems": {
       "show": "{count, plural, one {కొత్తది # చూపండి} other {కొత్తవి # చూపండి}}"

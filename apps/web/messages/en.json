@@ -187,7 +187,8 @@
       "rangeOf": "{from}–{to} of {total}",
       "rowsPerPage": "Rows per page",
       "previous": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "printPartial": "This printout has rows {from} to {to} only. It is not the whole list."
     },
     "errorSummary": {
       "title": "There is a problem",
@@ -244,7 +245,8 @@
       "more": "Show more",
       "loading": "Loading…",
       "shown": "{count, plural, one {# shown} other {# shown}}",
-      "all": "{count, plural, one {The only one} other {All # shown}}"
+      "all": "{count, plural, one {The only one} other {All # shown}}",
+      "printPartial": "This printout has the first {count} only. It is not the whole list."
     },
     "newItems": {
       "show": "{count, plural, one {Show # new} other {Show # new}}"
