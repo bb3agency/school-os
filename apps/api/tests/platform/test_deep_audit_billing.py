@@ -181,14 +181,13 @@ def test_FR_DDA_151_the_invoice_run_refuses_a_month_that_has_not_started(
     scheduled run of that month then did nothing."""
     admin = make_operator("billing_admin")
     ahead = add_months(today_ist().replace(day=1), 1).strftime("%Y-%m")
+    # Other tests of this database may have run the month as the schedule does: compare.
+    count = "SELECT count(*) FROM platform.job_runs WHERE idempotency_key = :k"
+    before = _sql(count, k=f"invoices.generate:{ahead}")[0][0]
     res = api.call("POST", "/invoice-runs", admin, json={"month": ahead})
     assert res.status_code == 422, res.text
     assert res.json()["errors"][0]["field"] == "month"
-    jobs = _sql(
-        "SELECT count(*) FROM platform.job_runs WHERE idempotency_key = :k",
-        k=f"invoices.generate:{ahead}",
-    )
-    assert jobs[0][0] == 0
+    assert _sql(count, k=f"invoices.generate:{ahead}")[0][0] == before
     this_month = api.call(
         "POST", "/invoice-runs", admin, json={"month": today_ist().strftime("%Y-%m")}
     )
