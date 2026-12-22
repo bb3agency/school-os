@@ -29,6 +29,8 @@ import {
 
 const KNOWN_ACTORS = ["user", "system", "operator"] as const;
 const FILTER_KEYS = ["action", "actor", "from", "to"] as const;
+/** What the browser lets through: day-month-year or year-month-day, with "/", "-" or ".". */
+const TYPED_DATE_PATTERN = "\\d{1,2}[\\/.\\-]\\d{1,2}[\\/.\\-]\\d{4}|\\d{4}[\\/.\\-]\\d{1,2}[\\/.\\-]\\d{1,2}";
 type FilterKey = (typeof FILTER_KEYS)[number];
 
 /**
@@ -251,7 +253,7 @@ export function AuditView({
                 name="from"
                 label={t("filterFrom")}
                 inputMode="numeric"
-                pattern="\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2}"
+                pattern={TYPED_DATE_PATTERN}
                 placeholder="DD/MM/YYYY"
                 defaultValue={filters.from ?? ""}
                 autoComplete="off"
@@ -260,7 +262,7 @@ export function AuditView({
                 name="to"
                 label={t("filterTo")}
                 inputMode="numeric"
-                pattern="\d{2}/\d{2}/\d{4}|\d{4}-\d{2}-\d{2}"
+                pattern={TYPED_DATE_PATTERN}
                 placeholder="DD/MM/YYYY"
                 defaultValue={filters.to ?? ""}
                 autoComplete="off"

@@ -315,6 +315,15 @@ describe("school screens wired to the BFF (US-202, US-102, FR-AUD-005)", () => {
     expect(auditQuery({ from: "2026-02-30", to: "nonsense" })).toEqual({});
   });
 
+  it("FR-DDA-139: the audit filter reads a date as the school writes it", () => {
+    // The school's format may be DD-MM-YYYY (the table above the filter shows it so).
+    expect(auditQuery({ from: "01-06-2026", to: "1/6/2026" })).toEqual({
+      from: "2026-06-01T00:00:00+05:30",
+      to: "2026-06-02T00:00:00+05:30",
+    });
+    expect(auditQuery({ from: "31-02-2026" })).toEqual({});
+  });
+
   it("FR-AUD-005: the 'To date' day is included (the API's range is [from, to))", () => {
     expect(auditQuery({ from: "03/11/2026", to: "03/11/2026" })).toEqual({
       from: "2026-11-03T00:00:00+05:30",
