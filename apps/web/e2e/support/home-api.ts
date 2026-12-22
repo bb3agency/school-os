@@ -88,6 +88,8 @@ const TODAY: Schemas["TodayOut"] = {
     open_days: 1,
     overdue: "1240000.00",
     students_owing: 312,
+    taken_back: "0.00",
+    earlier_years_overdue: "0.00",
   },
   waiting: { corrections: 2, certificates: 1, fee_requests: null },
   tasks: { overdue: 2, due_today: 1, whole_school: true },

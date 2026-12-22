@@ -148,10 +148,16 @@ class TodayFeesOut(BaseModel):
 
     receipts: int
     net_total: Decimal = Field(description="Receipts less today's cancellations and refunds.")
-    by_mode: list[TodayModeOut] = Field(description="Receipts by way of paying, largest first.")
+    by_mode: list[TodayModeOut] = Field(
+        description="Receipts by way of paying, largest first, before ``taken_back``."
+    )
+    taken_back: Decimal = Field(
+        description="Cancelled and refunded today: ``by_mode`` less this is ``net_total``."
+    )
     day_closed: bool
     open_days: int = Field(description="Earlier days whose day book nobody closed.")
     overdue: Decimal = Field(description="Past its due date, this year and earlier years.")
+    earlier_years_overdue: Decimal = Field(description="The part of ``overdue`` of earlier years.")
     students_owing: int = Field(description="Students with any balance this year.")
 
 

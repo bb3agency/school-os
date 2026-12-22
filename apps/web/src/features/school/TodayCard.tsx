@@ -192,11 +192,17 @@ function Rows({
         question={t("cameIn")}
         answer={money(fees.net_total)}
         note={
-          fees.receipts === 0
-            ? t("noReceipts")
-            : modes
-              ? t("receiptsModes", { count: fees.receipts, modes })
-              : t("receipts", { count: fees.receipts })
+          <>
+            {fees.receipts === 0
+              ? t("noReceipts")
+              : modes
+                ? t("receiptsModes", { count: fees.receipts, modes })
+                : t("receipts", { count: fees.receipts })}
+            {Number(fees.taken_back) > 0 ? (
+              // FR-DDA-113: the ways of paying are what was taken; the total is net.
+              <span className="block">{t("takenBack", { total: money(fees.taken_back) })}</span>
+            ) : null}
+          </>
         }
         href="/fees/daily"
       />,
@@ -206,7 +212,16 @@ function Rows({
         tone="neutral"
         question={t("overdue")}
         answer={money(fees.overdue)}
-        note={t("owing", { count: fees.students_owing })}
+        note={
+          <>
+            {Number(fees.earlier_years_overdue) > 0 ? (
+              <span className="block">
+                {t("earlierYears", { total: money(fees.earlier_years_overdue) })}
+              </span>
+            ) : null}
+            {t("owing", { count: fees.students_owing })}
+          </>
+        }
         href="/fees/dues"
       />,
     );

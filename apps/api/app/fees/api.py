@@ -639,7 +639,8 @@ def request_fee_refund(
     body: RefundCreate,
     idem: RequiredIdempotencyDep,
 ) -> Response:
-    """Ask for a refund against a receipt (``fee.refund.request``)."""
+    """Ask for a refund against a receipt (``fee.refund.request``). 409 ``cancellation_pending``
+    while a cancellation of the receipt waits."""
     return idem.run(db, body, lambda: service.request_refund(db, ctx, receipt_id, body))
 
 
@@ -659,7 +660,8 @@ def approve_fee_refund(
     expected: OptionalIfMatch,
 ) -> RefundOut:
     """Approve: the voucher is written and the refund posted (``fee.refund.approve``,
-    step-up, not the requester)."""
+    step-up, not the requester). 409 ``cancellation_pending`` while a cancellation of the
+    receipt waits."""
     return service.approve_refund(db, ctx, refund_id, body, expected_version=expected)
 
 

@@ -1688,3 +1688,34 @@ def test_FR_FEE_008_YF_02_concession_evidence_must_be_visible_to_the_requester(
         acl=[("role", "accountant"), ("role", "principal")],
     )
     assert ask(visible).evidence_document_id == visible
+
+
+def test_FR_DDA_115_no_money_goes_back_while_a_cancellation_is_waiting(school: Any) -> None:
+    """A receipt whose cancellation is waiting (a returned cheque, a wrong entry) may show money
+    the school never got. It could still be refunded: the money went out and the cancellation
+    could then never be approved (409 ``receipt_has_refunds``), so the receipt stayed paid."""
+    account_id = F.account(school)
+    r = F.issue(school, account_id, "500.00")
+    asked = F.call(
+        school,
+        "accountant",
+        fees.request_cancellation,
+        r.id,
+        CancellationRequest(reason_code="wrong_student", reason="Entered for the wrong student"),
+    )
+    body = RefundCreate(amount=D("500.00"), mode="cash", reason="Parent asked for the money back")
+
+    with pytest.raises(Conflict) as err:
+        F.call(school, "accountant", fees.request_refund, r.id, body)
+    assert err.value.code == "cancellation_pending"
+
+    # Turned down: the receipt stands, so it can be refunded again.
+    F.call(
+        school,
+        "principal",
+        fees.reject_cancellation,
+        asked.id,
+        RejectIn(reason="The receipt is right"),
+        expected_version=None,
+    )
+    assert F.call(school, "accountant", fees.request_refund, r.id, body).status == "pending"

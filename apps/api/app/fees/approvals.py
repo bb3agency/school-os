@@ -972,6 +972,16 @@ def _refund_details(data: RefundCreate) -> dict[str, str]:
     return {}
 
 
+def _refuse_while_cancelling(session: Session, receipt: Receipt) -> None:
+    """FR-DDA-115: a receipt waiting to be cancelled (a returned cheque, a wrong entry) may show
+    money the school never got, and money paid back would stop the cancellation for good."""
+    if any(x.status == "pending" for x in repo.cancellations_of(session, [receipt.id])):
+        raise Conflict(
+            "A cancellation of this receipt is waiting. Decide it first under Fee approvals.",
+            code="cancellation_pending",
+        )
+
+
 def request_refund(
     session: Session, ctx: UserContext, receipt_id: uuid.UUID, data: RefundCreate
 ) -> RefundOut:
@@ -987,6 +997,7 @@ def request_refund(
     if receipt.status != "issued":
         raise receipts.ReceiptCancelled()
     financing_hooks.refuse_refund(receipt)  # FR-FEE-173: the partner paid, not the parent
+    _refuse_while_cancelling(session, receipt)
     if receipt.mode == "razorpay":
         if data.mode != "original_method":
             raise ValidationFailed([c.error("mode", "original_method_only")])
@@ -1088,6 +1099,7 @@ def approve_refund(
     receipt = receipts.load_receipt(session, row.receipt_id, lock=True)
     if receipt.status != "issued":
         raise receipts.ReceiptCancelled()
+    _refuse_while_cancelling(session, receipt)
     others = [r for r in repo.refunds_of(session, [receipt.id]) if r.id != row.id]
     if row.amount > receipt.amount - receipts.committed_refunds(others):
         raise Conflict(

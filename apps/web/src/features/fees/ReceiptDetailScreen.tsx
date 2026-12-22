@@ -513,8 +513,10 @@ export function ReceiptDetailScreen({ receiptId }: { receiptId: string }) {
       const held = refundsHeld(r);
       const refundable = (toPaise(r.amount) ?? 0) - held;
       // FR-FEE-173: a financing receipt goes back to the partner as a clawback, never a refund.
+      // FR-DDA-115: nothing is paid back while a cancellation waits (409 cancellation_pending).
       if (
         r.status === "issued" &&
+        r.cancellation?.status !== "pending" &&
         refundable > 0 &&
         can(REFUND_REQUEST) &&
         r.mode !== "financing"

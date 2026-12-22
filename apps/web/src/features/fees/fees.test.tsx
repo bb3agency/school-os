@@ -288,6 +288,29 @@ describe("fee counter (US-2102; docs/17 §5.8)", () => {
     ).toBeInTheDocument();
   });
 
+  it("FR-DDA-116 warns that an Autopay debit is about to collect this fee", async () => {
+    signedIn([COLLECT]);
+    stub.routes["GET /bff/api/v1/fees/status"] = () => Response.json(STATUS);
+    stub.routes[`GET /bff/api/v1/fees/accounts/${ACCOUNT}`] = () => Response.json(account());
+    stub.routes[`GET /bff/api/v1/fees/accounts/${ACCOUNT}/autopay`] = () =>
+      Response.json({
+        available: true,
+        mandate: {
+          status: "active",
+          next_debit: {
+            instalment_no: 2,
+            due_on: "2026-10-18",
+            amount: "3100.00",
+            status: "notified",
+            on: "2026-10-18",
+          },
+        },
+      });
+    renderWithIntl(<CounterScreen initialAccountId={ACCOUNT} />);
+    expect(await screen.findByText(en.counter.autopayTitle)).toBeInTheDocument();
+    expect(screen.getByText(/₹3,100\.00 is due to be debited/)).toHaveTextContent("18/10/2026");
+  });
+
   it("checks the UTR and refuses an amount above what is due before calling the API", async () => {
     signedIn([COLLECT]);
     stub.routes["GET /bff/api/v1/fees/status"] = () => Response.json(STATUS);
@@ -393,6 +416,34 @@ describe("receipt page", () => {
     );
     const call = stub.callsTo(`POST /bff/api/v1/fees/receipts/${RECEIPT}/cancellation`)[0];
     expect(call?.headers.get("Idempotency-Key")).toBeTruthy();
+  });
+
+  it("FR-DDA-115 offers no refund while a cancellation of the receipt is waiting", async () => {
+    signedIn([COLLECT, "fee.refund.request"]);
+    const waiting: NonNullable<Receipt["cancellation"]> = {
+      id: "0192f3a4-0000-7000-8000-00000000f901",
+      receipt_id: RECEIPT,
+      receipt_number: "RCT/2026-27/000123",
+      reason_code: "cheque_dishonoured",
+      reason: "The bank returned it",
+      status: "pending",
+      requested_by: MEMBER,
+      requested_by_name: "Synthetic Clerk",
+      requested_at: "2026-10-17T06:00:00Z",
+      decided_by: null,
+      decided_by_name: null,
+      decided_at: null,
+      decision_note: null,
+      cancelled_on: null,
+      version: 1,
+    };
+    stub.routes[`GET /bff/api/v1/fees/receipts/${RECEIPT}`] = () =>
+      Response.json(receipt({ cancellation: waiting }));
+    const user = userEvent.setup();
+    renderWithIntl(<ReceiptDetailScreen receiptId={RECEIPT} />);
+    await user.click(await screen.findByRole("button", { name: messages.en.ui.more }));
+    expect(screen.getByRole("menuitem", { name: en.receipt.downloadPdf })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: en.receipt.requestRefund })).toBeNull();
   });
 
   it("SEC-010 WS-03: a receipt PDF link that is not https is refused with an error, never opened", async () => {

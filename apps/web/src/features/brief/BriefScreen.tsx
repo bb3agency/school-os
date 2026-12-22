@@ -315,10 +315,20 @@ export function BriefScreen({ initialWeek }: { initialWeek: string | null }) {
                 id: "overdue",
                 label: t("fees.overdueLabel"),
                 value: formatInr(brief.fees.overdue, locale),
-                hint: t("fees.balanceHint", {
-                  balance: formatInr(brief.fees.balance, locale) ?? brief.fees.balance,
-                  students: smallCount(brief.fees.students_owing),
-                }),
+                hint: [
+                  t("fees.balanceHint", {
+                    balance: formatInr(brief.fees.balance, locale) ?? brief.fees.balance,
+                    students: smallCount(brief.fees.students_owing),
+                  }),
+                  // FR-DDA-114: Home adds earlier years to its overdue figure; this one does not.
+                  Number(brief.fees.earlier_years_due ?? 0) > 0
+                    ? t("fees.notInOverdue", {
+                        amount: formatInr(brief.fees.earlier_years_due, locale) ?? "",
+                      })
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(". "),
               },
             ]
           : []),

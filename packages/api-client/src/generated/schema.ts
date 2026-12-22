@@ -8272,7 +8272,8 @@ export interface paths {
         put?: never;
         /**
          * Request Fee Refund
-         * @description Ask for a refund against a receipt (``fee.refund.request``).
+         * @description Ask for a refund against a receipt (``fee.refund.request``). 409 ``cancellation_pending``
+         *     while a cancellation of the receipt waits.
          */
         post: operations["request_fee_refund_api_v1_fees_receipts__receipt_id__refunds_post"];
         delete?: never;
@@ -8403,7 +8404,8 @@ export interface paths {
         /**
          * Approve Fee Refund
          * @description Approve: the voucher is written and the refund posted (``fee.refund.approve``,
-         *     step-up, not the requester).
+         *     step-up, not the requester). 409 ``cancellation_pending`` while a cancellation of the
+         *     receipt waits.
          */
         post: operations["approve_fee_refund_api_v1_fees_refunds__refund_id__approve_post"];
         delete?: never;
@@ -54246,11 +54248,16 @@ export interface components {
         TodayFeesOut: {
             /**
              * By Mode
-             * @description Receipts by way of paying, largest first.
+             * @description Receipts by way of paying, largest first, before ``taken_back``.
              */
             by_mode: components["schemas"]["TodayModeOut"][];
             /** Day Closed */
             day_closed: boolean;
+            /**
+             * Earlier Years Overdue
+             * @description The part of ``overdue`` of earlier years.
+             */
+            earlier_years_overdue: string;
             /**
              * Net Total
              * @description Receipts less today's cancellations and refunds.
@@ -54273,6 +54280,11 @@ export interface components {
              * @description Students with any balance this year.
              */
             students_owing: number;
+            /**
+             * Taken Back
+             * @description Cancelled and refunded today: ``by_mode`` less this is ``net_total``.
+             */
+            taken_back: string;
         };
         /** TodayModeOut */
         TodayModeOut: {
