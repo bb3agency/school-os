@@ -51,7 +51,8 @@ import { ReplyChip } from "./AbsenceReplies";
 import { AbsentRolls, StatusKey, StatusPicker } from "./day-entry";
 import type { SheetImport as SheetImportType } from "./SheetImport";
 import { monthLabel, MonthRegister, recentMonths } from "./MonthRegister";
-import { LoadGate, ProblemList, SectionPicker } from "./parts";
+import { LoadGate, ProblemList, SectionPicker, YearPicker } from "./parts";
+import { useSectionOptions } from "@/features/findings/data";
 import { OfflineNotice } from "@/features/sheets/EntryRecovery";
 import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { DialogCloseButton } from "@/components/ui/DialogCloseButton";
@@ -731,6 +732,12 @@ function PendingDrafts({
   );
 }
 
+/** The months of an academic year, its last one first. */
+function monthsOfYear(year: { starts_on: string; ends_on: string }): string[] {
+  const index = (day: string) => Number(day.slice(0, 4)) * 12 + Number(day.slice(5, 7));
+  return recentMonths(year.ends_on, index(year.ends_on) - index(year.starts_on) + 1);
+}
+
 /**
  * Attendance (US-1701, US-1702): mark a section's day, see the month register and print it, or
  * import a month from the paper register's sheet. Class teachers see only their sections.
@@ -749,6 +756,17 @@ export function AttendanceScreen() {
   const [date, setDate] = useState(todayIst());
   const [view, setView] = useState<View>("day");
   const [month, setMonth] = useState(todayIst().slice(0, 7));
+  // FR-DDA-244: the month register of a finished year, for people who see the whole school. Its
+  // class and month are kept apart: the day's register is always the current year's.
+  const [year, setYear] = useState("");
+  const [pastSection, setPastSection] = useState("");
+  const [pastMonth, setPastMonth] = useState("");
+  const { years } = useSectionOptions();
+  const past = view === "month" && year !== "";
+  const chosenYear = past ? years.find((y) => y.id === year) : undefined;
+  const shown = past ? pastSection : section;
+  const months = chosenYear ? monthsOfYear(chosenYear) : recentMonths(todayIst());
+  const shownMonth = past ? pastMonth || (months[0] ?? month) : month;
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
   const day = useAttendanceDay(section, date, allowed && view === "day");
@@ -775,7 +793,7 @@ export function AttendanceScreen() {
           description={t("description")}
           breadcrumb={[{ label: tn("home"), href: "/" }, { label: t("title") }]}
           actions={
-            (view === "month" && section) || view === "across" ? (
+            (view === "month" && shown) || view === "across" ? (
               <Button variant="secondary" onClick={() => window.print()} data-print="hide">
                 <Icon name="printer" className="size-4" />
                 {view === "across" ? t("across.print") : t("print")}
@@ -794,11 +812,24 @@ export function AttendanceScreen() {
             <Card padding="sm">
               {/* On a phone the pickers take two rows, so the class starts on the first screen. */}
               <div className="grid grid-cols-[minmax(0,1fr)_10rem] items-end gap-3 sm:flex sm:flex-wrap sm:gap-4">
+                {view === "month" ? (
+                  <YearPicker
+                    value={year}
+                    wholeSchool={can("tenant.structure.manage")}
+                    onChange={(id) => {
+                      setYear(id);
+                      setPastSection("");
+                      setPastMonth("");
+                    }}
+                  />
+                ) : null}
                 {view === "across" ? null : (
                   <SectionPicker
+                    key={past ? year : "current"}
                     label={t("section")}
-                    value={section}
-                    onChange={(id) => guard(() => setSection(id))}
+                    value={shown}
+                    yearId={past ? year : ""}
+                    onChange={(id) => (past ? setPastSection(id) : guard(() => setSection(id)))}
                   />
                 )}
                 <SegmentedControl
@@ -829,9 +860,9 @@ export function AttendanceScreen() {
                 ) : (
                   <SelectField
                     label={t("month")}
-                    value={month}
-                    onChange={(event) => setMonth(event.target.value)}
-                    options={recentMonths(todayIst()).map((value) => ({
+                    value={shownMonth}
+                    onChange={(event) => (past ? setPastMonth : setMonth)(event.target.value)}
+                    options={months.map((value) => ({
                       value,
                       label: monthLabel(value, locale),
                     }))}
@@ -855,7 +886,7 @@ export function AttendanceScreen() {
           ) : null}
           {view === "across" ? (
             <DayAcrossClasses date={date} />
-          ) : !section || (view === "day" && date === "") ? (
+          ) : !shown || (view === "day" && date === "") ? (
             <EmptyState
               illustration="office-register"
               title={t("pickTitle")}
@@ -877,7 +908,7 @@ export function AttendanceScreen() {
               </LoadGate>
             </Card>
           ) : (
-            <MonthRegister section={section} month={month} />
+            <MonthRegister section={shown} month={shownMonth} />
           )}
           {held ? (
             <DiscardDialog
@@ -894,7 +925,7 @@ export function AttendanceScreen() {
               }}
             />
           ) : null}
-          {canRecord && section && view !== "across" ? (
+          {canRecord && section && view !== "across" && !past ? (
             <div data-print="hide">
               <SheetImport<AttendanceEntry, AttendanceSheet>
                 // XA-01: a sheet read for one section is never offered for another.

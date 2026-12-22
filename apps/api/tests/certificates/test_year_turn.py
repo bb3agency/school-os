@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from app.academics import service as academics
+from app.academics.schemas import AttendanceEntryIn, AttendanceWrite
 from app.certificates import service as certificates
 from app.core.db import tenant_session
 from app.students import service as students
@@ -126,3 +127,65 @@ def test_FR_DDA_243_a_child_who_left_in_the_holidays_is_not_in_the_new_classs_re
     )
 
     assert [s.student.student_id for s in register.students] == [stays]
+
+
+def test_FR_DDA_244_last_years_month_register_still_lists_the_class(
+    make_school: Any, admin_engine: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The register is the record an inspector asks for. From the day the new year was current,
+    the month register of a finished year printed its school days and not one child."""
+    school = make_school(admin_engine)
+    owner = school.people["owner"]
+    child = C.student(school, "section_9a")
+    principal = school.people["principal"]
+    marked_on = C.today()
+    C.call(
+        school,
+        principal,
+        "principal",
+        academics.record_attendance,
+        school.ids["section_9a"],
+        AttendanceWrite(
+            entries=[AttendanceEntryIn(student_id=child, on_date=marked_on, status="present")]
+        ),
+    )
+    starts = dt.date(W.YEAR_STARTS.year + 1, 6, 1)
+    with tenant_session(school.tenant_id, owner.user_id) as db:
+        coming = tenancy.create_academic_year(
+            db,
+            AcademicYearCreate(
+                label=W.year_label(starts),
+                starts_on=starts,
+                ends_on=dt.date(starts.year + 1, 3, 31),
+            ),
+        )
+        for klass, name in (("class_ix", "A"), ("class_ix", "C"), ("class_x", "A")):
+            tenancy.create_section(
+                db,
+                SectionCreate(academic_year_id=coming.id, class_id=school.ids[klass], name=name),
+            )
+        students.commit_promotion(
+            db,
+            SW.admin_ctx(school),
+            school.ids["year"],
+            PromotionCommitIn(to_academic_year_id=coming.id),
+        )
+
+    def listed() -> list[tuple[uuid.UUID, dict[str, str]]]:
+        register = C.call(
+            school,
+            principal,
+            "principal",
+            academics.attendance_month,
+            school.ids["section_9a"],
+            marked_on.strftime("%Y-%m"),
+        )
+        return [(s.student.student_id, dict(s.days)) for s in register.students]
+
+    expected = [(child, {marked_on.isoformat(): "present"})]
+    # Promoted, and the new year not yet the current one.
+    assert listed() == expected
+    with tenant_session(school.tenant_id, owner.user_id) as db:
+        tenancy.set_current_academic_year(db, coming.id, expected_version=coming.version)
+    monkeypatch.setattr(academics, "today_ist", lambda: starts + dt.timedelta(days=7))
+    assert listed() == expected
