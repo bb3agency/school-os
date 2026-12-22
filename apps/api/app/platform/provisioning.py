@@ -131,9 +131,10 @@ class _Owner:
     def of(cls, owner: OwnerIn, code: str) -> _Owner:
         """The owner as asked for. Somebody new gets an account id now, so that a resumed run uses
         the same one; the account itself is made with the invitation. Refuses an unknown or taken
-        sign-in name before anything is registered."""
+        sign-in name, and an existing sign-in that cannot join a second school yet, before anything
+        is registered."""
         if owner.existing_sign_in_name is not None:
-            found = existing_account(owner.existing_sign_in_name)
+            found = existing_account(owner.existing_sign_in_name, own_password=True)
             return cls(found.subject, owner.display_name, owner.email, owner.language)
         if owner.sign_in_name is not None:
             check_new_name(owner.sign_in_name, code)
