@@ -685,3 +685,26 @@ def test_FR_FEE_195_no_payer_detail_is_stored_or_logged(
             )
             assert "synthetic.payer" not in plain
             assert "Synthetic Payer" not in plain
+
+
+def test_FR_DDA_249_no_debit_for_an_instalment_due_after_the_child_left(
+    ap_school: Any, conn: Any, admin_engine: Engine, client: TestClient, api: Any
+) -> None:
+    """A child who left with an active mandate: the bank was still asked for next month's fee."""
+    from app.core.db import tenant_session
+    from app.students import service as students
+
+    sid, account, _ = A.active_mandate(ap_school, api, conn, admin_engine, client)
+    ctx = F.SW.admin_ctx(ap_school)
+    with tenant_session(ap_school.tenant_id, ap_school.people["owner"].user_id) as db:
+        version = students.get_profile(db, ctx, sid).version
+        students.update_student_status(db, ctx, sid, "left", expected_version=version)
+    A.run(ap_school)
+    assert A.debits(admin_engine, account) == []  # instalment 1 falls due after they left
+    assert A.mandate_row(admin_engine, account)["status"] == "active"  # nothing is cancelled
+    # The child comes back: the debit is requested again as before.
+    with tenant_session(ap_school.tenant_id, ap_school.people["owner"].user_id) as db:
+        version = students.get_profile(db, ctx, sid).version
+        students.update_student_status(db, ctx, sid, "active", expected_version=version)
+    A.run(ap_school)
+    assert [d["instalment_no"] for d in A.debits(admin_engine, account)] == [1]

@@ -42,7 +42,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections import Counter
-from collections.abc import Callable, Iterator, Sequence
+from collections.abc import Callable, Collection, Iterator, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
 from decimal import Decimal
@@ -506,11 +506,26 @@ def _debit_out(row: AutopayDebit, numbers: dict[uuid.UUID, str]) -> AutopayDebit
     )
 
 
+def _left_on(session: Session, student_ids: Collection[uuid.UUID]) -> dict[uuid.UUID, dt.date]:
+    """The students who are no longer at the school -> the day they left. SchoolOS takes nothing
+    from a family for an instalment that falls due after that day (FR-DDA-249); what fell due
+    before it is still owed and collected."""
+    statuses = students.record_statuses(session, student_ids)
+    gone = [s for s in student_ids if statuses.get(s) not in students.LIVE_STATUSES]
+    return students.leaving_dates(session, gone) if gone else {}
+
+
+def _collectable_dates(dues: ledger.Dues, left_on: dt.date | None) -> dict[int, dt.date]:
+    """:func:`_due_dates` less the instalments that fall due after the child left."""
+    return {no: due for no, due in _due_dates(dues).items() if left_on is None or due <= left_on}
+
+
 def _next_debit(
     mandate: AutopayMandate,
     debits: Sequence[AutopayDebit],
     dues: ledger.Dues | None,
     today: dt.date,
+    left_on: dt.date | None,
 ) -> AutopayNextDebit | None:
     open_rows = [d for d in debits if d.status == "notified"]
     if open_rows:
@@ -531,6 +546,7 @@ def _next_debit(
         if d.status == "failed"
         and d.next_attempt_on is not None
         and d.attempt_no < rules.max_attempts
+        and (left_on is None or d.due_on <= left_on)
     ]
     if retries:
         d = min(retries, key=lambda r: r.next_attempt_on or today)
@@ -545,7 +561,8 @@ def _next_debit(
             )
     done = {d.instalment_no for d in debits}
     start = (mandate.activated_at or mandate.created_at).astimezone(IST).date()
-    for no, due_on in sorted(_due_dates(dues).items(), key=lambda kv: (kv[1], kv[0])):
+    dates = _collectable_dates(dues, left_on)
+    for no, due_on in sorted(dates.items(), key=lambda kv: (kv[1], kv[0])):
         if no in done or due_on < max(today, start):
             continue
         amount = debit_amount(dues, no, mandate.max_amount)
@@ -570,6 +587,7 @@ def _mandate_outs(
     debits = arepo.debits_of_mandates(session, [m.id for m in mandates])
     today = c.today(session)
     dues = ledger.dues_of(session, list(accounts.values()), today)
+    left = _left_on(session, {a.student_id for a in accounts.values()})
     summaries: dict[uuid.UUID, StudentSummary] = (
         students.summaries(session, ctx, {a.student_id for a in accounts.values()})
         if ctx is not None
@@ -600,7 +618,9 @@ def _mandate_outs(
                 activated_at=m.activated_at,
                 paused_at=m.paused_at,
                 cancelled_at=m.cancelled_at,
-                next_debit=_next_debit(m, rows, dues.get(account.id), today),
+                next_debit=_next_debit(
+                    m, rows, dues.get(account.id), today, left.get(account.student_id)
+                ),
                 failed_debits=len(failed),
                 paid_debits=sum(1 for d in rows if d.status == "paid"),
                 last_failure_code=(
@@ -948,7 +968,8 @@ def parent_view(session: Session, account_id: uuid.UUID) -> ParentAutopay | None
     labels = _labels(dues)
     rules = cfg()
     upcoming = []
-    for no, due_on in sorted(_due_dates(dues).items(), key=lambda kv: (kv[1], kv[0])):
+    left = _left_on(session, [account.student_id]).get(account.student_id)
+    for no, due_on in sorted(_collectable_dates(dues, left).items(), key=lambda kv: (kv[1], kv[0])):
         if due_on < today:
             continue
         amount = debit_amount(dues, no, rules.limit)
@@ -1461,7 +1482,8 @@ def _due_requests(
     start = (mandate.activated_at or mandate.created_at).astimezone(IST).date()
     window = dt.timedelta(days=rules.debits.notify_days_before_due)
     out: list[tuple[int, dt.date, int, Decimal]] = []
-    for no, due_on in sorted(_due_dates(dues).items(), key=lambda kv: (kv[1], kv[0])):
+    left = _left_on(session, [account.student_id]).get(account.student_id)
+    for no, due_on in sorted(_collectable_dates(dues, left).items(), key=lambda kv: (kv[1], kv[0])):
         rows = sorted(by_instalment.get(no, []), key=lambda d: d.attempt_no)
         amount = debit_amount(dues, no, mandate.max_amount)
         if amount < rules.debits.min_amount:
