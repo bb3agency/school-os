@@ -648,6 +648,24 @@ def plan_change_sums(
     return {(r[0], int(r[1]), r[2]): Decimal(r[3]) for r in session.execute(stmt)}
 
 
+def plan_change_lines(
+    session: Session, account_ids: Collection[uuid.UUID], plan_ids: Collection[uuid.UUID]
+) -> dict[uuid.UUID, set[tuple[int, uuid.UUID]]]:
+    """Per account, the lines a plan-change proposal of ``plan_ids`` was ever made for, in any
+    status (FR-DDA-213)."""
+    if not account_ids or not plan_ids:
+        return {}
+    stmt = select(Adjustment.account_id, Adjustment.instalment_no, Adjustment.head_id).where(
+        Adjustment.account_id.in_(list(account_ids)),
+        Adjustment.source_plan_id.in_(list(plan_ids)),
+        Adjustment.head_id.is_not(None),
+    )
+    out: dict[uuid.UUID, set[tuple[int, uuid.UUID]]] = {}
+    for account_id, instalment_no, head_id in session.execute(stmt):
+        out.setdefault(account_id, set()).add((int(instalment_no), head_id))
+    return out
+
+
 def adjustments_of(session: Session, account_id: uuid.UUID) -> list[Adjustment]:
     stmt = (
         select(Adjustment)

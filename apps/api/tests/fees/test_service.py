@@ -1719,3 +1719,92 @@ def test_FR_DDA_115_no_money_goes_back_while_a_cancellation_is_waiting(school: A
         expected_version=None,
     )
     assert F.call(school, "accountant", fees.request_refund, r.id, body).status == "pending"
+
+
+def _with_exam_fee_added(school: Any, category: str) -> tuple[uuid.UUID, Any, Any]:
+    """A Class X plan of tuition only, then a new version that adds the exam fee, proposed:
+    (account, the new plan, the waiting adjustment)."""
+    setup = F.ensure_setup(school)
+    plan_id, account_id = _late_plan(school, LateFeeRule(), category)
+    draft = F.call(school, "accountant", fees.new_version, plan_id)
+    draft = F.call(
+        school,
+        "accountant",
+        fees.update_plan,
+        draft.id,
+        FeePlanPatch(
+            lines=[
+                PlanLineIn(head_id=setup.tui, annual_amount=D("1000.00")),
+                PlanLineIn(head_id=setup.exm, annual_amount=D("200.00")),
+            ],
+            instalments=[
+                InstalmentIn(
+                    instalment_no=1,
+                    label="Term 1",
+                    due_on=setup.first_due,
+                    amounts={setup.tui: D("1000.00"), setup.exm: D("200.00")},
+                )
+            ],
+        ),
+        expected_version=draft.version,
+    )
+    v2 = F.call(school, "accountant", fees.activate_plan, draft.id, expected_version=draft.version)
+    F.call(
+        school,
+        "accountant",
+        fees.propose_adjustments,
+        v2.id,
+        ProposeAdjustmentsIn(reason="An exam fee was added to the plan"),
+    )
+    waiting = next(
+        a
+        for a in F.call(school, "accountant", fees.list_adjustments, account_id)
+        if a.source_plan_id == v2.id
+    )
+    return account_id, v2, waiting
+
+
+def _apply_again(school: Any, plan_id: uuid.UUID) -> None:
+    F.call(
+        school,
+        "accountant",
+        fees.apply_plan,
+        plan_id,
+        PlanApplyIn(section_ids=[school.ids["section_10a"]], include_past_instalments=True),
+    )
+
+
+def test_FR_DDA_213_a_fee_added_by_a_new_version_is_not_charged_again_on_reapply(
+    school: Any,
+) -> None:
+    """A new version adds a fee head; the difference is proposed and approved; the accountant
+    applies the new version again (for a child who joined since). The children who already got
+    the fee as a plan-change adjustment must not be charged it a second time."""
+    setup = F.ensure_setup(school)
+    account_id, v2, waiting = _with_exam_fee_added(school, "head_added")
+    _apply_again(school, v2.id)  # while the proposal waits
+    F.call(
+        school,
+        "principal",
+        fees.approve_adjustment,
+        waiting.id,
+        DecisionIn(),
+        expected_version=None,
+    )
+    _apply_again(school, v2.id)  # and after it
+    assert _line(_account(school, account_id), 1, setup.exm).due == D("200.00")
+    assert _account(school, account_id).totals.balance == D("1200.00")
+
+
+def test_FR_DDA_213_reapplying_does_not_post_a_refused_plan_change(school: Any) -> None:
+    account_id, v2, waiting = _with_exam_fee_added(school, "head_refused")
+    F.call(
+        school,
+        "principal",
+        fees.reject_adjustment,
+        waiting.id,
+        RejectIn(reason="The management will not charge this family"),
+        expected_version=None,
+    )
+    _apply_again(school, v2.id)
+    assert _account(school, account_id).totals.balance == D("1000.00")

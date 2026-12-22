@@ -780,13 +780,7 @@ def apply_plan(
     skipped: list[SkippedStudent] = []
     created = present = 0
     entries: list[dict[str, Any]] = []
-    charged_lines = {
-        # FM-02: add-on charges never stand in for a plan charge of the same line.
-        aid: {(b.instalment_no, b.head_id) for b in buckets if b.plan_charged}
-        for aid, buckets in ledger.buckets_by_account(
-            session, [a.id for a in existing.values()]
-        ).items()
-    }
+    charged_lines = _plan_lines_had(session, [a.id for a in existing.values()], chain)
     for student_id in sorted(by_student, key=str):
         enrolment = by_student[student_id]
         due = [
@@ -922,11 +916,9 @@ def open_account_for_admission(
             )
         have: set[tuple[int, uuid.UUID | None]] = set()
     else:
-        have = {
-            (b.instalment_no, b.head_id)
-            for b in ledger.buckets_by_account(session, [account.id]).get(account.id, [])
-            if b.plan_charged
-        }
+        have = _plan_lines_had(session, [account.id], _plan_chain(session, plan)).get(
+            account.id, set()
+        )
     entries = _charge_rows(
         plan,
         account_id=account.id,
@@ -965,6 +957,22 @@ def _plan_chain(session: Session, plan: FeePlan) -> set[uuid.UUID]:
             break
         current = previous
     return chain
+
+
+def _plan_lines_had(
+    session: Session, account_ids: Sequence[uuid.UUID], chain: set[uuid.UUID]
+) -> dict[uuid.UUID, set[tuple[int, uuid.UUID | None]]]:
+    """Per account, the lines applying the plan must not charge: those the plan already charged
+    (FM-02: add-on charges never stand in for a plan charge of the same line) and those a new
+    version handled as a plan-change proposal (FR-DDA-213): a fee added that way is owed
+    through the adjustment, and one that was refused stays refused."""
+    out: dict[uuid.UUID, set[tuple[int, uuid.UUID | None]]] = {
+        aid: {(b.instalment_no, b.head_id) for b in buckets if b.plan_charged}
+        for aid, buckets in ledger.buckets_by_account(session, account_ids).items()
+    }
+    for aid, lines in repo.plan_change_lines(session, account_ids, chain).items():
+        out.setdefault(aid, set()).update(lines)
+    return out
 
 
 # --- new versions: differences as adjustments (FR-FEE-004) --------------------------------------
