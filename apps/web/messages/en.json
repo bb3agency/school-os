@@ -3672,6 +3672,10 @@
       "notice_has_blanks": "Fill in or remove the blanks in square brackets, such as [date]."
     },
     "api": {
+      "part_not_loaded": {
+        "title": "This part of the page did not load",
+        "body": "Check your internet connection, then try again. If it still does not load, SchoolOS may have been updated: note down what you have typed and not saved, then reload the page."
+      },
       "year_result_changed": {
         "title": "Someone else changed these results",
         "body": "Reload the section, check the results again and save once more."
