@@ -920,6 +920,29 @@ def test_FR_DOC_008_scanner_outage_retries_then_fails(world: Any, api: Any) -> N
     assert service.scan_version(*ids, scanner=DEV_SCANNER) == "failed", "never flips to ready"
 
 
+def test_FR_DDA_205_a_version_whose_check_failed_can_be_uploaded_again(
+    world: Any, api: Any
+) -> None:
+    """The virus checker was away: the same file uploaded again is checked again, not refused as
+    "the same as the current version" (that version is never served)."""
+    who = world.person("office_admin")
+    doc = new_document(api, who)
+    data = S.pdf("checker-away")
+
+    def add() -> Any:
+        up = upload(api, who, data, document_id=doc["id"])
+        body = {"upload_id": up["upload_id"]}
+        return api.call(who, "POST", f"/api/v1/documents/{doc['id']}/versions", json=body)
+
+    second = add()
+    assert second.status_code == 202, second.text
+    version = uuid.UUID(second.json()["current_version"]["id"])
+    service.mark_scan_failed(world.a.tenant_id, uuid.UUID(doc["id"]), version, "scan_unavailable")
+    again = add()
+    assert again.status_code == 202, again.text
+    assert again.json()["current_version"]["version_no"] == 3
+
+
 # --- downloads ------------------------------------------------------------------------------
 
 

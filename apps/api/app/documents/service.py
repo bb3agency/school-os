@@ -1141,7 +1141,12 @@ def add_version(
     store = get_object_store()
     verified = _verify_object(store, intent)
     latest = repo.get_version(session, doc.id)
-    if latest is not None and latest.sha256 == verified.sha256:
+    # A version the check refused is never served: the same file may be tried again (FR-DDA-205).
+    if (
+        latest is not None
+        and latest.status not in UNUSABLE_STATUSES
+        and latest.sha256 == verified.sha256
+    ):
         _request_discard_committed(intent.tenant_id, intent.object_key)
         raise Conflict("This file is the same as the current version.", code="version_unchanged")
     final_key = _promote(session, store, intent, verified)
