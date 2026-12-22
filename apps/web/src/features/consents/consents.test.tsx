@@ -9,7 +9,7 @@ import { buildDecisionSchema, StudentConsentsPanel } from "./StudentConsentsPane
 import { ID, me } from "@/test/records-fixtures";
 import { messages, renderWithIntl } from "@/test/render";
 import { ConsentsScreen } from "./ConsentsScreen";
-import { PurposesScreen, versionWarning } from "./PurposesScreen";
+import { PurposesScreen, purposeKey, versionWarning } from "./PurposesScreen";
 import { formsHref, nextDecisions, type Purpose, type PurposeList } from "./types";
 import { duplicateLandmarks } from "@/test/landmarks";
 
@@ -283,6 +283,49 @@ describe("one request per click or submit (XP-05, FR-DPDP-020, FR-DPDP-021)", ()
     });
     fireTwice(enable, "click");
     await expectOneCall(stub, "POST /bff/api/v1/consent-purposes");
+  });
+
+  it("FR-SHW-004: the school's own purpose needs no code: it is made from the name", async () => {
+    setMe(["tenant.settings.manage"]);
+    stub.routes["GET /bff/api/v1/consent-purposes"] = () => Response.json(list());
+    stub.routes["POST /bff/api/v1/consent-purposes"] = () =>
+      Response.json(purpose(), { status: 201 });
+    const user = userEvent.setup();
+    renderWithIntl(<PurposesScreen />);
+    await user.click(await screen.findByRole("button", { name: cm.purposes.add }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getAllByRole("textbox")).toHaveLength(2);
+    await user.type(dialog.getByLabelText(cm.purposes.labelEn), "Website photos");
+    await user.type(
+      dialog.getByLabelText(cm.purposes.descriptionLabel),
+      "Photos of the class on the website, for one year.",
+    );
+    await user.click(dialog.getByRole("button", { name: cm.purposes.addConfirm }));
+    await waitFor(() => expect(stub.callsTo("POST /bff/api/v1/consent-purposes")).toHaveLength(1));
+    const [call] = stub.callsTo("POST /bff/api/v1/consent-purposes");
+    // "website_photos" is taken in this school.
+    expect(JSON.parse(call?.body ?? "{}")).toMatchObject({
+      key: "website_photos_2",
+      label_en: "Website photos",
+    });
+    // The list names a purpose by its words, never by the key.
+    expect(screen.queryByText("website_photos")).toBeNull();
+  });
+
+  it("FR-SHW-004: every name gives a key the API takes", () => {
+    const none = new Set<string>();
+    expect(purposeKey("Photos on the school website", none)).toBe("photos_on_the_school_website");
+    for (const name of [
+      "AI",
+      "3D printing club",
+      "ఫోటోలు",
+      "É",
+      "x".repeat(120),
+      "a ".repeat(60),
+    ]) {
+      expect(purposeKey(name, none)).toMatch(/^[a-z][a-z0-9_]{2,40}$/);
+      expect(purposeKey(name, new Set([purposeKey(name, none)]))).toMatch(/^[a-z][a-z0-9_]{2,40}$/);
+    }
   });
 
   it("recording a family's decision sends one POST for two synchronous submits", async () => {

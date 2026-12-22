@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { platformNavGroups, visiblePlatformNav } from "./PlatformShell";
+import { closedPlatformPages, platformNavGroups, visiblePlatformNav } from "./PlatformShell";
 import routeMap from "./route-permissions.json";
 import { SCHOOL_ACTIONS } from "./school-actions";
+import { SCHOOL_SUBPAGES } from "./school-subpages";
 import {
   type NavTranslate,
   type SchoolFeatures,
+  closedSchoolPages,
   schoolNavGroups,
   visibleSchoolNav,
 } from "./SchoolShell";
@@ -423,6 +425,41 @@ describe("FR-UX-NAV-001: navigation matches what the API lets each role use", ()
     for (const route of ["GET /api/v1/platform/plans", "GET /api/v1/platform/plans/{plan_id}"]) {
       expect(ROUTES[route]?.any_of).toContain("platform.tenants.provision");
     }
+  });
+
+  it("FR-SHW-001: a page is closed only to people the API refuses its reading calls", () => {
+    const isRead = (route: string) => route.startsWith("GET ") || route.endsWith("/search");
+    const readable = (landing: Landing, grants: Grants) =>
+      landing.some((routes) => {
+        const reads = routes.filter(isRead);
+        return reads.length > 0 && reads.every((route) => allowed(route, grants));
+      });
+    // Reading is not enough for these: the marks grid needs its own read permission (GET .../marks),
+    // and the fee counter and provisioning are forms.
+    const NOT_BY_READING = ["/marks", "/fees/collect", "/platform/provision"];
+    const problems: string[] = [];
+    for (const { role, grants, permissions } of [...schoolRoles, ...singlePermissionRoles]) {
+      const closed = closedSchoolPages(schoolNavGroups(t), permissions);
+      for (const page of closed) {
+        const landing = SCHOOL_LANDING[page];
+        if (landing && !NOT_BY_READING.includes(page) && readable(landing, grants))
+          problems.push(`${role}: ${page} is closed`);
+      }
+      for (const { href, reads } of SCHOOL_SUBPAGES) {
+        const usable = reads.every((route) => allowed(route, grants));
+        if (closed.includes(href) === usable) problems.push(`${role}: ${href} usable=${usable}`);
+      }
+    }
+    for (const { role, grants, permissions } of operatorRoles) {
+      for (const page of closedPlatformPages(platformNavGroups(t), permissions)) {
+        if (!NOT_BY_READING.includes(page) && readable(PLATFORM_LANDING[page]!, grants))
+          problems.push(`${role}: ${page} is closed`);
+      }
+    }
+    expect(problems).toEqual([]);
+    // Unknown permissions, or a paused school (no permissions at all), close nothing.
+    expect(closedSchoolPages(schoolNavGroups(t), null)).toEqual([]);
+    expect(closedSchoolPages(schoolNavGroups(t), [])).toEqual([]);
   });
 
   it("FR-UX-NAV-003: the owner opens the admissions reports, not the register (Q3 gap)", () => {

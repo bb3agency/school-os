@@ -90,6 +90,14 @@ interface Finding {
   problem: string;
 }
 
+/**
+ * Calls whose refusal is the answer the screen is built on (FR-SHW-006): the API says "not found"
+ * for the Tally connector while SchoolOS has not switched it on for the school (ADR-0032), and the
+ * screen says that in words. Forgiven only where those words are on the screen.
+ */
+const TALLY_CALL = /^\/bff\/api\/v1\/tally\/(status|dues|parties|vouchers\/check)$/;
+const TALLY_OFF = /The Tally connector is not (switched )?on/;
+
 /** Not a fault of the page: what the crawler itself refused, and the dev server's own lines. */
 const NOISE = /\[HMR\]|React DevTools|crawl-blocked|status of 418|status of [45]\d\d/;
 
@@ -98,6 +106,7 @@ class Crawl {
   readonly timings: Record<string, number> = {};
   private now = { screen: "", from: "", size: "1366" };
   private shot = 0;
+  private tallyRefused: string[] = [];
   private readonly known = new Set<string>();
   private readonly tried = new Set<string>();
 
@@ -122,6 +131,10 @@ class Crawl {
         .then((problem: { code?: string }) => {
           // "Is this part of SchoolOS offered here?" is asked this way on a student's page.
           if (problem.code === "module_unavailable") return;
+          if (response.status() === 404 && TALLY_CALL.test(url.pathname)) {
+            this.tallyRefused.push(`404 ${url.pathname}`);
+            return;
+          }
           const before = this.now;
           this.now = { screen, from, size };
           this.note(
@@ -186,6 +199,7 @@ class Crawl {
     const { page } = this;
     this.shot += 1;
     this.now = { screen: target.replace(UUID, "ID"), from, size: "1366" };
+    this.tallyRefused = [];
     await page.setViewportSize(OFFICE_PC);
     const started = Date.now();
     const response = await page.goto(target).catch((error: Error) => {
@@ -205,6 +219,7 @@ class Crawl {
         .innerText()
         .catch(() => "")
     ).trim();
+    if (!TALLY_OFF.test(text)) for (const call of this.tallyRefused) this.note(call);
     const linked = from !== "(typed)";
     if (/you can.t open this|no access|don.t have access|not allowed to/i.test(text) && linked)
       this.note(`no access, linked from ${from}: "${text.slice(0, 120)}"`);

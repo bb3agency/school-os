@@ -415,8 +415,11 @@ function EntryForm({
 
   const canAddParents = permissions.has(PERM.updateNonIdentity);
   const check = useEntryCheck(typed, canAddParents);
-  const proposal = useApiQuery(["staff", "students", "next-number", kept], () =>
-    unwrap(api.GET("/api/v1/students/next-admission-number")),
+  // The form is drawn before /me has answered; a number is asked for only once the person may add.
+  const proposal = useApiQuery(
+    ["staff", "students", "next-number", kept],
+    () => unwrap(api.GET("/api/v1/students/next-admission-number")),
+    { enabled: permissions.has(PERM.create) },
   );
   const nextNumber = proposal.status === "ready" ? (proposal.data.admission_no ?? "") : "";
 

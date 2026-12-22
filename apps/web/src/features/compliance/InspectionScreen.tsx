@@ -197,7 +197,7 @@ function ItemsTable({ pack }: { pack: ReadinessPack }) {
         return (
           <Link
             href={href}
-            className="text-sm text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-6 items-center text-sm text-primary underline-offset-4 hover:underline"
             aria-label={t("openAria", { name: item.label })}
           >
             {t(`where.${item.source}`)}
@@ -404,7 +404,7 @@ function PackLog() {
           href={indexHref(row.id)}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-sm text-primary underline-offset-4 hover:underline"
+          className="inline-flex min-h-6 items-center text-sm text-primary underline-offset-4 hover:underline"
           aria-label={t("printAria", { name: row.pack_label })}
         >
           {t("print")}

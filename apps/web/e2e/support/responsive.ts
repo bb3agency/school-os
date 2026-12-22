@@ -358,10 +358,15 @@ export function detectLayout({ vw }: { vw: number }): LayoutReport {
         document.querySelector(
           `button[aria-expanded="false"][aria-controls="${CSS.escape(el.id)}"]`,
         ) !== null;
+      // Fifth exception (FR-SHW-005, notifications of one kind): the digest in the line that opens
+      // them, cut to two lines; pressing that same line shows every one of them whole.
+      const digest =
+        s.webkitLineClamp !== "none" && el.closest("details:not([open]) > summary") !== null;
       if (
         !decorative &&
         !codeInput &&
         !expandable &&
+        !digest &&
         /(hidden|clip)/.test(s.overflowX) &&
         el.scrollWidth > el.clientWidth + 1 &&
         !fullTextKept

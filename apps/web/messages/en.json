@@ -106,7 +106,12 @@
     "collapse": "Collapse menu",
     "expand": "Expand menu",
     "currentSchool": "Current school",
-    "account": "Your account"
+    "account": "Your account",
+    "closed": {
+      "title": "You can't open this page",
+      "body": "Your role doesn't include it. Ask the person who gives out roles if you need it.",
+      "home": "Go to home"
+    }
   },
   "ui": {
     "more": "More",
@@ -4351,7 +4356,6 @@
     "invalidHeadCode": "Use up to 20 letters, digits, - or _, starting with a letter or digit, for example TUI.",
     "invalidKeyId": "Enter the key id as Razorpay shows it: rzp_live_ or rzp_test_ and letters or digits.",
     "descriptionTooShort": "Write at least 10 characters.",
-    "purposeKey": "Use lowercase letters, digits and _, starting with a letter, 3 to 41 characters.",
     "notInFuture": "This can't be in the future.",
     "chooseCategories": "Tick at least one kind of data.",
     "summaryPersonalData": "Write kinds of data and counts only: no phone, Aadhaar or other long numbers, and no e-mail addresses.",
@@ -15415,8 +15419,6 @@
       "addConfirm": "Add the purpose",
       "labelEn": "Name on the form",
       "labelEnHint": "For example: Photos on the school website.",
-      "key": "Short code",
-      "keyHint": "Lowercase letters, digits and _, starting with a letter, for example website_photos. It can't be changed later.",
       "descriptionLabel": "What, why, who receives it and for how long",
       "descriptionHint": "Families read this on the form. 10 to 1,000 characters.",
       "edit": "Edit",

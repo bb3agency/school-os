@@ -124,7 +124,12 @@ function SameKind({
           <span className={cn("block", unread.length > 0 && "font-semibold")}>
             {t("sameKind", { title: first.title, count: items.length })}
           </span>
-          {about ? <span className="line-clamp-2 text-sm text-ink-muted">{about}</span> : null}
+          {/* Opened, each notice below says its own: the digest would only repeat it, cut off. */}
+          {about ? (
+            <span className="line-clamp-2 text-sm text-ink-muted group-open/kind:hidden">
+              {about}
+            </span>
+          ) : null}
           {unread.length > 0 ? (
             <span className="num block text-xs text-ink-subtle">
               {t("sameKindUnread", { count: unread.length })}
