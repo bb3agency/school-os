@@ -178,7 +178,7 @@ admin. Say once, at the start: "Everything you see is made-up sample data."
 
 | Minute | Show | Say (in your own words) |
 |---|---|---|
-| 0-1 | **Home** as the office admin | The office enters a student once; SchoolOS checks it against the other sources before any portal deadline. 15 blocking problems, the work waiting. |
+| 0-1 | **Home** as the office admin | The office enters a student once; SchoolOS checks it against the other sources before any portal deadline. About 15 blocking problems, the work waiting. |
 | 1-2 | **Imports** | Schools start from the spreadsheet they already have; an import can be undone for 24 hours. (Show the screen; do not upload a real file.) |
 | 2-4 | **Checks and submissions → Board readiness** (AP SSC 2027) | Which Class X students are ready for the board portal and which are not, and why. Open one student: the register says one spelling, Aadhaar-as-printed another. |
 | 4-5 | **Follow-ups** and **UDISE+ to-do** | Who must fix it: the parent (Aadhaar update) or the MEO (UDISE+). Slips already given; the two UDISE+ requests are overdue after 14 days. Print a parent slip. |

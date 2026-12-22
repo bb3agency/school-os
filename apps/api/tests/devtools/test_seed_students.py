@@ -223,7 +223,7 @@ def test_docs12_s3_register_pages_and_circulars_are_stored(seeded: Seeded) -> No
     types = sorted(seeded.store.objects[k].content_type for k in stored)
     assert types.count("image/png") == 2
     assert (
-        types.count("application/vnd.openxmlformats-officedocument.wordprocessingml.document") == 6
+        types.count("application/vnd.openxmlformats-officedocument.wordprocessingml.document") == 8
     )
 
 
