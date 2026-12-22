@@ -13536,6 +13536,10 @@
         "title": "Refund too large",
         "body": "The refund is more than this receipt took and was not refunded yet."
       },
+      "cancellation_pending": {
+        "title": "A cancellation is waiting",
+        "body": "Decide the cancellation of this receipt under Fee approvals first. Nothing is paid back while it waits."
+      },
       "receipt_has_refunds": {
         "title": "Receipt has a refund",
         "body": "A receipt with a refund cannot be cancelled."

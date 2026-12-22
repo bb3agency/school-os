@@ -395,6 +395,34 @@ describe("receipt page", () => {
     expect(call?.headers.get("Idempotency-Key")).toBeTruthy();
   });
 
+  it("FR-DDA-115 offers no refund while a cancellation of the receipt is waiting", async () => {
+    signedIn([COLLECT, "fee.refund.request"]);
+    const waiting: NonNullable<Receipt["cancellation"]> = {
+      id: "0192f3a4-0000-7000-8000-00000000f901",
+      receipt_id: RECEIPT,
+      receipt_number: "RCT/2026-27/000123",
+      reason_code: "cheque_dishonoured",
+      reason: "The bank returned it",
+      status: "pending",
+      requested_by: MEMBER,
+      requested_by_name: "Synthetic Clerk",
+      requested_at: "2026-10-17T06:00:00Z",
+      decided_by: null,
+      decided_by_name: null,
+      decided_at: null,
+      decision_note: null,
+      cancelled_on: null,
+      version: 1,
+    };
+    stub.routes[`GET /bff/api/v1/fees/receipts/${RECEIPT}`] = () =>
+      Response.json(receipt({ cancellation: waiting }));
+    const user = userEvent.setup();
+    renderWithIntl(<ReceiptDetailScreen receiptId={RECEIPT} />);
+    await user.click(await screen.findByRole("button", { name: messages.en.ui.more }));
+    expect(screen.getByRole("menuitem", { name: en.receipt.downloadPdf })).toBeInTheDocument();
+    expect(screen.queryByRole("menuitem", { name: en.receipt.requestRefund })).toBeNull();
+  });
+
   it("SEC-010 WS-03: a receipt PDF link that is not https is refused with an error, never opened", async () => {
     signedIn([COLLECT]);
     stub.routes[`GET /bff/api/v1/fees/receipts/${RECEIPT}`] = () =>
