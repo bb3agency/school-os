@@ -374,6 +374,40 @@ def test_FR_YEAR_001_undo_leaves_only_the_students_changed_since(
     assert again.json()["counts"]["promoted"] == 1
 
 
+def test_FR_DDA_238_undo_takes_back_a_child_moved_to_another_section_of_the_new_class(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """Sections are made up again in the days after a promotion, with "Change class" on the
+    student's page, which opens a new enrolment. Those children stayed in the new year while
+    everybody else went back."""
+    pair = P.year_pair(
+        school,
+        source={"VIII": ("A",), "IX": ("A",)},
+        target={"VIII": ("A",), "IX": ("A", "B", "C")},
+    )
+    office = school.people["office_admin"]
+    sid = P.enrolled(school, pair.section("from", "VIII"), name="Synthetica Reshuffled")
+    assert _call(api, school, "commit", pair, json=P.body(pair)).status_code == 201
+    for name in ("B", "C"):
+        moved = api.call(
+            office,
+            "POST",
+            f"/api/v1/students/{sid}/enrollments",
+            json={"section_id": str(pair.section("to", "IX", name))},
+        )
+        assert moved.status_code == 201, moved.text
+    listing = f"/api/v1/academic-years/{pair.from_year}/promotions"
+    assert api.call(office, "GET", listing).json()[0]["changed_student_ids"] == []
+
+    res = _call(api, school, "undo", pair)
+
+    assert res.status_code == 200, res.text
+    assert res.json()["changed_student_ids"] == []
+    assert [(e["section_id"], e["status"]) for e in _enrolments(admin_engine, sid)] == [
+        (pair.section("from", "VIII"), "active")
+    ]
+
+
 def test_FR_YEAR_001_undo_refused_when_every_student_changed(school: Any, api: Any) -> None:
     pair = P.year_pair(school)
     sid = P.enrolled(school, pair.section("from", "IX"))

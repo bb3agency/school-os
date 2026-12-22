@@ -4112,7 +4112,9 @@ def list_promotions(
     for r in runs:
         changed: frozenset[uuid.UUID] = frozenset()
         if r.status == "committed" and now < r.committed_at + UNDO_WINDOW:
-            changed = _changed_since(session, year.id, repo.promotion_items(session, r.id))
+            items = repo.promotion_items(session, r.id)
+            moved = _moved_within_class(session, items)
+            changed = _changed_since(session, year.id, items, moved)
         out.append(_run_out(r, now, names, changed=changed))
     return out
 
@@ -4269,15 +4271,54 @@ def register_leaver_check(
         _leaver_checks.append(check)
 
 
+def _moved_within_class(
+    session: Session, items: Sequence[Any]
+) -> dict[uuid.UUID, list[uuid.UUID]]:
+    """FR-DDA-238: the students of a promotion whose only change since is another section of the
+    class it put them in ("Change class" opens a new enrolment and ends the promotion's own),
+    with every enrolment they have had in the new year: an undo takes back all of them."""
+    opened = {i.student_id: i.to_enrollment_id for i in items if i.to_enrollment_id is not None}
+    histories: dict[uuid.UUID, list[Any]] = {}
+    for row in repo.enrollments_of_many(session, list(opened)):
+        histories.setdefault(row.student_id, []).append(row)
+    classes: dict[uuid.UUID, dict[uuid.UUID, uuid.UUID]] = {}
+    out: dict[uuid.UUID, list[uuid.UUID]] = {}
+    for student_id, enrollment_id in opened.items():
+        rows = histories.get(student_id, [])
+        first = next((r for r in rows if r.id == enrollment_id), None)
+        if first is None or first.status != "transferred":
+            continue
+        year_id = first.academic_year_id
+        if year_id not in classes:
+            classes[year_id] = {
+                s.id: s.class_id
+                for s in tenancy.list_sections(session, academic_year_id=year_id)
+            }
+        class_of = classes[year_id]
+        mine = [r for r in rows if r.academic_year_id == year_id]
+        if (
+            sorted(r.status for r in mine if r.status != "transferred") == ["active"]
+            and len({class_of.get(r.section_id) for r in mine}) == 1
+        ):
+            out[student_id] = [r.id for r in mine]
+    return out
+
+
 def _changed_since(
-    session: Session, year_id: uuid.UUID, items: Sequence[Any], *, lock: bool = False
+    session: Session,
+    year_id: uuid.UUID,
+    items: Sequence[Any],
+    moved: Collection[uuid.UUID],
+    *,
+    lock: bool = False,
 ) -> frozenset[uuid.UUID]:
     """FR-YEAR-001: the students of a promotion whom somebody dealt with after it, so an undo
     leaves them as they are: the enrolment it opened was ended (the child left, or was moved to
     another class by hand), the one it closed was opened again, the child was enrolled in the old
     year again, or a graduate's status changed, they got a transfer certificate, or a live record
     holds their PEN or APAAR ID (FR-STU-018). A corrected roll number or another section of the
-    same class is no reason: the undo takes that back with the enrolment."""
+    same class (``moved``, :func:`_moved_within_class`) is no reason: the undo takes that back
+    with the enrolment."""
     ids = [i.student_id for i in items]
     new_ids = [i.to_enrollment_id for i in items if i.to_enrollment_id is not None]
     states = repo.enrollment_states(
@@ -4293,7 +4334,7 @@ def _changed_since(
             same = status == "graduated"
         else:
             new = states.get(item.to_enrollment_id, ("", 0))[0]
-            same = new == "active" and status in repo.LIVE_STATUSES
+            same = (new == "active" or item.student_id in moved) and status in repo.LIVE_STATUSES
         if old != "completed" or not same:
             changed.add(item.student_id)
     for check in _leaver_checks:
@@ -4332,12 +4373,18 @@ def undo_promotion(session: Session, ctx: UserContext, year_id: uuid.UUID) -> Pr
             code="promotion_undo_expired",
         )
     everyone = repo.promotion_items(session, run.id)
-    changed = _changed_since(session, year.id, everyone, lock=True)
+    moved = _moved_within_class(session, everyone)
+    changed = _changed_since(session, year.id, everyone, moved, lock=True)
     items = [i for i in everyone if i.student_id not in changed]
     if not items:
         raise _promotion_has_dependents()
     old_ids = [i.from_enrollment_id for i in items]
-    new_ids = [i.to_enrollment_id for i in items if i.to_enrollment_id is not None]
+    new_ids = [
+        enrollment_id
+        for i in items
+        if i.to_enrollment_id is not None
+        for enrollment_id in moved.get(i.student_id, [i.to_enrollment_id])
+    ]
     # The reopened enrolments must not land in archived structure (409 structure_archived);
     # their sections stay locked against a concurrent archive (FR-TEN-010).
     tenancy.lock_enrolment_targets(session, repo.enrollment_section_ids(session, old_ids))
