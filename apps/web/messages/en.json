@@ -12928,6 +12928,8 @@
       "useOldestFirst": "Use oldest due first",
       "changeAllocation": "Change allocation",
       "save": "Save and print",
+      "autopayTitle": "Autopay is about to collect this fee",
+      "autopayBody": "{amount} is due to be debited from the parent’s bank on {date}. If you take it here as well, the parent pays twice and one payment has to be refunded.",
       "dayClosedTitle": "Today's collection is closed",
       "dayClosedBody": "No more receipts can be dated today. Ask the accountant; collection opens again tomorrow.",
       "savedTitle": "Receipt saved",

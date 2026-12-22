@@ -288,6 +288,29 @@ describe("fee counter (US-2102; docs/17 §5.8)", () => {
     ).toBeInTheDocument();
   });
 
+  it("FR-DDA-116 warns that an Autopay debit is about to collect this fee", async () => {
+    signedIn([COLLECT]);
+    stub.routes["GET /bff/api/v1/fees/status"] = () => Response.json(STATUS);
+    stub.routes[`GET /bff/api/v1/fees/accounts/${ACCOUNT}`] = () => Response.json(account());
+    stub.routes[`GET /bff/api/v1/fees/accounts/${ACCOUNT}/autopay`] = () =>
+      Response.json({
+        available: true,
+        mandate: {
+          status: "active",
+          next_debit: {
+            instalment_no: 2,
+            due_on: "2026-10-18",
+            amount: "3100.00",
+            status: "notified",
+            on: "2026-10-18",
+          },
+        },
+      });
+    renderWithIntl(<CounterScreen initialAccountId={ACCOUNT} />);
+    expect(await screen.findByText(en.counter.autopayTitle)).toBeInTheDocument();
+    expect(screen.getByText(/₹3,100\.00 is due to be debited/)).toHaveTextContent("18/10/2026");
+  });
+
   it("checks the UTR and refuses an amount above what is due before calling the API", async () => {
     signedIn([COLLECT]);
     stub.routes["GET /bff/api/v1/fees/status"] = () => Response.json(STATUS);
