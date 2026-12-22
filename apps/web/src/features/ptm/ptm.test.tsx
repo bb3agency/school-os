@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -299,6 +299,35 @@ describe("PTM screens (FR-PTM-030)", () => {
 });
 
 describe("PTM refusals are said in words (web audit A2, FR-UX-AUD-015)", () => {
+  it("FR-DDA-267: a family re-ticked while the attendance is still sending stays re-ticked", async () => {
+    school(["ptm.read", "ptm.attendance"]);
+    let answer: () => void = () => undefined;
+    const PUT = `PUT /bff/api/v1/ptm-events/${PTM}/sections/${SECTION}/attendance`;
+    stub.routes[PUT] = () =>
+      new Promise<Response>((resolve) => {
+        answer = () =>
+          resolve(
+            Response.json({
+              ...SECTION_VIEW,
+              students: [{ ...ASHA, attended: true, slot_version: 3 }, BALA],
+            }),
+          );
+      }) as unknown as Response;
+    const user = userEvent.setup();
+    renderWithIntl(<PtmMeetingScreen ptmId={PTM} />);
+    const family = await screen.findByRole("group", {
+      name: "Did the family of Asha Synthetic come",
+    });
+    await user.click(within(family).getByRole("radio", { name: "Came" }));
+    await user.click(screen.getByRole("button", { name: "Save attendance" }));
+    await waitFor(() => expect(stub.callsTo(PUT)).toHaveLength(1));
+    await user.click(within(family).getByRole("radio", { name: "Did not come" }));
+    await act(async () => answer());
+    await screen.findByText("Saved.");
+    expect(within(family).getByRole("radio", { name: "Did not come" })).toBeChecked();
+    expect(screen.getByRole("button", { name: "Save attendance" })).toBeEnabled();
+  });
+
   it("slots changed by someone else: says so, reads them again and keeps the choice", async () => {
     school(["ptm.read", "ptm.manage"]);
     stub.routes[`PUT /bff/api/v1/ptm-events/${PTM}/sections/${SECTION}/slots`] = () =>

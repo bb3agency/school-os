@@ -457,6 +457,11 @@ const ticksDraftSchema = z.record(z.string().regex(UUID_PATTERN), z.enum(["unset
 const CAME_OPTIONS: readonly Came[] = ["yes", "no", "unset"];
 type SaveKind = "slots" | "times" | "ticks";
 
+/** The choices typed since `sent` went to the school (by student). */
+function unsent<T>(now: Record<string, T>, sent: Record<string, T>): Record<string, T> {
+  return Object.fromEntries(Object.entries(now).filter(([id, value]) => sent[id] !== value));
+}
+
 function SectionPanel({
   event,
   section,
@@ -525,8 +530,9 @@ function SectionPanel({
     try {
       const out = await call();
       queryClient.setQueryData(PTM_KEYS.section(event.id, section.section_id), out);
-      if (kind === "times") setTimes({});
-      if (kind === "ticks") setTicks({});
+      // FR-DDA-267: forget what was sent; a family changed while it was on its way stays.
+      if (kind === "times") setTimes((now) => unsent(now, times));
+      if (kind === "ticks") setTicks((now) => unsent(now, ticks));
       if (kind === "slots") intent.succeeded();
       setSaved(true);
       // The counts above the list; the save itself is done (a slow phone does not wait for them).
