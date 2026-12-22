@@ -127,6 +127,17 @@ describe("DataTableV2 (docs/17 §4.3)", () => {
     expect(screen.getByRole("table")).toHaveAttribute("data-density", "compact");
   });
 
+  it("FR-DDA-191: the tick boxes of a selectable table are not printed", () => {
+    renderWithIntl(
+      table(ready(ROWS), {
+        selection: { rowLabel: (row) => `Select ${row.name}`, actions: () => null },
+      }),
+    );
+    for (const box of screen.getAllByRole("checkbox", { name: /^Select / })) {
+      expect(box.closest("th, td")).toHaveAttribute("data-print", "hide");
+    }
+  });
+
   it("selection: named checkboxes, select all, a bulk bar with the count and actions", async () => {
     const user = userEvent.setup();
     const exportRows = vi.fn();

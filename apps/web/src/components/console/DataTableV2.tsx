@@ -376,8 +376,10 @@ export function DataTableV2<T>({
           <thead>
             <tr>
               {selection ? (
+                // FR-DDA-191: tick boxes are for the screen, not the printed list.
                 <th
                   scope="col"
+                  data-print="hide"
                   className="sticky top-0 z-[2] w-10 border-b border-border bg-surface-muted ps-4 pe-1"
                 >
                   <label className={TICK}>
@@ -424,7 +426,7 @@ export function DataTableV2<T>({
                   )}
                 >
                   {selection ? (
-                    <td className="w-10 ps-4 pe-1 align-middle">
+                    <td data-print="hide" className="w-10 ps-4 pe-1 align-middle">
                       <label className={TICK}>
                         <input
                           type="checkbox"
