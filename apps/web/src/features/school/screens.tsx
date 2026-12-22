@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { CursorPagination, usePagedList } from "@/features/students/paging";
+import { useStaffMe } from "@/features/students/me";
 import { unwrap, useBffClient } from "@/lib/bff/query";
 import { auditFilterProblems, auditQuery, type AuditFilters } from "./audit-filters";
 import { AuditView } from "./AuditView";
@@ -17,6 +18,7 @@ export { toIsoDate, type AuditFilters } from "./audit-filters";
 export function AuditScreen({ filters = {} }: { filters?: AuditFilters }) {
   const api = useBffClient("staff");
   const t = useTranslations("school.audit");
+  const permissions = useStaffMe()?.permissions ?? null;
   const query = { limit: 100, ...auditQuery(filters) };
   const refused = auditFilterProblems(filters).length > 0;
   // Every page (docs/09 §2): one day of a busy school is more than 100 events.
@@ -36,6 +38,7 @@ export function AuditScreen({ filters = {} }: { filters?: AuditFilters }) {
     <AuditView
       events={refused ? { status: "ready", data: [] } : rows}
       filters={filters}
+      permissions={permissions}
       footer={
         paged ? (
           <CursorPagination label={t("pagesLabel")} pageSize={query.limit} {...pager} />

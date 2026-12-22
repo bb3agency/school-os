@@ -264,11 +264,6 @@ export function OperatorsScreen() {
       cell: (role) => <Badge tone="violet">{t(`roles.${role}`)}</Badge>,
     },
     { key: "hint", header: t("colRoleHint"), cell: (role) => t(`roleHints.${role}`) },
-    {
-      key: "key",
-      header: t("colRoleKey"),
-      cell: (role) => <code className="font-mono text-xs">{role}</code>,
-    },
   ];
 
   return (

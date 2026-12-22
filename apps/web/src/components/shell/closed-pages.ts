@@ -48,6 +48,11 @@ export const CLOSABLE_PAGES: readonly ClosablePage[] = [
   },
   { href: "/audit", permission: "audit.read", reads: ["GET /api/v1/audit/events"] },
   {
+    href: "/support",
+    permission: "support.ticket.create",
+    reads: ["GET /api/v1/support/tickets"],
+  },
+  {
     href: "/certificates",
     permission: ["certificate.read", "certificate.issue", "certificate.approve"],
     reads: ["GET /api/v1/certificates"],

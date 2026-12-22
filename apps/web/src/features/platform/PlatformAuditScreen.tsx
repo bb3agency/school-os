@@ -47,19 +47,24 @@ function dayBound(value: string | undefined, end: boolean): string | undefined {
   return `${date.toISOString().slice(0, 10)}T00:00:00+05:30`;
 }
 
+/** A code of the control plane in words: invoice_number → invoice number (FR-SHW-011). The CSV and
+ * the Action column keep the codes: the Action filter takes them as they are. */
+const words = (code: string): string =>
+  /^[a-z]+(_[a-z0-9]+)+$/.test(code) ? code.replaceAll("_", " ") : code;
+
 /** One value of an event's details in words; a value inside a value stands in brackets. */
 function valueText(value: unknown): string {
   if (Array.isArray(value)) return value.map(valueText).join(", ");
   if (value !== null && typeof value === "object")
     return `(${summaryText(value as Record<string, unknown>)})`;
-  return String(value);
+  return words(String(value));
 }
 
 /** What has no value (a filter that was not set) is left out. */
 function summaryText(summary: Record<string, unknown>): string {
   return Object.entries(summary)
     .filter(([, value]) => value !== null && value !== undefined && value !== "")
-    .map(([key, value]) => `${key}: ${valueText(value)}`)
+    .map(([key, value]) => `${words(key)}: ${valueText(value)}`)
     .join("; ");
 }
 
@@ -178,7 +183,11 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
     {
       key: "school",
       header: t("colSchool"),
-      cell: (row) => <Value>{row.subject_tenant_id ? nameOf(row.subject_tenant_id) : null}</Value>,
+      cell: (row) => (
+        <span className="block min-w-40">
+          <Value>{row.subject_tenant_id ? nameOf(row.subject_tenant_id) : null}</Value>
+        </span>
+      ),
     },
     {
       key: "resource",
@@ -195,7 +204,7 @@ export function PlatformAuditScreen({ filters = {} }: { filters?: PlatformAuditF
           </Link>
         ) : (
           <code className="font-mono text-xs">
-            {`${row.resource_type}${row.resource_id ? ` · ${row.resource_id.slice(0, 8)}` : ""}`}
+            {`${words(row.resource_type)}${row.resource_id ? ` · ${row.resource_id.slice(0, 8)}` : ""}`}
           </code>
         ),
     },

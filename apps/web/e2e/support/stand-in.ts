@@ -563,6 +563,9 @@ const OPERATOR_PERMISSIONS = [
   "platform.operators.manage",
   "platform.identity.recover",
   "platform.breakglass.request",
+  // FR-SHW-001: a page outside the role is closed; the sweeps check these two as well.
+  "platform.groups.read",
+  "platform.flags.read",
 ];
 
 /** D57 plan-limit crossings (counts only): one school at its limit, one at 80 %. */

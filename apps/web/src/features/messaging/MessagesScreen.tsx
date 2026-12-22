@@ -420,7 +420,8 @@ export function MessagesScreen({
           studentId={studentId}
           guardianId={guardianId}
           before={
-            !studentId && !guardianId ? (
+            // Asked only once it is known that this person may read messages (FR-SHW-002).
+            allowed && !studentId && !guardianId ? (
               <>
                 <BroadcastsCard />
                 <AutomaticCard />

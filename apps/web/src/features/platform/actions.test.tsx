@@ -1198,6 +1198,30 @@ describe("fleet, flags, audit, operators, announcements, break-glass, support", 
     expect(paged?.url.searchParams.get("cursor")).toBe("1");
   });
 
+  it("FR-SHW-011: audit: details and resources are read in words; the action stays what the filter takes", async () => {
+    stub.routes["GET /bff/api/v1/platform/audit/events"] = () =>
+      page([
+        {
+          id: "0192f3a4-0000-7000-8000-000000000001",
+          seq: 1,
+          occurred_at: "2026-09-26T04:30:00Z",
+          actor_type: "operator",
+          actor_id: OP,
+          action: "support_ticket.replied",
+          subject_tenant_id: null,
+          resource_type: "support_ticket",
+          resource_id: null,
+          summary: { invoice_number: "SOS/26-27/000014", roles: ["platform_owner"] },
+        },
+      ]);
+    renderWithIntl(<PlatformAuditScreen filters={{}} />);
+    expect(await screen.findByText("support ticket")).toBeVisible();
+    expect(
+      screen.getByText("invoice number: SOS/26-27/000014; roles: platform owner"),
+    ).toBeVisible();
+    expect(screen.getByText("support_ticket.replied")).toBeVisible();
+  });
+
   it("audit: verifies the chain and downloads CSV with Accept: text/csv", async () => {
     stub.routes["GET /bff/api/v1/platform/audit/events"] = (request) =>
       request.headers.get("accept") === "text/csv"
