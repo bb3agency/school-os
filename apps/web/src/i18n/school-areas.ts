@@ -453,6 +453,7 @@ export const SCHOOL_AREAS = {
     "common",
     "compliance",
     "disclosure",
+    "entryRecovery",
     "errors",
     "findings",
     "formKit.date",
