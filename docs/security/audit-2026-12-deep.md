@@ -131,3 +131,83 @@ PDFs; task and circular lists above one page.
 The second day and the seams: undo, cancel, reprint, re-issue, revert and another approver; next
 academic year; people and children leaving, across modules; every wave 1 fix read again by someone
 who did not write it.
+
+## Wave 2: the second day and the seams (6 agents)
+
+Fixed: 39 rows, FR-DDA-201..269 in docs/03 §3.155 (201..205 records, 213..220 fees, 225..229
+control plane, 237..244 year turn, 250..253 leaving, 261..269 screens and Ask). No migration, no
+contract change. Two agents found the Autopay-after-leaving bug separately (216 and 249); one fix
+is kept, the stricter one, and 249 is not a row. Wave 1 fixes found incomplete and completed: 106
+(204), 116 (217), 126 (241, a regression), 138 (202), 156 (227, 228), 167 (253), the unsaved-changes
+guard (261). The others read again held.
+
+| Class | Ids |
+|---|---|
+| Money taken, charged or given back wrongly | 213, 214, 215, 216, 218, 219 |
+| An official paper or register wrong or empty | 204, 237, 241, 244, 243 |
+| Typed work lost | 240, 261, 262, 265, 267, 268, 269 |
+| A dead end: a step that cannot be repeated or undone | 201, 203, 205, 225, 229, 238, 239 |
+| One failure stops everybody | 226 |
+| Somebody who left still reached, counted or relied on | 250, 251, 252 |
+| Text or figure that says something untrue | 217, 220, 227, 228, 242, 253, 263, 264, 266 |
+| Other | 202 |
+
+### Seen and not fixed
+
+- Money: a refund made on the Razorpay dashboard cannot be entered (`fees/online.py`
+  `apply_refund`); late fees accrue on leavers; a waiting negative plan change approved after a
+  concession can still leave a credit (`approve_adjustment`, not reproduced); no move to another
+  class's or category's plan; `followup_repository.paid_between` counts a refunded receipt.
+- Year turn: hall tickets, seating lists and PTM sheets of a finished year are empty after the
+  promotion; undo does not look at attendance or fee accounts made in the new year; the day view of
+  attendance is current-year only (FR-ATT-089).
+- Operators: an offboarding school pulls no incident notice (`breach_tasks.TENANT_STATUSES`); a
+  provisioning that failed for good cannot be abandoned; reactivating mid-period leaves no draft;
+  a group-billed school can show "Amount due ₹0.00" beside an overdue banner.
+- Screens: settings forms with a save bar have no leave warning (`useFormDirty`); support and Ask
+  memory boxes are wiped by `reset()` when a second message is typed while sending; several lists
+  keep no filter in the address.
+- Records: a pending duplicate of a cancelled certificate stays in the approval queue; a correction
+  past `expires_at` blocks a new one for up to a day.
+
+### Seen in the test run
+
+Twenty tests of `tests/security/test_authz_matrix.py` (export downloads) fail in shard 2 both on
+`main` and on this branch, and pass when run alone: building an export runs the data checks, and
+with the large school the shard has built up by then, the worker's transaction sits idle past the
+30 s limit while Python works (`IdleInTransactionSessionTimeout`, `dq/engine.py` `execute`), under
+coverage on a loaded 4-CPU machine. Whether a real large school can meet this is wave 3's to
+measure.
+
+### False alarms (do not report again)
+
+Money cancelled or refunded after a day close (dated the day of the decision); late online money on
+a closed day (next open day); a cancelled receipt's reprint; consent and APAAR lists of leavers;
+admit into next year's section; TC in the holidays after promotion; UDISE+ progression after
+promotion; `audit_view.to_csv` without a BOM (all ASCII); "Remove AI bundle" redrafting (the
+dialog says so).
+
+### Methods that worked
+
+Walking one school through time (new version, apply again; raise then concede; concede then lower;
+child leaves, then the plan changes); asking what each "current year" reader shows between the
+promotion and the first day; for every automatic action on money or messages, asking whether it
+looks at the child's status; "what if the person types while the request is in flight"; following
+the words of an error ("upload it again") back to the API; re-running wave 1's rules on data made
+before them. Reading long service files top to bottom found nothing.
+
+### Where nobody has looked yet (after wave 2)
+
+Tally connector and edge agent; financing and sponsor receipts after cancellation; DCB and period
+reports with plan-change adjustments; dedicated-tier provisioning and host scripts; operator
+screens in a browser; privacy access-report re-release and export expiry; consent and APAAR
+withdrawal then re-grant; fees of last year across the year turn; circulars and notices naming last
+year's sections; attendance shortage letters and exports of a past year; a real browser check of
+the Back and in-page link guard.
+
+### Wave 3 targets
+
+One agent per class of bug across the whole code: two people at once, double press and jobs that
+die half way; money and rounding; days, months and years (IST, financial year, 29 February); the
+wrong child, section, school or scope; list, count, filter, export and print disagreeing; a button
+a role sees and is refused, or the reverse; text that says something untrue.

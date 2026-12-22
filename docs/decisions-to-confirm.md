@@ -332,6 +332,13 @@ conservative ones.
 | D117 | A staff verification still pending does not replace a valid clear one | docs/03 §3.154 FR-DDA-167 |
 | D117 | The upload page says Ask the school cannot read scans, photos or Excel files yet | docs/03 §3.154 FR-DDA-175 |
 | D117 | While the sign-in details cannot be read, the menu shows only pages that need no permission; new "not saved yet" questions and a "not the whole list" line on printouts | docs/03 §3.154 FR-DDA-185, 190, 193, 194 |
+| D117 | A register photo already stored is read again; a certificate filed under Documents may also be uploaded as correction evidence (the school then holds it twice) | docs/03 §3.155 FR-DDA-201, 203 |
+| D117 | Fees after a new plan version: applying the plan again does not charge the added line twice; concessions use the fee as it now stands; lowering a fee gives back at most what is still asked; a child who left is asked no more | docs/03 §3.155 FR-DDA-213, 214, 215, 218, 219 |
+| D117 | UPI Autopay takes nothing by itself for a child who has left, not even what fell due before they left; the office settles it | docs/03 §3.155 FR-DDA-216 |
+| D117 | A certificate issued after the new year is made current, but before it begins, names the class the child has been sitting in | docs/03 §3.155 FR-DDA-237 |
+| D117 | A language the child does not take is left off the report card; seats for next year say promotions are not counted yet; past years' month registers stay open to whole-school staff | docs/03 §3.155 FR-DDA-241, 242, 244 |
+| D117 | Reminders about a student flag go to the principal when its owner can no longer open it | docs/03 §3.155 FR-DDA-250 |
+| D117 | On the three subject-choice grids, what is typed on screen stays when somebody else changed the same field, and is what Save sends | docs/03 §3.155 FR-DDA-268 |
 
 Questions the audit raised and did not answer (nothing built):
 
@@ -342,6 +349,10 @@ Questions the audit raised and did not answer (nothing built):
 | Report cards and the register count unmarked days as not present; a school that started mid-year prints a low figure. Warn at printing? | As built (FR-RC-007) |
 | UDISE+ "% marks" is total marks over total maximum, not the report card's weighted result. Which should the portal get? | As built |
 | The demo school keeps some student names in Telugu script while Telugu is hidden. Keep? | Kept: names in source documents are data |
+| Late fees go on being added for a child who has left, until written off. Stop them? | They keep accruing |
+| A refund made on the Razorpay dashboard cannot be entered in the ledger. Add a way to record it? | The ledger stays wrong for that receipt |
+| A new plan version that changes only due dates reaches existing accounts only after "Propose differences". Move them by itself, or say so on the screen? | Old due dates stay until pressed |
+| "Add student" offers this year's sections only, so an April admission for next year outside the admissions desk needs the new year made current first. Offer next year? | As built |
 
 ## Open product questions (no default built)
 
