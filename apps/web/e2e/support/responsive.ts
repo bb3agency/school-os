@@ -362,11 +362,15 @@ export function detectLayout({ vw }: { vw: number }): LayoutReport {
       // them, cut to two lines; pressing that same line shows every one of them whole.
       const digest =
         s.webkitLineClamp !== "none" && el.closest("details:not([open]) > summary") !== null;
+      // Sixth exception (docs/17 §4.6, FileField): the browser's own file picker lies fully
+      // transparent over the drop area, so its button text is never seen; the area's words are.
+      const filePicker = el instanceof HTMLInputElement && el.type === "file" && s.opacity === "0";
       if (
         !decorative &&
         !codeInput &&
         !expandable &&
         !digest &&
+        !filePicker &&
         /(hidden|clip)/.test(s.overflowX) &&
         el.scrollWidth > el.clientWidth + 1 &&
         !fullTextKept
