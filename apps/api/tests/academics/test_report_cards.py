@@ -989,3 +989,59 @@ def test_FR_DDA_126_a_subject_the_class_sat_is_not_dropped_from_a_card_without_m
         core.code,
         elective.code,
     }
+
+
+def test_FR_DDA_241_the_other_first_language_is_not_an_empty_line_on_a_card(own: Any) -> None:
+    """A class with two first languages (Telugu or Urdu), neither marked "optional": each child
+    sits one. FR-DDA-126 then printed the other one on every card as an empty line."""
+    for key in ("TELX", "URDX"):
+        created = _run(
+            own,
+            S.principal_ctx(own),
+            catalogue.add_subject,
+            own.ids["year"],
+            SubjectCreate(
+                class_id=own.ids["class_ix"],
+                code=key,
+                name=f"Synthetic {key}",
+                language_group="first_language",
+            ),
+        )
+        own.ids[f"subj_{key.lower()}"] = created.id
+    with tenant_session(own.tenant_id, S.principal_ctx(own).user_id) as db:
+        locked = next(
+            e.locked
+            for e in academics.list_exams(db, S.principal_ctx(own))
+            if e.id == own.ids["exam_sa1"]
+        )
+    if locked:
+        reason = ExamUnlockIn(reason="Synthetic language paper entry")
+        _run(own, S.principal_ctx(own), academics.unlock_exam, own.ids["exam_sa1"], reason)
+    for student, key in (("a1", "TELX"), ("a2", "URDX")):
+        entry = MarkIn(
+            student_id=own.ids[student],
+            subject=f"Synthetic {key}",
+            subject_id=own.ids[f"subj_{key.lower()}"],
+            max_marks=Decimal(100),
+            marks=Decimal(61),
+            absent=False,
+        )
+        _run(
+            own,
+            S.principal_ctx(own),
+            academics.record_marks,
+            own.ids["section_9a"],
+            own.ids["exam_sa1"],
+            MarksWrite(entries=[entry]),
+        )
+    _lock_all(own)
+    batch = _run(own, _exam_ctx(own), report_cards.generate, own.ids["section_9a"], "T1")
+    with tenant_session(own.tenant_id, S.principal_ctx(own).user_id) as db:
+        cards = {
+            c.student_id: {s["code"] for s in c.content["subjects"]}
+            for c in rrepo.cards_of(db, batch.id)
+            if c.generation == batch.generation
+        }
+    # a1 sits TELX and a2 URDX: each card has its own child's language only.
+    assert cards[own.ids["a1"]] & {"TELX", "URDX"} == {"TELX"}
+    assert cards[own.ids["a2"]] & {"TELX", "URDX"} == {"URDX"}

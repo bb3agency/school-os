@@ -317,23 +317,32 @@ def _roster(
 def _explicit_starts(
     session: Session, student_ids: Collection[uuid.UUID], section_id: uuid.UUID
 ) -> dict[uuid.UUID, dt.date]:
-    """FT-09 (FR-ATT-012): the explicit start date of each student's active enrolment in the
-    section. Implicit starts (defaulted dates) are left out: they are not checked."""
+    """FT-09 (FR-ATT-012): the explicit start date of each student's active (or, for a finished
+    year, completed) enrolment in the section. Implicit starts (defaulted dates) are left out:
+    they are not checked."""
     out: dict[uuid.UUID, dt.date] = {}
-    for sid, enrolments in students.active_enrolments(session, student_ids).items():
+    for sid, enrolments in students.enrolment_histories(session, student_ids).items():
         for e in enrolments:
-            if e.section_id == section_id and e.started_on_explicit and e.started_on is not None:
+            if (
+                e.section_id == section_id
+                and e.status != "transferred"
+                and e.started_on_explicit
+                and e.started_on is not None
+            ):
                 out[sid] = e.started_on
     return out
 
 
 def _past_members(
-    session: Session, ctx: UserContext, sec: _Section
+    session: Session, ctx: UserContext, sec: _Section, *, finished_years: bool = False
 ) -> dict[uuid.UUID, list[students.PastEnrolment]]:
     """FR-ATT-089: students who left the section (or moved) this year, with their days in it.
     The caller already reached the section with the attendance permission; ``student.read_basic``
-    must reach it too, as for the roster, and only the current year has a roster."""
-    if not sec.year.is_current or not section_visible(ctx, students.READ, sec.section):
+    must reach it too, as for the roster, and only the current year has a roster.
+    ``finished_years``: also another year's section, for a caller who keeps its class list."""
+    if not (sec.year.is_current or finished_years) or not section_visible(
+        ctx, students.READ, sec.section
+    ):
         return {}
     out: dict[uuid.UUID, list[students.PastEnrolment]] = {}
     for past in students.past_enrolments(
@@ -347,9 +356,10 @@ def _past_member_on(
     past: Iterable[students.PastEnrolment], day: dt.date, *, marked: bool
 ) -> students.PastEnrolment | None:
     """The past enrolment that covers ``day``. Before an implicit start (a date nobody gave,
-    FR-ATT-014) only a day already marked in the section counts."""
+    FR-ATT-014) only a day already marked in the section counts, as for an enrolment that ended
+    the day it began: a child promoted into the class who left in the holidays (FR-DDA-243)."""
     for p in past:
-        if day > p.last_day:
+        if day > p.last_day or (p.never_sat and not marked):
             continue
         if p.started_on is None or day >= p.started_on or (marked and not p.started_on_explicit):
             return p
@@ -511,9 +521,11 @@ def attendance_month(
     FR-CAL-011) they are the working days up to today plus any marked date, and each student's
     counts add ``not_marked`` (working days up to today, from their explicit start, unmarked).
     Someone who left or moved since is listed in the months they were in the section
-    (``left_on``); no day after their last one is shown or counted (FR-ATT-095)."""
+    (``left_on``); no day after their last one is shown or counted (FR-ATT-095). Whole-school
+    holders keep the class of a year that is over, promoted students included (FR-DDA-244)."""
     sec = _section(session, ctx, section_id, ATTENDANCE_READ)
-    roster = _roster(session, ctx, sec.section, ATTENDANCE_READ)
+    whole_school = all(ctx.has_school_wide(p) for p in (students.READ, ATTENDANCE_READ))
+    roster = _year_roster(session, ctx, sec.section, ATTENDANCE_READ)
     first, last = _month_bounds(month)
     rows = repo.section_marks(session, sec.section.id, first, last)
     marked = {r.on_date for r in rows}
@@ -532,7 +544,7 @@ def attendance_month(
 
     current = {s.student_id for s in roster}
     month_days = [first + dt.timedelta(days=i) for i in range((last - first).days + 1)]
-    earlier = _past_members(session, ctx, sec)
+    earlier = _past_members(session, ctx, sec, finished_years=whole_school)
     past = _past_month_rows(
         session,
         {k: v for k, v in earlier.items() if k not in current},

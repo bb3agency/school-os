@@ -301,3 +301,23 @@ describe("the desk's numbers and its list (FR-DDA-162)", () => {
     expect(await screen.findByText("Open enquiries for 27-28")).toBeInTheDocument();
   });
 });
+
+describe("seats of the year that has not started (FR-DDA-242)", () => {
+  it("says that the children who will move up are not counted yet", async () => {
+    stub.routes["GET /bff/api/v1/admissions/overview"] = () =>
+      Response.json({
+        ...OVERVIEW,
+        years: [
+          { id: THIS_YEAR, label: "27-28", is_current: false },
+          { id: "01920000-0000-7000-8000-0000000000a0", label: "26-27", is_current: true },
+        ],
+        classes: [{ class_id: OTHER_CLASS, class_label: "Class 2", seats: 40, remaining: 39 }],
+      });
+    stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["admissions.read"]));
+    stub.routes["POST /bff/api/v1/admissions/enquiries/search"] = () =>
+      Response.json({ data: [], next_cursor: null, total: 0, limit: 50 });
+    renderWithIntl(<RegisterScreen />);
+    expect(await screen.findByText(/Seats left: Class 2 39/)).toBeInTheDocument();
+    expect(screen.getByText(/move up are counted only after the promotion/)).toBeInTheDocument();
+  });
+});

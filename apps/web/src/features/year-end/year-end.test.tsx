@@ -181,6 +181,63 @@ describe("year-end form helpers (FR-YRE-004, FR-YRE-005)", () => {
 });
 
 describe("year-end screen (FR-YRE-019)", () => {
+  it("FR-DDA-239 last year's results are still confirmed after the new year is the current one", async () => {
+    const last = {
+      ...YEAR,
+      id: id("y0"),
+      label: "2025-26",
+      starts_on: "2025-06-01",
+      ends_on: "2026-03-31",
+      is_current: false,
+    };
+    const old = { ...SECTION, id: id("s8"), academic_year_id: last.id, name: "B" };
+    school(["year_result.read", "year_result.confirm"]);
+    stub.routes["GET /bff/api/v1/academic-years"] = () => page([YEAR, last]);
+    stub.routes["GET /bff/api/v1/sections"] = () => page([SECTION, old]);
+    stub.routes[`GET /bff/api/v1/sections/${old.id}/year-results`] = () =>
+      Response.json({
+        ...RESULTS,
+        section: { ...RESULTS.section, id: old.id, academic_year_id: last.id, label: "IX-B" },
+        academic_year_label: last.label,
+      });
+    const user = userEvent.setup();
+    renderWithIntl(<YearEndScreen />);
+    await user.selectOptions(
+      await screen.findByRole("combobox", { name: "Academic year" }),
+      last.id,
+    );
+    const picker = screen.getByRole("combobox", { name: "Section" });
+    await waitFor(() => expect(picker).toHaveValue(old.id));
+    expect(await screen.findByText("Asha Synthetic")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Confirm/ })).toBeInTheDocument();
+  });
+
+  it("FR-DDA-240 decisions not confirmed yet are not dropped by choosing another year without a yes", async () => {
+    const last = {
+      ...YEAR,
+      id: id("y0"),
+      label: "2025-26",
+      starts_on: "2025-06-01",
+      ends_on: "2026-03-31",
+      is_current: false,
+    };
+    school(["year_result.read", "year_result.confirm"]);
+    stub.routes["GET /bff/api/v1/academic-years"] = () => page([YEAR, last]);
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const user = userEvent.setup();
+    renderWithIntl(<YearEndScreen />);
+    const reason = await screen.findByRole("textbox", {
+      name: "Reason for detaining Bala Synthetic",
+    });
+    await user.type(reason, "Synthetic long absence");
+    const year = screen.getByRole("combobox", { name: "Academic year" });
+    await user.selectOptions(year, last.id);
+    expect(ask).toHaveBeenCalledOnce();
+    expect(year).toHaveValue(YEAR.id);
+    expect(reason).toHaveValue("Synthetic long absence");
+    ask.mockRestore();
+  });
+
   it("without year_result.read it explains and asks for no results", async () => {
     school([]);
     renderWithIntl(<YearEndScreen />);

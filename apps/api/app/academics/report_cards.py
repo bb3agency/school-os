@@ -649,9 +649,14 @@ def _build(
     for s in roster:
         mine = results.get(s.student_id, {})
         lines: list[CardSubject] = []
+        # The language the child sits of each group (first, second, third): the class's other
+        # one of that group is not theirs, marked "optional" or not (FR-DDA-241).
+        sits = {x.language_group for x in subjects if x.language_group and x.id in mine}
         for subj in subjects:
             found = mine.get(subj.id)
-            if found is None and (subj.optional or subj.id not in sat):
+            if found is None and (
+                subj.optional or subj.id not in sat or subj.language_group in sits
+            ):
                 continue
             percent = None if found is None else found.percent
             lines.append(

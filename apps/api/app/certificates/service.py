@@ -595,9 +595,29 @@ class _Record:
         mine = [e for e in self.enrolments if year is not None and e.academic_year_id == year.id]
         live = [e for e in mine if e.status == LIVE_ENROLMENT]
         if live:
-            return live[-1]
+            return self._sat_in_before(live[-1]) or live[-1]
         promoted = [e for e in mine if e.status == "completed"]
         return promoted[-1] if promoted and self.active_enrolments else None
+
+    def _sat_in_before(self, coming: EnrollmentOut) -> EnrollmentOut | None:
+        """The class still being sat in while ``coming`` has not begun (FR-DDA-237): the new year
+        made current in the holidays, or a change of section dated ahead. Not the class of a child
+        who left long ago and is coming back."""
+        if coming.started_on is None or coming.started_on <= self.as_of:
+            return None
+        sat = [
+            e
+            for e in students.attended_enrolments(self.enrolments, self.as_of)
+            if e.started_on is None or e.started_on <= self.as_of
+        ]
+        if not sat:
+            return None
+        last = sat[-1]
+        if last.status == "transferred" and (
+            last.ended_on is None or last.ended_on < coming.started_on
+        ):
+            return None
+        return last
 
     @property
     def active_enrolments(self) -> list[EnrollmentOut]:
@@ -848,6 +868,14 @@ def _class_shown(record: _Record) -> EnrollmentOut | None:
     return record.current_enrolment or record.last_enrolment
 
 
+def _year_of_class(record: _Record, shown: EnrollmentOut | None, current: str) -> str:
+    """The year a bonafide names beside the class: that class's own (FR-DDA-237). ``current``
+    (the year of issue) for the other types."""
+    if record.certificate_type != "bonafide" or shown is None:
+        return current
+    return record.structure.year_label(shown.academic_year_id)
+
+
 def _preview_out(record: _Record, *, sensitive: bool) -> CertificatePreview:
     current = _class_shown(record)
     label = record.structure.class_labels(current.section_id)[0] if current else None
@@ -861,7 +889,9 @@ def _preview_out(record: _Record, *, sensitive: bool) -> CertificatePreview:
         if layout.fmt is not None
         else record.fields,
         class_label=label,
-        academic_year_label=year.label if year is not None else None,
+        academic_year_label=_year_of_class(record, current, year.label)
+        if year is not None
+        else None,
         blockers=record.blockers,
         warnings=record.warnings,
         can_issue=not record.blockers,
@@ -1547,7 +1577,7 @@ def _build_content(
         title_en=title_en,
         title_te=title_te,
         serial=serial,
-        academic_year_label=year.label,
+        academic_year_label=_year_of_class(record, current, year.label),
         issued_on=issued_on,
         student_name=record.raw.get("full_name") or "—",
         admission_no=record.raw.get("admission_no") or "—",
