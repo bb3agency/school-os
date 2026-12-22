@@ -37,9 +37,11 @@ const TODAY: Today = {
       { mode: "upi_qr", total: "80000.00" },
       { mode: "cheque", total: "2500.00" },
     ],
+    taken_back: "0.00",
     day_closed: false,
     open_days: 0,
     overdue: "1240000.00",
+    earlier_years_overdue: "0.00",
     students_owing: 312,
   },
   waiting: { corrections: 2, certificates: 1, fee_requests: null },
@@ -67,6 +69,16 @@ describe("the Today card", () => {
     expect(row(t.waiting)).toHaveTextContent("2 corrections, 1 certificate");
     expect(row(t.late)).toHaveTextContent("2 tasks late");
     expect(screen.queryByText(t.dayBook)).toBeNull();
+    expect(intlErrors).toEqual([]);
+  });
+
+  it("FR-DDA-113 says why the day's total and the overdue figure differ from their parts", () => {
+    const fees = { ...TODAY.fees!, taken_back: "1500.00", earlier_years_overdue: "240000.00" };
+    renderWithIntl(
+      <TodayCard today={{ status: "ready", data: { ...TODAY, fees } }} can={anyone} />,
+    );
+    expect(row(t.cameIn)).toHaveTextContent("Less ₹1,500 cancelled or refunded today");
+    expect(row(t.overdue)).toHaveTextContent("₹2,40,000 of it is from earlier years");
     expect(intlErrors).toEqual([]);
   });
 

@@ -86407,7 +86407,7 @@
         "description": "Today's day book and what is still to come (``finance.read``, while fees are on).",
         "properties": {
           "by_mode": {
-            "description": "Receipts by way of paying, largest first.",
+            "description": "Receipts by way of paying, largest first, before ``taken_back``.",
             "items": {
               "$ref": "#/components/schemas/TodayModeOut"
             },
@@ -86417,6 +86417,12 @@
           "day_closed": {
             "title": "Day Closed",
             "type": "boolean"
+          },
+          "earlier_years_overdue": {
+            "description": "The part of ``overdue`` of earlier years.",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Earlier Years Overdue",
+            "type": "string"
           },
           "net_total": {
             "description": "Receipts less today's cancellations and refunds.",
@@ -86443,15 +86449,23 @@
             "description": "Students with any balance this year.",
             "title": "Students Owing",
             "type": "integer"
+          },
+          "taken_back": {
+            "description": "Cancelled and refunded today: ``by_mode`` less this is ``net_total``.",
+            "pattern": "^(?!^[-+.]*$)[+-]?0*\\d*\\.?\\d*$",
+            "title": "Taken Back",
+            "type": "string"
           }
         },
         "required": [
           "receipts",
           "net_total",
           "by_mode",
+          "taken_back",
           "day_closed",
           "open_days",
           "overdue",
+          "earlier_years_overdue",
           "students_owing"
         ],
         "title": "TodayFeesOut",

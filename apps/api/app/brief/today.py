@@ -71,9 +71,11 @@ def _fees(session: Session, ctx: UserContext) -> TodayFeesOut:
             (TodayModeOut(mode=m.mode, total=m.total) for m in book.by_mode),
             key=lambda m: -m.total,
         ),
+        taken_back=book.cancelled_total + book.refunded_total,
         day_closed=book.closed is not None,
         open_days=len(book.open_days),
         overdue=owing.overdue + owing.earlier_years_due,
+        earlier_years_overdue=owing.earlier_years_due,
         students_owing=owing.students_owing,
     )
 

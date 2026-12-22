@@ -7,8 +7,13 @@ from decimal import Decimal
 from typing import Any
 
 import pytest
+from sqlalchemy import Engine
+
+from app.fees import service as fees
+from app.fees.schemas import CancellationRequest, DecisionIn
 
 from .conftest import F
+from .test_arrears import _student_with_arrears
 
 pytestmark = pytest.mark.db
 TODAY = "/api/v1/brief/today"
@@ -62,3 +67,36 @@ def test_FR_FIT_121_receipt_by_its_number(school: Any, other_school: Any, api: A
     assert (
         api.call(school.people["class_teacher"], "GET", RECEIPTS, params={"number": "1"})
     ).status_code == 403
+
+
+def test_FR_DDA_113_today_says_what_its_overdue_and_modes_figures_hold(
+    school: Any, api: Any, admin_engine: Engine
+) -> None:
+    """Home adds earlier years to "Fees overdue" (the weekly brief does not) and names the day's
+    gross takings by way of paying beside a total that is net: the card gets both differences."""
+    _student_with_arrears(admin_engine, school)
+    receipt = F.issue(school, F.account(school))
+    req = F.call(
+        school,
+        "accountant",
+        fees.request_cancellation,
+        receipt.id,
+        CancellationRequest(reason_code="duplicate_entry", reason="Synthetic duplicate entry"),
+    )
+    F.call(
+        school, "principal", fees.approve_cancellation, req.id, DecisionIn(), expected_version=None
+    )
+    F.issue(school, F.account(school))
+
+    owner = school.people["owner"]
+    card = api.call(owner, "GET", TODAY).json()["fees"]
+    who = school.people["accountant"]
+    book = api.call(who, "GET", "/api/v1/fees/reports/daily").json()
+    dues = api.call(who, "GET", "/api/v1/fees/dues").json()
+    assert Decimal(card["overdue"]) == Decimal(dues["total_overdue"])
+    assert Decimal(card["earlier_years_overdue"]) == Decimal(dues["arrears_total"]) > 0
+    taken_back = Decimal(book["cancelled_total"]) + Decimal(book["refunded_total"])
+    assert Decimal(card["taken_back"]) == taken_back > 0
+    assert sum(Decimal(m["total"]) for m in card["by_mode"]) - taken_back == Decimal(
+        card["net_total"]
+    )

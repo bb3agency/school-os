@@ -64,6 +64,18 @@ describe("FR-BRF-016 hidden blockers and receipts", () => {
     expect(screen.getByText("18 receipts")).toBeInTheDocument();
   });
 
+  it("FR-DDA-114 says that the overdue figure is this year's, and what it leaves out", async () => {
+    const base = brief(41, 18);
+    open({
+      ...base,
+      fees: { ...base.fees, earlier_years_due: "240000.00", earlier_years_students: 12 },
+    });
+    expect(await screen.findByText("This year’s fees overdue")).toBeInTheDocument();
+    expect(
+      screen.getByText(/₹2,40,000\.00 more is overdue from earlier years/),
+    ).toBeInTheDocument();
+  });
+
   it("FR-WALK-007 says how many were cancelled only when there are some it may show", async () => {
     open(brief(41, 18, 6));
     expect(await screen.findByText("18 receipts (6 cancelled)")).toBeInTheDocument();
