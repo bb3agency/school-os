@@ -17,7 +17,8 @@ import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Ta
 import { useSectionOptions } from "@/features/findings/data";
 import { useReportDirty, useSectionDraft } from "@/features/sheets/section-draft";
 import type { Locale } from "@/i18n/routing";
-import { useApiMutation, useBffClient } from "@/lib/bff/query";
+import { useApiMutation, useBffClient, isTransientError } from "@/lib/bff/query";
+import { keepTyped } from "@/lib/keep-typed";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount } from "@/lib/format";
 import { IssueList, labelOr, looseT } from "./IssueList";
@@ -70,11 +71,12 @@ function Grid({
   const [source, setSource] = useState<"manual_entry" | "parent_form">("parent_form");
   const [fill, setFill] = useState<Partial<Record<SingleKey, string>>>({});
   const [saved, setSaved] = useState<{ recorded: number } | null>(null);
-  // A new answer (after a save or a reload) resets the drafts (state adjusted during render).
+  // A new answer (after a save or a reload) moves every field nobody changed on to what the school
+  // has now; what was chosen here stays (FR-DDA-268; state adjusted during render).
   const [base, setBase] = useState(recorded);
   if (base !== recorded) {
     setBase(recorded);
-    setDrafts(recorded);
+    setDrafts(keepTyped(base, drafts, recorded));
   }
 
   const entries = grid.rows
@@ -87,9 +89,21 @@ function Grid({
   const dirty = entries.length > 0;
   useReportDirty(canEdit && dirty, onDirty);
   const save = useApiMutation(
-    () => saveSectionGrid(api, grid.section_id, { scheme: scheme.key, source, rows: entries }),
+    async (sent: Record<string, Draft>) => ({
+      sent,
+      out: await saveSectionGrid(api, grid.section_id, {
+        scheme: scheme.key,
+        source,
+        rows: entries,
+      }),
+    }),
     {
-      onSuccess: (out) => {
+      onSuccess: ({ out, sent }) => {
+        // What was sent is stored now; what was changed while it was on its way stays.
+        const stored = Object.fromEntries(
+          out.grid.rows.map((row) => [row.student_id, draftOf(scheme, row.values)]),
+        );
+        setDrafts((current) => keepTyped(sent, current, stored));
         setSaved({ recorded: out.recorded });
         queryClient.setQueryData(CANDIDATE_KEYS.section(grid.section_id, scheme.key), out.grid);
       },
@@ -107,7 +121,7 @@ function Grid({
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (dirty) save.mutate(undefined);
+    if (dirty) save.mutate(drafts);
   }
 
   const mediumOptions = scheme.medium_options.map((m) => ({ value: m, label: mediumLabel(t, m) }));
@@ -419,19 +433,23 @@ export function BoardCandidatesScreen() {
       </div>
       {sectionId === "" ? (
         <EmptyState title={t("pickTitle")} body={t("pickBody")} />
-      ) : grid.error ? (
+      ) : grid.error && (!data || !isTransientError(grid.error)) ? (
         <ApiErrorAlert error={grid.error} />
       ) : !data ? (
         <LoadingState label={tc("loading")} />
       ) : data.scheme === null ? (
         <EmptyState title={t("noSchemeTitle")} body={t("noSchemeBody")} />
       ) : (
-        <Grid
-          key={`${data.section_id}:${data.scheme.key}`}
-          grid={data}
-          canEdit={canEdit}
-          onDirty={onDirty}
-        />
+        <>
+          {/* A failed re-read says so above the form and leaves what was chosen (FR-DDA-268). */}
+          {grid.error ? <ApiErrorAlert error={grid.error} /> : null}
+          <Grid
+            key={`${data.section_id}:${data.scheme.key}`}
+            grid={data}
+            canEdit={canEdit}
+            onDirty={onDirty}
+          />
+        </>
       )}
     </div>
   );

@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { installBffStub, page, uninstallBffStub, type BffStub } from "@/test/bff-stub";
+import { installBffStub, page, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { me } from "@/test/records-fixtures";
-import { messages, renderWithIntl } from "@/test/render";
+import { messages, renderWithIntl, testQueryClient } from "@/test/render";
 import { BoardCandidatesScreen } from "./BoardCandidatesScreen";
 import { draftOf, entryFor, fillBlanks, type BoardScheme, type CandidateGrid } from "./data";
 
@@ -237,6 +237,94 @@ describe("board candidates screen", () => {
     await user.selectOptions(picker, other);
     expect(picker).toHaveValue(other);
     ask.mockRestore();
+  });
+
+  it("FR-DDA-268: choices typed here survive the list being read again, or failing to be", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["student.read_basic", "student.update_nonidentity"]));
+    let read: () => Response = () => Response.json(GRID);
+    stub.routes[`GET /bff/api/v1/sections/${SECTION}/board-candidates`] = () => read();
+    const client = testQueryClient();
+    const user = userEvent.setup();
+    renderWithIntl(<BoardCandidatesScreen />, "en", client);
+    await user.selectOptions(
+      await screen.findByRole("combobox", { name: bm.section }),
+      await screen.findByRole("option", { name: /Class X/ }),
+    );
+    const table = await screen.findByRole("table", { name: bm.tableLabel });
+    const mine = () =>
+      within(screen.getByRole("table", { name: bm.tableLabel })).getByRole("combobox", {
+        name: "Second language: Synthetica Candidate",
+      });
+    await user.selectOptions(
+      within(table).getByRole("combobox", { name: "Second language: Synthetica Candidate" }),
+      "089",
+    );
+    // The line comes back and the list is read again: somebody else recorded the other child.
+    read = () =>
+      Response.json({
+        ...GRID,
+        rows: [
+          GRID.rows[0],
+          { ...GRID.rows[1], values: { ...GRID.rows[1]?.values, first_language: "089" } },
+        ],
+      });
+    await act(() => client.invalidateQueries());
+    await waitFor(() =>
+      expect(
+        screen.getByRole("combobox", { name: "First language: Synthetica Second" }),
+      ).toHaveValue("089"),
+    );
+    expect(mine()).toHaveValue("089");
+    // The next read fails: the form and what is chosen on it stay.
+    read = () => problem(503, "unavailable");
+    await act(() => client.invalidateQueries());
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(mine()).toHaveValue("089");
+    expect(screen.getByRole("button", { name: "Save 1 student" })).toBeEnabled();
+  });
+
+  it("FR-DDA-268: a choice changed while Save is still sending stays to be saved", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["student.read_basic", "student.update_nonidentity"]));
+    const PUT = `PUT /bff/api/v1/sections/${SECTION}/board-candidates`;
+    let answer: () => void = () => undefined;
+    stub.routes[PUT] = () =>
+      new Promise<Response>((resolve) => {
+        const stored = {
+          ...GRID,
+          rows: [
+            { ...GRID.rows[0], values: { ...GRID.rows[0]?.values, second_language: "089" } },
+            GRID.rows[1],
+          ],
+        };
+        answer = () => {
+          stub.routes[`GET /bff/api/v1/sections/${SECTION}/board-candidates`] = () =>
+            Response.json(stored);
+          resolve(Response.json({ recorded: 1, unchanged: 0, grid: stored }));
+        };
+      }) as unknown as Response;
+    const user = userEvent.setup();
+    renderWithIntl(<BoardCandidatesScreen />);
+    await user.selectOptions(
+      await screen.findByRole("combobox", { name: bm.section }),
+      await screen.findByRole("option", { name: /Class X/ }),
+    );
+    await screen.findByRole("table", { name: bm.tableLabel });
+    const second = screen.getByRole("combobox", {
+      name: "Second language: Synthetica Candidate",
+    });
+    await user.selectOptions(second, "089");
+    await user.click(screen.getByRole("button", { name: "Save 1 student" }));
+    await waitFor(() => expect(stub.callsTo(PUT)).toHaveLength(1));
+    const other = screen.getByRole("combobox", { name: "First language: Synthetica Second" });
+    await user.selectOptions(other, "184");
+    await act(async () => answer());
+    await screen.findByText("Saved 1 value.");
+    expect(other).toHaveValue("184");
+    expect(second).toHaveValue("089");
+    // Only the child changed during the save is left to send.
+    expect(await screen.findByRole("button", { name: "Save 1 student" })).toBeEnabled();
   });
 
   it("is read-only without student.update_nonidentity", async () => {

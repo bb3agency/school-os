@@ -17,7 +17,8 @@ import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Ta
 import { useSectionOptions } from "@/features/findings/data";
 import { useReportDirty, useSectionDraft } from "@/features/sheets/section-draft";
 import { Link } from "@/i18n/navigation";
-import { useApiMutation, useBffClient } from "@/lib/bff/query";
+import { useApiMutation, useBffClient, isTransientError } from "@/lib/bff/query";
+import { keepTyped } from "@/lib/keep-typed";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount } from "@/lib/format";
 import { SheetDownload, SourcesCard, Windows } from "./BoardMarksScreen";
@@ -70,9 +71,10 @@ function Grid({
   const [base, setBase] = useState(recorded);
   const [source, setSource] = useState<"manual_entry" | "parent_form">("parent_form");
   const [saved, setSaved] = useState<number | null>(null);
+  // What was chosen here stays when the list is read again (FR-DDA-268).
   if (base !== recorded) {
     setBase(recorded);
-    setDrafts(recorded);
+    setDrafts(keepTyped(base, drafts, recorded));
   }
   const entries = grid.rows
     .map((row) => {
@@ -84,9 +86,17 @@ function Grid({
   const dirty = entries.length > 0;
   useReportDirty(canEdit && dirty, onDirty);
   const save = useApiMutation(
-    () => saveSecondExam(api, grid.section_id, { source, rows: entries }),
+    async (sent: Record<string, SecondDraft>) => ({
+      sent,
+      out: await saveSecondExam(api, grid.section_id, { source, rows: entries }),
+    }),
     {
-      onSuccess: (out) => {
+      onSuccess: ({ out, sent }) => {
+        // What was sent is stored now; what was changed while it was on its way stays.
+        const stored = Object.fromEntries(
+          out.grid.rows.map((r) => [r.student_id, secondDraftOf(r)]),
+        );
+        setDrafts((current) => keepTyped(sent, current, stored));
         setSaved(out.recorded);
         queryClient.setQueryData(BOARD_MARKS_KEYS.second(grid.section_id), out.grid);
       },
@@ -102,7 +112,7 @@ function Grid({
   }
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (dirty) save.mutate(undefined);
+    if (dirty) save.mutate(drafts);
   }
   if (!scheme) {
     return <EmptyState title={t("noSchemeTitle")} body={t("noSchemeBody")} />;
@@ -425,12 +435,14 @@ export function SecondExamScreen() {
       </div>
       {sectionId === "" ? (
         <EmptyState title={t("pickTitle")} body={t("pickBody")} />
-      ) : grid.error ? (
+      ) : grid.error && (!data || !isTransientError(grid.error)) ? (
         <ApiErrorAlert error={grid.error} />
       ) : !data ? (
         <LoadingState label={t("loading")} />
       ) : (
         <>
+          {/* A failed re-read says so above the form and leaves what was chosen (FR-DDA-268). */}
+          {grid.error ? <ApiErrorAlert error={grid.error} /> : null}
           <Grid key={data.section_id} grid={data} canEdit={can(STUDENT_EDIT)} onDirty={onDirty} />
           {data.scheme && can(EXPORT_BOARD) ? (
             <Card title={t("sheetTitle")} description={t("sheetBody")}>
