@@ -1634,19 +1634,27 @@ def _reminder_due(row: Row, day: dt.date, every: int) -> bool:
 def send_reminders(tenant_id: uuid.UUID, *, day: dt.date | None = None) -> int:
     """Daily, one school: one in-app reminder per member with follow-ups due today or overdue
     (counts only, never names), to the assigned member or, unassigned, the holders of
-    ``admissions.manage``. Idempotent per row and day. Returns the enquiries reminded."""
+    ``admissions.manage``. A member is reminded when one of their follow-ups falls due (or is
+    due again); the notice counts all they have due, as the list it opens does (FR-DDA-161).
+    Idempotent per row and day. Returns the enquiries reminded."""
     every = load_config().follow_up.overdue_every_days
     with tenant_session(tenant_id) as session:
         if not enabled(session):
             return 0
         on = day or today(session)
-        due = [r for r in repo.due_for_reminder(session, on) if _reminder_due(r, on, every)]
+        waiting = repo.due_for_reminder(session, on)
+        due = [r for r in waiting if _reminder_due(r, on, every)]
         active = set(identity.active_holders(session, MANAGE))
+
+        def owner_of(row: Row) -> uuid.UUID | None:
+            assignee = row.assigned_membership_id
+            return assignee if assignee in active else None
+
         groups: dict[uuid.UUID | None, list[Row]] = {}
-        for row in due:
-            owner = row.assigned_membership_id if row.assigned_membership_id in active else None
-            groups.setdefault(owner, []).append(row)
-        for owner, rows in groups.items():
+        for row in waiting:
+            groups.setdefault(owner_of(row), []).append(row)
+        for owner in dict.fromkeys(owner_of(row) for row in due):
+            rows = groups[owner]
             count = len(rows)
             overdue = sum(1 for r in rows if r.next_follow_up_on and r.next_follow_up_on < on)
             notifications.notify(

@@ -1068,6 +1068,50 @@ def test_FR_ENQ_018_follow_up_reminders_once_a_day_without_names(
     assert all("Isha" not in str(r.params) and "Jaya" not in str(r.params) for r in rows)
 
 
+def test_FR_DDA_161_follow_up_reminder_counts_every_follow_up_the_person_has_due(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """The notice opens "Follow-ups due", so it must count what that list holds, also the ones
+    reminded yesterday that are not due a reminder of their own today."""
+    from app.admissions import service
+
+    staff = school.people["office_staff"]
+    ids = [
+        _create(
+            api, school, assigned_membership_id=str(staff.membership_id), child_first_name=name
+        )["id"]
+        for name in ("Nila", "Omar", "Priya")
+    ]
+    with admin_engine.begin() as c:
+        # Two have been waiting since yesterday (reminded then); one falls due today.
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET "
+                "next_follow_up_on = (now() AT TIME ZONE 'Asia/Kolkata')::date - 1, "
+                "last_reminded_on = (now() AT TIME ZONE 'Asia/Kolkata')::date - 1 "
+                "WHERE id IN (:a, :b)"
+            ),
+            {"a": ids[0], "b": ids[1]},
+        )
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET next_follow_up_on = "
+                "(now() AT TIME ZONE 'Asia/Kolkata')::date WHERE id = :c"
+            ),
+            {"c": ids[2]},
+        )
+    assert service.send_reminders(school.tenant_id) == 1
+    with admin_engine.connect() as c:
+        params = c.execute(
+            text(
+                "SELECT params FROM ops.notifications WHERE tenant_id = :t "
+                "AND template_key = 'admissions.follow_up.due' AND recipient_membership_id = :m"
+            ),
+            {"t": school.tenant_id, "m": staff.membership_id},
+        ).scalar_one()
+    assert params == {"count": 3, "overdue": 2}
+
+
 def test_FR_ENQ_036_retention_deletes_old_unadmitted_and_clears_admitted_contact(
     api: Any, school: Any, admin_engine: Engine
 ) -> None:
