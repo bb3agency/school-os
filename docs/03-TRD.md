@@ -4350,6 +4350,8 @@ The live crawl (FR-QA5-075) had finished for one person only. It now runs on the
 | FR-SHW-006 | The crawl MUST accept a refused Tally call only as 404, only for the four calls whose refusal means "the connector is off", and only where the screen says so in words (`e2e/live-crawl.spec.ts`). | D |
 | FR-SHW-007 | The details of an enquiry MUST be one list of labels and values a screen reader can read together, its notes included (`enquiry.test.tsx`; a serious accessibility finding of the crawl). | T |
 | FR-SHW-008 | A clerk with `fee.collect` MUST be able to make a payment link from the fee account (FR-PAY-005). `GET /fees/status` tells any fee permission `online_payments` (`off`, `test`, `live`) and nothing else of the connection; the connection itself stays with `payments.configure` and `finance.read` (`test_online_connection.py`, `test_api.py`, `payments.test.tsx`). Before, the screen asked for the connection, was refused, and never offered the button. | T |
+| FR-SHW-009 | Both guided walks of `docs/pilot/07-guided-walk.md` MUST be possible on a fresh demo school exactly as written, using only the words the page names (`apps/web/e2e/guided-walk-live.spec.ts`, opt-in with `DEMO_LIVE=1`; `GUIDED_WALK=short` for the 7 minutes). | T |
+| FR-SHW-010 | An answer of Ask the school about a certificate of the school MUST give its date: the state and the date stand in one sentence of the register line (`test_school_status_tools.py`). Before, the answer to "When does our fire NOC expire?" said only "expiring soon". The count of answers of the month says "1 answer" (`usage.test.tsx`). | T |
 
 ### 3.151 The demo school tells the story, and the owner can present it (FR-SHW-020..039) (wave V1-2; lead decision D116)
 

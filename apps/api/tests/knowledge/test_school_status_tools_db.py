@@ -389,7 +389,7 @@ def test_FR_KB_077_the_compliance_register_school_level_facts_only(
     transport, events = ask_with(api, status.who("principal"), "list_compliance_status", {})
     body = _text(transport)
     until = (today_ist() + dt.timedelta(days=100)).strftime("%d/%m/%Y")
-    assert f"Valid until {until} (100 days left)" in body
+    assert f"valid until {until} (100 days left)" in body
     assert "missing (no certificate recorded)" in body
     sent = str(transport.sent)
     assert OTHER_LABEL not in sent  # another school's register

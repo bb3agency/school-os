@@ -67,6 +67,41 @@ export const CLOSABLE_PAGES: readonly ClosablePage[] = [
     permission: "tenant.billing.read",
     reads: ["GET /api/v1/tenant/billing"],
   },
+  {
+    href: "/findings",
+    permission: "dq.findings.read",
+    reads: ["GET /api/v1/dq/findings", "GET /api/v1/dq/summary"],
+  },
+  {
+    href: "/findings/rules",
+    permission: "dq.findings.read",
+    reads: ["GET /api/v1/dq/rules"],
+  },
+  {
+    href: "/findings/readiness",
+    permission: "dq.readiness.read",
+    reads: ["GET /api/v1/dq/readiness/{profile_key}"],
+  },
+  {
+    href: "/findings/readiness/apaar-board",
+    permission: "dq.readiness.read",
+    reads: ["GET /api/v1/dq/apaar-board"],
+  },
+  {
+    href: "/findings/readiness/follow-ups",
+    permission: "dq.readiness.read",
+    reads: ["GET /api/v1/dq/readiness/{profile_key}/follow-ups"],
+  },
+  {
+    href: "/findings/calendar",
+    permission: "dq.readiness.read",
+    reads: ["GET /api/v1/dq/calendar"],
+  },
+  {
+    href: "/findings/udise-todo",
+    permission: "dq.readiness.read",
+    reads: ["GET /api/v1/dq/udise-todo"],
+  },
 ];
 
 /**

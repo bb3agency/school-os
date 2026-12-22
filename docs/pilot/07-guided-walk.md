@@ -72,7 +72,7 @@ Ctrl K and type a word of the page's name.
 
 ### Step 3. One problem, looked at closely
 
-- **Do:** Open the first problem of the list. Show **Values from each source**, then **How to fix it**. Point at **Request a correction**, but do not send one now.
+- **Do:** Open the first problem of the list. Show **What was found**, then **How to fix it**. Point at **Request a correction**, but do not send one now.
 - **Say:** "The admission register says one thing and another record says something else. SchoolOS shows it and suggests what to do. It never changes a record by itself."
 - **Solves:** typing the same child differently in every place.
 
@@ -84,14 +84,15 @@ Ctrl K and type a word of the page's name.
 
 ### Step 5. A certificate at the counter
 
-- **Do:** Type a father's name or a class in the search box and open a child. Choose **Issue a certificate**, then **Bonafide certificate**, and **Issue certificate**.
+- **Do:** Type a father's name or a class in the search box and open a child. Choose **Go to**, then **Issue a certificate**, then **Bonafide certificate**. Choose a **Purpose** and then **Issue certificate**.
 - **Say:** "A parent is standing at the counter. The details come from the checked record and the serial number comes by itself."
 - **Solves:** certificates typed by hand, with a spelling mistake or a number used twice.
+- **If it says "Not yet verified":** the sample records have not been ticked off against a paper register. Say "until your clerk has checked a record against the register, it reminds you".
 - **If it says "Fix these first":** that child has a blocking problem. Say "it will not print a certificate from a record that does not match", then take another child.
 
 ### Step 6. The teacher's two minutes
 
-- **Do:** Make the window narrow, like a phone. The class is VI-A and the date is today. Mark one child **Absent** and choose **Save attendance**.
+- **Do:** Make the window narrow, like a phone. The class is VI-A and the date is today. On one child choose **Absent** (the letter A) and choose **Save attendance**.
 - **Say:** "Everyone starts as present, so the teacher marks only who is not there. She sees her own class and no other."
 - **Solves:** registers that are filled in at the end of the week.
 
