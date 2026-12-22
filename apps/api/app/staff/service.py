@@ -241,6 +241,24 @@ def _latest(rows: Iterable[StaffVerification]) -> dict[tuple[uuid.UUID, str], St
     return out
 
 
+def _decided(rows: Iterable[StaffVerification]) -> dict[tuple[uuid.UUID, str], StaffVerification]:
+    """The newest verification with a result per person and kind: asking for a renewal does not
+    replace what was last found (FR-DDA-167)."""
+    return _latest(v for v in rows if v.result != "pending")
+
+
+def _standing(
+    rows: Sequence[StaffVerification], day: dt.date
+) -> dict[tuple[uuid.UUID, str], StaffVerification]:
+    """What a person's check stands on today: the newest, except that a renewal still waiting
+    for its result does not take away a clear one that is valid (FR-DDA-167)."""
+    out = _latest(rows)
+    for key, v in _decided(rows).items():
+        if out[key].result == "pending" and _kind_state(v, day) in ("clear", "due_soon"):
+            out[key] = v
+    return out
+
+
 @dataclass(frozen=True, slots=True)
 class _Safety:
     state: StaffSafetyState
@@ -342,7 +360,7 @@ def _outs(
     statuses = identity.member_statuses(session, links) if links - active else {}
     latest: Mapping[tuple[uuid.UUID, str], StaffVerification] = {}
     if ctx.has(SAFETY_READ):
-        latest = _latest(repo.verifications(session, [r.id for r in rows]))
+        latest = _standing(repo.verifications(session, [r.id for r in rows]), day)
     out = []
     for r in rows:
         safety = None
@@ -823,7 +841,7 @@ def safety_overview(session: Session, ctx: UserContext) -> StaffSafetyOverviewOu
     day = today_ist()
     rules = cfg.rules()
     rows = repo.working_members(session, today=day)
-    latest = _latest(repo.verifications(session, [r.id for r in rows]))
+    latest = _standing(repo.verifications(session, [r.id for r in rows]), day)
     items = []
     for r in rows:
         s = _safety(r, latest, day)
@@ -1132,7 +1150,7 @@ def staff_counts(session: Session) -> StaffCounts:
         )
     day = today_ist()
     rows = repo.working_members(session, today=day)
-    latest = _latest(repo.verifications(session, [r.id for r in rows]))
+    latest = _standing(repo.verifications(session, [r.id for r in rows]), day)
     by_category: dict[str, int] = {}
     professional: dict[str, int] = {}
     academic: dict[str, int] = {}
@@ -1173,7 +1191,7 @@ def send_reminders(tenant_id: uuid.UUID, *, day: dt.date | None = None) -> int:
         on = day or today_ist()
         rows = repo.dated_verifications(session, lock=True)
         people = repo.members_by_ids(session, {v.staff_id for v in rows})
-        latest = _latest(repo.verifications(session, list(people)))
+        latest = _decided(repo.verifications(session, list(people)))
         for v in rows:
             person = people.get(v.staff_id)
             if (

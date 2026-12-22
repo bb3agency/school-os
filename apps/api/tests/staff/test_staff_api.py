@@ -542,6 +542,47 @@ def test_FR_STF_018_reminders_once_per_lead_day(
     assert service.send_reminders(school.tenant_id, day=today + dt.timedelta(days=10)) == 0
 
 
+def test_FR_DDA_167_FR_STF_018_asking_for_a_renewal_does_not_silence_the_lapse(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """The office asks the police for a new certificate. Until it comes, the old one still
+    counts while it is valid, and its lapse is still reminded."""
+    person = X.add_person(admin_engine, school)
+    today = service.today_ist()
+    for kind in cfg_required():
+        X.add_verification(
+            admin_engine,
+            school,
+            person,
+            kind=kind,
+            received_on=(today - dt.timedelta(days=700)).isoformat(),
+            requested_on=None,
+            valid_until=(today + dt.timedelta(days=60)).isoformat(),
+        )
+    X.add_verification(
+        admin_engine,
+        school,
+        person,
+        kind="police",
+        result="pending",
+        requested_on=today.isoformat(),
+        received_on=None,
+        valid_until=None,
+    )
+    res = api.call(school.people["principal"], "GET", "/api/v1/staff-register/safety")
+    assert res.status_code == 200, res.text
+    row = next(i for i in res.json()["items"] if i["staff"]["id"] == str(person))
+    assert row["state"] == "clear"
+    assert res.json()["counts"]["without_clear_checks"] == 0
+
+    lapsed_on = today + dt.timedelta(days=61)
+    assert service.send_reminders(school.tenant_id, day=lapsed_on) == len(cfg_required())
+
+
+def cfg_required() -> list[str]:
+    return list(staff_config.rules().required_kinds())
+
+
 def test_FR_STF_035_verifications_of_leavers_are_purged_after_three_years(
     api: Any, school: Any, admin_engine: Engine
 ) -> None:
