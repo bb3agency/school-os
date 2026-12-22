@@ -327,7 +327,10 @@ export function InvoiceTable({
         </span>
       ),
     },
-    { key: "actions", header: t("colActions"), cell: actions, stack: "actions" },
+    // Nothing to press for an operator who may neither change nor download one (FR-SHW-013).
+    ...(open || manage
+      ? [{ key: "actions", header: t("colActions"), cell: actions, stack: "actions" as const }]
+      : []),
     {
       key: "total",
       header: t("colTotal"),

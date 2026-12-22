@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { startDownload } from "@/features/exports/data";
 import { ApiError, unwrap, useBffClient } from "@/lib/bff/query";
+import { useCan } from "./data";
 
 /** Conflicts the invoice API explains with its own codes (docs/16 §5.8). */
 const KNOWN = new Set(["invoice_pdf_pending", "invoice_draft"]);
@@ -24,7 +25,9 @@ export function InvoiceDownload({ invoice, label }: { invoice: Invoice; label: s
   const api = useBffClient("operator");
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<unknown>(undefined);
-  if (!invoice.invoice_number) return null;
+  const can = useCan();
+  // The invoices of a school are on its page for every operator; the file is not (FR-SHW-013).
+  if (!invoice.invoice_number || !can("platform.invoices.read")) return null;
 
   async function download() {
     setPending(true);
