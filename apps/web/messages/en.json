@@ -19744,6 +19744,7 @@
       "dueToday": "Follow-ups today",
       "overdue": "Overdue follow-ups",
       "open": "Open enquiries",
+      "openForYear": "Open enquiries for {year}",
       "admitted": "Admitted this year"
     },
     "tabs": {

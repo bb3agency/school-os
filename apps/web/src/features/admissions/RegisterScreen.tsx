@@ -479,6 +479,8 @@ export function RegisterScreen({ view = "register" }: { view?: "register" | "tod
     .filter(([stage]) => stage !== "admitted" && stage !== "closed_lost")
     .reduce((sum, [, n]) => sum + n, 0);
   const seats = data.classes.filter((c) => c.seats !== null);
+  // The list below holds every year's enquiries; this count is one year's, so it says which.
+  const year = data.years.find((y) => y.id === data.academic_year_id)?.label;
 
   const columns: ColumnV2<Enquiry>[] = [
     {
@@ -568,7 +570,11 @@ export function RegisterScreen({ view = "register" }: { view?: "register" | "tod
             value: String(data.overdue),
             ...(today ? {} : { href: "/admissions/today" }),
           },
-          { id: "open", label: t("counts.open"), value: String(open) },
+          {
+            id: "open",
+            label: year ? t("counts.openForYear", { year }) : t("counts.open"),
+            value: String(open),
+          },
           {
             id: "admitted",
             label: t("counts.admitted"),

@@ -1031,6 +1031,38 @@ def test_FR_ENQ_032_reports_count_by_source_stage_class_and_week(
     assert [r["child_first_name"] for r in names["overdue_list"]] == ["Farah"]
 
 
+def test_FR_DDA_162_follow_ups_due_are_counted_for_every_year_sought(
+    api: Any, school: Any, admin_engine: Engine
+) -> None:
+    """The counts of the desk open "Follow-ups due", which lists every year's enquiries: in the
+    admission season most of them are for next year, not for the year that is running."""
+    who = school.people["office_staff"]
+    next_year = uuid.uuid4()
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "INSERT INTO core.academic_years (id, tenant_id, label, starts_on, ends_on) "
+                "SELECT :i, tenant_id, 'Next year', ends_on + 1, ends_on + 365 "
+                "FROM core.academic_years WHERE id = :y"
+            ),
+            {"i": next_year, "y": school.ids["year"]},
+        )
+    today_one = _create(api, school, child_first_name="Qamar", academic_year_id=str(next_year))
+    late_one = _create(api, school, child_first_name="Rekha", academic_year_id=str(next_year))
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.admission_enquiries SET next_follow_up_on = "
+                "(now() AT TIME ZONE 'Asia/Kolkata')::date - :n WHERE id = :i"
+            ),
+            [{"n": 0, "i": today_one["id"]}, {"n": 2, "i": late_one["id"]}],
+        )
+    data = api.call(who, "GET", f"{BASE}/overview").json()
+    listed = api.call(who, "POST", f"{BASE}/enquiries/search", json={"due": "due"}).json()
+    assert listed["total"] == 2
+    assert (data["due_today"], data["overdue"]) == (1, 1)
+
+
 # --- reminders and retention (FR-ENQ-018, FR-ENQ-036, FR-ENQ-037) -------------------------------
 
 

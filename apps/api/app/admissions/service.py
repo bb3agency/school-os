@@ -709,8 +709,8 @@ def _messaging_ready(session: Session) -> bool:
 
 def overview(session: Session, ctx: UserContext, academic_year_id: uuid.UUID | None) -> OverviewOut:
     """The desk's header (``admissions.read``): years, seats per class (capacity, placed,
-    admitted, remaining), counts per stage, follow-ups due, the staff enquiries can be assigned
-    to, and whether WhatsApp and fees are on."""
+    admitted, remaining), counts per stage (of the year), follow-ups due (of every year), the
+    staff enquiries can be assigned to, and whether WhatsApp and fees are on."""
     _require_on(session)
     years = _years(session)
     year_id = academic_year_id or _default_year(session, years)
@@ -733,10 +733,9 @@ def overview(session: Session, ctx: UserContext, academic_year_id: uuid.UUID | N
         years=[YearOut(id=y.id, label=y.label, is_current=y.is_current) for y in years],
         classes=_seat_rows(session, year_id, open_rows) if year_id else [],
         stage_counts={s: sum(1 for r in rows if r.stage == s) for s in STAGES},
-        due_today=sum(1 for r in open_rows if r.next_follow_up_on == day),
-        overdue=sum(
-            1 for r in open_rows if r.next_follow_up_on is not None and r.next_follow_up_on < day
-        ),
+        # Every year's: the counts open "Follow-ups due", which lists them all (FR-DDA-162).
+        due_today=repo.count(session, repo.SearchSpec(due_on=day)),
+        overdue=repo.count(session, repo.SearchSpec(due_on_or_before=day - dt.timedelta(days=1))),
         staff=staff,
         messaging_ready=_messaging_ready(session),
         fees_on=fees.enabled(session, ctx.tenant_id),
