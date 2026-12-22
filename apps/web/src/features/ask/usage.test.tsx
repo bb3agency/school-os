@@ -176,6 +176,11 @@ describe("usage meter (US-2501)", () => {
     expect(screen.queryByRole("meter")).not.toBeInTheDocument();
   });
 
+  it("FR-SHW-010: says 1 answer, not 1 answers", () => {
+    renderWithIntl(<AskUsageMeter usage={usage({ included_answers: null, answers_used: 1 })} />);
+    expect(screen.getByText("1 answer this month")).toBeInTheDocument();
+  });
+
   it("other staff see no numbers at all", () => {
     const { container } = renderWithIntl(<AskUsageMeter usage={usage(STAFF)} />);
     expect(container).toBeEmptyDOMElement();

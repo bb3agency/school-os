@@ -8270,7 +8270,7 @@
     },
     "usage": {
       "meterOf": "ఈ నెల {included}లో {used} జవాబులు",
-      "meterNoBundle": "ఈ నెల {used} జవాబులు",
+      "meterNoBundle": "ఈ నెల {count, plural, one {{used} జవాబు} other {{used} జవాబులు}}",
       "meterLabel": "ఈ నెల వాడిన AI జవాబులు",
       "near": "నెలవారీ జవాబుల పరిమితికి దగ్గరగా",
       "nearTitle": "నెలవారీ AI జవాబుల పరిమితికి దగ్గరగా",

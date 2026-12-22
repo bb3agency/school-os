@@ -49,17 +49,22 @@ def _date(value: dt.date) -> str:
 
 
 def describe(row: RegisterRowOut, today: dt.date) -> str:
-    """One register line: label, state, valid-until date, days left, copy on file."""
-    text = f"{row.kind_label}: {_STATES.get(row.state, row.state)}."
+    """One register line: label, state, valid-until date, days left, copy on file. The state and
+    its date are one sentence: an answer that quotes one sentence to "when does our fire NOC
+    expire?" must not leave the date out (FR-SHW-010)."""
+    state = _STATES.get(row.state, row.state)
     cert = row.certificate
     if cert is None:
-        return text
+        return f"{row.kind_label}: {state}."
     if cert.valid_until is not None:
         if cert.valid_until < today:
-            text += f" It expired on {_date(cert.valid_until)}."
+            state = f"expired on {_date(cert.valid_until)}"
         else:
             days = (cert.valid_until - today).days
-            text += f" Valid until {_date(cert.valid_until)} ({days} days left)."
+            left = "1 day" if days == 1 else f"{days} days"
+            until = f"valid until {_date(cert.valid_until)} ({left} left)"
+            state = until if row.state == "valid" else f"{state}, {until}"
+    text = f"{row.kind_label}: {state}."
     if cert.valid_from is not None:
         text += f" Valid from {_date(cert.valid_from)}."
     if cert.document is not None and cert.document.title is not None:

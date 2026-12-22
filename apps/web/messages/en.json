@@ -8270,7 +8270,7 @@
     },
     "usage": {
       "meterOf": "{used} of {included} answers this month",
-      "meterNoBundle": "{used} answers this month",
+      "meterNoBundle": "{count, plural, one {{used} answer} other {{used} answers}} this month",
       "meterLabel": "AI answers used this month",
       "near": "Near your monthly answers",
       "nearTitle": "Near your monthly AI answers",
