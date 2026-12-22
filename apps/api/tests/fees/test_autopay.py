@@ -702,6 +702,9 @@ def test_FR_DDA_249_no_debit_for_an_instalment_due_after_the_child_left(
     A.run(ap_school)
     assert A.debits(admin_engine, account) == []  # instalment 1 falls due after they left
     assert A.mandate_row(admin_engine, account)["status"] == "active"  # nothing is cancelled
+    shown = F.call(ap_school, "accountant", fees.account_autopay, account)
+    assert shown.mandate is not None
+    assert shown.mandate.next_debit is None  # and the screen plans none
     # The child comes back: the debit is requested again as before.
     with tenant_session(ap_school.tenant_id, ap_school.people["owner"].user_id) as db:
         version = students.get_profile(db, ctx, sid).version
