@@ -11,6 +11,14 @@ has looked yet.
 | Requirements | docs/03 §3.154 (wave 1) to §3.158 (wave 5), ids FR-DDA-101.., 201.., 301.., 401.., 501.. |
 | Data | Synthetic only (`make seed-synthetic`, `make seed-demo`) |
 
+## The owner's instructions during the run (2026-12-22)
+
+- Commit every wave; **do not push** until the owner says so. (One push at the start was refused
+  with 403, before this instruction.)
+- Use several agents in parallel in every wave.
+- After wave 5, run **five more waves** (6 to 10), one after another, without waiting for the
+  owner. Their requirement ids are FR-DDA-601.. and so on, in docs/03 §3.159 to §3.163.
+
 ## Where this code has been audited before
 
 Do not report these again; read the part for your area before you start.
