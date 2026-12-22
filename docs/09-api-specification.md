@@ -919,6 +919,7 @@ Receipt `mode` gains `financing`; cancellation `reason_code` gains `financing_cl
 | GET | `/fees/sponsors/{sponsor_id}/payments` · `/fees/sponsor-payments/{sponsor_payment_id}` | `fee.collect`, `finance.read` or `fee.manage` |
 | GET | `/fees/sponsors/{sponsor_id}/statement` (`?academic_year_id=`) · `/statement/print` (A4 HTML; audited) | `finance.read` or `fee.manage` |
 | GET | `/fees/reports/sponsors` (`?academic_year_id=`) → per sponsor students, expected, received, outstanding, utilisation | `finance.read` or `fee.manage` |
+| GET | `/fees/reports/sponsors.csv` (same query) → CSV; audited `fee.report.downloaded`; rate limit `exports` (FR-SHW-044) | `fee.report` (step-up) |
 
 `DueLine` and `AccountTotals` gain `sponsored` (the line's `due` is the family's part); `DuesRow.sponsored`; the daily report gains `sponsor_count`, `sponsor_total` and `DayReceipt.sponsor_name`; the parent dues page gains `sponsored_total`; the approvals inbox gains kind `sponsorship`.
 
