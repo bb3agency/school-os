@@ -277,7 +277,7 @@ def cancel_link(actor: Actor, link_id: uuid.UUID) -> InvoicePaymentLinkOut:
         # Razorpay refuses to cancel a paid link: look at it and apply what was paid.
         if exc.code == "invalid_request":
             checked = check_link(actor, link_id)
-            if checked.status != "active":
+            if checked.status in ("paid", "needs_review"):
                 raise Conflict(
                     "The link was paid before it could be cancelled.", code="link_paid"
                 ) from None
@@ -307,7 +307,8 @@ def cancel_link(actor: Actor, link_id: uuid.UUID) -> InvoicePaymentLinkOut:
 
 def check_link(actor: Actor, link_id: uuid.UUID) -> InvoicePaymentLinkOut:
     """Re-fetch a link from Razorpay and apply a captured payment the webhook missed
-    (FR-PAY-024). Changes nothing when nothing was paid."""
+    (FR-PAY-024). Changes nothing when nothing was paid. Also a link this side calls expired or
+    cancelled: it may have been paid before that (FR-DDA-229)."""
     _require_enabled()
     with platform_session() as s:
         row = repo.get(s, m.invoice_payment_links, link_id)
@@ -315,7 +316,7 @@ def check_link(actor: Actor, link_id: uuid.UUID) -> InvoicePaymentLinkOut:
             raise NotFound("Payment link not found")
         provider_link_id = str(row["provider_link_id"])
         status = row["status"]
-    if status == "active":
+    if status not in ("paid", "needs_review"):
         provider = get_provider()
         try:
             link = provider.fetch_link(provider_link_id)

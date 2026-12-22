@@ -138,6 +138,15 @@ describe("invoice payment links (FA-13)", () => {
     await waitFor(() => expect(stub.callsTo(CHECK)).toHaveLength(1));
   });
 
+  it("FR-DDA-229: offers Check payment on an expired link: it may have been paid first", async () => {
+    const user = userEvent.setup();
+    links = { enabled: true, data: [LINK_ROW({ status: "expired" })] };
+    stub.routes[CHECK] = () => Response.json(LINK_ROW({ status: "paid" }));
+    renderWithIntl(<InvoiceDetailScreen invoiceId={INV} />);
+    await user.click(await screen.findByRole("button", { name: lm.check }));
+    await waitFor(() => expect(stub.callsTo(CHECK)).toHaveLength(1));
+  });
+
   it("says when online payment is not set up and offers no link", async () => {
     links = { enabled: false, data: [] };
     renderWithIntl(<InvoiceDetailScreen invoiceId={INV} />);

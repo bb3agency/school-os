@@ -82,10 +82,12 @@ export function InvoicePaymentLinks({ invoice }: { invoice: Invoice }) {
   function actions(row: InvoicePaymentLink) {
     if (!manage) return null;
     const live = row.status === "active";
+    // An expired or cancelled link may have been paid first, with the webhook lost (FR-DDA-229).
+    const open = row.status !== "paid" && row.status !== "needs_review";
     const label = t("rowLabel", { amount: inr(row.amount_inr) });
     return (
       <span className="flex flex-wrap gap-2">
-        {live ? (
+        {open ? (
           <Button
             variant="secondary"
             size="sm"
