@@ -227,6 +227,19 @@ describe("board readiness screen (US-504, US-506)", () => {
     expect(screen.queryByRole("button", { name: "Check now" })).toBeNull();
   });
 
+  it("FR-DDA-313: 29 of 100 ready reads 29%, not 28% (floating point)", async () => {
+    common(READ);
+    const one = summary();
+    stub.routes[`GET /bff/api/v1/dq/readiness/${SSC}`] = () =>
+      Response.json({
+        ...one,
+        totals: { students: 100, ready: 29, needs_parent: 71, needs_school: 0, blocked: 0 },
+      });
+    renderWithIntl(<ReadinessScreen profileKey={SSC} sectionId={null} />);
+    const share = await screen.findByRole("group", { name: /^Students ready for/ });
+    await waitFor(() => expect(within(share).getByText(/^\d+%$/)).toHaveTextContent("29%"));
+  });
+
   it("shows one column per board or portal when the school has two checks (GET /dq/readiness)", async () => {
     common(READ);
     const apaar = {
