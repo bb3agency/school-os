@@ -28,6 +28,7 @@ import { useDialogClose } from "@/lib/dialog-motion";
 import { useSwapFade } from "@/lib/use-feel";
 import { Wordmark } from "./Brand";
 import { canvasFor, type ShellCanvas } from "./canvas";
+import { ClosedPage } from "./ClosedPage";
 import { useDensity } from "./density";
 import { useOnScreenKeyboard } from "./keyboard";
 import { Sidebar } from "./Sidebar";
@@ -117,6 +118,12 @@ export interface AppShellProps {
   banner?: ReactNode;
   /** The canvas behind the page (docs/17 §3.2): one flat canvas; kept for older callers. */
   canvas?: ShellCanvas;
+  /**
+   * Pages this person's role does not include and whose screens cannot say so (FR-SHW-001,
+   * closed-pages.ts): typed or kept as a bookmark, one opens as "You can't open this page" and its
+   * screen never asks the API. UX only: the API checks.
+   */
+  closed?: readonly string[];
   children: ReactNode;
 }
 
@@ -186,6 +193,7 @@ export function AppShell({
   session,
   banner,
   canvas,
+  closed = [],
   children,
 }: AppShellProps) {
   const t = useTranslations("shell");
@@ -596,7 +604,9 @@ export function AppShell({
             >
               {banner}
               <div ref={pageRef}>
-                <ShellPages.Provider value={reachable}>{children}</ShellPages.Provider>
+                <ShellPages.Provider value={reachable}>
+                  {closed.includes(pathname) ? <ClosedPage homeHref={homeHref} /> : children}
+                </ShellPages.Provider>
               </div>
             </main>
           </div>

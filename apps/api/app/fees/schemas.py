@@ -124,14 +124,20 @@ class _Out(BaseModel):
 
 class FeeStatusOut(_Out):
     """The counter's context: fees are on for this school (otherwise 404 ``module_hidden``),
-    today's IST date (receipts are always dated today, FR-FEE-022) and whether today is
-    closed."""
+    today's IST date (receipts are always dated today, FR-FEE-022), whether today is closed
+    and whether parents can pay by link."""
 
     enabled: bool
     today: dt.date
     financial_year: str
     day_closed: bool
     paper_size: PaperSize
+    online_payments: Literal["off", "test", "live"] = Field(
+        description=(
+            "The school's Razorpay account as the person at the counter needs it: not connected, "
+            "connected with test keys, or live. Nothing else of the connection is told here."
+        )
+    )
 
 
 class FeeSettingsOut(_Out):

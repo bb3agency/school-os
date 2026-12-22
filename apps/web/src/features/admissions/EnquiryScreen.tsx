@@ -19,6 +19,7 @@ import { Link } from "@/i18n/navigation";
 import { useSchoolDays } from "@/features/school-calendar/days";
 import type { Locale } from "@/i18n/routing";
 import { ApiError, useBffClient } from "@/lib/bff/query";
+import { cn } from "@/lib/cn";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { todayInIndia } from "@/lib/days";
 import { formatDate, formatDateTime, formatInr } from "@/lib/format";
@@ -71,9 +72,17 @@ function istInput(value: string | null): string {
   return date.toISOString().slice(0, 16);
 }
 
-function Detail({ label, children }: { label: string; children: React.ReactNode }) {
+function Detail({
+  label,
+  children,
+  wide = false,
+}: {
+  label: string;
+  children: React.ReactNode;
+  wide?: boolean;
+}) {
   return (
-    <div className="min-w-0">
+    <div className={cn("min-w-0", wide && "sm:col-span-2")}>
       <dt className="text-xs font-semibold text-ink-muted">{label}</dt>
       <dd className="mt-0.5 text-sm break-words text-ink">{children}</dd>
     </div>
@@ -870,9 +879,9 @@ export function EnquiryScreen({ enquiryId }: { enquiryId: string }) {
                   : t("whatsappNo")}
               </Detail>
               {e.notes ? (
-                <div className="sm:col-span-2">
-                  <Detail label={t("notes")}>{e.notes}</Detail>
-                </div>
+                <Detail label={t("notes")} wide>
+                  {e.notes}
+                </Detail>
               ) : null}
             </dl>
             {access.manage && e.stage !== "admitted" ? (

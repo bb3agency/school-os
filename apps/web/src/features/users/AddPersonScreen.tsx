@@ -231,7 +231,8 @@ export function AddPersonScreen({ staffId = null }: { staffId?: string | null })
   const meQuery = useStaffMeQuery();
   const me = useStaffMe();
   const allowed = !me || me.permissions.includes(USER_PERM.manage);
-  const roles = useRoles(allowed);
+  // Asked once it is known that the person may: the route refuses everybody else.
+  const roles = useRoles(me !== undefined && allowed);
   const telugu = useTeluguEnabled();
   const staff = useStaffPerson(staffId);
   const [attempt, setAttempt] = useState(0);

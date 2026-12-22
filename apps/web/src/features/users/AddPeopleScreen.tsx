@@ -123,7 +123,8 @@ export function AddPeopleScreen({ fromRegister = false }: { fromRegister?: boole
   const me = useStaffMe();
   const can = useStaffCan();
   const allowed = !me || me.permissions.includes(USER_PERM.manage);
-  const roles = useRoles(allowed);
+  // Asked once it is known that the person may: the route refuses everybody else.
+  const roles = useRoles(me !== undefined && allowed);
   const roleLabel = useRoleLabel(roles.data);
   const { sections, loading: loadingSections } = useSectionOptions();
   const register = useStaffWithoutSignIn(allowed && can(USER_PERM.staffManage));

@@ -49,14 +49,26 @@ const description = z
 
 export const purposeTextSchema = z.object({ label_en: labelEn, label_te: labelTe, description });
 
-/** The school's own purpose: a short code the forms and exports use, never changed later. */
-export const newPurposeSchema = purposeTextSchema.extend({
-  key: z
-    .string()
-    .trim()
-    .min(1, { error: "required" })
-    .regex(/^[a-z][a-z0-9_]{2,40}$/, { error: "purposeKey" }),
-});
+/**
+ * The key a purpose the school adds is stored under, made from its name (FR-SHW-004): nobody at a
+ * school has a reason to make one up. "Photos on the school website" -> `photos_on_the_school_website`;
+ * a key already used, or one of the suggestions', gets a number behind it. Never changed later.
+ */
+export function purposeKey(label: string, taken: ReadonlySet<string>): string {
+  const words = label
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "_")
+    .replace(/^_+|_+$/g, "");
+  const base = (/^[a-z][a-z0-9_]{2,}$/.test(words) ? words : `purpose_${words}`)
+    .slice(0, 36)
+    .replace(/_+$/, "");
+  for (let n = 1; ; n += 1) {
+    const key = n === 1 ? base : `${base}_${n}`;
+    if (!taken.has(key)) return key;
+  }
+}
 
 /** "This makes version N+1 of the form" applies only when families answered the current one. */
 export function versionWarning(
@@ -96,7 +108,7 @@ export function PurposesScreen() {
       title={t("title")}
       description={t("description")}
       breadcrumb={[{ label: tn("home"), href: "/" }, { label: t("title") }]}
-      actions={manage ? <AddPurposeDialog /> : undefined}
+      actions={manage && list.data ? <AddPurposeDialog list={list.data} /> : undefined}
     />
   );
 
@@ -241,12 +253,7 @@ function PurposeTable({ state, manage }: { state: Loadable<Purpose[]>; manage: b
       key: "purpose",
       stack: "title",
       header: t("colPurpose"),
-      cell: (row) => (
-        <span className="flex flex-col gap-0.5">
-          <span className="font-semibold text-ink break-anywhere">{row.label_en}</span>
-          <span className="font-mono text-xs text-ink-muted">{row.key}</span>
-        </span>
-      ),
+      cell: (row) => <span className="font-semibold text-ink break-anywhere">{row.label_en}</span>,
     },
     {
       key: "about",
@@ -311,10 +318,11 @@ function PurposeTable({ state, manage }: { state: Loadable<Purpose[]>; manage: b
   );
 }
 
-function AddPurposeDialog() {
+function AddPurposeDialog({ list }: { list: PurposeList }) {
   const t = useTranslations("consents.purposes");
   const telugu = useTeluguEnabled();
   const api = useBffClient("staff");
+  const taken = new Set([...list.data, ...list.suggestions].map((purpose) => purpose.key));
   return (
     <ActionDialog
       triggerLabel={t("add")}
@@ -323,7 +331,7 @@ function AddPurposeDialog() {
       description={t("addBody")}
       confirmLabel={t("addConfirm")}
       stepUp
-      schema={newPurposeSchema}
+      schema={purposeTextSchema}
       invalidate={[CONSENT_KEYS.all]}
       errorNamespace="consents"
       submit={(data, idempotencyKey) =>
@@ -331,7 +339,7 @@ function AddPurposeDialog() {
           api.POST("/api/v1/consent-purposes", {
             headers: { "Idempotency-Key": idempotencyKey },
             body: {
-              key: data.key,
+              key: purposeKey(data.label_en, taken),
               label_en: data.label_en,
               label_te: telugu && data.label_te ? data.label_te : null,
               description: data.description,
@@ -349,16 +357,6 @@ function AddPurposeDialog() {
             error={errors.label_en}
             maxLength={120}
             autoComplete="off"
-          />
-          <TextField
-            name="key"
-            label={t("key")}
-            hint={t("keyHint")}
-            error={errors.key}
-            maxLength={41}
-            autoComplete="off"
-            spellCheck={false}
-            className="max-w-sm"
           />
           <TextAreaField
             name="description"

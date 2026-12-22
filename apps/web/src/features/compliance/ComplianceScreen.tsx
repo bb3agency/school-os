@@ -411,7 +411,7 @@ export function ComplianceScreen() {
         row.certificate?.document ? (
           <Link
             href={`/documents/${row.certificate.document.id}`}
-            className="text-sm break-anywhere text-primary underline-offset-4 hover:underline"
+            className="inline-flex min-h-6 items-center text-sm break-anywhere text-primary underline-offset-4 hover:underline"
           >
             {row.certificate.document.title ?? t("copyHidden")}
           </Link>

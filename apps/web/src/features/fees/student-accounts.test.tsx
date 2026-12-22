@@ -44,6 +44,7 @@ const STATUS: FeeStatus = {
   enabled: true,
   financial_year: "2026-27",
   paper_size: "A5",
+  online_payments: "test",
   today: "2026-11-20",
 };
 const ROW: AccountSummary = {
