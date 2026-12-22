@@ -570,6 +570,45 @@ def test_YM_07_FR_TASK_007_a_reassigned_task_reminds_its_new_owner(
     assert count == 1
 
 
+def test_FR_DDA_165_FR_TASK_007_a_task_of_somebody_who_left_is_told_to_those_who_give_tasks(
+    ai_on: Any, admin_engine: Engine
+) -> None:
+    """The owner of a task left: its reminder reached nobody, so the work was silently lost."""
+    school = ai_on.a
+    today = service.today_ist()
+    gone = school.people["office_staff"]
+    task_id = C.task(school, due_on=today - dt.timedelta(days=1), title="Orphaned", owner=gone)
+    with admin_engine.begin() as c:
+        c.execute(
+            text("UPDATE core.memberships SET status = 'removed' WHERE id = :m"),
+            {"m": gone.membership_id},
+        )
+    try:
+        for _ in range(2):
+            with tenant_session(school.tenant_id) as db:
+                service.send_reminders(db, today=today)
+        with admin_engine.connect() as c:
+            rows = c.execute(
+                text(
+                    "SELECT recipient_membership_id, template_key FROM ops.notifications "
+                    "WHERE tenant_id = :t AND resource_id = :r "
+                    "AND template_key <> 'task.assigned'"
+                ),
+                {"t": school.tenant_id, "r": task_id},
+            ).all()
+        told = [r.recipient_membership_id for r in rows]
+        assert gone.membership_id not in told
+        assert school.people["principal"].membership_id in told
+        assert len(told) == len(set(told))  # once, however often the job runs
+        assert {r.template_key for r in rows} == {"task.owner_left"}
+    finally:
+        with admin_engine.begin() as c:
+            c.execute(
+                text("UPDATE core.memberships SET status = 'active' WHERE id = :m"),
+                {"m": gone.membership_id},
+            )
+
+
 # --- notices (US-1605, US-1606) -------------------------------------------------------------
 
 

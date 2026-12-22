@@ -49,6 +49,13 @@ describe("bell polling (FR-NOT-001)", () => {
 
   it("links only to screens that exist, and only for well-formed IDs", () => {
     const id = "0192f3a4-0000-7000-8000-00000000c001";
+    expect(
+      notificationHref({
+        resource_type: "task",
+        resource_id: id,
+        template_key: "task.owner_left",
+      }),
+    ).toBe("/tasks?view=all"); // FR-DDA-165
     expect(notificationHref({ resource_type: "change_request", resource_id: id })).toBe(
       `/change-requests/${id}`,
     );

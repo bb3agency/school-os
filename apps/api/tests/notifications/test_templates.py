@@ -34,6 +34,7 @@ REQUIRED = {
     "task.assigned",
     "task.due_soon",
     "task.overdue",
+    "task.owner_left",  # FR-DDA-165
     # M5 (FR-EW-006)
     "insights.flag_raised",
     "insights.flag_assigned",
