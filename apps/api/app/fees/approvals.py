@@ -199,7 +199,7 @@ def request_concession(
     for i, t in enumerate(data.targets):
         key = (t.instalment_no, t.head_id)
         found = dues.line(*key)
-        if key in seen or found is None or found[0].charged <= 0:
+        if key in seen or found is None or found[0].asked <= 0:
             raise ValidationFailed([c.error(f"targets.{i}", "invalid")])
         seen.add(key)
     _concession_parts(
@@ -267,8 +267,8 @@ def _concession_parts(
     for key in targets:
         found = dues.line(*key)
         bucket = found[0] if found else None
-        charged.append(bucket.charged if bucket else ZERO)
-        room.append(max((bucket.charged + bucket.concession) if bucket else ZERO, ZERO))
+        charged.append(bucket.asked if bucket else ZERO)
+        room.append(max((bucket.asked + bucket.concession) if bucket else ZERO, ZERO))
         due.append(max(bucket.due, ZERO) if bucket else ZERO)
     if basis == "percent":
         parts = [min(percent_of(ch, value), r) for ch, r in zip(charged, room, strict=True)]

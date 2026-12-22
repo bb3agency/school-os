@@ -66,6 +66,14 @@ class Bucket:
     # FM-02: the part of ``charged`` posted by add-on assignments (FR-FEE-087). A plan and an
     # add-on may charge the same line; plan versions compare only ``plan_charged``.
     addon: Decimal = ZERO
+    # The part of ``adjustment`` that new plan versions changed (FR-FEE-004).
+    revised: Decimal = ZERO
+
+    @property
+    def asked(self) -> Decimal:
+        """What is charged for the line today: the charges and what new plan versions changed
+        (FR-DDA-214). Concessions and sponsorships are worked out on this."""
+        return self.charged + self.revised
 
     @property
     def plan_charged(self) -> Decimal:
@@ -95,9 +103,13 @@ class Bucket:
             return None
         return BOTH_NAME if self.late_fee > 0 else CHEQUE_CHARGE_NAME
 
-    def add(self, kind: str, amount: Decimal, *, addon: bool = False) -> None:
+    def add(
+        self, kind: str, amount: Decimal, *, addon: bool = False, revision: bool = False
+    ) -> None:
         if addon:
             self.addon += amount
+        if revision:
+            self.revised += amount
         attr = {
             "charge": "charged",
             "concession": "concession",
@@ -273,7 +285,7 @@ def buckets_by_account(
         bucket = grouped[row.account_id].get(key)
         if bucket is None:
             bucket = grouped[row.account_id][key] = Bucket(row.instalment_no, row.head_id)
-        bucket.add(row.entry_kind, row.amount, addon=row.addon)
+        bucket.add(row.entry_kind, row.amount, addon=row.addon, revision=row.revision)
     return {aid: list(per.values()) for aid, per in grouped.items()}
 
 

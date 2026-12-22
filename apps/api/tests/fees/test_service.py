@@ -1808,3 +1808,140 @@ def test_FR_DDA_213_reapplying_does_not_post_a_refused_plan_change(school: Any) 
     )
     _apply_again(school, v2.id)
     assert _account(school, account_id).totals.balance == D("1000.00")
+
+
+def test_FR_DDA_214_a_concession_counts_what_a_new_version_changed(school: Any) -> None:
+    """The fee was raised by a new version (1000 -> 1200, approved). A full concession must
+    take the whole 1200; before, it took 1000 and no second concession was possible."""
+    setup = F.ensure_setup(school)
+    plan_id, account_id = _late_plan(school, LateFeeRule(), "raised_then_free")
+    v2 = _tuition_version(school, plan_id, D("1200.00"))
+    F.call(
+        school,
+        "accountant",
+        fees.propose_adjustments,
+        v2.id,
+        ProposeAdjustmentsIn(reason="Tuition increased by the management"),
+    )
+    raised = next(
+        a
+        for a in F.call(school, "accountant", fees.list_adjustments, account_id)
+        if a.source_plan_id == v2.id
+    )
+    F.call(
+        school, "principal", fees.approve_adjustment, raised.id, DecisionIn(), expected_version=None
+    )
+    asked = F.call(
+        school,
+        "accountant",
+        fees.request_concession,
+        account_id,
+        ConcessionCreate(
+            concession_type="rte",
+            basis="percent",
+            value=D("100"),
+            targets=[ConcessionTarget(instalment_no=1, head_id=setup.tui)],
+            reason=F.REASON,
+        ),
+    )
+    done = F.call(
+        school,
+        "principal",
+        fees.approve_concession,
+        asked.id,
+        DecisionIn(),
+        expected_version=None,
+    )
+    assert done.total_amount == D("1200.00")
+    assert _account(school, account_id).totals.balance == D("0.00")
+
+
+def test_FR_DDA_214_a_fee_added_by_a_new_version_can_be_conceded(school: Any) -> None:
+    setup = F.ensure_setup(school)
+    account_id, _, waiting = _with_exam_fee_added(school, "added_then_free")
+    F.call(
+        school,
+        "principal",
+        fees.approve_adjustment,
+        waiting.id,
+        DecisionIn(),
+        expected_version=None,
+    )
+    asked = F.call(
+        school,
+        "accountant",
+        fees.request_concession,
+        account_id,
+        ConcessionCreate(
+            concession_type="rte",
+            basis="percent",
+            value=D("100"),
+            targets=[ConcessionTarget(instalment_no=1, head_id=setup.exm)],
+            reason=F.REASON,
+        ),
+    )
+    done = F.call(
+        school,
+        "principal",
+        fees.approve_concession,
+        asked.id,
+        DecisionIn(),
+        expected_version=None,
+    )
+    assert done.total_amount == D("200.00")
+    assert _line(_account(school, account_id), 1, setup.exm).due == D("0.00")
+
+
+def test_FR_DDA_215_lowering_a_fee_never_gives_back_what_was_conceded(school: Any) -> None:
+    """A child whose whole tuition is conceded owes nothing. When the fee is then lowered, the
+    difference must not turn into a credit of money nobody paid."""
+    setup = F.ensure_setup(school)
+    plan_id, account_id = _late_plan(school, LateFeeRule(), "free_then_lowered")
+    asked = F.call(
+        school,
+        "accountant",
+        fees.request_concession,
+        account_id,
+        ConcessionCreate(
+            concession_type="rte",
+            basis="percent",
+            value=D("75"),
+            targets=[ConcessionTarget(instalment_no=1, head_id=setup.tui)],
+            reason=F.REASON,
+        ),
+    )
+    F.call(
+        school,
+        "principal",
+        fees.approve_concession,
+        asked.id,
+        DecisionIn(),
+        expected_version=None,
+    )
+    v2 = _tuition_version(school, plan_id, D("200.00"))
+    diffs = F.call(school, "accountant", fees.plan_differences, v2.id)
+    mine = [d.difference for d in diffs.items if d.account_id == account_id]
+    assert mine == [D("-250.00")]  # what was still asked for, not the whole 800 reduction
+    F.call(
+        school,
+        "accountant",
+        fees.propose_adjustments,
+        v2.id,
+        ProposeAdjustmentsIn(reason="Tuition lowered by the management"),
+    )
+    lowered = next(
+        a
+        for a in F.call(school, "accountant", fees.list_adjustments, account_id)
+        if a.source_plan_id == v2.id
+    )
+    F.call(
+        school,
+        "principal",
+        fees.approve_adjustment,
+        lowered.id,
+        DecisionIn(),
+        expected_version=None,
+    )
+    assert _account(school, account_id).totals.balance == D("0.00")
+    again = F.call(school, "accountant", fees.plan_differences, v2.id)
+    assert [d for d in again.items if d.account_id == account_id] == []

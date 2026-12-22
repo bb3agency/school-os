@@ -468,14 +468,16 @@ class BucketSum:
     entry_kind: str
     amount: Decimal
     addon: bool = False  # FM-02: add-on charges (their source is an assignment, FR-FEE-087)
+    revision: bool = False  # adjustments a new plan version proposed (FR-FEE-004)
 
 
 def bucket_sums(session: Session, account_ids: Collection[uuid.UUID]) -> list[BucketSum]:
-    """Sum of entries per (account, instalment, head, kind, add-on or not): the dues of each
-    line."""
+    """Sum of entries per (account, instalment, head, kind, add-on or not, plan change or not):
+    the dues of each line."""
     if not account_ids:
         return []
     addon = LedgerEntry.addon_assignment_id.is_not(None)
+    revision = Adjustment.id.is_not(None)
     stmt = (
         select(
             LedgerEntry.account_id,
@@ -484,6 +486,15 @@ def bucket_sums(session: Session, account_ids: Collection[uuid.UUID]) -> list[Bu
             LedgerEntry.entry_kind,
             func.sum(LedgerEntry.amount),
             addon,
+            revision,
+        )
+        .outerjoin(
+            Adjustment,
+            and_(
+                Adjustment.tenant_id == LedgerEntry.tenant_id,
+                Adjustment.id == LedgerEntry.adjustment_id,
+                Adjustment.source_plan_id.is_not(None),
+            ),
         )
         .where(LedgerEntry.account_id.in_(list(account_ids)))
         .group_by(
@@ -492,10 +503,11 @@ def bucket_sums(session: Session, account_ids: Collection[uuid.UUID]) -> list[Bu
             LedgerEntry.head_id,
             LedgerEntry.entry_kind,
             addon,
+            revision,
         )
     )
     return [
-        BucketSum(r[0], int(r[1]), r[2], str(r[3]), Decimal(r[4]), bool(r[5]))
+        BucketSum(r[0], int(r[1]), r[2], str(r[3]), Decimal(r[4]), bool(r[5]), bool(r[6]))
         for r in session.execute(stmt)
     ]
 
