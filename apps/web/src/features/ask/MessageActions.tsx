@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ApiErrorAlert } from "@/components/ui/ApiErrorAlert";
 import { Button } from "@/components/ui/Button";
@@ -9,6 +10,7 @@ import { Icon, type IconName } from "@/components/ui/Icon";
 import { useApiMutation } from "@/lib/bff/query";
 import { cn } from "@/lib/cn";
 import type { AskCitation } from "./answer";
+import { keepFeedback } from "./conversations";
 import { FEEDBACK_REASONS, useKnowledgeApi, type FeedbackBody, type FeedbackReason } from "./data";
 import { toPlainText } from "./markdown-parse";
 
@@ -141,9 +143,16 @@ export function FeedbackButtons({
   const [choice, setChoice] = useState<"helpful" | "not_helpful" | null>(initial);
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState<FeedbackReason | "">("");
-  const send = useApiMutation((body: FeedbackBody) => api.feedback(queryId, body));
+  const client = useQueryClient();
+  const send = useApiMutation(async (body: FeedbackBody) => {
+    const out = await api.feedback(queryId, body);
+    keepFeedback(client, queryId, body.feedback);
+    return out;
+  });
 
-  const sent = send.isSuccess;
+  // FR-DDA-264: only the choice now shown counts as sent. "Not helpful" after a "helpful" that
+  // was sent asks why and is sent too, instead of only looking chosen.
+  const sent = send.isSuccess && send.variables?.feedback === choice;
   return (
     <>
       <ActionButton

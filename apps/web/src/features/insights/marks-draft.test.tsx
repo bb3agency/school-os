@@ -358,3 +358,28 @@ describe("leaving with unsaved marks (FR-MRK-062)", () => {
     expect(event.defaultPrevented).toBe(true);
   });
 });
+
+describe("typing while a save is on its way", () => {
+  it("FR-DDA-265: a mark corrected while Save is still sending stays in its box", async () => {
+    let answer: (response: Response) => void = () => undefined;
+    stub.routes[POST] = () =>
+      new Promise<Response>((resolve) => {
+        answer = resolve;
+      }) as unknown as Response;
+    await openGrid();
+    await userEvent.type(screen.getByLabelText(en.marks.entry.subject), "Telugu");
+    const ravi = screen.getByLabelText("Marks of Synthetica Ravi");
+    const anjali = screen.getByLabelText("Marks of Synthetica Anjali");
+    await userEvent.type(ravi, "42");
+    await userEvent.click(screen.getByRole("button", { name: en.marks.entry.save }));
+    await waitFor(() => expect(stub.callsTo(POST)).toHaveLength(1));
+    // A slow line: the teacher corrects one mark and goes on to the next child.
+    await userEvent.clear(ravi);
+    await userEvent.type(ravi, "24");
+    await userEvent.type(anjali, "37");
+    await act(async () => answer(Response.json({ written: 1, unchanged: 0, dates: [] })));
+    await screen.findByText("Saved 1 mark.");
+    expect(ravi).toHaveValue("24");
+    expect(anjali).toHaveValue("37");
+  });
+});

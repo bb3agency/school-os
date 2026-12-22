@@ -229,6 +229,7 @@ export function ChatScreen({ conversationId }: { conversationId: string | null }
           feedback: null,
           versions: count > 1 ? { index, total: count, group: group.key } : null,
           past: false,
+          revision: version.live.revision,
         };
       }
       const message = (version as { message: ConversationMessage }).message;
@@ -308,9 +309,14 @@ export function ChatScreen({ conversationId }: { conversationId: string | null }
       onRetry: (turn) => {
         dismissLive();
         const queryId = turn.state.queryId;
+        // The failed request left its question in the box; sent from here, it goes with it.
+        if (composer.current?.getText() === turn.question) composer.current.setText("");
         send(
           turn.question,
-          queryId && turn.state.phase === "interrupted" ? { regenerateOf: queryId } : {},
+          queryId && turn.state.phase === "interrupted"
+            ? { regenerateOf: queryId }
+            : // FR-DDA-263: a failed edit or "ask again" is tried again as that, not appended.
+              (turn.revision ?? {}),
         );
       },
       onFollowUp: (question) => {

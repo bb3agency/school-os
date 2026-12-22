@@ -17,7 +17,8 @@ import { CursorPagination, useCursorStack } from "@/features/students/paging";
 import { LoadGate } from "@/features/students/parts";
 import { ProblemAlert } from "@/features/students/ProblemAlert";
 import type { Locale } from "@/i18n/routing";
-import { ApiError, newIdempotencyKey, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { useIntentKey } from "@/lib/forms";
 import { DOCUMENT_KEYS } from "./data";
 import { ifMatch } from "./types";
 
@@ -83,6 +84,7 @@ export function DocumentSheetScreen({ documentId }: { documentId: string }) {
       throw error;
     }),
   );
+  const intent = useIntentKey();
   const [edits, setEdits] = useState<Map<string, string | null>>(() => new Map());
   const [status, setStatus] = useState("");
   const [failure, setFailure] = useState<unknown>(undefined);
@@ -172,17 +174,22 @@ export function DocumentSheetScreen({ documentId }: { documentId: string }) {
     setSaving(true);
     setStatus(t("saving"));
     try {
+      const body = { base_version_no: data.version_no, edits: editsBody(edits) };
       await unwrap(
         api.POST("/api/v1/documents/{document_id}/sheet/versions", {
           params: { path: { document_id: documentId } },
-          headers: { "If-Match": ifMatch(data.version), "Idempotency-Key": newIdempotencyKey() },
-          body: { base_version_no: data.version_no, edits: editsBody(edits) },
+          // FR-DDA-266: pressed again after a lost answer, it is the same save: the school
+          // answers it again instead of calling the person's own version somebody else's.
+          headers: { "If-Match": ifMatch(data.version), "Idempotency-Key": intent.next(body) },
+          body,
         }),
       );
+      intent.succeeded();
       setEdits(new Map());
       setStatus(t("saved", { version: data.version_no + 1 }));
       await queryClient.invalidateQueries({ queryKey: DOCUMENT_KEYS.all });
     } catch (error) {
+      intent.failed(error);
       setStatus("");
       if (isConflict(error)) setConflict(true);
       else setFailure(sheetProblem(error));

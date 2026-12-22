@@ -20,7 +20,8 @@ import type { BoardScheme } from "@/features/board-candidates/data";
 import { useSectionOptions } from "@/features/findings/data";
 import { useReportDirty, useSectionDraft } from "@/features/sheets/section-draft";
 import type { Locale } from "@/i18n/routing";
-import { useApiMutation, useBffClient } from "@/lib/bff/query";
+import { useApiMutation, useBffClient, isTransientError } from "@/lib/bff/query";
+import { keepTyped } from "@/lib/keep-typed";
 import { useStaffCan, useStaffMe } from "@/lib/bff/staff-me";
 import { formatCount } from "@/lib/format";
 import { StreamIssueList } from "./StreamIssueList";
@@ -77,9 +78,10 @@ function Grid({
   const [fillStream, setFillStream] = useState("");
   const [saved, setSaved] = useState<{ recorded: number; streams: number } | null>(null);
   const [base, setBase] = useState(recorded);
+  // What was typed here stays when the list is read again (FR-DDA-268).
   if (base !== recorded) {
     setBase(recorded);
-    setDrafts(recorded);
+    setDrafts(keepTyped(base, drafts, recorded));
   }
 
   const typos = Object.fromEntries(
@@ -96,9 +98,15 @@ function Grid({
   const dirty = entries.length > 0;
   useReportDirty(canEdit && dirty, onDirty);
   const save = useApiMutation(
-    () => saveSectionGrid(api, grid.section_id, { source, rows: entries }),
+    async (sent: Record<string, Draft>) => ({
+      sent,
+      out: await saveSectionGrid(api, grid.section_id, { source, rows: entries }),
+    }),
     {
-      onSuccess: (out) => {
+      onSuccess: ({ out, sent }) => {
+        // What was sent is stored now; what was typed while it was on its way stays.
+        const stored = Object.fromEntries(out.grid.rows.map((r) => [r.student_id, draftOf(r)]));
+        setDrafts((current) => keepTyped(sent, current, stored));
         setSaved({ recorded: out.recorded, streams: out.streams_recorded });
         queryClient.setQueryData(SENIOR_KEYS.section(grid.section_id), out.grid);
       },
@@ -116,7 +124,7 @@ function Grid({
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
-    if (dirty && !blocked) save.mutate(undefined);
+    if (dirty && !blocked) save.mutate(drafts);
   }
 
   const streamOptions = grid.streams.map((s) => ({ value: s.id, label: s.name }));
@@ -427,14 +435,18 @@ export function SeniorSubjectsScreen() {
       />
       {sectionId === "" ? (
         <EmptyState title={t("grid.pickTitle")} body={t("grid.pickBody")} />
-      ) : grid.error ? (
+      ) : grid.error && (!data || !isTransientError(grid.error)) ? (
         <ApiErrorAlert error={grid.error} />
       ) : !data ? (
         <LoadingState label={tc("loading")} />
       ) : !data.applies || data.scheme === null ? (
         <EmptyState title={t("grid.notSeniorTitle")} body={t("grid.notSeniorBody")} />
       ) : (
-        <Grid key={data.section_id} grid={data} canEdit={canEdit} onDirty={onDirty} />
+        <>
+          {/* A failed re-read says so above the form and leaves what was typed (FR-DDA-268). */}
+          {grid.error ? <ApiErrorAlert error={grid.error} /> : null}
+          <Grid key={data.section_id} grid={data} canEdit={canEdit} onDirty={onDirty} />
+        </>
       )}
     </div>
   );

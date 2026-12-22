@@ -17,6 +17,7 @@ import { SaveBar } from "@/components/ui/SaveBar";
 import { Select, SelectField } from "@/components/ui/Select";
 import { Table, TableScroll, TBody, Td, Th, THead, Tr } from "@/components/ui/Table";
 import { useDocumentOptions } from "@/features/documents/data";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import {
   ExpiredWarning,
   RegisterNote,
@@ -809,6 +810,9 @@ function DraftEditor({
   const [teacherSource, setTeacherSource] = useState<TeacherSource>(draft.teacher_count_source);
   const [dirty, setDirty] = useState(false);
   const [pending, setPending] = useState(false);
+  const tr = useTranslations("entryRecovery");
+  // FR-DDA-269: what is typed lives only on this page until "Save draft".
+  useUnsavedChangesWarning(dirty, tr("leaveWarning"));
   // Checked before the request starts: a second Enter in the same frame does not see `pending`.
   const busy = useRef(false);
   const [error, setError] = useState<unknown>(undefined);

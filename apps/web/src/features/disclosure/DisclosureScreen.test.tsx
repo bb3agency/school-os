@@ -229,3 +229,25 @@ describe("saving the draft (web audit A2, FR-UX-AUD-003, FR-UX-AUD-021)", () => 
     expect(await screen.findByText(dm.saved)).toBeInTheDocument();
   });
 });
+
+describe("typed disclosure details are not lost by leaving the page", () => {
+  it("FR-DDA-269: the browser asks before an unsaved draft is closed, and not once saved", async () => {
+    stub.routes["PUT /bff/api/v1/disclosure/draft"] = () =>
+      Response.json({ ...DRAFT, version: 4, inputs: { affiliation_no: "1130002" } });
+    const user = userEvent.setup();
+    renderWithIntl(<DisclosureScreen />);
+    const field = await screen.findByLabelText(/Affiliation number/);
+    const asks = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(asks()).toBe(false);
+    await user.clear(field);
+    await user.type(field, "1130002");
+    expect(asks()).toBe(true);
+    await user.click(screen.getByRole("button", { name: dm.save }));
+    await screen.findByText(dm.saved);
+    await waitFor(() => expect(asks()).toBe(false));
+  });
+});

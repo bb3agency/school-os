@@ -103,6 +103,8 @@ export interface TurnModel {
   versions: { index: number; total: number; group: string } | null;
   /** An older turn: rendered lazily where the browser supports it. */
   past: boolean;
+  /** The live turn's replacement, if it is one: what "Try again" sends again. */
+  revision?: { regenerateOf?: string; editOf?: string };
 }
 
 export interface TurnHandlers {

@@ -338,8 +338,12 @@ function SubjectEntry({ grid, onSaved }: { grid: MarksGrid; onSaved: () => Promi
       );
       setSaved(out.written);
       setPasteNote(null);
-      setValues({});
+      // FR-DDA-265: forget what was sent; a mark typed or corrected while the save was on its
+      // way stays in its box, to be saved next.
       draft.clear();
+      setValues((now) =>
+        Object.fromEntries(Object.entries(now).filter(([id, value]) => values[id] !== value)),
+      );
       setIdempotencyKey(newIdempotencyKey());
       await onSaved();
     } catch (failure) {
