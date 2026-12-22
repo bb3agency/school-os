@@ -52,6 +52,13 @@ CHEQUE_CHARGE_NAME = "Cheque return charge"
 BOTH_NAME = "Late fee and cheque return charge"
 
 
+def other_line_name(kinds: Collection[str]) -> str:
+    """The name of a line without a fee head holding ``kinds`` (FR-QA5-043, FR-DDA-317)."""
+    if "cheque_return_charge" not in kinds:
+        return LATE_FEE_NAME
+    return BOTH_NAME if "late_fee" in kinds else CHEQUE_CHARGE_NAME
+
+
 @dataclass
 class Bucket:
     instalment_no: int

@@ -165,6 +165,32 @@ def test_FR_QA5_043_the_banks_charge_is_not_called_a_late_fee(school: Any) -> No
     assert "Late fee" not in F.call(school, "office_staff", fees.print_page, paid.id)
 
 
+def test_FR_DDA_317_the_reports_do_not_call_the_banks_charge_a_late_fee(school: Any) -> None:
+    account = F.account(school)
+    receipt = F.issue(school, account, "900", mode="cheque", mode_details=_details())
+    _deposit(school, receipt.id)
+    out = F.call(
+        school,
+        "accountant",
+        fees.mark_cheque_returned,
+        receipt.id,
+        ChequeReturnIn(returned_on=F.today(), reason=REASON, charge=D("295")),
+    )
+    _approve(school, fees.approve_cancellation, out.cancellation.id)
+    _approve(school, fees.approve_adjustment, out.charge_adjustment_id)
+    F.issue(school, account, _get(school, account).totals.collectable)
+    today = F.today()
+    day = F.call(school, "accountant", fees.daily_report, today)
+    register = F.call(school, "accountant", fees.collection_register, today, today)
+    for rows in (day.by_head, register.by_head):
+        other = next(x for x in rows if x.head_id is None)
+        # The school's other tests may have late fees of today; the charge is named either way.
+        assert "heque return charge" in other.head_name
+    entries = F.call(school, "accountant", fees.registers, today, today).adjustments
+    mine = [x for x in entries if x.account_id == account]
+    assert [x.head_name for x in mine] == ["Cheque return charge"]
+
+
 def test_FR_QA5_044_one_upi_payment_is_not_recorded_twice(school: Any) -> None:
     """One UPI payment for two children is a bank transfer with the UPI reference (FR-FIT-057):
     the same reference is then refused as the UTR of another receipt."""

@@ -88,7 +88,7 @@ def _kept_money(row: DayClose, key: str) -> Decimal | None:
     return Decimal(str(value)) if value is not None else None
 
 
-def _by_head(session: Session, day: dt.date) -> list[DayHeadTotal]:
+def _by_head(session: Session, day: dt.date, ids: list[uuid.UUID]) -> list[DayHeadTotal]:
     """What the receipts dated ``day`` were for (FR-FIT-047): the same receipts as ``by_mode``,
     so both columns add up to the day's receipts."""
     sums = prepo.allocated_by_head(session, first=day, last=day)
@@ -96,10 +96,11 @@ def _by_head(session: Session, day: dt.date) -> list[DayHeadTotal]:
     order = sorted(
         sums, key=lambda h: (h is None, heads[h].sort_order if h in heads else 0, str(h))
     )
+    other = ledger.other_line_name(prepo.lines_without_head(session, ids))
     return [
         DayHeadTotal(
             head_id=h,
-            head_name=heads[h].name if h in heads else ledger.LATE_FEE_NAME,
+            head_name=heads[h].name if h in heads else other,
             total=sums[h],
         )
         for h in order
@@ -191,7 +192,7 @@ def _report(session: Session, day: dt.date) -> DailyReportOut:
             )
             for who, amounts in sorted(by_collector.items(), key=lambda kv: str(kv[0]))
         ],
-        by_head=_by_head(session, day),
+        by_head=_by_head(session, day, [r.id for r in rows]),
         first_receipt_number=rows[0].receipt_number if rows else None,
         last_receipt_number=rows[-1].receipt_number if rows else None,
         denominations=list(c.settings().day_close.denominations),
