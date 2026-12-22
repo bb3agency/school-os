@@ -264,7 +264,14 @@ function Rows({
               ? t("dueToday", { count: now })
               : undefined
         }
-        href={late + now > 0 || !next ? "/tasks" : "/findings/calendar"}
+        // The page starts at the person's own tasks; a whole-school count opens all of them.
+        href={
+          late + now > 0 || !next
+            ? tasks?.whole_school
+              ? "/tasks?view=all"
+              : "/tasks"
+            : "/findings/calendar"
+        }
       />,
     );
   }
