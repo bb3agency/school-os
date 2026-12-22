@@ -893,14 +893,15 @@ def create_sections(session: Session, data: SectionsCreate) -> SectionsCreated:
         (s.class_id, s.name.casefold())
         for s in list_sections(session, academic_year_id=data.academic_year_id)
     }
-    created = [
-        create_section(
-            session,
-            SectionCreate(academic_year_id=data.academic_year_id, class_id=class_id, name=name),
-        )
-        for class_id, name in wanted
-        if (class_id, name.casefold()) not in have
-    ]
+    created: list[SectionOut] = []
+    for class_id, name in wanted:
+        # The year copied from may hold two spellings of one name (added before FR-DDA-138):
+        # the class gets the first of them.
+        if (class_id, name.casefold()) in have:
+            continue
+        have.add((class_id, name.casefold()))
+        body = SectionCreate(academic_year_id=data.academic_year_id, class_id=class_id, name=name)
+        created.append(create_section(session, body))
     return SectionsCreated(created=created, existing=len(wanted) - len(created))
 
 

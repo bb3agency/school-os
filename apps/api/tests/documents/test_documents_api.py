@@ -390,6 +390,39 @@ def test_FR_DOC_001_duplicate_file_is_reported_only_when_visible(
     assert "existing_document_id" not in res.json()
 
 
+def test_FR_DDA_203_a_scan_filed_in_documents_can_still_be_uploaded_as_evidence(
+    world: Any, api: Any
+) -> None:
+    """A certificate scanned into Documents first could never be attached to a correction: the
+    upload as evidence was refused as a duplicate, and the library copy is not evidence."""
+    admin = world.person("office_admin")
+    data = S.pdf()
+    new_document(api, admin, data)  # filed under Documents (purpose "other")
+    up = upload(api, admin, data, purpose="evidence")
+    res = register(api, admin, up["upload_id"])
+    assert res.status_code == 202, res.text
+    assert res.json()["purpose"] == "evidence"
+    # A second upload as evidence is still a duplicate, of the evidence file.
+    again = upload(api, admin, data, purpose="evidence")
+    res2 = register(api, admin, again["upload_id"])
+    assert res2.status_code == 409, res2.text
+    assert res2.json()["existing_document_id"] == res.json()["id"]
+    # A register page photo filed in Documents can still be read as a register photo.
+    photo = S.png()
+    library = upload(api, admin, photo, filename="page.png", content_type="image/png")
+    assert register(api, admin, library["upload_id"]).status_code == 202
+    scan_up = upload(
+        api,
+        admin,
+        photo,
+        purpose="register_scan",
+        filename="page.png",
+        content_type="image/png",
+    )
+    res3 = register(api, admin, scan_up["upload_id"])
+    assert res3.status_code == 202, res3.text
+
+
 def test_FR_IMP_005_the_same_import_file_can_be_uploaded_again(world: Any, api: Any) -> None:
     """Journey Q3-1 (D98): after an import is reverted (or left unfinished) the school imports
     the same spreadsheet again; import files are never refused as duplicates."""
@@ -885,6 +918,29 @@ def test_FR_DOC_008_scanner_outage_retries_then_fails(world: Any, api: Any) -> N
     got = api.call(who, "GET", f"/api/v1/documents/{doc['id']}").json()
     assert got["current_version"]["status"] == "failed"
     assert service.scan_version(*ids, scanner=DEV_SCANNER) == "failed", "never flips to ready"
+
+
+def test_FR_DDA_205_a_version_whose_check_failed_can_be_uploaded_again(
+    world: Any, api: Any
+) -> None:
+    """The virus checker was away: the same file uploaded again is checked again, not refused as
+    "the same as the current version" (that version is never served)."""
+    who = world.person("office_admin")
+    doc = new_document(api, who)
+    data = S.pdf("checker-away")
+
+    def add() -> Any:
+        up = upload(api, who, data, document_id=doc["id"])
+        body = {"upload_id": up["upload_id"]}
+        return api.call(who, "POST", f"/api/v1/documents/{doc['id']}/versions", json=body)
+
+    second = add()
+    assert second.status_code == 202, second.text
+    version = uuid.UUID(second.json()["current_version"]["id"])
+    service.mark_scan_failed(world.a.tenant_id, uuid.UUID(doc["id"]), version, "scan_unavailable")
+    again = add()
+    assert again.status_code == 202, again.text
+    assert again.json()["current_version"]["version_no"] == 3
 
 
 # --- downloads ------------------------------------------------------------------------------

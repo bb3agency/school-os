@@ -640,3 +640,27 @@ describe("US-402 AC1/AC2: check one row beside its page photo", () => {
     expect(replace).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("register photos: the same photo again (FR-DDA-201)", () => {
+  it("FR-DDA-201: a photo SchoolOS already has is read from the stored file", async () => {
+    stub.routes["POST /bff/api/v1/documents/uploads"] = () =>
+      Response.json({ upload_id: ID.upload, url: "https://files.schoolos.example/u", fields: {} });
+    // The batch that read it failed (reading service away); the office picks the photo again.
+    stub.routes["POST /bff/api/v1/documents"] = () =>
+      problem(409, "duplicate_document", { existing_document_id: ID.doc });
+    stub.routes[`GET /bff/api/v1/documents/${ID.doc}`] = () =>
+      Response.json({ id: ID.doc, current_version: { status: "ready" } });
+    stub.routes["POST /bff/api/v1/extraction-batches"] = () =>
+      Response.json(extractionBatch({ status: "queued" }), { status: 202 });
+    setStoragePostForTesting(async () => undefined);
+    const started = vi.fn();
+    const user = userEvent.setup();
+    renderWithIntl(<UploadPhotos onStarted={started} />);
+    await user.upload(screen.getByLabelText(xm.upload.photos), [photo("p1.jpg")]);
+    await user.click(screen.getByRole("button", { name: xm.upload.submit }));
+    await waitFor(() => expect(started).toHaveBeenCalled());
+    expect(
+      JSON.parse(stub.callsTo("POST /bff/api/v1/extraction-batches")[0]?.body ?? "{}"),
+    ).toEqual({ document_ids: [ID.doc] });
+  });
+});

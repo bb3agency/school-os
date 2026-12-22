@@ -1560,6 +1560,31 @@ def _end_open_enrolments(
     return [e.id for e in active]
 
 
+def _ended_by(
+    status: str, started_on: dt.date | None, ended_on: dt.date | None, replaces: Collection[dt.date]
+) -> bool:
+    """Whether an enrolment is one a cancelled transfer certificate of these dates ended."""
+    if status != "transferred" or ended_on is None:
+        return False
+    return ended_on in {max(day, started_on or day) for day in replaces}
+
+
+def as_before_cancelled_tc(
+    rows: Sequence[EnrollmentOut], replaces: Collection[dt.date]
+) -> list[EnrollmentOut]:
+    """The enrolments as the next transfer certificate of the stay finds them: with no class open,
+    the ones the cancelled certificates ended count as open again, so its date of leaving is
+    checked like the first one's (FR-DDA-106, FR-DDA-204)."""
+    if any(e.status == "active" for e in rows):
+        return list(rows)
+    return [
+        e.model_copy(update={"status": "active", "ended_on": None})
+        if _ended_by(e.status, e.started_on, e.ended_on, replaces)
+        else e
+        for e in rows
+    ]
+
+
 def _redate_transferred(
     session: Session, student_id: uuid.UUID, *, left_on: dt.date, replaces: Collection[dt.date]
 ) -> list[uuid.UUID]:
@@ -1567,12 +1592,10 @@ def _redate_transferred(
     enrolments the cancelled one ended take it (the student's row is locked by the caller)."""
     changed: list[uuid.UUID] = []
     for row in repo.enrollments_of(session, student_id):
-        if row.status != "transferred" or row.ended_on is None:
+        if not _ended_by(row.status, row.started_on, row.ended_on, replaces):
             continue
-        start = row.started_on or left_on
-        ended_on = max(left_on, start)
-        was = {max(day, row.started_on or day) for day in replaces}
-        if row.ended_on not in was or row.ended_on == ended_on:
+        ended_on = max(left_on, row.started_on or left_on)
+        if row.ended_on == ended_on:
             continue
         with _db_errors():
             done = repo.update_enrollment(

@@ -591,6 +591,32 @@ def test_FR_DDA_106_a_tc_issued_again_after_a_cancelled_one_sets_the_date_left(
     assert (enrolment["status"], enrolment["ended_on"]) == ("transferred", right)
 
 
+def test_FR_DDA_204_a_tc_issued_again_refuses_a_date_before_the_child_joined(
+    school: Any, admin_engine: Engine
+) -> None:
+    """After a cancelled TC the date is checked against the class it ends, as the first time: a
+    date typed in the wrong year would otherwise end that class on the day it began."""
+    sid = C.student(school)
+    joined = C.today() - dt.timedelta(days=100)
+    with admin_engine.begin() as c:
+        c.execute(
+            text(
+                "UPDATE sis.enrollments SET started_on = :d, started_on_explicit = true "
+                "WHERE student_id = :s"
+            ),
+            {"d": joined, "s": sid},
+        )
+    wrong = (C.today() - dt.timedelta(days=40)).isoformat()
+    first = C.approve(
+        school, C.issue(school, sid, "transfer", inputs=C.tc_inputs(leaving_date=wrong))
+    )
+    C.cancel(school, first)
+    typo = (joined - dt.timedelta(days=365)).isoformat()
+    with pytest.raises(ValidationFailed) as refused:
+        C.issue(school, sid, "transfer", inputs=C.tc_inputs(leaving_date=typo))
+    assert [e["code"] for e in refused.value.errors] == ["leaving_date_before_enrolment"]
+
+
 def test_FR_REG_005_issued_register_entry_is_frozen_for_the_app(
     school: Any, app_engine: Engine
 ) -> None:

@@ -17,6 +17,7 @@ import {
   extensionOf,
   uploadDocument,
   useUploadKeys,
+  waitUntilScanned,
   type UploadProgress,
 } from "@/features/imports/upload";
 import { PERM, useStaffPermissions, type Permissions } from "@/features/students/me";
@@ -25,6 +26,7 @@ import { ProblemAlert } from "@/features/students/ProblemAlert";
 import { Link, useRouter } from "@/i18n/navigation";
 import type { Locale } from "@/i18n/routing";
 import { unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { existingDocumentId } from "@/lib/api-errors";
 import { formatBytes, formatCount, formatDateTime } from "@/lib/format";
 import type { Loadable } from "@/lib/loadable";
 import { useMountedRef } from "@/lib/use-mounted";
@@ -104,19 +106,30 @@ export function UploadPhotos({ onStarted }: { onStarted: (batch: ExtractionBatch
     // a retry replays what was saved instead of adding second copies (WD-07).
     for (const [index, file] of files.entries()) {
       setProgress({ current: index + 1, total: files.length, step: null, starting: false });
-      ids.push(
-        await uploadDocument(api, file, "register_scan", {
-          onProgress: (step) =>
-            setProgress({ current: index + 1, total: files.length, step, starting: false }),
-          keys: uploadKeys.keys({ file }),
-        }),
-      );
+      try {
+        ids.push(
+          await uploadDocument(api, file, "register_scan", {
+            onProgress: (step) =>
+              setProgress({ current: index + 1, total: files.length, step, starting: false }),
+            keys: uploadKeys.keys({ file }),
+          }),
+        );
+      } catch (failure) {
+        // A photo SchoolOS already has (its reading failed, or the page was reloaded before the
+        // batch started) is read from the stored file: the API refuses one already being read
+        // (FR-DDA-201).
+        const existing = existingDocumentId(failure);
+        if (!existing) throw failure;
+        await waitUntilScanned(api, existing);
+        ids.push(existing);
+      }
     }
     setProgress({ current: files.length, total: files.length, step: null, starting: true });
     return unwrap(
       api.POST("/api/v1/extraction-batches", {
         headers: { "Idempotency-Key": uploadKeys.keys({ files }).create },
-        body: { document_ids: ids },
+        // The same picture chosen twice is one stored file, so one page.
+        body: { document_ids: [...new Set(ids)] },
       }),
     );
   }

@@ -986,6 +986,11 @@ def _undo_object_on_error(tenant_id: uuid.UUID, key: str) -> Iterator[None]:
         raise
 
 
+# A correction attaches only an evidence file, and register reading takes only a register photo,
+# so the same picture filed for something else does not stand in for either (FR-DDA-203).
+OWN_PURPOSE_DEDUPE: Final = frozenset({"evidence", "register_scan"})
+
+
 def _check_duplicate(
     session: Session, ctx: UserContext, store: ObjectStore, intent: UploadIntent, sha: bytes
 ) -> None:
@@ -996,7 +1001,10 @@ def _check_duplicate(
         return
     visibility = _visibility(session, ctx)
     for match in matches:
-        if repo.get_document(session, match.document_id, visibility=visibility) is not None:
+        found = repo.get_document(session, match.document_id, visibility=visibility)
+        if found is not None and (
+            intent.purpose not in OWN_PURPOSE_DEDUPE or found.purpose == intent.purpose
+        ):
             _request_discard_committed(intent.tenant_id, intent.object_key)
             # FR-DOC-012 (wave F15): the id as an extension member, so the upload screen can
             # offer "Open the existing file". Only reached for a document the caller can read.
@@ -1133,7 +1141,12 @@ def add_version(
     store = get_object_store()
     verified = _verify_object(store, intent)
     latest = repo.get_version(session, doc.id)
-    if latest is not None and latest.sha256 == verified.sha256:
+    # A version the check refused is never served: the same file may be tried again (FR-DDA-205).
+    if (
+        latest is not None
+        and latest.status not in UNUSABLE_STATUSES
+        and latest.sha256 == verified.sha256
+    ):
         _request_discard_committed(intent.tenant_id, intent.object_key)
         raise Conflict("This file is the same as the current version.", code="version_unchanged")
     final_key = _promote(session, store, intent, verified)
