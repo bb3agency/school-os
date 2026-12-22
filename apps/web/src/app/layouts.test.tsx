@@ -211,7 +211,7 @@ describe("school layout: active school and permissions (FR-IAM-013)", () => {
     );
   });
 
-  it("shows every item when /me cannot be read (the API still checks each call)", async () => {
+  it("FR-DDA-185: offers no entry that needs a permission when /me cannot be read", async () => {
     await signInDirect("staff", { sub: "staff-1" });
     h.setApi(() => {
       throw new TypeError("fetch failed");
@@ -219,8 +219,11 @@ describe("school layout: active school and permissions (FR-IAM-013)", () => {
     renderWithIntl(await SchoolLayout({ children: <p>page</p> }));
     const nav = screen.getByRole("navigation", { name: messages.en.school.nav.label });
     expect(
-      within(nav).getByRole("link", { name: messages.en.school.nav.audit }),
+      within(nav).getByRole("link", { name: messages.en.school.nav.home }),
     ).toBeInTheDocument();
+    expect(
+      within(nav).queryByRole("link", { name: messages.en.school.nav.audit }),
+    ).not.toBeInTheDocument();
   });
 });
 

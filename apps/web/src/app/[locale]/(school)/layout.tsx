@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { StepUpHost } from "@/components/session/StepUpHost";
+import { MeCatchUp } from "@/components/shell/MeCatchUp";
 import { SchoolShell } from "@/components/shell/SchoolShell";
 import { NotificationBell } from "@/features/notifications/NotificationBell";
 import { ClientMessages } from "@/i18n/ClientMessages";
@@ -153,13 +154,16 @@ export default async function SchoolLayout({ children }: { children: ReactNode }
           roles: profile?.roles ?? null,
         }}
         schoolName={schoolName}
-        permissions={profile?.permissions ?? (suspended ? [] : null)}
+        // Unknown (a paused school, or /me could not be read): only entries that need nothing.
+        // Never every entry: most would be refused on a click (FR-DDA-185).
+        permissions={profile?.permissions ?? []}
         canSwitchSchool={(profile?.tenant_ids.length ?? 0) > 1}
         languages={settings?.languages ?? null}
         features={{ tally, fees, messaging, disclosure, admissions, hpc, staff, senior }}
         banner={
           <>
             {profile ? <StaffMeSeed me={profile} /> : null}
+            {profile || suspended ? null : <MeCatchUp />}
             {support ? <SupportAccessBanner /> : null}
             <SuspendedBanner initialStatus={schoolStatus} />
             <AnnouncementBanner initial={announcements?.data ?? null} />
