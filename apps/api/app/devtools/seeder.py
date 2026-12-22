@@ -96,6 +96,8 @@ class StudentOptions:
     fees_messaging: bool = True
     """Fee ledger and messaging rows (:mod:`app.devtools.finance_seeder`; ``--no-fees-messaging``
     skips them)."""
+    fee_history: finance_seeder.FeeHistory | None = None
+    """Payments of earlier days, written before the seeder's own receipts (the demo school)."""
 
 
 # --- first owner -----------------------------------------------------------------------------
@@ -542,7 +544,7 @@ def _seed_students(plan: TenantPlan, summary: TenantSummary, options: StudentOpt
         if options.documents:
             summary.counts["documents"] = student_seeder.count_documents(session, ctx)
     if options.fees_messaging:
-        _seed_fees_messaging(plan, summary)
+        _seed_fees_messaging(plan, summary, options.fee_history)
 
 
 def actor(plan: TenantPlan, role: str, *, ordinal: int = 1) -> finance_seeder.Actor:
@@ -555,14 +557,16 @@ def actor(plan: TenantPlan, role: str, *, ordinal: int = 1) -> finance_seeder.Ac
     return finance_seeder.Actor(member.id, _member_context(plan.tenant_id, member))
 
 
-def _seed_fees_messaging(plan: TenantPlan, summary: TenantSummary) -> None:
+def _seed_fees_messaging(
+    plan: TenantPlan, summary: TenantSummary, history: finance_seeder.FeeHistory | None
+) -> None:
     """Fee heads, plan, accounts, receipts (one cancelled, one part refunded) and, when messaging
     is available, its settings, opt-outs and a skipped receipt message per receipt."""
     actors = finance_seeder.Actors(
         accountant=actor(plan, "accountant"), principal=actor(plan, "principal")
     )
     try:
-        created = finance_seeder.seed_fees_and_messaging(plan, actors)
+        created = finance_seeder.seed_fees_and_messaging(plan, actors, history=history)
     except finance_seeder.FinanceSeedError as exc:
         raise SeedError(str(exc)) from exc
     summary.created.update(created)

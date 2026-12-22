@@ -12,7 +12,7 @@ maker-checker and audit apply as in production:
   ``platform.service.set_school_flag_override`` (works without a fleet ``deployments`` row,
   which shared-tier seeding does not make; audited ``flag.override_set`` on the platform chain).
 - **Fees** (first accountant): heads ``TUI`` (tuition) and ``EXM`` (exam); one active plan for
-  Class X of the current year with two instalments (15 June 2026, 15 January 2027); the plan
+  Class X of the current year with two instalments (15 June and 15 January); the plan
   applied to every Class X student (accounts and charges); four cash receipts on the first
   accounts by admission number; the last one cancelled (requested by the accountant, approved by
   the principal) and part of the third refunded in cash (requested by the accountant, approved
@@ -37,7 +37,7 @@ from __future__ import annotations
 import datetime as dt
 import uuid
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from contextlib import AbstractContextManager
 from dataclasses import dataclass
 from decimal import Decimal
@@ -72,14 +72,10 @@ from app.tenancy.schemas import TenantSettingsPatch
 FEES_FLAG: Final = "fees.enabled"
 AUDIT_SOURCE: Final = "synthetic_seed"
 PLAN_CLASS: Final = "X"
-PLAN_NAME: Final = "Synthetic Class X fees 2026-27"
+PLAN_NAME: Final = "Synthetic Class X fees {year}"
 HEADS: Final = (
     ("TUI", "Tuition fee", "tuition", Decimal("12000.00")),
     ("EXM", "Exam fee", "exam", Decimal("1000.00")),
-)
-INSTALMENTS: Final = (
-    (1, "Term 1", dt.date(2026, 6, 15)),
-    (2, "Term 2", dt.date(2027, 1, 15)),
 )
 # Cash receipts on the first accounts (by admission number); all within Term 1 (₹6,500 due).
 RECEIPT_AMOUNTS: Final = (
@@ -94,6 +90,11 @@ REFUND_AMOUNT: Final = Decimal("500.00")
 OPTOUT_GUARDIANS: Final = 4
 REASON: Final = "Synthetic seed request"
 LIST_LIMIT: Final = 100
+
+
+def due_dates(year: int) -> tuple[dt.date, dt.date]:
+    """When the two terms fall due in the school year that starts in ``year``."""
+    return dt.date(year, 6, 15), dt.date(year + 1, 1, 15)
 
 
 class FinanceSeedError(RuntimeError):
@@ -113,6 +114,9 @@ class Actors:
     principal: Actor
     """Maker-checker approvals (``fee.receipt.cancel``, ``fee.refund.approve``) and messaging
     (``messaging.configure``, ``messaging.optin.record``)."""
+
+
+FeeHistory = Callable[[TenantPlan, Actor, Sequence[uuid.UUID], Counter[str]], None]
 
 
 def _session(tenant_id: uuid.UUID, actor: Actor) -> AbstractContextManager[Session]:
@@ -161,7 +165,8 @@ def _ensure_plan(tenant_id: uuid.UUID, actor: Actor, created: Counter[str]) -> u
         if class_id is None:
             raise FinanceSeedError(f"class {PLAN_CLASS} is missing")
         plans = fees.list_plans(session, ctx, academic_year_id=year.id, class_id=class_id)
-        plan = next((p for p in plans if p.name == PLAN_NAME), None)
+        plan_name = PLAN_NAME.format(year=year.label)
+        plan = next((p for p in plans if p.name == plan_name), None)
         if plan is None:
             plan = fees.create_plan(
                 session,
@@ -169,7 +174,7 @@ def _ensure_plan(tenant_id: uuid.UUID, actor: Actor, created: Counter[str]) -> u
                 FeePlanCreate(
                     academic_year_id=year.id,
                     class_id=class_id,
-                    name=PLAN_NAME,
+                    name=plan_name,
                     lines=[
                         PlanLineIn(head_id=heads[code], annual_amount=annual)
                         for code, _n, _k, annual in HEADS
@@ -177,11 +182,11 @@ def _ensure_plan(tenant_id: uuid.UUID, actor: Actor, created: Counter[str]) -> u
                     instalments=[
                         InstalmentIn(
                             instalment_no=no,
-                            label=label,
+                            label=f"Term {no}",
                             due_on=due_on,
                             amounts={heads[code]: annual / 2 for code, _n, _k, annual in HEADS},
                         )
-                        for no, label, due_on in INSTALMENTS
+                        for no, due_on in enumerate(due_dates(year.starts_on.year), start=1)
                     ],
                 ),
             )
@@ -409,14 +414,20 @@ def _queue_receipt_messages(
 # --- entry point ---------------------------------------------------------------------------------
 
 
-def seed_fees_and_messaging(plan: TenantPlan, actors: Actors) -> dict[str, int]:
-    """Fees, then messaging (when available) for one seeded school. Returns what was created."""
+def seed_fees_and_messaging(
+    plan: TenantPlan, actors: Actors, *, history: FeeHistory | None = None
+) -> dict[str, int]:
+    """Fees, then messaging (when available) for one seeded school. Returns what was created.
+    ``history`` writes the payments of the days before this one, so that receipt numbers follow
+    the dates (the demo school only: :func:`app.devtools.demo_story.fee_history`)."""
     created: Counter[str] = Counter()
     tenant_id = plan.tenant_id
     _ensure_flag(tenant_id, created)
     _ensure_setting(tenant_id, actors.principal, created)
     _ensure_plan(tenant_id, actors.accountant, created)
     accounts = _accounts(tenant_id, actors.accountant)
+    if history is not None:
+        history(plan, actors.accountant, [account for account, _student in accounts], created)
     receipts = _ensure_receipts(tenant_id, actors, accounts, created)
     if len(receipts) > CANCEL_INDEX:
         _ensure_cancellation(tenant_id, actors, receipts[CANCEL_INDEX], created)
