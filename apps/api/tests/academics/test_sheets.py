@@ -249,3 +249,54 @@ def test_FR_ATT_013_a_date_before_an_explicit_start_is_a_row_issue() -> None:
         (B, dt.date(2026, 9, 22)),
         (B, dt.date(2026, 9, 23)),
     }
+
+
+# Two children of one section may carry one roll number (nothing forbids it): a typing slip, or a
+# new child given a number that is in use.
+TWINS = sheets.Roster.build([(A, "SYN-001", "7"), (B, "SYN-002", "7"), (C, "SYN-003", "8")])
+
+
+def test_FR_DDA_337_a_roll_number_two_children_share_is_refused_in_an_attendance_sheet() -> None:
+    out = sheets.read_attendance(
+        _rows(["Roll No", "22/09/2026"], ["7", "A"], ["8", "P"]),
+        TWINS,
+        first=FIRST,
+        last=LAST,
+        today=TODAY,
+    )
+    assert [(i.row, i.column, i.code) for i in out.issues] == [(2, 1, "roll_number_shared")]
+    assert [(e.student_id, e.status) for e in out.entries] == [(C, "present")]
+    # The admission number still says who it is.
+    by_number = sheets.read_attendance(
+        _rows(["Adm No", "22/09/2026"], ["SYN-001", "A"], ["SYN-002", "P"]),
+        TWINS,
+        first=FIRST,
+        last=LAST,
+        today=TODAY,
+    )
+    assert by_number.issues == ()
+    assert [(e.student_id, e.status) for e in by_number.entries] == [(A, "absent"), (B, "present")]
+
+
+def test_FR_DDA_337_a_roll_number_two_children_share_is_refused_in_a_marks_sheet() -> None:
+    out = sheets.read_marks(
+        _rows(["Roll No", "Maths"], ["Max marks", 100], ["7", 72], ["8", 90]), TWINS
+    )
+    assert [(i.row, i.column, i.code) for i in out.issues] == [(3, 1, "roll_number_shared")]
+    assert [(e.student_id, e.marks) for e in out.entries] == [(C, Decimal("90.00"))]
+
+
+def test_FR_DDA_337_a_shared_number_given_after_the_sheets_days_means_the_one_who_was_there() -> (
+    None
+):
+    """B joined on 25 September with A's number: a sheet of earlier days can only mean A."""
+    out = sheets.read_attendance(
+        _rows(["Roll No", "22/09/2026"], ["7", "A"]),
+        TWINS,
+        first=FIRST,
+        last=LAST,
+        today=TODAY,
+        starts={B: dt.date(2026, 9, 25)},
+    )
+    assert out.issues == ()
+    assert [(e.student_id, e.status) for e in out.entries] == [(A, "absent")]
