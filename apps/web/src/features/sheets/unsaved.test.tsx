@@ -136,3 +136,45 @@ describe("useUnsavedChangesWarning and the Back button", () => {
     expect(confirm).not.toHaveBeenCalled();
   });
 });
+
+describe("the guard after a move made while nothing was unsaved, and in-page links", () => {
+  const settled = () => new Promise((resolve) => setTimeout(resolve, 30));
+
+  it("FR-DDA-261: Back still asks on the next page after a saved form was left by a link", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const first = renderHook(({ active }) => useUnsavedChangesWarning(active, MESSAGE), {
+      initialProps: { active: true },
+    });
+    first.rerender({ active: false }); // saved
+    // A menu link: no warning is active, so the router simply pushes the next page.
+    window.history.pushState({ __NA: true, page: "next" }, "", "/attendance");
+    first.unmount();
+    renderHook(() => useUnsavedChangesWarning(true, MESSAGE)); // something typed there
+    window.history.back();
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith(MESSAGE));
+    await settled();
+    expect(window.location.pathname).toBe("/attendance");
+    expect(routed).toEqual([]);
+  });
+
+  it("FR-DDA-262: a link to another part of the same page asks nothing and keeps the warning", async () => {
+    const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
+    renderHook(() => useUnsavedChangesWarning(true, MESSAGE));
+    const link = document.createElement("a");
+    link.href = "#sessions";
+    document.body.appendChild(link);
+    link.click();
+    await settled();
+    link.remove();
+    expect(confirm).not.toHaveBeenCalled();
+    expect(window.location.hash).toBe("#sessions");
+    // Still guarded: Back to where the page was before the in-page link, then out of the page.
+    window.history.back();
+    await settled();
+    expect(confirm).not.toHaveBeenCalled();
+    window.history.back();
+    await waitFor(() => expect(confirm).toHaveBeenCalledWith(MESSAGE));
+    await settled();
+    expect(window.location.pathname).toBe("/documents/d1/sheet");
+  });
+});

@@ -123,12 +123,20 @@ function currentMessage(): string {
   return [...holders.values()].pop() ?? "";
 }
 
+/** An address without its "#part": the page it shows. */
+function pageOf(href: string): string {
+  return href.split("#", 1)[0] ?? href;
+}
+
 function onPopState(event: PopStateEvent): void {
   if (isGuard(event.state)) {
     here = true; // came back to the guard entry: the router restores this page as usual
     return;
   }
   if (!here) return;
+  // FR-DDA-262: a link to another part of this page (the skip link, "Sessions" at the top of
+  // the exam schedule) also fires popstate. Nothing is left, so nothing is asked.
+  if (window.location.hash !== "" && pageOf(window.location.href) === pageOf(guardUrl)) return;
   here = false;
   const samePage = window.location.href === guardUrl;
   if (holders.size === 0) {
@@ -165,7 +173,10 @@ function holdHistory(message: string): () => void {
   const id = Symbol("unsaved");
   if (holders.size === 0) {
     leaving = false;
-    if (!(token !== null && here)) {
+    // FR-DDA-261: a link followed while nothing was unsaved leaves the guard entry behind,
+    // with no listener to say so. It is reused only while its own page is still on the screen;
+    // on any other page Back would land on it and leave without asking.
+    if (!(token !== null && here && pageOf(window.location.href) === pageOf(guardUrl))) {
       guardUrl = window.location.href;
       const state: unknown = window.history.state;
       baseState = typeof state === "object" && state !== null ? { ...state } : {};
