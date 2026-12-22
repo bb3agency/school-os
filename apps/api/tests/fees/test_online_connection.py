@@ -41,6 +41,7 @@ def partner() -> Any:
 
 def test_FR_SHW_008_the_clerk_who_makes_links_learns_only_that_they_can(school: Any) -> None:
     """The connection stays closed to the clerk; the fee status says whether links work."""
+    P.disconnect_if_connected(school)
     assert F.call(school, "office_staff", setup.status).online_payments == "off"
     conn = P.connect(school)
     out = F.call(school, "office_staff", setup.status)

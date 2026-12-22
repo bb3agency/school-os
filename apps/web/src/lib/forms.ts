@@ -140,7 +140,7 @@ export type Validation = typeof validation;
  * A form's rules: the zod schema, or a function that makes it. With `(z) => z.object({ … })` the
  * validation library (34 KB) is fetched when the form is opened instead of with the page: most
  * pages carry dialogs that are opened now and then, or never by this person (FR-SHW-061). The
- * function may also fetch a schema kept in a file of its own (`() => import("./schemas")…`).
+ * function may also import a schema kept in a file of its own.
  */
 export type SchemaSource<TSchema> =
   TSchema | ((z: Zod, v: Validation) => TSchema | Promise<TSchema>);
