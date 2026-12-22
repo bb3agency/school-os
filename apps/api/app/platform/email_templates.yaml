@@ -16,12 +16,23 @@
 #
 # Writing rules (CLAUDE.md §10): plain language, sentence case, say what to do next. Never any
 # student, guardian or staff data; never the AI cost or tokens.
-version: 1
+version: 2
 
 # Filled into {payment_section} of the reminders.
 payment_section:
   with_link: "You can pay online at {payment_url} (payable until {link_expires_on})."
-  without_link: "To pay, use the bank details on the invoice and quote the invoice number."
+  without_link: >-
+    To pay by bank transfer, UPI or cheque, quote the invoice number. If your copy of the invoice
+    does not show the bank details, ask SchoolOS support for them.
+
+# Added to {payment_section} of the first reminder. Only a school on the shared platform that is
+# billed by itself has its invoices on its "Plan and billing" page: not a group's consolidated
+# invoice, and not a school on its own server (FR-DDA-155).
+where_to_see:
+  school_page: >-
+    The school's owner and principal can see its invoices in SchoolOS under Settings > Plan and
+    billing.
+  support: "Ask SchoolOS support if you need a copy of the invoice."
 
 # Filled into {metric_label} of the plan-limit e-mails (usage metric codes of billing.py).
 metric_labels:
@@ -46,8 +57,7 @@ templates:
 
       {payment_section}
 
-      The school's owner and principal can see its invoices in SchoolOS under Settings > Plan
-      and billing. If you have already paid, thank you: you can ignore this e-mail.
+      If you have already paid, thank you: you can ignore this e-mail.
 
       You get this e-mail because this address is the billing contact of {recipient} on
       SchoolOS. To change it, reply to SchoolOS support.
@@ -103,6 +113,28 @@ templates:
       Nothing has been switched off. SchoolOS keeps working for the school while we sort this
       out together. If there is a problem with the invoice, or you need more time, reply to
       SchoolOS support.
+
+      If you have already paid, thank you: you can ignore this e-mail. Payments can take a
+      day or two to show.
+
+      You get this e-mail because this address is the billing contact of {recipient} on
+      SchoolOS. To change it, reply to SchoolOS support.
+
+      SchoolOS
+  # FR-DDA-154: suspended schools are reminded too, and must not be told nothing is off.
+  invoice_reminder.overdue_paused:
+    params: [recipient, invoice_number, amount_due, due_on, period, days_overdue, payment_section]
+    subject: "Overdue: SchoolOS invoice {invoice_number} ({amount_due})"
+    body: |
+      Hello,
+
+      SchoolOS invoice {invoice_number} for {recipient} (service period {period}) was due on
+      {due_on} and is now {days_overdue} days overdue. The amount still due is {amount_due}.
+
+      {payment_section}
+
+      Access to SchoolOS is paused. Reply to SchoolOS support about switching it on again, or
+      if there is a problem with the invoice.
 
       If you have already paid, thank you: you can ignore this e-mail. Payments can take a
       day or two to show.

@@ -1138,7 +1138,8 @@
         "ai_budget_inr": "Ask the school (AI cost)"
       },
       "pastDueTitle": "Payment overdue",
-      "pastDueBody": "{amount} is overdue. Please pay by {date} to avoid a pause in access.",
+      "pastDueBody": "A SchoolOS invoice is past its due date. Please pay it soon: access can be paused for non-payment from {date}.",
+      "pastDueBodyDedicated": "A SchoolOS invoice is past its due date. Please pay it soon.",
       "invoicesTitle": "Invoices",
       "colNumber": "Invoice number",
       "colPeriod": "Period",
@@ -3350,6 +3351,7 @@
       "exceeds_balance": "This is more than the balance due.",
       "negative_total": "The total can't be below zero.",
       "not_later": "Choose a later date.",
+      "month_not_started": "Choose this month or an earlier one. A month is invoiced once it has started.",
       "too_large": "This number is too large.",
       "unknown_role": "This role doesn't exist.",
       "not_found": "We couldn't find this. Choose again.",
@@ -4156,6 +4158,10 @@
       "not_versionable": {
         "title": "This file can't get a new version",
         "body": "Download it, change it, and upload it as a new file."
+      },
+      "after_subscription_end": {
+        "title": "This draft is for days after the subscription ends",
+        "body": "The subscription ends before the days this draft bills, so it cannot be issued. Discard the draft."
       },
       "next_period_invoiced": {
         "title": "The next period is already invoiced",

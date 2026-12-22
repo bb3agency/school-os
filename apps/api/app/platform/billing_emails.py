@@ -306,6 +306,35 @@ def _school_closed(s: Session, tenant_id: uuid.UUID | None, section: str) -> boo
     return dep is not None and str(dep["tenant_status"]) in _skip_statuses(section)
 
 
+def _invoice_schools(s: Session, invoice: Mapping[Any, Any]) -> list[RowMapping]:
+    """The deployments of the school an invoice bills, or of every school on a group's."""
+    if invoice["tenant_id"] is not None:
+        ids = [invoice["tenant_id"]]
+    else:
+        billed = select(m.invoices.c.tenant_id).where(
+            m.invoices.c.consolidated_into_id == invoice["id"]
+        )
+        ids = list(s.execute(billed).scalars())
+    d = m.deployments
+    return list(s.execute(select(d).where(d.c.tenant_id.in_(ids))).mappings())
+
+
+def _template_key(s: Session, step: Step, invoice: Mapping[Any, Any]) -> str:
+    """The step's template; the overdue one says so when a school it bills is suspended."""
+    if step.template_key == "invoice_reminder.overdue" and any(
+        d["tenant_status"] == "suspended" for d in _invoice_schools(s, invoice)
+    ):
+        return "invoice_reminder.overdue_paused"
+    return step.template_key
+
+
+def _where_to_see(s: Session, invoice: Mapping[Any, Any]) -> str:
+    schools = _invoice_schools(s, invoice)
+    on_page = invoice["tenant_id"] is not None and all(d["mode"] == "shared" for d in schools)
+    snippets: dict[str, str] = _templates_raw()["where_to_see"]
+    return snippets["school_page" if on_page else "support"].strip()
+
+
 def _payment_link(s: Session, invoice: Mapping[Any, Any]) -> tuple[str | None, dt.date | None]:
     """An active, unexpired FA-13 link asking exactly the balance due, while online payment of
     SchoolOS invoices is on (FR-PAY-026)."""
@@ -371,12 +400,19 @@ def _claim_reminder(invoice_id: uuid.UUID, today: dt.date) -> _Claim | None:
             "invoice_number": str(inv["invoice_number"]),
             "amount_due": rupees(_balance(inv)),
             "due_on": day_text(inv["due_date"]),
-            "period": f"{day_text(inv['period_start'])} to {day_text(inv['period_end'])}",
+            # period_end is the first day not billed: name the last day, like the invoice.
+            "period": (
+                f"{day_text(inv['period_start'])} to "
+                f"{day_text(inv['period_end'] - dt.timedelta(days=1))}"
+            ),
             "payment_section": payment_section(url, expires_on),
         }
+        if step.template_key == "invoice_reminder.issued":
+            params["payment_section"] += "\n\n" + _where_to_see(s, inv)
         if step.template_key == "invoice_reminder.overdue":
             params["days_overdue"] = str((today - inv["due_date"]).days)
-        subject, body = render(step.template_key, params)
+        template_key = _template_key(s, step, inv)
+        subject, body = render(template_key, params)
         row_id = new_id()
         claimed = s.execute(
             pg_insert(m.invoice_reminders)
@@ -387,7 +423,7 @@ def _claim_reminder(invoice_id: uuid.UUID, today: dt.date) -> _Claim | None:
                 offset_days=step.days,
                 send_on=step.send_on(inv["issue_date"], inv["due_date"]),
                 status="sending",
-                template_key=step.template_key,
+                template_key=template_key,
                 template_version=template_version(),
                 with_payment_link=url is not None,
             )
@@ -406,7 +442,7 @@ def _claim_reminder(invoice_id: uuid.UUID, today: dt.date) -> _Claim | None:
                 to=str(account["billing_email"]),
                 subject=subject,
                 text=body,
-                template_key=step.template_key,
+                template_key=template_key,
                 language="en",
             ),
             with_link=url is not None,
