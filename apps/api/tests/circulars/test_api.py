@@ -409,6 +409,25 @@ def _make_task(school: Any, owner: Any, due_on: dt.date, **extra: Any) -> uuid.U
     return out.id
 
 
+def test_FR_DDA_166_FR_TASK_005_the_next_seven_days_include_the_seventh(
+    ai_on: Any, api: Any, admin_engine: Engine
+) -> None:
+    """The inbox groups a task due in seven days under "This week"; the filter left it out."""
+    school = ai_on.a
+    owner = C.W.add_member(admin_engine, school.tenant_id, ["teacher"])
+    today = service.today_ist()
+    seventh = _make_task(school, owner, today + dt.timedelta(days=7))
+    eighth = _make_task(school, owner, today + dt.timedelta(days=8))
+
+    def ids(**params: Any) -> list[str]:
+        res = api.call(owner, "GET", "/api/v1/tasks", params=params)
+        assert res.status_code == 200, res.text
+        return [t["id"] for t in res.json()["data"]]
+
+    assert ids(due="week") == [str(seventh)]
+    assert ids(due="later") == [str(eighth)]
+
+
 def test_FR_TASK_005_lists_filter_by_status_owner_circular_and_due_window_and_page(
     ai_on: Any, api: Any, admin_engine: Engine
 ) -> None:

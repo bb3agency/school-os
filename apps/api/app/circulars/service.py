@@ -989,10 +989,12 @@ def _notify_owner(session: Session, ctx: UserContext, task: Task) -> None:
 def _due_bounds(due: DueWindow | None, today: dt.date) -> tuple[dt.date | None, dt.date | None]:
     if due == "overdue":
         return today, None
+    # "Next 7 days" takes in the seventh day, as the inbox's "This week" group does (FR-DDA-166).
+    after_week = today + dt.timedelta(days=8)
     if due == "week":
-        return today + dt.timedelta(days=7), today
+        return after_week, today
     if due == "later":
-        return None, today + dt.timedelta(days=7)
+        return None, after_week
     return None, None
 
 
