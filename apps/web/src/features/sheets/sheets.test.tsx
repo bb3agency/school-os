@@ -1,5 +1,5 @@
 import type { components } from "@schoolos/api-client";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type * as Navigation from "next/navigation";
 import { useState } from "react";
@@ -9,7 +9,7 @@ import { ImportSheetScreen } from "@/features/imports/ImportSheet";
 import { Link } from "@/i18n/navigation";
 import { installBffStub, problem, uninstallBffStub, type BffStub } from "@/test/bff-stub";
 import { ATTRIBUTES, fakeAadhaar, ID, me } from "@/test/records-fixtures";
-import { intlErrors, messages, renderWithIntl } from "@/test/render";
+import { intlErrors, messages, renderWithIntl, testQueryClient } from "@/test/render";
 import { downloadName, setSheetSaverForTesting } from "./download";
 import { SheetGrid, cellProblem, normaliseCellValue, type SheetGridRow } from "./SheetGrid";
 
@@ -641,6 +641,27 @@ describe("US-701 AC5: document sheets", () => {
     );
     expect(screen.queryByText(sh.document.conflictTitle)).toBeNull();
     expect(await screen.findByText("1200")).toBeInTheDocument();
+  });
+
+  it("FR-DDA-105: changes are never carried onto a newer version read behind the person's back", async () => {
+    let version = 1;
+    stub.routes[`GET /bff/api/v1/documents/${ID.doc}/sheet`] = () =>
+      Response.json(documentSheet(version === 1 ? {} : { version_no: 2, version: 8 }));
+    const client = testQueryClient();
+    const user = userEvent.setup();
+    renderWithIntl(<DocumentSheetScreen documentId={ID.doc} />, "en", client);
+    const grid = await screen.findByRole("grid");
+    (within(grid).getAllByRole("gridcell")[1] as HTMLElement).focus();
+    await user.keyboard("{Enter}");
+    await user.clear(screen.getByRole("textbox"));
+    await user.type(screen.getByRole("textbox"), "1250{Enter}");
+    // Somebody else saves a version; the line drops and comes back, and the sheet is read again.
+    version = 2;
+    await act(() => client.invalidateQueries());
+    expect(await screen.findByText(sh.document.conflictTitle)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: sh.document.save })).toBeDisabled();
+    expect(within(grid).getByText("1250")).toBeInTheDocument(); // still here to download
+    expect(stub.callsTo(`POST /bff/api/v1/documents/${ID.doc}/sheet/versions`)).toHaveLength(0);
   });
 
   it("says why a sheet can't be saved", async () => {
