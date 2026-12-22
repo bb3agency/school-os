@@ -388,7 +388,17 @@ export function detectLayout({ vw }: { vw: number }): LayoutReport {
         s.display === "inline" &&
         (el.parentElement?.textContent ?? "").trim().length >
           (el.textContent ?? "").trim().length + 5;
-      if (!inline) targets.push({ el, r, small: r.width < 24 || r.height < 24 });
+      // A row scrolled out of its table lies, on paper, where the buttons under the table are
+      // (FR-SHW-005): nobody sees or presses it there.
+      const box = scrollAncestor(el)?.getBoundingClientRect();
+      const y = r.top + r.height / 2;
+      const scrolledAway = box !== undefined && (y < box.top || y > box.bottom);
+      // A tick box counts by the label around it, which is what is pressed.
+      const pressed = el.matches("input[type=checkbox], input[type=radio]")
+        ? (el.closest("label") ?? el).getBoundingClientRect()
+        : r;
+      if (!inline && !scrolledAway)
+        targets.push({ el, r: pressed, small: pressed.width < 24 || pressed.height < 24 });
     }
     if (vw < 768 && isCard(el) && (r.left < 12 || r.right > vw - 12) && !el.closest("dialog"))
       out.edge.push(`${Math.round(r.left)}..${Math.round(r.right)} ${desc(el)}`);

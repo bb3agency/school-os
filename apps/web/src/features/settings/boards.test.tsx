@@ -220,7 +220,7 @@ describe("the school's switch for fees (FR-FEE-001, FR-LIVE-003)", () => {
     expect(await screen.findByText(fees.waitingTitle)).toBeInTheDocument();
   });
 
-  it("FR-SHW-001: asks nothing about fees, and says nothing, for a reader who may not open them", async () => {
+  it("FR-SHW-002: asks nothing about fees, and says nothing, for a reader who may not open them", async () => {
     stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["student.read_basic"]));
     stub.routes["GET /bff/api/v1/fees/status"] = () => problem(403, "forbidden");
     renderWithIntl(<FeesSwitchCard tenant={feesOn} manage={false} tenantKey={KEY} />);

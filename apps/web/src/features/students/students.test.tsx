@@ -443,6 +443,17 @@ describe("US-301 / US-303: add a student", () => {
     });
   });
 
+  it("FR-SHW-002: asks for the next number only once it is known that the person may add", async () => {
+    const asked = "GET /bff/api/v1/students/next-admission-number";
+    const waiting = { loaded: false, has: () => false };
+    const { unmount } = renderWithIntl(<CreateStudentForm permissions={waiting} />);
+    await screen.findByRole("button", { name: sm.create.submit });
+    expect(stub.callsTo(asked)).toHaveLength(0);
+    unmount();
+    renderWithIntl(<CreateStudentForm permissions={permissionsFrom(["student.create"])} />);
+    await waitFor(() => expect(stub.callsTo(asked).length).toBeGreaterThan(0));
+  });
+
   it("explains that the user can't add students", () => {
     renderWithIntl(<CreateStudentForm permissions={permissionsFrom(["student.read_basic"])} />);
     expect(screen.getByText(sm.create.noPermissionTitle)).toBeInTheDocument();

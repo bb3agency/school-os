@@ -58,7 +58,7 @@ export function FeesSwitchCard({
   const status = useQuery({
     queryKey: [...FEES_STATUS_KEY, tenant.version],
     queryFn: () => unwrap(api.GET("/api/v1/fees/status")),
-    // Asked only for people the route answers (FR-SHW-001): a teacher reads this page too.
+    // Asked only for people the route answers (FR-SHW-002): a teacher reads this page too.
     enabled: on && can(FEE_STATUS_READERS),
     retry: false,
   });

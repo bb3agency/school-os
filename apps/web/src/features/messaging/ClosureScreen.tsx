@@ -694,7 +694,7 @@ export function ClosureScreen() {
           { label: t("title") },
         ]}
       />
-      {me !== undefined && !sender && !reader ? (
+      {me !== undefined && !sender && !can(READ) ? (
         <EmptyState icon="lock" title={tm("noAccessTitle")} body={tm("noAccessBody")} />
       ) : isUnavailable(closures) ? (
         <EmptyState icon="search" title={t("unavailableTitle")} body={t("unavailableBody")} />

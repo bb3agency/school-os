@@ -372,6 +372,13 @@ describe("FP-02 urgent closure message", () => {
     expect(firstClosedDay(new Date("2026-12-02T19:00:00Z"))).toBe("2026-12-03"); // 00:30 IST
   });
 
+  it("FR-SHW-002: a class teacher's page does not ask for the whole school's closures", async () => {
+    signedIn([READ], "class_teacher");
+    renderWithIntl(<ClosureScreen />);
+    expect(await screen.findByText(en.closures.principalOnly)).toBeInTheDocument();
+    expect(stub.callsTo("GET /bff/api/v1/messaging/closures")).toHaveLength(0);
+  });
+
   it("FR-MSG-052/054: other readers see the recent closures, not the form", async () => {
     signedIn([READ]);
     stub.routes["GET /bff/api/v1/messaging/closures"] = () =>

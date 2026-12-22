@@ -46,6 +46,27 @@ export const CLOSABLE_PAGES: readonly ClosablePage[] = [
     permission: "exam.schedule.read",
     reads: ["GET /api/v1/exam-rooms"],
   },
+  { href: "/audit", permission: "audit.read", reads: ["GET /api/v1/audit/events"] },
+  {
+    href: "/certificates",
+    permission: ["certificate.read", "certificate.issue", "certificate.approve"],
+    reads: ["GET /api/v1/certificates"],
+  },
+  {
+    href: "/change-requests",
+    permission: ["student.identity_change.request", "student.identity_change.approve"],
+    reads: ["GET /api/v1/change-requests"],
+  },
+  {
+    href: "/fees/reconcile/online",
+    permission: ["fee.reconcile", "finance.read"],
+    reads: ["GET /api/v1/fees/reconciliation/online"],
+  },
+  {
+    href: "/settings/billing",
+    permission: "tenant.billing.read",
+    reads: ["GET /api/v1/tenant/billing"],
+  },
 ];
 
 /**

@@ -4337,6 +4337,18 @@ The suites nobody had run on the joined Q5 work, one at a time on the integratio
 
 *As built (2026-12-09):* no migration, no contract change. Results: `make migration-check` 14 passed, plus the Q5 migration tests in module folders (certificates and dq) 9 passed; `make test-perf` 63 passed, 1 skipped (the opt-in latency report); `make test-fuzz` with `SOS_FUZZ_EXAMPLES=20` 1060 passed; vitest 4136 passed, 3 skipped, 2 failed, both FR-QA5-240 (fixed); `make web-budgets` 30 over (FR-QA5-241); Playwright on the stand-in, one worker, 407 passed, 119 skipped, 30 failed, all in `responsive.spec.ts` (FR-QA5-242, FR-QA5-243), then `responsive.spec.ts` again 138 passed after the fixes, and the specs that use the changed shared parts (`a11y-all`, `a11y`, `f4`, `people-sign-in`, `support-access`, `teacher-week`) 55 passed; `make eval` 64 gates passed with `stub-perfect` and with `app-fake` (p99 latency higher than the baseline on a loaded machine, a soft figure with no gate). FR-QA5-244..254 are not used.
 
+### 3.150 Every screen of the running demo opens for every person (FR-SHW-001..019) (wave V1-1; lead decision D116)
+
+The live crawl (FR-QA5-075) had finished for one person only. It now runs on the built web app for all 13 (8 at the school, 5 operators), one person per run.
+
+| ID | Requirement | V |
+|---|---|---|
+| FR-SHW-001 | A page opened by a typed address or a bookmark, by somebody whose role does not include it, MUST say so once in plain words with a way home, and MUST NOT draw the screen and ask the API for lists it refuses. Screens with words of their own that name who to ask keep them; the rest are listed in `apps/web/src/components/shell/closed-pages.ts` and drawn by the shell as "You can't open this page". Test: `nav-access.test.ts` checks for every system role and every single permission that such a page is closed exactly to those the API refuses; `SchoolShell.test.tsx`. | T |
+| FR-SHW-002 | A screen MUST ask only what its reader may read: the fees card of the school settings asks the fee status only for people that route answers (`boards.test.tsx`); the next admission number and the list of roles are asked for once it is known that the person may add students or people; a class teacher's page for urgent closures does not ask for the school-wide list (FR-PHN-008). | T |
+| FR-SHW-004 | Adding the school's own consent purpose MUST NOT ask for a "short code" (lowercase letters, digits and `_`): the key is made from the name, with a number behind it when the school or a suggestion uses it already, and the list names a purpose by its words only (`consents.test.tsx`). *(Lead decision D116, PO to confirm.)* | T |
+| FR-SHW-005 | A line of notices of one kind MUST show its digest only while it is closed (opened, each notice says its own), and a link that fills a table cell in the compliance lists MUST be at least 24px high. The layout check counts a tick box by the label around it, leaves out what is scrolled out of its table, and forgives the two-line digest only while the line that opens it is closed (FR-QA5-075, `e2e/support/responsive.ts`). | D |
+| FR-SHW-006 | The crawl MUST accept a refused Tally call only as 404, only for the four calls whose refusal means "the connector is off", and only where the screen says so in words (`e2e/live-crawl.spec.ts`). | D |
+
 ## 4. Non-functional requirements
 
 ### 4.1 Security (NFR-SEC), summary; controls in 07
