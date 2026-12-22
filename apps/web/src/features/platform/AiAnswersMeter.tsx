@@ -31,6 +31,8 @@ export function AiAnswersMeter({ answers }: { answers: Loadable<TenantAiAnswers>
   }
   const included = formatCount(bundle.included_answers, locale) ?? "";
   const counting = bundle.answers_used !== null;
+  // Not counting although the bundle's start month has come: only a free trial does that.
+  const trial = !counting && bundle.counts_from <= bundle.month_start;
   return (
     <Card
       tone="muted"
@@ -88,7 +90,7 @@ export function AiAnswersMeter({ answers }: { answers: Loadable<TenantAiAnswers>
           </>
         ) : (
           <p className="text-sm text-ink-muted">
-            {t("countsFrom", { date: formatDate(bundle.counts_from) ?? "" })}
+            {trial ? t("trial") : t("countsFrom", { date: formatDate(bundle.counts_from) ?? "" })}
           </p>
         )}
       </div>

@@ -84,6 +84,27 @@ describe("AiAnswersMeter", () => {
     expect(screen.getByText(/^Answers count against this bundle from/)).toBeInTheDocument();
   });
 
+  it("FR-DDA-228: a school on trial is not said to be counting since a past date", () => {
+    renderWithIntl(
+      <AiAnswersMeter
+        answers={ready<TenantAiAnswers>({
+          tenant_id: T,
+          bundle: {
+            ...bundle,
+            counts_from: "2026-10-01",
+            month_start: "2026-11-01",
+            answers_used: null,
+            answers_counted_to: null,
+            extra_answers: null,
+            overage_so_far_inr: null,
+          },
+        })}
+      />,
+    );
+    expect(screen.queryByText(/^Answers count against this bundle from/)).toBeNull();
+    expect(screen.getByText(/^Trial answers are free\./)).toBeInTheDocument();
+  });
+
   it("no bundle: says so; nothing while loading", () => {
     const { unmount } = renderWithIntl(
       <AiAnswersMeter answers={ready<TenantAiAnswers>({ tenant_id: T, bundle: null })} />,

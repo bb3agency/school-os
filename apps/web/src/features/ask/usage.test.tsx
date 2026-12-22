@@ -234,6 +234,24 @@ describe("limit banners (US-2501 AC2, US-2502)", () => {
   });
 });
 
+describe("the near-limit notice says only what is true (FR-DDA-227)", () => {
+  it("never says extra answers are billed: a trial school pays for none", () => {
+    renderWithIntl(<AskUsageBanner usage={usage({ state: "near_limit" })} />);
+    const banner = screen.getByTestId("ask-usage-banner");
+    expect(banner).toHaveTextContent("Plan and billing");
+    expect(banner).not.toHaveTextContent(/are billed|bundle's rate/);
+  });
+
+  it("without a bundle it names no included answers", () => {
+    renderWithIntl(
+      <AskUsageBanner usage={usage({ state: "near_limit", included_answers: null })} />,
+    );
+    const banner = screen.getByTestId("ask-usage-banner");
+    expect(banner).toHaveTextContent("this month's limit for AI answers");
+    expect(banner).not.toHaveTextContent(/included|bundle/);
+  });
+});
+
 describe("the Ask page shows the meter and the banner (FR-KB-041)", () => {
   it("meter in the header for billing readers and the search-only banner above the composer", async () => {
     stub.routes[USAGE_ROUTE] = () =>

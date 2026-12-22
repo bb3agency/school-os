@@ -76,8 +76,11 @@ export function AskUsageBanner({ usage }: { usage: Usage | undefined }) {
         // asking goes on as before (the meter above and Plan and billing say the rest).
         className={banner.kind === "near_limit" ? "pe-12 max-sm:py-2.5" : "pe-12"}
       >
+        {/* The reader of the near-limit notice sees the numbers, so a null quota is no bundle. */}
         {banner.kind === "near_limit" ? (
-          <p className="max-sm:hidden">{t("nearBody")}</p>
+          <p className="max-sm:hidden">
+            {usage.included_answers == null ? t("nearBodyNoBundle") : t("nearBody")}
+          </p>
         ) : (
           <>
             <p>{tk(noticeOfReason(banner.reason) ?? "unavailable")}</p>
