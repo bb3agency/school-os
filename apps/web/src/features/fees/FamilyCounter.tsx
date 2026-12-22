@@ -26,6 +26,7 @@ import {
   printHref,
   toPaise,
 } from "./data";
+import { AutopayOnTheWay } from "./AutopayOnTheWay";
 import { BANK_NAMES } from "./counter-amounts";
 import {
   postFamilyPayment,
@@ -348,6 +349,20 @@ function FamilyCard({ data }: { data: FamilyCounter }) {
         noValidate
       >
         <p className="text-sm text-ink-muted">{t("description")}</p>
+        {data.members
+          // FR-DDA-217: the chosen student's own warning stands above the counter's form.
+          .filter((m) => !m.selected)
+          .flatMap((m) =>
+            m.accounts
+              .filter((a) => (toPaise(a.collectable) ?? 0) > 0)
+              .map((a) => (
+                <AutopayOnTheWay
+                  key={a.account_id}
+                  accountId={a.account_id}
+                  childName={m.display_name ?? "—"}
+                />
+              )),
+          )}
         <TableScroll label={t("title")}>
           <Table density="compact">
             <THead>
