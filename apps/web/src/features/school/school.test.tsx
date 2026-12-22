@@ -437,6 +437,24 @@ describe("Plan and billing (FR-PLT-030)", () => {
     },
   );
 
+  it("FR-DDA-157: shows no AI cost meter while the cost is not measured", async () => {
+    stub.routes["GET /bff/api/v1/tenant/billing"] = () =>
+      Response.json({
+        available: true,
+        plan_name: "Shared",
+        tier: "shared",
+        status: "active",
+        usage: [
+          { metric: "students", used: "640", limit: null, percent: null },
+          { metric: "ai_budget_inr", used: "0", limit: null, percent: null },
+        ],
+      });
+    stub.routes["GET /bff/api/v1/tenant/billing/invoices"] = () => page([]);
+    renderWithIntl(<BillingScreen />);
+    expect(await screen.findByText("640 (no limit)")).toBeInTheDocument();
+    expect(screen.queryByText(sm.billing.usage.ai_budget_inr)).toBeNull();
+  });
+
   it("never shows AI tokens to the school; the AI answers card replaces them (ADR-0038)", async () => {
     stub.routes["GET /bff/api/v1/tenant/billing"] = () =>
       Response.json({

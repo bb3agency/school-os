@@ -294,8 +294,11 @@ export function BillingView({ billing, invoices, onRetryInvoices }: BillingViewP
   const plan = billing.status === "ready" ? billing.data : null;
   const extras = extrasOf(plan);
   const subStatus = plan?.status ? known(subscriptionTone, plan.status) : null;
-  const usage = (plan?.usage ?? []).filter((item): item is UsageAgainstLimit & { metric: Metric } =>
-    isMetric(item.metric),
+  // FR-DDA-157: the AI cost is not measured yet (always 0, docs/16 §11); "₹0.00" for a school
+  // that uses Ask would be untrue, so its meter shows only once there is a figure.
+  const usage = (plan?.usage ?? []).filter(
+    (item): item is UsageAgainstLimit & { metric: Metric } =>
+      isMetric(item.metric) && (item.metric !== "ai_budget_inr" || Number(item.used) > 0),
   );
   const stored = storedFilesOf(plan);
 
