@@ -637,6 +637,14 @@ function apiAnswer(method: string, path: string, subject: string): [number, unkn
         permissions: [
           "tenant.billing.read",
           "support.ticket.create",
+          // The pages the shell closes to other roles (closed-pages.ts): a principal opens them, and
+          // the sweeps must check the page itself, not "You can't open this page" (FR-SHW-001).
+          "import.run",
+          "dq.findings.read",
+          "dq.readiness.read",
+          "student.identity_change.approve",
+          "attendance_eligibility.read",
+          "exam.schedule.read",
           "audit.read",
           "user.manage",
           "role.assign",
