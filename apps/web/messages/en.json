@@ -2836,6 +2836,9 @@
     "groups": {
       "title": "School groups",
       "detailTitle": "School group",
+      "detailNotFoundTitle": "Group not found",
+      "detailNotFoundBody": "The link may be wrong. Open School groups and choose the group from the list.",
+      "backToGroups": "Back to School groups",
       "description": "Trusts, societies and companies that run several schools. A group with its own billing account gets one invoice a month for all its schools.",
       "noPermissionTitle": "You can't see school groups",
       "noPermissionBody": "Ask a platform owner for the billing admin or viewer role.",

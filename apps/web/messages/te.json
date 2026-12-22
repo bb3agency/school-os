@@ -2836,6 +2836,9 @@
     "groups": {
       "title": "పాఠశాల సమూహాలు",
       "detailTitle": "పాఠశాల సమూహం",
+      "detailNotFoundTitle": "Group not found",
+      "detailNotFoundBody": "The link may be wrong. Open School groups and choose the group from the list.",
+      "backToGroups": "Back to School groups",
       "description": "అనేక పాఠశాలలను నడిపే ట్రస్టులు, సొసైటీలు, కంపెనీలు. సొంత బిల్లింగ్ ఖాతా ఉన్న సమూహానికి దాని అన్ని పాఠశాలలకు నెలకు ఒకే ఇన్‌వాయిస్ వస్తుంది.",
       "noPermissionTitle": "మీరు పాఠశాల సమూహాలను చూడలేరు",
       "noPermissionBody": "బిల్లింగ్ అడ్మిన్ లేదా వీక్షకుడి పాత్ర కోసం ప్లాట్‌ఫారమ్ యజమానిని అడగండి.",

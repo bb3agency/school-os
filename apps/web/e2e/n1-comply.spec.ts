@@ -136,6 +136,9 @@ test.describe.serial("wave N1: papers, dates and the first day", () => {
     await expect(
       page.getByRole("button", { name: "Remove filter Action: Student added" }),
     ).toBeVisible();
+    // The page still asks for the filtered rows: signed out before the answers are in, it goes to
+    // the sign-in page by itself and cuts off the next page.goto.
+    await page.waitForLoadState("networkidle");
 
     await page.context().clearCookies();
     await signIn(page, "/settings/users", PRINCIPAL);

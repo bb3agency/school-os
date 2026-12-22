@@ -8,6 +8,7 @@ import { Combobox } from "@/components/form/Combobox";
 import { ActionDialog } from "@/components/ui/ActionDialog";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
+import { buttonClasses } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Input";
 import { LoadingState } from "@/components/ui/LoadingState";
@@ -52,6 +53,7 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   const t = useTranslations("platform.groups");
   const tn = useTranslations("platform.nav");
   const tc = useTranslations("common");
+  const te = useTranslations("errors");
   const api = useBffClient("operator");
   const can = useCan();
   const path = { group_id: groupId };
@@ -73,10 +75,31 @@ export function GroupDetailScreen({ groupId }: { groupId: string }) {
   }
   if (group.status === "loading") return <LoadingState label={tc("loading")} />;
   if (group.status !== "ready") {
+    const notFound = group.status === "error" && group.reason === "not_found";
     return (
-      <Alert tone="danger" title={tc("loadErrorTitle")}>
-        {tc("loadErrorBody")}
-      </Alert>
+      <div className="space-y-6">
+        <PageHeader
+          breadcrumb={[
+            { label: tn("dashboard"), href: "/platform" },
+            { label: t("title"), href: "/platform/groups" },
+            { label: t("detailTitle") },
+          ]}
+          title={t("detailTitle")}
+        />
+        <Alert
+          tone={notFound ? "warning" : "danger"}
+          title={notFound ? t("detailNotFoundTitle") : tc("loadErrorTitle")}
+        >
+          {notFound
+            ? t("detailNotFoundBody")
+            : group.status === "error" && group.reason
+              ? te(`load.${group.reason}`)
+              : tc("loadErrorBody")}
+        </Alert>
+        <Link href="/platform/groups" className={buttonClasses("secondary")}>
+          {t("backToGroups")}
+        </Link>
+      </div>
     );
   }
   const data = group.data;

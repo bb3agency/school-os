@@ -255,6 +255,19 @@ describe("group detail (FR-PLT-037..046)", () => {
     expect(screen.getByRole("button", { name: gm.createInvoice })).toBeInTheDocument();
   });
 
+  it("FR-SHW-068: a group that does not exist is said so under the page's title, not as a lost connection", async () => {
+    setPermissions(ALL);
+    stub.routes[`GET /bff/api/v1/platform/groups/${GROUP}`] = () => problem(404, "not_found");
+    renderWithIntl(<GroupDetailScreen groupId={GROUP} />);
+    expect(await screen.findByText(gm.detailNotFoundTitle)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: gm.detailTitle })).toBeInTheDocument();
+    expect(screen.queryByText(messages.en.common.loadErrorBody)).toBeNull();
+    expect(screen.getByRole("link", { name: gm.backToGroups })).toHaveAttribute(
+      "href",
+      "/platform/groups",
+    );
+  });
+
   it("without a group billing account the invoice card says what to do first", async () => {
     setPermissions(ALL);
     stub.routes[`GET /bff/api/v1/platform/groups/${GROUP}`] = () =>
