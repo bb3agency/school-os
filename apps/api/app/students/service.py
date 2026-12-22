@@ -1560,6 +1560,30 @@ def _end_open_enrolments(
     return [e.id for e in active]
 
 
+def _redate_transferred(
+    session: Session, student_id: uuid.UUID, *, left_on: dt.date, replaces: Collection[dt.date]
+) -> list[uuid.UUID]:
+    """The date of leaving of a transfer certificate issued again after a cancelled one: the
+    enrolments the cancelled one ended take it (the student's row is locked by the caller)."""
+    changed: list[uuid.UUID] = []
+    for row in repo.enrollments_of(session, student_id):
+        if row.status != "transferred" or row.ended_on is None:
+            continue
+        start = row.started_on or left_on
+        ended_on = max(left_on, start)
+        was = {max(day, row.started_on or day) for day in replaces}
+        if row.ended_on not in was or row.ended_on == ended_on:
+            continue
+        with _db_errors():
+            done = repo.update_enrollment(
+                session, row.id, expected_version=row.version, values={"ended_on": ended_on}
+            )
+        if done is None:
+            raise PreconditionFailed("The enrolment was changed meanwhile. Try again.")
+        changed.append(row.id)
+    return changed
+
+
 # --- enrolments ------------------------------------------------------------------------------
 
 ADMISSION_DATE_KEY: Final = "admission_date"
@@ -1860,6 +1884,7 @@ def withdraw_for_transfer_certificate(
     *,
     left_on: dt.date,
     certificate_id: uuid.UUID,
+    replaces: Collection[dt.date] = (),
 ) -> Withdrawal:
     """End the student's active enrolments (``transferred`` on ``left_on``) and set the record
     status to ``left`` (unless already ``left`` or ``graduated``), for a transfer certificate
@@ -1868,8 +1893,10 @@ def withdraw_for_transfer_certificate(
     For ``app.certificates`` only: the caller has checked its own permission
     (``certificate.approve`` / ``certificate.issue``) and the student's scope; this function
     applies no permission of its own. A leaving date before an active enrolment's start answers
-    422 ``leaving_date_before_enrolment``. Audit ``student.withdrawn`` ({certificate_id,
-    enrollment_ids, from, to}); the enrolment change is queued for DQ like any enrolment write.
+    422 ``leaving_date_before_enrolment``. ``replaces``: the dates of leaving of cancelled
+    transfer certificates of this stay; an enrolment one of them ended takes this certificate's
+    date (FR-DDA-106). Audit ``student.withdrawn`` ({certificate_id, enrollment_ids, from, to});
+    the enrolment change is queued for DQ like any enrolment write.
     """
     student = repo.get_student(session, student_id, lock=True)
     if student is None:
@@ -1877,6 +1904,8 @@ def withdraw_for_transfer_certificate(
     ended = _end_open_enrolments(
         session, student_id, left_on=left_on, status="transferred", date_field="leaving_date"
     )
+    if not ended and replaces:
+        ended = _redate_transferred(session, student_id, left_on=left_on, replaces=replaces)
     previous = student.status
     target = previous if previous in ("left", "graduated") else "left"
     defs = _definitions(session)
