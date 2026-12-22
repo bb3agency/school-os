@@ -34,13 +34,8 @@ import { displayDateToIso, todayInIndia } from "./dates";
 import type { NewRequestParams } from "./filters";
 import { DisplayValue } from "./parts";
 import { CR_REQUEST, TEXT_MAX, TEXT_MIN, type ChangeRequest, type StudentSummary } from "./types";
-import {
-  checkEvidence,
-  EVIDENCE_ACCEPT,
-  StorageUploadError,
-  uploadEvidence,
-  type UploadStep,
-} from "./upload";
+import { checkEvidence, EVIDENCE_ACCEPT, StorageUploadError, type UploadStep } from "./upload";
+import { useEvidenceUpload } from "./use-evidence-upload";
 
 const GENDERS = ["female", "male", "transgender"] as const;
 /** Same limit as the text inputs; the API allows up to 1000 characters. */
@@ -162,14 +157,9 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
   const [error, setError] = useState<unknown>(undefined);
   const [step, setStep] = useState<Step>("idle");
   const [created, setCreated] = useState<ChangeRequest | null>(null);
-  const keys = useRef({
-    upload: newIdempotencyKey(),
-    register: newIdempotencyKey(),
-    submit: newIdempotencyKey(),
-  });
-  const uploaded = useRef<{ file: File; documentId: string } | null>(null);
-  /** The file the document keys were last sent with: another file needs new keys. */
-  const tried = useRef<File | null>(null);
+  const submitKey = useRef(newIdempotencyKey());
+  // One upload per file: a certificate already in SchoolOS backs the next correction as it is.
+  const evidence = useEvidenceUpload(api);
   /** Synchronous guard: React state is too late for a second Enter in the same frame. */
   const busyRef = useRef(false);
   const permissions = me.data?.permissions ?? [];
@@ -245,19 +235,6 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
     return translateOr(tfe, key, "invalid", dates.hint("2012-06-01"));
   }
 
-  function resetKeys(which: "all" | "document" | "submit") {
-    if (which === "all" || which === "document") {
-      keys.current = {
-        ...keys.current,
-        upload: newIdempotencyKey(),
-        register: newIdempotencyKey(),
-      };
-    }
-    if (which === "all" || which === "submit") {
-      keys.current = { ...keys.current, submit: newIdempotencyKey() };
-    }
-  }
-
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busyRef.current) return;
@@ -291,32 +268,22 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
     }
     const data = parsed.data;
     busyRef.current = true;
-    let sending = false;
     try {
       let documentId: string | null = evidenceMode === "existing" ? existing : null;
       if (!documentId && file) {
-        documentId = uploaded.current?.file === file ? uploaded.current.documentId : null;
-        if (!documentId) {
-          if (tried.current !== null && tried.current !== file) resetKeys("document");
-          tried.current = file;
-          documentId = await uploadEvidence(
-            api,
-            file,
-            t("evidenceDocumentTitle", {
-              field: attribute ? fieldLabelOf(attribute) : data.attribute_key,
-            }),
-            { upload: keys.current.upload, register: keys.current.register },
-            setStep,
-          );
-          uploaded.current = { file, documentId };
-        }
+        documentId = await evidence.upload(
+          file,
+          t("evidenceDocumentTitle", {
+            field: attribute ? fieldLabelOf(attribute) : data.attribute_key,
+          }),
+          setStep,
+        );
       }
       if (!documentId) return;
-      sending = true;
       setStep("submit");
       const result = await unwrap(
         api.POST("/api/v1/change-requests", {
-          headers: { "Idempotency-Key": keys.current.submit },
+          headers: { "Idempotency-Key": submitKey.current },
           body: {
             student_id: data.student_id,
             attribute_key: data.attribute_key,
@@ -329,8 +296,7 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
           },
         }),
       );
-      resetKeys("all");
-      uploaded.current = null;
+      submitKey.current = newIdempotencyKey();
       setCreated(result);
       form.reset();
       setEvidencePicked(false);
@@ -340,8 +306,6 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
       ]);
     } catch (failure) {
       if (failure instanceof StorageUploadError) {
-        // A fresh presigned form next time (the old one may have expired).
-        resetKeys("document");
         setErrors({ evidence: clientMessage("uploadFailed") });
         setAttempt((value) => value + 1);
         return;
@@ -361,14 +325,9 @@ export function NewChangeRequestScreen({ params }: { params: NewRequestParams })
       setErrors(mapped);
       if (Object.keys(mapped).length > 0) setAttempt((value) => value + 1);
       if (failure instanceof ApiError && failure.status < 500) {
-        resetKeys("submit");
-        // Refused while uploading or registering (e.g. the file is already in SchoolOS): the next
-        // try starts afresh, unless the first one is still running (docs/09 §2).
-        if (!sending && failure.code !== "idempotency_in_progress") resetKeys("document");
-        if (mapped.evidence) {
-          uploaded.current = null;
-          resetKeys("document");
-        }
+        submitKey.current = newIdempotencyKey();
+        // The file itself was refused (its virus check failed): upload it again next time.
+        if (mapped.evidence) evidence.forget();
       }
       if (unmapped || !(failure instanceof ApiError)) setError(failure);
     } finally {

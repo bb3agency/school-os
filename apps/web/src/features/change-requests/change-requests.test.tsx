@@ -623,4 +623,38 @@ describe("new change request (US-601 AC1, FR-CR-001, BR-04)", () => {
     // The same key with another file would be refused (422 idempotency_key_reused) every time.
     expect(keys[1]).not.toBe(keys[0]);
   });
+
+  it("FR-DDA-102: a certificate SchoolOS already has backs the next correction too, without losing the form", async () => {
+    setup();
+    const existing = "0192f3a4-0000-7000-8000-00000000d0c5";
+    stub.routes["POST /bff/api/v1/documents/uploads"] = () =>
+      Response.json(
+        { upload_id: "u", url: "https://files.schoolos.example/bucket", fields: {} },
+        { status: 201 },
+      );
+    setStorageSendForTesting(async () => new Response(null, { status: 204 }));
+    // The same birth certificate was attached to the correction of the name an hour ago.
+    stub.routes["POST /bff/api/v1/documents"] = () =>
+      problem(409, "duplicate_document", { existing_document_id: existing });
+    stub.routes["POST /bff/api/v1/change-requests"] = () =>
+      Response.json(changeRequest({ requested_by: ME_MEMBERSHIP }), { status: 201 });
+    renderWithIntl(
+      <NewChangeRequestScreen
+        params={{ studentId: STUDENT, attributeKey: "full_name", findingId: null }}
+      />,
+    );
+    await screen.findByRole("combobox", { name: "Field" });
+    await userEvent.type(screen.getByRole("textbox", { name: "Correct value" }), "Asha Test");
+    await userEvent.type(
+      screen.getByRole("textbox", { name: "Reason" }),
+      "Spelling differs from the birth certificate.",
+    );
+    const file = new File(["%PDF-1.4 synthetic"], "certificate.pdf", { type: "application/pdf" });
+    await userEvent.upload(screen.getByLabelText("Scan or photo"), file);
+    await userEvent.click(screen.getByRole("button", { name: "Send for approval" }));
+    expect(await screen.findByText("Request sent")).toBeInTheDocument();
+    setStorageSendForTesting(undefined);
+    const submitted = stub.callsTo("POST /bff/api/v1/change-requests")[0];
+    expect(JSON.parse(submitted?.body ?? "{}")).toMatchObject({ evidence_document_id: existing });
+  });
 });
