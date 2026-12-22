@@ -11080,6 +11080,7 @@
         "unknown_student": "Not a student of this section.",
         "not_in_section_then": "Not on this section's list on this day.",
         "roll_number_reused": "This roll number was another student's on some of these days. Use admission numbers in this sheet.",
+        "roll_number_shared": "Two students of this section have this roll number. Use admission numbers in this sheet, or correct the roll numbers.",
         "before_enrolment": "Before the student joined this section.",
         "unknown_subject": "Not a subject of this class. Use the subject's name or code from the subject list.",
         "subject_not_allocated": "You don't teach this subject in this section, so this column was left out.",

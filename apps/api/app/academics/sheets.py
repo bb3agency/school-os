@@ -96,7 +96,9 @@ class Roster:
     """The section's students by normalised admission number and roll number."""
 
     admission: Mapping[str, uuid.UUID]
-    roll: Mapping[str, uuid.UUID]
+    roll: Mapping[str, frozenset[uuid.UUID]]
+    """Everyone who has the roll number now: nothing stops two children having one, and a row
+    with it may then be either child's (FR-DDA-337)."""
 
     left: LeftStudents | None = None
     """Attendance only: who left the section (or moved) this year (FR-ATT-096)."""
@@ -104,13 +106,13 @@ class Roster:
     @classmethod
     def build(cls, members: Iterable[tuple[uuid.UUID, str | None, str | None]]) -> Roster:
         admission: dict[str, uuid.UUID] = {}
-        roll: dict[str, uuid.UUID] = {}
+        roll: dict[str, set[uuid.UUID]] = {}
         for student_id, admission_no, roll_no in members:
             if admission_no:
                 admission[normalise_key(admission_no)] = student_id
             if roll_no:
-                roll[normalise_key(roll_no)] = student_id
-        return cls(admission=admission, roll=roll)
+                roll.setdefault(normalise_key(roll_no), set()).add(student_id)
+        return cls(admission=admission, roll={k: frozenset(v) for k, v in roll.items()})
 
 
 @dataclass(frozen=True, slots=True)
@@ -226,6 +228,30 @@ def _layout(rows: list[tuple[int, list[Cell]]], cfg: AcademicsConfig) -> _Layout
     return _Layout(header_row, key_column, key_kind, frozenset(skip), headers)
 
 
+def _by_roll(
+    roster: Roster,
+    key: str,
+    *,
+    dates: Collection[dt.date],
+    starts: Mapping[uuid.UUID, dt.date],
+) -> tuple[uuid.UUID | None, str | None]:
+    """``(student, problem code)`` of a roll number: whoever had it on one of the sheet's days.
+    Two of them: the row may be either child's, so it is refused, never guessed. A child who has
+    it now but came after the sheet's last day is not meant by it when another child had it."""
+    now = roster.roll.get(key, frozenset())
+    gone: set[uuid.UUID] = set()
+    if roster.left is not None:
+        was_here = roster.left.was_here
+        gone = {s for s in roster.left.roll.get(key, ()) if any(was_here(s, d) for d in dates)}
+    came_later = {s for s in now if dates and s in starts and all(d < starts[s] for d in dates)}
+    present = now - came_later
+    # Nobody else had it: the holder who came later is still meant (the dates are then refused).
+    meant = gone | present if gone else present or now
+    if len(meant) > 1:
+        return None, "roll_number_reused" if gone else "roll_number_shared"
+    return next(iter(meant), None), None
+
+
 def _student(
     roster: Roster,
     layout: _Layout,
@@ -247,29 +273,16 @@ def _student(
         issues.add(row_no, column, "student_missing")
         return None
     key = normalise_key(text)
-    lookup = roster.admission if layout.key_kind == "admission" else roster.roll
-    student_id = lookup.get(key)
-    if roster.left is not None:
-        if layout.key_kind == "admission":
-            student_id = student_id or roster.left.admission.get(key)
-        else:
-            # Whoever had this roll number on one of the sheet's days. Two of them: the row may be
-            # either child's, so it is refused, never guessed. The student who has it now is not
-            # meant by a sheet that ends before they came.
-            had = {
-                s
-                for s in roster.left.roll.get(key, ())
-                if any(roster.left.was_here(s, d) for d in dates)
-            }
-            start = (starts or {}).get(student_id) if student_id is not None else None
-            if student_id is not None and not (
-                had and start is not None and all(d < start for d in dates)
-            ):
-                had.add(student_id)
-            if len(had) > 1:
-                issues.add(row_no, column, "roll_number_reused")
-                return None
-            student_id = next(iter(had), None)
+    student_id: uuid.UUID | None
+    if layout.key_kind == "admission":
+        student_id = roster.admission.get(key)
+        if student_id is None and roster.left is not None:
+            student_id = roster.left.admission.get(key)
+    else:
+        student_id, code = _by_roll(roster, key, dates=dates, starts=starts or {})
+        if code is not None:
+            issues.add(row_no, column, code)
+            return None
     if student_id is None:
         issues.add(row_no, column, "unknown_student")
         return None
@@ -373,7 +386,7 @@ def read_attendance(
     max_chars = cfg.sheets.limits.max_cell_chars
     entries: list[AttendanceEntry] = []
     seen: set[uuid.UUID] = set()
-    current = {*roster.admission.values(), *roster.roll.values()}
+    current = {*roster.admission.values(), *(s for held in roster.roll.values() for s in held)}
 
     def problem(student_id: uuid.UUID, day: dt.date) -> str | None:
         if roster.left is None or not roster.left.was_here(student_id, day):
