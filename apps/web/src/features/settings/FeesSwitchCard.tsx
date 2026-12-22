@@ -10,9 +10,23 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { useRouter } from "@/i18n/navigation";
 import { ApiError, unwrap, useBffClient } from "@/lib/bff/query";
+import { useStaffCan } from "@/lib/bff/staff-me";
 import { ifMatch } from "./data";
 
 const FEES_STATUS_KEY = ["staff", "fees", "switch-status"] as const;
+/** GET /fees/status answers holders of any of these (nav-access.test.ts checks the list). */
+export const FEE_STATUS_READERS = [
+  "finance.read",
+  "fee.collect",
+  "fee.manage",
+  "fee.concession.request",
+  "fee.concession.approve",
+  "fee.receipt.cancel",
+  "fee.refund.request",
+  "fee.refund.approve",
+  "fee.report",
+  "fee.reconcile",
+] as const;
 
 /**
  * The school's own switch for fees and receipts (FR-FEE-001, FR-LIVE-003): `fees_enabled`, off
@@ -35,6 +49,7 @@ export function FeesSwitchCard({
   const api = useBffClient("staff");
   const queryClient = useQueryClient();
   const router = useRouter();
+  const can = useStaffCan();
   const inFlight = useRef(false);
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -43,7 +58,8 @@ export function FeesSwitchCard({
   const status = useQuery({
     queryKey: [...FEES_STATUS_KEY, tenant.version],
     queryFn: () => unwrap(api.GET("/api/v1/fees/status")),
-    enabled: on,
+    // Asked only for people the route answers (FR-SHW-001): a teacher reads this page too.
+    enabled: on && can(FEE_STATUS_READERS),
     retry: false,
   });
   // 404 module_hidden while the school's switch is on: SchoolOS has not opened fees yet. Any

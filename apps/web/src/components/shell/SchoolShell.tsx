@@ -8,10 +8,10 @@ import { AskRecents } from "@/features/ask/AskRecents";
 import { Link } from "@/i18n/navigation";
 import type { SessionKind } from "@/lib/bff/session-client";
 import { AppShell } from "./AppShell";
+import { closedPages } from "./closed-pages";
 import { dailyPagesFor } from "./daily-menu";
 import { NAV_WORDS } from "./nav-words";
 import { SCHOOL_ACTIONS, SCHOOL_PAGES, bottomBarFor } from "./school-actions";
-import { SCHOOL_SUBPAGES } from "./school-subpages";
 
 export interface SchoolNavItem extends NavItem {
   /** Effective permission (or any of several) needed to see the item (UX only: the API checks every call). */
@@ -23,8 +23,6 @@ export interface SchoolNavItem extends NavItem {
    * reports page of the same area); none held: `href`.
    */
   landing?: ReadonlyArray<{ permission: string | readonly string[]; href: string }>;
-  /** Who may open the page without finding it in the menu (it has a read-only view for them). */
-  readers?: readonly string[];
 }
 
 /** Per-school features switched on by SchoolOS (UX only: their API routes answer 404 while off). */
@@ -59,9 +57,6 @@ export interface ShellAccount {
   /** Role keys from GET /me; system roles are shown by name, others are left out. */
   roles?: readonly string[] | null;
 }
-
-/** The lists behind these pages are open to everyone who reads students; only changing is not. */
-const LIST_READERS = ["student.read_basic"];
 
 /** `t` from `useTranslations()` (the labels of the menu). */
 export type NavTranslate = ReturnType<typeof useTranslations<never>>;
@@ -208,7 +203,6 @@ export function schoolNavGroups(t: NavTranslate): SchoolNavSection[] {
           href: "/hpc/setup",
           label: t("hpc.navSetup"),
           permission: ["tenant.settings.manage", "hpc.setup"],
-          readers: ["hpc.read", "hpc.record", "hpc.generate", "hpc.approve"],
           icon: "settings",
         },
         {
@@ -280,7 +274,6 @@ export function schoolNavGroups(t: NavTranslate): SchoolNavSection[] {
           href: "/students/board-candidates",
           label: t("boardCandidates.nav"),
           permission: ["student.update_nonidentity", "dq.readiness.read"],
-          readers: LIST_READERS,
           icon: "clipboard",
         },
         {
@@ -289,7 +282,6 @@ export function schoolNavGroups(t: NavTranslate): SchoolNavSection[] {
           feature: "senior",
           label: t("seniorSecondary.nav.subjects"),
           permission: ["student.update_nonidentity", "dq.readiness.read"],
-          readers: LIST_READERS,
           icon: "clipboard",
         },
         {
@@ -298,7 +290,6 @@ export function schoolNavGroups(t: NavTranslate): SchoolNavSection[] {
           feature: "senior",
           label: t("seniorSecondary.nav.precheck"),
           permission: ["student.update_nonidentity", "dq.readiness.read"],
-          readers: LIST_READERS,
           icon: "checkCircle",
         },
         {
@@ -307,7 +298,6 @@ export function schoolNavGroups(t: NavTranslate): SchoolNavSection[] {
           feature: "senior",
           label: t("seniorSecondary.nav.streams"),
           permission: "tenant.structure.manage",
-          readers: LIST_READERS,
           icon: "settings",
         },
         {
@@ -322,7 +312,6 @@ export function schoolNavGroups(t: NavTranslate): SchoolNavSection[] {
           href: "/marks/second-exam",
           label: t("boardMarks.second.nav"),
           permission: ["student.update_nonidentity", "export.board"],
-          readers: LIST_READERS,
           icon: "clipboard",
         },
         {
@@ -372,15 +361,6 @@ export function schoolNavGroups(t: NavTranslate): SchoolNavSection[] {
           href: "/exports",
           label: t("exports.nav"),
           permission: ["export.board", "export.portal", "student.export", "export.read_all"],
-          // The files a person made themselves (a consent list, an attendance register).
-          readers: [
-            "dq.readiness.read",
-            "apaar.consent.read",
-            "apaar.consent.record",
-            "consent.read",
-            "consent.record",
-            "attendance.read",
-          ],
           icon: "file",
         },
         {
@@ -441,7 +421,6 @@ export function schoolNavGroups(t: NavTranslate): SchoolNavSection[] {
           href: "/settings/consent-purposes",
           label: t("consents.purposes.nav"),
           permission: "tenant.settings.manage",
-          readers: ["consent.read", "consent.record"],
           icon: "checkCircle",
         },
       ],
@@ -694,7 +673,6 @@ export function schoolNavGroups(t: NavTranslate): SchoolNavSection[] {
           href: "/settings/structure/subjects",
           label: t("school.nav.subjects"),
           permission: ["tenant.structure.manage", "exam.manage", "subject.allocate"],
-          readers: LIST_READERS,
           nested: true,
         },
         {
@@ -924,27 +902,6 @@ function allowedFor(
 }
 
 /**
- * The pages this person's role does not include: a menu entry they do not hold, or a page under
- * one (`SCHOOL_SUBPAGES`). A page of a feature that is off is not here: it says so itself.
- * Unknown permissions (null) and a paused school (none at all) close nothing.
- */
-export function closedSchoolPages(
-  groups: readonly SchoolNavSection[],
-  permissions: readonly string[] | null,
-): string[] {
-  if (permissions === null || permissions.length === 0) return [];
-  return [
-    ...groups
-      .flatMap((group) => group.items)
-      .filter(
-        (i) => !holds(permissions, i.permission) && !(i.readers && holds(permissions, i.readers)),
-      )
-      .map((item) => item.href),
-    ...SCHOOL_SUBPAGES.filter((page) => !holds(permissions, page.permission)).map((p) => p.href),
-  ];
-}
-
-/**
  * School office console chrome (AppShell, docs/17 §5.2): one sidebar with the school, the
  * grouped menu and the signed-in account; a top bar with the bell and the language switch.
  * `permissions` (from GET /me) hides menu items the user cannot use; null shows all.
@@ -981,8 +938,7 @@ export function SchoolShell({
   const tr = useTranslations("school.users.roles");
   const allowed = (item: Pick<SchoolNavItem, "permission" | "feature">) =>
     allowedFor(item, permissions, features);
-  const groups = schoolNavGroups(t);
-  const visible = visibleSchoolNav(groups, permissions, features);
+  const visible = visibleSchoolNav(schoolNavGroups(t), permissions, features);
   const sections: NavSection[] = visible.map((group) => ({
     id: group.id,
     label: t(`school.nav.sections.${group.id}` as "school.nav.sections.overview"),
@@ -1086,7 +1042,7 @@ export function SchoolShell({
         </>
       }
       banner={banner}
-      closed={closedSchoolPages(groups, permissions)}
+      closed={closedPages(permissions)}
     >
       {children}
     </AppShell>

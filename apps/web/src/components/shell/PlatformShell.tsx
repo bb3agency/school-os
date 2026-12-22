@@ -6,11 +6,7 @@ import { LanguageSwitcher } from "@/components/ui/LanguageSwitcher";
 import type { NavItem, NavSection } from "@/components/ui/SidebarNav";
 import { AppShell } from "./AppShell";
 
-export type PlatformNavItem = NavItem & {
-  anyOf?: readonly string[];
-  /** Who may open the page without finding it in the menu (it has a read-only view for them). */
-  readers?: readonly string[];
-};
+export type PlatformNavItem = NavItem & { anyOf?: readonly string[] };
 export interface PlatformNavGroup {
   id: string;
   items: PlatformNavItem[];
@@ -58,7 +54,6 @@ export function platformNavGroups(t: NavTranslate): PlatformNavGroup[] {
           href: "/platform/plans",
           label: t("platform.nav.plans"),
           anyOf: ["platform.subscriptions.read", "platform.plans.manage"],
-          readers: ["platform.tenants.provision"],
           icon: "layers",
         },
         {
@@ -168,22 +163,6 @@ export function visiblePlatformNav(
   }));
 }
 
-/** The operator pages this person's roles do not include (FR-SHW-001). */
-export function closedPlatformPages(
-  groups: readonly PlatformNavGroup[],
-  permissions: readonly string[] | null,
-): string[] {
-  if (permissions === null) return [];
-  return groups
-    .flatMap((group) => group.items)
-    .filter(
-      (item) =>
-        item.anyOf &&
-        ![...item.anyOf, ...(item.readers ?? [])].some((p) => permissions.includes(p)),
-    )
-    .map((item) => item.href);
-}
-
 /**
  * Platform admin panel chrome (C14). Same single sidebar as the school console (AppShell,
  * docs/17 §5.2), but deliberately different: a dark neutral sidebar and top bar, an amber
@@ -203,17 +182,18 @@ export function PlatformShell({
 }) {
   const t = useTranslations();
   const tr = useTranslations("platform.operators.roles");
-  const groups = platformNavGroups(t);
-  const sections: NavSection[] = visiblePlatformNav(groups, permissions).map((group) => ({
-    id: group.id,
-    label: t(`platform.nav.sections.${group.id}` as "platform.nav.sections.overview"),
-    items: group.items.map(({ href, label, exact, icon }) => ({
-      href,
-      label,
-      ...(exact ? { exact } : {}),
-      ...(icon ? { icon } : {}),
-    })),
-  }));
+  const sections: NavSection[] = visiblePlatformNav(platformNavGroups(t), permissions).map(
+    (group) => ({
+      id: group.id,
+      label: t(`platform.nav.sections.${group.id}` as "platform.nav.sections.overview"),
+      items: group.items.map(({ href, label, exact, icon }) => ({
+        href,
+        label,
+        ...(exact ? { exact } : {}),
+        ...(icon ? { icon } : {}),
+      })),
+    }),
+  );
   const role =
     (account?.roles ?? [])
       .filter((key) => tr.has(key as "platform_owner"))
@@ -254,7 +234,6 @@ export function PlatformShell({
       }
       session={account ? <IdleWarning kind="operator" /> : null}
       topbarActions={<LanguageSwitcher tone="dark" />}
-      closed={closedPlatformPages(groups, permissions)}
     >
       {children}
     </AppShell>

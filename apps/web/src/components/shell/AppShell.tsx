@@ -120,8 +120,9 @@ export interface AppShellProps {
   /** The canvas behind the page (docs/17 §3.2): one flat canvas; kept for older callers. */
   canvas?: ShellCanvas;
   /**
-   * Pages this person's role does not include (FR-SHW-001): typed or kept as a bookmark, one opens
-   * as "You can't open this page" and its screen never asks the API. UX only: the API checks.
+   * Pages this person's role does not include and whose screens cannot say so (FR-SHW-001,
+   * closed-pages.ts): typed or kept as a bookmark, one opens as "You can't open this page" and its
+   * screen never asks the API. UX only: the API checks.
    */
   closed?: readonly string[];
   children: ReactNode;

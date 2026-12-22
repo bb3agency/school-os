@@ -42,9 +42,8 @@ describe("FR-SHW-001: a page the role does not include", () => {
     expect(at("/exam-schedule/rooms", ["exam.schedule.read"])).toBe(true);
   });
 
-  it("leaves a read-only view, a feature that is off and unknown permissions to the screen", () => {
-    expect(at("/settings/consent-purposes", ["consent.read"])).toBe(true);
-    expect(at("/fees", ["finance.read"])).toBe(true);
+  it("leaves a screen with words of its own, and unknown permissions, alone", () => {
+    expect(at("/fees/receipts", ["student.read_basic"])).toBe(true);
     expect(at("/imports", null)).toBe(true);
     // A paused school answers with no permissions at all; its banner says why.
     expect(at("/imports", [])).toBe(true);
