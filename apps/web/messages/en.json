@@ -4570,6 +4570,7 @@
       "rollNo": "Roll {number}"
     },
     "create": {
+      "leaveWarning": "This admission form is not saved yet. Leave this page and lose what you typed?",
       "title": "Add a student",
       "description": "Copy the admission form, top to bottom. Fill in what you have; the rest can be added later.",
       "noPermissionTitle": "You can't add students",

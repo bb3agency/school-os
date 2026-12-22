@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import * as z from "@/lib/zod";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -251,6 +251,26 @@ describe("FR-FIT-006 / FR-FIT-007: is this child, or a brother, already here?", 
     expect(screen.getByLabelText(sm.create.fatherName)).toHaveValue("");
     for (const call of stub.calls) expect(call.url.href).not.toMatch(/98765|Sunil/);
   }, 20_000);
+
+  it("FR-DDA-104: looking at the record the check names does not drop the admission form", async () => {
+    stub.routes["POST /bff/api/v1/students/entry-check"] = () =>
+      Response.json({
+        same_child: [{ ...FAMILY.children[0], status: "left", reason: "father" }],
+        families: [],
+      });
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const user = userEvent.setup();
+    renderWithIntl(<CreateStudentForm permissions={permissionsFrom(ALL_RECORD_PERMISSIONS)} />);
+    await user.type(screen.getByLabelText(sm.create.fullName), "Synthetica Sunil");
+    await user.type(screen.getByLabelText(sm.create.fatherName), "Synthetic Rao");
+    await user.tab();
+    const link = await screen.findByRole("link", { name: "Synthetica Anil · SYN-7 · VII-B" });
+    const followed = fireEvent.click(link);
+    expect(ask).toHaveBeenCalledWith(sm.create.leaveWarning);
+    expect(followed).toBe(false); // the click is stopped: the form is still there
+    expect(screen.getByLabelText(sm.create.fullName)).toHaveValue("Synthetica Sunil");
+    ask.mockRestore();
+  });
 
   it("a refused number is shown on the mother's box", async () => {
     stub.routes["POST /bff/api/v1/students"] = () =>
