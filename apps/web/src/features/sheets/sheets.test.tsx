@@ -664,6 +664,30 @@ describe("US-701 AC5: document sheets", () => {
     expect(stub.callsTo(`POST /bff/api/v1/documents/${ID.doc}/sheet/versions`)).toHaveLength(0);
   });
 
+  it("FR-DDA-266: Save pressed again after a lost answer is the same save, not a second one", async () => {
+    stub.routes[`GET /bff/api/v1/documents/${ID.doc}/sheet`] = () => Response.json(documentSheet());
+    const POST = `POST /bff/api/v1/documents/${ID.doc}/sheet/versions`;
+    stub.routes[POST] = () => problem(503, "unavailable"); // stored, the answer lost
+    const user = userEvent.setup();
+    renderWithIntl(<DocumentSheetScreen documentId={ID.doc} />);
+    const grid = await screen.findByRole("grid");
+    (within(grid).getAllByRole("gridcell")[1] as HTMLElement).focus();
+    await user.keyboard("{Enter}");
+    await user.clear(screen.getByRole("textbox"));
+    await user.type(screen.getByRole("textbox"), "1250{Enter}");
+    await user.click(screen.getByRole("button", { name: sh.document.save }));
+    await waitFor(() => expect(stub.callsTo(POST)).toHaveLength(1));
+    stub.routes[POST] = () => Response.json({ id: ID.doc }, { status: 202 });
+    await waitFor(() =>
+      expect(screen.getByRole("button", { name: sh.document.save })).toBeEnabled(),
+    );
+    await user.click(screen.getByRole("button", { name: sh.document.save }));
+    await screen.findByText(sh.document.saved.replace("{version}", "2"));
+    const [first, second] = stub.callsTo(POST);
+    expect(second?.headers.get("idempotency-key")).toBe(first?.headers.get("idempotency-key"));
+    expect(second?.body).toBe(first?.body);
+  });
+
   it("says why a sheet can't be saved", async () => {
     stub.routes[`GET /bff/api/v1/documents/${ID.doc}/sheet`] = () =>
       Response.json(
