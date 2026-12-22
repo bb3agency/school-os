@@ -1214,54 +1214,73 @@ def mark_past_due(*, today: dt.date | None = None) -> int:
 
 
 def roll_periods(*, today: dt.date | None = None) -> int:
-    """Advance ended periods: apply pending plan changes and period-end cancellations."""
+    """Advance ended periods: apply pending plan changes and period-end cancellations.
+
+    One transaction per subscription (FR-DDA-226): one that fails is logged by id and tried again
+    the next day, and the others still roll."""
     today = today or today_ist()
     count = 0
     with platform_session() as s:
-        for sub in repo.subscriptions_to_roll(s, today):
-            if sub["cancel_at_period_end"]:
-                repo.update_row(
-                    s, m.subscriptions, sub["id"], {"status": "cancelled", "cancelled_at": now()}
-                )
-                audit_platform(
-                    s,
-                    SYSTEM,
-                    "subscription.cancelled",
-                    "subscription",
-                    sub["id"],
-                    {"at_period_end": True},
-                    tenant_id=sub["tenant_id"],
-                )
-                _discard_drafts_after_end(s, sub)
-                _closing_draft(s, sub)
-            else:
-                plan = repo.get(s, m.plans, sub["pending_plan_id"] or sub["plan_id"])
-                plan = must(plan)
-                anchor = sub["billing_anchor_day"]
-                start = sub["current_period_end"]
-                end = _period_end(start, plan, anchor)
-                periods = [(start, end)]
-                while end <= today:  # catch up if the job did not run for a while
-                    start, end = end, _period_end(end, plan, anchor)
-                    periods.append((start, end))
-                if sub["status"] in ("active", "past_due"):
-                    # Billing in advance: each period gets its draft, also the ones a stopped
-                    # job skipped (create_draft is idempotent per period; audit L-11).
-                    for period_start, period_end in periods:
-                        create_draft(s, SYSTEM, sub, period_start, period_end=period_end)
-                repo.update_row(
-                    s,
-                    m.subscriptions,
-                    sub["id"],
-                    {
-                        "plan_id": plan["id"],
-                        "pending_plan_id": None,
-                        "current_period_start": start,
-                        "current_period_end": end,
-                    },
-                )
+        due = [sub["id"] for sub in repo.subscriptions_to_roll(s, today)]
+    for sub_id in due:
+        try:
+            with platform_session() as s, db_errors():
+                sub = repo.get(s, m.subscriptions, sub_id, for_update=True)
+                # Re-check under the lock: another run or an operator may have been here since.
+                if (
+                    sub is None
+                    or sub["status"] not in ("active", "past_due", "suspended")
+                    or sub["current_period_end"] > today
+                ):
+                    continue
+                _roll_one(s, sub, today)
             count += 1
+        except Exception:
+            log.exception("billing.period.roll_failed", resource_id=str(sub_id))
     return count
+
+
+def _roll_one(s: Session, sub: Mapping[Any, Any], today: dt.date) -> None:
+    if sub["cancel_at_period_end"]:
+        repo.update_row(
+            s, m.subscriptions, sub["id"], {"status": "cancelled", "cancelled_at": now()}
+        )
+        audit_platform(
+            s,
+            SYSTEM,
+            "subscription.cancelled",
+            "subscription",
+            sub["id"],
+            {"at_period_end": True},
+            tenant_id=sub["tenant_id"],
+        )
+        _discard_drafts_after_end(s, sub)
+        _closing_draft(s, sub)
+        return
+    plan = must(repo.get(s, m.plans, sub["pending_plan_id"] or sub["plan_id"]))
+    anchor = sub["billing_anchor_day"]
+    start = sub["current_period_end"]
+    end = _period_end(start, plan, anchor)
+    periods = [(start, end)]
+    while end <= today:  # catch up if the job did not run for a while
+        start, end = end, _period_end(end, plan, anchor)
+        periods.append((start, end))
+    if sub["status"] in ("active", "past_due"):
+        # Billing in advance: each period gets its draft, also the ones a stopped job skipped
+        # (create_draft is idempotent per period; audit L-11).
+        for period_start, period_end in periods:
+            create_draft(s, SYSTEM, sub, period_start, period_end=period_end)
+    repo.update_row(
+        s,
+        m.subscriptions,
+        sub["id"],
+        {
+            "plan_id": plan["id"],
+            "pending_plan_id": None,
+            "current_period_start": start,
+            "current_period_end": end,
+        },
+    )
 
 
 # --- invoices ---------------------------------------------------------------------------------
