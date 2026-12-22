@@ -984,4 +984,8 @@ def test_FR_DDA_126_a_subject_the_class_sat_is_not_dropped_from_a_card_without_m
     assert set(lines) == {"MAT", core.code}
     assert set(lines[core.code]["cells"]) == {"—"}
     assert (lines[core.code]["percent"], lines[core.code]["grade"]) == (None, None)
-    assert {s["code"] for s in cards[own.ids["a1"]]["subjects"]} == {"MAT", core.code, elective.code}
+    assert {s["code"] for s in cards[own.ids["a1"]]["subjects"]} == {
+        "MAT",
+        core.code,
+        elective.code,
+    }
