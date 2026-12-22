@@ -153,6 +153,24 @@ describe("student wellbeing guidelines (FR-WEL)", () => {
     });
   });
 
+  it("FR-DDA-189: a suggested helpline added again after a lost answer keeps its Idempotency-Key", async () => {
+    stub.routes["GET /bff/api/v1/me"] = () =>
+      Response.json(me(["compliance.read", "compliance.manage"]));
+    const route = "POST /bff/api/v1/compliance/wellbeing/services";
+    const answers = [502, 201];
+    stub.routes[route] = () => Response.json({}, { status: answers.shift() ?? 500 });
+    const user = userEvent.setup();
+    renderWithIntl(<WellbeingScreen />);
+    const add = await screen.findByRole("button", { name: "Add to notice: Tele-MANAS" });
+    await user.click(add);
+    await waitFor(() => expect(stub.callsTo(route)).toHaveLength(1));
+    await waitFor(() => expect(add).toBeEnabled());
+    await user.click(add);
+    await waitFor(() => expect(stub.callsTo(route)).toHaveLength(2));
+    const [first, second] = stub.callsTo(route).map((call) => call.headers.get("Idempotency-Key"));
+    expect(second).toBe(first);
+  });
+
   it("explains a missing permission without calling the API", async () => {
     stub.routes["GET /bff/api/v1/me"] = () => Response.json(me(["student.create"]));
     renderWithIntl(<WellbeingScreen />);
