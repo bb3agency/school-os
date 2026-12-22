@@ -131,6 +131,17 @@ class Crawl {
         .then((problem: { code?: string }) => {
           // "Is this part of SchoolOS offered here?" is asked this way on a student's page.
           if (problem.code === "module_unavailable") return;
+          // Two refusals are the answer to a button, and the person is told: evidence with sensitive
+          // details ("This file is restricted ..."), and the cited page of a Word file, which opens
+          // the document's own page instead. Only these two calls (FR-SHW-006).
+          if (
+            (problem.code === "sensitive_document" &&
+              /\/documents\/[^/]+\/download-url$/.test(url.pathname) &&
+              screen.startsWith("/change-requests/")) ||
+            (problem.code === "page_not_viewable" &&
+              /\/documents\/[^/]+\/pages\/\d+$/.test(url.pathname))
+          )
+            return;
           if (response.status() === 404 && TALLY_CALL.test(url.pathname)) {
             this.tallyRefused.push(`404 ${url.pathname}`);
             return;

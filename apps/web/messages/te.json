@@ -2507,7 +2507,6 @@
       "rolesTitle": "ప్లాట్‌ఫారమ్ పాత్రలు",
       "colRole": "పాత్ర",
       "colRoleHint": "ఇది ఏమి అనుమతిస్తుంది",
-      "colRoleKey": "పాత్ర కీ",
       "roles": {
         "platform_owner": "ప్లాట్‌ఫారమ్ యజమాని",
         "platform_engineer": "ప్లాట్‌ఫారమ్ ఇంజనీర్",

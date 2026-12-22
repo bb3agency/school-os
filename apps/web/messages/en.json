@@ -2507,7 +2507,6 @@
       "rolesTitle": "Platform roles",
       "colRole": "Role",
       "colRoleHint": "What it allows",
-      "colRoleKey": "Role key",
       "roles": {
         "platform_owner": "Platform owner",
         "platform_engineer": "Platform engineer",

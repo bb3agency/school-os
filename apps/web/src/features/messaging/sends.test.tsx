@@ -356,6 +356,14 @@ describe("broadcasts and automatic messages on /messages (FR-MSG-017)", () => {
     expect(screen.getByText(en.automatic.waiting.replace("{count}", "3"))).toBeInTheDocument();
   });
 
+  it("FR-SHW-002: asks for neither card for somebody who may not read messages", async () => {
+    signedIn(["marks.read"]);
+    renderWithIntl(<MessagesScreen />);
+    expect(await screen.findByText(messages.en.messaging.noAccessTitle)).toBeInTheDocument();
+    expect(stub.callsTo("GET /bff/api/v1/messaging/broadcasts")).toEqual([]);
+    expect(stub.callsTo("GET /bff/api/v1/messaging/automatic")).toEqual([]);
+  });
+
   it("hides the broadcast and automatic cards when the API refuses them (403)", async () => {
     signedIn([READ]);
     stub.routes["POST /bff/api/v1/messages/search"] = () =>

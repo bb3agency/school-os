@@ -164,6 +164,22 @@ export function visiblePlatformNav(
 }
 
 /**
+ * The pages closed to an operator holding `permissions` (FR-SHW-001): the entries the menu leaves
+ * out. A typed address opened a list saying "We couldn't load this information". Unknown (null) or
+ * no permissions close nothing.
+ */
+export function closedPlatformPages(
+  groups: readonly PlatformNavGroup[],
+  permissions: readonly string[] | null,
+): string[] {
+  if (permissions === null || permissions.length === 0) return [];
+  const shown = new Set(
+    visiblePlatformNav(groups, permissions).flatMap((group) => group.items.map(({ href }) => href)),
+  );
+  return groups.flatMap((g) => g.items.map(({ href }) => href)).filter((href) => !shown.has(href));
+}
+
+/**
  * Platform admin panel chrome (C14). Same single sidebar as the school console (AppShell,
  * docs/17 §5.2), but deliberately different: a dark neutral sidebar and top bar, an amber
  * "Platform admin" badge, amber active markers and an amber focus ring, so an operator
@@ -219,6 +235,7 @@ export function PlatformShell({
       navLabel={t("platform.nav.label")}
       sections={sections}
       actions={actions}
+      closed={closedPlatformPages(platformNavGroups(t), permissions)}
       context={<div className="px-1.5 collapsed:sr-only">{badge}</div>}
       brandBadge={badge}
       account={

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { platformNavGroups, visiblePlatformNav } from "./PlatformShell";
+import { closedPlatformPages, platformNavGroups, visiblePlatformNav } from "./PlatformShell";
 import { FEE_STATUS_READERS } from "@/features/settings/FeesSwitchCard";
 import { CLOSABLE_PAGES, closedPages } from "./closed-pages";
 import routeMap from "./route-permissions.json";
@@ -440,6 +440,16 @@ describe("FR-UX-NAV-001: navigation matches what the API lets each role use", ()
     // Unknown permissions, or a paused school (no permissions at all), close nothing.
     expect(closedPages(null)).toEqual([]);
     expect(closedPages([])).toEqual([]);
+    // The operator console closes what its menu leaves out (the menu is checked above).
+    const operatorPages = platformNavGroups(t);
+    expect(closedPlatformPages(operatorPages, ["platform.invoices.read"])).toEqual(
+      expect.arrayContaining(["/platform/audit", "/platform/fleet", "/platform/operators"]),
+    );
+    expect(closedPlatformPages(operatorPages, ["platform.invoices.read"])).not.toContain(
+      "/platform/invoices",
+    );
+    expect(closedPlatformPages(operatorPages, null)).toEqual([]);
+    expect(closedPlatformPages(operatorPages, [])).toEqual([]);
     // The card of the school settings asks the fee status only for people the route answers.
     expect([...FEE_STATUS_READERS].sort()).toEqual(
       [...ROUTES["GET /api/v1/fees/status"]!.any_of].sort(),
