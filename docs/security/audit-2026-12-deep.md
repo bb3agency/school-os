@@ -16,8 +16,8 @@ has looked yet.
 - Commit every wave; **do not push** until the owner says so. (One push at the start was refused
   with 403, before this instruction.)
 - Use several agents in parallel in every wave.
-- After wave 5, run **five more waves** (6 to 10), one after another, without waiting for the
-  owner. Their requirement ids are FR-DDA-601.. and so on, in docs/03 §3.159 to §3.163.
+- Five waves are enough. (The owner first asked for five more after them, then withdrew that on
+  the same day.)
 
 ## Where this code has been audited before
 
