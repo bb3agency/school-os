@@ -37,6 +37,7 @@ from app.knowledge.domain import (
     SearchResultBlock,
     ToolOutcome,
     ToolSpec,
+    noted,
 )
 from app.knowledge.interfaces import Retriever, TenantEmbedder
 from app.knowledge.retrieval.verified import VerifiedHit, search_verified_answers
@@ -312,9 +313,16 @@ class ListDocumentsTool:
                 for d in listed
                 if d.current_version is not None and d.id in reached
             ]
-            if before is None or len(blocks) >= self._max:
+            if before is None or len(blocks) > self._max:
                 break
-        return blocks[: self._max]
+        if len(blocks) <= self._max and before is None:
+            return blocks
+        # One more than fits was found (or the reading stopped at its page limit): say so.
+        note = (
+            f"Only the {min(len(blocks), self._max)} newest documents are listed here; there "
+            "are more. The Documents screen shows all of them."
+        )
+        return list(noted(blocks[: self._max], note))
 
 
 def _metadata_block(doc: DocumentOut, version: VersionOut) -> SearchResultBlock:

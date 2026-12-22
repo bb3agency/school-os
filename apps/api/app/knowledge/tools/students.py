@@ -29,7 +29,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 from app.core.errors import DomainError
 from app.knowledge import sources
 from app.knowledge.config.tools import ToolConfig
-from app.knowledge.domain import SearchResultBlock, ToolOutcome, ToolSpec
+from app.knowledge.domain import SearchResultBlock, ToolOutcome, ToolSpec, noted
 from app.students import service as students
 from app.students.schemas import SearchFilters as StudentFilters
 from app.students.schemas import StudentOut
@@ -147,7 +147,13 @@ class FindStudentsTool:
                     text=text,
                 )
             )
-        return ToolOutcome(call_id=call_id, blocks=tuple(blocks))
+        if page.next_cursor is None:
+            return ToolOutcome(call_id=call_id, blocks=tuple(blocks))
+        note = (
+            f"Only the first {len(blocks)} matching students are listed here; more match. "
+            "The Students screen shows all of them."
+        )
+        return ToolOutcome(call_id=call_id, blocks=noted(blocks, note))
 
 
 class FactsArgs(BaseModel):

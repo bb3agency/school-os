@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 from app.authz.context import UserContext
 from app.core.db import tenant_session
 from app.core.errors import DomainError
+from app.core.languages import telugu_enabled
 from app.core.logging import get_logger
 from app.devtools.corpus import DOCX_MIME, build_corpus
 from app.devtools.plan import TenantPlan
@@ -250,7 +251,8 @@ def _uploads(plan: TenantPlan, school: SchoolStudents, pages: list[RegisterPage]
         _Upload(
             d.title, d.filename, DOCX_MIME, d.docx(), d.purpose, d.doc_type, d.language, d.issued_on
         )
-        for d in build_corpus(plan.name, plan.current_year.starts_on.year)
+        # ADR-0036: no Telugu paper on a screen while Telugu is hidden (FR-DDA-174).
+        for d in build_corpus(plan.name, plan.current_year.starts_on.year, telugu=telugu_enabled())
         if d.issued_on <= today  # a school has no circular of next month
     ]
     return out

@@ -12,7 +12,7 @@ and the ``*Event`` classes the SSE protocol (§5.1).
 from __future__ import annotations
 
 import uuid
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import ClassVar, Literal
@@ -219,6 +219,18 @@ class SearchResultBlock:
     source: str
     title: str
     text: str
+
+
+def noted(blocks: Sequence[SearchResultBlock], note: str) -> tuple[SearchResultBlock, ...]:
+    """``blocks`` with ``note`` added to the last passage: what a tool says about the list as a
+    whole (it was cut at its limit, FR-DDA-173). Nothing to say it on when there is no block."""
+    if not blocks:
+        return ()
+    last = blocks[-1]
+    return (
+        *blocks[:-1],
+        SearchResultBlock(source=last.source, title=last.title, text=f"{last.text} {note}"),
+    )
 
 
 @dataclass(frozen=True, slots=True)

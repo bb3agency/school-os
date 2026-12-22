@@ -22,7 +22,7 @@ from app.dq import service as dq
 from app.dq.schemas import FindingFilters, FindingOut, FindingStatus, SeverityName
 from app.knowledge import sources
 from app.knowledge.config.tools import ToolConfig
-from app.knowledge.domain import SearchResultBlock, ToolOutcome, ToolSpec
+from app.knowledge.domain import SearchResultBlock, ToolOutcome, ToolSpec, noted
 
 if TYPE_CHECKING:
     from sqlalchemy.orm import Session
@@ -96,9 +96,14 @@ class ListFindingsTool:
             )
         except (ValidationError, DomainError):
             return error
-        return ToolOutcome(
-            call_id=call_id, blocks=tuple(self._block(f) for f in page.data[: self._max])
-        )
+        blocks = tuple(self._block(f) for f in page.data[: self._max])
+        if page.next_cursor is not None:
+            blocks = noted(
+                blocks,
+                f"Only the {len(blocks)} most severe findings are listed here; there are more. "
+                "The page Check before submitting shows all of them.",
+            )
+        return ToolOutcome(call_id=call_id, blocks=blocks)
 
     @staticmethod
     def _block(finding: FindingOut) -> SearchResultBlock:

@@ -845,6 +845,16 @@ describe("upload a document (US-701 AC1..AC2, FR-DOC-001, FR-DOC-005)", () => {
     expect(await screen.findByText("You can't upload documents")).toBeInTheDocument();
   });
 
+  // A scan uploads, turns "ready" and is never searched: the office is told before, not by a
+  // "not found in school records" after.
+  it("FR-DDA-175: says beside the file which files Ask the school cannot read", async () => {
+    setMe([READ, UPLOAD]);
+    renderWithIntl(<NewDocumentScreen />);
+    expect(
+      await screen.findByText(/It cannot read scanned pages, photos or Excel files yet\./),
+    ).toBeInTheDocument();
+  });
+
   it("checks the form before sending anything", async () => {
     setMe([READ, UPLOAD]);
     renderWithIntl(<NewDocumentScreen />);
