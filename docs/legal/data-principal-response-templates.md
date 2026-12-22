@@ -2,12 +2,12 @@
 
 | Field | Value |
 |---|---|
-| template_version | 0.1 (2026-10-21) |
+| template_version | 0.2 (2026-12-22) |
 | Decision | [ADR-0048](../adr/ADR-0048-dpdp-processor-pack-and-data-principal-requests.md) decisions 5-9 |
 | Based on | docs/08 §3 (PRV-010, PRV-011), §7 (retention and erasure), §15.3 (financial records); NFR-PRV-004 (7 days) |
 | Placeholders | `{{school_short_name}}`, `{{privacy_contact_name}}`, `{{privacy_contact_phone}}`, `{{privacy_contact_email}}`, `{{request_reference}}`, `{{received_on}}`, `{{due_on}}`, `{{subject_name}}`, `{{requester_name}}`, `{{decision_lines}}`, `{{refusal_lines}}`, `{{next_steps}}`, `{{decided_on}}`, `{{nominee_name}}`, `{{nominee_relationship}}`, `{{purpose_label}}` |
 
-> **Not legal advice.** Drafted by SchoolOS (D30). The school decides each request. Letters are filled in SchoolOS from the request record and printed or handed over; SchoolOS does not send them.
+> **Not legal advice.** Drafted by SchoolOS (D30). The school decides each request. Letters are filled in SchoolOS from the request record and printed or handed over; SchoolOS does not send them. The answer the school wrote when it closed a request is printed once on the answer letter: where the text below has `{{next_steps}}`, or else as a last paragraph "Our answer: …". An erasure request closed without erasing anything says "We have erased: nothing" and "We could not erase: the records you asked about".
 
 ## 1. Acknowledgement (every request and grievance)
 
@@ -23,7 +23,7 @@
 
 ## 3. Correction
 
-> We checked your request against the documents you gave us. {{decision_lines}} Changes to official records such as the admission register need a supporting document and a second staff member's approval; where we could not change something, we have said why. {{next_steps}}
+> We checked your request against the documents you gave us. Changes to official records such as the admission register need a supporting document and a second staff member's approval; where we could not change something, we have said why. {{next_steps}}
 
 ## 4. Erasure
 
@@ -41,4 +41,4 @@
 
 ## 7. Grievance response
 
-> Thank you for raising this with us on {{received_on}}. What we found: {{decision_lines}} What we have done: {{next_steps}} If you are not satisfied with this answer, you may complain to the Data Protection Board of India.
+> Thank you for raising this with us on {{received_on}}. Our answer: {{next_steps}} If you are not satisfied with this answer, you may complain to the Data Protection Board of India.
