@@ -356,10 +356,10 @@ templates:
     resource_type: task
     en:
       title: A task has nobody to do it
-      body: The person this task was given to no longer works here, and it is due. Open it and give it to someone else.
+      body: The person this task was given to no longer works here. Its due date is near or has passed. Open it and give it to someone else.
     te:
       title: ఒక పనిని చేసేవారు ఎవరూ లేరు
-      body: ఈ పని ఇవ్వబడిన వ్యక్తి ఇప్పుడు ఇక్కడ పని చేయడం లేదు, దాని గడువు వచ్చింది. దాన్ని తెరిచి వేరొకరికి ఇవ్వండి.
+      body: ఈ పని ఇవ్వబడిన వ్యక్తి ఇప్పుడు ఇక్కడ పని చేయడం లేదు. దాని గడువు దగ్గరపడింది లేదా దాటింది. దాన్ని తెరిచి వేరొకరికి ఇవ్వండి.
 
   # M5 early warning (FR-EW-006). Params are the flag id and the rule code only: never the
   # student's name or what the rule saw (the flag shows that to people allowed to see it).
