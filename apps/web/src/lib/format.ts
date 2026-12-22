@@ -75,6 +75,15 @@ export function formatInr(
   }).format(amount);
 }
 
+/**
+ * `part` of `whole` in whole per cent, half up, but never "100" while something is still
+ * missing (199 of 200 is 99). Multiplied first: (23 / 40) * 100 is 57.49999… in floating point.
+ */
+export function wholePercent(part: number, whole: number): number {
+  const percent = Math.round((part * 100) / whole);
+  return part < whole ? Math.min(percent, 99) : percent;
+}
+
 export function formatCount(value: number | null | undefined, locale: Locale): string | null {
   if (value === null || value === undefined || !Number.isFinite(value)) return null;
   return new Intl.NumberFormat(NUMBER_LOCALE[locale], { numberingSystem: "latn" }).format(value);
