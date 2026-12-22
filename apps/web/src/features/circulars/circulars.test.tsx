@@ -25,6 +25,7 @@ import {
   type Notice,
   type Task,
 } from "./data";
+import { resetUnsavedGuardForTesting } from "@/features/sheets/unsaved";
 import { NoticeDetailScreen } from "./NoticeDetailScreen";
 import { NoticesScreen } from "./NoticesScreen";
 import { groupTasks, taskGroup, TasksScreen } from "./TasksScreen";
@@ -985,5 +986,24 @@ describe("a circular and who acts on it (FR-FIT-128, FR-FIT-129)", () => {
     );
     await waitFor(() => expect(stub.callsTo(`POST ${path}/review`)).toHaveLength(1));
     expect(stub.callsTo(`POST ${path}/review`)[0]?.headers.get("if-match")).toBe('W/"0"');
+  });
+});
+
+describe("a parent notice left half edited (FR-DDA-194)", () => {
+  it("FR-DDA-194: reload or leaving asks while the edit is not saved, and not before", async () => {
+    stub.routes[`GET /bff/api/v1/notices/${NOTICE}`] = () => Response.json(notice());
+    const user = userEvent.setup();
+    const { unmount } = renderWithIntl(<NoticeDetailScreen noticeId={NOTICE} />);
+    const asked = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const body = await screen.findByDisplayValue("Sports day is on 14/11/2026.");
+    expect(asked()).toBe(false);
+    await user.type(body, " Come at 9 am.");
+    await waitFor(() => expect(asked()).toBe(true));
+    unmount();
+    resetUnsavedGuardForTesting();
   });
 });
