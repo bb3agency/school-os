@@ -38,6 +38,7 @@ import { cn } from "@/lib/cn";
 import { useDateInput } from "@/lib/date-format";
 import { formatDateTime } from "@/lib/format";
 import { useApiForm } from "@/lib/forms";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import type { Loadable } from "@/lib/loadable";
 import type { AfterAction } from "./after";
 import { batchKey, itemsKey, ItemStatusBadge, pageNumber, ReviewProgress } from "./BatchScreen";
@@ -316,8 +317,13 @@ function ConfirmForm({
       ),
     // `fields.dob` → the dob input.
     fieldMap: (field) => field.replace(/^fields\./, ""),
-    onSuccess: () => onDone("confirmed"),
+    onSuccess: () => {
+      setDirty(false);
+      onDone("confirmed");
+    },
   });
+  // What was corrected from the photo lives only on this page until the row is saved.
+  useUnsavedChangesWarning(dirty, t("leaveWarning"));
 
   const label = (key: string) => {
     const attribute = index.byKey.get(key);

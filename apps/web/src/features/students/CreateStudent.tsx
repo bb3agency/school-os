@@ -15,10 +15,10 @@ import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { SelectField } from "@/components/ui/Select";
 import { Link, useRouter } from "@/i18n/navigation";
 import { ApiError, unwrap, useApiQuery, useBffClient } from "@/lib/bff/query";
+import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { useDateInput } from "@/lib/date-format";
 import { todayInIndia } from "@/lib/days";
 import { formValues, useApiForm, type Zod } from "@/lib/forms";
-import { useUnsavedChangesWarning } from "@/features/sheets/unsaved";
 import { classLabel } from "@/lib/school-class";
 import { containsFullAadhaar } from "./aadhaar";
 import {
@@ -374,7 +374,6 @@ function EntryForm({
   const t = useTranslations("students.create");
   const ts = useTranslations("students");
   const tc = useTranslations("common");
-  const tr = useTranslations("entryRecovery");
   const dates = useDateInput();
   const api = useBffClient("staff");
   const structure = useSchoolStructure();
@@ -392,8 +391,6 @@ function EntryForm({
   const [pen, setPen] = useState("");
   const [clash, setClash] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
-  // FR-DDA-193: a record half typed is not lost to Back, a reload or a tap on the menu.
-  useUnsavedChangesWarning(dirty, tr("leaveWarning"));
   const [attempt, setAttempt] = useState(0);
   const [dob, setDob] = useState("");
   const [kind, setKind] = useState<string>("new");
@@ -403,6 +400,11 @@ function EntryForm({
   const [sectionId, setSectionId] = useState(kept?.section_id ?? "");
   const [joined, setJoined] = useState<string | null>(null);
   const [number, setNumber] = useState<string | null>(null);
+
+  // A whole admission form is typed here, often with the family waiting: a link (also the one
+  // that names a like record), the menu, Back or a reload asks before it is dropped
+  // (FR-DDA-104, FR-DDA-193).
+  useUnsavedChangesWarning(dirty, t("leaveWarning"));
 
   // The office types one child after another: the cursor goes back to the name.
   useEffect(() => {

@@ -324,6 +324,30 @@ def transfer_certificates_of(
     return {sid: rows[-1] for sid, rows in issued_transfers(session, student_ids).items()}
 
 
+def cancelled_leaving_dates(session: Session, student_id: uuid.UUID, tc_stay: int) -> set[dt.date]:
+    """The dates of leaving on the cancelled original TCs of one stay (FR-DDA-106)."""
+    rows: Sequence[dict[str, Any] | None] = (
+        session.execute(
+            select(Certificate.inputs).where(
+                Certificate.student_id == student_id,
+                Certificate.certificate_type == "transfer",
+                Certificate.original_certificate_id.is_(None),
+                Certificate.status == "cancelled",
+                Certificate.tc_stay == tc_stay,
+            )
+        )
+        .scalars()
+        .all()
+    )
+    # A TC cancelled before it was ever issued has inputs but ended no enrolment; its date then
+    # matches no enrolment.
+    return {
+        dt.date.fromisoformat(str(inputs["leaving_date"]))
+        for inputs in rows
+        if inputs and "leaving_date" in inputs
+    }
+
+
 def issued_transfers(
     session: Session, student_ids: Sequence[uuid.UUID]
 ) -> dict[uuid.UUID, list[Certificate]]:

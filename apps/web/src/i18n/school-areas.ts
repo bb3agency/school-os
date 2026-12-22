@@ -349,6 +349,7 @@ export const SCHOOL_AREAS = {
   notices: [
     "circulars",
     "common",
+    "entryRecovery",
     "errors",
     "formKit.choose",
     "formKit.inlineEdit",

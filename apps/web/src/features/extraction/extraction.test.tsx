@@ -556,6 +556,8 @@ describe("US-402 AC1/AC2: check one row beside its page photo", () => {
     await user.type(screen.getByLabelText(/Full name/), "n");
     expect(push).not.toHaveBeenCalled();
     await user.click(document.body);
+    // The row now holds a change that is not saved: leaving asks first (FR-DDA-103).
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(true);
     await user.keyboard("n");
     expect(push).toHaveBeenLastCalledWith(
       expect.stringContaining(`/register-photos/items/${ID.item2}`),
@@ -564,6 +566,37 @@ describe("US-402 AC1/AC2: check one row beside its page photo", () => {
     expect(push).toHaveBeenLastCalledWith(
       expect.stringContaining(`/register-photos/items/${ID.item}`),
     );
+    ask.mockRestore();
+  });
+
+  it("FR-DDA-103: corrections typed on a row are not dropped by moving to another row", async () => {
+    push.mockReset();
+    const ask = vi.spyOn(window, "confirm").mockReturnValue(false);
+    const user = userEvent.setup();
+    renderWithIntl(
+      <ItemReviewView
+        item={ready(extractionItem())}
+        batch={ready(extractionBatch())}
+        attributes={ready(ATTRIBUTES)}
+        permissions={perms}
+        sections={[{ value: ID.section, label: "Class 9 · A" }]}
+        neighbours={{ position: 1, total: 2, previous: null, next: ID.item2 }}
+        onDone={vi.fn()}
+        onImageBroken={vi.fn()}
+      />,
+    );
+    await user.type(screen.getByLabelText(/Full name/), " Kumar");
+    // The clerk looks at the photo, then presses N: the key asks, as the link does.
+    await user.click(document.body);
+    await user.keyboard("n");
+    expect(ask).toHaveBeenCalledWith(xm.review.leaveWarning);
+    expect(push).not.toHaveBeenCalled();
+    ask.mockReturnValue(true);
+    await user.keyboard("n");
+    expect(push).toHaveBeenCalledWith(
+      expect.stringContaining(`/register-photos/items/${ID.item2}`),
+    );
+    ask.mockRestore();
   });
 
   it("explains a row someone else already checked (409)", async () => {

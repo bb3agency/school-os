@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import concurrent.futures
 import dataclasses
+import datetime as dt
 import sys
 import uuid
 from typing import Any
@@ -562,6 +563,32 @@ def test_FR_CERT_008_cancelled_tc_does_not_readmit(school: Any, admin_engine: En
     C.cancel(school, tc)
     assert C.student_status(admin_engine, sid) == "left"
     assert [e["status"] for e in C.enrolments(admin_engine, sid)] == ["transferred"]
+
+
+def test_FR_DDA_106_a_tc_issued_again_after_a_cancelled_one_sets_the_date_left(
+    school: Any, admin_engine: Engine
+) -> None:
+    """The date of leaving was typed wrong, the TC cancelled and issued again with the right
+    one. The enrolment kept the wrong date for good: attendance and the record read it."""
+    sid = C.student(school)
+    wrong, right = C.today() - dt.timedelta(days=40), C.today() - dt.timedelta(days=5)
+    with admin_engine.begin() as c:  # joined a year ago
+        c.execute(
+            text("UPDATE sis.enrollments SET started_on = :d WHERE student_id = :s"),
+            {"d": C.today() - dt.timedelta(days=365), "s": sid},
+        )
+    first = C.approve(
+        school,
+        C.issue(school, sid, "transfer", inputs=C.tc_inputs(leaving_date=wrong.isoformat())),
+    )
+    assert [e["ended_on"] for e in C.enrolments(admin_engine, sid)] == [wrong]
+    C.cancel(school, first)
+    C.approve(
+        school,
+        C.issue(school, sid, "transfer", inputs=C.tc_inputs(leaving_date=right.isoformat())),
+    )
+    [enrolment] = C.enrolments(admin_engine, sid)
+    assert (enrolment["status"], enrolment["ended_on"]) == ("transferred", right)
 
 
 def test_FR_REG_005_issued_register_entry_is_frozen_for_the_app(

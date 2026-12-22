@@ -2066,7 +2066,11 @@ def _issue(
     if spec.ends_enrolment and original is None:
         leaving = dt.date.fromisoformat(str((row.inputs or {})["leaving_date"]))
         result = students.withdraw_for_transfer_certificate(
-            session, row.student_id, left_on=leaving, certificate_id=row.id
+            session,
+            row.student_id,
+            left_on=leaving,
+            certificate_id=row.id,
+            replaces=repo.cancelled_leaving_dates(session, row.student_id, row.tc_stay),
         )
         withdrawn = len(result.enrollment_ids)
         # FO-09 (FR-CERT-032): the TC request log follows, in this transaction.

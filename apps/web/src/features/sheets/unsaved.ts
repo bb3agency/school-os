@@ -188,9 +188,9 @@ export function hasUnsavedChanges(): boolean {
 }
 
 /**
- * FR-DDA-192: asked before a navigation this page makes by code (the Ctrl+K palette opens a
- * page with `router.push`, which no click on a link and no `popstate` announces). True when
- * nothing is unsaved or the person chose to leave.
+ * Asked before a navigation this page makes by code (the Ctrl+K palette, the next and previous
+ * record keys: a `router.push` that no click on a link and no `popstate` announces). True when
+ * nothing is unsaved or the person chose to leave (FR-DDA-192, FR-DDA-103).
  */
 export function mayLeavePage(): boolean {
   if (holders.size === 0 || leaving) return true;

@@ -89,6 +89,8 @@ export function DocumentSheetScreen({ documentId }: { documentId: string }) {
   const [saving, setSaving] = useState(false);
   const [downloading, setDownloading] = useState<SheetFormat | null>(null);
   const [conflict, setConflict] = useState(false);
+  /** The version the changes were typed on (set with the first of them). */
+  const [editedOn, setEditedOn] = useState<number | null>(null);
 
   // Unsaved changes live only on this page: warn before the page is left (links, tab close).
   useUnsavedChangesWarning(edits.size > 0, t("leaveUnsaved"));
@@ -125,6 +127,9 @@ export function DocumentSheetScreen({ documentId }: { documentId: string }) {
 
   const data = sheet.data;
   const canEdit = data.editable;
+  // The sheet is read again when the line comes back or another page is opened: changes typed
+  // on one version must not be saved onto the rows of a newer one.
+  const stale = conflict || (edits.size > 0 && editedOn !== data.version_no);
 
   const columns: SheetGridColumn[] = data.columns.map((column) => ({
     index: column.index,
@@ -151,6 +156,7 @@ export function DocumentSheetScreen({ documentId }: { documentId: string }) {
 
   function keep(rowNo: number, column: number, value: string | null) {
     setFailure(undefined);
+    if (edits.size === 0) setEditedOn(data.version_no);
     setEdits((current) => {
       const next = new Map(current);
       const key = cellKey(rowNo, column);
@@ -240,7 +246,7 @@ export function DocumentSheetScreen({ documentId }: { documentId: string }) {
         {status}
       </p>
       <ProblemAlert error={failure} namespace="sheets.errors" />
-      {conflict ? (
+      {stale ? (
         <Alert tone="warning" title={t("conflictTitle")}>
           <p>{t("conflictBody")}</p>
           <span className="mt-3 flex flex-wrap gap-2" data-print="hide">
@@ -288,7 +294,7 @@ export function DocumentSheetScreen({ documentId }: { documentId: string }) {
               <Button
                 size="sm"
                 onClick={() => void save()}
-                disabled={edits.size === 0 || saving || conflict}
+                disabled={edits.size === 0 || saving || stale}
               >
                 {saving ? t("savingShort") : t("save")}
               </Button>

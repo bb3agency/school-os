@@ -4579,6 +4579,7 @@
       "rollNo": "Roll {number}"
     },
     "create": {
+      "leaveWarning": "This admission form is not saved yet. Leave this page and lose what you typed?",
       "title": "Add a student",
       "description": "Copy the admission form, top to bottom. Fill in what you have; the rest can be added later.",
       "noPermissionTitle": "You can't add students",
@@ -5599,6 +5600,7 @@
     },
     "review": {
       "loadingTitle": "Check a register row",
+      "leaveWarning": "Your corrections to this row are not saved. Leave this page and lose them?",
       "title": "Page {page}, row {row}",
       "description": "Compare each value with the photo. Correct what was misread, then save the row, or discard it if it is not a student entry.",
       "relatedLabel": "Related pages",

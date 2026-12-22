@@ -44,6 +44,6 @@ describe("adding a student and leaving half way (FR-DDA-193)", () => {
     );
     await waitFor(() => expect(reload()).toBe(true));
     await user.click(screen.getByRole("link", { name: messages.en.common.cancel }));
-    expect(confirm).toHaveBeenCalledWith(messages.en.entryRecovery.leaveWarning);
+    expect(confirm).toHaveBeenCalledWith(messages.en.students.create.leaveWarning);
   });
 });
