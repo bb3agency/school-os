@@ -361,6 +361,29 @@ describe("Fee reports (FR-FEE-061..074)", () => {
     ]);
   });
 
+  it("FR-DDA-315: a class's collected share never says 100% while money is owed, nor counts money given back", () => {
+    const row = (class_id: string, balance: string, net: string, collected: string) =>
+      ({
+        class_id,
+        class_label: class_id,
+        balance,
+        net_demand: net,
+        collected,
+      }) as DcbRow;
+    const shares = Object.fromEntries(
+      balanceByClass([
+        // 9,99,500 of 10,00,000 collected: 99.95%, and \u20b9500 is still owed.
+        row("VI", "500.00", "1000000.00", "999500.00"),
+        // 57.5% exactly: (575 / 1000) * 100 is 57.49999999999999.
+        row("VII", "425.00", "1000.00", "575.00"),
+        // All collected, then half of it refunded: the class owes 500 again.
+        row("VIII", "500.00", "1000.00", "1000.00"),
+        row("IX", "0.00", "1000.00", "1000.00"),
+      ]).map((one) => [one.id, one.collected]),
+    );
+    expect(shares).toEqual({ VI: 99, VII: 58, VIII: 50, IX: 100 });
+  });
+
   it("shows ageing bands with earlier years in their own column", async () => {
     signedIn(["finance.read"]);
     renderWithIntl(<FeeReportsScreen tab="ageing" />);
